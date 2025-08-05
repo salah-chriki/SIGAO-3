@@ -71,7 +71,7 @@ export function ContractingActions({
         <div className="flex flex-wrap gap-2">
           {project.contract?.budgetApproved && !project.contract?.marketApproved && (
             <ActionDialogWithDate
-                triggerButton={<Button disabled={isLoading}><Check className="mr-2" />Approuver le Marché</Button>}
+                triggerButton={<Button loading={isLoading}><Check className="mr-2" />Approuver le Marché</Button>}
                 title="Approuver le marché ?"
                 description="Vous êtes sur le point d'approuver le marché."
                 onConfirm={handleApproveMarket}
@@ -82,7 +82,7 @@ export function ContractingActions({
 
           {visaRequired && project.contract?.marketApproved && !project.contract?.marketVisa && (
             <ActionDialogWithDate
-                triggerButton={<Button disabled={isLoading}><CheckSquare className="mr-2" />Viser le Marché</Button>}
+                triggerButton={<Button loading={isLoading}><CheckSquare className="mr-2" />Viser le Marché</Button>}
                 title="Viser le marché ?"
                 description="Vous êtes sur le point d'appliquer un visa sur le marché."
                 onConfirm={handleVisaMarket}
@@ -95,7 +95,7 @@ export function ContractingActions({
             ((visaRequired && project.contract?.marketVisa) || (!visaRequired && project.contract?.marketApproved)) &&
           (
             <ActionDialogWithDate
-                triggerButton={<Button disabled={isLoading}><Send className="mr-2" />Notifier l'approbation au titulaire</Button>}
+                triggerButton={<Button loading={isLoading}><Send className="mr-2" />Notifier l'approbation au titulaire</Button>}
                 title="Notifier l'approbation ?"
                 description="Une notification sera envoyée au titulaire du marché."
                 onConfirm={handleNotifyApproval}
@@ -106,7 +106,7 @@ export function ContractingActions({
 
           {project.contract?.approvalNotified && !project.contract?.prestataireSigned && (
             <ActionDialogWithDate
-                triggerButton={<Button disabled={isLoading}><FileSignature className="mr-2 h-4 w-4" />Confirmer Remise Marché</Button>}
+                triggerButton={<Button loading={isLoading}><FileSignature className="mr-2 h-4 w-4" />Confirmer Remise Marché</Button>}
                 title="Confirmer la remise ?"
                 description="Vous confirmez que le marché a été remis au prestataire pour signature."
                 onConfirm={handleConfirmMarketHandover}
@@ -117,7 +117,7 @@ export function ContractingActions({
 
           {project.contract?.prestataireSigned && !project.contract?.finalGuaranteeUrl && (
             <ActionDialogWithDate
-                triggerButton={<Button disabled={isLoading}><ShieldCheck className="mr-2 h-4 w-4" />Confirmer Dépôt Caution</Button>}
+                triggerButton={<Button loading={isLoading}><ShieldCheck className="mr-2 h-4 w-4" />Confirmer Dépôt Caution</Button>}
                 title="Confirmer le dépôt ?"
                 description="Vous confirmez le dépôt de la caution définitive par le prestataire."
                 onConfirm={handleConfirmFinalGuarantee}
@@ -128,7 +128,7 @@ export function ContractingActions({
 
           {project.contract?.finalGuaranteeUrl && !project.contract.serviceOrderUrl && (
              <ActionDialogWithDate
-                triggerButton={<Button variant="success" disabled={!project.contract?.prestataireSigned || !project.contract?.finalGuaranteeUrl || isLoading}><CheckCheck className="mr-2 h-4 w-4" />Élaborer l'Ordre de Service</Button>}
+                triggerButton={<Button variant="success" disabled={!project.contract?.prestataireSigned || !project.contract?.finalGuaranteeUrl} loading={isLoading}><CheckCheck className="mr-2 h-4 w-4" />Élaborer l'Ordre de Service</Button>}
                 title="Démarrer l'exécution ?"
                 description="Un ordre de service sera émis et le prestataire sera notifié pour commencer les travaux. Le projet passera à l'étape 'Exécution'."
                 onConfirm={handleStartExecution}

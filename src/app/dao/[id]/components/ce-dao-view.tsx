@@ -6,7 +6,7 @@ import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle }
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import { Label } from '@/components/ui/label';
-import { Check, FileText, X, Loader2 } from 'lucide-react';
+import { Check, FileText, X } from 'lucide-react';
 import { useState, useMemo } from 'react';
 import { useToast } from '@/hooks/use-toast';
 import { useProjectStore } from '@/stores/project-store';
@@ -265,8 +265,8 @@ export default function CeDaoView({ project, user }: CeDaoViewProps) {
                 <CardFooter className="flex flex-col gap-2">
                     <ActionDialogWithDate
                         triggerButton={
-                            <Button className="w-full" variant="success" disabled={isLoading}>
-                                {isLoading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Check className="mr-2 h-4 w-4" />}
+                            <Button className="w-full" variant="success" loading={isLoading}>
+                                <Check className="mr-2 h-4 w-4" />
                                 Valider le DAO
                             </Button>
                         }
@@ -279,8 +279,8 @@ export default function CeDaoView({ project, user }: CeDaoViewProps) {
 
                     <ActionDialogWithDate
                         triggerButton={
-                            <Button variant="destructive" className="w-full" disabled={!comments || isLoading}>
-                                {isLoading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <X className="mr-2 h-4 w-4" />}
+                            <Button variant="destructive" className="w-full" disabled={!comments} loading={isLoading}>
+                                <X className="mr-2 h-4 w-4" />
                                 Demander des Révisions
                             </Button>
                         }

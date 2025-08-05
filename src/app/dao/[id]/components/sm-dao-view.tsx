@@ -10,7 +10,7 @@ import type { Project, User, Bid, ProjectStage, UserRole } from '@/lib/types';
 import { useProjectStore } from '@/stores/project-store';
 import { useNotificationStore } from '@/stores/notification-store';
 import { Button } from '@/components/ui/button';
-import { Trophy, Download, UserCheck, Loader2 } from 'lucide-react';
+import { Trophy, Download, UserCheck } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
@@ -63,7 +63,7 @@ export default function SmDaoView({ project, user }: SmDaoViewProps) {
   const [comments, setComments] = useState('');
   const { toast } = useToast();
   const [selectedBidId, setSelectedBidId] = useState<string | null>(null);
-  const [isLoading, setIsLoading] = useState(false);
+  const [isActionLoading, setIsActionLoading] = useState(false);
 
   const awardedBid = project.bids?.find(b => b.id === project.awardedBidId);
 
@@ -76,7 +76,7 @@ export default function SmDaoView({ project, user }: SmDaoViewProps) {
   const isLiquidationStage = project.stage === PROJECT_STAGES.LIQUIDATION;
 
   const runAction = async (action: () => Promise<any>) => {
-    setIsLoading(true);
+    setIsActionLoading(true);
     try {
       await action();
     } catch (error) {
@@ -86,7 +86,7 @@ export default function SmDaoView({ project, user }: SmDaoViewProps) {
         description: error instanceof Error ? error.message : "Une erreur inconnue est survenue.",
       });
     } finally {
-      setIsLoading(false);
+      setIsActionLoading(false);
     }
   };
 
@@ -406,10 +406,6 @@ export default function SmDaoView({ project, user }: SmDaoViewProps) {
   }
 
   const renderActions = () => {
-    if (isLoading) {
-      return <div className="flex items-center gap-2 text-muted-foreground"><Loader2 className="h-5 w-5 animate-spin" /> Traitement en cours...</div>;
-    }
-
     if (isValidationSmStage) {
       return <ValidationActions project={project} handleSendToCE={handleSendToCE} handleReturnToST={handleReturnToST} />;
     }
@@ -423,7 +419,7 @@ export default function SmDaoView({ project, user }: SmDaoViewProps) {
       return <AwardActions project={project} selectedBidId={selectedBidId} setSelectedBidId={setSelectedBidId} handleDeclareUnsuccessful={handleDeclareUnsuccessful} handleConfirmAward={handleConfirmAward} />;
     }
     if (isContractingStage) {
-      return <ContractingActions project={project} handleApproveMarket={handleApproveMarket} handleVisaMarket={handleVisaMarket} handleNotifyApproval={handleNotifyApproval} handleConfirmMarketHandover={handleConfirmMarketHandover} handleConfirmFinalGuarantee={handleConfirmFinalGuarantee} handleStartExecution={handleStartExecution} />;
+      return <ContractingActions project={project} handleApproveMarket={handleApproveMarket} handleVisaMarket={handleVisaMarket} handleNotifyApproval={handleNotifyApproval} handleConfirmMarketHandover={handleConfirmMarketHandover} handleConfirmFinalGuarantee={handleConfirmFinalGuarantee} handleStartExecution={handleStartExecution} isLoading={isActionLoading} />;
     }
     if (isExecutionPhase) {
       return <ExecutionActions project={project} comments={comments} setComments={setComments} handleStopOrder={handleStopOrder} handleResumeOrder={handleResumeOrder} handleMiseEnDemeure={handleMiseEnDemeure} />;

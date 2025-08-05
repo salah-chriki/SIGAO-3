@@ -13,7 +13,7 @@ import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import { Label } from '@/components/ui/label';
 import { Input } from '@/components/ui/input';
-import { ArrowLeft, CalendarIcon, Loader2, PlusCircle, Save } from 'lucide-react';
+import { ArrowLeft, CalendarIcon, PlusCircle, Save } from 'lucide-react';
 import { useProjectMasterStore } from '@/stores/project-master-store';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
@@ -269,13 +269,13 @@ export default function NewDaoPage() {
                             </div>
                         </CardContent>
                         <CardFooter className="justify-end gap-4">
-                            <Button variant="secondary" type="button" onClick={handleSaveDraft} disabled={isLoading || !isFormSubmittable}>
-                                {isLoading ? <Loader2 className="mr-2 animate-spin"/> : <Save className="mr-2"/>}
+                            <Button variant="secondary" type="button" onClick={handleSaveDraft} loading={isLoading} disabled={!isFormSubmittable}>
+                                <Save className="mr-2"/>
                                 Enregistrer en brouillon
                             </Button>
                              <Dialog onOpenChange={(open) => { if (open) setActionDate(new Date()); }}>
                                 <DialogTrigger asChild>
-                                    <Button type="button" disabled={isLoading || !isFormSubmittable}>
+                                    <Button type="button" disabled={!isFormSubmittable} loading={isLoading}>
                                         <PlusCircle className="mr-2"/>Créer et Continuer
                                     </Button>
                                 </DialogTrigger>
@@ -302,8 +302,7 @@ export default function NewDaoPage() {
                                     </div>
                                     <DialogFooter>
                                         <DialogClose asChild><Button variant="outline" disabled={isLoading}>Annuler</Button></DialogClose>
-                                        <Button onClick={handleCreateAndContinue} disabled={isLoading}>
-                                            {isLoading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                                        <Button onClick={handleCreateAndContinue} loading={isLoading}>
                                             Confirmer
                                         </Button>
                                     </DialogFooter>
@@ -316,5 +315,3 @@ export default function NewDaoPage() {
         </div>
     );
 }
-
-    

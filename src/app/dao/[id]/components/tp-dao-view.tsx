@@ -6,7 +6,7 @@ import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle }
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import { Label } from '@/components/ui/label';
-import { Check, FileText, Landmark, X, Loader2 } from 'lucide-react';
+import { Check, FileText, Landmark, X } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { useToast } from '@/hooks/use-toast';
 import { useProjectStore } from '@/stores/project-store';
@@ -248,8 +248,8 @@ export default function TpDaoView({ project, user }: TpDaoViewProps) {
                 <CardFooter className="flex flex-col gap-2">
                      <ActionDialogWithDate
                         triggerButton={
-                             <Button className="w-full bg-green-600 hover:bg-green-700" disabled={isLoading}>
-                                {isLoading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Check className="mr-2 h-4 w-4" />}
+                             <Button className="w-full bg-green-600 hover:bg-green-700" loading={isLoading}>
+                                <Check className="mr-2 h-4 w-4" />
                                 Valider et Signer le Paiement
                             </Button>
                         }
@@ -262,8 +262,8 @@ export default function TpDaoView({ project, user }: TpDaoViewProps) {
                      />
                     <ActionDialogWithDate
                         triggerButton={
-                            <Button variant="destructive" className="w-full" disabled={!comments || isLoading}>
-                                {isLoading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <X className="mr-2 h-4 w-4" />}
+                            <Button variant="destructive" className="w-full" disabled={!comments} loading={isLoading}>
+                                <X className="mr-2 h-4 w-4" />
                                 Rejeter le Dossier
                             </Button>
                         }

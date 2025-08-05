@@ -4,10 +4,10 @@
 import { Button, type ButtonProps } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger, DialogClose } from "@/components/ui/dialog";
 import { Label } from "@/components/ui/label";
-import { CalendarIcon, Loader2 } from "lucide-react";
+import { CalendarIcon } from "lucide-react";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Calendar } from "@/components/ui/calendar";
-import { useState, useMemo } from "react";
+import { useState } from "react";
 import { cn } from "@/lib/utils";
 import { format } from "date-fns";
 import { fr } from "date-fns/locale";
@@ -80,7 +80,7 @@ export function ActionDialogWithDate({
                 mode="single"
                 selected={actionDate}
                 onSelect={(d) => {
-                  setActionDate(d);
+                  if (d) setActionDate(d);
                   setIsDatePickerOpen(false);
                 }}
                 initialFocus
@@ -94,8 +94,7 @@ export function ActionDialogWithDate({
             <Button variant="outline" disabled={isLoading}>Annuler</Button>
           </DialogClose>
           <DialogClose asChild>
-            <Button onClick={handleConfirm} variant={confirmButtonVariant} disabled={!actionDate || isLoading}>
-              {isLoading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+            <Button onClick={handleConfirm} variant={confirmButtonVariant} loading={isLoading} disabled={!actionDate || isLoading}>
               {confirmButtonText}
             </Button>
           </DialogClose>

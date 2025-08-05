@@ -7,7 +7,7 @@ import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle }
 import { Label } from '@/components/ui/label';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
-import { FileCode2, LogIn, Loader2, AlertCircle } from 'lucide-react';
+import { FileCode2, LogIn, AlertCircle } from 'lucide-react';
 import { useState, useTransition } from 'react';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 
@@ -72,8 +72,8 @@ export default function LoginForm() {
                             disabled={isPending} 
                         />
                     </div>
-                    <Button type="submit" className="w-full" variant="accent" disabled={isPending}>
-                        {isPending ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <LogIn className="mr-2 h-4 w-4" />}
+                    <Button type="submit" className="w-full" variant="accent" loading={isPending}>
+                        <LogIn className="mr-2 h-4 w-4" />
                         {isPending ? 'Connexion...' : 'Se connecter'}
                     </Button>
                 </form>

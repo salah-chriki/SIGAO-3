@@ -7,7 +7,7 @@ import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { generateContract } from '@/ai/flows/generate-contract';
-import { Wand2, Loader2, Copy } from 'lucide-react';
+import { Wand2, Copy } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { PROJECT_STAGES } from '@/lib/organization';
@@ -116,8 +116,8 @@ export function GenerateContractForm({ project }: GenerateContractFormProps) {
             </p>
         </div>
 
-        <Button onClick={handleGenerate} disabled={isLoading}>
-            {isLoading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Wand2 className="mr-2 h-4 w-4" />}
+        <Button onClick={handleGenerate} loading={isLoading}>
+            <Wand2 className="mr-2 h-4 w-4" />
             {generatedContract ? 'Régénérer le Contrat' : 'Générer le Contrat'}
         </Button>
       

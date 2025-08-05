@@ -74,6 +74,22 @@ const addToRemoveQueue = (toastId: string) => {
   toastTimeouts.set(toastId, timeout)
 }
 
+function getEnhancedDescription(description: React.ReactNode): React.ReactNode {
+    if (typeof description !== 'string') return description;
+
+    if (description.includes('Failed to fetch')) {
+        if (description.includes('ECONNREFUSED')) {
+            return "La connexion au serveur a échoué. Veuillez vérifier que le serveur est en cours d'exécution.";
+        }
+        if (description.includes('Not Found')) {
+            return "La ressource demandée n'a pas été trouvée sur le serveur.";
+        }
+        return "Une erreur de réseau est survenue. Veuillez vérifier votre connexion et réessayer.";
+    }
+    return description;
+}
+
+
 export const reducer = (state: State, action: Action): State => {
   switch (action.type) {
     case "ADD_TOAST":
@@ -156,6 +172,7 @@ function toast({ ...props }: Toast) {
     type: "ADD_TOAST",
     toast: {
       ...props,
+      description: getEnhancedDescription(props.description),
       id,
       open: true,
       onOpenChange: (open) => {
