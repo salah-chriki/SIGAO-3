@@ -19,12 +19,15 @@ import { ScrollArea } from '@/components/ui/scroll-area';
 import { useDirectionStore } from '@/stores/direction-store';
 import { useDivisionStore } from '@/stores/division-store';
 import { addUser as addUserAction, updateUser as updateUserAction, deleteUser as deleteUserAction } from '@/lib/actions';
+import { useAuthStore } from '@/stores/auth-store';
+import { withAuth } from '@/hooks/withAuth';
 
 const userRoles: UserRole[] = ["Admin", "ST", "SM", "CE", "SB", "SOR", "TP"];
 
-export default function UsersPage() {
+function UsersPage() {
   const { toast } = useToast();
-  const { allUsers, fetchAllUsers, currentUser } = useUserStore();
+  const { allUsers, fetchAllUsers } = useUserStore();
+  const { user } = useAuthStore();
   const { directions } = useDirectionStore();
   const { divisions } = useDivisionStore();
 
@@ -96,6 +99,7 @@ export default function UsersPage() {
       directionId: isDirectionalRole ? directionId : undefined,
       divisionId: isDirectionalRole && divisionId ? divisionId : undefined,
       isActive: true,
+      password: 'password' // Default password
     };
     
     if (editingUser) {
@@ -222,7 +226,7 @@ export default function UsersPage() {
                 {allUsers.map((u) => {
                   const directionAbbr = directionMap.get(u.directionId || '') || u.directionId || 'N/A';
                   const divisionAbbr = divisionMap.get(u.divisionId || '');
-                  const isSelf = currentUser && u.id === currentUser.id;
+                  const isSelf = user && u.id === user.id;
                   return (
                     <TableRow key={u.id}>
                       <TableCell className="font-medium">{u.fullName}</TableCell>
@@ -270,3 +274,5 @@ export default function UsersPage() {
     </div>
   );
 }
+
+export default withAuth(UsersPage, ['Admin']);

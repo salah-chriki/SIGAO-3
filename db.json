@@ -1,3 +1,4 @@
+
 {
   "directions": [
     {
@@ -138,6 +139,7 @@
       "id": "user-admin",
       "fullName": "Admin",
       "email": "admin@xcompany.gov.ma",
+      "password": "password",
       "role": "Admin",
       "isActive": true,
       "createdAt": "2023-01-01T10:00:00.000Z",
@@ -148,6 +150,7 @@
       "id": "user-st-daf",
       "fullName": "Salim Tazi",
       "email": "salim.tazi@xcompany.gov.ma",
+      "password": "password",
       "role": "ST",
       "directionId": "dir-daf",
       "divisionId": "div-dsi",
@@ -159,6 +162,7 @@
       "id": "user-sm-daf",
       "fullName": "Samira Mernissi",
       "email": "samira.mernissi@xcompany.gov.ma",
+      "password": "password",
       "role": "SM",
       "directionId": "dir-daf",
       "divisionId": "div-df",
@@ -170,6 +174,7 @@
       "id": "user-ce-daf",
       "fullName": "Karim El Alami",
       "email": "karim.elalami@xcompany.gov.ma",
+      "password": "password",
       "role": "CE",
       "directionId": "dir-daf",
       "divisionId": "div-df",
@@ -181,6 +186,7 @@
       "id": "user-sb-daf",
       "fullName": "Bouchra Bennani",
       "email": "bouchra.bennani@xcompany.gov.ma",
+      "password": "password",
       "role": "SB",
       "directionId": "dir-daf",
       "divisionId": "div-df",
@@ -192,6 +198,7 @@
       "id": "user-sor-daf",
       "fullName": "Said Alaoui",
       "email": "said.alaoui@xcompany.gov.ma",
+      "password": "password",
       "role": "SOR",
       "directionId": "dir-daf",
       "divisionId": "div-df",
@@ -203,6 +210,7 @@
       "id": "user-tp-daf",
       "fullName": "Tarik Cherkaoui",
       "email": "tarik.cherkaoui@xcompany.gov.ma",
+      "password": "password",
       "role": "TP",
       "directionId": "dir-daf",
       "divisionId": "div-df",
@@ -214,6 +222,7 @@
       "id": "user-st-dppav",
       "fullName": "Fatima Zahra",
       "email": "fatima.zahra@xcompany.gov.ma",
+      "password": "password",
       "role": "ST",
       "directionId": "dir-dppav",
       "divisionId": "div-dsa",

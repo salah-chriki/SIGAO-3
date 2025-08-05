@@ -2,7 +2,6 @@
 'use client';
 
 import { useProjectStore } from '@/stores/project-store';
-import { useUserStore } from '@/stores/user-store';
 import { useProjectMasterStore } from '@/stores/project-master-store';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
@@ -24,6 +23,9 @@ import {
 import { DaoDocumentList } from '@/components/shared/dao-document-list';
 import { useDirectionStore } from '@/stores/direction-store';
 import { stageVariantMap, STAGE_DISPLAY_NAMES } from '@/lib/organization';
+import { withAuth } from '@/hooks/withAuth';
+import { useAuthStore } from '@/stores/auth-store';
+import { useUserStore } from '@/stores/user-store';
 
 function DaosLoadingSkeleton() {
     return (
@@ -47,10 +49,11 @@ function DaosLoadingSkeleton() {
 }
 
 
-export default function DaosPage() {
+function DaosPage() {
   const router = useRouter();
   const { projects, _hydrated } = useProjectStore();
-  const { currentUser, allUsers } = useUserStore();
+  const { user } = useAuthStore();
+  const { allUsers } = useUserStore();
   const { projectMasters } = useProjectMasterStore();
   const { directions } = useDirectionStore();
   
@@ -58,16 +61,16 @@ export default function DaosPage() {
   const directionMap = useMemo(() => new Map(directions.map(d => [d.id, d.abbreviation])), [directions]);
 
   const directionProjects = useMemo(() => {
-    if (!currentUser?.directionId) return [];
-    return projects.filter(p => p.directionId === currentUser.directionId)
+    if (!user?.directionId) return [];
+    return projects.filter(p => p.directionId === user.directionId)
                    .sort((a,b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
-  }, [projects, currentUser]);
+  }, [projects, user]);
 
-  if (!_hydrated || !currentUser) {
+  if (!_hydrated || !user) {
     return <DaosLoadingSkeleton />;
   }
   
-  const directionAbbr = directionMap.get(currentUser.directionId || '') || "votre direction";
+  const directionAbbr = directionMap.get(user.directionId || '') || "votre direction";
 
   return (
     <div className="space-y-6">
@@ -176,3 +179,6 @@ export default function DaosPage() {
     </div>
   );
 }
+
+
+export default withAuth(DaosPage, ['ST', 'SM', 'CE', 'SB', 'SOR', 'TP']);

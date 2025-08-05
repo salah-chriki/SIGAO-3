@@ -1,62 +1,49 @@
 
 'use client';
 
-import { useUserStore } from '@/stores/user-store';
+import { useAuthStore } from '@/stores/auth-store';
 import StDashboard from '@/components/dashboards/st-dashboard';
 import SmDashboard from '@/components/dashboards/sm-dashboard';
 import CeDashboard from '@/components/dashboards/ce-dashboard';
 import SbDashboard from '@/components/dashboards/sb-dashboard';
 import TpDashboard from '@/components/dashboards/tp-dashboard';
 import SorDashboard from '@/components/dashboards/sor-dashboard';
-import { Skeleton } from '@/components/ui/skeleton';
 import { useRouter } from 'next/navigation';
 import { useEffect } from 'react';
 import AdminDashboard from '@/components/dashboards/admin-dashboard';
+import { withAuth } from '@/hooks/withAuth';
 
-function DashboardLoadingSkeleton() {
-    return (
-      <div className="space-y-8">
-          <div className="space-y-2">
-            <Skeleton className="h-10 w-1/3" />
-            <Skeleton className="h-4 w-1/2" />
-          </div>
-          <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-              <Skeleton className="h-48 rounded-lg" />
-              <Skeleton className="h-48 rounded-lg" />
-              <Skeleton className="h-48 rounded-lg" />
-          </div>
-      </div>
-    );
-}
 
-export default function DashboardPage() {
-  const currentUser = useUserStore((state) => state.currentUser);
+function DashboardPage() {
+  const { user } = useAuthStore();
   const router = useRouter();
 
   useEffect(() => {
-    if (currentUser?.role === 'Admin') {
+    if (user?.role === 'Admin') {
       router.replace('/dashboard/admin');
     }
-  }, [currentUser, router]);
-
-  if (!currentUser || currentUser.role === 'Admin') {
-    return <DashboardLoadingSkeleton />;
-  }
+  }, [user, router]);
   
-  switch (currentUser.role) {
+  if (!user || user.role === 'Admin') {
+    return null; // or a loading spinner
+  }
+
+  switch (user.role) {
     case 'ST':
-      return <StDashboard user={currentUser} />;
+      return <StDashboard user={user} />;
     case 'SM':
-      return <SmDashboard user={currentUser} />;
+      return <SmDashboard user={user} />;
     case 'CE':
-      return <CeDashboard user={currentUser} />;
+      return <CeDashboard user={user} />;
     case 'SB':
-      return <SbDashboard user={currentUser} />;
+      return <SbDashboard user={user} />;
     case 'SOR':
-      return <SorDashboard user={currentUser} />;
+      return <SorDashboard user={user} />;
     case 'TP':
-      return <TpDashboard user={currentUser} />;
+      return <TpDashboard user={user} />;
     default:
         return <div>Rôle invalide. Veuillez vous reconnecter.</div>;
   }
 }
+
+export default withAuth(DashboardPage);

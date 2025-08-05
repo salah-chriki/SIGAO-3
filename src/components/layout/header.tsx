@@ -6,7 +6,7 @@ import { FileCode2, Users, FolderKanban, AreaChart, LayoutDashboard, Library, Ne
 import { usePathname } from 'next/navigation';
 import { cn } from '@/lib/utils';
 import { NotificationsPopover } from './notifications-popover';
-import { useUserStore } from '@/stores/user-store';
+import { useAuthStore } from '@/stores/auth-store';
 import { useState, useEffect } from 'react';
 import { Button } from '@/components/ui/button';
 import { ScrollArea } from '@/components/ui/scroll-area';
@@ -28,7 +28,7 @@ const stNavItems = [
 
 export function Header() {
   const pathname = usePathname();
-  const { currentUser } = useUserStore();
+  const { user } = useAuthStore();
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
 
   // Close mobile menu on route change
@@ -36,10 +36,14 @@ export function Header() {
     if (isMobileMenuOpen) {
       setIsMobileMenuOpen(false);
     }
-  }, [pathname]);
+  }, [pathname, isMobileMenuOpen]);
   
-  const showAdminNav = currentUser?.role === 'Admin';
-  const isStUser = currentUser?.role === 'ST';
+  if (!user) {
+    return null; // Don't render header on login page or while loading
+  }
+
+  const showAdminNav = user?.role === 'Admin';
+  const isStUser = user?.role === 'ST';
 
   const showStNav = isStUser && (
       pathname.startsWith('/dashboard') ||

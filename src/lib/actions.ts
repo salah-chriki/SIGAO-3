@@ -3,37 +3,9 @@
 
 import { revalidatePath, revalidateTag } from 'next/cache';
 import type { Project, User, Bid } from './types';
-import { cookies } from 'next/headers';
 import { getApiBaseUrl } from './api-config';
 
 const API_URL = getApiBaseUrl();
-
-// --- Authentication ---
-export async function login(userId: string) {
-    const cookieStore = cookies();
-    (await cookieStore).set('userId', userId, {
-        httpOnly: true,
-        secure: process.env.NODE_ENV === 'production',
-        maxAge: 60 * 60 * 24 * 7, // One week
-        path: '/',
-    });
-}
-
-export async function logout() {
-    // Clear the authentication cookie
-    (await cookies()).delete('userId');
-    
-    // Invalidate all cached data using tags
-    revalidateTag('users');
-    revalidateTag('directions');
-    revalidateTag('divisions');    
-}
-
-export async function switchUser(userId: string) {
-    await login(userId);
-    revalidatePath('/', 'layout');
-}
-
 
 // --- User Management ---
 

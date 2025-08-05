@@ -1,7 +1,6 @@
 
 'use client';
 
-import { useUserStore } from '@/stores/user-store';
 import { useProjectStore } from '@/stores/project-store';
 import { LifecycleTracker } from '@/components/shared/lifecycle-tracker';
 import { Header } from '@/components/layout/header';
@@ -14,6 +13,9 @@ import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import dynamic from 'next/dynamic';
 import { useEffect } from 'react';
+import { useAuthStore } from '@/stores/auth-store';
+import { withAuth } from '@/hooks/withAuth';
+
 
 function DaoLoadingSkeleton() {
   return (
@@ -37,20 +39,22 @@ const SorDaoView = dynamic(() => import('@/app/dao/[id]/components/sor-dao-view'
 const TpDaoView = dynamic(() => import('@/app/dao/[id]/components/tp-dao-view'), { loading: () => <DaoLoadingSkeleton /> });
 
 
-export default function DaoDetailsPage() {
+function DaoDetailsPage() {
   const params = useParams();
   const id = params.id as string;
   const router = useRouter();
   
-  const currentUser = useUserStore((state) => state.currentUser);
+  const { user } = useAuthStore();
   const {projects, fetchProjects, _hydrated} = useProjectStore();
   
   useEffect(() => {
-    fetchProjects();
-  }, [fetchProjects]);
+    if (user) {
+        fetchProjects();
+    }
+  }, [fetchProjects, user]);
 
   const project = projects.find(p => p.id === id);
-  const isLoading = !_hydrated || !currentUser;
+  const isLoading = !_hydrated || !user;
 
 
   if (isLoading) {
@@ -80,22 +84,22 @@ export default function DaoDetailsPage() {
   }
 
   const renderView = () => {
-    if (!currentUser) return <DaoLoadingSkeleton />;
-    switch (currentUser.role) {
+    if (!user) return <DaoLoadingSkeleton />;
+    switch (user.role) {
         case 'Admin':
-            return <AdminDaoView project={project} user={currentUser} />;
+            return <AdminDaoView project={project} user={user} />;
         case 'ST':
-            return <StDaoView project={project} user={currentUser} />;
+            return <StDaoView project={project} user={user} />;
         case 'SM':
-            return <SmDaoView project={project} user={currentUser} />;
+            return <SmDaoView project={project} user={user} />;
         case 'CE':
-            return <CeDaoView project={project} user={currentUser} />;
+            return <CeDaoView project={project} user={user} />;
         case 'SB':
-            return <SbDaoView project={project} user={currentUser} />;
+            return <SbDaoView project={project} user={user} />;
         case 'SOR':
-            return <SorDaoView project={project} user={currentUser} />;
+            return <SorDaoView project={project} user={user} />;
         case 'TP':
-            return <TpDaoView project={project} user={currentUser} />;
+            return <TpDaoView project={project} user={user} />;
         default:
             return <div>Aucune vue disponible pour votre rôle.</div>;
     }
@@ -128,3 +132,5 @@ export default function DaoDetailsPage() {
     </div>
   )
 }
+
+export default withAuth(DaoDetailsPage);

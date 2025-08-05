@@ -1,53 +1,35 @@
 
 'use client';
+
 import { useRouter } from 'next/navigation';
-import { useUserStore } from '@/stores/user-store';
+import { useAuthStore } from '@/stores/auth-store';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
 import { Label } from '@/components/ui/label';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
-import { FileCode2, LogIn, Loader2 } from 'lucide-react';
-import { useState, useEffect, useTransition, useMemo } from 'react';
-import { login } from '@/lib/actions';
-import { useDirectionStore } from '@/stores/direction-store';
-import { useProjectStore } from '@/stores/project-store';
-import { useProjectMasterStore } from '@/stores/project-master-store';
-import { useNotificationStore } from '@/stores/notification-store';
+import { FileCode2, LogIn, Loader2, AlertCircle } from 'lucide-react';
+import { useState, useTransition } from 'react';
+import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 
 export default function LoginForm() {
     const router = useRouter();
-    const { allUsers, setCurrentUser, _hasHydrated, fetchAllUsers } = useUserStore();
-    const [selectedUserId, setSelectedUserId] = useState<string | undefined>();
+    const { login } = useAuthStore();
+    const [email, setEmail] = useState('');
+    const [password, setPassword] = useState('');
+    const [error, setError] = useState<string | null>(null);
     const [isPending, startTransition] = useTransition();
-
-    const { directions } = useDirectionStore();
-    const directionMap = useMemo(() => new Map(directions.map(d => [d.id, d.abbreviation])), [directions]);
-
-    useEffect(() => {
-        if (_hasHydrated && allUsers.length > 0 && !selectedUserId) {
-            setSelectedUserId(allUsers[0].id);
-        }
-    }, [allUsers, selectedUserId, _hasHydrated]);
 
     const handleLogin = (e: React.FormEvent) => {
         e.preventDefault();
-        const user = allUsers.find(u => u.id === selectedUserId);
-        if (user) {
-            startTransition(async () => {
-                await login(user.id);
-                setCurrentUser(user);
-
-                // Fetch data after login
-                await useProjectStore.getState().fetchProjects();
-                await useProjectMasterStore.getState().fetchProjectMasters();
-                if(user.id) {
-                  await useNotificationStore.getState().fetchNotifications(user.id);
-                }
-                
-                const targetUrl = user.role === 'Admin' ? '/dashboard/admin' : '/dashboard';
-                router.push(targetUrl);
-            });
-        }
+        setError(null);
+        startTransition(async () => {
+            try {
+                await login({ email, password });
+                router.push('/dashboard');
+            } catch (err) {
+                setError(err instanceof Error ? err.message : 'Une erreur inconnue est survenue.');
+            }
+        });
     };
 
     return (
@@ -59,33 +41,46 @@ export default function LoginForm() {
             </CardHeader>
             <CardContent className="pt-6">
                 <form onSubmit={handleLogin} className="space-y-6">
+                    {error && (
+                        <Alert variant="destructive">
+                            <AlertCircle className="h-4 w-4" />
+                            <AlertTitle>Erreur de connexion</AlertTitle>
+                            <AlertDescription>{error}</AlertDescription>
+                        </Alert>
+                    )}
                     <div className="space-y-2">
-                        <Label htmlFor="role-select">Se connecter en tant que</Label>
-                        <Select onValueChange={setSelectedUserId} value={selectedUserId} disabled={isPending || !_hasHydrated || allUsers.length === 0}>
-                            <SelectTrigger id="role-select" className="w-full">
-                                <SelectValue placeholder={!_hasHydrated ? "Chargement..." : "Sélectionner un utilisateur"} />
-                            </SelectTrigger>
-                            <SelectContent>
-                                {allUsers.map(user => (
-                                    <SelectItem key={user.id} value={user.id}>
-                                        <div className="flex items-center gap-2">
-                                            <span>{user.fullName}</span>
-                                            <span className="text-muted-foreground">({user.role})</span>
-                                        </div>
-                                    </SelectItem>
-                                ))}
-                            </SelectContent>
-                        </Select>
+                        <Label htmlFor="email">Email</Label>
+                        <Input 
+                            id="email" 
+                            type="email" 
+                            placeholder="utilisateur@xcompany.gov.ma" 
+                            value={email}
+                            onChange={(e) => setEmail(e.target.value)}
+                            required 
+                            disabled={isPending} 
+                        />
                     </div>
-                    <Button type="submit" className="w-full bg-accent hover:bg-accent/90" disabled={!selectedUserId || isPending}>
+                     <div className="space-y-2">
+                        <Label htmlFor="password">Mot de passe</Label>
+                        <Input 
+                            id="password" 
+                            type="password" 
+                            placeholder="********"
+                            value={password}
+                            onChange={(e) => setPassword(e.target.value)}
+                            required 
+                            disabled={isPending} 
+                        />
+                    </div>
+                    <Button type="submit" className="w-full bg-accent hover:bg-accent/90" disabled={isPending}>
                         {isPending ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <LogIn className="mr-2 h-4 w-4" />}
                         {isPending ? 'Connexion...' : 'Se connecter'}
                     </Button>
                 </form>
             </CardContent>
-             <CardFooter>
-                <p className="text-xs text-muted-foreground text-center w-full">
-                    Cette page est une simulation. Sélectionnez un rôle et cliquez sur "Se connecter" pour accéder au tableau de bord correspondant.
+            <CardFooter>
+                 <p className="text-xs text-muted-foreground text-center w-full">
+                    Utilisez 'password' comme mot de passe pour tous les utilisateurs.
                 </p>
             </CardFooter>
         </Card>
