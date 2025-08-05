@@ -1,109 +1,68 @@
-'use client';
-
-import { Button } from "@/components/ui/button";
-import { Send, FileSignature, Megaphone, CalendarIcon } from "lucide-react";
-import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
-import type { Project } from "@/lib/types";
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger, DialogClose } from "@/components/ui/dialog";
-import { Label } from "@/components/ui/label";
-import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
-import { Calendar } from "@/components/ui/calendar";
-import { useState, useMemo } from "react";
-import { cn } from "@/lib/utils";
-import { format } from "date-fns";
-import { fr } from "date-fns/locale";
-
-interface PublicationActionsProps {
-  project: Project;
-  handleTransmitToCommission: (actionDate: Date) => void;
-  handleSignDao: (actionDate: Date) => void;
-  handlePublishTender: (actionDate: Date) => void;
-}
-
-export function PublicationActions({ project, handleTransmitToCommission, handleSignDao, handlePublishTender }: PublicationActionsProps) {
-  const [actionDate, setActionDate] = useState<Date | undefined>();
-  const [isDatePickerOpen, setIsDatePickerOpen] = useState(false);
-  const lastActionDate = useMemo(() => {
-    if (project.history.length === 0) return new Date();
-    const dates = project.history
-        .map(h => new Date(h.actionDate ?? h.timestamp))
-        .sort((a, b) => b.getTime() - a.getTime());
-    return dates[0];
-  }, [project.history]);
-
-  const handleDialogOpen = (open: boolean) => {
-      if (!open) return;
-      const today = new Date();
-      const defaultDate = lastActionDate > today ? lastActionDate : today;
-      setActionDate(defaultDate);
-  };
-
-  return (
-    <div className="space-y-4">
-      <h4 className="font-semibold">Publication de l'Appel d'Offres</h4>
-      <Alert>
-        <Megaphone className="h-4 w-4" />
-        <AlertTitle>Prêt pour Publication</AlertTitle>
-        <AlertDescription>
-          {!project.dao.commissionTransmission
-            ? "Le DAO a été validé. Transmettez-le à la commission d'appel d'offres."
-            : !project.dao.daoSigned
-              ? "DAO transmis. Veuillez maintenant signer le dossier."
-              : "DAO signé. Vous pouvez maintenant publier l'appel d'offres."
-          }
-        </AlertDescription>
-      </Alert>
-
-      {!project.dao.commissionTransmission && (
-        <Dialog onOpenChange={handleDialogOpen}>
-            <DialogTrigger asChild><Button><Send className="mr-2 h-4 w-4" />Transmettre à la commission</Button></DialogTrigger>
-            <DialogContent>
-                <DialogHeader><DialogTitle>Confirmer la transmission ?</DialogTitle><DialogDescription>Cette action enregistrera la transmission du DAO à la commission d'appel d'offres.</DialogDescription></DialogHeader>
-                <div className="space-y-2 py-4">
-                  <Label>Date de l'action</Label>
-                  <Popover open={isDatePickerOpen} onOpenChange={setIsDatePickerOpen}><PopoverTrigger asChild><Button variant={"outline"} className={cn("w-full justify-start text-left font-normal", !actionDate && "text-muted-foreground")}><CalendarIcon className="mr-2 h-4 w-4" />{actionDate ? format(actionDate, 'd MMMM yyyy', { locale: fr }) : <span>Choisir une date</span>}</Button></PopoverTrigger><PopoverContent className="w-auto p-0"><Calendar mode="single" selected={actionDate} onSelect={(d) => {setActionDate(d); setIsDatePickerOpen(false);}} initialFocus disabled={{ before: lastActionDate }} /></PopoverContent></Popover>
-                </div>
-                <DialogFooter>
-                    <DialogClose asChild><Button variant="outline">Annuler</Button></DialogClose>
-                    <DialogClose asChild><Button onClick={() => handleTransmitToCommission(actionDate!)} disabled={!actionDate}>Confirmer</Button></DialogClose>
-                </DialogFooter>
-            </DialogContent>
-        </Dialog>
-      )}
-
-      {project.dao.commissionTransmission && !project.dao.daoSigned && (
-        <Dialog onOpenChange={handleDialogOpen}>
-            <DialogTrigger asChild><Button><FileSignature className="mr-2 h-4 w-4" />Signer le DAO</Button></DialogTrigger>
-            <DialogContent>
-                <DialogHeader><DialogTitle>Confirmer la signature ?</DialogTitle><DialogDescription>Cette action enregistrera votre signature sur le Dossier d'Appel d'Offres.</DialogDescription></DialogHeader>
-                <div className="space-y-2 py-4">
-                  <Label>Date de l'action</Label>
-                  <Popover open={isDatePickerOpen} onOpenChange={setIsDatePickerOpen}><PopoverTrigger asChild><Button variant={"outline"} className={cn("w-full justify-start text-left font-normal", !actionDate && "text-muted-foreground")}><CalendarIcon className="mr-2 h-4 w-4" />{actionDate ? format(actionDate, 'd MMMM yyyy', { locale: fr }) : <span>Choisir une date</span>}</Button></PopoverTrigger><PopoverContent className="w-auto p-0"><Calendar mode="single" selected={actionDate} onSelect={(d) => {setActionDate(d); setIsDatePickerOpen(false);}} initialFocus disabled={{ before: lastActionDate }} /></PopoverContent></Popover>
-                </div>
-                <DialogFooter>
-                    <DialogClose asChild><Button variant="outline">Annuler</Button></DialogClose>
-                    <DialogClose asChild><Button onClick={() => handleSignDao(actionDate!)} disabled={!actionDate}>Confirmer la Signature</Button></DialogClose>
-                </DialogFooter>
-            </DialogContent>
-        </Dialog>
-      )}
-
-      {project.dao.commissionTransmission && project.dao.daoSigned && (
-        <Dialog onOpenChange={handleDialogOpen}>
-            <DialogTrigger asChild><Button variant="success"><Megaphone className="mr-2 h-4 w-4" />Publier l'Appel d'Offres</Button></DialogTrigger>
-            <DialogContent>
-                <DialogHeader><DialogTitle>Confirmer la publication ?</DialogTitle><DialogDescription>Cette action publiera l'appel d'offres. Le projet passera à l'étape "Appel d'Offres" et deviendra public. Cette action est irréversible.</DialogDescription></DialogHeader>
-                <div className="space-y-2 py-4">
-                  <Label>Date de l'action</Label>
-                  <Popover open={isDatePickerOpen} onOpenChange={setIsDatePickerOpen}><PopoverTrigger asChild><Button variant={"outline"} className={cn("w-full justify-start text-left font-normal", !actionDate && "text-muted-foreground")}><CalendarIcon className="mr-2 h-4 w-4" />{actionDate ? format(actionDate, 'd MMMM yyyy', { locale: fr }) : <span>Choisir une date</span>}</Button></PopoverTrigger><PopoverContent className="w-auto p-0"><Calendar mode="single" selected={actionDate} onSelect={(d) => {setActionDate(d); setIsDatePickerOpen(false);}} initialFocus disabled={{ before: lastActionDate }} /></PopoverContent></Popover>
-                </div>
-                <DialogFooter>
-                    <DialogClose asChild><Button variant="outline">Annuler</Button></DialogClose>
-                    <DialogClose asChild><Button onClick={() => handlePublishTender(actionDate!)} variant="success" disabled={!actionDate}>Confirmer et Publier</Button></DialogClose>
-                </DialogFooter>
-            </DialogContent>
-        </Dialog>
-      )}
-    </div>
-  );
+{
+  "name": "nextn",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "dev": "npm run json-server & next dev --turbopack",
+    "dev:fast": "npm run json-server & next dev --turbopack --experimental-https",
+    "json-server": "npx json-server --watch db.json --port 3001",
+    "genkit:dev": "genkit start -- tsx src/ai/dev.ts",
+    "genkit:watch": "genkit start -- tsx --watch src/ai/dev.ts",
+    "build": "next build",
+    "build:analyze": "ANALYZE=true next build",
+    "start": "next start",
+    "start:dev": "next dev --turbo",
+    "lint": "next lint",
+    "lint:fix": "next lint --fix",
+    "typecheck": "tsc --noEmit",
+    "perf:lighthouse": "npx lighthouse http://localhost:3000 --output=html --output-path=./lighthouse-report.html",
+    "perf:bundle": "npx @next/bundle-analyzer",
+    "test:build": "npm run build && npm run start"
+  },
+  "dependencies": {
+    "@genkit-ai/googleai": "^1.13.0",
+    "@genkit-ai/next": "^1.13.0",
+    "@radix-ui/react-alert-dialog": "^1.1.6",
+    "@radix-ui/react-avatar": "^1.1.3",
+    "@radix-ui/react-checkbox": "^1.1.4",
+    "@radix-ui/react-dialog": "^1.1.6",
+    "@radix-ui/react-dropdown-menu": "^2.1.6",
+    "@radix-ui/react-label": "^2.1.2",
+    "@radix-ui/react-popover": "^1.1.6",
+    "@radix-ui/react-radio-group": "^1.2.3",
+    "@radix-ui/react-scroll-area": "^1.2.3",
+    "@radix-ui/react-select": "^2.1.6",
+    "@radix-ui/react-separator": "^1.1.2",
+    "@radix-ui/react-slot": "^1.2.3",
+    "@radix-ui/react-switch": "^1.1.3",
+    "@radix-ui/react-tabs": "^1.1.3",
+    "@radix-ui/react-toast": "^1.2.6",
+    "class-variance-authority": "^0.7.1",
+    "clsx": "^2.1.1",
+    "date-fns": "^3.6.0",
+    "dotenv": "^16.5.0",
+    "embla-carousel-react": "^8.6.0",
+    "firebase": "^11.9.1",
+    "genkit": "^1.13.0",
+    "lucide-react": "^0.475.0",
+    "next": "15.3.3",
+    "react": "^18.3.1",
+    "react-day-picker": "^8.10.1",
+    "react-dom": "^18.3.1",
+    "recharts": "^2.15.1",
+    "tailwind-merge": "^3.0.1",
+    "tailwindcss-animate": "^1.0.7",
+    "zod": "^3.24.2",
+    "zustand": "^4.5.2"
+  },
+  "devDependencies": {
+    "@types/node": "^20",
+    "@types/react": "^18",
+    "@types/react-dom": "^18",
+    "genkit-cli": "^1.13.0",
+    "json-server": "^0.17.4",
+    "postcss": "^8",
+    "tailwindcss": "^3.4.1",
+    "typescript": "^5"
+  }
 }

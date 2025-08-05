@@ -1,12 +1,11 @@
+
 'use client';
 
-import { redirect } from 'next/navigation';
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { useProjectStore } from '@/stores/project-store';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import React from 'react';
-import { ArrowUpDown, Clock, ListChecks, Percent, FileText, Printer } from 'lucide-react';
-import Link from 'next/link';
+import { ArrowUpDown, Clock, ListChecks, Percent, Printer } from 'lucide-react';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Badge } from '@/components/ui/badge';
 import { addDays, differenceInDays, format } from 'date-fns';
@@ -16,10 +15,9 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Label } from '@/components/ui/label';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
-import { DaoDocumentList } from '@/components/shared/dao-document-list';
 import { useDirectionStore } from '@/stores/direction-store';
 import { HISTORY_ACTIONS } from '@/lib/organization';
+import { TransitionLink } from '@/components/shared/transition-link';
 
 type Milestone = "Date d'ouverture" | "Date d'achèvement" | "Date d'approbation" | "Date de visa" | "Date de notification d'approbation" | "Date d'enregistrement du marché" | "Date de commencement des travaux";
 
@@ -375,7 +373,7 @@ export default function MilestoneDelayReportPage() {
                                             {milestoneIndex === 0 && (
                                                 <>
                                                 <TableCell rowSpan={group.milestones.length} className="font-medium align-top bg-muted/50 border-b">
-                                                    <Link href={`/daos/${group.projectId}`} className="hover:underline">{group.projectName}</Link>
+                                                    <TransitionLink href={`/daos/${group.projectId}`} className="hover:underline">{group.projectName}</TransitionLink>
                                                 </TableCell>
                                                 <TableCell rowSpan={group.milestones.length} className="align-top bg-muted/50 border-b whitespace-nowrap">
                                                     {group.estimation.toLocaleString('fr-FR')} MAD
@@ -413,4 +411,3 @@ export default function MilestoneDelayReportPage() {
         </div>
     );
 }
-

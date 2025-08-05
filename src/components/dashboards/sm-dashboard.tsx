@@ -13,7 +13,7 @@ import { useHasHydrated } from '@/hooks/use-has-hydrated';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useDirectionStore } from '@/stores/direction-store';
 import { ScrollArea } from '@/components/ui/scroll-area';
-import { PROJECT_STAGES, STAGE_DISPLAY_NAMES } from '@/lib/organization';
+import { PROJECT_STAGES } from '@/lib/organization';
 
 interface SmDashboardProps {
   user: User;

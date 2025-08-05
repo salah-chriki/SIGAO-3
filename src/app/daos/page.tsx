@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useProjectStore } from '@/stores/project-store';
@@ -5,12 +6,11 @@ import { useUserStore } from '@/stores/user-store';
 import { useProjectMasterStore } from '@/stores/project-master-store';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
-import { Badge, badgeVariants } from '@/components/ui/badge';
+import { Badge } from '@/components/ui/badge';
 import { ArrowLeft, List, FileText, PlusCircle } from 'lucide-react';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { TransitionLink } from '@/components/shared/transition-link';
 import { Skeleton } from '@/components/ui/skeleton';
-import { useHasHydrated } from '@/hooks/use-has-hydrated';
 import { Button } from '@/components/ui/button';
 import { useRouter } from 'next/navigation';
 import { useMemo } from 'react';
@@ -48,9 +48,8 @@ function DaosLoadingSkeleton() {
 
 
 export default function DaosPage() {
-  const hasHydrated = useHasHydrated();
   const router = useRouter();
-  const { projects } = useProjectStore();
+  const { projects, _hydrated } = useProjectStore();
   const { currentUser, allUsers } = useUserStore();
   const { projectMasters } = useProjectMasterStore();
   const { directions } = useDirectionStore();
@@ -64,7 +63,7 @@ export default function DaosPage() {
                    .sort((a,b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
   }, [projects, currentUser]);
 
-  if (!hasHydrated || !currentUser) {
+  if (!_hydrated || !currentUser) {
     return <DaosLoadingSkeleton />;
   }
   

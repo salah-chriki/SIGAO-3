@@ -13,7 +13,6 @@ import { useParams, useRouter } from 'next/navigation';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import dynamic from 'next/dynamic';
-import { useHasHydrated } from '@/hooks/use-has-hydrated';
 import { useEffect } from 'react';
 
 function DaoLoadingSkeleton() {
@@ -29,29 +28,29 @@ function DaoLoadingSkeleton() {
   );
 }
 
-const AdminDaoView = dynamic(() => import('./components/admin-dao-view'), { loading: () => <DaoLoadingSkeleton /> });
-const StDaoView = dynamic(() => import('./components/st-dao-view'), { loading: () => <DaoLoadingSkeleton /> });
-const SmDaoView = dynamic(() => import('./components/sm-dao-view'), { loading: () => <DaoLoadingSkeleton /> });
-const CeDaoView = dynamic(() => import('./components/ce-dao-view'), { loading: () => <DaoLoadingSkeleton /> });
-const SbDaoView = dynamic(() => import('./components/sb-dao-view'), { loading: () => <DaoLoadingSkeleton /> });
-const SorDaoView = dynamic(() => import('./components/sor-dao-view'), { loading: () => <DaoLoadingSkeleton /> });
-const TpDaoView = dynamic(() => import('./components/tp-dao-view'), { loading: () => <DaoLoadingSkeleton /> });
+const AdminDaoView = dynamic(() => import('@/app/dao/[id]/components/admin-dao-view'), { loading: () => <DaoLoadingSkeleton /> });
+const StDaoView = dynamic(() => import('@/app/dao/[id]/components/st-dao-view'), { loading: () => <DaoLoadingSkeleton /> });
+const SmDaoView = dynamic(() => import('@/app/dao/[id]/components/sm-dao-view'), { loading: () => <DaoLoadingSkeleton /> });
+const CeDaoView = dynamic(() => import('@/app/dao/[id]/components/ce-dao-view'), { loading: () => <DaoLoadingSkeleton /> });
+const SbDaoView = dynamic(() => import('@/app/dao/[id]/components/sb-dao-view'), { loading: () => <DaoLoadingSkeleton /> });
+const SorDaoView = dynamic(() => import('@/app/dao/[id]/components/sor-dao-view'), { loading: () => <DaoLoadingSkeleton /> });
+const TpDaoView = dynamic(() => import('@/app/dao/[id]/components/tp-dao-view'), { loading: () => <DaoLoadingSkeleton /> });
 
 
 export default function DaoDetailsPage() {
   const params = useParams();
   const id = params.id as string;
   const router = useRouter();
-  const hasHydrated = useHasHydrated();
+  
   const currentUser = useUserStore((state) => state.currentUser);
-  const {projects, fetchProjects} = useProjectStore();
+  const {projects, fetchProjects, _hydrated} = useProjectStore();
   
   useEffect(() => {
     fetchProjects();
   }, [fetchProjects]);
 
   const project = projects.find(p => p.id === id);
-  const isLoading = !hasHydrated || !project;
+  const isLoading = !_hydrated || !currentUser;
 
 
   if (isLoading) {
