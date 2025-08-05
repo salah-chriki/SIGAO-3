@@ -6,7 +6,7 @@ import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle }
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import { Label } from '@/components/ui/label';
-import { Check, FileText, X, CalendarIcon, Loader2 } from 'lucide-react';
+import { Check, FileText, X, Loader2 } from 'lucide-react';
 import { useState, useMemo } from 'react';
 import { useToast } from '@/hooks/use-toast';
 import { useProjectStore } from '@/stores/project-store';
@@ -15,15 +15,13 @@ import { useNotificationStore } from '@/stores/notification-store';
 import { format } from 'date-fns';
 import { fr } from 'date-fns/locale';
 import { useProjectMasterStore } from '@/stores/project-master-store';
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger, DialogFooter, DialogClose } from '@/components/ui/dialog';
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { Badge } from '@/components/ui/badge';
 import { DaoDocumentList } from '@/components/shared/dao-document-list';
 import { useDirectionStore } from '@/stores/direction-store';
 import { useDivisionStore } from '@/stores/division-store';
-import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
-import { Calendar } from '@/components/ui/calendar';
-import { cn, completePreviousStage } from '@/lib/utils';
 import { HISTORY_ACTIONS, PROJECT_STAGES } from '@/lib/organization';
+import { ActionDialogWithDate } from '@/components/shared/action-dialog-with-date';
 
 
 interface CeDaoViewProps {
@@ -44,8 +42,6 @@ export default function CeDaoView({ project, user }: CeDaoViewProps) {
 
     const projectMaster = projectMasters.find(pm => pm.id === project.projectMasterId);
     const [comments, setComments] = useState('');
-    const [actionDate, setActionDate] = useState<Date | undefined>();
-    const [isDatePickerOpen, setIsDatePickerOpen] = useState(false);
     const [isLoading, setIsLoading] = useState(false);
     const { toast } = useToast();
     
@@ -58,13 +54,6 @@ export default function CeDaoView({ project, user }: CeDaoViewProps) {
             .sort((a, b) => b.getTime() - a.getTime());
         return dates[0];
     }, [project.history]);
-
-    const handleDialogOpen = (open: boolean) => {
-        if (!open) return;
-        const today = new Date();
-        const defaultDate = lastActionDate > today ? lastActionDate : today;
-        setActionDate(defaultDate);
-    };
 
     const handleValidate = async (submissionDate: Date) => {
         setIsLoading(true);
@@ -88,6 +77,7 @@ export default function CeDaoView({ project, user }: CeDaoViewProps) {
                     reference: newReference,
                 },
                 history: [
+                    ...project.history,
                     { id: `hist-${Date.now()}`, timestamp: new Date(), actionDate: submissionDate, userId: user.id, action: `${HISTORY_ACTIONS.DAO_VALIDATED_CE} Référence assignée: ${newReference}`, stage: PROJECT_STAGES.READY_FOR_PUBLICATION },
                 ]
             };
@@ -127,6 +117,7 @@ export default function CeDaoView({ project, user }: CeDaoViewProps) {
                     revisions: [...(project.dao.revisions || []), { from: user.role, comments, date: new Date() }]
                 },
                 history: [
+                    ...project.history,
                     { id: `hist-${Date.now()}`, timestamp: new Date(), actionDate: submissionDate, userId: user.id, action: HISTORY_ACTIONS.DAO_REVISION_REQUEST_CE, details: comments, stage: PROJECT_STAGES.VALIDATION_SM },
                 ]
             };
@@ -272,85 +263,34 @@ export default function CeDaoView({ project, user }: CeDaoViewProps) {
                     </div>
                 </CardContent>
                 <CardFooter className="flex flex-col gap-2">
-                    <Dialog onOpenChange={handleDialogOpen}>
-                        <DialogTrigger asChild>
+                    <ActionDialogWithDate
+                        triggerButton={
                             <Button className="w-full" variant="success" disabled={isLoading}>
                                 {isLoading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Check className="mr-2 h-4 w-4" />}
                                 Valider le DAO
                             </Button>
-                        </DialogTrigger>
-                        <DialogContent>
-                            <DialogHeader>
-                                <DialogTitle>Confirmer la validation ?</DialogTitle>
-                                <DialogDescription>
-                                    Le DAO sera officiellement validé et transmis au Service Marché pour publication. Une référence unique lui sera assignée. Cette action est irréversible.
-                                </DialogDescription>
-                            </DialogHeader>
-                            <div className="space-y-2 py-4">
-                                <Label>Date de l'action</Label>
-                                <Popover open={isDatePickerOpen} onOpenChange={setIsDatePickerOpen}>
-                                    <PopoverTrigger asChild>
-                                        <Button variant={"outline"} className={cn("w-full justify-start text-left font-normal", !actionDate && "text-muted-foreground")} disabled={isLoading}>
-                                            <CalendarIcon className="mr-2 h-4 w-4" />
-                                            {actionDate ? format(actionDate, 'd MMMM yyyy', { locale: fr }) : <span>Choisir une date</span>}
-                                        </Button>
-                                    </PopoverTrigger>
-                                    <PopoverContent className="w-auto p-0">
-                                        <Calendar mode="single" selected={actionDate} onSelect={(d) => {setActionDate(d); setIsDatePickerOpen(false);}} initialFocus disabled={{ before: lastActionDate }} />
-                                    </PopoverContent>
-                                </Popover>
-                            </div>
-                            <DialogFooter>
-                                <DialogClose asChild><Button variant="outline" disabled={isLoading}>Annuler</Button></DialogClose>
-                                <DialogClose asChild>
-                                    <Button onClick={() => handleValidate(actionDate!)} disabled={!actionDate || isLoading}>
-                                        {isLoading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-                                        Confirmer
-                                    </Button>
-                                </DialogClose>
-                            </DialogFooter>
-                        </DialogContent>
-                    </Dialog>
+                        }
+                        title="Confirmer la validation ?"
+                        description="Le DAO sera officiellement validé et transmis au Service Marché pour publication. Une référence unique lui sera assignée. Cette action est irréversible."
+                        onConfirm={handleValidate}
+                        lastActionDate={lastActionDate}
+                        isLoading={isLoading}
+                    />
 
-                    <Dialog onOpenChange={handleDialogOpen}>
-                        <DialogTrigger asChild>
-                             <Button variant="destructive" className="w-full" disabled={!comments || isLoading}>
+                    <ActionDialogWithDate
+                        triggerButton={
+                            <Button variant="destructive" className="w-full" disabled={!comments || isLoading}>
                                 {isLoading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <X className="mr-2 h-4 w-4" />}
                                 Demander des Révisions
                             </Button>
-                        </DialogTrigger>
-                        <DialogContent>
-                            <DialogHeader>
-                                <DialogTitle>Demander des révisions ?</DialogTitle>
-                                <DialogDescription>
-                                    Le projet sera retourné au Service Marché avec vos commentaires. Assurez-vous que vos remarques sont claires et complètes.
-                                </DialogDescription>
-                            </DialogHeader>
-                             <div className="space-y-2 py-4">
-                                <Label>Date de l'action</Label>
-                                <Popover open={isDatePickerOpen} onOpenChange={setIsDatePickerOpen}>
-                                    <PopoverTrigger asChild>
-                                        <Button variant={"outline"} className={cn("w-full justify-start text-left font-normal", !actionDate && "text-muted-foreground")} disabled={isLoading}>
-                                            <CalendarIcon className="mr-2 h-4 w-4" />
-                                            {actionDate ? format(actionDate, 'd MMMM yyyy', { locale: fr }) : <span>Choisir une date</span>}
-                                        </Button>
-                                    </PopoverTrigger>
-                                    <PopoverContent className="w-auto p-0">
-                                        <Calendar mode="single" selected={actionDate} onSelect={(d) => {setActionDate(d); setIsDatePickerOpen(false);}} initialFocus disabled={{ before: lastActionDate }} />
-                                    </PopoverContent>
-                                </Popover>
-                            </div>
-                            <DialogFooter>
-                                <DialogClose asChild><Button variant="outline" disabled={isLoading}>Annuler</Button></DialogClose>
-                                <DialogClose asChild>
-                                    <Button variant="destructive" onClick={() => handleRequestRevisions(actionDate!)} disabled={!actionDate || isLoading}>
-                                        {isLoading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-                                        Confirmer
-                                    </Button>
-                                </DialogClose>
-                            </DialogFooter>
-                        </DialogContent>
-                    </Dialog>
+                        }
+                        title="Demander des révisions ?"
+                        description="Le projet sera retourné au Service Marché avec vos commentaires. Assurez-vous que vos remarques sont claires et complètes."
+                        onConfirm={handleRequestRevisions}
+                        lastActionDate={lastActionDate}
+                        isLoading={isLoading}
+                        confirmButtonVariant="destructive"
+                    />
                 </CardFooter>
             </Card>
         </div>

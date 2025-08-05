@@ -6,7 +6,7 @@ import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle }
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import { Label } from '@/components/ui/label';
-import { Check, Download, FileText, X, CalendarIcon, Loader2 } from 'lucide-react';
+import { Check, Download, FileText, X, Loader2 } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { useToast } from '@/hooks/use-toast';
 import { useProjectStore } from '@/stores/project-store';
@@ -14,16 +14,14 @@ import { useUserStore } from '@/stores/user-store';
 import { useNotificationStore } from '@/stores/notification-store';
 import { useProjectMasterStore } from '@/stores/project-master-store';
 import { Table, TableBody, TableCell, TableRow } from '@/components/ui/table';
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger, DialogFooter, DialogClose } from '@/components/ui/dialog';
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { format } from 'date-fns';
 import { fr } from 'date-fns/locale';
 import { Badge } from '@/components/ui/badge';
 import { DaoDocumentList } from '@/components/shared/dao-document-list';
 import { useDirectionStore } from '@/stores/direction-store';
 import { useDivisionStore } from '@/stores/division-store';
-import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
-import { Calendar } from '@/components/ui/calendar';
-import { cn } from '@/lib/utils';
+import { ActionDialogWithDate } from '@/components/shared/action-dialog-with-date';
 
 interface SbDaoViewProps {
   project: Project;
@@ -40,8 +38,6 @@ export default function SbDaoView({ project, user }: SbDaoViewProps) {
 
     const projectMaster = projectMasters.find(pm => pm.id === project.projectMasterId);
     const [comments, setComments] = useState('');
-    const [actionDate, setActionDate] = useState<Date | undefined>();
-    const [isDatePickerOpen, setIsDatePickerOpen] = useState(false);
     const [isLoading, setIsLoading] = useState(false);
     const { toast } = useToast();
     
@@ -58,13 +54,6 @@ export default function SbDaoView({ project, user }: SbDaoViewProps) {
         return dates[0];
     }, [project.history]);
 
-    const handleDialogOpen = (open: boolean) => {
-        if (!open) return;
-        const today = new Date();
-        const defaultDate = lastActionDate > today ? lastActionDate : today;
-        setActionDate(defaultDate);
-    };
-
     const handleApprove = async (submissionDate: Date) => {
         setIsLoading(true);
         try {
@@ -72,6 +61,7 @@ export default function SbDaoView({ project, user }: SbDaoViewProps) {
                 ...project,
                 contract: { ...project.contract!, budgetApproved: true },
                 history: [
+                    ...project.history,
                     { id: `hist-${Date.now()}`, timestamp: new Date(), actionDate: submissionDate, userId: user.id, action: 'Engagement budgétaire approuvé', stage: project.stage },
                 ]
             };
@@ -107,6 +97,7 @@ export default function SbDaoView({ project, user }: SbDaoViewProps) {
                 ...project,
                  contract: { ...project.contract!, budgetApproved: false, budgetRejectionReason: comments },
                 history: [
+                    ...project.history,
                     { id: `hist-${Date.now()}`, timestamp: new Date(), actionDate: submissionDate, userId: user.id, action: 'Engagement budgétaire rejeté', details: comments, stage: project.stage },
                 ]
             };
@@ -271,84 +262,34 @@ export default function SbDaoView({ project, user }: SbDaoViewProps) {
                     </div>
                 </CardContent>
                 <CardFooter className="flex flex-col gap-2">
-                     <Dialog onOpenChange={handleDialogOpen}>
-                        <DialogTrigger asChild>
-                            <Button className="w-full bg-green-600 hover:bg-green-700" disabled={isLoading}>
+                     <ActionDialogWithDate
+                        triggerButton={
+                             <Button className="w-full bg-green-600 hover:bg-green-700" disabled={isLoading}>
                                 {isLoading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Check className="mr-2 h-4 w-4" />}
                                 Approuver l'Engagement
                             </Button>
-                        </DialogTrigger>
-                        <DialogContent>
-                            <DialogHeader>
-                                <DialogTitle>Confirmer l'approbation ?</DialogTitle>
-                                <DialogDescription>
-                                    Vous êtes sur le point d'approuver l'engagement budgétaire pour ce marché. Cette action permettra de poursuivre le processus de contractualisation.
-                                </DialogDescription>
-                            </DialogHeader>
-                            <div className="space-y-2 py-4">
-                                <Label>Date de l'action</Label>
-                                <Popover open={isDatePickerOpen} onOpenChange={setIsDatePickerOpen}>
-                                    <PopoverTrigger asChild>
-                                        <Button variant={"outline"} className={cn("w-full justify-start text-left font-normal", !actionDate && "text-muted-foreground")} disabled={isLoading}>
-                                            <CalendarIcon className="mr-2 h-4 w-4" />
-                                            {actionDate ? format(actionDate, 'd MMMM yyyy', { locale: fr }) : <span>Choisir une date</span>}
-                                        </Button>
-                                    </PopoverTrigger>
-                                    <PopoverContent className="w-auto p-0">
-                                        <Calendar mode="single" selected={actionDate} onSelect={(d) => {setActionDate(d); setIsDatePickerOpen(false);}} initialFocus disabled={{ before: lastActionDate }} />
-                                    </PopoverContent>
-                                </Popover>
-                            </div>
-                            <DialogFooter>
-                                <DialogClose asChild><Button variant="outline" disabled={isLoading}>Annuler</Button></DialogClose>
-                                <DialogClose asChild>
-                                    <Button onClick={() => handleApprove(actionDate!)} disabled={!actionDate || isLoading}>
-                                        {isLoading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-                                        Approuver
-                                    </Button>
-                                </DialogClose>
-                            </DialogFooter>
-                        </DialogContent>
-                    </Dialog>
-                    <Dialog onOpenChange={handleDialogOpen}>
-                        <DialogTrigger asChild>
+                        }
+                        title="Confirmer l'approbation ?"
+                        description="Vous êtes sur le point d'approuver l'engagement budgétaire pour ce marché. Cette action permettra de poursuivre le processus de contractualisation."
+                        onConfirm={handleApprove}
+                        lastActionDate={lastActionDate}
+                        isLoading={isLoading}
+                     />
+                    <ActionDialogWithDate
+                        triggerButton={
                             <Button variant="destructive" className="w-full" disabled={!comments || isLoading}>
                                 {isLoading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <X className="mr-2 h-4 w-4" />}
                                 Rejeter
                             </Button>
-                        </DialogTrigger>
-                        <DialogContent>
-                            <DialogHeader>
-                                <DialogTitle>Confirmer le rejet ?</DialogTitle>
-                                <DialogDescription>
-                                   L'engagement budgétaire sera rejeté avec vos commentaires. Le projet sera bloqué à ce stade jusqu'à résolution.
-                                </DialogDescription>
-                            </DialogHeader>
-                            <div className="space-y-2 py-4">
-                                <Label>Date de l'action</Label>
-                                <Popover open={isDatePickerOpen} onOpenChange={setIsDatePickerOpen}>
-                                    <PopoverTrigger asChild>
-                                        <Button variant={"outline"} className={cn("w-full justify-start text-left font-normal", !actionDate && "text-muted-foreground")} disabled={isLoading}>
-                                            <CalendarIcon className="mr-2 h-4 w-4" />
-                                            {actionDate ? format(actionDate, 'd MMMM yyyy', { locale: fr }) : <span>Choisir une date</span>}
-                                        </Button>
-                                    </PopoverTrigger>
-                                    <PopoverContent className="w-auto p-0">
-                                        <Calendar mode="single" selected={actionDate} onSelect={(d) => {setActionDate(d); setIsDatePickerOpen(false);}} initialFocus disabled={{ before: lastActionDate }} />
-                                    </PopoverContent>
-                                </Popover>
-                            </div>
-                            <DialogFooter>
-                                <DialogClose asChild><Button variant="outline" disabled={isLoading}>Annuler</Button></DialogClose>
-                                <DialogClose asChild>
-                                    <Button variant="destructive" onClick={() => handleReject(actionDate!)} disabled={!actionDate || isLoading}>
-                                        {isLoading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-                                        Confirmer le Rejet
-                                    </Button>
-                                </DialogClose>
-                            </DialogFooter>
-                        </DialogContent>
-                    </Dialog>
+                        }
+                        title="Confirmer le rejet ?"
+                        description="L'engagement budgétaire sera rejeté avec vos commentaires. Le projet sera bloqué à ce stade jusqu'à résolution."
+                        onConfirm={handleReject}
+                        lastActionDate={lastActionDate}
+                        isLoading={isLoading}
+                        confirmButtonVariant="destructive"
+                        confirmButtonText="Confirmer le Rejet"
+                    />
                 </CardFooter>
             </Card>
         </div>
