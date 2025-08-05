@@ -1,0 +1,126 @@
+
+"use client";
+import { TransitionLink } from '@/components/shared/transition-link';
+import { RoleSwitcher } from '@/components/auth/role-switcher';
+import { FileCode2, Users, FolderKanban, AreaChart, LayoutDashboard, Library, Network, List, Menu, X } from 'lucide-react';
+import { usePathname } from 'next/navigation';
+import { cn } from '@/lib/utils';
+import { NotificationsPopover } from './notifications-popover';
+import { useUserStore } from '@/stores/user-store';
+import { useState, useEffect } from 'react';
+import { Button } from '@/components/ui/button';
+import { ScrollArea } from '@/components/ui/scroll-area';
+
+const adminNavItems = [
+    { href: '/dashboard/admin', label: 'Vue d\'ensemble', icon: LayoutDashboard },
+    { href: '/dashboard/admin/users', label: 'Utilisateurs', icon: Users },
+    { href: '/projects-cadres', label: 'Projets', icon: Library },
+    { href: '/dashboard/admin/daos', label: 'Supervision DAOs', icon: FolderKanban },
+    { href: '/dashboard/admin/overview', label: 'Suivi Processus', icon: Network },
+    { href: '/dashboard/admin/reports', label: 'Rapports', icon: AreaChart },
+];
+
+const stNavItems = [
+    { href: '/dashboard', label: 'Tableau de Bord', icon: LayoutDashboard },
+    { href: '/daos', label: 'DAOs de la Direction', icon: List },
+    { href: '/projects-cadres', label: 'Projets', icon: Library },
+];
+
+export function Header() {
+  const pathname = usePathname();
+  const { currentUser } = useUserStore();
+  const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
+
+  // Close mobile menu on route change
+  useEffect(() => {
+    if (isMobileMenuOpen) {
+      setIsMobileMenuOpen(false);
+    }
+  }, [pathname]);
+  
+  const showAdminNav = currentUser?.role === 'Admin';
+  const isStUser = currentUser?.role === 'ST';
+
+  const showStNav = isStUser && (
+      pathname.startsWith('/dashboard') ||
+      pathname.startsWith('/daos') ||
+      pathname.startsWith('/projects-cadres')
+  ) && !showAdminNav && !pathname.startsWith('/dashboard/admin');
+
+  const currentNavItems = showAdminNav ? adminNavItems : showStNav ? stNavItems : [];
+
+  const NavContent = () => currentNavItems.map(item => (
+    <TransitionLink
+      key={item.href}
+      href={item.href}
+      className={cn(
+        "flex items-center gap-2 rounded-md px-3 py-2 text-sm font-medium text-muted-foreground transition-colors hover:text-primary whitespace-nowrap",
+        (pathname === item.href) && "bg-muted text-primary"
+      )}
+    >
+      <item.icon className="h-4 w-4" />
+      <span className="md:hidden lg:inline">{item.label}</span>
+    </TransitionLink>
+  ));
+
+  return (
+    <header className="sticky top-0 z-40 border-b bg-card/95 backdrop-blur supports-[backdrop-filter]:bg-card/60 no-print">
+        <div className="flex h-16 items-center gap-4 px-4 sm:px-6">
+          <TransitionLink href="/dashboard" className="flex items-center gap-2 transition-opacity hover:opacity-80">
+            <FileCode2 className="h-6 w-6 text-primary" />
+            <h1 className="text-xl font-bold font-headline text-primary hidden sm:inline">SIGAO</h1>
+          </TransitionLink>
+          
+          {/* Main Navigation */}
+          {currentNavItems.length > 0 && (
+            <nav className="hidden md:flex items-center ml-8 overflow-x-auto">
+              <ScrollArea className="max-w-[calc(100vw-350px)] whitespace-nowrap">
+                 <div className="flex items-center space-x-1">
+                   <NavContent />
+                 </div>
+              </ScrollArea>
+            </nav>
+          )}
+
+          <div className="ml-auto flex items-center gap-2">
+            <NotificationsPopover />
+            <RoleSwitcher />
+            
+            {/* Mobile Menu Button */}
+            {currentNavItems.length > 0 && (
+              <Button
+                variant="ghost"
+                size="sm"
+                className="md:hidden"
+                onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
+                aria-label="Toggle menu"
+              >
+                {isMobileMenuOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
+              </Button>
+            )}
+          </div>
+        </div>
+
+        {/* Mobile Navigation Menu */}
+        {isMobileMenuOpen && currentNavItems.length > 0 && (
+          <nav className="md:hidden border-t bg-muted/30 px-4 py-2">
+            <div className="flex flex-col space-y-1">
+              {currentNavItems.map(item => (
+                <TransitionLink
+                  key={item.href}
+                  href={item.href}
+                  className={cn(
+                    "flex items-center gap-3 rounded-md px-3 py-3 text-base font-medium text-muted-foreground transition-colors hover:text-primary",
+                    (pathname === item.href || (item.href !== '/' && pathname.startsWith(item.href))) && "bg-card text-primary shadow-sm"
+                  )}
+                >
+                  <item.icon className="h-5 w-5" />
+                  {item.label}
+                </TransitionLink>
+              ))}
+            </div>
+          </nav>
+        )}
+    </header>
+  );
+}

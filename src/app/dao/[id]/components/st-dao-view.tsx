@@ -1,0 +1,1094 @@
+
+'use client';
+
+import type { Project, User, Document, ProjectStage } from '@/lib/types';
+import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
+import { Button } from '@/components/ui/button';
+import { Textarea } from '@/components/ui/textarea';
+import { Label } from '@/components/ui/label';
+import { Input } from '@/components/ui/input';
+import { FileSignature, Send, Save, Check, Users, FileCheck2, ShieldCheck, AlertTriangle, CalendarIcon, X, Download, Trophy, FileText, Slash, Plus, Trash2, Loader2 } from 'lucide-react';
+import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
+import { useState, useEffect, useMemo } from 'react';
+import { useToast } from '@/hooks/use-toast';
+import { useProjectStore } from '@/stores/project-store';
+import { useUserStore } from '@/stores/user-store';
+import { useNotificationStore } from '@/stores/notification-store';
+import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle, DialogTrigger, DialogClose, DialogDescription } from '@/components/ui/dialog';
+import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
+import { useProjectMasterStore } from '@/stores/project-master-store';
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
+import { Calendar } from '@/components/ui/calendar';
+import { cn, completePreviousStage } from '@/lib/utils';
+import { format } from 'date-fns';
+import { fr } from 'date-fns/locale';
+import { Badge } from '@/components/ui/badge';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@/components/ui/alert-dialog';
+import { DocumentUploader } from '@/components/shared/document-uploader';
+import { DaoDocumentList } from '@/components/shared/dao-document-list';
+import { useDirectionStore } from '@/stores/direction-store';
+import { useDivisionStore } from '@/stores/division-store';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { HistoryLog } from '@/components/shared/history-log';
+import { PROJECT_STAGES, HISTORY_ACTIONS } from '@/lib/organization';
+
+
+interface StDaoViewProps {
+    project: Project;
+    user: User;
+}
+
+export default function StDaoView({ project: initialProject, user }: StDaoViewProps) {
+    const { toast } = useToast();
+    const { projects, updateProject } = useProjectStore();
+    const { projectMasters } = useProjectMasterStore();
+    const { allUsers } = useUserStore();
+    const { addNotification } = useNotificationStore();
+    const { directions } = useDirectionStore();
+    const { divisions } = useDivisionStore();
+
+    const directionAbbrMap = useMemo(() => new Map(directions.map(d => [d.id, d.abbreviation])), [directions]);
+    const divisionAbbrMap = useMemo(() => new Map(divisions.map(d => [d.id, d.abbreviation])), [divisions]);
+
+    const project = projects.find(p => p.id === initialProject.id) || initialProject;
+
+    const directionAbbr = directionAbbrMap.get(project.directionId) || project.directionId;
+    const divisionAbbr = divisionAbbrMap.get(project.divisionId) || project.divisionId;
+
+    const isElaboration = project.stage === PROJECT_STAGES.ELABORATION;
+    const isContracting = project.stage === PROJECT_STAGES.CONTRACTING && project.contract && !project.contract.signedByST;
+    const isExecutionPhase = [PROJECT_STAGES.EXECUTION, PROJECT_STAGES.RECEPTION, PROJECT_STAGES.LIQUIDATION, PROJECT_STAGES.CLOSED as ProjectStage].includes(project.stage);
+    const isPaymentRejected = project.payment?.status === 'Rejeté par SOR' || project.payment?.status === 'Rejeté par TP';
+
+    const revisions = project.dao.revisions?.filter(r => r.from !== 'ST');
+
+    const [isLoading, setIsLoading] = useState(false);
+    const [title, setTitle] = useState(project.name);
+    const [description, setDescription] = useState(project.dao.description);
+    const [budget, setBudget] = useState(String(project.dao.estimatedBudget));
+    const [launchDate, setLaunchDate] = useState<Date | undefined>(
+        project.dao.expectedLaunchDate ? new Date(project.dao.expectedLaunchDate) : undefined
+    );
+    const [documents, setDocuments] = useState<Document[]>(project.dao.documents || []);
+
+    const [comments, setComments] = useState('');
+    const [receptionStatus, setReceptionStatus] = useState<'Validé' | 'Non validé'>('Validé');
+    const [commissionMembers, setCommissionMembers] = useState<{ firstName: string; lastName: string }[]>([{ firstName: '', lastName: '' }]);
+
+    const awardedBid = project.bids?.find(b => b.id === project.awardedBidId);
+
+    const [initialState, setInitialState] = useState({
+        title: project.name,
+        description: project.dao.description,
+        budget: String(project.dao.estimatedBudget),
+        launchDate: project.dao.expectedLaunchDate ? new Date(project.dao.expectedLaunchDate) : undefined,
+        documents: project.dao.documents || [],
+    });
+    const [isDirty, setIsDirty] = useState(false);
+    const [isLaunchDatePickerOpen, setIsLaunchDatePickerOpen] = useState(false);
+    const [isActionDatePickerOpen, setIsActionDatePickerOpen] = useState(false);
+    const [actionDate, setActionDate] = useState<Date | undefined>();
+
+    const creationDate = useMemo(() => {
+        if (project.history && project.history.length > 0) {
+            const creationEvent = project.history[0]; // Assuming first event is creation
+            return new Date(creationEvent.actionDate ?? creationEvent.timestamp);
+        }
+        return new Date(project.createdAt); // Fallback to createdAt
+    }, [project.history, project.createdAt]);
+
+    const lastActionDate = useMemo(() => {
+        if (project.history.length === 0) return new Date();
+        const dates = project.history
+            .map(h => new Date(h.actionDate ?? h.timestamp))
+            .sort((a, b) => b.getTime() - a.getTime());
+        return dates[0];
+    }, [project.history]);
+
+    const handleDialogOpen = (open: boolean) => {
+        if (!open) {
+            setIsActionDatePickerOpen(false);
+            return
+        };
+        const today = new Date();
+        const defaultDate = lastActionDate > today ? lastActionDate : today;
+        setActionDate(defaultDate);
+    };
+
+
+    useEffect(() => {
+        const checkDirty = () => {
+            const isLaunchDateSame = launchDate && initialState.launchDate ? launchDate.getTime() === initialState.launchDate.getTime() : launchDate === initialState.launchDate;
+
+            if (
+                title !== initialState.title ||
+                description !== initialState.description ||
+                budget !== initialState.budget ||
+                !isLaunchDateSame ||
+                JSON.stringify(documents) !== JSON.stringify(initialState.documents)
+            ) {
+                setIsDirty(true);
+            } else {
+                setIsDirty(false);
+            }
+        };
+        checkDirty();
+    }, [title, description, budget, launchDate, documents, initialState]);
+
+    useEffect(() => {
+        const handleBeforeUnload = (e: BeforeUnloadEvent) => {
+            if (isDirty) {
+                e.preventDefault();
+                e.returnValue = '';
+            }
+        };
+
+        window.addEventListener('beforeunload', handleBeforeUnload);
+
+        return () => {
+            window.removeEventListener('beforeunload', handleBeforeUnload);
+        };
+    }, [isDirty]);
+
+
+    useEffect(() => {
+        if (project) {
+            const newInitialState = {
+                title: project.name,
+                description: project.dao.description,
+                budget: String(project.dao.estimatedBudget),
+                launchDate: project.dao.expectedLaunchDate ? new Date(project.dao.expectedLaunchDate) : undefined,
+                documents: project.dao.documents || [],
+            };
+            setTitle(newInitialState.title);
+            setDescription(newInitialState.description);
+            setBudget(newInitialState.budget);
+            setLaunchDate(newInitialState.launchDate);
+            setDocuments(newInitialState.documents);
+            setInitialState(newInitialState);
+            setIsDirty(false);
+        }
+    }, [project]);
+
+    const handleSaveDraft = async () => {
+        setIsLoading(true);
+        try {
+            const updatedProjectData : Project = {
+                ...project,
+                name: title, 
+                dao: { 
+                    ...project.dao,
+                    title: title,
+                    description,
+                    estimatedBudget: Number(budget),
+                    expectedLaunchDate: launchDate,
+                    documents,
+                },
+                history: [{ id: `hist-${Date.now()}`, timestamp: new Date(), actionDate : new Date(), userId: user.id, action: HISTORY_ACTIONS.DAO_DRAFT_SAVED, stage: project.stage } ],
+            };
+            const updatedProject: Project = { ...project, ...updatedProjectData };
+            await updateProject(updatedProject);
+
+            setInitialState({
+                title: updatedProjectData.name,
+                description: updatedProjectData.dao.description,
+                budget: String(updatedProjectData.dao.estimatedBudget),
+                launchDate: project.dao.expectedLaunchDate ? new Date(project.dao.expectedLaunchDate) : undefined,
+                documents: updatedProjectData.dao.documents,
+            });
+
+            toast({ title: 'Succès', description: 'Brouillon enregistré avec succès.' });
+        } catch (error) {
+            toast({ variant: 'destructive', title: 'Erreur', description: "Échec de l'enregistrement du brouillon." });
+        } finally {
+            setIsLoading(false);
+        }
+    };
+
+    const handleSubmitForValidation = async (submissionDate: Date) => {
+        if (!title || !budget || !launchDate || !description) {
+            toast({ variant: 'destructive', title: 'Erreur', description: 'Veuillez remplir tous les champs obligatoires (*).' });
+            return;
+        }
+        setIsLoading(true);
+        try {
+            setIsDirty(false);
+            const updatedProject: Project = {
+                ...project,
+                name: title,
+                stage: PROJECT_STAGES.VALIDATION_SM,
+                dao: {
+                    ...project.dao,
+                    title: title,
+                    description,
+                    estimatedBudget: Number(budget),
+                    expectedLaunchDate: launchDate,
+                    documents,
+                },
+                history: [{ id: `hist-${Date.now()}`, timestamp: new Date(), actionDate: submissionDate, userId: user.id, action: HISTORY_ACTIONS.DAO_SUBMITTED_SM, stage: PROJECT_STAGES.VALIDATION_SM }],
+            };
+            await updateProject(updatedProject);
+
+            const smUser = allUsers.find(u => u.role === 'SM' && u.directionId === project.directionId);
+            if (smUser) {
+                await addNotification({
+                    userId: smUser.id,
+                    actorId: user.id,
+                    projectId: project.id,
+                    projectName: project.name,
+                    message: `Le DAO "${project.name}" vous a été soumis pour validation.`,
+                });
+            }
+
+            toast({ title: 'Soumis!', description: 'Le projet a été envoyé au Service Marché pour validation.' });
+        } catch (error) {
+            toast({ variant: 'destructive', title: 'Erreur', description: "Échec de la soumission." });
+        } finally {
+            setIsLoading(false);
+        }
+    };
+
+    const handleSignContract = async (submissionDate: Date) => {
+        if (!project.contract) return;
+        setIsLoading(true);
+        try {
+            const updatedProject: Project = {
+                ...project,
+                contract: { ...project.contract, signedByST: true },
+                history: [{ id: `hist-${Date.now()}`, timestamp: new Date(), actionDate: submissionDate, userId: user.id, action: HISTORY_ACTIONS.CONTRACT_SIGNED_ST, stage: project.stage }],
+            };
+            await updateProject(updatedProject);
+
+            const sbUser = allUsers.find(u => u.role === 'SB' && u.directionId === project.directionId);
+            if (sbUser) {
+                await addNotification({
+                    userId: sbUser.id,
+                    actorId: user.id,
+                    projectId: project.id,
+                    projectName: project.name,
+                    message: `Le contrat pour "${project.name}" attend l'engagement budgétaire.`,
+                });
+            }
+            toast({ title: 'Signé!', description: 'Signature technique appliquée. Le contrat est transmis pour engagement budgétaire.' });
+        } catch (error) {
+            toast({ variant: 'destructive', title: 'Erreur', description: "Échec de la signature." });
+        } finally {
+            setIsLoading(false);
+        }
+    };
+
+    const handleRequestSuspension = async () => {
+        setIsLoading(true);
+        try {
+            const updatedProject: Project = {
+                ...project,
+                execution: { ...project.execution!, stopOrder: { requestedBy: user.id, requestDate: new Date() } },
+                history: [{ id: `hist-${Date.now()}`, timestamp: new Date(), actionDate: new Date(), userId: user.id, action: HISTORY_ACTIONS.EXECUTION_SUSPENSION_REQUEST, stage: PROJECT_STAGES.EXECUTION }],
+            };
+            await updateProject(updatedProject);
+
+            const smUser = allUsers.find(u => u.role === 'SM' && u.directionId === project.directionId);
+            if (smUser) {
+                await addNotification({
+                    userId: smUser.id,
+                    actorId: user.id,
+                    projectId: project.id,
+                    projectName: project.name,
+                    message: `Une demande de suspension a été émise pour "${project.name}".`,
+                });
+            }
+            toast({ title: "Suspension demandée", description: "La demande a été transmise au Service Marché." });
+        } catch (error) {
+            toast({ variant: 'destructive', title: 'Erreur', description: "Échec de la demande de suspension." });
+        } finally {
+            setIsLoading(false);
+        }
+    };
+
+    const handleRequestTermination = async (reason: string) => {
+        setIsLoading(true);
+        try {
+            const updatedProject: Project = {
+                ...project,
+                execution: { ...project.execution!, status: 'Résiliation demandée', termination: { requestedBy: user.id, requestDate: new Date(), reason } },
+                history: [{ id: `hist-${Date.now()}`, timestamp: new Date(), actionDate: new Date(), userId: user.id, action: HISTORY_ACTIONS.EXECUTION_TERMINATION_REQUEST, details: reason, stage: PROJECT_STAGES.EXECUTION }],
+            };
+            await updateProject(updatedProject);
+            toast({ title: "Résiliation demandée", description: "La demande a été transmise au Service Marché.", variant: 'destructive' });
+        } catch (error) {
+            toast({ variant: 'destructive', title: 'Erreur', description: "Échec de la demande de résiliation." });
+        } finally {
+            setIsLoading(false);
+        }
+    };
+
+    const handleRequestReception = async () => {
+        setIsLoading(true);
+        try {
+            const actionDate = new Date();
+            const updatedProject: Project = {
+                ...project,
+                stage: PROJECT_STAGES.RECEPTION,
+                execution: { ...project.execution!, status: 'En attente de réception' },
+                history: [{ id: `hist-${Date.now()}`, timestamp: new Date(), actionDate: actionDate, userId: user.id, action: HISTORY_ACTIONS.RECEPTION_REQUESTED, stage: PROJECT_STAGES.RECEPTION }],
+            };
+            await updateProject(updatedProject);
+            toast({ title: "Réception Demandée", description: "Le processus de réception a été initié." });
+        } catch (error) {
+            toast({ variant: 'destructive', title: 'Erreur', description: "Échec de la demande de réception." });
+        } finally {
+            setIsLoading(false);
+        }
+    };
+
+    const handleDesignateCommission = async () => {
+        const members = commissionMembers.filter(m => m.firstName && m.lastName).map(m => `${m.firstName} ${m.lastName}`);
+        if (members.length === 0) {
+            toast({ variant: 'destructive', title: 'Erreur', description: 'Veuillez ajouter au moins un membre valide.' });
+            return false;
+        }
+
+        setIsLoading(true);
+        try {
+            const membersString = members.join(', ');
+            const updatedProject: Project = {
+                ...project,
+                execution: { ...project.execution!, receptionCommission: { members: members, date: new Date() } },
+                history: [{ id: `hist-${Date.now()}`, timestamp: new Date(), userId: user.id, action: HISTORY_ACTIONS.RECEPTION_COMMISSION_DESIGNATED, details: `Membres: ${membersString}`, stage: project.stage }],
+            };
+            await updateProject(updatedProject);
+            toast({ title: "Commission Désignée", description: "La commission de réception a été enregistrée." });
+            return true; // Indicate success for closing dialog
+        } catch (error) {
+            toast({ variant: 'destructive', title: 'Erreur', description: "Échec de la désignation de la commission." });
+            return false;
+        } finally {
+            setIsLoading(false);
+        }
+    };
+
+    const handleReception = async () => {
+        if (receptionStatus === 'Non validé' && !comments) {
+            toast({ variant: 'destructive', title: 'Erreur', description: "Les remarques sont obligatoires si la réception n'est pas validée." });
+            return;
+        }
+
+        setIsLoading(true);
+        try {
+            const actionDate = new Date();
+            let newStage: ProjectStage = project.stage;
+            let executionStatus: NonNullable<Project['execution']>['status'] = project.execution?.status || 'Terminé';
+            let historyAction = '';
+            let newHistory = project.history;
+
+            if (receptionStatus === 'Validé') {
+                newStage = PROJECT_STAGES.LIQUIDATION;
+                executionStatus = 'Terminé';
+                historyAction = HISTORY_ACTIONS.PROVISIONAL_RECEPTION_VALIDATED;
+                newHistory = completePreviousStage(project.history, actionDate);
+            } else {
+                executionStatus = 'Réception avec réserves';
+                historyAction = HISTORY_ACTIONS.PROVISIONAL_RECEPTION_REJECTED;
+            }
+
+            const updatedProject: Project = {
+                ...project,
+                stage: newStage,
+                execution: {
+                    ...project.execution!,
+                    status: executionStatus,
+                    receptionReport: { status: receptionStatus, remarks: comments, date: actionDate },
+                    invoice: { ...(project.execution?.invoice || {}), date: new Date(), url: "#" } // Simulate invoice submission
+                },
+                history: [...newHistory, { id: `hist-${Date.now()}`, timestamp: new Date(), actionDate: actionDate, userId: user.id, action: historyAction, details: comments, stage: newStage }],
+            };
+
+            await updateProject(updatedProject);
+
+            toast({ title: "Réception Traitée", description: `Le rapport de réception a été enregistré comme: ${receptionStatus}` });
+        } catch (error) {
+            toast({ variant: 'destructive', title: 'Erreur', description: "Échec du traitement de la réception." });
+        } finally {
+            setIsLoading(false);
+        }
+    };
+
+    const handleCertifyInvoice = async () => {
+        setIsLoading(true);
+        try {
+            const updatedProject: Project = {
+                ...project,
+                execution: { ...project.execution!, invoice: { ...project.execution!.invoice!, isCertified: true } },
+                history: [{ id: `hist-${Date.now()}`, timestamp: new Date(), userId: user.id, action: HISTORY_ACTIONS.INVOICE_CERTIFIED, stage: project.stage }],
+            };
+            await updateProject(updatedProject);
+
+            const smUser = allUsers.find(u => u.role === 'SM' && u.directionId === project.directionId);
+            if (smUser) {
+                await addNotification({
+                    userId: smUser.id,
+                    actorId: user.id,
+                    projectId: project.id,
+                    projectName: project.name,
+                    message: `La facture pour "${project.name}" a été certifiée et est prête pour le paiement.`,
+                });
+            }
+
+            toast({ title: "Facture Certifiée", description: "La facture est prête pour le processus de paiement." });
+        } catch (error) {
+            toast({ variant: 'destructive', title: 'Erreur', description: "Échec de la certification de la facture." });
+        } finally {
+            setIsLoading(false);
+        }
+    };
+
+    const handleFinalReception = async () => {
+        setIsLoading(true);
+        try {
+            const actionDate = new Date();
+            const updatedProject: Project = {
+                ...project,
+                stage: PROJECT_STAGES.CLOSED,
+                execution: { ...project.execution!, finalReceptionDate: actionDate },
+                history: [{ id: `hist-${Date.now()}`, timestamp: new Date(), actionDate: actionDate, userId: user.id, action: HISTORY_ACTIONS.DEFINITIVE_RECEPTION, stage: PROJECT_STAGES.CLOSED }],
+            };
+            await updateProject(updatedProject);
+
+            toast({ title: "Projet Clôturé", description: "La réception définitive a été prononcée." });
+        } catch (error) {
+            toast({ variant: 'destructive', title: 'Erreur', description: "Échec de la clôture du projet." });
+        } finally {
+            setIsLoading(false);
+        }
+    };
+
+    const handlePaymentCorrections = async () => {
+        setIsLoading(true);
+        try {
+            const updatedProject: Project = {
+                ...project,
+                payment: { ...project.payment!, correctionsSubmitted: true },
+                history: [{ id: `hist-${Date.now()}`, timestamp: new Date(), userId: user.id, action: HISTORY_ACTIONS.PAYMENT_CORRECTIONS_SUBMITTED, stage: project.stage }],
+            };
+            await updateProject(updatedProject);
+
+            const smUser = allUsers.find(u => u.role === 'SM' && u.directionId === project.directionId);
+            if (smUser) {
+                await addNotification({
+                    userId: smUser.id,
+                    actorId: user.id,
+                    projectId: project.id,
+                    projectName: project.name,
+                    message: `Les corrections du dossier de paiement pour "${project.name}" ont été effectuées.`,
+                });
+            }
+
+            toast({ title: "Corrections Soumises", description: "Les corrections ont été transmises au Service Marché pour resoumission." });
+        } catch (error) {
+            toast({ variant: 'destructive', title: 'Erreur', description: "Échec de la soumission des corrections." });
+        } finally {
+            setIsLoading(false);
+        }
+    };
+
+    const selectedProjectMaster = projectMasters.find(pm => pm.id === project.projectMasterId);
+
+    const pmDirectionAbbr = selectedProjectMaster ? directionAbbrMap.get(selectedProjectMaster.directionId) : '';
+    const pmDivisionAbbr = selectedProjectMaster ? divisionAbbrMap.get(selectedProjectMaster.divisionId) : '';
+
+    const isFormSubmittable = !!title && !!budget && !!launchDate && !!description;
+
+    const handleMemberChange = (index: number, field: 'firstName' | 'lastName', value: string) => {
+        const newMembers = [...commissionMembers];
+        newMembers[index][field] = value;
+        setCommissionMembers(newMembers);
+    };
+
+    const addMember = () => {
+        setCommissionMembers([...commissionMembers, { firstName: '', lastName: '' }]);
+    };
+
+    const removeMember = (index: number) => {
+        if (commissionMembers.length > 1) {
+            const newMembers = commissionMembers.filter((_, i) => i !== index);
+            setCommissionMembers(newMembers);
+        }
+    };
+
+    return (
+        <Tabs defaultValue="actions" className="w-full">
+            <TabsList className="grid w-full grid-cols-2">
+                <TabsTrigger value="actions">Actions & Détails</TabsTrigger>
+                <TabsTrigger value="history">Historique</TabsTrigger>
+            </TabsList>
+            <TabsContent value="actions" className="mt-4">
+                <div className="space-y-6">
+                    {isElaboration && (
+                        <Card>
+                            <CardHeader>
+                                <CardTitle>Élaboration du DAO</CardTitle>
+                                <CardDescription>Modifiez les détails du Dossier d'Appel d'Offres.</CardDescription>
+                            </CardHeader>
+                            <CardContent className="space-y-6">
+                                {revisions && revisions.length > 0 && (
+                                    <Alert variant="destructive">
+                                        <AlertTitle>Corrections requises par {revisions[revisions.length - 1].from}</AlertTitle>
+                                        <AlertDescription>"{revisions[revisions.length - 1].comments}"</AlertDescription>
+                                    </Alert>
+                                )}
+
+                                <div className="grid md:grid-cols-2 gap-6">
+                                    <div className="space-y-2">
+                                        <Label htmlFor="project-title">Titre de l'appel d'offres *</Label>
+                                        <Input id="project-title" value={title} onChange={(e) => setTitle(e.target.value)} required disabled={isLoading} />
+                                    </div>
+                                    <div className="space-y-2">
+                                        <Label>Projet associé</Label>
+                                        <Input value={selectedProjectMaster?.title || 'Aucun'} readOnly disabled />
+                                    </div>
+                                </div>
+
+                                <div className="grid md:grid-cols-2 gap-6">
+                                    <div className="space-y-2">
+                                        <Label>Direction</Label>
+                                        <Input value={directionAbbr} readOnly disabled />
+                                    </div>
+                                    <div className="space-y-2">
+                                        <Label>Division</Label>
+                                        <Input value={divisionAbbr} readOnly disabled />
+                                    </div>
+                                </div>
+
+                                <div className="grid md:grid-cols-2 gap-6">
+                                    <div className="space-y-2">
+                                        <Label htmlFor="budget">Montant estimé (MAD) *</Label>
+                                        <Input id="budget" type="number" placeholder="e.g., 1500000" value={budget} onChange={(e) => setBudget(e.target.value)} required disabled={isLoading} />
+                                    </div>
+                                    <div className="space-y-2">
+                                        <Label>Date prévue pour le lancement *</Label>
+                                        <Popover open={isLaunchDatePickerOpen} onOpenChange={setIsLaunchDatePickerOpen}>
+                                            <PopoverTrigger asChild>
+                                                <Button
+                                                    variant={"outline"}
+                                                    className={cn("w-full justify-start text-left font-normal", !launchDate && "text-muted-foreground")}
+                                                    disabled={isLoading}
+                                                >
+                                                    <CalendarIcon className="mr-2 h-4 w-4" />
+                                                    {launchDate ? format(launchDate, 'd MMMM yyyy', { locale: fr }) : <span>Choisir une date</span>}
+                                                </Button>
+                                            </PopoverTrigger>
+                                            <PopoverContent className="w-auto p-0">
+                                                <Calendar mode="single" selected={launchDate} onSelect={(d) => { if (d) setLaunchDate(d); setIsLaunchDatePickerOpen(false); }} initialFocus />
+                                            </PopoverContent>
+                                        </Popover>
+                                    </div>
+                                </div>
+
+                                <div className="space-y-2">
+                                    <Label htmlFor="description">Description détaillée *</Label>
+                                    <Textarea id="description" placeholder="Une brève description du projet et de ses objectifs." value={description} onChange={(e) => setDescription(e.target.value)} required disabled={isLoading} />
+                                </div>
+
+                                <DocumentUploader documents={documents} setDocuments={setDocuments} />
+
+                            </CardContent>
+                            <CardFooter>
+                                <Button variant="outline" onClick={handleSaveDraft} disabled={isLoading || !isDirty}>
+                                    {isLoading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Save className="mr-2 h-4 w-4" />}
+                                    Enregistrer le Brouillon
+                                </Button>
+                                <Dialog onOpenChange={handleDialogOpen}>
+                                    <DialogTrigger asChild>
+                                        <Button className="ml-auto" disabled={!isFormSubmittable || isLoading}>
+                                            {isLoading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Send className="mr-2 h-4 w-4" />}
+                                            Soumettre pour Validation
+                                        </Button>
+                                    </DialogTrigger>
+                                    <DialogContent>
+                                        <DialogHeader>
+                                            <DialogTitle>Confirmer la soumission ?</DialogTitle>
+                                            <DialogDescription>
+                                                Le DAO sera soumis au Service Marché pour validation. Vous pouvez ajuster la date de soumission si nécessaire.
+                                            </DialogDescription>
+                                        </DialogHeader>
+                                        <div className="space-y-2 py-4">
+                                            <Label>Date de soumission</Label>
+                                            <Popover open={isActionDatePickerOpen} onOpenChange={setIsActionDatePickerOpen}>
+                                                <PopoverTrigger asChild>
+                                                    <Button variant={"outline"} className={cn("w-full justify-start text-left font-normal", !actionDate && "text-muted-foreground")}>
+                                                        <CalendarIcon className="mr-2 h-4 w-4" />
+                                                        {actionDate ? format(actionDate, 'd MMMM yyyy', { locale: fr }) : <span>Choisir une date</span>}
+                                                    </Button>
+                                                </PopoverTrigger>
+                                                <PopoverContent className="w-auto p-0">
+                                                    <Calendar
+                                                        mode="single"
+                                                        selected={actionDate}
+                                                        onSelect={(d) => { if (d) setActionDate(d); setIsActionDatePickerOpen(false); }}
+                                                        initialFocus
+                                                        disabled={{ before: creationDate }}
+                                                    />
+                                                </PopoverContent>
+                                            </Popover>
+                                        </div>
+                                        <DialogFooter>
+                                            <DialogClose asChild><Button variant="outline">Annuler</Button></DialogClose>
+                                            <DialogClose asChild>
+                                                <Button onClick={() => handleSubmitForValidation(actionDate!)} disabled={isLoading}>
+                                                    {isLoading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                                                    Confirmer la Soumission
+                                                </Button>
+                                            </DialogClose>
+                                        </DialogFooter>
+                                    </DialogContent>
+                                </Dialog>
+                            </CardFooter>
+                        </Card>
+                    )}
+
+                    {isContracting && (
+                        <Card>
+                            <CardHeader>
+                                <CardTitle>Signature du Marché</CardTitle>
+                                <CardDescription>
+                                    Le contrat est prêt pour votre signature technique.
+                                </CardDescription>
+                            </CardHeader>
+                            <CardContent>
+                                {/* <p className="mb-4">Veuillez examiner le document de contrat final avant d'appliquer votre signature.</p> */}
+                                {/* <Button variant="outline" onClick={() => {}} disabled={!project.contract?.content}>
+                                    <Download className="mr-2 h-4 w-4" />
+                                    Télécharger le Brouillon du Contrat
+                                </Button> */}
+                            </CardContent>
+                            <CardFooter>
+                                <Dialog onOpenChange={handleDialogOpen}>
+                                    <DialogTrigger asChild>
+                                        <Button className="w-full md:w-auto" disabled={isLoading}>
+                                            {isLoading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <FileSignature className="mr-2 h-4 w-4" />}
+                                            Appliquer la Signature Technique
+                                        </Button>
+                                    </DialogTrigger>
+                                    <DialogContent>
+                                        <DialogHeader>
+                                            <DialogTitle>Appliquer la signature technique ?</DialogTitle>
+                                            <DialogDescription>
+                                                Ceci constitue votre approbation technique du contrat. Le dossier sera ensuite transmis pour l'engagement budgétaire.
+                                            </DialogDescription>
+                                        </DialogHeader>
+                                        <div className="space-y-2 py-4">
+                                            <Label>Date de l'action</Label>
+                                            <Popover open={isActionDatePickerOpen} onOpenChange={setIsActionDatePickerOpen}>
+                                                <PopoverTrigger asChild>
+                                                    <Button variant={"outline"} className={cn("w-full justify-start text-left font-normal", !actionDate && "text-muted-foreground")}>
+                                                        <CalendarIcon className="mr-2 h-4 w-4" />
+                                                        {actionDate ? format(actionDate, 'd MMMM yyyy', { locale: fr }) : <span>Choisir une date</span>}
+                                                    </Button>
+                                                </PopoverTrigger>
+                                                <PopoverContent className="w-auto p-0">
+                                                    <Calendar mode="single" selected={actionDate} onSelect={(d) => { if (d) setActionDate(d); setIsActionDatePickerOpen(false); }} initialFocus disabled={{ before: lastActionDate }} />
+                                                </PopoverContent>
+                                            </Popover>
+                                        </div>
+                                        <DialogFooter>
+                                            <DialogClose asChild><Button variant="outline">Annuler</Button></DialogClose>
+                                            <DialogClose asChild>
+                                                <Button onClick={() => handleSignContract(actionDate!)} disabled={!actionDate || isLoading}>
+                                                    {isLoading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                                                    Signer
+                                                </Button>
+                                            </DialogClose>
+                                        </DialogFooter>
+                                    </DialogContent>
+                                </Dialog>
+                            </CardFooter>
+                        </Card>
+                    )}
+
+                    {isExecutionPhase && (
+                        <Card>
+                            <CardHeader>
+                                <CardTitle>Suivi de l'Exécution et du Paiement</CardTitle>
+                                <CardDescription>Actions relatives à la phase d'exécution et de paiement du projet.</CardDescription>
+                            </CardHeader>
+                            <CardContent className="space-y-4">
+                                {isPaymentRejected && !project.payment?.correctionsSubmitted && (
+                                    <Alert variant="destructive">
+                                        <AlertTriangle className="h-4 w-4" />
+                                        <AlertTitle>Dossier de Paiement Rejeté</AlertTitle>
+                                        <AlertDescription>
+                                            Le dossier de paiement a été rejeté. Veuillez fournir les corrections nécessaires.
+                                            {project.payment?.sorRemarks && <p className="mt-2 font-semibold">Remarques SOR: {project.payment.sorRemarks}</p>}
+                                            {project.payment?.tpRemarks && <p className="mt-2 font-semibold">Remarques TP: {project.payment.tpRemarks}</p>}
+                                            <AlertDialog>
+                                                <AlertDialogTrigger asChild>
+                                                    <Button className="mt-4" disabled={isLoading}>
+                                                        {isLoading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                                                        Soumettre les Corrections
+                                                    </Button>
+                                                </AlertDialogTrigger>
+                                                <AlertDialogContent>
+                                                    <AlertDialogHeader>
+                                                        <AlertDialogTitle>Soumettre les corrections ?</AlertDialogTitle>
+                                                        <AlertDialogDescription>
+                                                            Vous confirmez que les corrections demandées sur le dossier de paiement ont été apportées. Le dossier sera transmis au Service Marché pour resoumission.
+                                                        </AlertDialogDescription>
+                                                    </AlertDialogHeader>
+                                                    <AlertDialogFooter>
+                                                        <AlertDialogCancel>Annuler</AlertDialogCancel>
+                                                        <AlertDialogAction onClick={handlePaymentCorrections}>Soumettre</AlertDialogAction>
+                                                    </AlertDialogFooter>
+                                                </AlertDialogContent>
+                                            </AlertDialog>
+                                        </AlertDescription>
+                                    </Alert>
+                                )}
+                                {isPaymentRejected && project.payment?.correctionsSubmitted && (
+                                    <Alert>
+                                        <Check className="h-4 w-4" />
+                                        <AlertTitle>Corrections Soumises</AlertTitle>
+                                        <AlertDescription>Les corrections ont été transmises au Service Marché pour resoumission.</AlertDescription>
+                                    </Alert>
+                                )}
+                                <div className="flex flex-wrap items-center gap-4">
+                                    {project.stage === PROJECT_STAGES.EXECUTION && (
+                                        <>
+                                            <AlertDialog>
+                                                <AlertDialogTrigger asChild><Button disabled={!!project.execution?.stopOrder?.requestedBy || isLoading} variant="destructive" className="bg-orange-500 hover:bg-orange-600">
+                                                    {isLoading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
+                                                    Demander la Suspension
+                                                </Button></AlertDialogTrigger>
+                                                <AlertDialogContent>
+                                                    <AlertDialogHeader><AlertDialogTitle>Demander la suspension de l'exécution ?</AlertDialogTitle><AlertDialogDescription>Une demande sera envoyée au Service Marché pour émettre un ordre d'arrêt.</AlertDialogDescription></AlertDialogHeader>
+                                                    <AlertDialogFooter>
+                                                        <AlertDialogCancel>Annuler</AlertDialogCancel>
+                                                        <AlertDialogAction onClick={handleRequestSuspension}>Confirmer</AlertDialogAction>
+                                                    </AlertDialogFooter>
+                                                </AlertDialogContent>
+                                            </AlertDialog>
+                                            <AlertDialog>
+                                                <AlertDialogTrigger asChild><Button disabled={project.execution?.status === 'Suspendu' || isLoading} variant="secondary">
+                                                    {isLoading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
+                                                    Demander la Réception des Prestations
+                                                </Button></AlertDialogTrigger>
+                                                <AlertDialogContent>
+                                                    <AlertDialogHeader><AlertDialogTitle>Demander la réception ?</AlertDialogTitle><AlertDialogDescription>Le projet passera à l'étape "Réception" et une commission devra être désignée pour valider les prestations du fournisseur.</AlertDialogDescription></AlertDialogHeader>
+                                                    <AlertDialogFooter>
+                                                        <AlertDialogCancel>Annuler</AlertDialogCancel>
+                                                        <AlertDialogAction onClick={handleRequestReception}>Demander</AlertDialogAction>
+                                                    </AlertDialogFooter>
+                                                </AlertDialogContent>
+                                            </AlertDialog>
+                                            <Dialog>
+                                                <DialogTrigger asChild><Button variant="destructive" disabled={isLoading}>
+                                                    {isLoading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
+                                                    Demander la Résiliation
+                                                </Button></DialogTrigger>
+                                                <DialogContent>
+                                                    <DialogHeader><DialogTitle>Demander la Résiliation du Contrat</DialogTitle><DialogDescription>Veuillez fournir une raison pour cette demande. Ceci est une action sérieuse qui sera examinée par le Service Marché.</DialogDescription></DialogHeader>
+                                                    <Textarea placeholder="Motifs de la demande de résiliation..." value={comments} onChange={e => setComments(e.target.value)} />
+                                                    <DialogFooter>
+                                                        <DialogClose asChild><Button variant="outline">Annuler</Button></DialogClose>
+                                                        <DialogClose asChild><Button variant="destructive" disabled={!comments || isLoading} onClick={() => handleRequestTermination(comments)}>
+                                                            {isLoading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                                                            Confirmer la Demande
+                                                        </Button></DialogClose>
+                                                    </DialogFooter>
+                                                </DialogContent>
+                                            </Dialog>
+                                        </>
+                                    )}
+                                    {project.stage === PROJECT_STAGES.RECEPTION && !project.execution?.receptionCommission && (
+                                        <Dialog onOpenChange={(o) => { if (!o) { setCommissionMembers([{ firstName: '', lastName: '' }]); } }}>
+                                            <DialogTrigger asChild><Button disabled={isLoading}>
+                                                {isLoading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Users className="mr-2" />}
+                                                Désigner la Commission de Réception
+                                            </Button></DialogTrigger>
+                                            <DialogContent>
+                                                <DialogHeader><DialogTitle>Désigner la Commission</DialogTitle></DialogHeader>
+                                                <div className="space-y-4 py-4 max-h-[400px] overflow-y-auto pr-2">
+                                                    {commissionMembers.map((member, index) => (
+                                                        <div key={index} className="flex items-end gap-2">
+                                                            <div className="grid gap-1 flex-1">
+                                                                <Label htmlFor={`firstName-${index}`}>Prénom</Label>
+                                                                <Input id={`firstName-${index}`} value={member.firstName} onChange={e => handleMemberChange(index, 'firstName', e.target.value)} />
+                                                            </div>
+                                                            <div className="grid gap-1 flex-1">
+                                                                <Label htmlFor={`lastName-${index}`}>Nom</Label>
+                                                                <Input id={`lastName-${index}`} value={member.lastName} onChange={e => handleMemberChange(index, 'lastName', e.target.value)} />
+                                                            </div>
+                                                            <Button variant="ghost" size="icon" onClick={() => removeMember(index)} disabled={commissionMembers.length <= 1}>
+                                                                <Trash2 className="h-4 w-4" />
+                                                            </Button>
+                                                        </div>
+                                                    ))}
+                                                </div>
+                                                <Button variant="outline" size="sm" onClick={addMember} className="mt-2 self-start"><Plus className="mr-2 h-4 w-4" />Ajouter un membre</Button>
+                                                <DialogFooter>
+                                                    <DialogClose asChild><Button variant="outline">Annuler</Button></DialogClose>
+                                                    <AlertDialog>
+                                                        <AlertDialogTrigger asChild>
+                                                            <Button disabled={commissionMembers.every(m => !m.firstName || !m.lastName) || isLoading}>
+                                                                {isLoading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                                                                Enregistrer
+                                                            </Button>
+                                                        </AlertDialogTrigger>
+                                                        <AlertDialogContent>
+                                                            <AlertDialogHeader><AlertDialogTitle>Confirmer la commission ?</AlertDialogTitle><AlertDialogDescription>Les membres seront officiellement désignés pour la commission de réception.</AlertDialogDescription></AlertDialogHeader>
+                                                            <AlertDialogFooter>
+                                                                <AlertDialogCancel>Annuler</AlertDialogCancel>
+                                                                <DialogClose asChild>
+                                                                    <AlertDialogAction onClick={handleDesignateCommission}>Confirmer</AlertDialogAction>
+                                                                </DialogClose>
+                                                            </AlertDialogFooter>
+                                                        </AlertDialogContent>
+                                                    </AlertDialog>
+                                                </DialogFooter>
+                                            </DialogContent>
+                                        </Dialog>
+                                    )}
+                                    {project.stage === PROJECT_STAGES.RECEPTION && project.execution?.receptionCommission && !project.execution.receptionReport && (
+                                        <Dialog onOpenChange={(o) => !o && setComments('')}>
+                                            <DialogTrigger asChild><Button disabled={isLoading}>
+                                                {isLoading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Check className="mr-2" />}
+                                                Valider/Rejeter la Réception
+                                            </Button></DialogTrigger>
+                                            <DialogContent>
+                                                <DialogHeader><DialogTitle>Valider les Prestations</DialogTitle></DialogHeader>
+                                                <RadioGroup defaultValue="Validé" onValueChange={(value: 'Validé' | 'Non validé') => setReceptionStatus(value)}>
+                                                    <div className="flex items-center space-x-2"><RadioGroupItem value="Validé" id="r-yes" /><Label htmlFor="r-yes">Validé</Label></div>
+                                                    <div className="flex items-center space-x-2"><RadioGroupItem value="Non validé" id="r-no" /><Label htmlFor="r-no">Non validé (Constatation des manquements)</Label></div>
+                                                </RadioGroup>
+                                                {receptionStatus === 'Non validé' && (<><Label htmlFor="reception-remarks">Remarques (obligatoire si non validé)</Label><Textarea id="reception-remarks" value={comments} onChange={(e) => setComments(e.target.value)} placeholder="Constatation des manquements..." /></>)}
+                                                <DialogFooter>
+                                                    <AlertDialog>
+                                                        <AlertDialogTrigger asChild><Button disabled={(receptionStatus === 'Non validé' && !comments) || isLoading}>
+                                                            {isLoading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                                                            Enregistrer
+                                                        </Button></AlertDialogTrigger>
+                                                        <AlertDialogContent>
+                                                            <AlertDialogHeader><AlertDialogTitle>Enregistrer la décision ?</AlertDialogTitle>
+                                                                <AlertDialogDescription>
+                                                                    Vous êtes sur le point d'enregistrer le statut de la réception comme "{receptionStatus}".
+                                                                    {receptionStatus === 'Validé' ? " Le projet passera à l'étape de Liquidation." : " Des réserves seront notifiées au prestataire."}
+                                                                </AlertDialogDescription>
+                                                            </AlertDialogHeader>
+                                                            <AlertDialogFooter>
+                                                                <AlertDialogCancel>Annuler</AlertDialogCancel>
+                                                                <DialogClose asChild><AlertDialogAction onClick={handleReception}>Enregistrer</AlertDialogAction></DialogClose>
+                                                            </AlertDialogFooter>
+                                                        </AlertDialogContent>
+                                                    </AlertDialog>
+                                                </DialogFooter>
+                                            </DialogContent>
+                                        </Dialog>
+                                    )}
+                                    {project.stage === PROJECT_STAGES.LIQUIDATION && project.execution?.invoice?.url && !project.execution.invoice.isCertified && (
+                                        <AlertDialog>
+                                            <AlertDialogTrigger asChild><Button disabled={isLoading}>
+                                                {isLoading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <FileCheck2 className="mr-2" />}
+                                                Certifier la Facture
+                                            </Button></AlertDialogTrigger>
+                                            <AlertDialogContent>
+                                                <AlertDialogHeader><AlertDialogTitle>Certifier la facture ?</AlertDialogTitle><AlertDialogDescription>Vous confirmez que les prestations facturées ont été réalisées conformément au contrat. Le dossier sera ensuite préparé pour le paiement.</AlertDialogDescription></AlertDialogHeader>
+                                                <AlertDialogFooter>
+                                                    <AlertDialogCancel>Annuler</AlertDialogCancel>
+                                                    <AlertDialogAction onClick={handleCertifyInvoice}>Certifier</AlertDialogAction>
+                                                </AlertDialogFooter>
+                                            </AlertDialogContent>
+                                        </AlertDialog>
+                                    )}
+                                    {project.stage === PROJECT_STAGES.LIQUIDATION && project.payment?.status === 'Payé' && (
+                                        <AlertDialog>
+                                            <AlertDialogTrigger asChild><Button className="bg-green-600 hover:bg-green-700" disabled={isLoading}>
+                                                {isLoading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <ShieldCheck className="mr-2" />}
+                                                Prononcer la Réception Définitive
+                                            </Button></AlertDialogTrigger>
+                                            <AlertDialogContent>
+                                                <AlertDialogHeader><AlertDialogTitle>Prononcer la réception définitive ?</AlertDialogTitle><AlertDialogDescription>Cette action clôturera définitivement le projet. Assurez-vous que toutes les obligations contractuelles ont été remplies.</AlertDialogDescription></AlertDialogHeader>
+                                                <AlertDialogFooter>
+                                                    <AlertDialogCancel>Annuler</AlertDialogCancel>
+                                                    <AlertDialogAction onClick={handleFinalReception}>Confirmer</AlertDialogAction>
+                                                </AlertDialogFooter>
+                                            </AlertDialogContent>
+                                        </AlertDialog>
+                                    )}
+
+                                </div>
+                                {project.stage === PROJECT_STAGES.CLOSED && (
+                                    <Alert variant="default" className="bg-green-50 border-green-200">
+                                        <AlertTitle>Projet Clôturé</AlertTitle>
+                                        <AlertDescription>Ce projet est terminé et archivé.</AlertDescription>
+                                    </Alert>
+                                )}
+                            </CardContent>
+                        </Card>
+                    )}
+
+                    {!isElaboration && (
+                        <Card>
+                            <CardHeader>
+                                <CardTitle>Récapitulatif du DAO</CardTitle>
+                                <CardDescription>Vue d'ensemble des informations du projet.</CardDescription>
+                            </CardHeader>
+                            <CardContent className="space-y-6">
+                                <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-4 text-sm">
+                                    <div className="space-y-1">
+                                        <p className="font-medium text-muted-foreground">Projet Associé</p>
+                                        {selectedProjectMaster ? (
+                                            <Dialog>
+                                                <DialogTrigger asChild>
+                                                    <Button variant="link" className="p-0 h-auto justify-start text-left text-sm font-normal leading-tight">
+                                                        {selectedProjectMaster.title}
+                                                    </Button>
+                                                </DialogTrigger>
+                                                <DialogContent className="sm:max-w-xl">
+                                                    <DialogHeader>
+                                                        <DialogTitle>{selectedProjectMaster.title}</DialogTitle>
+                                                        <DialogDescription>
+                                                            Détails du projet : {selectedProjectMaster.identifier}
+                                                        </DialogDescription>
+                                                    </DialogHeader>
+                                                    <div className="grid gap-4 py-4 text-sm">
+                                                        <div className="space-y-1">
+                                                            <p className="font-medium text-muted-foreground">Description</p>
+                                                            <p className="text-muted-foreground">{selectedProjectMaster.description}</p>
+                                                        </div>
+                                                        <div className="grid grid-cols-2 gap-4">
+                                                            <div className="space-y-1">
+                                                                <p className="font-medium text-muted-foreground">Direction</p>
+                                                                <p>{pmDirectionAbbr}</p>
+                                                            </div>
+                                                            <div className="space-y-1">
+                                                                <p className="font-medium text-muted-foreground">Division</p>
+                                                                <p>{pmDivisionAbbr}</p>
+                                                            </div>
+                                                        </div>
+                                                        <div className="grid grid-cols-2 gap-4">
+                                                            <div className="space-y-1">
+                                                                <p className="font-medium text-muted-foreground">Priorité</p>
+                                                                <p><Badge variant="outline">{selectedProjectMaster.priority}</Badge></p>
+                                                            </div>
+                                                            <div className="space-y-1">
+                                                                <p className="font-medium text-muted-foreground">Date prévue pour le lancement</p>
+                                                                <p>{format(new Date(selectedProjectMaster.startDate), 'd MMMM yyyy', { locale: fr })}</p>
+                                                            </div>
+                                                        </div>
+                                                    </div>
+                                                </DialogContent>
+                                            </Dialog>
+                                        ) : (
+                                            <p>N/A</p>
+                                        )}
+                                    </div>
+                                    <div className="space-y-1">
+                                        <p className="font-medium text-muted-foreground">Direction & Division</p>
+                                        <p>{directionAbbr} &gt; {divisionAbbr}</p>
+                                    </div>
+                                    <div className="space-y-1">
+                                        <p className="font-medium text-muted-foreground">Budget Estimé</p>
+                                        <p className="font-semibold">{project.dao.estimatedBudget.toLocaleString('fr-FR')} MAD</p>
+                                    </div>
+                                    {project.dao.expectedLaunchDate && (
+                                        <div className="space-y-1">
+                                            <p className="font-medium text-muted-foreground">Date de lancement prévue</p>
+                                            <p className="font-semibold">{format(new Date(project.dao.expectedLaunchDate), 'd MMMM yyyy', { locale: fr })}</p>
+                                        </div>
+                                    )}
+                                    <div className="space-y-1">
+                                        <p className="font-medium text-muted-foreground">Attributaire</p>
+                                        {awardedBid ? (
+                                            <Dialog>
+                                                <DialogTrigger asChild>
+                                                    <Button variant="link" className="p-0 h-auto justify-start text-left text-sm font-normal leading-tight">
+                                                        <Trophy className="w-4 h-4 text-yellow-500 mr-2" />
+                                                        <span className="font-semibold">{awardedBid.companyName || 'N/A'}</span>
+                                                    </Button>
+                                                </DialogTrigger>
+                                                <DialogContent>
+                                                    <DialogHeader>
+                                                        <DialogTitle>Détails de l'Attributaire</DialogTitle>
+                                                        <DialogDescription>{awardedBid.companyName || 'N/A'}</DialogDescription>
+                                                    </DialogHeader>
+                                                    <div className="grid gap-4 py-4 text-sm">
+                                                        <div className="grid grid-cols-2 gap-4">
+                                                            <div className="space-y-1">
+                                                                <p className="font-medium text-muted-foreground">Identifiant Fiscal</p>
+                                                                <p>{awardedBid.taxId || 'N/A'}</p>
+                                                            </div>
+                                                            <div className="space-y-1">
+                                                                <p className="font-medium text-muted-foreground">Date de Soumission</p>
+                                                                <p>{format(new Date(awardedBid.submissionDate), 'd MMMM yyyy', { locale: fr })}</p>
+                                                            </div>
+                                                        </div>
+                                                        <div className="grid grid-cols-2 gap-4">
+                                                            <div className="space-y-1">
+                                                                <p className="font-medium text-muted-foreground">Montant de l'Offre</p>
+                                                                <p className="font-semibold">{typeof awardedBid.amount === 'number' ? `${awardedBid.amount.toLocaleString('fr-FR')} MAD` : 'N/A'}</p>
+                                                            </div>
+                                                            <div className="space-y-1">
+                                                                <p className="font-medium text-muted-foreground">Délai d'Exécution</p>
+                                                                <p>{awardedBid.executionTimeframe || 'N/A'}</p>
+                                                            </div>
+                                                        </div>
+                                                        {awardedBid.observations && (
+                                                            <div className="space-y-1">
+                                                                <p className="font-medium text-muted-foreground">Observations</p>
+                                                                <p className="text-muted-foreground">{awardedBid.observations || 'N/A'}</p>
+                                                            </div>
+                                                        )}
+                                                    </div>
+                                                </DialogContent>
+                                            </Dialog>
+                                        ) : (
+                                            <p>N/A</p>
+                                        )}
+                                    </div>
+                                </div>
+
+                                {project.bids && project.bids.length > 0 && (
+                                    <div>
+                                        <h4 className="text-sm font-medium text-muted-foreground mb-2">Soumissionnaires</h4>
+                                        <div className="border rounded-lg">
+                                            <Table>
+                                                <TableHeader>
+                                                    <TableRow>
+                                                        <TableHead>Prestataire</TableHead>
+                                                        <TableHead className="text-right">Offre</TableHead>
+                                                    </TableRow>
+                                                </TableHeader>
+                                                <TableBody>
+                                                    {project.bids.map(bid => (
+                                                        <TableRow key={bid.id}>
+                                                            <TableCell className="font-medium flex items-center gap-2">
+                                                                {bid.id === awardedBid?.id && <Badge variant="success">Attribué</Badge>}
+                                                                {bid.companyName || 'N/A'}
+                                                            </TableCell>
+                                                            <TableCell className="text-right">
+                                                                <Button variant="ghost" size="sm" asChild>
+                                                                    <a href={bid.documents?.[0]?.url || '#'} target="_blank" rel="noopener noreferrer">
+                                                                        <Download className="mr-2 h-4 w-4" />
+                                                                        Voir l'offre
+                                                                    </a>
+                                                                </Button>
+                                                            </TableCell>
+                                                        </TableRow>
+                                                    ))}
+                                                </TableBody>
+                                            </Table>
+                                        </div>
+                                    </div>
+                                )}
+                                <DaoDocumentList documents={project.dao.documents || []} title="Documents du DAO" />
+                            </CardContent>
+                        </Card>
+                    )}
+                </div>
+            </TabsContent>
+            <TabsContent value="history" className="mt-4">
+                <HistoryLog history={project.history} />
+            </TabsContent>
+        </Tabs>
+    );
+}
