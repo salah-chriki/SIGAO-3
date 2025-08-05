@@ -268,8 +268,8 @@ export default function NewDaoPage() {
                             </div>
                         </CardContent>
                         <CardFooter className="justify-end gap-4">
-                            <Button variant="secondary" type="button" onClick={handleSaveDraft} disabled={isLoading || !isFormSubmittable}>
-                                {isLoading ? <Loader2 className="mr-2 animate-spin"/> : <Save className="mr-2"/>}
+                            <Button variant="secondary" type="button" onClick={handleSaveDraft} loading={isLoading} disabled={!isFormSubmittable}>
+                                <Save className="mr-2"/>
                                 Enregistrer en brouillon
                             </Button>
                              <Dialog onOpenChange={(open) => { if (open) setActionDate(new Date()); }}>
@@ -301,7 +301,7 @@ export default function NewDaoPage() {
                                     </div>
                                     <DialogFooter>
                                         <DialogClose asChild><Button variant="outline" disabled={isLoading}>Annuler</Button></DialogClose>
-                                        <Button onClick={handleCreateAndContinue} disabled={isLoading}>
+                                        <Button onClick={handleCreateAndContinue} loading={isLoading}>
                                             {isLoading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
                                             Confirmer
                                         </Button>
@@ -315,5 +315,3 @@ export default function NewDaoPage() {
         </div>
     );
 }
-
-    

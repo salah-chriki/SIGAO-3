@@ -1,4 +1,3 @@
-
 'use client';
 
 import type { Project, User, Document, ProjectStage } from '@/lib/types';
@@ -1069,7 +1068,7 @@ export default function StDaoView({ project: initialProject, user }: StDaoViewPr
                                                                 <Button variant="ghost" size="sm" asChild>
                                                                     <a href={bid.documents?.[0]?.url || '#'} target="_blank" rel="noopener noreferrer">
                                                                         <Download className="mr-2 h-4 w-4" />
-                                                                        Voir l'offre
+                                                                        <span className="sr-only">Voir l'offre</span>
                                                                     </a>
                                                                 </Button>
                                                             </TableCell>
