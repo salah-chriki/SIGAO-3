@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
-    "dev": "next dev --turbopack",
+    "dev": "npm run json-server & next dev --turbopack",
     "dev:fast": "npm run json-server & next dev --turbopack --experimental-https",
     "json-server": "npx json-server --watch db.json --port 3001",
     "genkit:dev": "genkit start -- tsx src/ai/dev.ts",
