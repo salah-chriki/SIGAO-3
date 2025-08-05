@@ -1,4 +1,3 @@
-
 'use client';
 
 import type { Project, UserRole, User } from '@/lib/types';
@@ -138,7 +137,7 @@ export function PendingActionsWidget({ projects }: { projects: Project[] }) {
                                          <p className="text-xs text-muted-foreground">
                                             Attribué à: <span className="font-semibold">{action.waitingForUser || 'N/A'}</span>
                                         </p>
-                                        <TransitionLink href={`/dao/${action.projectId}`} className="text-xs text-muted-foreground hover:underline">
+                                        <TransitionLink href={`/daos/${action.projectId}`} className="text-xs text-muted-foreground hover:underline">
                                             Projet: {action.projectName}
                                         </TransitionLink>
                                     </div>

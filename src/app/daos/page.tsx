@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useProjectStore } from '@/stores/project-store';
@@ -85,7 +84,7 @@ export default function DaosPage() {
                 </div>
             </div>
             <Button asChild>
-                    <TransitionLink href="/dao/new">
+                    <TransitionLink href="/daos/new">
                         <PlusCircle className="mr-2 h-4 w-4" />
                         Nouveau DAO
                     </TransitionLink>
@@ -124,7 +123,7 @@ export default function DaosPage() {
                                 <TableRow key={p.id}>
                                     <TableCell className="font-mono text-xs">{p.dao.reference || '-'}</TableCell>
                                     <TableCell className="font-medium">
-                                        <TransitionLink href={`/dao/${p.id}`} className="hover:underline">
+                                        <TransitionLink href={`/daos/${p.id}`} className="hover:underline">
                                         {p.name}
                                         </TransitionLink>
                                     </TableCell>

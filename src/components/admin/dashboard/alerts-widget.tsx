@@ -1,4 +1,3 @@
-
 'use client';
 
 import type { Project } from '@/lib/types';
@@ -126,7 +125,7 @@ export function AlertsWidget({ projects }: AlertsWidgetProps) {
                             <ul className="mt-2 space-y-1">
                                 {alerts.delayedProjects.slice(0, 5).map(p => (
                                     <li key={p.id}>
-                                        <TransitionLink href={`/dao/${p.id}`} className="hover:underline">{p.name}</TransitionLink> - <span className="font-semibold">{p.delay} jours de retard</span>
+                                        <TransitionLink href={`/daos/${p.id}`} className="hover:underline">{p.name}</TransitionLink> - <span className="font-semibold">{p.delay} jours de retard</span>
                                     </li>
                                 ))}
                             </ul>

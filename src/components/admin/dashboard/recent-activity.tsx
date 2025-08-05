@@ -1,4 +1,3 @@
-
 'use client';
 
 import type { Project, HistoryEvent } from '@/lib/types';
@@ -45,7 +44,7 @@ export function RecentActivity({ projects }: RecentActivityProps) {
                         </Avatar>
                         <div className="grid gap-1 text-sm">
                            <p className="font-medium">
-                                <span className="font-bold">{event.userName}</span> ({event.role}) a {actionText} pour le projet <TransitionLink href={`/dao/${event.projectId}`} className="text-primary hover:underline">{event.projectName}</TransitionLink>.
+                                <span className="font-bold">{event.userName}</span> ({event.role}) a {actionText} pour le projet <TransitionLink href={`/daos/${event.projectId}`} className="text-primary hover:underline">{event.projectName}</TransitionLink>.
                            </p>
                            <p className="text-xs text-muted-foreground">
                                {formatDistanceToNow(new Date(event.timestamp), { addSuffix: true, locale: fr })}

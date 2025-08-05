@@ -1,4 +1,3 @@
-
 'use client';
 
 import { redirect } from 'next/navigation';
@@ -376,7 +375,7 @@ export default function MilestoneDelayReportPage() {
                                             {milestoneIndex === 0 && (
                                                 <>
                                                 <TableCell rowSpan={group.milestones.length} className="font-medium align-top bg-muted/50 border-b">
-                                                    <Link href={`/dao/${group.projectId}`} className="hover:underline">{group.projectName}</Link>
+                                                    <Link href={`/daos/${group.projectId}`} className="hover:underline">{group.projectName}</Link>
                                                 </TableCell>
                                                 <TableCell rowSpan={group.milestones.length} className="align-top bg-muted/50 border-b whitespace-nowrap">
                                                     {group.estimation.toLocaleString('fr-FR')} MAD
