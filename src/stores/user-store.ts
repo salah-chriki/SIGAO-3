@@ -5,6 +5,7 @@ import type { User } from '@/lib/types';
 import { create } from 'zustand';
 import { persist, createJSONStorage } from 'zustand/middleware';
 import { getApiBaseUrl } from '@/lib/api-config';
+import { getUsers } from '@/lib/data';
 
 const API_URL = getApiBaseUrl();
 
@@ -26,13 +27,9 @@ export const useUserStore = create<UserState>()(
       setHasHydrated: (hydrated) => set({ _hasHydrated: hydrated }),
       setCurrentUser: (user) => set({ currentUser: user }),
       fetchAllUsers: async () => {
-        // This function will be called on-demand now
+        if(get().allUsers.length > 0) return;
         try {
-          const response = await fetch(`${API_URL}/users`);
-          if (!response.ok) {
-            throw new Error(`Failed to fetch users: ${response.statusText}`);
-          }
-          const users = await response.json();
+          const users = await getUsers();
           if (Array.isArray(users)) {
              set({ allUsers: users });
           }
@@ -40,11 +37,6 @@ export const useUserStore = create<UserState>()(
           console.error("Error in fetchAllUsers:", error);
         }
       },
-      rehydrate: () => {
-        // This is a manual way to trigger rehydration if needed.
-        // The persist middleware handles most of this automatically.
-        // You can add more complex rehydration logic here if necessary.
-      }
     }),
     {
       name: 'sigao-user-storage',

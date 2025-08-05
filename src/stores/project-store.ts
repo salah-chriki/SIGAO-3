@@ -10,15 +10,18 @@ interface ProjectState {
   updateProject: (project: Project) => Promise<void>;
   addProject: (project: Project) => Promise<Project | undefined>;
   reset: () => void;
+  _hydrated: boolean;
 }
 
 const initialState = {
   projects: [],
+  _hydrated: false,
 };
 
 export const useProjectStore = create<ProjectState>((set, get) => ({
   ...initialState,
   fetchProjects: async () => {
+    if(get()._hydrated) return;
     try {
       const response = await fetch(`${API_URL}/projects`);
       if (!response.ok) {
@@ -26,7 +29,7 @@ export const useProjectStore = create<ProjectState>((set, get) => ({
       }
       const projects = await response.json();
       if(Array.isArray(projects)) {
-        set({ projects });
+        set({ projects, _hydrated: true });
       }
     } catch (error) {
       console.error("Error in fetchProjects:", error);
@@ -42,7 +45,8 @@ export const useProjectStore = create<ProjectState>((set, get) => ({
       if (!response.ok) {
         throw new Error('Failed to update project');
       }
-      await get().fetchProjects(); // Re-fetch to ensure consistency
+      set({_hydrated: false}); // force re-fetch
+      await get().fetchProjects();
     } catch (error) {
       console.error(error);
     }
@@ -58,7 +62,8 @@ export const useProjectStore = create<ProjectState>((set, get) => ({
         throw new Error('Failed to add project');
       }
       const savedProject = await response.json();
-      await get().fetchProjects(); // Re-fetch
+      set({_hydrated: false}); // force re-fetch
+      await get().fetchProjects();
       return savedProject;
     } catch (error) {
       console.error(error);

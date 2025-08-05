@@ -11,15 +11,18 @@ interface ProjectMasterState {
   updateProjectMaster: (id: string, updates: Partial<Omit<ProjectMaster, 'id'>>) => Promise<void>;
   deleteProjectMaster: (id: string) => Promise<void>;
   reset: () => void;
+  _hydrated: boolean;
 }
 
 const initialState = {
   projectMasters: [],
+  _hydrated: false,
 };
 
 export const useProjectMasterStore = create<ProjectMasterState>((set, get) => ({
   ...initialState,
   fetchProjectMasters: async () => {
+    if(get()._hydrated) return;
     try {
       const response = await fetch(`${API_URL}/projectMasters`);
       if (!response.ok) {
@@ -27,7 +30,7 @@ export const useProjectMasterStore = create<ProjectMasterState>((set, get) => ({
       }
       const projectMasters = await response.json();
       if(Array.isArray(projectMasters)) {
-        set({ projectMasters });
+        set({ projectMasters, _hydrated: true });
       }
     } catch (error) {
       console.error("Error in fetchProjectMasters:", error);
@@ -63,6 +66,7 @@ export const useProjectMasterStore = create<ProjectMasterState>((set, get) => ({
         body: JSON.stringify({ ...updates, updatedAt: new Date() }),
       });
       if (!response.ok) throw new Error('Failed to update project master');
+      set({ _hydrated: false }); // Force re-fetch on next access
       await get().fetchProjectMasters();
     } catch (error) {
       console.error(error);

@@ -3,8 +3,6 @@ import { Inter } from 'next/font/google';
 import './globals.css';
 import { Toaster } from "@/components/ui/toaster";
 import { StoreProvider } from '@/components/shared/store-provider';
-import { getDirections, getDivisions, getUsers } from '@/lib/data';
-import type { Direction, Division, User } from '@/lib/types';
 import { PageTransitionManager } from '@/components/layout/page-transition-manager';
 import { cn } from '@/lib/utils';
 import { getApiHost } from '@/lib/api-config';
@@ -35,13 +33,6 @@ export default async function RootLayout({
 }: Readonly<{
   children: React.ReactNode;
 }>) {
-  // Parallel data fetching for better performance
-  const [allUsers, directions, divisions] = await Promise.all([
-    getUsers(),
-    getDirections(),
-    getDivisions()
-  ]);
-
   const apiHost = getApiHost();
 
   return (
@@ -55,7 +46,7 @@ export default async function RootLayout({
         <meta name="theme-color" content="#1e40af" />
       </head>
       <body className={cn("font-body antialiased", inter.variable)} suppressHydrationWarning>
-        <StoreProvider allUsers={allUsers} directions={directions} divisions={divisions}>
+        <StoreProvider>
           <PageTransitionManager>
             {children}
           </PageTransitionManager>

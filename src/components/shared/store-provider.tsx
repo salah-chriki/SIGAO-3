@@ -1,20 +1,21 @@
 
 'use client';
 
-import { useEffect, type PropsWithChildren } from 'react';
+import { useEffect, type PropsWithChildren, useState } from 'react';
 import { useUserStore } from '@/stores/user-store';
-import { useDirectionStore } from '@/stores/direction-store';
-import { useDivisionStore } from '@/stores/division-store';
-import type { User, Direction, Division } from '@/lib/types';
 
-export function StoreProvider({ children, allUsers, directions, divisions }: PropsWithChildren<{ allUsers: User[], directions: Direction[], divisions: Division[] }>) {
-  // Initialize lightweight stores immediately with data from the server layout
+export function StoreProvider({ children }: PropsWithChildren) {
+  const [isHydrated, setIsHydrated] = useState(false);
+
+  // This effect runs once on the client to mark hydration as complete
   useEffect(() => {
-    useUserStore.setState({ allUsers });
-    useDirectionStore.setState({ directions });
-    useDivisionStore.setState({ divisions });
-    useUserStore.getState().setHasHydrated(true);
-  }, [allUsers, directions, divisions]);
+    useUserStore.persist.rehydrate().then(() => setIsHydrated(true));
+  }, []);
+
+  // While rehydrating, you might want to show a loading spinner or nothing at all
+  if (!isHydrated) {
+    return null; // Or a global loading indicator
+  }
 
   return <>{children}</>;
 }

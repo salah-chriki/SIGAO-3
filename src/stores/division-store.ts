@@ -1,12 +1,23 @@
 import { create } from 'zustand';
 import type { Division } from '@/lib/types';
+import { getDivisions } from '@/lib/data';
 
 interface DivisionState {
   divisions: Division[];
-  initializeDivisions: (divisions: Division[]) => void;
+  fetchDivisions: () => Promise<void>;
+  _hydrated: boolean;
 }
 
-export const useDivisionStore = create<DivisionState>((set) => ({
+export const useDivisionStore = create<DivisionState>((set, get) => ({
   divisions: [],
-  initializeDivisions: (divisions) => set({ divisions }),
+  _hydrated: false,
+  fetchDivisions: async () => {
+    if (get()._hydrated) return;
+    try {
+      const divisions = await getDivisions();
+      set({ divisions, _hydrated: true });
+    } catch (error) {
+      console.error("Error in fetchDivisions:", error);
+    }
+  },
 }));

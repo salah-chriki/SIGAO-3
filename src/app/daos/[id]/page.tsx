@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useUserStore } from '@/stores/user-store';
@@ -12,6 +13,8 @@ import { useParams, useRouter } from 'next/navigation';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import dynamic from 'next/dynamic';
+import { useHasHydrated } from '@/hooks/use-has-hydrated';
+import { useEffect } from 'react';
 
 function DaoLoadingSkeleton() {
   return (
@@ -39,10 +42,19 @@ export default function DaoDetailsPage() {
   const params = useParams();
   const id = params.id as string;
   const router = useRouter();
+  const hasHydrated = useHasHydrated();
   const currentUser = useUserStore((state) => state.currentUser);
-  const allProjects = useProjectStore((state) => state.projects);
+  const {projects, fetchProjects} = useProjectStore();
+  
+  useEffect(() => {
+    fetchProjects();
+  }, [fetchProjects]);
 
-  if (!id || !currentUser) {
+  const project = projects.find(p => p.id === id);
+  const isLoading = !hasHydrated || !project;
+
+
+  if (isLoading) {
     return (
       <div className="flex min-h-screen w-full flex-col bg-background">
         <Header />
@@ -52,8 +64,6 @@ export default function DaoDetailsPage() {
       </div>
     );
   }
-
-  const project = allProjects.find(p => p.id === id);
   
   if (!project) {
     return (
@@ -71,6 +81,7 @@ export default function DaoDetailsPage() {
   }
 
   const renderView = () => {
+    if (!currentUser) return <DaoLoadingSkeleton />;
     switch (currentUser.role) {
         case 'Admin':
             return <AdminDaoView project={project} user={currentUser} />;
