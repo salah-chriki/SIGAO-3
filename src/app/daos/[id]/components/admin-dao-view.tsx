@@ -1,3 +1,4 @@
+
 'use client';
 
 import type { Project, User, UserRole } from '@/lib/types';
@@ -21,7 +22,7 @@ import { useMemo } from 'react';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { ProvisionalTimeline } from './provisional-timeline';
 import { useUserStore } from '@/stores/user-store';
-import { HISTORY_ACTIONS, PROJECT_STAGES } from '@/lib/organization';
+import { PROJECT_STAGES } from '@/lib/organization';
 
 interface AdminDaoViewProps {
   project: Project;

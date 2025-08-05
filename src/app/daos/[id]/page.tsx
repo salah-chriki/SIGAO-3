@@ -30,13 +30,13 @@ function DaoLoadingSkeleton() {
   );
 }
 
-const AdminDaoView = dynamic(() => import('@/app/dao/[id]/components/admin-dao-view'), { loading: () => <DaoLoadingSkeleton /> });
-const StDaoView = dynamic(() => import('@/app/dao/[id]/components/st-dao-view'), { loading: () => <DaoLoadingSkeleton /> });
-const SmDaoView = dynamic(() => import('@/app/dao/[id]/components/sm-dao-view'), { loading: () => <DaoLoadingSkeleton /> });
-const CeDaoView = dynamic(() => import('@/app/dao/[id]/components/ce-dao-view'), { loading: () => <DaoLoadingSkeleton /> });
-const SbDaoView = dynamic(() => import('@/app/dao/[id]/components/sb-dao-view'), { loading: () => <DaoLoadingSkeleton /> });
-const SorDaoView = dynamic(() => import('@/app/dao/[id]/components/sor-dao-view'), { loading: () => <DaoLoadingSkeleton /> });
-const TpDaoView = dynamic(() => import('@/app/dao/[id]/components/tp-dao-view'), { loading: () => <DaoLoadingSkeleton /> });
+const AdminDaoView = dynamic(() => import('@/app/daos/[id]/components/admin-dao-view'), { loading: () => <DaoLoadingSkeleton /> });
+const StDaoView = dynamic(() => import('@/app/daos/[id]/components/st-dao-view'), { loading: () => <DaoLoadingSkeleton /> });
+const SmDaoView = dynamic(() => import('@/app/daos/[id]/components/sm-dao-view'), { loading: () => <DaoLoadingSkeleton /> });
+const CeDaoView = dynamic(() => import('@/app/daos/[id]/components/ce-dao-view'), { loading: () => <DaoLoadingSkeleton /> });
+const SbDaoView = dynamic(() => import('@/app/daos/[id]/components/sb-dao-view'), { loading: () => <DaoLoadingSkeleton /> });
+const SorDaoView = dynamic(() => import('@/app/daos/[id]/components/sor-dao-view'), { loading: () => <DaoLoadingSkeleton /> });
+const TpDaoView = dynamic(() => import('@/app/daos/[id]/components/tp-dao-view'), { loading: () => <DaoLoadingSkeleton /> });
 
 
 function DaoDetailsPage() {
@@ -134,3 +134,4 @@ function DaoDetailsPage() {
 }
 
 export default withAuth(DaoDetailsPage);
+

@@ -115,7 +115,7 @@ export default function ProjectCadreDetailPage() {
 
       <Card>
         <CardHeader>
-          <CardTitle>Détails du Projet</CardTitle>
+          <CardTitle>Détails du Projet Cadre</CardTitle>
         </CardHeader>
         <CardContent className="space-y-6">
             <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-4 text-sm">
@@ -154,7 +154,7 @@ export default function ProjectCadreDetailPage() {
       <Card>
         <CardHeader>
           <CardTitle>Appels d'Offres Associés</CardTitle>
-          <CardDescription>Liste des DAOs lancés dans le de ce projet.</CardDescription>
+          <CardDescription>Liste des DAOs lancés dans le cadre de ce projet.</CardDescription>
         </CardHeader>
         <CardContent>
           {associatedProjects.length > 0 ? (
@@ -176,7 +176,7 @@ export default function ProjectCadreDetailPage() {
                     <TableRow key={p.id}>
                       <TableCell className="font-mono text-xs">{p.dao.reference || '-'}</TableCell>
                       <TableCell>
-                        <TransitionLink href={`/dao/${p.id}`} className="font-medium hover:underline">{p.name}</TransitionLink>
+                        <TransitionLink href={`/daos/${p.id}`} className="font-medium hover:underline">{p.name}</TransitionLink>
                       </TableCell>
                        <TableCell>
                             <div className="flex flex-col">
