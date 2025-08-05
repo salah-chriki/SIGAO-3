@@ -46,6 +46,11 @@
     --chart-3: 38 92% 50%;
     --chart-4: 215 14% 47%;
     --chart-5: 0 72% 51%;
+
+    --phase-preparation: 38 92% 50%; /* warning */
+    --phase-passation: 211 32% 43%; /* primary */
+    --phase-execution: 215 14% 47%; /* secondary */
+    --phase-payment: 25 58% 49%;   /* accent */
   }
 
   .dark {
@@ -78,6 +83,11 @@
     --chart-3: 38 92% 60%;
     --chart-4: 215 14% 47%;
     --chart-5: 0 63% 31%;
+
+    --phase-preparation: 38 92% 60%; /* warning */
+    --phase-passation: 211 32% 63%; /* primary */
+    --phase-execution: 215 14% 47%; /* secondary */
+    --phase-payment: 25 58% 59%;   /* accent */
   }
 }
 
