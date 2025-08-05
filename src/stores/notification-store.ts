@@ -1,3 +1,4 @@
+
 import { create } from 'zustand';
 import type { Notification } from '@/lib/types';
 import { getApiBaseUrl } from '@/lib/api-config';
@@ -23,7 +24,7 @@ export const useNotificationStore = create<NotificationState>((set, get) => ({
   ...initialState,
   fetchNotifications: async (userId) => {
     try {
-      const response = await fetch(`${API_URL}/notifications/user/${userId}`);
+      const response = await fetch(`${API_URL}/notifications?userId=${userId}`);
       if (!response.ok) {
         throw new Error(`Failed to fetch notifications: ${response.statusText}`);
       }
