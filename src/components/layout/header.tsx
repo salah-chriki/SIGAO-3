@@ -1,7 +1,7 @@
 
 "use client";
 import { TransitionLink } from '@/components/shared/transition-link';
-import { RoleSwitcher } from '@/components/auth/role-switcher';
+import { RoleSwitcher } from '@/components/layout/role-switcher';
 import { FileCode2, Users, FolderKanban, AreaChart, LayoutDashboard, Library, Network, List, Menu, X } from 'lucide-react';
 import { usePathname } from 'next/navigation';
 import { cn } from '@/lib/utils';
