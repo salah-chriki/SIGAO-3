@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from 'next';
-import { Inter } from 'next/font/google';
+import { PT_Sans, Playfair_Display } from 'next/font/google';
 import './globals.css';
 import { Toaster } from "@/components/ui/toaster";
 import { StoreProvider } from '@/components/shared/store-provider';
@@ -7,25 +7,32 @@ import { PageTransitionManager } from '@/components/layout/page-transition-manag
 import { cn } from '@/lib/utils';
 import { getApiHost } from '@/lib/api-config';
 
-export const viewport = {
+export const viewport: Viewport = {
   width: 'device-width',
   initialScale: 1,
   maximumScale: 5,
 };
 export const metadata: Metadata = {
-  title: "SIGAO - Système Informatique de Gestion d'Appels d'Offres",
+  title: "Tenders Manager - SIGAO",
   description: "Système Informatique de Gestion d'Appels d'Offres",
-  keywords: "ONSSA, appels d'offres, gestion, tenders, procurement",
-  authors: [{ name: "ONSSA" }],
+  keywords: "Tenders Manager, appels d'offres, gestion, tenders, procurement",
+  authors: [{ name: "Tenders Manager" }],
   viewport: "width=device-width, initial-scale=1, maximum-scale=5",
   robots: "noindex, nofollow", // Since this is internal
 };
 
-const inter = Inter({
+const ptSans = PT_Sans({
   subsets: ['latin'],
-  variable: '--font-inter',
-  display: 'swap', // Optimize font loading
-  preload: true,
+  weight: ['400', '700'],
+  variable: '--font-pt-sans',
+  display: 'swap',
+});
+
+const playfairDisplay = Playfair_Display({
+  subsets: ['latin'],
+  weight: ['400', '700'],
+  variable: '--font-playfair-display',
+  display: 'swap',
 });
 
 export default async function RootLayout({
@@ -43,9 +50,9 @@ export default async function RootLayout({
         <link rel="dns-prefetch" href={apiHost} />
         {/* Optimize rendering */}
         <meta name="color-scheme" content="light dark" />
-        <meta name="theme-color" content="#1e40af" />
+        <meta name="theme-color" content="#476A91" />
       </head>
-      <body className={cn("font-body antialiased", inter.variable)} suppressHydrationWarning>
+      <body className={cn("font-body antialiased", ptSans.variable, playfairDisplay.variable)} suppressHydrationWarning>
         <StoreProvider>
           <PageTransitionManager>
             {children}

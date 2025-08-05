@@ -33,11 +33,11 @@ export default function LoginForm() {
     };
 
     return (
-        <Card className="shadow-2xl">
+        <Card className="shadow-2xl border-primary/20">
             <CardHeader className="text-center">
                 <FileCode2 className="mx-auto h-12 w-12 text-primary" />
-                <CardTitle className="font-headline text-3xl mt-4">SIGAO</CardTitle>
-                <CardDescription>Système Informatique de Gestion d'Appels d'Offres</CardDescription>
+                <CardTitle className="font-headline text-3xl mt-4 text-primary">Tenders Manager</CardTitle>
+                <CardDescription>Système de Gestion des Appels d'Offres</CardDescription>
             </CardHeader>
             <CardContent className="pt-6">
                 <form onSubmit={handleLogin} className="space-y-6">
@@ -72,7 +72,7 @@ export default function LoginForm() {
                             disabled={isPending} 
                         />
                     </div>
-                    <Button type="submit" className="w-full bg-accent hover:bg-accent/90" disabled={isPending}>
+                    <Button type="submit" className="w-full" variant="accent" disabled={isPending}>
                         {isPending ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <LogIn className="mr-2 h-4 w-4" />}
                         {isPending ? 'Connexion...' : 'Se connecter'}
                     </Button>
