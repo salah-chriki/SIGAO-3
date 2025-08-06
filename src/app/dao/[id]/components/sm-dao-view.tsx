@@ -18,7 +18,7 @@ import { format, addDays } from 'date-fns';
 import { fr } from 'date-fns/locale';
 import { ProvisionalTimeline } from './provisional-timeline';
 import { useProjectMasterStore } from '@/stores/project-master-store';
-import { useUserStore } from '@/stores/user-store';
+import { useAuthStore } from '@/stores/auth-store';
 import { Badge } from '@/components/ui/badge';
 import { DaoDocumentList } from '@/components/shared/dao-document-list';
 import { cn, completePreviousStage } from '@/lib/utils';
@@ -47,7 +47,7 @@ interface SmDaoViewProps {
 export default function SmDaoView({ project, user }: SmDaoViewProps) {
   const updateProject = useProjectStore((state) => state.updateProject);
   const { projectMasters } = useProjectMasterStore();
-  const { allUsers } = useUserStore();
+  const { allUsers } = useAuthStore();
   const { addNotification } = useNotificationStore();
   const { directions } = useDirectionStore();
   const { divisions } = useDivisionStore();
@@ -731,3 +731,5 @@ export default function SmDaoView({ project, user }: SmDaoViewProps) {
     </Tabs>
   );
 }
+
+    
