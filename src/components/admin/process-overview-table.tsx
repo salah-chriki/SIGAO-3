@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useMemo, useState } from 'react';
@@ -22,14 +23,14 @@ type SortConfig = {
 type DivisionData = {
     name: string;
     totalProjects: number;
-    stageCounts: { [key in ProjectStage]?: number };
+    stageCounts: { [key in ProjectStage]: number };
 };
 
 type DirectionGroup = {
     name: string;
     divisions: DivisionData[];
     totalProjects: number;
-    totalStageCounts: { [key in ProjectStage]?: number };
+    totalStageCounts: { [key in ProjectStage]: number };
 };
 
 const getCountBadge = (count: number) => {
@@ -44,55 +45,51 @@ export function ProcessOverviewTable() {
     const { directions } = useDirectionStore();
     const { divisions } = useDivisionStore();
 
-    const directionMap = useMemo(() => new Map(directions.map(d => [d.id, d.abbreviation])), [directions]);
-    const divisionMap = useMemo(() => new Map(divisions.map(d => [d.id, d.abbreviation])), [divisions]);
+    const directionMap = useMemo(() => new Map(directions.map(d => [d.id, d.name])), [directions]);
+    const divisionMap = useMemo(() => new Map(divisions.map(d => [d.id, d.name])), [divisions]);
 
     const [selectedDirection, setSelectedDirection] = useState('all');
     const [sortConfig, setSortConfig] = useState<SortConfig>({ key: 'direction', direction: 'asc' });
 
     const processedData: DirectionGroup[] = useMemo(() => {
-        const data: { [direction: string]: { [division: string]: { [key in ProjectStage]?: number } } } = {};
+        const data: { [directionId: string]: { [divisionId: string]: { [key in ProjectStage]: number } } } = {};
 
         // Initialize with all directions and divisions
         directions.forEach(dir => {
             if (dir.id !== 'dir-admin') {
-                const dirAbbr = directionMap.get(dir.id) || dir.id;
-                data[dirAbbr] = {};
+                data[dir.id] = {};
                 divisions.filter(d => d.directionId === dir.id).forEach(div => {
-                    const divAbbr = divisionMap.get(div.id) || div.id;
-                    const initialCounts = STAGES.reduce((acc, stage) => ({ ...acc, [stage]: 0 }), {});
-                    data[dirAbbr][divAbbr] = initialCounts;
+                    const initialCounts = STAGES.reduce((acc, stage) => ({ ...acc, [stage]: 0 }), {} as { [key in ProjectStage]: number });
+                    data[dir.id][div.id] = initialCounts;
                 });
             }
         });
         
         // Populate with project counts
         projects.forEach(p => {
-            const dirAbbr = directionMap.get(p.directionId);
-            const divAbbr = divisionMap.get(p.divisionId);
-            if (dirAbbr && divAbbr && data[dirAbbr] && data[dirAbbr][divAbbr]) {
-                if (data[dirAbbr][divAbbr][p.stage] !== undefined) {
-                    data[dirAbbr][divAbbr][p.stage]!++;
+            if (p.directionId && p.divisionId && data[p.directionId] && data[p.directionId][p.divisionId]) {
+                if (data[p.directionId][p.divisionId][p.stage] !== undefined) {
+                    data[p.directionId][p.divisionId][p.stage]++;
                 }
             }
         });
         
         // Group data for rendering
         let groupedData: DirectionGroup[] = Object.entries(data)
-            .filter(([dirName]) => selectedDirection === 'all' || selectedDirection === dirName)
-            .map(([dirName, divisionsData]) => {
-                const divisionData: DivisionData[] = Object.entries(divisionsData).map(([divName, counts]) => {
+            .filter(([dirId]) => selectedDirection === 'all' || selectedDirection === dirId)
+            .map(([dirId, divisionsData]) => {
+                const divisionData: DivisionData[] = Object.entries(divisionsData).map(([divId, counts]) => {
                     const totalProjects = Object.values(counts).reduce((sum, count) => sum + count, 0);
-                    return { name: divName, stageCounts: counts, totalProjects };
+                    return { name: divisionMap.get(divId) || divId, stageCounts: counts, totalProjects };
                 });
 
                 const totalProjectsInDirection = divisionData.reduce((sum, div) => sum + div.totalProjects, 0);
                 const totalStageCountsInDirection = STAGES.reduce((acc, stage) => {
-                    (acc as any)[stage] = divisionData.reduce((sum, div) => sum + (div.stageCounts[stage] || 0), 0);
+                    acc[stage] = divisionData.reduce((sum, div) => sum + (div.stageCounts[stage] || 0), 0);
                     return acc;
-                }, {} as { [key in ProjectStage]?: number });
+                }, {} as { [key in ProjectStage]: number });
 
-                return { name: dirName, divisions: divisionData, totalProjects: totalProjectsInDirection, totalStageCounts: totalStageCountsInDirection };
+                return { name: directionMap.get(dirId) || dirId, divisions: divisionData, totalProjects: totalProjectsInDirection, totalStageCounts: totalStageCountsInDirection };
             });
 
         if (sortConfig.key) {
@@ -152,7 +149,7 @@ export function ProcessOverviewTable() {
                             <SelectContent>
                                 <SelectItem value="all">Toutes les directions</SelectItem>
                                 {directions.filter(d => d.id !== 'dir-admin').map(d => (
-                                    <SelectItem key={d.id} value={d.abbreviation}>{d.name}</SelectItem>
+                                    <SelectItem key={d.id} value={d.id}>{d.name}</SelectItem>
                                 ))}
                             </SelectContent>
                         </Select>
