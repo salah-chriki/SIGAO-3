@@ -16,13 +16,13 @@ const buttonVariants = cva(
         success: 
           "bg-success text-success-foreground hover:bg-success/90",
         warning:
-           "bg-warning text-warning-foreground hover:bg-warning/90",
+           "bg-warning text-warning-foreground hover:bg-warning/80",
         accent:
-          "bg-accent text-accent-foreground hover:bg-accent/90",
+          "bg-accent text-accent-foreground hover:bg-accent/80",
         outline:
           "border border-input bg-background hover:bg-muted hover:text-foreground",
         secondary:
-          "bg-secondary text-secondary-foreground hover:bg-secondary/90",
+          "bg-secondary text-secondary-foreground hover:bg-secondary/80",
         ghost: "hover:bg-primary/10 hover:text-primary",
         link: "text-primary underline-offset-4 hover:underline",
       },
@@ -49,41 +49,23 @@ export interface ButtonProps
 
 const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
   ({ className, variant, size, asChild = false, loading = false, children, ...props }, ref) => {
-    const Comp = asChild ? Slot : "button";
-    const content = loading ? (
-      <>
-        <Loader2 className="animate-spin" />
-        <span className="opacity-0">{children}</span>
-      </>
-    ) : (
-      children
-    );
-
-    if (asChild) {
-      return (
-        <Comp
-          className={cn(buttonVariants({ variant, size, className }))}
-          ref={ref}
-          disabled={loading || props.disabled}
-          {...props}
-        >
-          <span>{content}</span>
-        </Comp>
-      )
-    }
-
+    const Comp = asChild ? Slot : "button"
+    
     return (
       <Comp
-        className={cn(buttonVariants({ variant, size, className }))}
+        className={cn(buttonVariants({ variant, size, className }), loading && 'relative')}
         ref={ref}
         disabled={loading || props.disabled}
         {...props}
       >
-        {content}
+        {loading && <Loader2 className="absolute animate-spin" />}
+        <span className={cn(loading && 'opacity-0')}>
+          {children}
+        </span>
       </Comp>
-    );
+    )
   }
-);
+)
 Button.displayName = "Button"
 
 export { Button, buttonVariants }
