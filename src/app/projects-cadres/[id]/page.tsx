@@ -28,6 +28,8 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { useDirectionStore } from '@/stores/direction-store';
 import { useDivisionStore } from '@/stores/division-store';
 import { STAGE_DISPLAY_NAMES } from '@/lib/organization';
+import { withAuth } from '@/hooks/withAuth';
+import { useAuthStore } from '@/stores/auth-store';
 
 const stageColorMap: Record<ProjectStage, string> = {
     "ELABORATION": "bg-chart-1/20 text-chart-1 border-chart-1/40",
@@ -67,12 +69,13 @@ function ProjectCadreDetailSkeleton() {
 }
 
 
-export default function ProjectCadreDetailPage() {
+function ProjectCadreDetailPage() {
   const params = useParams();
   const id = params.id as string;
   const router = useRouter();
   const { projectMasters } = useProjectMasterStore();
   const { projects } = useProjectStore();
+  const { user } = useAuthStore();
   const { allUsers } = useUserStore();
   const { directions } = useDirectionStore();
   const { divisions } = useDivisionStore();
@@ -81,7 +84,7 @@ export default function ProjectCadreDetailPage() {
   const directionMap = useMemo(() => new Map(directions.map(d => [d.id, d.abbreviation])), [directions]);
   const divisionMap = useMemo(() => new Map(divisions.map(d => [d.id, d.abbreviation])), [divisions]);
 
-  if (!id) {
+  if (!id || !user) {
       return <ProjectCadreDetailSkeleton />;
   }
 
@@ -221,3 +224,5 @@ export default function ProjectCadreDetailPage() {
     </div>
   );
 }
+
+export default withAuth(ProjectCadreDetailPage);

@@ -106,7 +106,6 @@ function DaoDetailsPage() {
 
   return (
     <div className="flex min-h-screen w-full flex-col bg-background">
-      <Header />
       <main className="flex-1 space-y-8 p-4 md:p-8">
           <div className="flex items-center gap-4">
             <Button variant="outline" size="icon" className="h-10 w-10 shrink-0" onClick={() => router.back()}>

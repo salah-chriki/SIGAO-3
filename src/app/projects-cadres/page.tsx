@@ -40,23 +40,24 @@ import { Calendar } from '@/components/ui/calendar';
 import { format } from 'date-fns';
 import { fr } from 'date-fns/locale';
 import { cn } from '@/lib/utils';
-import { useUserStore } from '@/stores/user-store';
 import { useRouter } from 'next/navigation';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { TransitionLink } from '@/components/shared/transition-link';
 import { useDirectionStore } from '@/stores/direction-store';
 import { useDivisionStore } from '@/stores/division-store';
 import { Switch } from '@/components/ui/switch';
+import { withAuth } from '@/hooks/withAuth';
+import { useAuthStore } from '@/stores/auth-store';
 
 const priorities: Priority[] = ['Faible', 'Moyenne', 'Élevée'];
 const natures: Nature[] = ["Fournitures", "Services", "Travaux"];
 const passationModes: PassationMode[] = ["AO", "BC"];
 
 
-export default function ProjectsCadresPage() {
+function ProjectsCadresPage() {
     const { toast } = useToast();
     const router = useRouter();
-    const { currentUser } = useUserStore();
+    const { user: currentUser } = useAuthStore();
     const { projectMasters, addProjectMaster, updateProjectMaster, deleteProjectMaster } = useProjectMasterStore();
     const { directions } = useDirectionStore();
     const { divisions } = useDivisionStore();
@@ -439,3 +440,5 @@ export default function ProjectsCadresPage() {
         </div>
     );
 }
+
+export default withAuth(ProjectsCadresPage, ['Admin', 'ST']);
