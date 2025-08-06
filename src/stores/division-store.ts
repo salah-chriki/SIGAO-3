@@ -5,12 +5,17 @@ import { getDivisions } from '@/lib/data';
 interface DivisionState {
   divisions: Division[];
   fetchDivisions: () => Promise<void>;
+  reset: () => void;
   _hydrated: boolean;
 }
 
+const initialState = {
+    divisions: [],
+    _hydrated: false,
+};
+
 export const useDivisionStore = create<DivisionState>((set, get) => ({
-  divisions: [],
-  _hydrated: false,
+  ...initialState,
   fetchDivisions: async () => {
     if (get()._hydrated) return;
     try {
@@ -20,4 +25,5 @@ export const useDivisionStore = create<DivisionState>((set, get) => ({
       console.error("Error in fetchDivisions:", error);
     }
   },
+  reset: () => set(initialState)
 }));

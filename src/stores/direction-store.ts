@@ -1,19 +1,21 @@
 import { create } from 'zustand';
 import type { Direction } from '@/lib/types';
-import { getApiBaseUrl } from '@/lib/api-config';
 import { getDirections } from '@/lib/data';
-
-const API_URL = getApiBaseUrl();
 
 interface DirectionState {
   directions: Direction[];
   fetchDirections: () => Promise<void>;
+  reset: () => void;
   _hydrated: boolean;
 }
 
-export const useDirectionStore = create<DirectionState>((set, get) => ({
+const initialState = {
   directions: [],
   _hydrated: false,
+};
+
+export const useDirectionStore = create<DirectionState>((set, get) => ({
+  ...initialState,
   fetchDirections: async () => {
     if (get()._hydrated) return;
     try {
@@ -23,4 +25,5 @@ export const useDirectionStore = create<DirectionState>((set, get) => ({
       console.error("Error in fetchDirections:", error);
     }
   },
+  reset: () => set(initialState),
 }));

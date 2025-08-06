@@ -3,7 +3,6 @@
 
 import { useState, useMemo } from 'react';
 import { useRouter } from 'next/navigation';
-import { useUserStore } from '@/stores/user-store';
 import { useProjectStore } from '@/stores/project-store';
 import type { Project, Document } from '@/lib/types';
 import { useToast } from '@/hooks/use-toast';
@@ -26,11 +25,12 @@ import { useDirectionStore } from '@/stores/direction-store';
 import { useDivisionStore } from '@/stores/division-store';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger, DialogClose } from '@/components/ui/dialog';
 import { HISTORY_ACTIONS, PROJECT_STAGES } from '@/lib/organization';
+import { useAuthStore } from '@/stores/auth-store';
 
 export default function NewDaoPage() {
     const router = useRouter();
     const { toast } = useToast();
-    const { currentUser } = useUserStore();
+    const { currentUser } = useAuthStore();
     const addProject = useProjectStore((state) => state.addProject);
     const { projectMasters } = useProjectMasterStore();
     const { directions } = useDirectionStore();

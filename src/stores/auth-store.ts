@@ -35,7 +35,12 @@ export const useAuthStore = create<AuthState>()(
       allUsers: [],
 
       fetchAllUsers: async () => {
-        if(get().allUsers.length > 0) return;
+        const { user } = get();
+        if (user?.role !== 'Admin') {
+          // Only Admins can fetch all users.
+          return;
+        }
+
         try {
           const users = await getUsers();
           if (Array.isArray(users)) {
@@ -78,6 +83,8 @@ export const useAuthStore = create<AuthState>()(
         useProjectStore.getState().reset();
         useProjectMasterStore.getState().reset();
         useNotificationStore.getState().reset();
+        useDirectionStore.getState().reset();
+        useDivisionStore.getState().reset();
         get().reset();
       },
       
