@@ -9,17 +9,17 @@ const badgeVariants = cva(
     variants: {
       variant: {
         default:
-          "border-transparent bg-primary/10 text-primary hover:bg-primary/20",
+          "border-transparent bg-primary text-primary-foreground hover:bg-primary/80",
         secondary:
-          "border-transparent bg-secondary/20 text-secondary-foreground hover:bg-secondary/30",
+          "border-transparent bg-secondary text-secondary-foreground hover:bg-secondary/80",
         destructive:
-          "border-transparent bg-destructive/10 text-destructive hover:bg-destructive/20",
+          "border-transparent bg-destructive text-destructive-foreground hover:bg-destructive/80",
         warning:
-          "border-transparent bg-warning/20 text-warning-foreground hover:bg-warning/30",
+          "border-transparent bg-warning text-warning-foreground hover:bg-warning/80",
         success:
-          "border-transparent bg-success/20 text-success-foreground hover:bg-success/30",
+          "border-transparent bg-success text-success-foreground hover:bg-success/80",
         accent:
-          "border-transparent bg-accent/20 text-accent-foreground hover:bg-accent/30",
+          "border-transparent bg-accent text-accent-foreground hover:bg-accent/80",
         outline: "text-foreground",
       },
     },

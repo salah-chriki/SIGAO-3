@@ -36,7 +36,7 @@ type DirectionGroup = {
 const getCountBadge = (count: number) => {
     if (count === 0) return <span className="text-muted-foreground">-</span>;
     if (count > 5) return <Badge variant="destructive">{count}</Badge>;
-    if (count > 2) return <Badge className="bg-yellow-100 text-yellow-800 border-yellow-200">{count}</Badge>;
+    if (count > 2) return <Badge variant="warning">{count}</Badge>;
     return <Badge variant="secondary">{count}</Badge>;
 };
 
@@ -90,7 +90,7 @@ export function ProcessOverviewTable() {
                 }, {} as { [key in ProjectStage]: number });
 
                 return { name: directionMap.get(dirId) || dirId, divisions: divisionData, totalProjects: totalProjectsInDirection, totalStageCounts: totalStageCountsInDirection };
-            });
+            }).filter(group => group.totalProjects > 0);
 
         if (sortConfig.key) {
             groupedData.sort((a, b) => {
@@ -163,7 +163,7 @@ export function ProcessOverviewTable() {
                         <TableRow>
                             <SortableHeader sortKey="direction">Direction</SortableHeader>
                             <TableHead>Division</TableHead>
-                            <SortableHeader sortKey="totalProjects">NBR Projet</SortableHeader>
+                            <SortableHeader sortKey="totalProjects">Projets</SortableHeader>
                             {STAGES.map(stage => (
                                 <SortableHeader key={stage} sortKey={stage}>{STAGE_DISPLAY_NAMES[stage]}</SortableHeader>
                             ))}

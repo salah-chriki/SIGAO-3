@@ -4,82 +4,89 @@
 
 @layer base {
   :root {
-    --background: 210 40% 98%; /* #f8fafc - Light Gray */
-    --foreground: 220 13% 27%; /* #374151 - Dark Gray */
+    --background: 220 60% 99%; /* light-gray */
+    --foreground: 224 71.4% 4.1%; /* deep-navy */
 
-    --card: 0 0% 100%; /* #ffffff - Crisp White */
-    --card-foreground: 220 13% 27%; /* #374151 - Dark Gray */
+    --card: 0 0% 100%; /* white */
+    --card-foreground: 224 71.4% 4.1%; /* deep-navy */
 
-    --popover: 0 0% 100%; /* #ffffff - Crisp White */
-    --popover-foreground: 220 13% 27%; /* #374151 - Dark Gray */
+    --popover: 0 0% 100%;
+    --popover-foreground: 224 71.4% 4.1%;
 
-    --primary: 217 91% 60%; /* #3b82f6 - Electric Blue */
-    --primary-foreground: 0 0% 100%; /* #ffffff - Crisp White */
+    --primary: 221.2 83.2% 53.3%; /* electric-blue */
+    --primary-foreground: 0 0% 100%;
 
-    --secondary: 215 19% 47%; /* #64748b - Slate Gray */
-    --secondary-foreground: 0 0% 100%; /* #ffffff - Crisp White */
+    --secondary: 220 14.3% 95.9%; /* medium-gray */
+    --secondary-foreground: 224 71.4% 4.1%; /* deep-navy */
 
-    --muted: 215 28% 90%; /* #e2e8f0 - Medium Gray */
-    --muted-foreground: 215 19% 47%; /* #64748b - Slate Gray */
+    --muted: 220 14.3% 95.9%;
+    --muted-foreground: 220 8.9% 46.1%; /* slate-gray */
     
-    --accent: 217 91% 60%; /* #3b82f6 - Electric Blue (re-using primary for general accent) */
-    --accent-foreground: 0 0% 100%; /* #ffffff - Crisp White */
+    --accent: 221.2 83.2% 53.3%;
+    --accent-foreground: 0 0% 100%;
 
-    --destructive: 0 84% 60%; /* #ef4444 - Coral Red */
+    --destructive: 0 84.2% 60.2%; /* coral-red */
     --destructive-foreground: 0 0% 100%;
-
-    --warning: 38 92% 50%; /* #f59e0b - Amber Orange */
-    --warning-foreground: 0 0% 100%;
     
-    --success: 163 82% 42%; /* #10b981 - Emerald Green */
+    --warning: 38.8 92.1% 50.2%; /* amber-orange */
+    --warning-foreground: 224 71.4% 4.1%;
+
+    --success: 151.2 82.2% 36.3%; /* emerald-green */
     --success-foreground: 0 0% 100%;
 
-    --border: 215 28% 90%; /* #e2e8f0 - Medium Gray */
-    --input: 215 28% 90%; /* #e2e8f0 - Medium Gray */
-    --ring: 217 91% 60%; /* #3b82f6 - Electric Blue */
+    --border: 220 13% 91%; /* medium-gray */
+    --input: 220 13% 91%;
+    --ring: 221.2 83.2% 53.3%;
 
-    --radius: 0.75rem; /* 12px */
+    --radius: 0.75rem;
 
-    /* Custom Design System Colors */
-    --deep-navy: 222 33% 15%; /* #1a2332 */
+    /* Custom Chart/Phase colors */
+    --chart-1: 221.2 83.2% 53.3%;
+    --chart-2: 151.2 82.2% 36.3%;
+    --chart-3: 38.8 92.1% 50.2%;
+    --chart-4: 220 8.9% 46.1%;
+    --chart-5: 0 84.2% 60.2%;
     
-    /* Chart and Phase colors (re-mapped to new palette) */
-    --chart-1: 217 91% 60%; /* Electric Blue */
-    --chart-2: 163 82% 42%; /* Emerald Green */
-    --chart-3: 38 92% 50%; /* Amber Orange */
-    --chart-4: 215 19% 47%; /* Slate Gray */
-    --chart-5: 0 84% 60%; /* Coral Red */
-
-    --phase-preparation: 38 92% 50%; /* Amber Orange */
-    --phase-passation: 217 91% 60%; /* Electric Blue */
-    --phase-execution: 215 19% 47%; /* Slate Gray */
-    --phase-payment: 163 82% 42%;   /* Emerald Green */
+    --phase-preparation: 38.8 92.1% 50.2%;
+    --phase-passation: 221.2 83.2% 53.3%;
+    --phase-execution: 220 8.9% 46.1%;
+    --phase-payment: 151.2 82.2% 36.3%;
+    
+    /* Sidebar Specific Colors */
+    --sidebar-background: 224 71.4% 4.1%; /* deep-navy */
+    --sidebar-foreground: 220 14.3% 95.9%; /* light-gray */
+    --sidebar-primary: 221.2 83.2% 53.3%;
+    --sidebar-primary-foreground: 0 0% 100%;
+    --sidebar-accent: 221.2 83.2% 53.3%;
+    --sidebar-accent-foreground: 0 0% 100%;
+    --sidebar-border: 220 13% 20.1%; /* slightly-lighter-navy */
+    --sidebar-ring: 221.2 83.2% 53.3%;
   }
 
   .dark {
-    --background: 222 33% 15%; /* #1a2332 - Deep Navy */
-    --foreground: 210 40% 98%; /* Light Gray (almost white) */
-    --card: 222 33% 20%; /* Slightly lighter navy */
-    --card-foreground: 210 40% 98%;
-    --popover: 222 33% 12%;
-    --popover-foreground: 210 40% 98%;
-    --primary: 217 91% 65%; /* Lighter Electric Blue */
+    --background: 224 71.4% 4.1%;
+    --foreground: 220 60% 99%;
+    --card: 224 71.4% 4.1%;
+    --card-foreground: 220 60% 99%;
+    --popover: 224 71.4% 4.1%;
+    --popover-foreground: 220 60% 99%;
+    --primary: 221.2 83.2% 53.3%;
     --primary-foreground: 0 0% 100%;
-    --secondary: 215 19% 47%; /* Slate Gray */
-    --secondary-foreground: 0 0% 100%;
-    --muted: 220 13% 27%; /* Dark Gray */
-    --muted-foreground: 215 19% 55%; /* Lighter Slate Gray */
-    --accent: 217 91% 65%;
+    --secondary: 220 13% 18%;
+    --secondary-foreground: 220 60% 99%;
+    --muted: 220 13% 18%;
+    --muted-foreground: 220 8.9% 46.1%;
+    --accent: 221.2 83.2% 53.3%;
     --accent-foreground: 0 0% 100%;
-    --destructive: 0 84% 60%;
+    --destructive: 0 84.2% 60.2%;
     --destructive-foreground: 0 0% 100%;
-    --warning: 38 92% 50%;
-    --warning-foreground: 222 33% 15%;
-    --success: 163 82% 42%;
+    --warning: 38.8 92.1% 50.2%;
+    --warning-foreground: 224 71.4% 4.1%;
+    --success: 151.2 82.2% 36.3%;
     --success-foreground: 0 0% 100%;
-    --border: 220 13% 27%; /* Dark Gray */
-    --input: 220 13% 27%;
-    --ring: 217 91% 65%;
+    --border: 220 13% 18%;
+    --input: 220 13% 18%;
+    --ring: 221.2 83.2% 53.3%;
   }
 }
 
@@ -106,7 +113,6 @@
 }
 
 @layer components {
-  /* Critical layout components */
   .container-responsive {
     @apply container mx-auto px-4 sm:px-6 lg:px-8;
   }
@@ -115,7 +121,6 @@
     @apply grid gap-4 grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4;
   }
   
-  /* Loading states */
   .loading-shimmer {
     background: linear-gradient(90deg, transparent, rgba(255,255,255,0.4), transparent);
     background-size: 200% 100%;
@@ -129,7 +134,6 @@
 }
 
 @layer utilities {
-  /* Performance utilities */
   .gpu-accelerated {
     transform: translateZ(0);
     will-change: transform;
@@ -140,7 +144,6 @@
     -webkit-overflow-scrolling: touch;
   }
   
-  /* Responsive text utilities */
   .text-responsive-sm {
     @apply text-sm sm:text-base;
   }
@@ -150,7 +153,6 @@
   }
 }
 
-/* Print optimizations */
 @media print {
   body {
     -webkit-print-color-adjust: exact;
@@ -164,7 +166,6 @@
   }
 }
 
-/* Reduce motion for accessibility */
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
