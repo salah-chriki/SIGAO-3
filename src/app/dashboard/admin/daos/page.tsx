@@ -9,7 +9,7 @@ import { FolderKanban, FileText, PlusCircle } from 'lucide-react';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { TransitionLink } from '@/components/shared/transition-link';
 import type { ProjectStage } from '@/lib/types';
-import { useUserStore } from '@/stores/user-store';
+import { useAuthStore } from '@/stores/auth-store';
 import { useProjectMasterStore } from '@/stores/project-master-store';
 import { useMemo, useState } from 'react';
 import {
@@ -33,7 +33,7 @@ import { withAuth } from '@/hooks/withAuth';
 
 function AdminDaosPage() {
   const { projects } = useProjectStore();
-  const { allUsers } = useUserStore();
+  const { allUsers } = useAuthStore();
   const { projectMasters } = useProjectMasterStore();
   const { directions } = useDirectionStore();
   const { divisions } = useDivisionStore();
@@ -83,7 +83,7 @@ function AdminDaosPage() {
                 </div>
             </div>
              <Button asChild>
-                <TransitionLink href="/daos/new">
+                <TransitionLink href="/dao/new">
                     <PlusCircle className="mr-2 h-4 w-4" />
                     Nouveau DAO
                 </TransitionLink>
@@ -159,7 +159,7 @@ function AdminDaosPage() {
                     <TableRow key={p.id}>
                         <TableCell className="font-mono text-xs whitespace-nowrap">{p.dao.reference || '-'}</TableCell>
                         <TableCell className="font-medium">
-                            <TransitionLink href={`/daos/${p.id}`} className="hover:underline">
+                            <TransitionLink href={`/dao/${p.id}`} className="hover:underline">
                             {p.name}
                             </TransitionLink>
                         </TableCell>

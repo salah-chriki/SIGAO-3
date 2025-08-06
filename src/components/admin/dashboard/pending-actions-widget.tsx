@@ -8,7 +8,7 @@ import { AlertTriangle, ListTodo, CheckCircle } from 'lucide-react';
 import { Badge, badgeVariants } from '@/components/ui/badge';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import type { VariantProps } from 'class-variance-authority';
-import { useUserStore } from '@/stores/user-store';
+import { useAuthStore } from '@/stores/auth-store';
 import { useDirectionStore } from '@/stores/direction-store';
 import { cn } from '@/lib/utils';
 import { PROJECT_STAGES } from '@/lib/organization';
@@ -35,7 +35,7 @@ const roleVariantMap: Record<UserRole, VariantProps<typeof badgeVariants>['varia
 };
 
 export function PendingActionsWidget({ projects }: { projects: Project[] }) {
-    const { allUsers } = useUserStore();
+    const { allUsers } = useAuthStore();
     const { directions } = useDirectionStore();
     const directionMap = useMemo(() => new Map(directions.map(d => [d.id, d.abbreviation])), [directions]);
     const userMap = useMemo(() => new Map(allUsers.map(u => [u.id, u])), [allUsers]);
@@ -137,7 +137,7 @@ export function PendingActionsWidget({ projects }: { projects: Project[] }) {
                                          <p className="text-xs text-muted-foreground">
                                             Attribué à: <span className="font-semibold">{action.waitingForUser || 'N/A'}</span>
                                         </p>
-                                        <TransitionLink href={`/daos/${action.projectId}`} className="text-xs text-muted-foreground hover:underline">
+                                        <TransitionLink href={`/dao/${action.projectId}`} className="text-xs text-muted-foreground hover:underline">
                                             Projet: {action.projectName}
                                         </TransitionLink>
                                     </div>

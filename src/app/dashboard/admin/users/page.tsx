@@ -2,7 +2,7 @@
 'use client';
 
 import { useState, useMemo } from 'react';
-import { useUserStore } from '@/stores/user-store';
+import { useAuthStore } from '@/stores/auth-store';
 import { useToast } from '@/hooks/use-toast';
 import type { User, UserRole } from '@/lib/types';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -19,15 +19,13 @@ import { ScrollArea } from '@/components/ui/scroll-area';
 import { useDirectionStore } from '@/stores/direction-store';
 import { useDivisionStore } from '@/stores/division-store';
 import { addUser as addUserAction, updateUser as updateUserAction, deleteUser as deleteUserAction } from '@/lib/actions';
-import { useAuthStore } from '@/stores/auth-store';
 import { withAuth } from '@/hooks/withAuth';
 
 const userRoles: UserRole[] = ["Admin", "ST", "SM", "CE", "SB", "SOR", "TP"];
 
 function UsersPage() {
   const { toast } = useToast();
-  const { allUsers, fetchAllUsers } = useUserStore();
-  const { user } = useAuthStore();
+  const { user, allUsers, fetchAllUsers } = useAuthStore();
   const { directions } = useDirectionStore();
   const { divisions } = useDivisionStore();
 
