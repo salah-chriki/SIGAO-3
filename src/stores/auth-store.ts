@@ -35,12 +35,6 @@ export const useAuthStore = create<AuthState>()(
       allUsers: [],
 
       fetchAllUsers: async () => {
-        const { user } = get();
-        if (user?.role !== 'Admin') {
-          // Only Admins can fetch all users.
-          return;
-        }
-
         try {
           const users = await getUsers();
           if (Array.isArray(users)) {
@@ -97,7 +91,7 @@ export const useAuthStore = create<AuthState>()(
         if (!token) return false;
 
         try {
-          const response = await fetch(`${API_URL}/users/me`, {
+          const response = await fetch(`${API_URL}/Auth/me`, {
             headers: { 'Authorization': `Bearer ${token}` },
           });
 

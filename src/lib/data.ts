@@ -39,11 +39,7 @@ async function fetchFromApi<T>(path: string, options?: RequestInit): Promise<T> 
 }
 
 // Cache static data that doesn't change often
-export const getUsers = unstable_cache(
-  (): Promise<User[]> => fetchFromApi<User[]>('users'),
-  ['users'],
-  { revalidate: 3600, tags: ['users'] } // 1 hour
-);
+export const getUsers = (): Promise<User[]> => fetchFromApi<User[]>('users');
 
 export const getDirections = (): Promise<Direction[]> => fetchFromApi<Direction[]>('directions');
 

@@ -1,4 +1,6 @@
-// This file is new
+
+'use server';
+
 import { cookies } from 'next/headers';
 import { getUser } from './data';
 import type { User } from './types';
