@@ -7,7 +7,7 @@ import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle }
 import { Label } from '@/components/ui/label';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
-import { FileCode2, LogIn, AlertCircle } from 'lucide-react';
+import { FileCode2, LogIn, AlertCircle, Eye, EyeOff } from 'lucide-react';
 import { useState, useTransition } from 'react';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 
@@ -16,6 +16,7 @@ export default function LoginForm() {
     const { login } = useAuthStore();
     const [email, setEmail] = useState('');
     const [password, setPassword] = useState('');
+    const [showPassword, setShowPassword] = useState(false);
     const [error, setError] = useState<string | null>(null);
     const [isPending, startTransition] = useTransition();
 
@@ -62,15 +63,29 @@ export default function LoginForm() {
                     </div>
                      <div className="space-y-2">
                         <Label htmlFor="password">Mot de passe</Label>
-                        <Input 
-                            id="password" 
-                            type="password" 
-                            placeholder="********"
-                            value={password}
-                            onChange={(e) => setPassword(e.target.value)}
-                            required 
-                            disabled={isPending} 
-                        />
+                        <div className="relative">
+                            <Input 
+                                id="password" 
+                                type={showPassword ? 'text' : 'password'} 
+                                placeholder="********"
+                                value={password}
+                                onChange={(e) => setPassword(e.target.value)}
+                                required 
+                                disabled={isPending} 
+                                className="pr-10"
+                            />
+                            <Button 
+                                type="button" 
+                                variant="ghost" 
+                                size="icon" 
+                                className="absolute inset-y-0 right-0 h-full px-3 text-muted-foreground hover:bg-transparent"
+                                onClick={() => setShowPassword(!showPassword)}
+                                disabled={isPending}
+                                aria-label={showPassword ? "Cacher le mot de passe" : "Afficher le mot de passe"}
+                            >
+                                {showPassword ? <EyeOff /> : <Eye />}
+                            </Button>
+                        </div>
                     </div>
                     <Button type="submit" className="w-full" variant="accent" loading={isPending}>
                         <LogIn className="mr-2 h-4 w-4" />
