@@ -102,7 +102,9 @@ export const useAuthStore = create<AuthState>()(
           });
 
           if (!response.ok) {
-            throw new Error('Session invalide');
+            console.warn("Session token is invalid. Logging out.");
+            get().logout();
+            return false;
           }
 
           const user = await response.json();
@@ -120,7 +122,7 @@ export const useAuthStore = create<AuthState>()(
 
           return true;
         } catch (error) {
-          console.error("Échec de la restauration de la session:", error);
+          console.error("Failed to restore session due to network error:", error);
           get().logout(); // Clear invalid session
           return false;
         }
