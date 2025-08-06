@@ -71,7 +71,6 @@ function DaoDetailsPage() {
   if (!project) {
     return (
       <div className="flex min-h-screen w-full flex-col bg-background">
-        <Header />
         <main className="flex-1 space-y-8 p-4 md:p-8">
             <Alert variant="destructive">
                 <AlertTriangle className="h-4 w-4" />

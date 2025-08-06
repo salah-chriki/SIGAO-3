@@ -59,7 +59,6 @@ export default function DaoDetailsPage() {
   if (!project) {
     return (
       <div className="flex min-h-screen w-full flex-col bg-background">
-        <Header />
         <main className="flex-1 space-y-8 p-4 md:p-8">
             <Alert variant="destructive">
                 <AlertTriangle className="h-4 w-4" />
@@ -94,7 +93,6 @@ export default function DaoDetailsPage() {
 
   return (
     <div className="flex min-h-screen w-full flex-col bg-background">
-      <Header />
       <main className="flex-1 space-y-8 p-4 md:p-8">
           <div className="flex items-center gap-4">
             <Button variant="outline" size="icon" className="h-10 w-10 shrink-0" onClick={() => router.back()}>

@@ -16,6 +16,7 @@ server.use(bodyParser.json());
 server.use(middlewares);
 
 // Custom middleware to handle /api/users/me
+// This must come BEFORE the generic '/api' router
 server.use('/api/users/me', (req, res, next) => {
     const authHeader = req.headers.authorization;
     if (authHeader) {
