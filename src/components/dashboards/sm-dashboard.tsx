@@ -114,7 +114,7 @@ export default function SmDashboard({ user }: SmDashboardProps) {
     <div className="space-y-4">
        <div className="flex justify-between items-center">
           <div>
-            <h2 className="text-3xl font-bold tracking-tight font-headline">Kanban des Projets ({directionName})</h2>
+            <h2 className="text-3xl font-bold tracking-tight">Kanban des Projets ({directionName})</h2>
             <p className="text-muted-foreground">Orchestrez le cycle de vie des appels d'offres pour votre direction.</p>
           </div>
           <div className="hidden md:flex gap-2">

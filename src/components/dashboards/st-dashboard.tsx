@@ -67,7 +67,7 @@ export default function StDashboard({ user }: StDashboardProps) {
     <div className="space-y-8">
       <div className="flex items-center justify-between">
         <div>
-          <h2 className="text-3xl font-bold tracking-tight font-headline">Mon Tableau de Bord (Service Technique)</h2>
+          <h2 className="text-3xl font-bold tracking-tight">Mon Tableau de Bord (Service Technique)</h2>
           <p className="text-muted-foreground">Bonjour, {user.fullName}. Visualisez vos actions requises et gérez vos appels d'offres (DAOs).</p>
         </div>
          <Button asChild>
@@ -78,7 +78,7 @@ export default function StDashboard({ user }: StDashboardProps) {
       <section>
         <div className="flex items-center gap-4 mb-4">
             <AlertCircle className="w-8 h-8 text-destructive" />
-            <h3 className="text-2xl font-semibold tracking-tight font-headline">Actions Requises ({actionsRequis.length})</h3>
+            <h3 className="text-2xl font-semibold tracking-tight">Actions Requises ({actionsRequis.length})</h3>
         </div>
         <Card>
             <CardHeader>
@@ -105,7 +105,7 @@ export default function StDashboard({ user }: StDashboardProps) {
       <section>
         <div className="flex items-center gap-4 mb-4">
             <Edit className="w-8 h-8 text-primary" />
-            <h3 className="text-2xl font-semibold tracking-tight font-headline">Mes Brouillons ({brouillons.length})</h3>
+            <h3 className="text-2xl font-semibold tracking-tight">Mes Brouillons ({brouillons.length})</h3>
         </div>
          <Card>
             <CardHeader>
@@ -132,7 +132,7 @@ export default function StDashboard({ user }: StDashboardProps) {
       <section>
         <div className="flex items-center gap-4 mb-4">
             <List className="w-8 h-8 text-primary" />
-            <h3 className="text-2xl font-semibold tracking-tight font-headline">Mes Projets en Suivi ({enCours.length})</h3>
+            <h3 className="text-2xl font-semibold tracking-tight">Mes Projets en Suivi ({enCours.length})</h3>
         </div>
          <Card>
             <CardHeader>

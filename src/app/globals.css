@@ -4,90 +4,82 @@
 
 @layer base {
   :root {
-    --background: 210 20% 96%; /* #F0F4F8 - Light Gray */
-    --foreground: 222 47% 11%; /* slate-900 */
+    --background: 210 40% 98%; /* #f8fafc - Light Gray */
+    --foreground: 220 13% 27%; /* #374151 - Dark Gray */
 
-    --card: 0 0% 100%; /* white */
-    --card-foreground: 222 47% 11%; /* slate-900 */
+    --card: 0 0% 100%; /* #ffffff - Crisp White */
+    --card-foreground: 220 13% 27%; /* #374151 - Dark Gray */
 
-    --popover: 0 0% 100%; /* white */
-    --popover-foreground: 222 47% 11%; /* slate-900 */
+    --popover: 0 0% 100%; /* #ffffff - Crisp White */
+    --popover-foreground: 220 13% 27%; /* #374151 - Dark Gray */
 
-    --primary: 211 32% 43%; /* #476A91 - Dark Slate Blue */
-    --primary-foreground: 210 40% 98%; /* slate-50 */
+    --primary: 217 91% 60%; /* #3b82f6 - Electric Blue */
+    --primary-foreground: 0 0% 100%; /* #ffffff - Crisp White */
 
-    --secondary: 215 14% 47%; /* slate-500 */
-    --secondary-foreground: 222 47% 11%; /* slate-900 */
+    --secondary: 215 19% 47%; /* #64748b - Slate Gray */
+    --secondary-foreground: 0 0% 100%; /* #ffffff - Crisp White */
 
-    --muted: 220 13% 91%; /* slate-200 */
-    --muted-foreground: 215 25% 34%; /* slate-600 */
+    --muted: 215 28% 90%; /* #e2e8f0 - Medium Gray */
+    --muted-foreground: 215 19% 47%; /* #64748b - Slate Gray */
     
-    --accent: 25 58% 49%; /* #C47135 - Deep Orange */
-    --accent-foreground: 0 0% 100%; /* white */
+    --accent: 217 91% 60%; /* #3b82f6 - Electric Blue (re-using primary for general accent) */
+    --accent-foreground: 0 0% 100%; /* #ffffff - Crisp White */
 
-    --destructive: 0 72% 51%; /* red-600 */
-    --destructive-foreground: 0 0% 100%; /* white */
+    --destructive: 0 84% 60%; /* #ef4444 - Coral Red */
+    --destructive-foreground: 0 0% 100%;
 
-    --warning: 38 92% 50%; /* #f59e0b - Amber 500 */
-    --warning-foreground: 0 0% 100%; /* white */
+    --warning: 38 92% 50%; /* #f59e0b - Amber Orange */
+    --warning-foreground: 0 0% 100%;
     
-    --success: 142 71% 45%; /* #22c55e - Green 500 */
+    --success: 163 82% 42%; /* #10b981 - Emerald Green */
     --success-foreground: 0 0% 100%;
 
-    --border: 220 13% 85%; /* slate-300 */
-    --input: 220 13% 85%; /* slate-300 */
-    --ring: 211 32% 43%; /* #476A91 - Dark Slate Blue */
+    --border: 215 28% 90%; /* #e2e8f0 - Medium Gray */
+    --input: 215 28% 90%; /* #e2e8f0 - Medium Gray */
+    --ring: 217 91% 60%; /* #3b82f6 - Electric Blue */
 
-    --radius: 0.5rem;
+    --radius: 0.75rem; /* 12px */
+
+    /* Custom Design System Colors */
+    --deep-navy: 222 33% 15%; /* #1a2332 */
     
-    /* Chart and Phase colors */
-    --chart-1: 211 32% 43%;
-    --chart-2: 25 58% 49%;
-    --chart-3: 38 92% 50%;
-    --chart-4: 215 14% 47%;
-    --chart-5: 0 72% 51%;
+    /* Chart and Phase colors (re-mapped to new palette) */
+    --chart-1: 217 91% 60%; /* Electric Blue */
+    --chart-2: 163 82% 42%; /* Emerald Green */
+    --chart-3: 38 92% 50%; /* Amber Orange */
+    --chart-4: 215 19% 47%; /* Slate Gray */
+    --chart-5: 0 84% 60%; /* Coral Red */
 
-    --phase-preparation: 38 92% 50%; /* warning */
-    --phase-passation: 211 32% 43%; /* primary */
-    --phase-execution: 215 14% 47%; /* secondary */
-    --phase-payment: 25 58% 49%;   /* accent */
+    --phase-preparation: 38 92% 50%; /* Amber Orange */
+    --phase-passation: 217 91% 60%; /* Electric Blue */
+    --phase-execution: 215 19% 47%; /* Slate Gray */
+    --phase-payment: 163 82% 42%;   /* Emerald Green */
   }
 
   .dark {
-    --background: 222 47% 11%;
-    --foreground: 210 40% 98%;
-    --card: 222 84% 5%;
+    --background: 222 33% 15%; /* #1a2332 - Deep Navy */
+    --foreground: 210 40% 98%; /* Light Gray (almost white) */
+    --card: 222 33% 20%; /* Slightly lighter navy */
     --card-foreground: 210 40% 98%;
-    --popover: 222 84% 5%;
+    --popover: 222 33% 12%;
     --popover-foreground: 210 40% 98%;
-    --primary: 211 32% 63%;
-    --primary-foreground: 222 47% 11%;
-    --secondary: 215 28% 17%;
-    --secondary-foreground: 210 40% 98%;
-    --muted: 215 28% 17%;
-    --muted-foreground: 215 20.2% 65.1%;
-    --accent: 25 58% 59%;
-    --accent-foreground: 0 0% 0%;
-    --destructive: 0 63% 31%;
-    --destructive-foreground: 210 40% 98%;
-    --warning: 38 92% 60%;
-    --warning-foreground: 222 47% 11%;
-    --success: 142 71% 55%;
-    --success-foreground: 222 47% 11%;
-    --border: 215 28% 17%;
-    --input: 215 28% 17%;
-    --ring: 211 32% 63%;
-    
-    --chart-1: 211 32% 63%;
-    --chart-2: 25 58% 59%;
-    --chart-3: 38 92% 60%;
-    --chart-4: 215 14% 47%;
-    --chart-5: 0 63% 31%;
-
-    --phase-preparation: 38 92% 60%; /* warning */
-    --phase-passation: 211 32% 63%; /* primary */
-    --phase-execution: 215 14% 47%; /* secondary */
-    --phase-payment: 25 58% 59%;   /* accent */
+    --primary: 217 91% 65%; /* Lighter Electric Blue */
+    --primary-foreground: 0 0% 100%;
+    --secondary: 215 19% 47%; /* Slate Gray */
+    --secondary-foreground: 0 0% 100%;
+    --muted: 220 13% 27%; /* Dark Gray */
+    --muted-foreground: 215 19% 55%; /* Lighter Slate Gray */
+    --accent: 217 91% 65%;
+    --accent-foreground: 0 0% 100%;
+    --destructive: 0 84% 60%;
+    --destructive-foreground: 0 0% 100%;
+    --warning: 38 92% 50%;
+    --warning-foreground: 222 33% 15%;
+    --success: 163 82% 42%;
+    --success-foreground: 0 0% 100%;
+    --border: 220 13% 27%; /* Dark Gray */
+    --input: 220 13% 27%;
+    --ring: 217 91% 65%;
   }
 }
 
@@ -102,15 +94,12 @@
   
   body {
     @apply bg-background text-foreground;
-    /* Optimize font rendering */
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
     text-rendering: optimizeLegibility;
-    /* Improve scrolling performance */
     overscroll-behavior: none;
   }
 
-  /* Optimize focus states for accessibility */
   :focus-visible {
     @apply outline-2 outline-offset-2 outline-ring;
   }

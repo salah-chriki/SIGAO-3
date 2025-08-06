@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from 'next';
-import { PT_Sans, Playfair_Display } from 'next/font/google';
+import { Inter, JetBrains_Mono } from 'next/font/google';
 import './globals.css';
 import { Toaster } from "@/components/ui/toaster";
 import { StoreProvider } from '@/components/shared/store-provider';
@@ -21,17 +21,15 @@ export const metadata: Metadata = {
   robots: "noindex, nofollow", // Since this is internal
 };
 
-const ptSans = PT_Sans({
+const inter = Inter({
   subsets: ['latin'],
-  weight: ['400', '700'],
-  variable: '--font-pt-sans',
+  variable: '--font-inter',
   display: 'swap',
 });
 
-const playfairDisplay = Playfair_Display({
+const jetbrainsMono = JetBrains_Mono({
   subsets: ['latin'],
-  weight: ['400', '700'],
-  variable: '--font-playfair-display',
+  variable: '--font-jetbrains-mono',
   display: 'swap',
 });
 
@@ -50,9 +48,9 @@ export default async function RootLayout({
         <link rel="dns-prefetch" href={apiHost} />
         {/* Optimize rendering */}
         <meta name="color-scheme" content="light dark" />
-        <meta name="theme-color" content="#476A91" />
+        <meta name="theme-color" content="#1a2332" />
       </head>
-      <body className={cn("font-body antialiased", ptSans.variable, playfairDisplay.variable)} suppressHydrationWarning>
+      <body className={cn("font-body antialiased", inter.variable, jetbrainsMono.variable)} suppressHydrationWarning>
         <StoreProvider>
           <PageTransitionManager>
             {children}

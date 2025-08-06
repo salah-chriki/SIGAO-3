@@ -52,7 +52,7 @@ export default function AdminDashboard({ user }: AdminDashboardProps) {
     <div className="space-y-8">
       <div className="flex flex-wrap gap-4 items-center justify-between">
         <div>
-          <h2 className="text-3xl font-bold tracking-tight font-headline">Vue d'Ensemble</h2>
+          <h2 className="text-3xl font-bold tracking-tight">Vue d'Ensemble</h2>
           <p className="text-muted-foreground">Bienvenue, {user.fullName}. Voici un aperçu global de l'activité.</p>
         </div>
         <div className="flex items-center gap-4">
