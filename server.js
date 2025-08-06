@@ -15,6 +15,32 @@ const expiresIn = '1h';
 server.use(bodyParser.json());
 server.use(middlewares);
 
+// Custom middleware to handle /api/users/me
+server.use('/api/users/me', (req, res, next) => {
+    const authHeader = req.headers.authorization;
+    if (authHeader) {
+        const token = authHeader.split(' ')[1];
+        jwt.verify(token, JWT_SECRET, (err, decoded) => {
+            if (err) {
+                return res.status(401).json({ message: 'Invalid token' });
+            }
+            const db = JSON.parse(fs.readFileSync(path.join(__dirname, 'db.json'), 'UTF-8'));
+            const { users } = db;
+            const user = users.find(u => u.id === decoded.id);
+            if (user) {
+                // eslint-disable-next-line no-unused-vars
+                const { password, ...userWithoutPassword } = user;
+                res.json(userWithoutPassword);
+            } else {
+                res.status(404).json({ message: 'User not found' });
+            }
+        });
+    } else {
+        res.status(401).json({ message: 'Authorization header missing' });
+    }
+});
+
+
 // Login endpoint
 server.post('/Auth/login', (req, res) => {
     const { email, password } = req.body;
@@ -32,37 +58,7 @@ server.post('/Auth/login', (req, res) => {
     }
 });
 
-// Middleware to protect routes
-server.use((req, res, next) => {
-    if (req.path === '/users/me') {
-        const authHeader = req.headers.authorization;
-        if (authHeader) {
-            const token = authHeader.split(' ')[1];
-            jwt.verify(token, JWT_SECRET, (err, decoded) => {
-                if (err) {
-                    return res.status(401).json({ message: 'Invalid token' });
-                }
-                const db = JSON.parse(fs.readFileSync(path.join(__dirname, 'db.json'), 'UTF-8'));
-                const { users } = db;
-                const user = users.find(u => u.id === decoded.id);
-                if (user) {
-                    // eslint-disable-next-line no-unused-vars
-                    const { password, ...userWithoutPassword } = user;
-                    req.user = userWithoutPassword; // Add user to request object
-                    res.json(userWithoutPassword);
-                } else {
-                    res.status(404).json({ message: 'User not found' });
-                }
-            });
-        } else {
-            res.status(401).json({ message: 'Authorization header missing' });
-        }
-    } else {
-        next();
-    }
-});
-
-server.use(router);
+server.use('/api', router);
 
 server.listen(3001, () => {
     console.log('JSON Server with auth is running on port 3001');
