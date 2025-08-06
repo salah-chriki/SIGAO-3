@@ -59,9 +59,10 @@ export const useNotificationStore = create<NotificationState>((set, get) => ({
   },
   markAsRead: async (notificationId) => {
     try {
-      const response = await fetch(`${API_URL}/notifications/${notificationId}/mark-read`, {
+      const response = await fetch(`${API_URL}/notifications/${notificationId}`, {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ isRead: true }),
       });
       if (!response.ok) throw new Error('Failed to mark notification as read');
       set((state) => {
