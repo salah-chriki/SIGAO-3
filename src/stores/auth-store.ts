@@ -48,7 +48,9 @@ export const useAuthStore = create<AuthState>()(
         // Fetch user-specific and global data after login
         await useDirectionStore.getState().fetchDirections();
         await useDivisionStore.getState().fetchDivisions();
-        await useUserStore.getState().fetchAllUsers();
+        if (user.role === 'Admin') {
+          await useUserStore.getState().fetchAllUsers();
+        }
         await useProjectStore.getState().fetchProjects();
         await useProjectMasterStore.getState().fetchProjectMasters();
         await useNotificationStore.getState().fetchNotifications(user.id);
@@ -69,7 +71,7 @@ export const useAuthStore = create<AuthState>()(
         if (!token) return false;
 
         try {
-          const response = await fetch(`${API_URL}/auth/users/me`, {
+          const response = await fetch(`${API_URL}/api/users/me`, {
             headers: { 'Authorization': `Bearer ${token}` },
           });
 
@@ -83,7 +85,9 @@ export const useAuthStore = create<AuthState>()(
           // Fetch other data
           await useDirectionStore.getState().fetchDirections();
           await useDivisionStore.getState().fetchDivisions();
-          await useUserStore.getState().fetchAllUsers();
+          if (user.role === 'Admin') {
+            await useUserStore.getState().fetchAllUsers();
+          }
           await useProjectStore.getState().fetchProjects();
           await useProjectMasterStore.getState().fetchProjectMasters();
           await useNotificationStore.getState().fetchNotifications(user.id);
