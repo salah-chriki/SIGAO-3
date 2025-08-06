@@ -13,7 +13,7 @@ import React, { useMemo } from 'react';
 import { useDirectionStore } from '@/stores/direction-store';
 import { useDivisionStore } from '@/stores/division-store';
 import { stageVariantMap, PROJECT_STAGES } from '@/lib/organization';
-import { useUserStore } from '@/stores/user-store';
+import { useAuthStore } from '@/stores/auth-store';
 
 interface ProjectCardProps {
   project: Project;
@@ -23,7 +23,7 @@ interface ProjectCardProps {
 export const ProjectCard = React.memo(function ProjectCard({ project, highlight = false }: ProjectCardProps) {
   const { directions } = useDirectionStore();
   const { divisions } = useDivisionStore();
-  const { allUsers } = useUserStore();
+  const { allUsers } = useAuthStore();
   const userMap = useMemo(() => new Map(allUsers.map(u => [u.id, u])), [allUsers]);
 
   const directionAbbrMap = useMemo(() => new Map(directions.map(d => [d.id, d.abbreviation])), [directions]);
