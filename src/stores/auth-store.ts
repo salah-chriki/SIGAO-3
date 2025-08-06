@@ -58,6 +58,10 @@ export const useAuthStore = create<AuthState>()(
         }
 
         const { user, token } = await response.json();
+        
+        // Manually set cookie for server components
+        document.cookie = `token=${token}; path=/; max-age=604800; SameSite=Lax`;
+        
         set({ user, token, isAuthenticated: true });
 
         // Fetch user-specific and global data after login
@@ -73,6 +77,8 @@ export const useAuthStore = create<AuthState>()(
       },
 
       logout: () => {
+         // Clear cookie
+        document.cookie = 'token=; path=/; expires=Thu, 01 Jan 1970 00:00:00 GMT';
         // Clear all stores on logout
         useProjectStore.getState().reset();
         useProjectMasterStore.getState().reset();
@@ -91,7 +97,7 @@ export const useAuthStore = create<AuthState>()(
         if (!token) return false;
 
         try {
-          const response = await fetch(`${API_URL}/Auth/users/me`, {
+          const response = await fetch(`${API_URL}/Auth/me`, {
             headers: { 'Authorization': `Bearer ${token}` },
           });
 
