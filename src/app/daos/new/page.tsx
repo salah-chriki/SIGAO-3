@@ -1,8 +1,8 @@
+
 'use client';
 
 import { useState, useMemo } from 'react';
 import { useRouter } from 'next/navigation';
-import { useUserStore } from '@/stores/user-store';
 import { useProjectStore } from '@/stores/project-store';
 import type { Project, Document } from '@/lib/types';
 import { useToast } from '@/hooks/use-toast';
@@ -32,12 +32,11 @@ import { withAuth } from '@/hooks/withAuth';
 function NewDaoPage() {
     const router = useRouter();
     const { toast } = useToast();
-    const { user: currentUser } = useAuthStore();
+    const { user: currentUser, allUsers } = useAuthStore();
     const addProject = useProjectStore((state) => state.addProject);
     const { projectMasters } = useProjectMasterStore();
     const { directions } = useDirectionStore();
     const { divisions } = useDivisionStore();
-    const { allUsers } = useUserStore();
     const { addNotification } = useNotificationStore();
 
     // Form state
@@ -145,7 +144,7 @@ function NewDaoPage() {
 
     const handleCreateAndSubmit = async (submissionDate: Date) => {
         const projectData = createProjectBaseData();
-        if (!projectData || !currentUser) return;
+        if (!currentUser || !projectData) return;
 
         setIsLoading(true);
         const newProject: Project = {
@@ -351,5 +350,3 @@ function NewDaoPage() {
 }
 
 export default withAuth(NewDaoPage, ['ST', 'Admin']);
-
-    

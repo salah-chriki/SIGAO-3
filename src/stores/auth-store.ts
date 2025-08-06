@@ -8,9 +8,9 @@ import { getApiBaseUrl } from '@/lib/api-config';
 import { useProjectStore } from './project-store';
 import { useProjectMasterStore } from './project-master-store';
 import { useNotificationStore } from './notification-store';
-import { useUserStore } from './user-store';
 import { useDirectionStore } from './direction-store';
 import { useDivisionStore } from './division-store';
+import { getUsers } from '@/lib/data';
 
 const API_URL = getApiBaseUrl();
 
@@ -18,9 +18,12 @@ interface AuthState {
   user: User | null;
   token: string | null;
   isAuthenticated: boolean;
+  allUsers: User[];
   login: (credentials: { email: string; password: string }) => Promise<{user: User, token: string}>;
   logout: () => void;
   restoreSession: () => Promise<boolean>;
+  fetchAllUsers: () => Promise<void>;
+  reset: () => void;
 }
 
 export const useAuthStore = create<AuthState>()(
@@ -29,6 +32,19 @@ export const useAuthStore = create<AuthState>()(
       user: null,
       token: null,
       isAuthenticated: false,
+      allUsers: [],
+
+      fetchAllUsers: async () => {
+        if(get().allUsers.length > 0) return;
+        try {
+          const users = await getUsers();
+          if (Array.isArray(users)) {
+             set({ allUsers: users });
+          }
+        } catch (error) {
+          console.error("Error in fetchAllUsers:", error);
+        }
+      },
 
       login: async (credentials) => {
         const response = await fetch(`${API_URL}/Auth/login`, {
@@ -49,7 +65,7 @@ export const useAuthStore = create<AuthState>()(
         await useDirectionStore.getState().fetchDirections();
         await useDivisionStore.getState().fetchDivisions();
         if (user.role === 'Admin') {
-          await useUserStore.getState().fetchAllUsers();
+          await get().fetchAllUsers();
         }
         await useProjectStore.getState().fetchProjects();
         await useProjectMasterStore.getState().fetchProjectMasters();
@@ -62,8 +78,11 @@ export const useAuthStore = create<AuthState>()(
         useProjectStore.getState().reset();
         useProjectMasterStore.getState().reset();
         useNotificationStore.getState().reset();
-        useUserStore.getState().reset();
-        set({ user: null, token: null, isAuthenticated: false });
+        get().reset();
+      },
+      
+      reset: () => {
+        set({ user: null, token: null, isAuthenticated: false, allUsers: [] });
       },
 
       restoreSession: async () => {
@@ -71,7 +90,7 @@ export const useAuthStore = create<AuthState>()(
         if (!token) return false;
 
         try {
-          const response = await fetch(`${API_URL}/api/users/me`, {
+          const response = await fetch(`${API_URL}/users/me`, {
             headers: { 'Authorization': `Bearer ${token}` },
           });
 
@@ -86,7 +105,7 @@ export const useAuthStore = create<AuthState>()(
           await useDirectionStore.getState().fetchDirections();
           await useDivisionStore.getState().fetchDivisions();
           if (user.role === 'Admin') {
-            await useUserStore.getState().fetchAllUsers();
+            await get().fetchAllUsers();
           }
           await useProjectStore.getState().fetchProjects();
           await useProjectMasterStore.getState().fetchProjectMasters();

@@ -3,9 +3,10 @@
 
 import { ProcessOverviewTable } from '@/components/admin/process-overview-table';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { withAuth } from '@/hooks/withAuth';
 import { Network } from 'lucide-react';
 
-export default function ProcessOverviewPage() {
+function ProcessOverviewPage() {
     return (
         <div className="space-y-6">
             <Card>
@@ -27,3 +28,5 @@ export default function ProcessOverviewPage() {
         </div>
     );
 }
+
+export default withAuth(ProcessOverviewPage, ['Admin']);

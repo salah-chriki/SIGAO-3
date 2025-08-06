@@ -18,6 +18,7 @@ import { Button } from '@/components/ui/button';
 import { useDirectionStore } from '@/stores/direction-store';
 import { HISTORY_ACTIONS } from '@/lib/organization';
 import { TransitionLink } from '@/components/shared/transition-link';
+import { withAuth } from '@/hooks/withAuth';
 
 type Milestone = "Date d'ouverture" | "Date d'achèvement" | "Date d'approbation" | "Date de visa" | "Date de notification d'approbation" | "Date d'enregistrement du marché" | "Date de commencement des travaux";
 
@@ -70,7 +71,7 @@ function findEventDate(history: HistoryEvent[], actionString: string | null): Da
     return event ? new Date(event.actionDate ?? event.timestamp) : null;
 }
 
-export default function MilestoneDelayReportPage() {
+function MilestoneDelayReportPage() {
     const { projects } = useProjectStore();
     const { directions: allDirections } = useDirectionStore();
     const directionMap = useMemo(() => new Map(allDirections.map(d => [d.id, d.abbreviation])), [allDirections]);
@@ -411,3 +412,5 @@ export default function MilestoneDelayReportPage() {
         </div>
     );
 }
+
+export default withAuth(MilestoneDelayReportPage, ['Admin']);

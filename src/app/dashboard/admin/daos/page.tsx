@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useProjectStore } from '@/stores/project-store';
@@ -28,8 +29,9 @@ import { fr } from 'date-fns/locale';
 import { DaoDocumentList } from '@/components/shared/dao-document-list';
 import { useDirectionStore } from '@/stores/direction-store';
 import { useDivisionStore } from '@/stores/division-store';
+import { withAuth } from '@/hooks/withAuth';
 
-export default function AdminDaosPage() {
+function AdminDaosPage() {
   const { projects } = useProjectStore();
   const { allUsers } = useUserStore();
   const { projectMasters } = useProjectMasterStore();
@@ -218,3 +220,5 @@ export default function AdminDaosPage() {
     </Card>
   );
 }
+
+export default withAuth(AdminDaosPage, ['Admin']);
