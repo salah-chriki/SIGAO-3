@@ -9,6 +9,8 @@ import { useProjectStore } from './project-store';
 import { useProjectMasterStore } from './project-master-store';
 import { useNotificationStore } from './notification-store';
 import { useUserStore } from './user-store';
+import { useDirectionStore } from './direction-store';
+import { useDivisionStore } from './division-store';
 
 const API_URL = getApiBaseUrl();
 
@@ -16,7 +18,7 @@ interface AuthState {
   user: User | null;
   token: string | null;
   isAuthenticated: boolean;
-  login: (credentials: { email: string; password: string }) => Promise<void>;
+  login: (credentials: { email: string; password: string }) => Promise<{user: User, token: string}>;
   logout: () => void;
   restoreSession: () => Promise<boolean>;
 }
@@ -43,10 +45,13 @@ export const useAuthStore = create<AuthState>()(
         set({ user, token, isAuthenticated: true });
 
         // Fetch user-specific and global data after login
+        await useDirectionStore.getState().fetchDirections();
+        await useDivisionStore.getState().fetchDivisions();
         await useUserStore.getState().fetchAllUsers();
         await useProjectStore.getState().fetchProjects();
         await useProjectMasterStore.getState().fetchProjectMasters();
         await useNotificationStore.getState().fetchNotifications(user.id);
+        return { user, token };
       },
 
       logout: () => {
@@ -75,6 +80,8 @@ export const useAuthStore = create<AuthState>()(
           set({ user, isAuthenticated: true });
 
           // Fetch other data
+          await useDirectionStore.getState().fetchDirections();
+          await useDivisionStore.getState().fetchDivisions();
           await useUserStore.getState().fetchAllUsers();
           await useProjectStore.getState().fetchProjects();
           await useProjectMasterStore.getState().fetchProjectMasters();

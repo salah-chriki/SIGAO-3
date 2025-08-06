@@ -2,13 +2,22 @@
 import { unstable_cache } from 'next/cache';
 import type { User, Direction, Division } from './types';
 import { getApiBaseUrl } from './api-config';
+import { useAuthStore } from '@/stores/auth-store';
 
 async function fetchFromApi<T>(path: string, options?: RequestInit): Promise<T> {
   try {
     const baseUrl = getApiBaseUrl();
+    const token = useAuthStore.getState().token;
+
+    const headers = {
+        ...options?.headers,
+        'Content-Type': 'application/json',
+        ...(token && { 'Authorization': `Bearer ${token}` }),
+    };
+
     const res = await fetch(`${baseUrl}/${path}`, {
       ...options,
-      // Add timeout and better error handling
+      headers,
       signal: AbortSignal.timeout(10000), // 10 second timeout
     });
     
