@@ -5,6 +5,7 @@ import { getApiBaseUrl } from './api-config';
 
 async function fetchFromApi<T>(path: string, options?: RequestInit): Promise<T> {
   try {
+    console.log(process.env.API_URL);
     const baseUrl = getApiBaseUrl();
     const res = await fetch(`${baseUrl}/${path}`, {
       ...options,
