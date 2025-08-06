@@ -9,17 +9,17 @@
  * - Client-side: Uses Next.js proxy route
  */
 export const getApiBaseUrl = (): string => {
-    // if (typeof window === 'undefined') {
+    if (typeof window === 'undefined') {
         // We are on the server, so we can use the direct URL to the backend
-        return process.env.API_URL || 'https://sigao.loca.lt/api';
-    // }
+        return process.env.API_URL;
+    }
     // We are on the client, so we use the Next.js proxy rewrite
-    // return '/api';
+    return '/api';
 };
 
 /**
  * Get the API host for preconnect optimization
  */
 export const getApiHost = (): string => {
-    return process.env.NEXT_PUBLIC_API_HOST || 'https://sigao.loca.lt';
+    return process.env.NEXT_PUBLIC_API_HOST;
 };

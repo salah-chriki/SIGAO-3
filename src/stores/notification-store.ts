@@ -59,7 +59,7 @@ export const useNotificationStore = create<NotificationState>((set, get) => ({
   },
   markAsRead: async (notificationId) => {
     try {
-      const response = await fetch(`${API_URL}/notifications/${notificationId}`, {
+      const response = await fetch(`${API_URL}/notifications/${notificationId}/mark-read`, {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ isRead: true }),

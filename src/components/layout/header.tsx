@@ -14,7 +14,7 @@ import { ScrollArea } from '@/components/ui/scroll-area';
 const adminNavItems = [
     { href: '/dashboard/admin', label: 'Vue d\'ensemble', icon: LayoutDashboard },
     { href: '/dashboard/admin/users', label: 'Utilisateurs', icon: Users },
-    { href: '/projects-cadres', label: 'Projets Cadres', icon: Library },
+    { href: '/projects-cadres', label: 'Projets', icon: Library },
     { href: '/dashboard/admin/daos', label: 'Supervision DAOs', icon: FolderKanban },
     { href: '/dashboard/admin/overview', label: 'Suivi Processus', icon: Network },
     { href: '/dashboard/admin/reports', label: 'Rapports', icon: AreaChart },
@@ -22,8 +22,8 @@ const adminNavItems = [
 
 const stNavItems = [
     { href: '/dashboard', label: 'Tableau de Bord', icon: LayoutDashboard },
+    { href: '/projects-cadres', label: 'Projets', icon: Library },
     { href: '/daos', label: 'DAOs de la Direction', icon: List },
-    { href: '/projects-cadres', label: 'Projets Cadres', icon: Library },
 ];
 
 export function Header() {
@@ -55,7 +55,7 @@ export function Header() {
       href={item.href}
       className={cn(
         "flex items-center gap-2 rounded-md px-3 py-2 text-sm font-medium text-muted-foreground transition-colors hover:text-primary whitespace-nowrap",
-        (pathname === item.href || pathname.startsWith(item.href + '/')) && "bg-muted text-primary"
+        pathname === item.href && "bg-muted text-primary"
       )}
     >
       <item.icon className="h-4 w-4" />

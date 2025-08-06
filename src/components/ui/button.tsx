@@ -57,14 +57,7 @@ const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
         disabled={loading || props.disabled}
         {...props}
       >
-        {loading ? (
-            <>
-                <Loader2 className="animate-spin" />
-                <span className="opacity-0">{children}</span>
-            </>
-        ) : (
-            children
-        )}
+        {loading ? <Loader2 className="animate-spin" /> : children}
       </Comp>
     )
   }
