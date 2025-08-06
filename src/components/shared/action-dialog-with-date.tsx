@@ -49,8 +49,6 @@ export function ActionDialogWithDate({
   const handleConfirm = () => {
     if (actionDate) {
       onConfirm(actionDate);
-      // Optionally close dialog on confirm, can be controlled from parent if needed
-      // setIsDialogOpen(false); 
     }
   }
 
@@ -103,3 +101,5 @@ export function ActionDialogWithDate({
     </Dialog>
   );
 }
+
+    

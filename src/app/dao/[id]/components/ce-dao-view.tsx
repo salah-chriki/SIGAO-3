@@ -10,7 +10,6 @@ import { Check, FileText, X } from 'lucide-react';
 import { useState, useMemo } from 'react';
 import { useToast } from '@/hooks/use-toast';
 import { useProjectStore } from '@/stores/project-store';
-import { useUserStore } from '@/stores/user-store';
 import { useNotificationStore } from '@/stores/notification-store';
 import { format } from 'date-fns';
 import { fr } from 'date-fns/locale';
@@ -22,6 +21,7 @@ import { useDirectionStore } from '@/stores/direction-store';
 import { useDivisionStore } from '@/stores/division-store';
 import { HISTORY_ACTIONS, PROJECT_STAGES } from '@/lib/organization';
 import { ActionDialogWithDate } from '@/components/shared/action-dialog-with-date';
+import { useAuthStore } from '@/stores/auth-store';
 
 
 interface CeDaoViewProps {
@@ -31,7 +31,7 @@ interface CeDaoViewProps {
 
 export default function CeDaoView({ project, user }: CeDaoViewProps) {
     const { projects: allProjects, updateProject } = useProjectStore();
-    const { allUsers } = useUserStore();
+    const { allUsers } = useAuthStore();
     const { addNotification } = useNotificationStore();
     const { projectMasters } = useProjectMasterStore();
     const { directions } = useDirectionStore();
@@ -296,3 +296,5 @@ export default function CeDaoView({ project, user }: CeDaoViewProps) {
         </div>
     );
 }
+
+    

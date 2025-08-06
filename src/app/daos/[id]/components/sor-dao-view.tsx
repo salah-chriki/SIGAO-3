@@ -1,68 +1,277 @@
-{
-  "name": "nextn",
-  "version": "0.1.0",
-  "private": true,
-  "scripts": {
-    "dev": "npm run json-server & next dev --turbopack",
-    "dev:fast": "npm run json-server & next dev --turbopack --experimental-https",
-    "json-server": "npx json-server --watch db.json --port 3001",
-    "genkit:dev": "genkit start -- tsx src/ai/dev.ts",
-    "genkit:watch": "genkit start -- tsx --watch src/ai/dev.ts",
-    "build": "next build",
-    "build:analyze": "ANALYZE=true next build",
-    "start": "next start",
-    "start:dev": "next dev --turbo",
-    "lint": "next lint",
-    "lint:fix": "next lint --fix",
-    "typecheck": "tsc --noEmit",
-    "perf:lighthouse": "npx lighthouse http://localhost:3000 --output=html --output-path=./lighthouse-report.html",
-    "perf:bundle": "npx @next/bundle-analyzer",
-    "test:build": "npm run build && npm run start"
-  },
-  "dependencies": {
-    "@genkit-ai/googleai": "^1.13.0",
-    "@genkit-ai/next": "^1.13.0",
-    "@radix-ui/react-alert-dialog": "^1.1.6",
-    "@radix-ui/react-avatar": "^1.1.3",
-    "@radix-ui/react-checkbox": "^1.1.4",
-    "@radix-ui/react-dialog": "^1.1.6",
-    "@radix-ui/react-dropdown-menu": "^2.1.6",
-    "@radix-ui/react-label": "^2.1.2",
-    "@radix-ui/react-popover": "^1.1.6",
-    "@radix-ui/react-radio-group": "^1.2.3",
-    "@radix-ui/react-scroll-area": "^1.2.3",
-    "@radix-ui/react-select": "^2.1.6",
-    "@radix-ui/react-separator": "^1.1.2",
-    "@radix-ui/react-slot": "^1.2.3",
-    "@radix-ui/react-switch": "^1.1.3",
-    "@radix-ui/react-tabs": "^1.1.3",
-    "@radix-ui/react-toast": "^1.2.6",
-    "class-variance-authority": "^0.7.1",
-    "clsx": "^2.1.1",
-    "date-fns": "^3.6.0",
-    "dotenv": "^16.5.0",
-    "embla-carousel-react": "^8.6.0",
-    "firebase": "^11.9.1",
-    "genkit": "^1.13.0",
-    "lucide-react": "^0.475.0",
-    "next": "15.3.3",
-    "react": "^18.3.1",
-    "react-day-picker": "^8.10.1",
-    "react-dom": "^18.3.1",
-    "recharts": "^2.15.1",
-    "tailwind-merge": "^3.0.1",
-    "tailwindcss-animate": "^1.0.7",
-    "zod": "^3.24.2",
-    "zustand": "^4.5.2"
-  },
-  "devDependencies": {
-    "@types/node": "^20",
-    "@types/react": "^18",
-    "@types/react-dom": "^18",
-    "genkit-cli": "^1.13.0",
-    "json-server": "^0.17.4",
-    "postcss": "^8",
-    "tailwindcss": "^3.4.1",
-    "typescript": "^5"
-  }
+
+'use client';
+
+import type { Project, User } from '@/lib/types';
+import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
+import { Button } from '@/components/ui/button';
+import { Textarea } from '@/components/ui/textarea';
+import { Label } from '@/components/ui/label';
+import { Check, FileText, X } from 'lucide-react';
+import { useState, useMemo } from 'react';
+import { useToast } from '@/hooks/use-toast';
+import { useProjectStore } from '@/stores/project-store';
+import { useNotificationStore } from '@/stores/notification-store';
+import { useProjectMasterStore } from '@/stores/project-master-store';
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
+import { format } from 'date-fns';
+import { fr } from 'date-fns/locale';
+import { Badge } from '@/components/ui/badge';
+import { DaoDocumentList } from '@/components/shared/dao-document-list';
+import { useDirectionStore } from '@/stores/direction-store';
+import { useDivisionStore } from '@/stores/division-store';
+import { ActionDialogWithDate } from '@/components/shared/action-dialog-with-date';
+import { useAuthStore } from '@/stores/auth-store';
+
+interface SorDaoViewProps {
+  project: Project;
+  user: User;
 }
+
+export default function SorDaoView({ project, user }: SorDaoViewProps) {
+    const updateProject = useProjectStore((state) => state.updateProject);
+    const { allUsers } = useAuthStore();
+    const { addNotification } = useNotificationStore();
+    const { projectMasters } = useProjectMasterStore();
+    const { directions } = useDirectionStore();
+    const { divisions } = useDivisionStore();
+
+    const directionAbbrMap = useMemo(() => new Map(directions.map(d => [d.id, d.abbreviation])), [directions]);
+    const divisionAbbrMap = useMemo(() => new Map(divisions.map(d => [d.id, d.abbreviation])), [divisions]);
+
+    const projectMaster = projectMasters.find(pm => pm.id === project.projectMasterId);
+    const awardedBid = project.bids?.find(b => b.id === project.awardedBidId);
+    const [comments, setComments] = useState('');
+    const [isLoading, setIsLoading] = useState(false);
+    const { toast } = useToast();
+    
+    const isPaymentReviewStage = project.payment?.status === 'En examen SOR';
+    
+    const lastActionDate = useMemo(() => {
+        if (project.history.length === 0) return new Date();
+        const dates = project.history
+            .map(h => new Date(h.actionDate ?? h.timestamp))
+            .sort((a, b) => b.getTime() - a.getTime());
+        return dates[0];
+    }, [project.history]);
+
+    const handleValidate = async (submissionDate: Date) => {
+        setIsLoading(true);
+        try {
+            const updatedProject: Project = {
+                ...project,
+                payment: { ...project.payment!, status: "En examen TP", paymentOrderUrl: '#' },
+                history: [
+                    ...project.history,
+                    { id: `hist-${Date.now()}`, timestamp: new Date(), actionDate: submissionDate, userId: user.id, action: 'Dossier de paiement validé et transmis au TP', stage: project.stage },
+                ]
+            };
+            await updateProject(updatedProject);
+
+            const tpUser = allUsers.find(u => u.role === 'TP' && u.directionId === project.directionId);
+            if (tpUser) {
+                await addNotification({
+                    userId: tpUser.id,
+                    actorId: user.id,
+                    projectId: project.id,
+                    projectName: project.name,
+                    message: `Le dossier de paiement pour "${project.name}" attend votre approbation finale.`,
+                });
+            }
+            
+            toast({ title: 'Validé!', description: "Le dossier de paiement a été validé et transmis au Trésorier Payeur." });
+        } catch (error) {
+            toast({ variant: 'destructive', title: 'Erreur', description: 'Une erreur est survenue lors de la validation.' });
+        } finally {
+            setIsLoading(false);
+        }
+    };
+
+    const handleReject = async (submissionDate: Date) => {
+        if (!comments) {
+            toast({ variant: 'destructive', title: 'Erreur', description: 'Les commentaires sont obligatoires pour un rejet.' });
+            return;
+        }
+        setIsLoading(true);
+        try {
+            const updatedProject: Project = {
+                ...project,
+                payment: { ...project.payment!, status: 'Rejeté par SOR', sorRemarks: comments },
+                history: [
+                    ...project.history,
+                    { id: `hist-${Date.now()}`, timestamp: new Date(), actionDate: submissionDate, userId: user.id, action: 'Dossier de paiement rejeté', details: comments, stage: project.stage },
+                ]
+            };
+            await updateProject(updatedProject);
+            
+            const smUser = allUsers.find(u => u.role === 'SM' && u.directionId === project.directionId);
+            if (smUser) {
+                await addNotification({
+                    userId: smUser.id,
+                    actorId: user.id,
+                    projectId: project.id,
+                    projectName: project.name,
+                    message: `Le dossier de paiement pour "${project.name}" a été rejeté.`,
+                });
+            }
+
+            toast({ title: 'Rejeté', description: "Le dossier de paiement a été retourné au Service Marché pour corrections." });
+        } catch (error) {
+            toast({ variant: 'destructive', title: 'Erreur', description: 'Une erreur est survenue lors du rejet.' });
+        } finally {
+            setIsLoading(false);
+        }
+    };
+
+    if (!isPaymentReviewStage) {
+        return (
+             <Card>
+                <CardHeader><CardTitle>Accès non requis</CardTitle></CardHeader>
+                <CardContent>
+                    <p className="text-muted-foreground">Votre intervention n'est pas requise à ce stade du projet.</p>
+                </CardContent>
+            </Card>
+        );
+    }
+
+    const pmDirectionName = projectMaster ? directionAbbrMap.get(projectMaster.directionId) : '';
+    const pmDivisionName = projectMaster ? divisionAbbrMap.get(projectMaster.divisionId) : '';
+
+    return (
+        <div className="grid md:grid-cols-3 gap-6">
+            <Card className="md:col-span-2">
+                <CardHeader>
+                    <div className="flex items-center gap-4">
+                        <FileText className="w-8 h-8 text-primary" />
+                        <div>
+                            <CardTitle>Dossier de Paiement à Examiner</CardTitle>
+                            <CardDescription>{project.name}</CardDescription>
+                        </div>
+                    </div>
+                </CardHeader>
+                <CardContent className="space-y-4">
+                    <div className="grid md:grid-cols-2 gap-4 text-sm">
+                        <div className="space-y-1">
+                            <p className="font-medium text-muted-foreground">Projet Associé</p>
+                            {projectMaster ? (
+                                <Dialog>
+                                    <DialogTrigger asChild>
+                                        <Button variant="link" className="p-0 h-auto justify-start text-left text-sm font-normal leading-tight">
+                                            {projectMaster.title}
+                                        </Button>
+                                    </DialogTrigger>
+                                    <DialogContent className="sm:max-w-xl">
+                                        <DialogHeader>
+                                            <DialogTitle>{projectMaster.title}</DialogTitle>
+                                            <DialogDescription>
+                                                Détails du projet : {projectMaster.identifier}
+                                            </DialogDescription>
+                                        </DialogHeader>
+                                        <div className="grid gap-4 py-4 text-sm">
+                                            <div className="space-y-1">
+                                                <p className="font-medium text-muted-foreground">Description</p>
+                                                <p className="text-muted-foreground">{projectMaster.description}</p>
+                                            </div>
+                                            <div className="grid grid-cols-2 gap-4">
+                                                <div className="space-y-1">
+                                                    <p className="font-medium text-muted-foreground">Direction</p>
+                                                    <p>{pmDirectionName}</p>
+                                                </div>
+                                                 <div className="space-y-1">
+                                                    <p className="font-medium text-muted-foreground">Division</p>
+                                                    <p>{pmDivisionName}</p>
+                                                </div>
+                                            </div>
+                                            <div className="grid grid-cols-2 gap-4">
+                                                <div className="space-y-1">
+                                                    <p className="font-medium text-muted-foreground">Priorité</p>
+                                                    <p><Badge variant="outline">{projectMaster.priority}</Badge></p>
+                                                </div>
+                                                 <div className="space-y-1">
+                                                    <p className="font-medium text-muted-foreground">Date de début</p>
+                                                    <p>{format(new Date(projectMaster.startDate), 'd MMMM yyyy', { locale: fr })}</p>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </DialogContent>
+                                </Dialog>
+                            ) : (
+                                <p>N/A</p>
+                            )}
+                        </div>
+                        <div className="space-y-1">
+                            <p className="font-medium text-muted-foreground">Direction & Division</p>
+                            <p>{directionAbbrMap.get(project.directionId) || project.directionId} &gt; {divisionAbbrMap.get(project.divisionId) || project.divisionId}</p>
+                        </div>
+                        <div className="space-y-1">
+                            <p className="font-medium text-muted-foreground">Attributaire</p>
+                            <p className="font-semibold">{awardedBid?.companyName || 'N/A'}</p>
+                        </div>
+                        <div className="space-y-1">
+                            <p className="font-medium text-muted-foreground">Montant à payer</p>
+                            <p className="font-semibold text-lg">{awardedBid?.amount.toLocaleString('fr-FR') ?? 'N/A'} MAD</p>
+                        </div>
+                    </div>
+                    
+                    <div className="space-y-4">
+                        <Button variant="outline" asChild>
+                            <a href={project.payment?.paymentFileUrl} target="_blank">Voir le dossier de paiement</a>
+                        </Button>
+                        <DaoDocumentList documents={project.dao.documents || []} title="Documents de référence du DAO" />
+                    </div>
+                </CardContent>
+            </Card>
+
+            <Card>
+                <CardHeader>
+                    <CardTitle>Votre Décision</CardTitle>
+                    <CardDescription>Validez le dossier ou demandez des corrections.</CardDescription>
+                </CardHeader>
+                <CardContent className="space-y-4">
+                    <div className="space-y-2">
+                        <Label htmlFor="comments">Commentaires/Remarques (en cas de rejet)</Label>
+                        <Textarea 
+                            id="comments" 
+                            placeholder="Laissez vos commentaires ici en cas de rejet... (obligatoire)"
+                            value={comments}
+                            onChange={e => setComments(e.target.value)}
+                            disabled={isLoading}
+                        />
+                    </div>
+                </CardContent>
+                <CardFooter className="flex flex-col gap-2">
+                    <ActionDialogWithDate
+                        triggerButton={
+                             <Button className="w-full bg-green-600 hover:bg-green-700" loading={isLoading}>
+                                <Check className="mr-2 h-4 w-4" />
+                                Valider et Transmettre au TP
+                            </Button>
+                        }
+                        title="Confirmer la validation ?"
+                        description="Le dossier de paiement sera transmis au Trésorier Payeur pour approbation finale. Cette action est irréversible."
+                        onConfirm={handleValidate}
+                        lastActionDate={lastActionDate}
+                        isLoading={isLoading}
+                    />
+
+                    <ActionDialogWithDate
+                        triggerButton={
+                            <Button variant="destructive" className="w-full" disabled={!comments} loading={isLoading}>
+                                <X className="mr-2 h-4 w-4" />
+                                Rejeter le Dossier
+                            </Button>
+                        }
+                        title="Confirmer le rejet ?"
+                        description="Le dossier de paiement sera retourné au Service Marché avec vos commentaires pour correction."
+                        onConfirm={handleReject}
+                        lastActionDate={lastActionDate}
+                        isLoading={isLoading}
+                        confirmButtonVariant="destructive"
+                        confirmButtonText="Confirmer le Rejet"
+                    />
+                </CardFooter>
+            </Card>
+        </div>
+    );
+}
+
+    

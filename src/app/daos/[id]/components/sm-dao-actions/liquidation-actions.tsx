@@ -1,68 +1,92 @@
-{
-  "name": "nextn",
-  "version": "0.1.0",
-  "private": true,
-  "scripts": {
-    "dev": "npm run json-server & next dev --turbopack",
-    "dev:fast": "npm run json-server & next dev --turbopack --experimental-https",
-    "json-server": "npx json-server --watch db.json --port 3001",
-    "genkit:dev": "genkit start -- tsx src/ai/dev.ts",
-    "genkit:watch": "genkit start -- tsx --watch src/ai/dev.ts",
-    "build": "next build",
-    "build:analyze": "ANALYZE=true next build",
-    "start": "next start",
-    "start:dev": "next dev --turbo",
-    "lint": "next lint",
-    "lint:fix": "next lint --fix",
-    "typecheck": "tsc --noEmit",
-    "perf:lighthouse": "npx lighthouse http://localhost:3000 --output=html --output-path=./lighthouse-report.html",
-    "perf:bundle": "npx @next/bundle-analyzer",
-    "test:build": "npm run build && npm run start"
-  },
-  "dependencies": {
-    "@genkit-ai/googleai": "^1.13.0",
-    "@genkit-ai/next": "^1.13.0",
-    "@radix-ui/react-alert-dialog": "^1.1.6",
-    "@radix-ui/react-avatar": "^1.1.3",
-    "@radix-ui/react-checkbox": "^1.1.4",
-    "@radix-ui/react-dialog": "^1.1.6",
-    "@radix-ui/react-dropdown-menu": "^2.1.6",
-    "@radix-ui/react-label": "^2.1.2",
-    "@radix-ui/react-popover": "^1.1.6",
-    "@radix-ui/react-radio-group": "^1.2.3",
-    "@radix-ui/react-scroll-area": "^1.2.3",
-    "@radix-ui/react-select": "^2.1.6",
-    "@radix-ui/react-separator": "^1.1.2",
-    "@radix-ui/react-slot": "^1.2.3",
-    "@radix-ui/react-switch": "^1.1.3",
-    "@radix-ui/react-tabs": "^1.1.3",
-    "@radix-ui/react-toast": "^1.2.6",
-    "class-variance-authority": "^0.7.1",
-    "clsx": "^2.1.1",
-    "date-fns": "^3.6.0",
-    "dotenv": "^16.5.0",
-    "embla-carousel-react": "^8.6.0",
-    "firebase": "^11.9.1",
-    "genkit": "^1.13.0",
-    "lucide-react": "^0.475.0",
-    "next": "15.3.3",
-    "react": "^18.3.1",
-    "react-day-picker": "^8.10.1",
-    "react-dom": "^18.3.1",
-    "recharts": "^2.15.1",
-    "tailwind-merge": "^3.0.1",
-    "tailwindcss-animate": "^1.0.7",
-    "zod": "^3.24.2",
-    "zustand": "^4.5.2"
-  },
-  "devDependencies": {
-    "@types/node": "^20",
-    "@types/react": "^18",
-    "@types/react-dom": "^18",
-    "genkit-cli": "^1.13.0",
-    "json-server": "^0.17.4",
-    "postcss": "^8",
-    "tailwindcss": "^3.4.1",
-    "typescript": "^5"
+
+'use client';
+
+import { Button } from "@/components/ui/button";
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger, DialogClose } from "@/components/ui/dialog";
+import { Label } from "@/components/ui/label";
+import { CreditCard, Repeat, AlertTriangle, CalendarIcon } from "lucide-react";
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import type { Project } from "@/lib/types";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { Calendar } from "@/components/ui/calendar";
+import { useState, useMemo } from "react";
+import { cn } from "@/lib/utils";
+import { format } from "date-fns";
+import { fr } from "date-fns/locale";
+
+interface LiquidationActionsProps {
+  project: Project;
+  handleInitiatePayment: (actionDate: Date) => void;
+  handleResubmitToSor: (actionDate: Date) => void;
+}
+
+export function LiquidationActions({ project, handleInitiatePayment, handleResubmitToSor }: LiquidationActionsProps) {
+  const [actionDate, setActionDate] = useState<Date | undefined>();
+  const [isDatePickerOpen, setIsDatePickerOpen] = useState(false);
+  const isRejected = project.payment?.status === 'Rejeté par SOR' || project.payment?.status === 'Rejeté par TP';
+  
+  const lastActionDate = useMemo(() => {
+    if (project.history.length === 0) return new Date();
+    const dates = project.history
+        .map(h => new Date(h.actionDate ?? h.timestamp))
+        .sort((a, b) => b.getTime() - a.getTime());
+    return dates[0];
+  }, [project.history]);
+  
+  const handleDialogOpen = (open: boolean) => {
+      if (!open) {
+        setIsDatePickerOpen(false);
+        return;
+      }
+      const today = new Date();
+      const defaultDate = lastActionDate > today ? lastActionDate : today;
+      setActionDate(defaultDate);
+  };
+
+  if (project.execution?.invoice?.isCertified && project.payment?.status === 'À traiter') {
+    return (
+      <Dialog onOpenChange={handleDialogOpen}>
+          <DialogTrigger asChild><Button><CreditCard className="mr-2" />Initier le Dossier de Paiement</Button></DialogTrigger>
+          <DialogContent>
+              <DialogHeader><DialogTitle>Initier le paiement ?</DialogTitle><DialogDescription>Le dossier de paiement sera transmis au Service Ordonnateur pour examen et validation. Assurez-vous que tous les documents sont en règle.</DialogDescription></DialogHeader>
+              <div className="space-y-2 py-4">
+                <Label>Date de l'action</Label>
+                <Popover open={isDatePickerOpen} onOpenChange={setIsDatePickerOpen}><PopoverTrigger asChild><Button variant={"outline"} className={cn("w-full justify-start text-left font-normal", !actionDate && "text-muted-foreground")}><CalendarIcon className="mr-2 h-4 w-4" />{actionDate ? format(actionDate, 'd MMMM yyyy', { locale: fr }) : <span>Choisir une date</span>}</Button></PopoverTrigger><PopoverContent className="w-auto p-0"><Calendar mode="single" selected={actionDate} onSelect={(d) => {setActionDate(d); setIsDatePickerOpen(false);}} initialFocus disabled={{ before: lastActionDate }} /></PopoverContent></Popover>
+              </div>
+              <DialogFooter>
+                  <DialogClose asChild><Button variant="outline">Annuler</Button></DialogClose>
+                  <DialogClose asChild><Button onClick={() => handleInitiatePayment(actionDate!)} disabled={!actionDate}>Confirmer</Button></DialogClose>
+              </DialogFooter>
+          </DialogContent>
+      </Dialog>
+    );
   }
+
+  if (isRejected) {
+    return (
+      <div className="w-full space-y-4">
+        <Alert variant="destructive">
+          <AlertTriangle className="h-4 w-4" />
+          <AlertTitle>Dossier de Paiement Rejeté</AlertTitle>
+          <AlertDescription>Le dossier a été rejeté. Le ST doit apporter les corrections nécessaires avant que vous ne puissiez le resoumettre.</AlertDescription>
+        </Alert>
+        <Dialog onOpenChange={handleDialogOpen}>
+            <DialogTrigger asChild><Button disabled={!project.payment?.correctionsSubmitted}><Repeat className="mr-2" />Resoumettre le Dossier au SOR</Button></DialogTrigger>
+            <DialogContent>
+                <DialogHeader><DialogTitle>Resoumettre le dossier ?</DialogTitle><DialogDescription>Le dossier de paiement corrigé sera à nouveau envoyé au Service Ordonnateur. Assurez-vous que les modifications demandées par le ST ont été effectuées.</DialogDescription></DialogHeader>
+                <div className="space-y-2 py-4">
+                  <Label>Date de l'action</Label>
+                  <Popover open={isDatePickerOpen} onOpenChange={setIsDatePickerOpen}><PopoverTrigger asChild><Button variant={"outline"} className={cn("w-full justify-start text-left font-normal", !actionDate && "text-muted-foreground")}><CalendarIcon className="mr-2 h-4 w-4" />{actionDate ? format(actionDate, 'd MMMM yyyy', { locale: fr }) : <span>Choisir une date</span>}</Button></PopoverTrigger><PopoverContent className="w-auto p-0"><Calendar mode="single" selected={actionDate} onSelect={(d) => {setActionDate(d); setIsDatePickerOpen(false);}} initialFocus disabled={{ before: lastActionDate }} /></PopoverContent></Popover>
+                </div>
+                <DialogFooter>
+                    <DialogClose asChild><Button variant="outline">Annuler</Button></DialogClose>
+                    <DialogClose asChild><Button onClick={() => handleResubmitToSor(actionDate!)} disabled={!actionDate}>Resoumettre</Button></DialogClose>
+                </DialogFooter>
+            </DialogContent>
+        </Dialog>
+      </div>
+    );
+  }
+
+  return null;
 }

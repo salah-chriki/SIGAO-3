@@ -1,68 +1,147 @@
-{
-  "name": "nextn",
-  "version": "0.1.0",
-  "private": true,
-  "scripts": {
-    "dev": "npm run json-server & next dev --turbopack",
-    "dev:fast": "npm run json-server & next dev --turbopack --experimental-https",
-    "json-server": "npx json-server --watch db.json --port 3001",
-    "genkit:dev": "genkit start -- tsx src/ai/dev.ts",
-    "genkit:watch": "genkit start -- tsx --watch src/ai/dev.ts",
-    "build": "next build",
-    "build:analyze": "ANALYZE=true next build",
-    "start": "next start",
-    "start:dev": "next dev --turbo",
-    "lint": "next lint",
-    "lint:fix": "next lint --fix",
-    "typecheck": "tsc --noEmit",
-    "perf:lighthouse": "npx lighthouse http://localhost:3000 --output=html --output-path=./lighthouse-report.html",
-    "perf:bundle": "npx @next/bundle-analyzer",
-    "test:build": "npm run build && npm run start"
-  },
-  "dependencies": {
-    "@genkit-ai/googleai": "^1.13.0",
-    "@genkit-ai/next": "^1.13.0",
-    "@radix-ui/react-alert-dialog": "^1.1.6",
-    "@radix-ui/react-avatar": "^1.1.3",
-    "@radix-ui/react-checkbox": "^1.1.4",
-    "@radix-ui/react-dialog": "^1.1.6",
-    "@radix-ui/react-dropdown-menu": "^2.1.6",
-    "@radix-ui/react-label": "^2.1.2",
-    "@radix-ui/react-popover": "^1.1.6",
-    "@radix-ui/react-radio-group": "^1.2.3",
-    "@radix-ui/react-scroll-area": "^1.2.3",
-    "@radix-ui/react-select": "^2.1.6",
-    "@radix-ui/react-separator": "^1.1.2",
-    "@radix-ui/react-slot": "^1.2.3",
-    "@radix-ui/react-switch": "^1.1.3",
-    "@radix-ui/react-tabs": "^1.1.3",
-    "@radix-ui/react-toast": "^1.2.6",
-    "class-variance-authority": "^0.7.1",
-    "clsx": "^2.1.1",
-    "date-fns": "^3.6.0",
-    "dotenv": "^16.5.0",
-    "embla-carousel-react": "^8.6.0",
-    "firebase": "^11.9.1",
-    "genkit": "^1.13.0",
-    "lucide-react": "^0.475.0",
-    "next": "15.3.3",
-    "react": "^18.3.1",
-    "react-day-picker": "^8.10.1",
-    "react-dom": "^18.3.1",
-    "recharts": "^2.15.1",
-    "tailwind-merge": "^3.0.1",
-    "tailwindcss-animate": "^1.0.7",
-    "zod": "^3.24.2",
-    "zustand": "^4.5.2"
-  },
-  "devDependencies": {
-    "@types/node": "^20",
-    "@types/react": "^18",
-    "@types/react-dom": "^18",
-    "genkit-cli": "^1.13.0",
-    "json-server": "^0.17.4",
-    "postcss": "^8",
-    "tailwindcss": "^3.4.1",
-    "typescript": "^5"
+
+'use client';
+
+import { Button } from "@/components/ui/button";
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger, DialogClose } from "@/components/ui/dialog";
+import { Label } from "@/components/ui/label";
+import { Trophy, X, CalendarIcon } from "lucide-react";
+import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import { AlertTriangle } from "lucide-react";
+import type { Project } from "@/lib/types";
+import { useState, useMemo } from "react";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { Calendar } from "@/components/ui/calendar";
+import { cn } from "@/lib/utils";
+import { format } from "date-fns";
+import { fr } from "date-fns/locale";
+
+interface AwardActionsProps {
+  project: Project;
+  selectedBidId: string | null;
+  setSelectedBidId: (id: string | null) => void;
+  handleDeclareUnsuccessful: (actionDate: Date) => void;
+  handleConfirmAward: (actionDate: Date) => void;
+}
+
+export function AwardActions({ project, selectedBidId, setSelectedBidId, handleDeclareUnsuccessful, handleConfirmAward }: AwardActionsProps) {
+  const [actionDate, setActionDate] = useState<Date>();
+  const [isDatePickerOpen, setIsDatePickerOpen] = useState(false);
+  
+  const lastActionDate = useMemo(() => {
+        if (project.history.length === 0) return new Date();
+        const dates = project.history
+            .map(h => new Date(h.actionDate ?? h.timestamp))
+            .sort((a, b) => b.getTime() - a.getTime());
+        return dates[0];
+    }, [project.history]);
+  
+  const handleDialogOpen = (open: boolean) => {
+      if (!open) return;
+      const today = new Date();
+      const defaultDate = lastActionDate > today ? lastActionDate : today;
+      setActionDate(defaultDate);
+  };
+  
+  const handleAwardDialogOpen = (open: boolean) => {
+      if (!open) {
+          setSelectedBidId(null);
+      } else {
+        const today = new Date();
+        const defaultDate = lastActionDate > today ? lastActionDate : today;
+        setActionDate(defaultDate);
+      }
+  };
+
+  if (!project.bids || project.bids.length === 0) {
+    return (
+      <div className="space-y-4">
+        <Alert variant="destructive">
+          <AlertTriangle className="h-4 w-4" />
+          <AlertTitle>Aucune Soumission Reçue</AlertTitle>
+          <AlertDescription>
+            Aucun prestataire n'a soumis d'offre pour ce projet. Vous pouvez déclarer l'appel d'offres infructueux, ce qui retournera le projet à l'étape "Elaboration".
+          </AlertDescription>
+        </Alert>
+        <Dialog onOpenChange={handleDialogOpen}>
+            <DialogTrigger asChild><Button variant="destructive"><X className="mr-2 h-4 w-4" />Déclarer Infructueux</Button></DialogTrigger>
+            <DialogContent>
+                <DialogHeader><DialogTitle>Déclarer l'appel d'offres infructueux ?</DialogTitle><DialogDescription>Cette action est irréversible. Le projet sera retourné à l'étape "Elaboration" et devra être soumis à nouveau pour validation.</DialogDescription></DialogHeader>
+                <div className="space-y-2 py-4">
+                  <Label>Date de l'action</Label>
+                  <Popover open={isDatePickerOpen} onOpenChange={setIsDatePickerOpen}><PopoverTrigger asChild><Button variant={"outline"} className={cn("w-full justify-start text-left font-normal", !actionDate && "text-muted-foreground")}><CalendarIcon className="mr-2 h-4 w-4" />{actionDate ? format(actionDate, 'd MMMM yyyy', { locale: fr }) : <span>Choisir une date</span>}</Button></PopoverTrigger><PopoverContent className="w-auto p-0"><Calendar mode="single" selected={actionDate} onSelect={(d) => {setActionDate(d); setIsDatePickerOpen(false);}} initialFocus disabled={{ before: lastActionDate }} /></PopoverContent></Popover>
+                </div>
+                <DialogFooter>
+                    <DialogClose asChild><Button variant="outline">Annuler</Button></DialogClose>
+                    <DialogClose asChild><Button onClick={() => handleDeclareUnsuccessful(actionDate!)} className="bg-destructive hover:bg-destructive/90" disabled={!actionDate}>Confirmer</Button></DialogClose>
+                </DialogFooter>
+            </DialogContent>
+        </Dialog>
+      </div>
+    );
   }
+
+  return (
+    <Dialog onOpenChange={handleAwardDialogOpen}>
+      <DialogTrigger asChild>
+        <Button><Trophy className="mr-2 h-4 w-4" />Attribuer le Marché</Button>
+      </DialogTrigger>
+      <DialogContent>
+        <DialogHeader>
+          <DialogTitle>Attribuer le Marché</DialogTitle>
+          <DialogDescription>
+            Sélectionnez le prestataire attributaire parmi les soumissionnaires. Si aucun n'est retenu, vous pouvez déclarer l'appel d'offres infructueux.
+          </DialogDescription>
+        </DialogHeader>
+        <div className="py-4 space-y-2">
+          <Label>Soumissionnaires</Label>
+          <RadioGroup onValueChange={setSelectedBidId} value={selectedBidId || ''} className="space-y-2">
+            {project.bids.map(bid => (
+              <div key={bid.id} className="flex items-center space-x-3 p-3 border rounded-md has-[:checked]:bg-primary/10 has-[:checked]:border-primary">
+                <RadioGroupItem value={bid.id ?? ''} id={bid.id ?? ''} />
+                <Label htmlFor={bid.id} className="cursor-pointer font-normal w-full">{bid.companyName}</Label>
+              </div>
+            ))}
+          </RadioGroup>
+        </div>
+        <DialogFooter className="flex-col sm:flex-row sm:justify-between gap-2">
+          <Dialog onOpenChange={handleDialogOpen}>
+            <DialogTrigger asChild>
+              <Button variant="destructive"><X className="mr-2 h-4 w-4" /> Déclarer Infructueux</Button>
+            </DialogTrigger>
+            <DialogContent>
+                <DialogHeader><DialogTitle>Déclarer l'appel d'offres infructueux ?</DialogTitle><DialogDescription>Cette action est irréversible. Le projet sera retourné à l'étape "Elaboration" et devra être soumis à nouveau pour validation.</DialogDescription></DialogHeader>
+                <div className="space-y-2 py-4">
+                  <Label>Date de l'action</Label>
+                  <Popover open={isDatePickerOpen} onOpenChange={setIsDatePickerOpen}><PopoverTrigger asChild><Button variant={"outline"} className={cn("w-full justify-start text-left font-normal", !actionDate && "text-muted-foreground")}><CalendarIcon className="mr-2 h-4 w-4" />{actionDate ? format(actionDate, 'd MMMM yyyy', { locale: fr }) : <span>Choisir une date</span>}</Button></PopoverTrigger><PopoverContent className="w-auto p-0"><Calendar mode="single" selected={actionDate} onSelect={(d) => {setActionDate(d); setIsDatePickerOpen(false);}} initialFocus disabled={{ before: lastActionDate }} /></PopoverContent></Popover>
+                </div>
+                <DialogFooter>
+                    <DialogClose asChild><Button variant="outline">Annuler</Button></DialogClose>
+                    <DialogClose asChild><Button onClick={() => handleDeclareUnsuccessful(actionDate!)} className="bg-destructive hover:bg-destructive/90" disabled={!actionDate}>Confirmer</Button></DialogClose>
+                </DialogFooter>
+            </DialogContent>
+          </Dialog>
+
+          <div className="flex gap-2 justify-end">
+            <Dialog onOpenChange={handleAwardDialogOpen}>
+              <DialogTrigger asChild>
+                <Button disabled={!selectedBidId}><Trophy className="mr-2 h-4 w-4" /> Confirmer l'Attribution</Button>
+              </DialogTrigger>
+              <DialogContent>
+                <DialogHeader><DialogTitle>Attribuer le marché ?</DialogTitle><DialogDescription>Le marché sera attribué au prestataire sélectionné. Les autres soumissionnaires seront informés. Cette action est irréversible.</DialogDescription></DialogHeader>
+                <div className="space-y-2 py-4">
+                  <Label>Date de l'action</Label>
+                  <Popover open={isDatePickerOpen} onOpenChange={setIsDatePickerOpen}><PopoverTrigger asChild><Button variant={"outline"} className={cn("w-full justify-start text-left font-normal", !actionDate && "text-muted-foreground")}><CalendarIcon className="mr-2 h-4 w-4" />{actionDate ? format(actionDate, 'd MMMM yyyy', { locale: fr }) : <span>Choisir une date</span>}</Button></PopoverTrigger><PopoverContent className="w-auto p-0"><Calendar mode="single" selected={actionDate} onSelect={(d) => {setActionDate(d); setIsDatePickerOpen(false);}} initialFocus disabled={{ before: lastActionDate }} /></PopoverContent></Popover>
+                </div>
+                <DialogFooter>
+                    <DialogClose asChild><Button variant="outline">Annuler</Button></DialogClose>
+                    <DialogClose asChild><Button onClick={() => handleConfirmAward(actionDate!)} disabled={!actionDate}>Confirmer</Button></DialogClose>
+                </DialogFooter>
+              </DialogContent>
+            </Dialog>
+          </div>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
 }

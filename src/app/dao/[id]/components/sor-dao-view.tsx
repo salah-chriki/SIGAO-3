@@ -10,7 +10,6 @@ import { Check, FileText, X } from 'lucide-react';
 import { useState, useMemo } from 'react';
 import { useToast } from '@/hooks/use-toast';
 import { useProjectStore } from '@/stores/project-store';
-import { useUserStore } from '@/stores/user-store';
 import { useNotificationStore } from '@/stores/notification-store';
 import { useProjectMasterStore } from '@/stores/project-master-store';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
@@ -21,6 +20,7 @@ import { DaoDocumentList } from '@/components/shared/dao-document-list';
 import { useDirectionStore } from '@/stores/direction-store';
 import { useDivisionStore } from '@/stores/division-store';
 import { ActionDialogWithDate } from '@/components/shared/action-dialog-with-date';
+import { useAuthStore } from '@/stores/auth-store';
 
 interface SorDaoViewProps {
   project: Project;
@@ -29,7 +29,7 @@ interface SorDaoViewProps {
 
 export default function SorDaoView({ project, user }: SorDaoViewProps) {
     const updateProject = useProjectStore((state) => state.updateProject);
-    const { allUsers } = useUserStore();
+    const { allUsers } = useAuthStore();
     const { addNotification } = useNotificationStore();
     const { projectMasters } = useProjectMasterStore();
     const { directions } = useDirectionStore();
@@ -273,3 +273,5 @@ export default function SorDaoView({ project, user }: SorDaoViewProps) {
         </div>
     );
 }
+
+    

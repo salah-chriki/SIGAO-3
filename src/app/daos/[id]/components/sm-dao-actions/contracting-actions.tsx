@@ -1,17 +1,13 @@
+
 'use client';
 
 import { Button } from "@/components/ui/button";
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger, DialogClose } from "@/components/ui/dialog";
-import { Label } from "@/components/ui/label";
-import { Check, Send, CheckSquare, ShieldCheck, CheckCheck, FileSignature, CalendarIcon } from "lucide-react";
+import { Check, Send, CheckSquare, ShieldCheck, CheckCheck, FileSignature } from "lucide-react";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { cn } from "@/lib/utils";
 import type { Project } from "@/lib/types";
-import { useState, useMemo } from "react";
-import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
-import { Calendar } from "@/components/ui/calendar";
-import { format } from "date-fns";
-import { fr } from "date-fns/locale";
+import { useMemo } from "react";
+import { ActionDialogWithDate } from "@/components/shared/action-dialog-with-date";
 
 interface ContractingActionsProps {
   project: Project;
@@ -21,54 +17,8 @@ interface ContractingActionsProps {
   handleConfirmMarketHandover: (actionDate: Date) => void;
   handleConfirmFinalGuarantee: (actionDate: Date) => void;
   handleStartExecution: (actionDate: Date) => void;
+  isLoading: boolean;
 }
-
-const ActionButtonWithDate = ({
-    onClick,
-    children,
-    title,
-    description,
-    disabledDate,
-    buttonProps
-}: {
-    onClick: (date: Date) => void,
-    children: React.ReactNode,
-    title: string,
-    description: string,
-    disabledDate: Date,
-    buttonProps?: React.ComponentProps<typeof Button>
-}) => {
-    const [actionDate, setActionDate] = useState<Date>();
-    const [isDatePickerOpen, setIsDatePickerOpen] = useState(false);
-    
-    const handleDialogOpen = (open: boolean) => {
-      if (!open) return;
-      const today = new Date();
-      const defaultDate = disabledDate > today ? disabledDate : today;
-      setActionDate(defaultDate);
-    };
-
-    return (
-        <Dialog onOpenChange={handleDialogOpen}>
-            <DialogTrigger asChild><Button {...buttonProps}>{children}</Button></DialogTrigger>
-            <DialogContent>
-                <DialogHeader><DialogTitle>{title}</DialogTitle><DialogDescription>{description}</DialogDescription></DialogHeader>
-                <div className="space-y-2 py-4">
-                  <Label>Date de l'action</Label>
-                  <Popover open={isDatePickerOpen} onOpenChange={setIsDatePickerOpen}>
-                    <PopoverTrigger asChild><Button variant={"outline"} className={cn("w-full justify-start text-left font-normal", !actionDate && "text-muted-foreground")}><CalendarIcon className="mr-2 h-4 w-4" />{actionDate ? format(actionDate, 'd MMMM yyyy', { locale: fr }) : <span>Choisir une date</span>}</Button></PopoverTrigger>
-                    <PopoverContent className="w-auto p-0"><Calendar mode="single" selected={actionDate} onSelect={(d) => {setActionDate(d); setIsDatePickerOpen(false);}} initialFocus disabled={{ before: disabledDate }}/></PopoverContent>
-                  </Popover>
-                </div>
-                <DialogFooter>
-                    <DialogClose asChild><Button variant="outline">Annuler</Button></DialogClose>
-                    <DialogClose asChild><Button onClick={() => onClick(actionDate!)} disabled={!actionDate}>Confirmer</Button></DialogClose>
-                </DialogFooter>
-            </DialogContent>
-        </Dialog>
-    );
-};
-
 
 export function ContractingActions({
   project,
@@ -77,7 +27,8 @@ export function ContractingActions({
   handleNotifyApproval,
   handleConfirmMarketHandover,
   handleConfirmFinalGuarantee,
-  handleStartExecution
+  handleStartExecution,
+  isLoading
 }: ContractingActionsProps) {
   const visaRequired = project.dao.estimatedBudget >= 1000000;
   
@@ -119,37 +70,71 @@ export function ContractingActions({
         </Alert>
         <div className="flex flex-wrap gap-2">
           {project.contract?.budgetApproved && !project.contract?.marketApproved && (
-            <ActionButtonWithDate onClick={handleApproveMarket} title="Approuver le marché ?" description="Vous êtes sur le point d'approuver le marché." disabledDate={lastActionDate}><Check className="mr-2" />Approuver le Marché</ActionButtonWithDate>
+            <ActionDialogWithDate
+                triggerButton={<Button loading={isLoading}><Check className="mr-2" />Approuver le Marché</Button>}
+                title="Approuver le marché ?"
+                description="Vous êtes sur le point d'approuver le marché."
+                onConfirm={handleApproveMarket}
+                lastActionDate={lastActionDate}
+                isLoading={isLoading}
+            />
           )}
 
           {visaRequired && project.contract?.marketApproved && !project.contract?.marketVisa && (
-            <ActionButtonWithDate onClick={handleVisaMarket} title="Viser le marché ?" description="Vous êtes sur le point d'appliquer un visa sur le marché." disabledDate={lastActionDate}><CheckSquare className="mr-2" />Viser le Marché</ActionButtonWithDate>
+            <ActionDialogWithDate
+                triggerButton={<Button loading={isLoading}><CheckSquare className="mr-2" />Viser le Marché</Button>}
+                title="Viser le marché ?"
+                description="Vous êtes sur le point d'appliquer un visa sur le marché."
+                onConfirm={handleVisaMarket}
+                lastActionDate={lastActionDate}
+                isLoading={isLoading}
+            />
           )}
 
           {!project.contract?.approvalNotified &&
             ((visaRequired && project.contract?.marketVisa) || (!visaRequired && project.contract?.marketApproved)) &&
           (
-            <ActionButtonWithDate onClick={handleNotifyApproval} title="Notifier l'approbation ?" description="Une notification sera envoyée au titulaire du marché." disabledDate={lastActionDate}><Send className="mr-2" />Notifier l'approbation au titulaire</ActionButtonWithDate>
+            <ActionDialogWithDate
+                triggerButton={<Button loading={isLoading}><Send className="mr-2" />Notifier l'approbation au titulaire</Button>}
+                title="Notifier l'approbation ?"
+                description="Une notification sera envoyée au titulaire du marché."
+                onConfirm={handleNotifyApproval}
+                lastActionDate={lastActionDate}
+                isLoading={isLoading}
+            />
           )}
 
           {project.contract?.approvalNotified && !project.contract?.prestataireSigned && (
-            <ActionButtonWithDate onClick={handleConfirmMarketHandover} title="Confirmer la remise ?" description="Vous confirmez que le marché a été remis au prestataire pour signature." disabledDate={lastActionDate}><FileSignature className="mr-2 h-4 w-4" />Confirmer Remise Marché</ActionButtonWithDate>
+            <ActionDialogWithDate
+                triggerButton={<Button loading={isLoading}><FileSignature className="mr-2 h-4 w-4" />Confirmer Remise Marché</Button>}
+                title="Confirmer la remise ?"
+                description="Vous confirmez que le marché a été remis au prestataire pour signature."
+                onConfirm={handleConfirmMarketHandover}
+                lastActionDate={lastActionDate}
+                isLoading={isLoading}
+            />
           )}
 
           {project.contract?.prestataireSigned && !project.contract?.finalGuaranteeUrl && (
-            <ActionButtonWithDate onClick={handleConfirmFinalGuarantee} title="Confirmer le dépôt ?" description="Vous confirmez le dépôt de la caution définitive par le prestataire." disabledDate={lastActionDate}><ShieldCheck className="mr-2 h-4 w-4" />Confirmer Dépôt Caution</ActionButtonWithDate>
+            <ActionDialogWithDate
+                triggerButton={<Button loading={isLoading}><ShieldCheck className="mr-2 h-4 w-4" />Confirmer Dépôt Caution</Button>}
+                title="Confirmer le dépôt ?"
+                description="Vous confirmez le dépôt de la caution définitive par le prestataire."
+                onConfirm={handleConfirmFinalGuarantee}
+                lastActionDate={lastActionDate}
+                isLoading={isLoading}
+            />
           )}
 
           {project.contract?.finalGuaranteeUrl && !project.contract.serviceOrderUrl && (
-            <ActionButtonWithDate 
-                onClick={handleStartExecution} 
-                title="Démarrer l'exécution ?" 
+             <ActionDialogWithDate
+                triggerButton={<Button variant="success" disabled={!project.contract?.prestataireSigned || !project.contract?.finalGuaranteeUrl} loading={isLoading}><CheckCheck className="mr-2 h-4 w-4" />Élaborer l'Ordre de Service</Button>}
+                title="Démarrer l'exécution ?"
                 description="Un ordre de service sera émis et le prestataire sera notifié pour commencer les travaux. Le projet passera à l'étape 'Exécution'."
-                buttonProps={{ variant: "success", disabled: !project.contract?.prestataireSigned || !project.contract?.finalGuaranteeUrl }}
-                disabledDate={lastActionDate}
-            >
-              <CheckCheck className="mr-2 h-4 w-4" />Élaborer l'Ordre de Service
-            </ActionButtonWithDate>
+                onConfirm={handleStartExecution}
+                lastActionDate={lastActionDate}
+                isLoading={isLoading}
+            />
           )}
         </div>
       </div>

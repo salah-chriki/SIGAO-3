@@ -14,7 +14,6 @@ import { fr } from 'date-fns/locale';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import type { Priority, ProjectStage } from '@/lib/types';
 import { useMemo } from 'react';
-import { useUserStore } from '@/stores/user-store';
 import {
   Dialog,
   DialogContent,
@@ -75,8 +74,7 @@ function ProjectCadreDetailPage() {
   const router = useRouter();
   const { projectMasters } = useProjectMasterStore();
   const { projects } = useProjectStore();
-  const { user } = useAuthStore();
-  const { allUsers } = useUserStore();
+  const { user, allUsers } = useAuthStore();
   const { directions } = useDirectionStore();
   const { divisions } = useDivisionStore();
 

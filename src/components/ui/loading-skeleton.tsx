@@ -1,68 +1,63 @@
-{
-  "name": "nextn",
-  "version": "0.1.0",
-  "private": true,
-  "scripts": {
-    "dev": "npm run json-server & next dev --turbopack",
-    "dev:fast": "npm run json-server & next dev --turbopack --experimental-https",
-    "json-server": "npx json-server --watch db.json --port 3001",
-    "genkit:dev": "genkit start -- tsx src/ai/dev.ts",
-    "genkit:watch": "genkit start -- tsx --watch src/ai/dev.ts",
-    "build": "next build",
-    "build:analyze": "ANALYZE=true next build",
-    "start": "next start",
-    "start:dev": "next dev --turbo",
-    "lint": "next lint",
-    "lint:fix": "next lint --fix",
-    "typecheck": "tsc --noEmit",
-    "perf:lighthouse": "npx lighthouse http://localhost:3000 --output=html --output-path=./lighthouse-report.html",
-    "perf:bundle": "npx @next/bundle-analyzer",
-    "test:build": "npm run build && npm run start"
-  },
-  "dependencies": {
-    "@genkit-ai/googleai": "^1.13.0",
-    "@genkit-ai/next": "^1.13.0",
-    "@radix-ui/react-alert-dialog": "^1.1.6",
-    "@radix-ui/react-avatar": "^1.1.3",
-    "@radix-ui/react-checkbox": "^1.1.4",
-    "@radix-ui/react-dialog": "^1.1.6",
-    "@radix-ui/react-dropdown-menu": "^2.1.6",
-    "@radix-ui/react-label": "^2.1.2",
-    "@radix-ui/react-popover": "^1.1.6",
-    "@radix-ui/react-radio-group": "^1.2.3",
-    "@radix-ui/react-scroll-area": "^1.2.3",
-    "@radix-ui/react-select": "^2.1.6",
-    "@radix-ui/react-separator": "^1.1.2",
-    "@radix-ui/react-slot": "^1.2.3",
-    "@radix-ui/react-switch": "^1.1.3",
-    "@radix-ui/react-tabs": "^1.1.3",
-    "@radix-ui/react-toast": "^1.2.6",
-    "class-variance-authority": "^0.7.1",
-    "clsx": "^2.1.1",
-    "date-fns": "^3.6.0",
-    "dotenv": "^16.5.0",
-    "embla-carousel-react": "^8.6.0",
-    "firebase": "^11.9.1",
-    "genkit": "^1.13.0",
-    "lucide-react": "^0.475.0",
-    "next": "15.3.3",
-    "react": "^18.3.1",
-    "react-day-picker": "^8.10.1",
-    "react-dom": "^18.3.1",
-    "recharts": "^2.15.1",
-    "tailwind-merge": "^3.0.1",
-    "tailwindcss-animate": "^1.0.7",
-    "zod": "^3.24.2",
-    "zustand": "^4.5.2"
-  },
-  "devDependencies": {
-    "@types/node": "^20",
-    "@types/react": "^18",
-    "@types/react-dom": "^18",
-    "genkit-cli": "^1.13.0",
-    "json-server": "^0.17.4",
-    "postcss": "^8",
-    "tailwindcss": "^3.4.1",
-    "typescript": "^5"
-  }
+
+'use client';
+
+import { cn } from '@/lib/utils';
+
+interface LoadingSkeletonProps extends React.HTMLAttributes<HTMLDivElement> {
+    // You can add any specific props for your skeleton here if needed
+}
+
+export function LoadingSkeleton({ className, ...props }: LoadingSkeletonProps) {
+  return (
+    <div
+      className={cn(
+        "animate-pulse rounded-md bg-muted/70",
+        className
+      )}
+      {...props}
+    />
+  );
+}
+
+export function DashboardPageSkeleton() {
+    return (
+        <div className="p-4 md:p-8 space-y-6">
+            <div className="flex justify-between items-center">
+                <div className="space-y-2">
+                    <LoadingSkeleton className="h-9 w-72" />
+                    <LoadingSkeleton className="h-5 w-96" />
+                </div>
+                <LoadingSkeleton className="h-10 w-36" />
+            </div>
+
+            <div className="space-y-4">
+                 <div className="flex items-center gap-4">
+                    <LoadingSkeleton className="h-9 w-9" />
+                    <LoadingSkeleton className="h-8 w-64" />
+                </div>
+                <Card>
+                    <CardContent className="p-4">
+                         <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+                            <LoadingSkeleton className="h-44" />
+                            <LoadingSkeleton className="h-44" />
+                            <LoadingSkeleton className="h-44" />
+                        </div>
+                    </CardContent>
+                </Card>
+            </div>
+             <div className="space-y-4">
+                 <div className="flex items-center gap-4">
+                    <LoadingSkeleton className="h-9 w-9" />
+                    <LoadingSkeleton className="h-8 w-48" />
+                </div>
+                <Card>
+                    <CardContent className="p-4">
+                         <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+                            <LoadingSkeleton className="h-44" />
+                        </div>
+                    </CardContent>
+                </Card>
+            </div>
+        </div>
+    )
 }
