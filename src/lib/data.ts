@@ -1,6 +1,6 @@
 
 import { unstable_cache } from 'next/cache';
-import type { User, Direction, Division, Project, ProjectMaster } from './types';
+import type { User, Direction, Division, Project, ProjectMaster, Notification } from './types';
 import { getApiBaseUrl } from './api-config';
 import { useAuthStore } from '@/stores/auth-store';
 
@@ -42,6 +42,8 @@ export const getDivisions = (): Promise<Division[]> => fetchFromApi<Division[]>(
 export const getProjects = (): Promise<Project[]> => fetchFromApi<Project[]>('projects');
 
 export const getProjectMasters = (): Promise<ProjectMaster[]> => fetchFromApi<ProjectMaster[]>('projectMasters');
+
+export const getNotifications = (userId: string): Promise<Notification[]> => fetchFromApi<Notification[]>(`notifications?userId=${userId}`);
 
 export const getUser = (id: string): Promise<User | null> => fetchFromApi<User | null>(`users/${id}`);
 
