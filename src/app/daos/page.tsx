@@ -25,7 +25,6 @@ import { useDirectionStore } from '@/stores/direction-store';
 import { stageVariantMap, STAGE_DISPLAY_NAMES } from '@/lib/organization';
 import { withAuth } from '@/hooks/withAuth';
 import { useAuthStore } from '@/stores/auth-store';
-import { useUserStore } from '@/stores/user-store';
 
 function DaosLoadingSkeleton() {
     return (
@@ -52,8 +51,7 @@ function DaosLoadingSkeleton() {
 function DaosPage() {
   const router = useRouter();
   const { projects, _hydrated } = useProjectStore();
-  const { user } = useAuthStore();
-  const { allUsers } = useUserStore();
+  const { user, allUsers } = useAuthStore();
   const { projectMasters } = useProjectMasterStore();
   const { directions } = useDirectionStore();
   

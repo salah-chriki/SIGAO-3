@@ -21,7 +21,7 @@ import { useDivisionStore } from '@/stores/division-store';
 import { useMemo } from 'react';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { ProvisionalTimeline } from './provisional-timeline';
-import { useUserStore } from '@/stores/user-store';
+import { useAuthStore } from '@/stores/auth-store';
 import { PROJECT_STAGES } from '@/lib/organization';
 
 interface AdminDaoViewProps {
@@ -33,7 +33,7 @@ export default function AdminDaoView({ project }: AdminDaoViewProps) {
     const { projectMasters } = useProjectMasterStore();
     const { directions } = useDirectionStore();
     const { divisions } = useDivisionStore();
-    const { allUsers } = useUserStore();
+    const { allUsers } = useAuthStore();
     const userMap = useMemo(() => new Map(allUsers.map(u => [u.id, u])), [allUsers]);
 
     const directionAbbrMap = useMemo(() => new Map(directions.map(d => [d.id, d.abbreviation])), [directions]);

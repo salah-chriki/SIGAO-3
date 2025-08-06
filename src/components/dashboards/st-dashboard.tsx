@@ -41,7 +41,7 @@ export default function StDashboard({ user }: StDashboardProps) {
     if (p.stage === PROJECT_STAGES.LIQUIDATION && p.execution?.invoice?.url && !p.execution.invoice.isCertified) return true;
     
     // Case 6: Payment rejected by SOR or TP
-    if (p.stage === PROJECT_STAGES.LIQUIDATION && (p.payment?.status === 'Rejeté par SOR' || p.payment?.status === 'Rejeté par TP') && p.payment.correctionsSubmitted === false) return true;
+    if (p.stage === PROJECT_STAGES.LIQUIDATION && (p.payment?.status === 'Rejeté par SOR' || p.payment?.status === 'Rejeté par TP') && p.payment?.correctionsSubmitted === false) return true;
 
     // Case 7: Waiting for final reception after payment
     if (p.stage === PROJECT_STAGES.LIQUIDATION && p.payment?.status === 'Payé' && !p.execution?.finalReceptionDate) return true;

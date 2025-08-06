@@ -12,7 +12,7 @@ import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import { Label } from '@/components/ui/label';
 import { Input } from '@/components/ui/input';
-import { ArrowLeft, CalendarIcon, PlusCircle, Save } from 'lucide-react';
+import { ArrowLeft, CalendarIcon, Loader2, Save, Send } from 'lucide-react';
 import { useProjectMasterStore } from '@/stores/project-master-store';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
@@ -26,15 +26,18 @@ import { useDivisionStore } from '@/stores/division-store';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger, DialogClose } from '@/components/ui/dialog';
 import { HISTORY_ACTIONS, PROJECT_STAGES } from '@/lib/organization';
 import { useAuthStore } from '@/stores/auth-store';
+import { useNotificationStore } from '@/stores/notification-store';
+import { withAuth } from '@/hooks/withAuth';
 
-export default function NewDaoPage() {
+function NewDaoPage() {
     const router = useRouter();
     const { toast } = useToast();
-    const { currentUser } = useAuthStore();
+    const { user: currentUser, allUsers } = useAuthStore();
     const addProject = useProjectStore((state) => state.addProject);
     const { projectMasters } = useProjectMasterStore();
     const { directions } = useDirectionStore();
     const { divisions } = useDivisionStore();
+    const { addNotification } = useNotificationStore();
 
     // Form state
     const [isLoading, setIsLoading] = useState(false);
@@ -77,7 +80,7 @@ export default function NewDaoPage() {
         setProjectMasterId(pmId === 'none' ? undefined : pmId);
     };
     
-    const createProjectBaseData = (dateOfAction: Date): Omit<Project, 'id' | 'createdAt' | 'updatedAt'> | null => {
+    const createProjectBaseData = (): Omit<Project, 'id' | 'createdAt' | 'updatedAt' | 'history'> | null => {
         if (!currentUser || !title || !budget || !launchDate || !projectMasterId || !directionId || !divisionId || !description) {
             toast({
                 variant: 'destructive',
@@ -94,7 +97,7 @@ export default function NewDaoPage() {
             initiatorName: currentUser.fullName,
             divisionId,
             directionId,
-            stage: PROJECT_STAGES.ELABORATION,
+            stage: PROJECT_STAGES.ELABORATION, // Default stage
             dao: {
                 title: title,
                 description: description,
@@ -102,20 +105,11 @@ export default function NewDaoPage() {
                 expectedLaunchDate: launchDate,
                 documents: documents,
             },
-            history: [{
-                id: `hist-${Date.now()}`,
-                timestamp: new Date(),
-                userId: currentUser.id,
-                role: currentUser.role,
-                action: HISTORY_ACTIONS.DAO_CREATED,
-                stage: PROJECT_STAGES.ELABORATION,
-                actionDate: dateOfAction
-            }],
         };
     }
     
     const handleSaveDraft = async () => {
-        const projectData = createProjectBaseData(new Date());
+        const projectData = createProjectBaseData();
         if (!projectData || !currentUser) return;
 
         setIsLoading(true);
@@ -123,13 +117,19 @@ export default function NewDaoPage() {
         const newProject: Project = {
             id: `dao-${Date.now()}`,
             ...projectData,
+            history: [{
+                id: `hist-${Date.now()}`,
+                timestamp: new Date(),
+                userId: currentUser.id,
+                role: 'ST',
+                action: HISTORY_ACTIONS.DAO_DRAFT_SAVED,
+                stage: PROJECT_STAGES.ELABORATION,
+                actionDate: new Date()
+            }],
             createdAt: new Date(),
             updatedAt: new Date()
         };
         
-        // Modify the action text for draft
-        newProject.history[0].action = HISTORY_ACTIONS.DAO_DRAFT_SAVED;
-
         const savedProject = await addProject(newProject);
         setIsLoading(false);
         
@@ -138,18 +138,40 @@ export default function NewDaoPage() {
                 title: 'Brouillon Enregistré!',
                 description: `Le DAO "${title}" a été sauvegardé. Vous pouvez continuer à le modifier.`,
             });
-            router.push(`/dao/${savedProject.id}`);
+            router.push(`/daos/${savedProject.id}`);
         }
     };
 
-    const handleCreateAndContinue = async () => {
-        const projectData = createProjectBaseData(actionDate);
-        if (!projectData || !currentUser) return;
+    const handleCreateAndSubmit = async (submissionDate: Date) => {
+        const projectData = createProjectBaseData();
+        if (!currentUser || !projectData) return;
 
         setIsLoading(true);
         const newProject: Project = {
             id: `dao-${Date.now()}`,
             ...projectData,
+            stage: PROJECT_STAGES.VALIDATION_SM, // Set stage to validation
+            history: [
+                {
+                    id: `hist-create-${Date.now()}`,
+                    timestamp: new Date(),
+                    userId: currentUser.id,
+                    role: 'ST',
+                    action: HISTORY_ACTIONS.DAO_CREATED,
+                    stage: PROJECT_STAGES.ELABORATION,
+                    actionDate: submissionDate, // Use the same date for creation and submission
+                    endDate: submissionDate
+                },
+                {
+                    id: `hist-submit-${Date.now()}`,
+                    timestamp: new Date(),
+                    userId: currentUser.id,
+                    role: 'ST',
+                    action: HISTORY_ACTIONS.DAO_SUBMITTED_SM,
+                    stage: PROJECT_STAGES.VALIDATION_SM,
+                    actionDate: submissionDate
+                }
+            ],
             createdAt: new Date(),
             updatedAt: new Date()
         };
@@ -157,16 +179,27 @@ export default function NewDaoPage() {
         const savedProject = await addProject(newProject);
         
         if(savedProject) {
+            const smUser = allUsers.find(u => u.role === 'SM' && u.directionId === savedProject.directionId);
+            if (smUser) {
+                await addNotification({
+                    userId: smUser.id,
+                    actorId: currentUser.id,
+                    projectId: savedProject.id,
+                    projectName: savedProject.name,
+                    message: `Le DAO "${savedProject.name}" vous a été soumis pour validation.`,
+                });
+            }
+
             toast({
-                title: 'DAO créé!',
-                description: `Le DAO "${title}" a été créé. Vous pouvez maintenant finaliser les détails.`,
+                title: 'DAO soumis!',
+                description: `Le DAO "${title}" a été créé et soumis pour validation.`,
             });
-            router.push(`/dao/${savedProject.id}`);
+            router.push(`/daos`);
         } else {
             toast({
                 variant: 'destructive',
                 title: 'Erreur',
-                description: "La création du DAO a échoué.",
+                description: "La création et la soumission du DAO ont échoué.",
             });
             setIsLoading(false);
             return;
@@ -174,6 +207,8 @@ export default function NewDaoPage() {
     };
 
     const isFormSubmittable = !!projectMasterId && !!title && !!budget && !!launchDate && !!description;
+
+    if (!currentUser) return null;
 
     return (
         <div className="flex min-h-screen w-full flex-col bg-background">
@@ -275,18 +310,18 @@ export default function NewDaoPage() {
                              <Dialog onOpenChange={(open) => { if (open) setActionDate(new Date()); }}>
                                 <DialogTrigger asChild>
                                     <Button type="button" disabled={!isFormSubmittable} loading={isLoading}>
-                                        <PlusCircle className="mr-2"/>Créer et Continuer
+                                        <Send className="mr-2"/>Soumettre pour Validation
                                     </Button>
                                 </DialogTrigger>
                                 <DialogContent>
                                     <DialogHeader>
-                                        <DialogTitle>Confirmer la création ?</DialogTitle>
+                                        <DialogTitle>Confirmer la soumission ?</DialogTitle>
                                         <DialogDescription>
-                                            Le DAO sera créé avec les informations fournies.
+                                            Le DAO sera créé et immédiatement transmis au Service Marché pour validation.
                                         </DialogDescription>
                                     </DialogHeader>
                                     <div className="space-y-2 py-4">
-                                        <Label>Date de création</Label>
+                                        <Label>Date de soumission</Label>
                                         <Popover open={isActionDatePickerOpen} onOpenChange={setIsActionDatePickerOpen}>
                                             <PopoverTrigger asChild>
                                                 <Button variant={"outline"} className={cn("w-full justify-start text-left font-normal", !actionDate && "text-muted-foreground")}>
@@ -301,8 +336,9 @@ export default function NewDaoPage() {
                                     </div>
                                     <DialogFooter>
                                         <DialogClose asChild><Button variant="outline" disabled={isLoading}>Annuler</Button></DialogClose>
-                                        <Button onClick={handleCreateAndContinue} loading={isLoading}>
-                                            Confirmer
+                                        <Button onClick={() => handleCreateAndSubmit(actionDate)} loading={isLoading}>
+                                            {isLoading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                                            Confirmer et Soumettre
                                         </Button>
                                     </DialogFooter>
                                 </DialogContent>
@@ -314,3 +350,5 @@ export default function NewDaoPage() {
         </div>
     );
 }
+
+export default withAuth(NewDaoPage, ['ST', 'Admin']);

@@ -1,29 +1,30 @@
+
 'use client';
 
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Button } from '@/components/ui/button';
 import { Bell, MailCheck } from 'lucide-react';
 import { useNotificationStore } from '@/stores/notification-store';
-import { useUserStore } from '@/stores/user-store';
+import { useAuthStore } from '@/stores/auth-store';
 import { ScrollArea } from '../ui/scroll-area';
 import { TransitionLink } from '@/components/shared/transition-link';
 import { formatDistanceToNow } from 'date-fns';
 import { fr } from 'date-fns/locale';
 import { cn } from '@/lib/utils';
-import { Card, CardContent, CardFooter, CardHeader } from '../ui/card';
+import { Card, CardContent, CardHeader } from '../ui/card';
 
 export function NotificationsPopover() {
-    const { currentUser } = useUserStore();
+    const { user } = useAuthStore();
     const { notifications, unreadCount, markAsRead, markAllAsRead } = useNotificationStore();
 
-    if (!currentUser) return null;
+    if (!user) return null;
 
     const handleMarkAsRead = (notificationId: string) => {
         markAsRead(notificationId);
     };
 
     const handleMarkAllRead = () => {
-        markAllAsRead(currentUser.id);
+        markAllAsRead(user.id);
     };
 
     return (

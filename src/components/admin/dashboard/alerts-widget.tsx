@@ -1,3 +1,4 @@
+
 'use client';
 
 import type { Project } from '@/lib/types';
@@ -7,7 +8,7 @@ import { addDays, differenceInDays } from 'date-fns';
 import { AlertTriangle, Clock } from 'lucide-react';
 import { TransitionLink } from '@/components/shared/transition-link';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
-import { useUserStore } from '@/stores/user-store';
+import { useAuthStore } from '@/stores/auth-store';
 import { useNotificationStore } from '@/stores/notification-store';
 import { useProjectStore } from '@/stores/project-store';
 import { PROJECT_STAGES } from '@/lib/organization';
@@ -22,14 +23,13 @@ interface AlertsWidgetProps {
 }
 
 export function AlertsWidget({ projects }: AlertsWidgetProps) {
-    const { allUsers } = useUserStore();
+    const { user } = useAuthStore();
     const { addNotification } = useNotificationStore();
     const { updateProject } = useProjectStore();
 
     // Effect for sending notifications for new delays
     useEffect(() => {
-        const admin = allUsers.find(u => u.role === 'Admin');
-        if (!admin) return;
+        if (!user || user.role !== 'Admin') return;
 
         projects.forEach(project => {
             if (!project.dao.expectedLaunchDate || project.stage === PROJECT_STAGES.CLOSED) return;
@@ -45,7 +45,7 @@ export function AlertsWidget({ projects }: AlertsWidgetProps) {
                 const delay = differenceInDays(new Date(), plannedOuverturePlis);
                 if (delay > 0 && !project.delayNotificationsSent?.['Ouverture des Plis']) {
                     addNotification({
-                        userId: admin.id,
+                        userId: user.id,
                         actorId: "user-admin",
                         projectId: project.id,
                         projectName: project.name,
@@ -65,7 +65,7 @@ export function AlertsWidget({ projects }: AlertsWidgetProps) {
                  const delay = differenceInDays(new Date(), plannedAttribution);
                  if (delay > 0 && !project.delayNotificationsSent?.['Attribution du Marché']) {
                     addNotification({
-                        userId: admin.id,
+                        userId: user.id,
                         actorId: 'user-admin',
                         projectId: project.id,
                         projectName: project.name,
@@ -78,7 +78,7 @@ export function AlertsWidget({ projects }: AlertsWidgetProps) {
                  }
             }
         });
-    }, [projects, allUsers, addNotification, updateProject]);
+    }, [projects, user, addNotification, updateProject]);
 
     // Memo for displaying alerts in the UI
     const alerts = useMemo(() => {

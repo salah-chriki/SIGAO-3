@@ -4,36 +4,41 @@
 import type { User } from '@/lib/types';
 import { create } from 'zustand';
 import { getApiBaseUrl } from '@/lib/api-config';
-import { getUsers } from '@/lib/data';
 
 const API_URL = getApiBaseUrl();
 
 interface UserState {
+  currentUser: User | null;
+  setCurrentUser: (user: User | null) => void;
   allUsers: User[];
-  fetchAllUsers: () => Promise<void>;
-  reset: () => void;
+  fetchUsers: () => Promise<void>;
+  _hydrated: boolean;
 }
 
 const initialState = {
+  currentUser: null,
   allUsers: [],
+  _hydrated: false,
 };
 
 export const useUserStore = create<UserState>()(
     (set, get) => ({
       ...initialState,
-      fetchAllUsers: async () => {
-        if(get().allUsers.length > 0) return;
+      setCurrentUser: (user) => set({ currentUser: user }),
+      fetchUsers: async () => {
+        if(get()._hydrated) return;
         try {
-          const users = await getUsers();
+          const response = await fetch(`${API_URL}/users`);
+          if (!response.ok) {
+            throw new Error('Failed to fetch users');
+          }
+          const users = await response.json();
           if (Array.isArray(users)) {
-             set({ allUsers: users });
+             set({ allUsers: users, _hydrated: true });
           }
         } catch (error) {
-          console.error("Error in fetchAllUsers:", error);
+          console.error("Error in fetchUsers:", error);
         }
       },
-      reset: () => {
-        set(initialState);
-      }
     })
 );

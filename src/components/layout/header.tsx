@@ -14,7 +14,7 @@ import { ScrollArea } from '@/components/ui/scroll-area';
 const adminNavItems = [
     { href: '/dashboard/admin', label: 'Vue d\'ensemble', icon: LayoutDashboard },
     { href: '/dashboard/admin/users', label: 'Utilisateurs', icon: Users },
-    { href: '/dashboard/admin/projects-cadres', label: 'Projets Cadres', icon: Library },
+    { href: '/projects-cadres', label: 'Projets Cadres', icon: Library },
     { href: '/dashboard/admin/daos', label: 'Supervision DAOs', icon: FolderKanban },
     { href: '/dashboard/admin/overview', label: 'Suivi Processus', icon: Network },
     { href: '/dashboard/admin/reports', label: 'Rapports', icon: AreaChart },
@@ -36,7 +36,7 @@ export function Header() {
     if (isMobileMenuOpen) {
       setIsMobileMenuOpen(false);
     }
-  }, [pathname]);
+  }, [pathname, isMobileMenuOpen]);
   
   if (!user) {
     return null; // Don't render header on login page or while loading

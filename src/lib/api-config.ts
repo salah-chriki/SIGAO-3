@@ -9,12 +9,12 @@
  * - Client-side: Uses Next.js proxy route
  */
 export const getApiBaseUrl = (): string => {
-    // if (typeof window === 'undefined') {
+    if (typeof window === 'undefined') {
         // We are on the server, so we can use the direct URL to the backend
         return process.env.API_URL || 'https://sigao.loca.lt/api';
-    // }
+    }
     // We are on the client, so we use the Next.js proxy rewrite
-    // return '/api';
+    return '/api';
 };
 
 /**
