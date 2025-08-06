@@ -69,7 +69,7 @@ export const useAuthStore = create<AuthState>()(
         if (!token) return false;
 
         try {
-          const response = await fetch(`${API_URL}/api/users/me`, {
+          const response = await fetch(`${API_URL}/auth/users/me`, {
             headers: { 'Authorization': `Bearer ${token}` },
           });
 
