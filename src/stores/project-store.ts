@@ -1,6 +1,7 @@
 import { Project } from '@/models/project';
 import { create } from 'zustand';
 import { getApiBaseUrl } from '@/lib/api-config';
+import { getProjects } from '@/lib/data';
 
 const API_URL = getApiBaseUrl();
 
@@ -23,11 +24,7 @@ export const useProjectStore = create<ProjectState>((set, get) => ({
   fetchProjects: async () => {
     if(get()._hydrated) return;
     try {
-      const response = await fetch(`${API_URL}/projects`);
-      if (!response.ok) {
-        throw new Error(`Failed to fetch projects: ${response.statusText}`);
-      }
-      const projects = await response.json();
+      const projects = await getProjects();
       if(Array.isArray(projects)) {
         set({ projects, _hydrated: true });
       }

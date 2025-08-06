@@ -1,6 +1,7 @@
 import { create } from 'zustand';
 import type { ProjectMaster } from '@/models/project-master';
 import { getApiBaseUrl } from '@/lib/api-config';
+import { getProjectMasters } from '@/lib/data';
 
 const API_URL = getApiBaseUrl();
 
@@ -24,11 +25,7 @@ export const useProjectMasterStore = create<ProjectMasterState>((set, get) => ({
   fetchProjectMasters: async () => {
     if(get()._hydrated) return;
     try {
-      const response = await fetch(`${API_URL}/projectMasters`);
-      if (!response.ok) {
-        throw new Error(`Failed to fetch project masters: ${response.statusText}`);
-      }
-      const projectMasters = await response.json();
+      const projectMasters = await getProjectMasters();
       if(Array.isArray(projectMasters)) {
         set({ projectMasters, _hydrated: true });
       }
