@@ -16,7 +16,7 @@ server.use(bodyParser.json());
 server.use(middlewares);
 
 // Login endpoint
-server.post('/auth/login', (req, res) => {
+server.post('/Auth/login', (req, res) => {
     const { email, password } = req.body;
     const db = JSON.parse(fs.readFileSync(path.join(__dirname, 'db.json'), 'UTF-8'));
     const { users } = db;
