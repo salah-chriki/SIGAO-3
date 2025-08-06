@@ -2,6 +2,7 @@
 'use client';
 
 import { cn } from '@/lib/utils';
+import { Card, CardContent } from './card';
 
 interface LoadingSkeletonProps extends React.HTMLAttributes<HTMLDivElement> {
     // You can add any specific props for your skeleton here if needed

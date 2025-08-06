@@ -5,20 +5,7 @@ import { useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { useAuthStore } from '@/stores/auth-store';
 import type { UserRole } from '@/lib/types';
-import { Skeleton } from '@/components/ui/skeleton';
-
-const LoadingScreen = () => (
-    <div className="p-8 space-y-6">
-        <Skeleton className="h-10 w-1/3" />
-        <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
-            <Skeleton className="h-28" />
-            <Skeleton className="h-28" />
-            <Skeleton className="h-28" />
-            <Skeleton className="h-28" />
-        </div>
-        <Skeleton className="h-96" />
-    </div>
-);
+import { DashboardPageSkeleton } from '@/components/ui/loading-skeleton';
 
 
 export function withAuth<P extends object>(
@@ -49,7 +36,7 @@ export function withAuth<P extends object>(
     }, [user, isAuthenticated, router, restoreSession]);
 
     if (!isAuthenticated || !user) {
-      return <LoadingScreen />;
+      return <DashboardPageSkeleton />;
     }
 
     return <WrappedComponent {...props} />;
