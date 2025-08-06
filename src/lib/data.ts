@@ -22,18 +22,28 @@ async function fetchFromApi<T>(path: string, options?: RequestInit): Promise<T> 
     });
     
     if (!res.ok) {
-      console.error(`Failed to fetch ${path}:`, res.statusText);
-      return [] as T; 
+       const errorBody = await res.text();
+       console.error(`Failed to fetch ${path}: ${res.status} ${res.statusText}`, errorBody);
+       throw new Error(`Request failed with status ${res.status}`);
     }
     return res.json();
   } catch (error) {
-    console.error(`Error fetching ${path}:`, error);
-    return [] as T;
+    if (error instanceof Error && error.name === 'TimeoutError') {
+        console.error(`Timeout error fetching ${path}:`, error);
+        throw new Error('The request timed out. Please try again.');
+    }
+    console.error(`Network error fetching ${path}:`, error);
+    // Re-throw a generic error to be caught by the calling function
+    throw new Error(`Failed to fetch`);
   }
 }
 
 // Cache static data that doesn't change often
-export const getUsers = (): Promise<User[]> => fetchFromApi<User[]>('users');
+export const getUsers = unstable_cache(
+  (): Promise<User[]> => fetchFromApi<User[]>('users'),
+  ['users'],
+  { revalidate: 3600, tags: ['users'] } // 1 hour
+);
 
 export const getDirections = (): Promise<Direction[]> => fetchFromApi<Direction[]>('directions');
 
