@@ -38,7 +38,8 @@ export const useAuthStore = create<AuthState>()(
         });
 
         if (!response.ok) {
-          throw new Error('Identifiants invalides');
+          const errorData = await response.json();
+          throw new Error(errorData.message || 'Identifiants invalides');
         }
 
         const { user, token } = await response.json();
@@ -68,7 +69,7 @@ export const useAuthStore = create<AuthState>()(
         if (!token) return false;
 
         try {
-          const response = await fetch(`${API_URL}/users/me`, {
+          const response = await fetch(`${API_URL}/api/users/me`, {
             headers: { 'Authorization': `Bearer ${token}` },
           });
 
