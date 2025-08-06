@@ -16,7 +16,7 @@ const KpiCard = ({ title, value, icon: Icon, description, color }: { title: stri
 
     const colorClasses = {
         primary: "text-primary border-l-primary",
-        accent: "text-accent border-l-accent",
+        accent: "text-emerald-500 border-l-emerald-500",
         warning: "text-warning border-l-warning",
         destructive: "text-destructive border-l-destructive",
     }
@@ -25,7 +25,7 @@ const KpiCard = ({ title, value, icon: Icon, description, color }: { title: stri
         <Card className={cn("border-l-4", colorClasses[color])}>
             <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
                 <CardTitle className="text-sm font-medium">{title}</CardTitle>
-                <Icon className={cn("h-4 w-4", colorClasses[color])} />
+                <Icon className={cn("h-4 w-4 text-muted-foreground", colorClasses[color])} />
             </CardHeader>
             <CardContent>
                 <div className="text-2xl font-bold">{value}</div>

@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useRouter } from 'next/navigation';
@@ -46,7 +45,7 @@ export default function LoginForm() {
                         <Alert variant="destructive">
                             <AlertCircle className="h-4 w-4" />
                             <AlertTitle>Erreur de connexion</AlertTitle>
-                            <AlertDescription>{getEnhancedDescription(error)}</AlertDescription>
+                            <AlertDescription>{error}</AlertDescription>
                         </Alert>
                     )}
                     <div className="space-y-2">
@@ -83,13 +82,13 @@ export default function LoginForm() {
                                 disabled={isPending}
                                 aria-label={showPassword ? "Cacher le mot de passe" : "Afficher le mot de passe"}
                             >
-                                {showPassword ? <EyeOff /> : <Eye />}
+                                {showPassword ? <EyeOff className="text-foreground" /> : <Eye className="text-foreground" />}
                             </Button>
                         </div>
                     </div>
                     <Button type="submit" className="w-full" variant="default" loading={isPending}>
                         <LogIn className="mr-2 h-4 w-4" />
-                        {isPending ? 'Connexion...' : 'Se connecter'}
+                        Se connecter
                     </Button>
                 </form>
             </CardContent>
@@ -100,19 +99,4 @@ export default function LoginForm() {
             </CardFooter>
         </Card>
     );
-}
-
-function getEnhancedDescription(description: React.ReactNode): React.ReactNode {
-    if (typeof description !== 'string') return description;
-
-    if (description.includes('Failed to fetch')) {
-        if (description.includes('ECONNREFUSED')) {
-            return "La connexion au serveur a échoué. Veuillez vérifier que le serveur est en cours d'exécution.";
-        }
-        if (description.includes('Not Found')) {
-            return "La ressource demandée n'a pas été trouvée sur le serveur.";
-        }
-        return "Une erreur de réseau est survenue. Veuillez vérifier votre connexion et réessayer.";
-    }
-    return description;
 }

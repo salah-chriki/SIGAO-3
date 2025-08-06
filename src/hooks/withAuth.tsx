@@ -14,16 +14,23 @@ export function withAuth<P extends object>(
 ) {
   const WithAuthComponent: React.FC<P> = (props) => {
     const router = useRouter();
-    const { user, isAuthenticated, restoreSession } = useAuthStore();
+    const { user, isAuthenticated, restoreSession, token } = useAuthStore();
     
     useEffect(() => {
         const checkAuth = async () => {
-            const sessionRestored = await restoreSession();
-            if (!sessionRestored) {
-                router.replace('/login');
-                return;
+            if (token) {
+                const sessionRestored = await restoreSession();
+                if (!sessionRestored) {
+                    router.replace('/login');
+                    return;
+                }
+            } else {
+                 router.replace('/login');
+                 return;
             }
-            if (allowedRoles && user && !allowedRoles.includes(user.role)) {
+
+            // This check needs to be inside the async function after user is confirmed.
+            if (allowedRoles && useAuthStore.getState().user && !allowedRoles.includes(useAuthStore.getState().user!.role)) {
                 router.replace('/unauthorized');
             }
         };
@@ -33,10 +40,14 @@ export function withAuth<P extends object>(
         } else if (allowedRoles && user && !allowedRoles.includes(user.role)) {
             router.replace('/unauthorized');
         }
-    }, [user, isAuthenticated, router, restoreSession]);
+    }, [user, isAuthenticated, router, restoreSession, token, allowedRoles]);
 
     if (!isAuthenticated || !user) {
       return <DashboardPageSkeleton />;
+    }
+
+    if (allowedRoles && !allowedRoles.includes(user.role)) {
+        return <DashboardPageSkeleton />; // Or unauthorized component
     }
 
     return <WrappedComponent {...props} />;
@@ -46,4 +57,3 @@ export function withAuth<P extends object>(
 
   return WithAuthComponent;
 }
-

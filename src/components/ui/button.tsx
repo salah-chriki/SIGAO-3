@@ -6,7 +6,7 @@ import { cn } from "@/lib/utils"
 import { Loader2 } from "lucide-react"
 
 const buttonVariants = cva(
-  "inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-md text-sm font-medium ring-offset-background transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:size-4 [&_svg]:shrink-0",
+  "inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-md text-sm font-medium ring-offset-background transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 [&>svg]:pointer-events-none [&>svg]:size-4 [&>svg]:shrink-0",
   {
     variants: {
       variant: {
@@ -16,13 +16,13 @@ const buttonVariants = cva(
         success: 
           "bg-success text-success-foreground hover:bg-success/90",
         warning:
-           "bg-warning text-warning-foreground hover:bg-warning/90",
+           "bg-warning text-warning-foreground hover:bg-warning/80",
         accent:
-          "bg-accent text-accent-foreground hover:bg-accent/90",
+          "bg-accent text-accent-foreground hover:bg-accent/80",
         outline:
-          "border border-input bg-background hover:bg-muted hover:text-muted-foreground",
+          "border border-input bg-background hover:bg-muted hover:text-foreground",
         secondary:
-          "bg-secondary text-primary-foreground hover:bg-secondary/90",
+          "bg-secondary text-secondary-foreground hover:bg-secondary/80",
         ghost: "hover:bg-primary/10 hover:text-primary",
         link: "text-primary underline-offset-4 hover:underline",
       },
@@ -50,14 +50,18 @@ export interface ButtonProps
 const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
   ({ className, variant, size, asChild = false, loading = false, children, ...props }, ref) => {
     const Comp = asChild ? Slot : "button"
+    
     return (
       <Comp
-        className={cn(buttonVariants({ variant, size, className }))}
+        className={cn(buttonVariants({ variant, size, className }), loading && 'relative')}
         ref={ref}
         disabled={loading || props.disabled}
         {...props}
       >
-        {loading ? <Loader2 className="animate-spin" /> : children}
+        {loading && <Loader2 className="absolute animate-spin" />}
+        <span className={cn(loading && 'opacity-0')}>
+          {children}
+        </span>
       </Comp>
     )
   }
