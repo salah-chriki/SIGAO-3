@@ -180,3 +180,5 @@ function DaosPage() {
 
 
 export default withAuth(DaosPage, ['ST', 'SM', 'CE', 'SB', 'SOR', 'TP']);
+
+    

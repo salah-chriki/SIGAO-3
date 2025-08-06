@@ -6,7 +6,6 @@ import { useRouter } from 'next/navigation';
 import { useProjectStore } from '@/stores/project-store';
 import type { Project, Document } from '@/lib/types';
 import { useToast } from '@/hooks/use-toast';
-import { Header } from '@/components/layout/header';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
@@ -110,7 +109,7 @@ function NewDaoPage() {
     
     const handleSaveDraft = async () => {
         const projectData = createProjectBaseData();
-        if (!projectData) return;
+        if (!projectData || !currentUser) return;
 
         setIsLoading(true);
 
@@ -120,8 +119,9 @@ function NewDaoPage() {
             history: [{
                 id: `hist-${Date.now()}`,
                 timestamp: new Date(),
-                userId: projectData.initiatorId,
-                role: projectData.stage === 'ELABORATION' ? 'ST' : undefined,
+                userId: currentUser.id,
+                userName: currentUser.fullName,
+                role: 'ST',
                 action: HISTORY_ACTIONS.DAO_DRAFT_SAVED,
                 stage: PROJECT_STAGES.ELABORATION,
                 actionDate: new Date()
@@ -156,6 +156,7 @@ function NewDaoPage() {
                     id: `hist-create-${Date.now()}`,
                     timestamp: new Date(),
                     userId: currentUser.id,
+                    userName: currentUser.fullName,
                     role: 'ST',
                     action: HISTORY_ACTIONS.DAO_CREATED,
                     stage: PROJECT_STAGES.ELABORATION,
@@ -166,6 +167,7 @@ function NewDaoPage() {
                     id: `hist-submit-${Date.now()}`,
                     timestamp: new Date(),
                     userId: currentUser.id,
+                    userName: currentUser.fullName,
                     role: 'ST',
                     action: HISTORY_ACTIONS.DAO_SUBMITTED_SM,
                     stage: PROJECT_STAGES.VALIDATION_SM,
@@ -184,6 +186,8 @@ function NewDaoPage() {
                 await addNotification({
                     userId: smUser.id,
                     actorId: currentUser.id,
+                    actorName: currentUser.fullName,
+                    actorRole: currentUser.role,
                     projectId: savedProject.id,
                     projectName: savedProject.name,
                     message: `Le DAO "${savedProject.name}" vous a été soumis pour validation.`,
@@ -350,3 +354,5 @@ function NewDaoPage() {
 }
 
 export default withAuth(NewDaoPage, ['ST', 'Admin']);
+
+    

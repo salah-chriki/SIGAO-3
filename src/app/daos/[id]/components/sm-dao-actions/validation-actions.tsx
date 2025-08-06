@@ -1,3 +1,4 @@
+
 'use client';
 
 import { Button } from "@/components/ui/button";
@@ -76,7 +77,7 @@ export function ValidationActions({ project, handleSendToCE, handleReturnToST }:
                             </Button>
                         </PopoverTrigger>
                         <PopoverContent className="w-auto p-0">
-                            <Calendar mode="single" selected={actionDate} onSelect={(d) => {setActionDate(d); setIsDatePickerOpen(false);}} initialFocus disabled={{ before: lastActionDate }} />
+                            <Calendar mode="single" selected={actionDate} onSelect={(d) => {if(d) setActionDate(d); setIsDatePickerOpen(false);}} initialFocus disabled={{ before: lastActionDate }} />
                         </PopoverContent>
                     </Popover>
                 </div>
@@ -111,7 +112,7 @@ export function ValidationActions({ project, handleSendToCE, handleReturnToST }:
                         </Button>
                     </PopoverTrigger>
                     <PopoverContent className="w-auto p-0">
-                        <Calendar mode="single" selected={actionDate} onSelect={(d) => {setActionDate(d); setIsDatePickerOpen(false);}} initialFocus disabled={{ before: lastActionDate }} />
+                        <Calendar mode="single" selected={actionDate} onSelect={(d) => {if(d) setActionDate(d); setIsDatePickerOpen(false);}} initialFocus disabled={{ before: lastActionDate }} />
                     </PopoverContent>
                 </Popover>
               </div>

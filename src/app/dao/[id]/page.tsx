@@ -124,5 +124,3 @@ function DaoDetailsPage() {
 }
 
 export default withAuth(DaoDetailsPage);
-
-    

@@ -1,68 +1,142 @@
-{
-  "name": "nextn",
-  "version": "0.1.0",
-  "private": true,
-  "scripts": {
-    "dev": "npm run json-server & next dev --turbopack",
-    "dev:fast": "npm run json-server & next dev --turbopack --experimental-https",
-    "json-server": "npx json-server --watch db.json --port 3001",
-    "genkit:dev": "genkit start -- tsx src/ai/dev.ts",
-    "genkit:watch": "genkit start -- tsx --watch src/ai/dev.ts",
-    "build": "next build",
-    "build:analyze": "ANALYZE=true next build",
-    "start": "next start",
-    "start:dev": "next dev --turbo",
-    "lint": "next lint",
-    "lint:fix": "next lint --fix",
-    "typecheck": "tsc --noEmit",
-    "perf:lighthouse": "npx lighthouse http://localhost:3000 --output=html --output-path=./lighthouse-report.html",
-    "perf:bundle": "npx @next/bundle-analyzer",
-    "test:build": "npm run build && npm run start"
-  },
-  "dependencies": {
-    "@genkit-ai/googleai": "^1.13.0",
-    "@genkit-ai/next": "^1.13.0",
-    "@radix-ui/react-alert-dialog": "^1.1.6",
-    "@radix-ui/react-avatar": "^1.1.3",
-    "@radix-ui/react-checkbox": "^1.1.4",
-    "@radix-ui/react-dialog": "^1.1.6",
-    "@radix-ui/react-dropdown-menu": "^2.1.6",
-    "@radix-ui/react-label": "^2.1.2",
-    "@radix-ui/react-popover": "^1.1.6",
-    "@radix-ui/react-radio-group": "^1.2.3",
-    "@radix-ui/react-scroll-area": "^1.2.3",
-    "@radix-ui/react-select": "^2.1.6",
-    "@radix-ui/react-separator": "^1.1.2",
-    "@radix-ui/react-slot": "^1.2.3",
-    "@radix-ui/react-switch": "^1.1.3",
-    "@radix-ui/react-tabs": "^1.1.3",
-    "@radix-ui/react-toast": "^1.2.6",
-    "class-variance-authority": "^0.7.1",
-    "clsx": "^2.1.1",
-    "date-fns": "^3.6.0",
-    "dotenv": "^16.5.0",
-    "embla-carousel-react": "^8.6.0",
-    "firebase": "^11.9.1",
-    "genkit": "^1.13.0",
-    "lucide-react": "^0.475.0",
-    "next": "15.3.3",
-    "react": "^18.3.1",
-    "react-day-picker": "^8.10.1",
-    "react-dom": "^18.3.1",
-    "recharts": "^2.15.1",
-    "tailwind-merge": "^3.0.1",
-    "tailwindcss-animate": "^1.0.7",
-    "zod": "^3.24.2",
-    "zustand": "^4.5.2"
-  },
-  "devDependencies": {
-    "@types/node": "^20",
-    "@types/react": "^18",
-    "@types/react-dom": "^18",
-    "genkit-cli": "^1.13.0",
-    "json-server": "^0.17.4",
-    "postcss": "^8",
-    "tailwindcss": "^3.4.1",
-    "typescript": "^5"
-  }
+
+'use client';
+
+import { useState } from 'react';
+import type { Project } from '@/lib/types';
+import { Button } from '@/components/ui/button';
+import { Textarea } from '@/components/ui/textarea';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { generateContract } from '@/ai/flows/generate-contract';
+import { Wand2, Copy } from 'lucide-react';
+import { useToast } from '@/hooks/use-toast';
+import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
+import { PROJECT_STAGES } from '@/lib/organization';
+
+interface GenerateContractFormProps {
+  project: Project;
 }
+
+const CONTRACT_TEMPLATE = `
+CONTRAT DE PRESTATION DE SERVICES
+NUMERO D'APPEL D'OFFRE: {{project_id}}
+
+ENTRE: 
+L'Office X, ci-après dénommé "Le Maître d'Ouvrage",
+
+ET: 
+{{awarded_company_name}}, ci-après dénommé "Le Prestataire".
+
+OBJET DU CONTRAT: 
+Le présent contrat a pour objet la réalisation des prestations relatives à : "{{project_title}}".
+
+MONTANT DU CONTRAT: 
+Le montant total du contrat est fixé à {{contract_amount}} MAD (Hors Taxes).
+
+DURÉE D'EXÉCUTION: 
+La durée d'exécution des prestations est de {{contract_duration}}.
+
+[... Le reste des clauses, conditions, et articles du contrat ...]
+`;
+
+export function GenerateContractForm({ project }: GenerateContractFormProps) {
+  const [isLoading, setIsLoading] = useState(false);
+  const [generatedContract, setGeneratedContract] = useState(project.contract?.content || '');
+  const { toast } = useToast();
+  
+  const awardedBid = project.bids?.find(b => b.id === project.awardedBidId);
+
+  const handleCopyToClipboard = () => {
+    navigator.clipboard.writeText(generatedContract);
+    toast({ title: "Copié!", description: "Le texte du contrat a été copié dans le presse-papiers." });
+  }
+
+  const handleGenerate = async () => {
+    setIsLoading(true);
+    try {
+      if (!awardedBid) {
+        throw new Error("Aucun soumissionnaire n'a été retenu pour ce projet.");
+      }
+
+      const awardedInformation = `
+        - project_id: ${project.id}
+        - awarded_company_name: ${awardedBid.companyName}
+        - project_title: ${project.name}
+        - contract_amount: ${awardedBid.amount.toLocaleString('fr-FR')}
+        - contract_duration: ${awardedBid.executionTimeframe}
+      `;
+
+      const result = await generateContract({
+        template: CONTRACT_TEMPLATE,
+        awardedInformation,
+      });
+
+      if (result.contract) {
+        setGeneratedContract(result.contract);
+        toast({ title: "Succès", description: "Le brouillon du contrat a été généré avec succès." });
+      } else {
+        throw new Error("L'IA n'a pas réussi à générer le contrat.");
+      }
+    } catch (error) {
+      console.error(error);
+      toast({
+        variant: "destructive",
+        title: "Erreur",
+        description: error instanceof Error ? error.message : "Une erreur inconnue est survenue.",
+      });
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  if (!awardedBid) {
+    return (
+        <Alert variant="destructive">
+            <AlertTitle>Action impossible</AlertTitle>
+            <AlertDescription>
+            Un attributaire doit être sélectionné à l'étape "Attribution" avant de pouvoir générer un contrat.
+            </AlertDescription>
+        </Alert>
+    );
+  }
+  
+  if (project.stage !== PROJECT_STAGES.CONTRACTING && project.stage !== PROJECT_STAGES.EXECUTION && project.stage !== PROJECT_STAGES.LIQUIDATION && project.stage !== PROJECT_STAGES.CLOSED) {
+    return <Alert>
+        <AlertTitle>En attente</AlertTitle>
+        <AlertDescription>Le contrat pourra être généré lorsque le projet atteindra l'étape de "Contractualisation".</AlertDescription>
+    </Alert>
+  }
+
+
+  return (
+    <div className="space-y-6">
+        <div className="space-y-2">
+            <h3 className="text-lg font-semibold">Générer un Brouillon de Contrat avec l'IA</h3>
+            <p className="text-sm text-muted-foreground">
+                Utilisez l'IA pour générer un brouillon de contrat basé sur un modèle et les informations d'attribution du projet.
+            </p>
+        </div>
+
+        <Button onClick={handleGenerate} loading={isLoading}>
+            <Wand2 className="mr-2 h-4 w-4" />
+            {generatedContract ? 'Régénérer le Contrat' : 'Générer le Contrat'}
+        </Button>
+      
+        {generatedContract && (
+            <Card className="relative">
+                <Button variant="ghost" size="icon" className="absolute top-4 right-4" onClick={handleCopyToClipboard}>
+                    <Copy className="h-4 w-4" />
+                </Button>
+                <CardHeader>
+                    <CardTitle>Brouillon de Contrat Généré</CardTitle>
+                    <CardDescription>Révisez le brouillon ci-dessous. Vous pouvez le copier et le modifier au besoin.</CardDescription>
+                </CardHeader>
+                <CardContent>
+                    <Textarea value={generatedContract} readOnly rows={20} className="font-code bg-muted/50" />
+                </CardContent>
+            </Card>
+        )}
+    </div>
+  );
+}
+
+    

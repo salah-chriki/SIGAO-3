@@ -95,6 +95,7 @@ export function AddSubmissionDialog({ project, user }: AddSubmissionDialogProps)
             ...project,
             bids: [...(project.bids || []), newBid],
             history: [
+                ...project.history,
                 { id: `hist-${Date.now()}`, timestamp: new Date(), actionDate: actionDate, userId: user.id, action: `${HISTORY_ACTIONS.MANUAL_BID_ADDED} pour ${newBid.companyName}`, stage: project.stage },
             ]
         };
@@ -146,7 +147,7 @@ export function AddSubmissionDialog({ project, user }: AddSubmissionDialogProps)
                     </div>
                     <div className="space-y-2">
                         <Label>Date de soumission</Label>
-                        <Popover open={isDatePickerOpen} onOpenChange={setIsDatePickerOpen}><PopoverTrigger asChild><Button variant={"outline"} className={cn("w-full justify-start text-left font-normal", !actionDate && "text-muted-foreground")}><CalendarIcon className="mr-2 h-4 w-4" />{actionDate ? format(actionDate, 'd MMMM yyyy', { locale: fr }) : <span>Choisir une date</span>}</Button></PopoverTrigger><PopoverContent className="w-auto p-0"><Calendar mode="single" selected={actionDate} onSelect={(d) => {setActionDate(d); setIsDatePickerOpen(false);}} initialFocus disabled={{ before: publicationDate }} /></PopoverContent></Popover>
+                        <Popover open={isDatePickerOpen} onOpenChange={setIsDatePickerOpen}><PopoverTrigger asChild><Button variant={"outline"} className={cn("w-full justify-start text-left font-normal", !actionDate && "text-muted-foreground")}><CalendarIcon className="mr-2 h-4 w-4" />{actionDate ? format(actionDate, 'd MMMM yyyy', { locale: fr }) : <span>Choisir une date</span>}</Button></PopoverTrigger><PopoverContent className="w-auto p-0"><Calendar mode="single" selected={actionDate} onSelect={(d) => {if(d) setActionDate(d); setIsDatePickerOpen(false);}} initialFocus disabled={{ before: publicationDate }} /></PopoverContent></Popover>
                     </div>
                    
                     <div className="space-y-2">
