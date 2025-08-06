@@ -10,7 +10,7 @@ import { useProjectMasterStore } from './project-master-store';
 import { useNotificationStore } from './notification-store';
 import { useDirectionStore } from './direction-store';
 import { useDivisionStore } from './division-store';
-import { getUsers } from '@/lib/data';
+import { fetchFromApi } from '@/lib/api';
 
 const API_URL = getApiBaseUrl();
 
@@ -36,7 +36,7 @@ export const useAuthStore = create<AuthState>()(
 
       fetchAllUsers: async () => {
         try {
-          const users = await getUsers();
+          const users = await fetchFromApi<User[]>('users');
           if (Array.isArray(users)) {
              set({ allUsers: users });
           }
@@ -46,15 +46,20 @@ export const useAuthStore = create<AuthState>()(
       },
 
       login: async (credentials) => {
-        const response = await fetch(`${API_URL}/Auth/login`, {
+        const response = await fetch(`${API_URL}/auth/login`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify(credentials),
         });
 
         if (!response.ok) {
-          const errorData = await response.json();
-          throw new Error(errorData.message || 'Identifiants invalides');
+          const errorText = await response.text();
+           try {
+            const errorData = JSON.parse(errorText);
+            throw new Error(errorData.message || 'Identifiants invalides');
+           } catch (e) {
+             throw new Error(errorText || 'Identifiants invalides');
+           }
         }
 
         const { user, token } = await response.json();
@@ -97,7 +102,7 @@ export const useAuthStore = create<AuthState>()(
         if (!token) return false;
 
         try {
-          const response = await fetch(`${API_URL}/Auth/me`, {
+          const response = await fetch(`${API_URL}/auth/me`, {
             headers: { 'Authorization': `Bearer ${token}` },
           });
 
