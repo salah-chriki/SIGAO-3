@@ -3,7 +3,6 @@
 
 import { cookies } from "next/headers";
 import { getApiBaseUrl } from "./api-config";
-import { User } from "./types";
 
 /**
  * A centralized fetch wrapper to handle API requests, including authentication.

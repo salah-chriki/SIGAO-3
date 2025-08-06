@@ -176,16 +176,25 @@ function ProjectsCadresPage() {
             isPpm,
         };
 
-        if (editingProject) {
-            await updateProjectMaster(editingProject.id, projectData);
-            toast({ title: 'Succès', description: 'Projet mis à jour.' });
-        } else {
-            await addProjectMaster(projectData);
-            toast({ title: 'Succès', description: 'Projet créé avec succès.' });
+        try {
+            if (editingProject) {
+                await updateProjectMaster(editingProject.id, projectData);
+                toast({ title: 'Succès', description: 'Projet mis à jour.' });
+            } else {
+                await addProjectMaster(projectData);
+                toast({ title: 'Succès', description: 'Projet créé avec succès.' });
+            }
+        } catch (error) {
+            console.error("Failed to save project:", error);
+            toast({
+                variant: 'destructive',
+                title: 'Erreur',
+                description: `Une erreur est survenue lors de la sauvegarde du projet.`,
+            });
+        } finally {
+            setIsDialogOpen(false);
+            resetForm();
         }
-
-        setIsDialogOpen(false);
-        resetForm();
     };
 
     const handleDeleteConfirm = async () => {
