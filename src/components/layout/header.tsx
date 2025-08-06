@@ -45,11 +45,7 @@ export function Header() {
   const showAdminNav = user?.role === 'Admin';
   const isStUser = user?.role === 'ST';
 
-  const showStNav = isStUser && (
-      pathname.startsWith('/dashboard') ||
-      pathname.startsWith('/daos') ||
-      pathname.startsWith('/projects-cadres')
-  ) && !showAdminNav && !pathname.startsWith('/dashboard/admin');
+  const showStNav = isStUser && !showAdminNav;
 
   const currentNavItems = showAdminNav ? adminNavItems : showStNav ? stNavItems : [];
 
@@ -59,7 +55,7 @@ export function Header() {
       href={item.href}
       className={cn(
         "flex items-center gap-2 rounded-md px-3 py-2 text-sm font-medium text-muted-foreground transition-colors hover:text-primary whitespace-nowrap",
-        (pathname === item.href) && "bg-muted text-primary"
+        (pathname === item.href || pathname.startsWith(item.href + '/')) && "bg-muted text-primary"
       )}
     >
       <item.icon className="h-4 w-4" />
