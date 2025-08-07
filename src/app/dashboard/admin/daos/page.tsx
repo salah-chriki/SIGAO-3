@@ -82,12 +82,6 @@ function AdminDaosPage() {
                     <CardDescription>Vue d'ensemble de tous les appels d'offres. Utilisez les filtres pour affiner votre recherche.</CardDescription>
                 </div>
             </div>
-             <Button asChild>
-                <TransitionLink href="/dao/new">
-                    <PlusCircle className="mr-2 h-4 w-4" />
-                    Nouveau DAO
-                </TransitionLink>
-            </Button>
         </div>
       </CardHeader>
       <CardContent>

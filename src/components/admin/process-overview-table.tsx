@@ -45,8 +45,8 @@ export function ProcessOverviewTable() {
     const { directions } = useDirectionStore();
     const { divisions } = useDivisionStore();
 
-    const directionMap = useMemo(() => new Map(directions.map(d => [d.id, d.name])), [directions]);
-    const divisionMap = useMemo(() => new Map(divisions.map(d => [d.id, d.name])), [divisions]);
+    const directionMap = useMemo(() => new Map(directions.map(d => [d.id, d.abbreviation])), [directions]);
+    const divisionMap = useMemo(() => new Map(divisions.map(d => [d.id, d.abbreviation])), [divisions]);
 
     const [selectedDirection, setSelectedDirection] = useState('all');
     const [sortConfig, setSortConfig] = useState<SortConfig>({ key: 'direction', direction: 'asc' });
@@ -56,14 +56,12 @@ export function ProcessOverviewTable() {
 
         // Initialize with all directions and divisions
         directions.forEach(dir => {
-            if (dir.id !== 'dir-admin') {
-                data[dir.id] = {};
-                divisions.filter(d => d.directionId === dir.id).forEach(div => {
-                    const initialCounts = STAGES.reduce((acc, stage) => ({ ...acc, [stage]: 0 }), {} as { [key in ProjectStage]: number });
-                    data[dir.id][div.id] = initialCounts;
-                });
-            }
-        });
+            data[dir.id] = {};
+            divisions.filter(d => d.directionId === dir.id).forEach(div => {
+                const initialCounts = STAGES.reduce((acc, stage) => ({ ...acc, [stage]: 0 }), {} as { [key in ProjectStage]: number });
+                data[dir.id][div.id] = initialCounts;
+            });
+        });        
         
         // Populate with project counts
         projects.forEach(p => {
@@ -90,7 +88,7 @@ export function ProcessOverviewTable() {
                 }, {} as { [key in ProjectStage]: number });
 
                 return { name: directionMap.get(dirId) || dirId, divisions: divisionData, totalProjects: totalProjectsInDirection, totalStageCounts: totalStageCountsInDirection };
-            }).filter(group => group.totalProjects > 0);
+            });
 
         if (sortConfig.key) {
             groupedData.sort((a, b) => {
@@ -148,8 +146,8 @@ export function ProcessOverviewTable() {
                             </SelectTrigger>
                             <SelectContent>
                                 <SelectItem value="all">Toutes les directions</SelectItem>
-                                {directions.filter(d => d.id !== 'dir-admin').map(d => (
-                                    <SelectItem key={d.id} value={d.id}>{d.name}</SelectItem>
+                                {directions.map(d => (
+                                    <SelectItem key={d.id} value={d.id}>{d.abbreviation}</SelectItem>
                                 ))}
                             </SelectContent>
                         </Select>

@@ -66,9 +66,6 @@ export default function AdminDashboard({ user }: AdminDashboardProps) {
               </SelectContent>
             </Select>
           </div>
-          <Button asChild>
-            <TransitionLink href="/dao/new"><PlusCircle className="mr-2 h-4 w-4" />Nouveau DAO</TransitionLink>
-          </Button>
         </div>
       </div>
 

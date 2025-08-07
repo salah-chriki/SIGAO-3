@@ -210,7 +210,7 @@ function ProjectsCadresPage() {
         'Faible': 'bg-secondary text-secondary-foreground border-border',
     };
 
-    const canCreateProject = currentUser?.role === 'Admin' || currentUser?.role === 'ST';
+    const canCreateProject = currentUser?.role === 'ST';
 
     return (
         <div className="space-y-6">
@@ -380,7 +380,6 @@ function ProjectsCadresPage() {
                                         <TableHead className="text-center">Nature des travaux</TableHead>
                                         <TableHead className="text-center">Mode passation</TableHead>
                                         <TableHead className="text-center">Projet PPM</TableHead>
-                                        {currentUser?.role === 'Admin' && <TableHead className="text-right">Actions</TableHead>}
                                     </TableRow>
                                 </TableHeader>
                                 <TableBody>
@@ -400,39 +399,6 @@ function ProjectsCadresPage() {
                                                     {project.isPpm ? 'Oui' : 'Non'}
                                                 </Badge>
                                             </TableCell>
-                                            {currentUser?.role === 'Admin' && (
-                                                <TableCell className="text-right">
-                                                    <div className="flex items-center justify-end gap-2">
-                                                        <Button variant="ghost" size="icon" onClick={() => openDialog(project)}>
-                                                            <Edit className="h-4 w-4" />
-                                                            <span className="sr-only">Modifier</span>
-                                                        </Button>
-
-                                                        <AlertDialog onOpenChange={(open) => !open && setDeletingProject(null)}>
-                                                            <AlertDialogTrigger asChild>
-                                                                <Button variant="ghost" size="icon" className="text-destructive hover:text-destructive" onClick={() => setDeletingProject(project)}>
-                                                                    <Trash2 className="h-4 w-4" />
-                                                                    <span className="sr-only">Supprimer</span>
-                                                                </Button>
-                                                            </AlertDialogTrigger>
-                                                            <AlertDialogContent>
-                                                                <AlertDialogHeader>
-                                                                    <AlertDialogTitle>Êtes-vous sûr?</AlertDialogTitle>
-                                                                    <AlertDialogDescription>
-                                                                        Cette action est irréversible. Le projet "{deletingProject?.title}" sera définitivement supprimé.
-                                                                    </AlertDialogDescription>
-                                                                </AlertDialogHeader>
-                                                                <AlertDialogFooter>
-                                                                    <AlertDialogCancel>Annuler</AlertDialogCancel>
-                                                                    <AlertDialogAction onClick={handleDeleteConfirm} className="bg-destructive hover:bg-destructive/90">
-                                                                        Supprimer
-                                                                    </AlertDialogAction>
-                                                                </AlertDialogFooter>
-                                                            </AlertDialogContent>
-                                                        </AlertDialog>
-                                                    </div>
-                                                </TableCell>
-                                            )}
                                         </TableRow>
                                     ))}
                                 </TableBody>
