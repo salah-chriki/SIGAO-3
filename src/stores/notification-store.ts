@@ -3,6 +3,7 @@ import { create } from 'zustand';
 import type { Notification } from '@/lib/types';
 import { getApiBaseUrl } from '@/lib/api-config';
 import { getNotifications } from '@/lib/data';
+import { useAuthStore } from './auth-store';
 
 const API_URL = getApiBaseUrl();
 
@@ -45,9 +46,13 @@ export const useNotificationStore = create<NotificationState>((set, get) => ({
         isRead: false,
         createdAt: new Date().toISOString(),
       };
+      const { token } = useAuthStore.getState();
       const response = await fetch(`${API_URL}/notifications`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${token}`,
+        },
         body: JSON.stringify(newNotification),
       });
       if (!response.ok) throw new Error('Failed to add notification');
@@ -59,9 +64,13 @@ export const useNotificationStore = create<NotificationState>((set, get) => ({
   },
   markAsRead: async (notificationId) => {
     try {
+      const { token } = useAuthStore.getState();
       const response = await fetch(`${API_URL}/notifications/${notificationId}/mark-read`, {
         method: 'PATCH',
-        headers: { 'Content-Type': 'application/json' },
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${token}`,
+        },
         body: JSON.stringify(notificationId),
       });
       if (!response.ok) throw new Error('Failed to mark notification as read');
@@ -83,10 +92,14 @@ export const useNotificationStore = create<NotificationState>((set, get) => ({
     const unreadIds = notifications.filter(n => !n.isRead && n.userId === userId).map(n => n.id);
 
     try {
+      const { token } = useAuthStore.getState();
       await Promise.all(
         unreadIds.map(id => fetch(`${API_URL}/notifications/${id}`, {
           method: 'PATCH',
-          headers: { 'Content-Type': 'application/json' },
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': `Bearer ${token}`,
+          },
           body: JSON.stringify({ isRead: true }),
         }))
       );

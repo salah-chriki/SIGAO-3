@@ -70,7 +70,7 @@ export const ProjectCard = React.memo(function ProjectCard({ project, highlight 
 
 
   return (
-    <TransitionLink href={`/daos/${project.id}`} className="block h-full">
+    <TransitionLink href={`/dao/${project.id}`} className="block h-full">
       <Card className={cn("hover:shadow-xl transition-all duration-300 h-full flex flex-col shadow-md group border-t-4", borderColorClass, highlight && "border-2 ring-4 ring-accent/20")}>
         <CardHeader className="flex-shrink-0">
           {project.dao.reference && <p className="text-xs font-mono text-muted-foreground break-words">{project.dao.reference}</p>}

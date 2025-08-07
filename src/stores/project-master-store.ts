@@ -2,6 +2,7 @@ import { create } from 'zustand';
 import type { ProjectMaster } from '@/models/project-master';
 import { getApiBaseUrl } from '@/lib/api-config';
 import { getProjectMasters } from '@/lib/data';
+import { useAuthStore } from './auth-store';
 
 const API_URL = getApiBaseUrl();
 
@@ -41,9 +42,13 @@ export const useProjectMasterStore = create<ProjectMasterState>((set, get) => ({
         createdAt: new Date(),
         updatedAt: new Date(),
       };
+      const { token } = useAuthStore.getState();
       const response = await fetch(`${API_URL}/projectMasters`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${token}`,
+        },
         body: JSON.stringify(newProjectMaster),
       });
       if (!response.ok) throw new Error('Failed to add project master');
@@ -57,9 +62,13 @@ export const useProjectMasterStore = create<ProjectMasterState>((set, get) => ({
   },
   updateProjectMaster: async (id, updates) => {
     try {
+      const { token } = useAuthStore.getState();
       const response = await fetch(`${API_URL}/projectMasters/${id}`, {
         method: 'PATCH',
-        headers: { 'Content-Type': 'application/json' },
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${token}`,
+        },
         body: JSON.stringify({ ...updates, updatedAt: new Date() }),
       });
       if (!response.ok) throw new Error('Failed to update project master');
@@ -71,8 +80,12 @@ export const useProjectMasterStore = create<ProjectMasterState>((set, get) => ({
   },
   deleteProjectMaster: async (id) => {
     try {
+      const { token } = useAuthStore.getState();
       const response = await fetch(`${API_URL}/projectMasters/${id}`, {
         method: 'DELETE',
+        headers: {
+          'Authorization': `Bearer ${token}`,
+        },
       });
       if (!response.ok) throw new Error('Failed to delete project master');
       set(state => ({

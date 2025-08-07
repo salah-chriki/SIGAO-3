@@ -2,6 +2,7 @@ import { Project } from '@/models/project';
 import { create } from 'zustand';
 import { getApiBaseUrl } from '@/lib/api-config';
 import { getProjects } from '@/lib/data';
+import { useAuthStore } from './auth-store';
 
 const API_URL = getApiBaseUrl();
 
@@ -34,9 +35,13 @@ export const useProjectStore = create<ProjectState>((set, get) => ({
   },
   updateProject: async (project) => {
     try {
+      const { token } = useAuthStore.getState();
       const response = await fetch(`${API_URL}/projects/${project.id}`, {
         method: 'PATCH',
-        headers: { 'Content-Type': 'application/json' },
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${token}`,
+        },
         body: JSON.stringify(project),
       });
       if (!response.ok) {
@@ -50,9 +55,13 @@ export const useProjectStore = create<ProjectState>((set, get) => ({
   },
   addProject: async (project) => {
     try {
+      const { token } = useAuthStore.getState();
       const response = await fetch(`${API_URL}/projects`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${token}`,
+        },
         body: JSON.stringify(project),
       });
       if (!response.ok) {
