@@ -68,7 +68,7 @@ export function Header() {
         <div className="flex h-16 items-center gap-4 px-4 sm:px-6">
           <TransitionLink href="/dashboard" className="flex items-center gap-2 transition-opacity hover:opacity-80">
             <FileCode2 className="h-6 w-6 text-primary" />
-            <h1 className="text-xl font-bold font-headline text-primary hidden sm:inline">Tenders Manager</h1>
+            <h1 className="text-xl font-bold font-headline text-primary hidden sm:inline">SIGAO</h1>
           </TransitionLink>
           
           {/* Main Navigation */}

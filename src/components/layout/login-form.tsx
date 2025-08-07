@@ -36,8 +36,8 @@ export default function LoginForm() {
         <Card className="shadow-2xl border-primary/20">
             <CardHeader className="text-center">
                 <FileCode2 className="mx-auto h-12 w-12 text-primary" />
-                <CardTitle className="font-headline text-3xl mt-4 text-primary">Tenders Manager</CardTitle>
-                <CardDescription>Système de Gestion des Appels d'Offres</CardDescription>
+                <CardTitle className="font-headline text-3xl mt-4 text-primary">SIGAO</CardTitle>
+                <CardDescription>Système Informatique de Gestion d'Appels d'Offres</CardDescription>
             </CardHeader>
             <CardContent className="pt-6">
                 <form onSubmit={handleLogin} className="space-y-6">
@@ -92,11 +92,6 @@ export default function LoginForm() {
                     </Button>
                 </form>
             </CardContent>
-            <CardFooter>
-                 <p className="text-xs text-muted-foreground text-center w-full">
-                    Utilisez 'password' comme mot de passe pour tous les utilisateurs.
-                </p>
-            </CardFooter>
         </Card>
     );
 }
