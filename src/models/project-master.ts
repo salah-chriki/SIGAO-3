@@ -1,5 +1,5 @@
 
-import type { Priority } from "@/types/enums";
+import type { Priority } from "@/lib/types";
 
 export type Nature = "Fournitures" | "Services" | "Travaux";
 export type PassationMode = "AO" | "BC";

@@ -1,5 +1,5 @@
 
-import type { UserRole, ProjectStage, DocumentCategory } from "@/types/enums";
+import type { UserRole, ProjectStage, DocumentCategory } from "@/lib/types";
 
 export interface HistoryEvent {
   id: string;

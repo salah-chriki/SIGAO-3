@@ -6,7 +6,7 @@ import type { User } from './types';
 import { fetchFromApi } from './api';
 
 export async function getCurrentUser(): Promise<User | null> {
-    const token = cookies().get('token')?.value;
+    const token = (await cookies()).get('token')?.value;
     if (!token) {
         return null;
     }
@@ -17,7 +17,9 @@ export async function getCurrentUser(): Promise<User | null> {
     } catch (error) {
         console.error("Failed to fetch current user:", error);
         // This likely means the token is invalid, so we clear it.
-        cookies().delete('token');
+        (await
+            // This likely means the token is invalid, so we clear it.
+            cookies()).delete('token');
         return null;
     }
 }

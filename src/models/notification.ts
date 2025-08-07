@@ -1,5 +1,5 @@
 
-import type { UserRole } from "@/types/enums";
+import type { UserRole } from "@/lib/types";
 
 export type Notification = {
   id: string;
