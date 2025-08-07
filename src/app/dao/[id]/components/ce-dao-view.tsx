@@ -77,7 +77,6 @@ export default function CeDaoView({ project, user }: CeDaoViewProps) {
                     reference: newReference,
                 },
                 history: [
-                    ...project.history,
                     { id: `hist-${Date.now()}`, timestamp: new Date(), actionDate: submissionDate, userId: user.id, action: `${HISTORY_ACTIONS.DAO_VALIDATED_CE} Référence assignée: ${newReference}`, stage: PROJECT_STAGES.READY_FOR_PUBLICATION },
                 ]
             };
@@ -117,7 +116,6 @@ export default function CeDaoView({ project, user }: CeDaoViewProps) {
                     revisions: [...(project.dao.revisions || []), { from: user.role, comments, date: new Date() }]
                 },
                 history: [
-                    ...project.history,
                     { id: `hist-${Date.now()}`, timestamp: new Date(), actionDate: submissionDate, userId: user.id, action: HISTORY_ACTIONS.DAO_REVISION_REQUEST_CE, details: comments, stage: PROJECT_STAGES.VALIDATION_SM },
                 ]
             };

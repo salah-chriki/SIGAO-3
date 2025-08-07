@@ -61,7 +61,6 @@ export default function SorDaoView({ project, user }: SorDaoViewProps) {
                 ...project,
                 payment: { ...project.payment!, status: "En examen TP", paymentOrderUrl: '#' },
                 history: [
-                    ...project.history,
                     { id: `hist-${Date.now()}`, timestamp: new Date(), actionDate: submissionDate, userId: user.id, action: 'Dossier de paiement validé et transmis au TP', stage: project.stage },
                 ]
             };
@@ -97,7 +96,6 @@ export default function SorDaoView({ project, user }: SorDaoViewProps) {
                 ...project,
                 payment: { ...project.payment!, status: 'Rejeté par SOR', sorRemarks: comments },
                 history: [
-                    ...project.history,
                     { id: `hist-${Date.now()}`, timestamp: new Date(), actionDate: submissionDate, userId: user.id, action: 'Dossier de paiement rejeté', details: comments, stage: project.stage },
                 ]
             };

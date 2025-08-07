@@ -61,7 +61,6 @@ export default function SbDaoView({ project, user }: SbDaoViewProps) {
                 ...project,
                 contract: { ...project.contract!, budgetApproved: true },
                 history: [
-                    ...project.history,
                     { id: `hist-${Date.now()}`, timestamp: new Date(), actionDate: submissionDate, userId: user.id, action: 'Engagement budgétaire approuvé', stage: project.stage },
                 ]
             };
@@ -97,7 +96,6 @@ export default function SbDaoView({ project, user }: SbDaoViewProps) {
                 ...project,
                  contract: { ...project.contract!, budgetApproved: false, budgetRejectionReason: comments },
                 history: [
-                    ...project.history,
                     { id: `hist-${Date.now()}`, timestamp: new Date(), actionDate: submissionDate, userId: user.id, action: 'Engagement budgétaire rejeté', details: comments, stage: project.stage },
                 ]
             };

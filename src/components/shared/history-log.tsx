@@ -79,7 +79,7 @@ export const HistoryLog = React.memo(function HistoryLog({ history }: { history:
                     </TableRow>
                 </TableHeader>
                 <TableBody>                  
-                    {history.slice().reverse().map(event => (
+                    {history.map(event => (
                         <TableRow key={event.id}>
                             <TableCell className="whitespace-nowrap">{format(new Date(event.timestamp), 'd MMMM yyyy HH:mm', { locale: fr })}</TableCell>
                             <TableCell className="whitespace-nowrap">{event.actionDate ? format(new Date(event.actionDate), 'd MMMM yyyy', { locale: fr }) : '-'}</TableCell>

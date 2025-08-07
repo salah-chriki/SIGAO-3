@@ -62,7 +62,6 @@ export default function TpDaoView({ project, user }: TpDaoViewProps) {
                 ...project,
                 payment: { ...project.payment, status: 'Payé' },
                 history: [
-                    ...project.history,
                     { id: `hist-${Date.now()}`, timestamp: new Date(), actionDate: submissionDate, userId: user.id, action: 'Paiement validé et signé', stage: project.stage },
                 ]
             };
@@ -99,7 +98,6 @@ export default function TpDaoView({ project, user }: TpDaoViewProps) {
                 ...project,
                 payment: { ...project.payment, status: 'Rejeté par TP', tpRemarks: comments },
                 history: [
-                    ...project.history,
                     { id: `hist-${Date.now()}`, timestamp: new Date(), actionDate: submissionDate, userId: user.id, action: 'Dossier de paiement rejeté', details: comments, stage: project.stage },
                 ]
             };

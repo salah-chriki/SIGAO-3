@@ -185,7 +185,7 @@ export default function StDaoView({ project: initialProject, user }: StDaoViewPr
                     expectedLaunchDate: launchDate,
                     documents,
                 },
-                history: [...project.history, { id: `hist-${Date.now()}`, timestamp: new Date(), actionDate : new Date(), userId: user.id, action: HISTORY_ACTIONS.DAO_DRAFT_SAVED, stage: project.stage } ],
+                history: [{ id: `hist-${Date.now()}`, timestamp: new Date(), actionDate : new Date(), userId: user.id, action: HISTORY_ACTIONS.DAO_DRAFT_SAVED, stage: project.stage } ],
             };
             const updatedProject: Project = { ...project, ...updatedProjectData };
             await updateProject(updatedProject);
@@ -226,7 +226,7 @@ export default function StDaoView({ project: initialProject, user }: StDaoViewPr
                     expectedLaunchDate: launchDate,
                     documents,
                 },
-                history: [...project.history, { id: `hist-${Date.now()}`, timestamp: new Date(), actionDate: submissionDate, userId: user.id, action: HISTORY_ACTIONS.DAO_SUBMITTED_SM, stage: PROJECT_STAGES.VALIDATION_SM }],
+                history: [{ id: `hist-${Date.now()}`, timestamp: new Date(), actionDate: submissionDate, userId: user.id, action: HISTORY_ACTIONS.DAO_SUBMITTED_SM, stage: PROJECT_STAGES.VALIDATION_SM }],
             };
             await updateProject(updatedProject);
 
@@ -256,7 +256,7 @@ export default function StDaoView({ project: initialProject, user }: StDaoViewPr
             const updatedProject: Project = {
                 ...project,
                 contract: { ...project.contract, signedByST: true },
-                history: [...project.history, { id: `hist-${Date.now()}`, timestamp: new Date(), actionDate: submissionDate, userId: user.id, action: HISTORY_ACTIONS.CONTRACT_SIGNED_ST, stage: project.stage }],
+                history: [{ id: `hist-${Date.now()}`, timestamp: new Date(), actionDate: submissionDate, userId: user.id, action: HISTORY_ACTIONS.CONTRACT_SIGNED_ST, stage: project.stage }],
             };
             await updateProject(updatedProject);
 
@@ -284,7 +284,7 @@ export default function StDaoView({ project: initialProject, user }: StDaoViewPr
             const updatedProject: Project = {
                 ...project,
                 execution: { ...project.execution!, stopOrder: { requestedBy: user.id, requestDate: new Date() } },
-                history: [...project.history, { id: `hist-${Date.now()}`, timestamp: new Date(), actionDate: new Date(), userId: user.id, action: HISTORY_ACTIONS.EXECUTION_SUSPENSION_REQUEST, stage: PROJECT_STAGES.EXECUTION }],
+                history: [{ id: `hist-${Date.now()}`, timestamp: new Date(), actionDate: new Date(), userId: user.id, action: HISTORY_ACTIONS.EXECUTION_SUSPENSION_REQUEST, stage: PROJECT_STAGES.EXECUTION }],
             };
             await updateProject(updatedProject);
 
@@ -312,7 +312,7 @@ export default function StDaoView({ project: initialProject, user }: StDaoViewPr
             const updatedProject: Project = {
                 ...project,
                 execution: { ...project.execution!, status: 'Résiliation demandée', termination: { requestedBy: user.id, requestDate: new Date(), reason } },
-                history: [...project.history, { id: `hist-${Date.now()}`, timestamp: new Date(), actionDate: new Date(), userId: user.id, action: HISTORY_ACTIONS.EXECUTION_TERMINATION_REQUEST, details: reason, stage: PROJECT_STAGES.EXECUTION }],
+                history: [{ id: `hist-${Date.now()}`, timestamp: new Date(), actionDate: new Date(), userId: user.id, action: HISTORY_ACTIONS.EXECUTION_TERMINATION_REQUEST, details: reason, stage: PROJECT_STAGES.EXECUTION }],
             };
             await updateProject(updatedProject);
             toast({ title: "Résiliation demandée", description: "La demande a été transmise au Service Marché.", variant: 'destructive' });
@@ -331,7 +331,7 @@ export default function StDaoView({ project: initialProject, user }: StDaoViewPr
                 ...project,
                 stage: PROJECT_STAGES.RECEPTION,
                 execution: { ...project.execution!, status: 'En attente de réception' },
-                history: [...project.history, { id: `hist-${Date.now()}`, timestamp: new Date(), actionDate: actionDate, userId: user.id, action: HISTORY_ACTIONS.RECEPTION_REQUESTED, stage: PROJECT_STAGES.RECEPTION }],
+                history: [{ id: `hist-${Date.now()}`, timestamp: new Date(), actionDate: actionDate, userId: user.id, action: HISTORY_ACTIONS.RECEPTION_REQUESTED, stage: PROJECT_STAGES.RECEPTION }],
             };
             await updateProject(updatedProject);
             toast({ title: "Réception Demandée", description: "Le processus de réception a été initié." });
@@ -355,7 +355,7 @@ export default function StDaoView({ project: initialProject, user }: StDaoViewPr
             const updatedProject: Project = {
                 ...project,
                 execution: { ...project.execution!, receptionCommission: { members: members, date: new Date() } },
-                history: [...project.history, { id: `hist-${Date.now()}`, timestamp: new Date(), userId: user.id, action: HISTORY_ACTIONS.RECEPTION_COMMISSION_DESIGNATED, details: `Membres: ${membersString}`, stage: project.stage }],
+                history: [{ id: `hist-${Date.now()}`, timestamp: new Date(), userId: user.id, action: HISTORY_ACTIONS.RECEPTION_COMMISSION_DESIGNATED, details: `Membres: ${membersString}`, stage: project.stage }],
             };
             await updateProject(updatedProject);
             toast({ title: "Commission Désignée", description: "La commission de réception a été enregistrée." });
@@ -420,7 +420,7 @@ export default function StDaoView({ project: initialProject, user }: StDaoViewPr
             const updatedProject: Project = {
                 ...project,
                 execution: { ...project.execution!, invoice: { ...project.execution!.invoice!, isCertified: true } },
-                history: [...project.history, { id: `hist-${Date.now()}`, timestamp: new Date(), userId: user.id, action: HISTORY_ACTIONS.INVOICE_CERTIFIED, stage: project.stage }],
+                history: [{ id: `hist-${Date.now()}`, timestamp: new Date(), userId: user.id, action: HISTORY_ACTIONS.INVOICE_CERTIFIED, stage: project.stage }],
             };
             await updateProject(updatedProject);
 
@@ -451,7 +451,7 @@ export default function StDaoView({ project: initialProject, user }: StDaoViewPr
                 ...project,
                 stage: PROJECT_STAGES.CLOSED,
                 execution: { ...project.execution!, finalReceptionDate: actionDate },
-                history: [...project.history, { id: `hist-${Date.now()}`, timestamp: new Date(), actionDate: actionDate, userId: user.id, action: HISTORY_ACTIONS.DEFINITIVE_RECEPTION, stage: PROJECT_STAGES.CLOSED }],
+                history: [{ id: `hist-${Date.now()}`, timestamp: new Date(), actionDate: actionDate, userId: user.id, action: HISTORY_ACTIONS.DEFINITIVE_RECEPTION, stage: PROJECT_STAGES.CLOSED }],
             };
             await updateProject(updatedProject);
 
@@ -469,7 +469,7 @@ export default function StDaoView({ project: initialProject, user }: StDaoViewPr
             const updatedProject: Project = {
                 ...project,
                 payment: { ...project.payment!, correctionsSubmitted: true },
-                history: [...project.history, { id: `hist-${Date.now()}`, timestamp: new Date(), userId: user.id, action: HISTORY_ACTIONS.PAYMENT_CORRECTIONS_SUBMITTED, stage: project.stage }],
+                history: [{ id: `hist-${Date.now()}`, timestamp: new Date(), userId: user.id, action: HISTORY_ACTIONS.PAYMENT_CORRECTIONS_SUBMITTED, stage: project.stage }],
             };
             await updateProject(updatedProject);
 
