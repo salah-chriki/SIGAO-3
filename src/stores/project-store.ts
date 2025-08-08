@@ -1,23 +1,32 @@
-import { Project } from '@/models/project';
+import { Project, ProjectAdminSummary, transformAndValidateProjectAdminSummaryArray } from '@/models/project';
 import { create } from 'zustand';
 import { getApiBaseUrl } from '@/lib/api-config';
-import { getProjects } from '@/lib/data';
+import { getProjects, getProjectsAdminSummary } from '@/lib/data';
 import { useAuthStore } from './auth-store';
 
 const API_URL = getApiBaseUrl();
 
 interface ProjectState {
   projects: Project[];
+  adminSummaryProjects: ProjectAdminSummary[];
   fetchProjects: () => Promise<void>;
+  fetchAdminSummary: () => Promise<void>;
   updateProject: (project: Project) => Promise<void>;
   addProject: (project: Project) => Promise<Project | undefined>;
   reset: () => void;
   _hydrated: boolean;
+  _adminSummaryHydrated: boolean;
+  _adminSummaryLoading: boolean;
+  _adminSummaryError: string | null;
 }
 
-const initialState = {
-  projects: [],
+const initialState: Pick<ProjectState, 'projects' | 'adminSummaryProjects' | '_hydrated' | '_adminSummaryHydrated' | '_adminSummaryLoading' | '_adminSummaryError'> = {
+  projects: [] as Project[],
+  adminSummaryProjects: [] as ProjectAdminSummary[],
   _hydrated: false,
+  _adminSummaryHydrated: false,
+  _adminSummaryLoading: false,
+  _adminSummaryError: null,
 };
 
 export const useProjectStore = create<ProjectState>((set, get) => ({
@@ -31,6 +40,50 @@ export const useProjectStore = create<ProjectState>((set, get) => ({
       }
     } catch (error) {
       console.error("Error in fetchProjects:", error);
+    }
+  },
+  fetchAdminSummary: async () => {
+    if(get()._adminSummaryHydrated) return;
+    
+    set({ _adminSummaryLoading: true, _adminSummaryError: null });
+    
+    try {
+      const rawData = await getProjectsAdminSummary();
+      
+      // Transform and validate the data
+      const adminSummaryProjects = transformAndValidateProjectAdminSummaryArray(rawData);
+      
+      set({ 
+        adminSummaryProjects, 
+        _adminSummaryHydrated: true, 
+        _adminSummaryLoading: false,
+        _adminSummaryError: null
+      });
+    } catch (error) {
+      console.error("Error in fetchAdminSummary:", error);
+      
+      let errorMessage = 'Une erreur inattendue est survenue';
+      
+      if (error instanceof Error) {
+        if (error.message.includes('fetch')) {
+          errorMessage = 'Impossible de se connecter au serveur. Vérifiez votre connexion internet.';
+        } else if (error.message.includes('401') || error.message.includes('Unauthorized')) {
+          errorMessage = 'Votre session a expiré. Veuillez vous reconnecter.';
+        } else if (error.message.includes('403') || error.message.includes('Forbidden')) {
+          errorMessage = 'Vous n\'avez pas les permissions nécessaires pour accéder à ces données.';
+        } else if (error.message.includes('404') || error.message.includes('Not Found')) {
+          errorMessage = 'Le service demandé n\'est pas disponible.';
+        } else if (error.message.includes('500') || error.message.includes('Internal Server Error')) {
+          errorMessage = 'Une erreur serveur est survenue. Veuillez réessayer plus tard.';
+        } else {
+          errorMessage = error.message;
+        }
+      }
+      
+      set({ 
+        _adminSummaryLoading: false, 
+        _adminSummaryError: errorMessage
+      });
     }
   },
   updateProject: async (project) => {
@@ -47,7 +100,7 @@ export const useProjectStore = create<ProjectState>((set, get) => ({
       if (!response.ok) {
         throw new Error('Failed to update project');
       }
-      set({_hydrated: false}); // force re-fetch
+      set({_hydrated: false, _adminSummaryHydrated: false}); // force re-fetch for both datasets
       await get().fetchProjects();
     } catch (error) {
       console.error(error);
@@ -68,7 +121,7 @@ export const useProjectStore = create<ProjectState>((set, get) => ({
         throw new Error('Failed to add project');
       }
       const savedProject = await response.json();
-      set({_hydrated: false}); // force re-fetch
+      set({_hydrated: false, _adminSummaryHydrated: false}); // force re-fetch for both datasets
       await get().fetchProjects();
       return savedProject;
     } catch (error) {
