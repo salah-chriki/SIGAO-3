@@ -8,27 +8,20 @@ import CeDashboard from '@/components/dashboards/ce-dashboard';
 import SbDashboard from '@/components/dashboards/sb-dashboard';
 import TpDashboard from '@/components/dashboards/tp-dashboard';
 import SorDashboard from '@/components/dashboards/sor-dashboard';
-import { useRouter } from 'next/navigation';
-import { useEffect } from 'react';
 import AdminDashboard from '@/components/dashboards/admin-dashboard';
 import { withAuth } from '@/hooks/withAuth';
 
 
 function DashboardPage() {
   const { user } = useAuthStore();
-  const router = useRouter();
-
-  useEffect(() => {
-    if (user?.role === 'Admin') {
-      router.replace('/dashboard/admin');
-    }
-  }, [user, router]);
   
-  if (!user || user.role === 'Admin') {
-    return null; // or a loading spinner
+  if (!user) {
+    return <div>Chargement...</div>;
   }
 
   switch (user.role) {
+    case 'Admin':
+      return <AdminDashboard user={user} />;
     case 'ST':
       return <StDashboard user={user} />;
     case 'SM':

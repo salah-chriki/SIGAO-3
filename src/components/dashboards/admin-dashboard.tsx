@@ -7,9 +7,6 @@ import { useMemo, useState } from 'react';
 import dynamic from 'next/dynamic';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { useDirectionStore } from '@/stores/direction-store';
-import { Button } from '@/components/ui/button';
-import { TransitionLink } from '@/components/shared/transition-link';
-import { PlusCircle } from 'lucide-react';
 import { Skeleton } from '@/components/ui/skeleton';
 
 const KpisSkeleton = () => (
@@ -72,23 +69,22 @@ export default function AdminDashboard({ user }: AdminDashboardProps) {
       <DashboardKpis projects={filteredProjects} />
 
       <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-5">
-          <div className="lg:col-span-3">
+        <div className="lg:col-span-3">
           <ProjectsByStageChart projects={filteredProjects} />
-          </div>
-          <div className="lg:col-span-2">
+        </div>
+        <div className="lg:col-span-2">
           {directionFilter === 'all' ? (
-              <ProjectsByDirectionChart projects={filteredProjects} />
+            <ProjectsByDirectionChart projects={filteredProjects} />
           ) : (
-              <AlertsWidget projects={filteredProjects} />
+            <AlertsWidget projects={filteredProjects} />
           )}
-          </div>
+        </div>
       </div>
 
       <div className="grid gap-6 md:grid-cols-2">
-          <RecentActivity projects={filteredProjects} />
-          <PendingActionsWidget projects={filteredProjects} />
+        <RecentActivity projects={filteredProjects} />
+        <PendingActionsWidget projects={filteredProjects} />
       </div>
-
     </div>
   );
 }

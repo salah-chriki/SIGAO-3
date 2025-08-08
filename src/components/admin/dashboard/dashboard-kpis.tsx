@@ -53,9 +53,9 @@ export function DashboardKpis({ projects }: DashboardKpisProps) {
     }, [projects]);
 
      const kpiCards = [
-        { title: "Projets Totaux", value: kpis.totalProjects, icon: FolderKanban, description: "Nombre total de projets dans le système", color: 'primary' as const },
+        { title: "DAOs Totaux", value: kpis.totalProjects, icon: FolderKanban, description: "Nombre total de projets dans le système", color: 'primary' as const },
         { title: "Budget Total Engagé", value: kpis.totalBudget, icon: Banknote, description: "Somme des budgets de tous les projets", color: 'accent' as const },
-        { title: "Projets en Cours", value: kpis.projectsInProgress, icon: Clock, description: `${projects.length - kpis.projectsInProgress} projets clôturés`, color: 'warning' as const },
+        { title: "DAOs en Cours", value: kpis.projectsInProgress, icon: Clock, description: `${projects.length - kpis.projectsInProgress} projets clôturés`, color: 'warning' as const },
         { title: "Actions Requises", value: kpis.needsAttention, icon: AlertTriangle, description: "Projets en attente de validation/action", color: 'destructive' as const },
     ];
     
