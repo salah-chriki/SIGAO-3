@@ -1,10 +1,11 @@
 import { Project, ProjectAdminSummary, transformAndValidateProjectAdminSummaryArray, ProjectKpis, HistoryEvent } from '@/models/project';
 import { create } from 'zustand';
 import { getApiBaseUrl } from '@/lib/api-config';
-import { getProjects, getProjectsAdminSummary, getProjectsForKpis } from '@/lib/data';
+import { getProjects, getProjectsAdminSummary, getProjectsForKpis, getRecentHistory } from '@/lib/data';
 import { useAuthStore } from './auth-store';
 
 const API_URL = getApiBaseUrl();
+
 
 interface ProjectState {
   projects: Project[];
@@ -22,9 +23,11 @@ interface ProjectState {
   _adminSummaryHydrated: boolean;
   _adminSummaryLoading: boolean;
   _adminSummaryError: string | null;
+  _recentHistoryHydrated: boolean;
+  _projectsForKpisHydrated: boolean;
 }
 
-const initialState: Pick<ProjectState, 'projects' | 'projectsForKpis' | 'adminSummaryProjects' | 'recentHistory' | '_hydrated' | '_adminSummaryHydrated' | '_adminSummaryLoading' | '_adminSummaryError'> = {
+const initialState: Pick<ProjectState, 'projects' | 'projectsForKpis' | 'adminSummaryProjects' | 'recentHistory' | '_hydrated' | '_adminSummaryHydrated' | '_adminSummaryLoading' | '_adminSummaryError' | '_recentHistoryHydrated' | '_projectsForKpisHydrated'> = {
   projects: [] as Project[],
   adminSummaryProjects: [] as ProjectAdminSummary[],
   projectsForKpis: [],
@@ -33,23 +36,17 @@ const initialState: Pick<ProjectState, 'projects' | 'projectsForKpis' | 'adminSu
   _adminSummaryHydrated: false,
   _adminSummaryLoading: false,
   _adminSummaryError: null,
+  _recentHistoryHydrated: false,
+  _projectsForKpisHydrated: false,
 };
 
 export const useProjectStore = create<ProjectState>((set, get) => ({
   ...initialState,
   fetchRecentHistory: async () => {
+    if (get()._recentHistoryHydrated) return;
     try {
-      const { token } = useAuthStore.getState();
-      const response = await fetch(`${API_URL}/projects/recent-history`, {
-        headers: {
-          'Authorization': `Bearer ${token}`,
-        },
-      });
-      if (!response.ok) {
-        throw new Error('Failed to fetch recent history');
-      }
-      const recentHistory = await response.json();
-      set({ recentHistory });
+      const recentHistory = await getRecentHistory();
+      set({ recentHistory, _recentHistoryHydrated: true });
     } catch (error) {
       console.error("Error in fetchRecentHistory:", error);
     }
@@ -110,14 +107,14 @@ export const useProjectStore = create<ProjectState>((set, get) => ({
     }
   },
   fetchProjectsForKpis: async () => {
-    if(get()._hydrated) return;
+    if(get()._projectsForKpisHydrated) return;
     try {
       const projectsForKpis = await getProjectsForKpis();
       if(Array.isArray(projectsForKpis)) {
-        set({ projectsForKpis, _hydrated: true });
+        set({ projectsForKpis, _projectsForKpisHydrated: true });
       }
     } catch (error) {
-      console.error("Error in fetchProjects:", error);
+      console.error("Error in fetchProjectsForKpis:", error);
     }
   },
   updateProject: async (project) => {
@@ -134,7 +131,7 @@ export const useProjectStore = create<ProjectState>((set, get) => ({
       if (!response.ok) {
         throw new Error('Failed to update project');
       }
-      set({_hydrated: false, _adminSummaryHydrated: false}); // force re-fetch for both datasets
+      set({_hydrated: false, _adminSummaryHydrated: false, _recentHistoryHydrated: false, _projectsForKpisHydrated: false}); // force re-fetch for all datasets
       await get().fetchProjects();
     } catch (error) {
       console.error(error);
@@ -155,7 +152,7 @@ export const useProjectStore = create<ProjectState>((set, get) => ({
         throw new Error('Failed to add project');
       }
       const savedProject = await response.json();
-      set({_hydrated: false, _adminSummaryHydrated: false}); // force re-fetch for both datasets
+      set({_hydrated: false, _adminSummaryHydrated: false, _recentHistoryHydrated: false, _projectsForKpisHydrated: false}); // force re-fetch for all datasets
       await get().fetchProjects();
       return savedProject;
     } catch (error) {
