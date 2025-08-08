@@ -22,7 +22,7 @@ function LoadingScreen() {
 
 export default function HomePage() {
   const router = useRouter();
-  const { isAuthenticated, restoreSession } = useAuthStore();
+  const { restoreSession } = useAuthStore();
   
   useEffect(() => {
     const checkAuth = async () => {

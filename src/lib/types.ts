@@ -6,7 +6,7 @@ export * from '@/models/notification';
 export * from '@/models/direction';
 export * from '@/models/division';
 
-export type UserRole = "ST" | "SM" | "CE" | "SOR" | "TP" | "Admin" | "SB";
+export type UserRole = "Admin" | "ST" | "SM" | "CE" | "SOR" | "TP" | "SB";
 
 export const PROJECT_STAGES = {
   ELABORATION: "ELABORATION",
