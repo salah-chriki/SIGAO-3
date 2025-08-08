@@ -22,7 +22,6 @@ const ChartSkeleton = () => <Skeleton className="h-[400px]" />;
 // Dynamic imports for better performance
 const DashboardKpis = dynamic(() => import('@/components/admin/dashboard/dashboard-kpis').then(mod => mod.DashboardKpis), { loading: () => <KpisSkeleton />, ssr: false });
 const RecentActivity = dynamic(() => import('@/components/admin/dashboard/recent-activity').then(mod => mod.RecentActivity), { loading: () => <ChartSkeleton />, ssr: false });
-const AlertsWidget = dynamic(() => import('@/components/admin/dashboard/alerts-widget').then(mod => mod.AlertsWidget), { loading: () => <ChartSkeleton />, ssr: false });
 const ProjectsByStageChart = dynamic(() => import('@/components/admin/reports/projects-by-stage-chart'), { loading: () => <ChartSkeleton />, ssr: false });
 const ProjectsByDirectionChart = dynamic(() => import('@/components/admin/reports/projects-by-direction-chart'), { loading: () => <ChartSkeleton />, ssr: false });
 const PendingActionsWidget = dynamic(() => import('@/components/admin/dashboard/pending-actions-widget').then(mod => mod.PendingActionsWidget), { loading: () => <ChartSkeleton />, ssr: false });
@@ -96,11 +95,6 @@ export default function AdminDashboard({ user }: AdminDashboardProps) {
         </div>
         <div className="lg:col-span-2">
             <ProjectsByDirectionChart projects={filteredProjects} />
-          {/* {directionFilter === 'all' ? (
-            <ProjectsByDirectionChart projects={filteredProjects} />
-          ) : (
-            <AlertsWidget projects={filteredProjects} />
-          )} */}
         </div>
       </div>
 
