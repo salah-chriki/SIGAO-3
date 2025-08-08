@@ -1,14 +1,16 @@
-import { Project } from '@/models/project';
+import { Project, ProjectKpis } from '@/models/project';
 import { create } from 'zustand';
 import { getApiBaseUrl } from '@/lib/api-config';
-import { getProjects } from '@/lib/data';
+import { getProjects, getProjectsForKpis } from '@/lib/data';
 import { useAuthStore } from './auth-store';
 
 const API_URL = getApiBaseUrl();
 
 interface ProjectState {
   projects: Project[];
+  projectsForKpis: ProjectKpis[];
   fetchProjects: () => Promise<void>;
+  fetchProjectsForKpis: () => Promise<void>;
   updateProject: (project: Project) => Promise<void>;
   addProject: (project: Project) => Promise<Project | undefined>;
   reset: () => void;
@@ -17,6 +19,7 @@ interface ProjectState {
 
 const initialState = {
   projects: [],
+  projectsForKpis: [],
   _hydrated: false,
 };
 
@@ -28,6 +31,17 @@ export const useProjectStore = create<ProjectState>((set, get) => ({
       const projects = await getProjects();
       if(Array.isArray(projects)) {
         set({ projects, _hydrated: true });
+      }
+    } catch (error) {
+      console.error("Error in fetchProjects:", error);
+    }
+  },
+  fetchProjectsForKpis: async () => {
+    if(get()._hydrated) return;
+    try {
+      const projectsForKpis = await getProjectsForKpis();
+      if(Array.isArray(projectsForKpis)) {
+        set({ projectsForKpis, _hydrated: true });
       }
     } catch (error) {
       console.error("Error in fetchProjects:", error);

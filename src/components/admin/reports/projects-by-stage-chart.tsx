@@ -4,11 +4,11 @@
 import { Bar, BarChart, CartesianGrid, XAxis, YAxis, Tooltip, ResponsiveContainer } from 'recharts';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { useMemo } from 'react';
-import type { Project, ProjectStage } from '@/lib/types';
+import type { ProjectKpis, ProjectStage } from '@/lib/types';
 import { Folder } from 'lucide-react';
 
 interface ProjectsByStageChartProps {
-    projects: Project[];
+    projects: ProjectKpis[];
 }
 
 export default function ProjectsByStageChart({ projects }: ProjectsByStageChartProps) {

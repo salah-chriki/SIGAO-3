@@ -1,7 +1,7 @@
 
 'use client';
 
-import type { Project } from '@/lib/types';
+import type { ProjectKpis } from '@/lib/types';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { useMemo, useEffect } from 'react';
 import { addDays, differenceInDays } from 'date-fns';
@@ -19,7 +19,7 @@ const MILESTONE_NAMES = {
 };
 
 interface AlertsWidgetProps {
-  projects: Project[];
+  projects: ProjectKpis[];
 }
 
 export function AlertsWidget({ projects }: AlertsWidgetProps) {

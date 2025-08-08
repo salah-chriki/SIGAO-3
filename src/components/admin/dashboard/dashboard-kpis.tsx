@@ -1,7 +1,7 @@
 
 'use client';
 
-import type { Project, ProjectStage } from '@/lib/types';
+import type { ProjectKpis, ProjectStage } from '@/lib/types';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { FolderKanban, Banknote, Clock, AlertTriangle } from 'lucide-react';
 import { useMemo } from 'react';
@@ -9,7 +9,7 @@ import { cn } from '@/lib/utils';
 import { PROJECT_STAGES } from '@/lib/organization';
 
 interface DashboardKpisProps {
-  projects: Project[];
+  projects: ProjectKpis[];
 }
 
 const KpiCard = ({ title, value, icon: Icon, description, color }: { title: string; value: string | number; icon: React.ElementType; description: string, color: 'primary' | 'accent' | 'warning' | 'destructive' }) => {
@@ -37,11 +37,11 @@ const KpiCard = ({ title, value, icon: Icon, description, color }: { title: stri
 
 export function DashboardKpis({ projects }: DashboardKpisProps) {
     const kpis = useMemo(() => {
-        const totalBudget = projects.reduce((acc, p) => acc + p.dao.estimatedBudget, 0);
+        const totalBudget = projects.reduce((acc, p) => acc + p.estimatedBudget, 0);
         const projectsInProgress = projects.filter(p => p.stage !== PROJECT_STAGES.CLOSED).length;
         const needsAttention = projects.filter(p => 
             [PROJECT_STAGES.VALIDATION_SM, PROJECT_STAGES.VALIDATION_CE, PROJECT_STAGES.CONTRACTING, PROJECT_STAGES.RECEPTION as ProjectStage].includes(p.stage) || 
-            (p.stage === PROJECT_STAGES.ELABORATION && p.dao.revisions && p.dao.revisions.length > 0)
+            (p.stage === PROJECT_STAGES.ELABORATION && p.revisionsCount > 0)
         ).length;
         
         return {

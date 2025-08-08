@@ -114,3 +114,10 @@ export interface Project {
   delayNotificationsSent?: { [key: string]: boolean };
 };
 
+export interface ProjectKpis {
+  id: string;
+  stage: ProjectStage;
+  directionId: string;
+  estimatedBudget: number;
+  revisionsCount: number;
+}

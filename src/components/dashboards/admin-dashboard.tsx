@@ -1,12 +1,11 @@
-
 'use client';
 
 import type { User } from '@/lib/types';
 import { useProjectStore } from '@/stores/project-store';
-import { useMemo, useState } from 'react';
+import { useDirectionStore } from '@/stores/direction-store';
+import { useEffect, useMemo, useState } from 'react';
 import dynamic from 'next/dynamic';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { useDirectionStore } from '@/stores/direction-store';
 import { Skeleton } from '@/components/ui/skeleton';
 
 const KpisSkeleton = () => (
@@ -34,16 +33,36 @@ interface AdminDashboardProps {
 }
 
 export default function AdminDashboard({ user }: AdminDashboardProps) {
-  const { projects } = useProjectStore();
+  const { projectsForKpis, fetchProjectsForKpis } = useProjectStore();
   const { directions } = useDirectionStore();
   const [directionFilter, setDirectionFilter] = useState('all');
+  const [isLoading, setIsLoading] = useState(true);
+
+  useEffect(() => {
+    const loadData = async () => {
+      try {
+        setIsLoading(true);
+        await fetchProjectsForKpis();
+      } catch (error) {
+        console.error('Failed to fetch KPI data:', error);
+      } finally {
+        setIsLoading(false);
+      }
+    };
+
+    loadData();
+  }, [fetchProjectsForKpis]);
 
   const filteredProjects = useMemo(() => {
     if (directionFilter === 'all') {
-      return projects;
+      return projectsForKpis;
     }
-    return projects.filter(p => p.directionId === directionFilter);
-  }, [projects, directionFilter]);
+    return projectsForKpis.filter(p => p.directionId === directionFilter);
+  }, [projectsForKpis, directionFilter]);
+
+  if (isLoading) {
+    return <KpisSkeleton />;
+  }
 
   return (
     <div className="space-y-8">
@@ -73,17 +92,18 @@ export default function AdminDashboard({ user }: AdminDashboardProps) {
           <ProjectsByStageChart projects={filteredProjects} />
         </div>
         <div className="lg:col-span-2">
-          {directionFilter === 'all' ? (
+            <ProjectsByDirectionChart projects={filteredProjects} />
+          {/* {directionFilter === 'all' ? (
             <ProjectsByDirectionChart projects={filteredProjects} />
           ) : (
             <AlertsWidget projects={filteredProjects} />
-          )}
+          )} */}
         </div>
       </div>
 
       <div className="grid gap-6 md:grid-cols-2">
-        <RecentActivity projects={filteredProjects} />
-        <PendingActionsWidget projects={filteredProjects} />
+        {/* <RecentActivity projects={filteredProjects} /> */}
+        {/* <PendingActionsWidget projects={filteredProjects} /> */}
       </div>
     </div>
   );

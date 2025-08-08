@@ -1,6 +1,6 @@
 'use client';
 
-import type { Project, HistoryEvent } from '@/lib/types';
+import type { HistoryEvent, ProjectKpis } from '@/lib/types';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { useMemo } from 'react';
 import { formatDistanceToNow } from 'date-fns';
@@ -11,7 +11,7 @@ import { HISTORY_ACTIONS, HISTORY_ACTION_DISPLAY_NAMES } from '@/lib/organizatio
 import { ListX } from 'lucide-react';
 
 interface RecentActivityProps {
-  projects: Project[];
+  projects: ProjectKpis[];
 }
 
 export function RecentActivity({ projects }: RecentActivityProps) {

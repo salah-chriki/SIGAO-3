@@ -4,14 +4,14 @@
 import { Pie, PieChart, Cell, Tooltip, ResponsiveContainer } from 'recharts';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { useMemo } from 'react';
-import type { Project } from '@/lib/types';
+import type { ProjectKpis } from '@/lib/types';
 import { useDirectionStore } from '@/stores/direction-store';
 import { Folder } from 'lucide-react';
 
 const COLORS = ['#0ea5e9', '#14b8a6', '#f97316', '#a855f7', '#ec4899', '#6366f1'];
 
 interface ProjectsByDirectionChartProps {
-    projects: Project[];
+    projects: ProjectKpis[];
 }
 
 export default function ProjectsByDirectionChart({ projects }: ProjectsByDirectionChartProps) {
