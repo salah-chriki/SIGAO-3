@@ -11,21 +11,15 @@ import { HISTORY_ACTIONS, HISTORY_ACTION_DISPLAY_NAMES } from '@/lib/organizatio
 import { ListX } from 'lucide-react';
 
 interface RecentActivityProps {
-  projects: ProjectKpis[];
+  history: HistoryEvent[];
 }
 
-export function RecentActivity({ projects }: RecentActivityProps) {
+export function RecentActivity({ history }: RecentActivityProps) {
     const recentHistory = useMemo(() => {
-        const allHistory: (HistoryEvent & { projectName: string, projectId: string })[] = [];
-        projects.forEach(project => {
-            project.history.forEach(event => {
-                allHistory.push({ ...event, projectName: project.name, projectId: project.id });
-            });
-        });
-        return allHistory
+        return history
             .sort((a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime())
             .slice(0, 5);
-    }, [projects]);
+    }, [history]);
 
     return (
         <Card>

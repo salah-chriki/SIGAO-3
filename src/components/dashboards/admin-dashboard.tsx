@@ -33,7 +33,7 @@ interface AdminDashboardProps {
 }
 
 export default function AdminDashboard({ user }: AdminDashboardProps) {
-  const { projectsForKpis, fetchProjectsForKpis } = useProjectStore();
+  const { projectsForKpis, fetchProjectsForKpis, recentHistory, fetchRecentHistory } = useProjectStore();
   const { directions } = useDirectionStore();
   const [directionFilter, setDirectionFilter] = useState('all');
   const [isLoading, setIsLoading] = useState(true);
@@ -42,16 +42,19 @@ export default function AdminDashboard({ user }: AdminDashboardProps) {
     const loadData = async () => {
       try {
         setIsLoading(true);
-        await fetchProjectsForKpis();
+        await Promise.all([
+          fetchProjectsForKpis(),
+          fetchRecentHistory(),
+        ]);
       } catch (error) {
-        console.error('Failed to fetch KPI data:', error);
+        console.error('Failed to fetch dashboard data:', error);
       } finally {
         setIsLoading(false);
       }
     };
 
     loadData();
-  }, [fetchProjectsForKpis]);
+  }, [fetchProjectsForKpis, fetchRecentHistory]);
 
   const filteredProjects = useMemo(() => {
     if (directionFilter === 'all') {
@@ -102,7 +105,7 @@ export default function AdminDashboard({ user }: AdminDashboardProps) {
       </div>
 
       <div className="grid gap-6 md:grid-cols-2">
-        {/* <RecentActivity projects={filteredProjects} /> */}
+        <RecentActivity history={recentHistory} />
         {/* <PendingActionsWidget projects={filteredProjects} /> */}
       </div>
     </div>

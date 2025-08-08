@@ -1,4 +1,4 @@
-import { Project, ProjectAdminSummary, transformAndValidateProjectAdminSummaryArray, ProjectKpis } from '@/models/project';
+import { Project, ProjectAdminSummary, transformAndValidateProjectAdminSummaryArray, ProjectKpis, HistoryEvent } from '@/models/project';
 import { create } from 'zustand';
 import { getApiBaseUrl } from '@/lib/api-config';
 import { getProjects, getProjectsAdminSummary, getProjectsForKpis } from '@/lib/data';
@@ -10,9 +10,11 @@ interface ProjectState {
   projects: Project[];
   adminSummaryProjects: ProjectAdminSummary[];
   projectsForKpis: ProjectKpis[];
+  recentHistory: HistoryEvent[];
   fetchProjects: () => Promise<void>;
   fetchAdminSummary: () => Promise<void>;
   fetchProjectsForKpis: () => Promise<void>;
+  fetchRecentHistory: () => Promise<void>;
   updateProject: (project: Project) => Promise<void>;
   addProject: (project: Project) => Promise<Project | undefined>;
   reset: () => void;
@@ -22,10 +24,11 @@ interface ProjectState {
   _adminSummaryError: string | null;
 }
 
-const initialState: Pick<ProjectState, 'projects' | 'projectsForKpis' | 'adminSummaryProjects' | '_hydrated' | '_adminSummaryHydrated' | '_adminSummaryLoading' | '_adminSummaryError'> = {
+const initialState: Pick<ProjectState, 'projects' | 'projectsForKpis' | 'adminSummaryProjects' | 'recentHistory' | '_hydrated' | '_adminSummaryHydrated' | '_adminSummaryLoading' | '_adminSummaryError'> = {
   projects: [] as Project[],
   adminSummaryProjects: [] as ProjectAdminSummary[],
   projectsForKpis: [],
+  recentHistory: [],
   _hydrated: false,
   _adminSummaryHydrated: false,
   _adminSummaryLoading: false,
@@ -34,6 +37,23 @@ const initialState: Pick<ProjectState, 'projects' | 'projectsForKpis' | 'adminSu
 
 export const useProjectStore = create<ProjectState>((set, get) => ({
   ...initialState,
+  fetchRecentHistory: async () => {
+    try {
+      const { token } = useAuthStore.getState();
+      const response = await fetch(`${API_URL}/projects/recent-history`, {
+        headers: {
+          'Authorization': `Bearer ${token}`,
+        },
+      });
+      if (!response.ok) {
+        throw new Error('Failed to fetch recent history');
+      }
+      const recentHistory = await response.json();
+      set({ recentHistory });
+    } catch (error) {
+      console.error("Error in fetchRecentHistory:", error);
+    }
+  },
   fetchProjects: async () => {
     if(get()._hydrated) return;
     try {

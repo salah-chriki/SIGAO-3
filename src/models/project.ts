@@ -11,6 +11,8 @@ export interface HistoryEvent {
   stage?: ProjectStage;
   actionDate?: Date | string;
   endDate?: Date | string;
+  projectId?: string;
+  projectName?: string;
 }
 
 export interface Bid {
