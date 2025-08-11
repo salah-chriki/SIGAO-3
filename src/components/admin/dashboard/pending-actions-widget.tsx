@@ -12,6 +12,7 @@ import { useAuthStore } from '@/stores/auth-store';
 import { useDirectionStore } from '@/stores/direction-store';
 import { cn } from '@/lib/utils';
 import { PROJECT_STAGES } from '@/lib/organization';
+import { useProjectStore } from '@/stores/project-store';
 
 
 interface PendingAction {
@@ -34,11 +35,12 @@ const roleVariantMap: Record<UserRole, VariantProps<typeof badgeVariants>['varia
     "TP": "secondary",
 };
 
-export function PendingActionsWidget({ projects }: { projects: Project[] }) {
+export function PendingActionsWidget() {
     const { allUsers } = useAuthStore();
     const { directions } = useDirectionStore();
     const directionMap = useMemo(() => new Map(directions.map(d => [d.id, d.abbreviation])), [directions]);
     const userMap = useMemo(() => new Map(allUsers.map(u => [u.id, u])), [allUsers]);
+    const { projects } = useProjectStore();
 
     const pendingActions = useMemo(() => {
         const actions: PendingAction[] = [];

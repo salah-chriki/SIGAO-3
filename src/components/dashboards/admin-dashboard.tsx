@@ -100,7 +100,7 @@ export default function AdminDashboard({ user }: AdminDashboardProps) {
 
       <div className="grid gap-6 md:grid-cols-2">
         <RecentActivity history={recentHistory} />
-        {/* <PendingActionsWidget projects={filteredProjects} /> */}
+        <PendingActionsWidget />
       </div>
     </div>
   );

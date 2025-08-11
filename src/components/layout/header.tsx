@@ -12,7 +12,7 @@ import { Button } from '@/components/ui/button';
 import { ScrollArea } from '@/components/ui/scroll-area';
 
 const adminNavItems = [
-    { href: '/dashboard/admin', label: 'Vue d\'ensemble', icon: LayoutDashboard },
+    { href: '/dashboard', label: 'Vue d\'ensemble', icon: LayoutDashboard },
     { href: '/dashboard/admin/users', label: 'Utilisateurs', icon: Users },
     { href: '/projects-cadres', label: 'Projets', icon: Library },
     { href: '/dashboard/admin/daos', label: 'Supervision DAOs', icon: FolderKanban },
