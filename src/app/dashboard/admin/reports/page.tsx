@@ -374,7 +374,7 @@ function MilestoneDelayReportPage() {
                                             {milestoneIndex === 0 && (
                                                 <>
                                                 <TableCell rowSpan={group.milestones.length} className="font-medium align-top bg-muted/50 border-b">
-                                                    <TransitionLink href={`/daos/${group.projectId}`} className="hover:underline">{group.projectName}</TransitionLink>
+                                                    <TransitionLink href={`/dao/${group.projectId}`} className="hover:underline">{group.projectName}</TransitionLink>
                                                 </TableCell>
                                                 <TableCell rowSpan={group.milestones.length} className="align-top bg-muted/50 border-b whitespace-nowrap">
                                                     {group.estimation.toLocaleString('fr-FR')} MAD

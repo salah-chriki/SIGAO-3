@@ -51,7 +51,7 @@ function AdminDaosTableSkeleton() {
           <Skeleton className="h-10 w-full" />
         </div>
       </div>
-      
+
       {/* Table skeleton */}
       <div className="border rounded-lg">
         <div className="p-4 border-b">
@@ -88,9 +88,9 @@ function AdminDaosError({ error, onRetry }: AdminDaosErrorProps) {
       <AlertTitle>Erreur de chargement</AlertTitle>
       <AlertDescription className="mt-2">
         <p className="mb-3">{error}</p>
-        <Button 
-          variant="outline" 
-          size="sm" 
+        <Button
+          variant="outline"
+          size="sm"
           onClick={onRetry}
           className="gap-2"
         >
@@ -109,7 +109,7 @@ function AdminDaosEmptyState() {
       <Database className="h-12 w-12 text-muted-foreground mb-4" />
       <h3 className="text-lg font-semibold mb-2">Aucun DAO disponible</h3>
       <p className="text-muted-foreground max-w-md">
-        Il n'y a actuellement aucun appel d'offres à afficher. 
+        Il n'y a actuellement aucun appel d'offres à afficher.
         Les DAOs apparaîtront ici une fois qu'ils seront créés.
       </p>
     </div>
@@ -117,12 +117,12 @@ function AdminDaosEmptyState() {
 }
 
 function AdminDaosPage() {
-  const { 
-    adminSummaryProjects, 
-    fetchAdminSummary, 
-    _adminSummaryLoading, 
+  const {
+    adminSummaryProjects,
+    fetchAdminSummary,
+    _adminSummaryLoading,
     _adminSummaryError,
-    _adminSummaryHydrated 
+    _adminSummaryHydrated
   } = useProjectStore();
   const { user, allUsers } = useAuthStore();
   const { projectMasters } = useProjectMasterStore();
@@ -137,48 +137,38 @@ function AdminDaosPage() {
   }, [fetchAdminSummary]);
 
   // Show error toast when fetch fails
-  useEffect(() => {
-    if (_adminSummaryError && _adminSummaryHydrated) {
-      toast({
-        variant: "destructive",
-        title: "Erreur de chargement",
-        description: _adminSummaryError,
-      });
-    }
-  }, [_adminSummaryError, _adminSummaryHydrated, toast]);
+  // useEffect(() => {
+  //   if (_adminSummaryError && _adminSummaryHydrated) {
+  //     toast({
+  //       variant: "destructive",
+  //       title: "Erreur de chargement",
+  //       description: _adminSummaryError,
+  //     });
+  //   }
+  // }, [_adminSummaryError, _adminSummaryHydrated, toast]);
 
-  // Show success toast when data is successfully loaded after an error or refresh
-  useEffect(() => {
-    if (_adminSummaryHydrated && !_adminSummaryError && !_adminSummaryLoading && adminSummaryProjects.length > 0) {
-      // Only show success toast if this is a refresh (not initial load)
-      const isRefresh = sessionStorage.getItem('admin-daos-refresh') === 'true';
-      if (isRefresh) {
-        toast({
-          title: "Données actualisées",
-          description: `${adminSummaryProjects.length} DAOs chargés avec succès.`,
-        });
-        sessionStorage.removeItem('admin-daos-refresh');
-      }
-    }
-  }, [_adminSummaryHydrated, _adminSummaryError, _adminSummaryLoading, adminSummaryProjects.length, toast]);
+  // // Show success toast when data is successfully loaded after an error or refresh
+  // useEffect(() => {
+  //   if (_adminSummaryHydrated && !_adminSummaryError && !_adminSummaryLoading && adminSummaryProjects.length > 0) {
+  //     // Only show success toast if this is a refresh (not initial load)
+  //     const isRefresh = sessionStorage.getItem('admin-daos-refresh') === 'true';
+  //     if (isRefresh) {
+  //       toast({
+  //         title: "Données actualisées",
+  //         description: `${adminSummaryProjects.length} DAOs chargés avec succès.`,
+  //       });
+  //       sessionStorage.removeItem('admin-daos-refresh');
+  //     }
+  //   }
+  // }, [_adminSummaryHydrated, _adminSummaryError, _adminSummaryLoading, adminSummaryProjects.length, toast]);
 
   // Retry function that resets the hydrated state to force refetch
   const handleRetry = () => {
-    sessionStorage.setItem('admin-daos-refresh', 'true');
+    // sessionStorage.setItem('admin-daos-refresh', 'true');
     // Reset the hydrated state in the store to force a refetch
-    useProjectStore.setState({ 
-      _adminSummaryHydrated: false, 
-      _adminSummaryError: null 
-    });
-    fetchAdminSummary();
-  };
-
-  // Manual refresh function
-  const handleRefresh = () => {
-    sessionStorage.setItem('admin-daos-refresh', 'true');
-    useProjectStore.setState({ 
-      _adminSummaryHydrated: false, 
-      _adminSummaryError: null 
+    useProjectStore.setState({
+      _adminSummaryHydrated: false,
+      _adminSummaryError: null
     });
     fetchAdminSummary();
   };
@@ -224,42 +214,42 @@ function AdminDaosPage() {
   // Optimized filtering logic for ProjectAdminSummary data structure
   const filteredProjects = useMemo((): ProjectAdminSummary[] => {
     if (!adminSummaryProjects.length) return [];
-    
+
     return adminSummaryProjects.filter((p: ProjectAdminSummary) => {
-        // Search filtering - optimized for ProjectAdminSummary structure
-        // Searches across project name, DAO reference, and initiator name
-        if (filters.search) {
-          const searchLower = filters.search.toLowerCase().trim();
-          if (searchLower) {
-            const nameMatch = p.name.toLowerCase().includes(searchLower);
-            const refMatch = p.dao.reference?.toLowerCase().includes(searchLower) || false;
-            const initiatorMatch = p.initiatorName.toLowerCase().includes(searchLower);
-            
-            if (!nameMatch && !refMatch && !initiatorMatch) return false;
-          }
+      // Search filtering - optimized for ProjectAdminSummary structure
+      // Searches across project name, DAO reference, and initiator name
+      if (filters.search) {
+        const searchLower = filters.search.toLowerCase().trim();
+        if (searchLower) {
+          const nameMatch = p.name.toLowerCase().includes(searchLower);
+          const refMatch = p.dao.reference?.toLowerCase().includes(searchLower) || false;
+          const initiatorMatch = p.initiatorName.toLowerCase().includes(searchLower);
+
+          if (!nameMatch && !refMatch && !initiatorMatch) return false;
         }
-        
-        // Direction filtering - using optimized data structure
-        if (filters.directionId !== 'all' && p.directionId !== filters.directionId) {
-          return false;
+      }
+
+      // Direction filtering - using optimized data structure
+      if (filters.directionId !== 'all' && p.directionId !== filters.directionId) {
+        return false;
+      }
+
+      // Stage filtering - using optimized data structure
+      if (filters.stage !== 'all' && p.stage !== filters.stage) {
+        return false;
+      }
+
+      // Project master filtering - optimized for ProjectAdminSummary structure
+      // Handles both "none" (no project master) and specific project master selection
+      if (filters.projectMaster !== 'all') {
+        if (filters.projectMaster === 'none') {
+          if (p.projectMasterId) return false;
+        } else {
+          if (p.projectMasterId !== filters.projectMaster) return false;
         }
-        
-        // Stage filtering - using optimized data structure
-        if (filters.stage !== 'all' && p.stage !== filters.stage) {
-          return false;
-        }
-        
-        // Project master filtering - optimized for ProjectAdminSummary structure
-        // Handles both "none" (no project master) and specific project master selection
-        if (filters.projectMaster !== 'all') {
-          if (filters.projectMaster === 'none') {
-            if (p.projectMasterId) return false;
-          } else {
-            if (p.projectMasterId !== filters.projectMaster) return false;
-          }
-        }
-        
-        return true;
+      }
+
+      return true;
     }).sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
   }, [adminSummaryProjects, filters.search, filters.directionId, filters.stage, filters.projectMaster]);
 
@@ -302,28 +292,6 @@ function AdminDaosPage() {
         </CardHeader>
         <CardContent>
           <AdminDaosError error={_adminSummaryError} onRetry={handleRetry} />
-        </CardContent>
-      </Card>
-    );
-  }
-
-  // Show empty state when no data is available
-  if (_adminSummaryHydrated && adminSummaryProjects.length === 0 && !_adminSummaryLoading) {
-    return (
-      <Card>
-        <CardHeader>
-          <div className="flex flex-col md:flex-row md:items-start md:justify-between gap-4">
-            <div className="flex items-center gap-4">
-              <FolderKanban className="w-8 h-8 text-primary" />
-              <div>
-                <CardTitle>Supervision des DAOs (0)</CardTitle>
-                <CardDescription>Vue d'ensemble de tous les appels d'offres</CardDescription>
-              </div>
-            </div>
-          </div>
-        </CardHeader>
-        <CardContent>
-          <AdminDaosEmptyState />
         </CardContent>
       </Card>
     );
@@ -375,142 +343,125 @@ function AdminDaosPage() {
               </div>
             </div>
             }
-
-            <div className="flex gap-2">
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={handleRefresh}
-                disabled={_adminSummaryLoading}
-                className="gap-2"
-              >
-                <RefreshCw className={`h-4 w-4 ${_adminSummaryLoading ? 'animate-spin' : ''}`} />
-                Actualiser
-              </Button>
-            </div>
           </div>
         </CardHeader>
         <CardContent>
-          {user?.role !== 'ST' && (
-            <div className="flex flex-col md:flex-row gap-4 mb-4 p-4 border rounded-lg bg-muted/50">
-              <div className="grid gap-2 flex-1">
-                <Label htmlFor="search-filter">Recherche</Label>
-                <Input
-                  id="search-filter"
-                  placeholder="Titre, référence..."
-                  value={filters.search}
-                  onChange={(e) => setFilters(prev => ({ ...prev, search: e.target.value }))}
-                />
-              </div>
-              <div className="grid gap-2 flex-1">
-                <Label htmlFor="direction-filter">Direction</Label>
-                <Select value={filters.directionId} onValueChange={(value) => setFilters(prev => ({ ...prev, directionId: value }))}>
-                  <SelectTrigger id="direction-filter"><SelectValue /></SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="all">Toutes les directions</SelectItem>
-                    {availableDirections.map(d => <SelectItem key={d.id} value={d.id}>{d.name}</SelectItem>)}
-                  </SelectContent>
-                </Select>
-              </div>
-              <div className="grid gap-2 flex-1">
-                <Label htmlFor="stage-filter">Étape</Label>
-                <Select value={filters.stage} onValueChange={(value) => setFilters(prev => ({ ...prev, stage: value }))}>
-                  <SelectTrigger id="stage-filter"><SelectValue /></SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="all">Toutes les étapes</SelectItem>
-                    {availableStages.map(s => <SelectItem key={s} value={s}>{STAGE_DISPLAY_NAMES[s as ProjectStage]}</SelectItem>)}
-                  </SelectContent>
-                </Select>
-              </div>
-              <div className="grid gap-2 flex-1">
-                <Label htmlFor="pm-filter">Projet</Label>
-                <Select value={filters.projectMaster} onValueChange={(value) => setFilters(prev => ({ ...prev, projectMaster: value }))}>
-                  <SelectTrigger id="pm-filter"><SelectValue /></SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="all">Tous les projets</SelectItem>
-                    <SelectItem value="none">Aucun</SelectItem>
-                    {availableProjectMasters.map(pm => <SelectItem key={pm.id} value={pm.id}>{pm.title}</SelectItem>)}
-                  </SelectContent>
-                </Select>
-              </div>
+          <div className="flex flex-col md:flex-row gap-4 mb-4 p-4 border rounded-lg bg-muted/50">
+            <div className="grid gap-2 flex-1">
+              <Label htmlFor="search-filter">Recherche</Label>
+              <Input
+                id="search-filter"
+                placeholder="Titre, référence..."
+                value={filters.search}
+                onChange={(e) => setFilters(prev => ({ ...prev, search: e.target.value }))}
+              />
+            </div>
+            {user?.role !== 'ST' &&
+            <div className="grid gap-2 flex-1">
+              <Label htmlFor="direction-filter">Direction</Label>
+              <Select value={filters.directionId} onValueChange={(value) => setFilters(prev => ({ ...prev, directionId: value }))}>
+                <SelectTrigger id="direction-filter"><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">Toutes les directions</SelectItem>
+                  {availableDirections.map(d => <SelectItem key={d.id} value={d.id}>{d.name}</SelectItem>)}
+                </SelectContent>
+              </Select>
+            </div>}
+            <div className="grid gap-2 flex-1">
+              <Label htmlFor="stage-filter">Étape</Label>
+              <Select value={filters.stage} onValueChange={(value) => setFilters(prev => ({ ...prev, stage: value }))}>
+                <SelectTrigger id="stage-filter"><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">Toutes les étapes</SelectItem>
+                  {availableStages.map(s => <SelectItem key={s} value={s}>{STAGE_DISPLAY_NAMES[s as ProjectStage]}</SelectItem>)}
+                </SelectContent>
+              </Select>
+            </div>
+            <div className="grid gap-2 flex-1">
+              <Label htmlFor="pm-filter">Projet</Label>
+              <Select value={filters.projectMaster} onValueChange={(value) => setFilters(prev => ({ ...prev, projectMaster: value }))}>
+                <SelectTrigger id="pm-filter"><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">Tous les projets</SelectItem>
+                  <SelectItem value="none">Aucun</SelectItem>
+                  {availableProjectMasters.map(pm => <SelectItem key={pm.id} value={pm.id}>{pm.title}</SelectItem>)}
+                </SelectContent>
+              </Select>
+            </div>
+          </div>
+          {filteredProjects.length > 0 ? (
+            <ScrollArea className="h-[520px]">
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>Référence</TableHead>
+                    <TableHead>Titre du DAO</TableHead>
+                    <TableHead>Projet</TableHead>
+                    <TableHead>Initiateur</TableHead>
+                    <TableHead>Direction / Division</TableHead>
+                    <TableHead>Date Lancement</TableHead>
+                    <TableHead>Étape Actuelle</TableHead>
+                    <TableHead>Attributaire</TableHead>
+                    <TableHead>Statut Exécution</TableHead>
+                    <TableHead>Documents</TableHead>
+                    <TableHead className="text-right">Budget (MAD)</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {filteredProjects.map((p: ProjectAdminSummary) => {
+                    const projectMaster = projectMasters.find(pm => pm.id === p.projectMasterId);
+                    const initiator = userMap.get(p.initiatorId);
+                    return (
+                      <TableRow key={p.id}>
+                        <TableCell className="font-mono text-xs whitespace-nowrap">{p.dao.reference || '-'}</TableCell>
+                        <TableCell className="font-medium">
+                          <TransitionLink href={`/dao/${p.id}`} className="hover:underline">
+                            {p.name}
+                          </TransitionLink>
+                        </TableCell>
+                        <TableCell className="text-xs text-muted-foreground">
+                          {projectMaster ? (
+                            <TransitionLink href={`/projects-cadres/${projectMaster.id}`} className="hover:underline">{projectMaster.title}</TransitionLink>
+                          ) : '-'}
+                        </TableCell>
+                        <TableCell>
+                          <div className="flex flex-col">
+                            <span>{p.initiatorName}</span>
+                            {initiator && <Badge variant="outline" className="w-fit mt-1">{initiator.role}</Badge>}
+                          </div>
+                        </TableCell>
+                        <TableCell className="text-xs">
+                          {directionMap.get(p.directionId) || p.directionId} &gt; {divisionMap.get(p.divisionId) || p.divisionId}
+                        </TableCell>
+                        <TableCell className="whitespace-nowrap">
+                          {p.dao.expectedLaunchDate ? format(new Date(p.dao.expectedLaunchDate), 'dd/MM/yyyy', { locale: fr }) : '-'}
+                        </TableCell>
+                        <TableCell><Badge variant={stageVariantMap[p.stage] || 'secondary'}>{STAGE_DISPLAY_NAMES[p.stage]}</Badge></TableCell>
+                        <TableCell className="font-medium">{p.awardedBid ? p.awardedBid.companyName : '-'}</TableCell>
+                        <TableCell>{p.execution?.status ? <Badge variant="secondary">{p.execution.status}</Badge> : '-'}</TableCell>
+                        <TableCell>
+                          {p.dao.documentsCount > 0 ? (
+                            <div className="flex items-center gap-2">
+                              <FileText className="h-4 w-4" />
+                              <span>{p.dao.documentsCount}</span>
+                            </div>
+                          ) : (
+                            '-'
+                          )}
+                        </TableCell>
+                        <TableCell className="text-right font-semibold whitespace-nowrap">{p.dao.estimatedBudget.toLocaleString('fr-FR')}</TableCell>
+                      </TableRow>
+                    )
+                  })}
+                </TableBody>
+              </Table>
+            </ScrollArea>
+          ) : (
+            <div className="text-center py-16 border-2 border-dashed rounded-lg">
+              <h3 className="text-xl font-semibold">Aucun Résultat</h3>
+              <p className="text-muted-foreground mt-2">Aucun projet ne correspond aux filtres actuels.</p>
             </div>
           )}
-          <ScrollArea className="h-[520px]">
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Référence</TableHead>
-                  <TableHead>Titre du DAO</TableHead>
-                  <TableHead>Projet</TableHead>
-                  <TableHead>Initiateur</TableHead>
-                  <TableHead>Direction / Division</TableHead>
-                  <TableHead>Date Lancement</TableHead>
-                  <TableHead>Étape Actuelle</TableHead>
-                  <TableHead>Attributaire</TableHead>
-                  <TableHead>Statut Exécution</TableHead>
-                  <TableHead>Documents</TableHead>
-                  <TableHead className="text-right">Budget (MAD)</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {filteredProjects.length > 0 ? filteredProjects.map((p: ProjectAdminSummary) => {
-                  const projectMaster = projectMasters.find(pm => pm.id === p.projectMasterId);
-                  const initiator = userMap.get(p.initiatorId);
-                  return (
-                    <TableRow key={p.id}>
-                      <TableCell className="font-mono text-xs whitespace-nowrap">{p.dao.reference || '-'}</TableCell>
-                      <TableCell className="font-medium">
-                        <TransitionLink href={`/dao/${p.id}`} className="hover:underline">
-                          {p.name}
-                        </TransitionLink>
-                      </TableCell>
-                      <TableCell className="text-xs text-muted-foreground">
-                        {projectMaster ? (
-                          <TransitionLink href={`/projects-cadres/${projectMaster.id}`} className="hover:underline">{projectMaster.title}</TransitionLink>
-                        ) : '-'}
-                      </TableCell>
-                      <TableCell>
-                        <div className="flex flex-col">
-                          <span>{p.initiatorName}</span>
-                          {initiator && <Badge variant="outline" className="w-fit mt-1">{initiator.role}</Badge>}
-                        </div>
-                      </TableCell>
-                      <TableCell className="text-xs">
-                        {directionMap.get(p.directionId) || p.directionId} &gt; {divisionMap.get(p.divisionId) || p.divisionId}
-                      </TableCell>
-                      <TableCell className="whitespace-nowrap">
-                        {p.dao.expectedLaunchDate ? format(new Date(p.dao.expectedLaunchDate), 'dd/MM/yyyy', { locale: fr }) : '-'}
-                      </TableCell>
-                      <TableCell><Badge variant={stageVariantMap[p.stage] || 'secondary'}>{STAGE_DISPLAY_NAMES[p.stage]}</Badge></TableCell>
-                      <TableCell className="font-medium">{p.awardedBid ? p.awardedBid.companyName : '-'}</TableCell>
-                      <TableCell>{p.execution?.status ? <Badge variant="secondary">{p.execution.status}</Badge> : '-'}</TableCell>
-                      <TableCell>
-                        {p.dao.documentsCount > 0 ? (
-                          <div className="flex items-center gap-2">
-                            <FileText className="h-4 w-4" />
-                            <span>{p.dao.documentsCount}</span>
-                          </div>
-                        ) : (
-                          '-'
-                        )}
-                      </TableCell>
-                      <TableCell className="text-right font-semibold whitespace-nowrap">{p.dao.estimatedBudget.toLocaleString('fr-FR')}</TableCell>
-                    </TableRow>
-                  )
-                }) : (
-                  <TableRow>
-                    <TableCell colSpan={11} className="h-24 text-center">
-                      <div className="flex flex-col items-center gap-2 text-muted-foreground">
-                        <FileText className="h-8 w-8" />
-                        <p>Aucun DAO ne correspond aux filtres actuels.</p>
-                        <p className="text-sm">Essayez de modifier vos critères de recherche.</p>
-                      </div>
-                    </TableCell>
-                  </TableRow>
-                )}
-              </TableBody>
-            </Table>
-          </ScrollArea>
         </CardContent>
       </Card>
     </div>

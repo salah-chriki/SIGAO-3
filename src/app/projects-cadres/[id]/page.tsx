@@ -177,7 +177,7 @@ function ProjectCadreDetailPage() {
                     <TableRow key={p.id}>
                       <TableCell className="font-mono text-xs">{p.dao.reference || '-'}</TableCell>
                       <TableCell>
-                        <TransitionLink href={`/daos/${p.id}`} className="font-medium hover:underline">{p.name}</TransitionLink>
+                        <TransitionLink href={`/dao/${p.id}`} className="font-medium hover:underline">{p.name}</TransitionLink>
                       </TableCell>
                        <TableCell>
                             <div className="flex flex-col">

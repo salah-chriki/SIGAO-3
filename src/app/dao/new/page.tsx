@@ -138,7 +138,7 @@ function NewDaoPage() {
                 title: 'Brouillon Enregistré!',
                 description: `Le DAO "${title}" a été sauvegardé. Vous pouvez continuer à le modifier.`,
             });
-            router.push(`/daos/${savedProject.id}`);
+            router.push(`/dao/${savedProject.id}`);
         }
     };
 
@@ -194,7 +194,7 @@ function NewDaoPage() {
                 title: 'DAO soumis!',
                 description: `Le DAO "${title}" a été créé et soumis pour validation.`,
             });
-            router.push(`/daos`);
+            router.push(`/dao/${savedProject.id}`);
         } else {
             toast({
                 variant: 'destructive',

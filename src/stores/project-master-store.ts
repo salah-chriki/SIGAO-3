@@ -53,6 +53,7 @@ export const useProjectMasterStore = create<ProjectMasterState>((set, get) => ({
       });
       if (!response.ok) throw new Error('Failed to add project master');
       const savedProjectMaster = await response.json();
+      set({ _hydrated: false }); // Force re-fetch on next access
       await get().fetchProjectMasters();
       return savedProjectMaster;
     } catch (error) {

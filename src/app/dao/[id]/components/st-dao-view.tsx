@@ -626,8 +626,7 @@ export default function StDaoView({ project: initialProject, user }: StDaoViewPr
                                                         mode="single"
                                                         selected={actionDate}
                                                         onSelect={(d) => { if (d) setActionDate(d); setIsActionDatePickerOpen(false); }}
-                                                        initialFocus
-                                                        disabled={{ before: creationDate }}
+                                                        initialFocus                                                        
                                                     />
                                                 </PopoverContent>
                                             </Popover>

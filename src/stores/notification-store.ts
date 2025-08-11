@@ -10,7 +10,7 @@ const API_URL = getApiBaseUrl();
 interface NotificationState {
   notifications: Notification[];
   unreadCount: number;
-  fetchNotifications: (userId: string) => Promise<void>;
+  fetchNotifications: () => Promise<void>;
   addNotification: (notificationData: Omit<Notification, 'id' | 'isRead' | 'createdAt'>) => Promise<void>;
   markAsRead: (notificationId: string) => Promise<void>;
   markAllAsRead: (userId: string) => Promise<void>;
@@ -24,9 +24,9 @@ const initialState = {
 
 export const useNotificationStore = create<NotificationState>((set, get) => ({
   ...initialState,
-  fetchNotifications: async (userId) => {
+  fetchNotifications: async () => {
     try {
-      const notifications = await getNotifications(userId);
+      const notifications = await getNotifications();
       const sortedNotifications = notifications.sort((a: Notification, b: Notification) =>
         new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
       );

@@ -72,12 +72,12 @@ export const useAuthStore = create<AuthState>()(
         // Fetch user-specific and global data after login
         await useDirectionStore.getState().fetchDirections();
         await useDivisionStore.getState().fetchDivisions();
-        if (user.role === 'Admin') {
+        // if (user.role === 'Admin') {
           await get().fetchAllUsers();
-        }
+        // }
         await useProjectStore.getState().fetchProjects();
         await useProjectMasterStore.getState().fetchProjectMasters();
-        await useNotificationStore.getState().fetchNotifications(user.id);
+        await useNotificationStore.getState().fetchNotifications();
         return { user, token };
       },
 
@@ -118,12 +118,12 @@ export const useAuthStore = create<AuthState>()(
           // Fetch other data
           await useDirectionStore.getState().fetchDirections();
           await useDivisionStore.getState().fetchDivisions();
-          if (user.role === 'Admin') {
+          // if (user.role === 'Admin') {
             await get().fetchAllUsers();
-          }
+          // }
           await useProjectStore.getState().fetchProjects();
           await useProjectMasterStore.getState().fetchProjectMasters();
-          await useNotificationStore.getState().fetchNotifications(user.id);
+          await useNotificationStore.getState().fetchNotifications();
 
           return true;
         } catch (error) {

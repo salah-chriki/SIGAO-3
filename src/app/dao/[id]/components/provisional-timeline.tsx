@@ -10,6 +10,7 @@ import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { CalendarClock } from 'lucide-react';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Badge } from '@/components/ui/badge';
+import { HISTORY_ACTIONS } from '@/lib/organization';
 
 interface ProvisionalTimelineProps {
   project: Project;
@@ -18,12 +19,12 @@ interface ProvisionalTimelineProps {
 type Milestone = "Date d'ouverture" | "Date d'achèvement" | "Date d'approbation" | "Date de visa" | "Date de notification d'approbation" | "Date de commencement des travaux";
 
 const MILESTONE_ACTION_MAP: Record<Milestone, string | null> = {
-    "Date d'ouverture": "Ouverture des plis",
-    "Date d'achèvement": "Jugement définitif",
-    "Date d'approbation": "Approbation du Marché",
-    "Date de visa": "Visa du marché",
-    "Date de notification d'approbation": "Notification de l’approbation du marché au titulaire",
-    "Date de commencement des travaux": "Information de la notification OS"
+  "Date d'ouverture": HISTORY_ACTIONS.BIDDING_CLOSED_OPENING_PLIS,
+  "Date d'achèvement": HISTORY_ACTIONS.DEFINITIVE_JUDGEMENT,
+  "Date d'approbation": HISTORY_ACTIONS.MARKET_APPROVED_SM,
+  "Date de visa": HISTORY_ACTIONS.BUDGET_REJECTED,
+  "Date de notification d'approbation": HISTORY_ACTIONS.APPROVAL_NOTIFIED_PROVIDER,
+  "Date de commencement des travaux": HISTORY_ACTIONS.SERVICE_ORDER_ISSUED
 };
 
 function findEventDate(history: HistoryEvent[], actionString: string | null): Date | null {

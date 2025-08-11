@@ -16,7 +16,7 @@ export const getProjectsForKpis = (): Promise<ProjectKpis[]> => fetchFromApi<Pro
 
 export const getProjectMasters = (): Promise<ProjectMaster[]> => fetchFromApi<ProjectMaster[]>('projectMasters');
 
-export const getNotifications = (userId: string): Promise<Notification[]> => fetchFromApi<Notification[]>(`notifications?userId=${userId}`);
+export const getNotifications = (): Promise<Notification[]> => fetchFromApi<Notification[]>(`notifications/my-notifications`);
 
 export const getUser = (id: string): Promise<User | null> => fetchFromApi<User | null>(`users/${id}`);
 
