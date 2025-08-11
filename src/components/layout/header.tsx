@@ -15,7 +15,7 @@ const adminNavItems = [
     { href: '/dashboard', label: 'Vue d\'ensemble', icon: LayoutDashboard },
     { href: '/dashboard/admin/users', label: 'Utilisateurs', icon: Users },
     { href: '/projects-cadres', label: 'Projets', icon: Library },
-    { href: '/dashboard/admin/daos', label: 'Supervision DAOs', icon: FolderKanban },
+    { href: '/daos', label: 'Supervision DAOs', icon: FolderKanban },
     { href: '/dashboard/admin/overview', label: 'Suivi Processus', icon: Network },
     { href: '/dashboard/admin/reports', label: 'Rapports', icon: AreaChart },
 ];
