@@ -151,7 +151,7 @@ export function AddSubmissionDialog({ project, user }: AddSubmissionDialogProps)
                    
                     <div className="space-y-2">
                         <Label htmlFor="submission-file">Fichier de l'offre</Label>
-                        <Input id="submission-file" type="file" onChange={(e) => setSubmissionFile(e.target.files ? e.target.files[0] : null)} required />
+                        <Input id="submission-file" type="file" onChange={(e) => setSubmissionFile(e.target.files ? e.target.files[0] : null)} />
                     </div>
                     <div className="space-y-2">
                         <Label htmlFor="submission-observations">Observations (Optionnel)</Label>
@@ -162,7 +162,7 @@ export function AddSubmissionDialog({ project, user }: AddSubmissionDialogProps)
                     <DialogClose asChild>
                         <Button variant="outline">Annuler</Button>
                     </DialogClose>
-                    <Button onClick={handleAddSubmission} disabled={!submissionFile || !actionDate}>Enregistrer la Soumission</Button>
+                    <Button onClick={handleAddSubmission} disabled={!submissionCompanyName || !submissionTaxId || !submissionBidAmount || !timeframeValue || !actionDate}>Enregistrer la Soumission</Button>
                 </DialogFooter>
             </DialogContent>
         </Dialog>
