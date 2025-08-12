@@ -240,7 +240,7 @@ export default function SmDaoView({ project, user }: SmDaoViewProps) {
         },
         history: [
           { id: `hist-judg-${Date.now()}`, timestamp: new Date(), actionDate: actionDate, userId: user.id, action: HISTORY_ACTIONS.DEFINITIVE_JUDGEMENT, stage: PROJECT_STAGES.AWARDING },
-          { id: `hist-info-${Date.now() + 1}`, timestamp: new Date(), actionDate: actionDate, userId: user.id, action: `${HISTORY_ACTIONS.AWARD_NOTIFICATION}: ${awardedBid.companyName}`, stage: PROJECT_STAGES.CONTRACTING },
+          { id: `hist-info-${Date.now() + 1}`, timestamp: new Date(), actionDate: actionDate, userId: user.id, action: `${HISTORY_ACTIONS.AWARD_NOTIFICATION} : ${awardedBid.companyName}`, stage: PROJECT_STAGES.CONTRACTING },
           { id: `hist-estab-${Date.now() + 2}`, timestamp: new Date(), actionDate: actionDate, userId: user.id, action: HISTORY_ACTIONS.MARKET_ESTABLISHMENT, stage: PROJECT_STAGES.CONTRACTING }
         ]
       };

@@ -55,6 +55,12 @@ function HistoryLogSkeleton() {
 export const HistoryLog = React.memo(function HistoryLog({ history }: { history: HistoryEvent[] }) {
   const hasHydrated = useHasHydrated();
 
+  const getActionDisplay = (action: string) => {
+    const [first, ...rest] = action.split(' ');    
+    const displayFirst = HISTORY_ACTION_DISPLAY_NAMES[first as keyof typeof HISTORY_ACTIONS] || first;
+    return rest.length > 0 ? `${displayFirst} ${rest.join(' ')}` : displayFirst;
+  };
+
   if (!hasHydrated) {
     return <HistoryLogSkeleton />;
   }
@@ -93,7 +99,7 @@ export const HistoryLog = React.memo(function HistoryLog({ history }: { history:
                                 <Badge variant={roleVariantMap[event.role as UserRole] || 'secondary'}>{event.role}</Badge>
                             </TableCell>
                             <TableCell>
-                                <div className="font-medium">{HISTORY_ACTION_DISPLAY_NAMES[event.action as keyof typeof HISTORY_ACTIONS] || event.action}</div>
+                                <div className="font-medium">{getActionDisplay(event.action)}</div>
                                 {event.details && <blockquote className="mt-1 pl-2 border-l-2 border-slate-300 italic text-muted-foreground text-xs">{event.details}</blockquote>}
                             </TableCell>
                         </TableRow>
