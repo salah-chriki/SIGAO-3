@@ -49,7 +49,7 @@ const MILESTONE_ACTION_MAP: Record<Milestone, string | null> = {
     "Date d'ouverture": HISTORY_ACTIONS.BIDDING_CLOSED_OPENING_PLIS,
     "Date d'achèvement": HISTORY_ACTIONS.DEFINITIVE_JUDGEMENT,
     "Date d'approbation": HISTORY_ACTIONS.MARKET_APPROVED_SM,
-    "Date de visa": HISTORY_ACTIONS.BUDGET_REJECTED,
+    "Date de visa": HISTORY_ACTIONS.MARKET_VISA_SM,
     "Date de notification d'approbation": HISTORY_ACTIONS.APPROVAL_NOTIFIED_PROVIDER,
     "Date d'enregistrement du marché": null,
     "Date de commencement des travaux": HISTORY_ACTIONS.SERVICE_ORDER_ISSUED
