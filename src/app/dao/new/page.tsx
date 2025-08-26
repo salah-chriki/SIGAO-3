@@ -1,7 +1,7 @@
 
 'use client';
 
-import { useState, useMemo } from 'react';
+import { useState, useMemo, useRef } from 'react';
 import { useRouter } from 'next/navigation';
 import { useProjectStore } from '@/stores/project-store';
 import type { Project, Document } from '@/lib/types';
@@ -21,6 +21,7 @@ import { cn } from '@/lib/utils';
 import { format } from 'date-fns';
 import { fr } from 'date-fns/locale';
 import { DocumentUploader } from '@/components/shared/document-uploader';
+import type { DocumentUploaderRef } from '@/lib/types';
 import { useDirectionStore } from '@/stores/direction-store';
 import { useDivisionStore } from '@/stores/division-store';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger, DialogClose } from '@/components/ui/dialog';
@@ -34,6 +35,7 @@ function NewDaoPage() {
     const { toast } = useToast();
     const { user: currentUser, allUsers } = useAuthStore();
     const addProject = useProjectStore((state) => state.addProject);
+    const addProjectWithDocuments = useProjectStore((state) => state.addProjectWithDocuments);
     const { projectMasters } = useProjectMasterStore();
     const { directions } = useDirectionStore();
     const { divisions } = useDivisionStore();
@@ -48,9 +50,16 @@ function NewDaoPage() {
     const [launchDate, setLaunchDate] = useState<Date>();
     const [actionDate, setActionDate] = useState<Date>(new Date());
     const [documents, setDocuments] = useState<Document[]>([]);
+    const [documentErrors, setDocumentErrors] = useState<string[]>([]);
     
     const [isLaunchDatePickerOpen, setIsLaunchDatePickerOpen] = useState(false);
     const [isActionDatePickerOpen, setIsActionDatePickerOpen] = useState(false);
+    
+    // Upload progress state
+    const [isUploading, setIsUploading] = useState(false);
+    
+    // Ref to access DocumentUploader methods
+    const documentUploaderRef = useRef<DocumentUploaderRef>(null);
 
     // Derived state for direction and division from selected project master
     const selectedProjectMaster = useMemo(() => {
@@ -114,31 +123,99 @@ function NewDaoPage() {
 
         setIsLoading(true);
 
-        const newProject: Project = {
-            id: `dao-${Date.now()}`,
-            ...projectData,
-            history: [{
-                id: `hist-${Date.now()}`,
-                timestamp: new Date(),
-                userId: currentUser.id,
-                role: 'ST',
-                action: HISTORY_ACTIONS.DAO_DRAFT_SAVED,
-                stage: PROJECT_STAGES.ELABORATION,
-                actionDate: new Date()
-            }],
-            createdAt: new Date(),
-            updatedAt: new Date()
-        };
-        
-        const savedProject = await addProject(newProject);
-        setIsLoading(false);
-        
-        if (savedProject) {
+        // Check if there are documents to upload (moved outside try block for error handling)
+        const files = documentUploaderRef.current?.getFileObjects() || [];
+        const categories = documentUploaderRef.current?.getDocumentCategories() || [];
+
+        try {
+            const newProject: Project = {
+                id: `dao-${Date.now()}`,
+                ...projectData,
+                history: [{
+                    id: `hist-${Date.now()}`,
+                    timestamp: new Date(),
+                    userId: currentUser.id,
+                    role: 'ST',
+                    action: HISTORY_ACTIONS.DAO_DRAFT_SAVED,
+                    stage: PROJECT_STAGES.ELABORATION,
+                    actionDate: new Date()
+                }],
+                createdAt: new Date(),
+                updatedAt: new Date()
+            };
+            
+            let savedProject: Project | undefined;
+            
+            if (files.length > 0) {
+                // Use the new method for projects with documents with progress tracking
+                setIsUploading(true);
+                savedProject = await addProjectWithDocuments(newProject, files, categories as any, (progress) => {
+                    // Progress is handled by DocumentUploader component
+                    // Additional UI feedback could be added here if needed
+                });
+            } else {
+                // Use the existing method for projects without documents
+                savedProject = await addProject(newProject);
+            }
+            
+            if (savedProject) {
+                // Clear any document upload errors on success
+                documentUploaderRef.current?.clearErrors();
+                
+                toast({
+                    title: 'Brouillon Enregistré!',
+                    description: `Le DAO "${title}" a été sauvegardé. Vous pouvez continuer à le modifier.`,
+                });
+                router.push(`/dao/${savedProject.id}`);
+            } else {
+                toast({
+                    variant: 'destructive',
+                    title: 'Erreur',
+                    description: "La sauvegarde du brouillon a échoué.",
+                });
+            }
+        } catch (error) {
+            console.error('Error saving draft:', error);
+            
+            // Preserve form state and documents on error
+            // Form state is automatically preserved since we don't reset the form
+            
+            // Show user-friendly error message
+            const errorMessage = error instanceof Error ? error.message : "La sauvegarde du brouillon a échoué.";
+            
             toast({
-                title: 'Brouillon Enregistré!',
-                description: `Le DAO "${title}" a été sauvegardé. Vous pouvez continuer à le modifier.`,
+                variant: 'destructive',
+                title: 'Erreur de Sauvegarde',
+                description: errorMessage,
+                action: files.length > 0 ? {
+                    altText: "Réessayer",
+                    onClick: () => handleSaveDraft(),
+                    children: "Réessayer"
+                } : undefined
             });
-            router.push(`/dao/${savedProject.id}`);
+            
+            // If it's a retryable error, suggest retry
+            if (error instanceof Error && (
+                error.message.includes('réseau') || 
+                error.message.includes('timeout') || 
+                error.message.includes('serveur')
+            )) {
+                // Show additional toast with retry option
+                setTimeout(() => {
+                    toast({
+                        title: 'Suggestion',
+                        description: 'Cette erreur peut être temporaire. Vous pouvez réessayer la sauvegarde.',
+                        action: {
+                            altText: "Réessayer maintenant",
+                            onClick: () => handleSaveDraft(),
+                            children: "Réessayer"
+                        }
+                    });
+                }, 2000);
+            }
+        } finally {
+            setIsLoading(false);
+            setIsUploading(false);
         }
     };
 
@@ -147,66 +224,135 @@ function NewDaoPage() {
         if (!currentUser || !projectData) return;
 
         setIsLoading(true);
-        const newProject: Project = {
-            id: `dao-${Date.now()}`,
-            ...projectData,
-            stage: PROJECT_STAGES.VALIDATION_SM, // Set stage to validation
-            history: [
-                {
-                    id: `hist-create-${Date.now()}`,
-                    timestamp: new Date(),
-                    userId: currentUser.id,
-                    role: 'ST',
-                    action: HISTORY_ACTIONS.DAO_CREATED,
-                    stage: PROJECT_STAGES.ELABORATION,
-                    actionDate: submissionDate, // Use the same date for creation and submission
-                    endDate: submissionDate
-                },
-                {
-                    id: `hist-submit-${Date.now()}`,
-                    timestamp: new Date(),
-                    userId: currentUser.id,
-                    role: 'ST',
-                    action: HISTORY_ACTIONS.DAO_SUBMITTED_SM,
-                    stage: PROJECT_STAGES.VALIDATION_SM,
-                    actionDate: submissionDate
+        
+        // Check if there are documents to upload (moved outside try block for error handling)
+        const files = documentUploaderRef.current?.getFileObjects() || [];
+        const categories = documentUploaderRef.current?.getDocumentCategories() || [];
+        
+        try {
+            const newProject: Project = {
+                id: `dao-${Date.now()}`,
+                ...projectData,
+                stage: PROJECT_STAGES.VALIDATION_SM, // Set stage to validation
+                history: [
+                    {
+                        id: `hist-create-${Date.now()}`,
+                        timestamp: new Date(),
+                        userId: currentUser.id,
+                        role: 'ST',
+                        action: HISTORY_ACTIONS.DAO_CREATED,
+                        stage: PROJECT_STAGES.ELABORATION,
+                        actionDate: submissionDate, // Use the same date for creation and submission
+                        endDate: submissionDate
+                    },
+                    {
+                        id: `hist-submit-${Date.now()}`,
+                        timestamp: new Date(),
+                        userId: currentUser.id,
+                        role: 'ST',
+                        action: HISTORY_ACTIONS.DAO_SUBMITTED_SM,
+                        stage: PROJECT_STAGES.VALIDATION_SM,
+                        actionDate: submissionDate
+                    }
+                ],
+                createdAt: new Date(),
+                updatedAt: new Date()
+            };
+            
+            let savedProject: Project | undefined;
+            
+            if (files.length > 0) {
+                // Use the new method for projects with documents with progress tracking
+                setIsUploading(true);
+                savedProject = await addProjectWithDocuments(newProject, files, categories as any, (progress) => {
+                    // Progress is handled by DocumentUploader component
+                    // Additional UI feedback could be added here if needed
+                });
+            } else {
+                // Use the existing method for projects without documents
+                savedProject = await addProject(newProject);
+            }
+            
+            if (savedProject) {
+                // Clear any document upload errors on success
+                documentUploaderRef.current?.clearErrors();
+                
+                const smUser = allUsers.find(u => u.role === 'SM' && u.directionId === savedProject.directionId);
+                if (smUser) {
+                    await addNotification({
+                        userId: smUser.id,
+                        actorId: currentUser.id,
+                        projectId: savedProject.id,
+                        projectName: savedProject.name,
+                        message: `Le DAO "${savedProject.name}" vous a été soumis pour validation.`,
+                    });
                 }
-            ],
-            createdAt: new Date(),
-            updatedAt: new Date()
-        };
-        
-        const savedProject = await addProject(newProject);
-        
-        if(savedProject) {
-            const smUser = allUsers.find(u => u.role === 'SM' && u.directionId === savedProject.directionId);
-            if (smUser) {
-                await addNotification({
-                    userId: smUser.id,
-                    actorId: currentUser.id,
-                    projectId: savedProject.id,
-                    projectName: savedProject.name,
-                    message: `Le DAO "${savedProject.name}" vous a été soumis pour validation.`,
+
+                toast({
+                    title: 'DAO soumis!',
+                    description: `Le DAO "${title}" a été créé et soumis pour validation.`,
+                });
+                router.push(`/dao/${savedProject.id}`);
+            } else {
+                toast({
+                    variant: 'destructive',
+                    title: 'Erreur',
+                    description: "La création et la soumission du DAO ont échoué.",
                 });
             }
-
-            toast({
-                title: 'DAO soumis!',
-                description: `Le DAO "${title}" a été créé et soumis pour validation.`,
-            });
-            router.push(`/dao/${savedProject.id}`);
-        } else {
+        } catch (error) {
+            console.error('Error creating and submitting DAO:', error);
+            
+            // Preserve form state and documents on error
+            // Form state is automatically preserved since we don't reset the form
+            
+            // Show user-friendly error message
+            const errorMessage = error instanceof Error ? error.message : "La création et la soumission du DAO ont échoué.";
+            
             toast({
                 variant: 'destructive',
-                title: 'Erreur',
-                description: "La création et la soumission du DAO ont échoué.",
+                title: 'Erreur de Soumission',
+                description: errorMessage,
+                action: files.length > 0 ? {
+                    altText: "Réessayer",
+                    onClick: () => handleCreateAndSubmit(submissionDate),
+                    children: "Réessayer"
+                } : undefined
             });
+            
+            // If it's a retryable error, suggest retry
+            if (error instanceof Error && (
+                error.message.includes('réseau') || 
+                error.message.includes('timeout') || 
+                error.message.includes('serveur')
+            )) {
+                // Show additional toast with retry option
+                setTimeout(() => {
+                    toast({
+                        title: 'Suggestion',
+                        description: 'Cette erreur peut être temporaire. Vous pouvez réessayer la soumission.',
+                        action: {
+                            altText: "Réessayer maintenant",
+                            onClick: () => handleCreateAndSubmit(submissionDate),
+                            children: "Réessayer"
+                        }
+                    });
+                }, 2000);
+            }
+        } finally {
             setIsLoading(false);
-            return;
+            setIsUploading(false);
         }
     };
 
+    // Handle document upload errors
+    const handleDocumentError = (errors: any[]) => {
+        const errorMessages = errors.map(error => error.userMessage || error.message);
+        setDocumentErrors(errorMessages);
+    };
+
     const isFormSubmittable = !!projectMasterId && !!title && !!budget && !!launchDate && !!description;
+    const isFormDisabled = isLoading || isUploading;
 
     if (!currentUser) return null;
 
@@ -299,18 +445,25 @@ function NewDaoPage() {
                            
                             <div className="space-y-2">
                                 <Label>Documents attachés</Label>
-                                <DocumentUploader documents={documents} setDocuments={setDocuments} />
+                                <DocumentUploader 
+                                    ref={documentUploaderRef}
+                                    documents={documents} 
+                                    setDocuments={setDocuments}
+                                    onError={handleDocumentError}
+                                    preserveStateOnError={true}
+                                />
                             </div>
                         </CardContent>
                         <CardFooter className="justify-end gap-4">
-                            <Button variant="secondary" type="button" onClick={handleSaveDraft} loading={isLoading} disabled={!isFormSubmittable}>
+                            <Button variant="secondary" type="button" onClick={handleSaveDraft} loading={isFormDisabled} disabled={!isFormSubmittable || isFormDisabled}>
                                 <Save className="mr-2"/>
-                                Enregistrer en brouillon
+                                {isUploading ? 'Téléversement...' : 'Enregistrer en brouillon'}
                             </Button>
                              <Dialog onOpenChange={(open) => { if (open) setActionDate(new Date()); }}>
                                 <DialogTrigger asChild>
-                                    <Button type="button" disabled={!isFormSubmittable} loading={isLoading}>
-                                        <Send className="mr-2"/>Soumettre pour Validation
+                                    <Button type="button" disabled={!isFormSubmittable || isFormDisabled} loading={isFormDisabled}>
+                                        <Send className="mr-2"/>
+                                        {isUploading ? 'Téléversement...' : 'Soumettre pour Validation'}
                                     </Button>
                                 </DialogTrigger>
                                 <DialogContent>
@@ -335,10 +488,10 @@ function NewDaoPage() {
                                         </Popover>
                                     </div>
                                     <DialogFooter>
-                                        <DialogClose asChild><Button variant="outline" disabled={isLoading}>Annuler</Button></DialogClose>
-                                        <Button onClick={() => handleCreateAndSubmit(actionDate)} loading={isLoading}>
-                                            {isLoading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-                                            Confirmer et Soumettre
+                                        <DialogClose asChild><Button variant="outline" disabled={isFormDisabled}>Annuler</Button></DialogClose>
+                                        <Button onClick={() => handleCreateAndSubmit(actionDate)} loading={isFormDisabled}>
+                                            {isFormDisabled && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                                            {isUploading ? 'Téléversement...' : 'Confirmer et Soumettre'}
                                         </Button>
                                     </DialogFooter>
                                 </DialogContent>

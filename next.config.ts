@@ -60,11 +60,10 @@ const nextConfig: NextConfig = {
     return config;
   },
   async rewrites() {
-    const apiUrl = process.env.API_URL || 'https://sigao.loca.lt/api';
     return [
       {
         source: '/api/:path*',
-        destination: `${process.env.API_URL}/:path*`,
+        destination: `${process.env.API_URL || 'http://localhost:5010/api'}/:path*`,
       },
     ];
   },

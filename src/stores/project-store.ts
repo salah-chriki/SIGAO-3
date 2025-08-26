@@ -3,6 +3,10 @@ import { create } from 'zustand';
 import { getApiBaseUrl } from '@/lib/api-config';
 import { getProjects, getProjectsAdminSummary, getProjectsForKpis, getRecentHistory } from '@/lib/data';
 import { useAuthStore } from './auth-store';
+import { mapCategoriesToBackend } from '@/lib/document-category-mapping';
+import type { DocumentCategory, CreateProjectWithDocumentsRequest, CreateProjectWithDocumentsResponse } from '@/lib/types';
+import { retryWithBackoff, categorizeError, DEFAULT_RETRY_CONFIG } from '@/lib/error-handling';
+import { prepareFormData } from '@/lib/form-data-utils';
 
 const API_URL = getApiBaseUrl();
 
@@ -18,6 +22,20 @@ interface ProjectState {
   fetchRecentHistory: () => Promise<void>;
   updateProject: (project: Project) => Promise<void>;
   addProject: (project: Project) => Promise<Project | undefined>;
+  /**
+   * Creates a new project with document attachments
+   * @param project - Project data to create
+   * @param files - Array of File objects to upload
+   * @param categories - Array of document categories corresponding to files
+   * @param onProgress - Optional callback for upload progress updates
+   * @returns Promise resolving to created Project or undefined on failure
+   */
+  addProjectWithDocuments: (
+    project: Project, 
+    files: File[], 
+    categories: DocumentCategory[],
+    onProgress?: (progress: { loaded: number; total: number; percentage: number }) => void
+  ) => Promise<Project | undefined>;
   reset: () => void;
   _hydrated: boolean;
   _adminSummaryHydrated: boolean;
@@ -158,6 +176,297 @@ export const useProjectStore = create<ProjectState>((set, get) => ({
     } catch (error) {
       console.error(error);
       return undefined;
+    }
+  },
+  addProjectWithDocuments: async (project, files, categories, onProgress) => {
+    // Validate inputs first
+    if (!project) {
+      throw new Error('Les données du projet sont requises');
+    }
+    
+    if (!Array.isArray(files)) {
+      throw new Error('Les fichiers doivent être fournis sous forme de tableau');
+    }
+    
+    if (!Array.isArray(categories)) {
+      throw new Error('Les catégories doivent être fournies sous forme de tableau');
+    }
+    
+    if (files.length !== categories.length) {
+      throw new Error('Le nombre de fichiers doit correspondre au nombre de catégories');
+    }
+    
+    // Validate each file
+    for (const file of files) {
+      if (!(file instanceof File)) {
+        throw new Error('Tous les éléments du tableau de fichiers doivent être des objets File');
+      }
+    }
+
+    // Create the upload operation with retry logic
+    const uploadOperation = async () => {
+      const { token } = useAuthStore.getState();
+      
+      if (!token) {
+        throw new Error('Token d\'authentification manquant. Veuillez vous reconnecter.');
+      }
+      
+      // Convert frontend categories to backend enum values
+      const backendCategories = mapCategoriesToBackend(categories);
+      
+      // Prepare FormData for multipart request using utility function
+      const formData = prepareFormData({
+        project,
+        files,
+        categories: backendCategories
+      });
+      
+      // Use XMLHttpRequest for progress tracking if callback is provided
+      if (onProgress) {
+        return new Promise((resolve, reject) => {
+          const xhr = new XMLHttpRequest();
+          
+          // Set up progress tracking
+          xhr.upload.addEventListener('progress', (event) => {
+            if (event.lengthComputable) {
+              const percentage = Math.round((event.loaded / event.total) * 100);
+              onProgress({
+                loaded: event.loaded,
+                total: event.total,
+                percentage
+              });
+            }
+          });
+          
+          // Set up response handlers
+          xhr.addEventListener('load', () => {
+            if (xhr.status >= 200 && xhr.status < 300) {
+              try {
+                const savedProject = JSON.parse(xhr.responseText);
+                if (!savedProject || !savedProject.id) {
+                  reject(new Error('Réponse du serveur invalide: projet non créé'));
+                } else {
+                  resolve(savedProject);
+                }
+              } catch (parseError) {
+                reject(new Error('Erreur lors de l\'analyse de la réponse du serveur'));
+              }
+            } else {
+              // Handle error responses
+              let errorMessage = 'Échec de la création du projet avec documents';
+              
+              try {
+                const errorData = JSON.parse(xhr.responseText);
+                if (errorData.message) {
+                  errorMessage = errorData.message;
+                } else if (errorData.errors) {
+                  const errorMessages = Object.values(errorData.errors).flat();
+                  errorMessage = errorMessages.join(', ');
+                }
+              } catch (parseError) {
+                // Use status-based messages
+                switch (xhr.status) {
+                  case 400:
+                    errorMessage = 'Données de projet ou documents invalides';
+                    break;
+                  case 401:
+                    errorMessage = 'Authentification requise. Veuillez vous reconnecter.';
+                    break;
+                  case 403:
+                    errorMessage = 'Vous n\'avez pas les permissions pour créer des projets';
+                    break;
+                  case 413:
+                    errorMessage = 'Un ou plusieurs fichiers sont trop volumineux';
+                    break;
+                  case 415:
+                    errorMessage = 'Type de fichier non supporté';
+                    break;
+                  case 422:
+                    errorMessage = 'Données de validation invalides';
+                    break;
+                  case 500:
+                    errorMessage = 'Erreur serveur lors de la création du projet';
+                    break;
+                  case 502:
+                    errorMessage = 'Erreur de passerelle. Le serveur est temporairement indisponible.';
+                    break;
+                  case 503:
+                    errorMessage = 'Service temporairement indisponible';
+                    break;
+                  case 504:
+                    errorMessage = 'Délai d\'attente dépassé. Veuillez réessayer.';
+                    break;
+                  default:
+                    errorMessage = `Échec de la requête avec le statut ${xhr.status}`;
+                }
+              }
+              
+              reject(new Error(errorMessage));
+            }
+          });
+          
+          xhr.addEventListener('error', () => {
+            reject(new Error('Erreur réseau lors du téléversement'));
+          });
+          
+          xhr.addEventListener('timeout', () => {
+            reject(new Error('Délai d\'attente dépassé lors du téléversement. Veuillez réessayer.'));
+          });
+          
+          xhr.addEventListener('abort', () => {
+            reject(new Error('Téléversement annulé'));
+          });
+          
+          // Configure and send request
+          xhr.open('POST', `${API_URL}/projects/with-documents`);
+          xhr.setRequestHeader('Authorization', `Bearer ${token}`);
+          xhr.timeout = 60000; // 60 second timeout
+          xhr.send(formData);
+        });
+      }
+      
+      // Fallback to fetch API without progress tracking
+      const controller = new AbortController();
+      const timeoutId = setTimeout(() => controller.abort(), 60000); // 60 second timeout
+      
+      try {
+        // Make the API request
+        const response = await fetch(`${API_URL}/projects/with-documents`, {
+          method: 'POST',
+          headers: {
+            'Authorization': `Bearer ${token}`,
+            // Note: Don't set Content-Type header for FormData - browser will set it automatically with boundary
+          },
+          body: formData,
+          signal: controller.signal,
+        });
+        
+        clearTimeout(timeoutId);
+        
+        // Handle response
+        if (!response.ok) {
+          let errorMessage = 'Échec de la création du projet avec documents';
+          
+          // Try to extract error details from response
+          try {
+            const errorData = await response.json();
+            if (errorData.message) {
+              errorMessage = errorData.message;
+            } else if (errorData.errors) {
+              // Handle validation errors
+              const errorMessages = Object.values(errorData.errors).flat();
+              errorMessage = errorMessages.join(', ');
+            }
+          } catch (parseError) {
+            // If we can't parse the error response, use status-based messages
+            switch (response.status) {
+              case 400:
+                errorMessage = 'Données de projet ou documents invalides';
+                break;
+              case 401:
+                errorMessage = 'Authentification requise. Veuillez vous reconnecter.';
+                break;
+              case 403:
+                errorMessage = 'Vous n\'avez pas les permissions pour créer des projets';
+                break;
+              case 413:
+                errorMessage = 'Un ou plusieurs fichiers sont trop volumineux';
+                break;
+              case 415:
+                errorMessage = 'Type de fichier non supporté';
+                break;
+              case 422:
+                errorMessage = 'Données de validation invalides';
+                break;
+              case 500:
+                errorMessage = 'Erreur serveur lors de la création du projet';
+                break;
+              case 502:
+                errorMessage = 'Erreur de passerelle. Le serveur est temporairement indisponible.';
+                break;
+              case 503:
+                errorMessage = 'Service temporairement indisponible';
+                break;
+              case 504:
+                errorMessage = 'Délai d\'attente dépassé. Veuillez réessayer.';
+                break;
+              default:
+                errorMessage = `Échec de la requête avec le statut ${response.status}`;
+            }
+          }
+          
+          throw new Error(errorMessage);
+        }
+        
+        // Parse successful response
+        const savedProject = await response.json();
+        
+        if (!savedProject || !savedProject.id) {
+          throw new Error('Réponse du serveur invalide: projet non créé');
+        }
+        
+        return savedProject;
+        
+      } catch (error) {
+        clearTimeout(timeoutId);
+        
+        // Handle AbortError (timeout)
+        if (error instanceof Error && error.name === 'AbortError') {
+          throw new Error('Délai d\'attente dépassé lors du téléversement. Veuillez réessayer.');
+        }
+        
+        // Re-throw other errors
+        throw error;
+      }
+    };
+
+    try {
+      // Execute the upload operation with retry logic
+      const savedProject = await retryWithBackoff(uploadOperation, {
+        ...DEFAULT_RETRY_CONFIG,
+        maxAttempts: 3, // Limit retries for file uploads
+        baseDelay: 2000, // Start with 2 seconds
+        maxDelay: 15000 // Max 15 seconds between retries
+      });
+      
+      // Force re-fetch for all datasets to ensure consistency
+      set({
+        _hydrated: false, 
+        _adminSummaryHydrated: false, 
+        _recentHistoryHydrated: false, 
+        _projectsForKpisHydrated: false
+      });
+      
+      // Refresh projects data
+      await get().fetchProjects();
+      
+      return savedProject;
+      
+    } catch (error) {
+      console.error('Error in addProjectWithDocuments:', error);
+      
+      // Categorize the error for better user experience
+      const errorDetails = categorizeError(error);
+      
+      // Create a more user-friendly error message
+      let enhancedMessage = errorDetails.userMessage;
+      
+      // Add context for file upload errors
+      if (files.length > 0) {
+        const totalSize = files.reduce((sum, file) => sum + file.size, 0);
+        const totalSizeMB = Math.round(totalSize / (1024 * 1024));
+        
+        if (totalSizeMB > 50) {
+          enhancedMessage += ` (Taille totale: ${totalSizeMB}MB - considérez réduire le nombre de fichiers)`;
+        } else if (files.length > 10) {
+          enhancedMessage += ` (${files.length} fichiers - considérez téléverser par lots plus petits)`;
+        }
+      }
+      
+      // Throw enhanced error
+      const enhancedError = new Error(enhancedMessage);
+      enhancedError.name = errorDetails.code;
+      throw enhancedError;
     }
   },
   reset: () => set(initialState),

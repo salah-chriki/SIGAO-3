@@ -1,12 +1,16 @@
 'use client';
 
 import React, { useState, useCallback, useRef } from 'react';
-import { FileText, FileSpreadsheet, FileUp, X, Paperclip, UploadCloud } from 'lucide-react';
+import { FileText, FileSpreadsheet, FileUp, X, Paperclip, UploadCloud, AlertCircle, RefreshCw, Loader2, CheckCircle2, XCircle } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Alert, AlertDescription } from '@/components/ui/alert';
+import { Progress } from '@/components/ui/progress';
 import type { Document, DocumentCategory } from '@/lib/types';
+import type { DocumentWithFile, DocumentUploaderRef, DocumentUploaderProps, UploadProgress, UploadState } from '@/lib/document-upload-types';
 import { cn } from '@/lib/utils';
 import { useToast } from '@/hooks/use-toast';
+import { validateFiles, formatMultipleErrors, type ErrorDetails } from '@/lib/error-handling';
 
 const MAX_SIZE_MB = 10;
 const MAX_SIZE_BYTES = MAX_SIZE_MB * 1024 * 1024;
@@ -53,44 +57,226 @@ const formatFileSize = (bytes?: number): string => {
     return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
 };
 
-interface DocumentUploaderProps {
-    documents: Document[];
-    setDocuments: (documents: Document[]) => void;
-}
+// DocumentUploaderProps is now imported from document-upload-types
 
-export function DocumentUploader({ documents, setDocuments }: DocumentUploaderProps) {
+export const DocumentUploader = React.forwardRef<DocumentUploaderRef, DocumentUploaderProps>(
+    ({ documents, setDocuments, onError, preserveStateOnError = true }, ref) => {
     const { toast } = useToast();
     const [isDragging, setIsDragging] = useState(false);
+    const [errors, setErrors] = useState<ErrorDetails[]>([]);
+    const [failedFiles, setFailedFiles] = useState<File[]>([]);
+    const [isProcessing, setIsProcessing] = useState(false);
     const fileInputRef = useRef<HTMLInputElement>(null);
+    
+    // Upload progress state
+    const [uploadState, setUploadState] = useState<UploadState>({
+        isUploading: false,
+        progress: undefined,
+        errors: [],
+        completedFiles: [],
+        failedFiles: []
+    });
+    
+    // Abort controller for cancelling uploads
+    const abortControllerRef = useRef<AbortController | null>(null);
+    
+    // Internal state to maintain File objects alongside Document metadata
+    const [documentsWithFiles, setDocumentsWithFiles] = useState<DocumentWithFile[]>([]);
 
-    const handleFiles = (files: FileList | null) => {
-        if (!files) return;
-
-        let newDocs: Document[] = [...documents];
+    // Sync external documents with internal state (for backward compatibility)
+    React.useEffect(() => {
+        // If documents were set externally without files, we need to handle this case
+        // For now, we'll only keep documents that have corresponding files
+        const syncedDocsWithFiles = documentsWithFiles.filter(dwf => 
+            documents.some(doc => doc.name === dwf.document.name)
+        );
         
-        for (const file of Array.from(files)) {
-            if (file.size > MAX_SIZE_BYTES) {
-                toast({ variant: 'destructive', title: 'Fichier trop volumineux', description: `Le fichier ${file.name} dépasse la taille maximale de ${MAX_SIZE_MB}MB.` });
-                continue;
-            }
-            if (!Object.keys(ACCEPTED_MIME_TYPES).includes(file.type)) {
-                toast({ variant: 'destructive', title: 'Type de fichier non supporté', description: `Le fichier ${file.name} a un type non supporté.` });
-                continue;
-            }
-            if (documents.some(doc => doc.name === file.name)) {
-                toast({ variant: 'destructive', title: 'Fichier dupliqué', description: `Le fichier ${file.name} a déjà été ajouté.` });
-                continue;
+        if (syncedDocsWithFiles.length !== documentsWithFiles.length) {
+            setDocumentsWithFiles(syncedDocsWithFiles);
+        }
+    }, [documents, documentsWithFiles]);
+
+    // Simulate upload progress for large files
+    const simulateUploadProgress = async (files: File[]): Promise<void> => {
+        return new Promise((resolve, reject) => {
+            if (abortControllerRef.current?.signal.aborted) {
+                reject(new Error('Upload cancelled'));
+                return;
             }
 
-            newDocs.push({
-                name: file.name,
-                url: '#', // Placeholder URL
-                size: file.size,
-                type: file.type,
-                category: 'Autre'
+            const totalSize = files.reduce((sum, file) => sum + file.size, 0);
+            let loadedSize = 0;
+            
+            // Only show progress for files larger than 1MB or multiple files
+            const shouldShowProgress = totalSize > 1024 * 1024 || files.length > 1;
+            
+            // Skip progress simulation in test environment
+            if (!shouldShowProgress || process.env.NODE_ENV === 'test') {
+                resolve();
+                return;
+            }
+
+            setUploadState(prev => ({
+                ...prev,
+                isUploading: true,
+                progress: { loaded: 0, total: totalSize, percentage: 0 }
+            }));
+
+            const progressInterval = setInterval(() => {
+                if (abortControllerRef.current?.signal.aborted) {
+                    clearInterval(progressInterval);
+                    reject(new Error('Upload cancelled'));
+                    return;
+                }
+
+                // Simulate progress increment
+                const increment = Math.min(totalSize * 0.1, totalSize - loadedSize);
+                loadedSize += increment;
+                const percentage = Math.min(Math.round((loadedSize / totalSize) * 100), 100);
+
+                setUploadState(prev => ({
+                    ...prev,
+                    progress: { loaded: loadedSize, total: totalSize, percentage }
+                }));
+
+                if (loadedSize >= totalSize) {
+                    clearInterval(progressInterval);
+                    setTimeout(() => {
+                        setUploadState(prev => ({
+                            ...prev,
+                            isUploading: false,
+                            progress: undefined
+                        }));
+                        resolve();
+                    }, 500); // Brief delay to show 100% completion
+                }
+            }, 200); // Update every 200ms
+        });
+    };
+
+    const handleFiles = async (files: FileList | null) => {
+        if (!files || files.length === 0) return;
+
+        setIsProcessing(true);
+        setErrors([]); // Clear previous errors
+        
+        // Create abort controller for this upload session
+        abortControllerRef.current = new AbortController();
+        
+        try {
+            const fileArray = Array.from(files);
+            const existingFileNames = documents.map(doc => doc.name);
+            
+            // Validate all files at once
+            const validationErrors = validateFiles(fileArray, existingFileNames);
+            
+            if (validationErrors.length > 0) {
+                setErrors(validationErrors);
+                setFailedFiles(fileArray);
+                
+                // Show consolidated error message
+                const errorMessage = formatMultipleErrors(validationErrors);
+                toast({ 
+                    variant: 'destructive', 
+                    title: 'Erreurs de validation', 
+                    description: errorMessage 
+                });
+                
+                // Notify parent component of errors
+                onError?.(validationErrors);
+                return;
+            }
+            
+            // Simulate upload progress for large files
+            await simulateUploadProgress(fileArray);
+            
+            // Process valid files
+            let newDocs: Document[] = [...documents];
+            let newDocsWithFiles: DocumentWithFile[] = [...documentsWithFiles];
+            
+            for (const file of fileArray) {
+                const document: Document = {
+                    name: file.name,
+                    url: '#', // Placeholder URL
+                    size: file.size,
+                    type: file.type,
+                    category: 'Autre'
+                };
+
+                newDocs.push(document);
+                newDocsWithFiles.push({
+                    document,
+                    file
+                });
+            }
+            
+            setDocuments(newDocs);
+            setDocumentsWithFiles(newDocsWithFiles);
+            
+            // Clear any previous failed files on success
+            setFailedFiles([]);
+            
+            // Update upload state to show completion
+            setUploadState(prev => ({
+                ...prev,
+                completedFiles: [...prev.completedFiles, ...fileArray.map(f => f.name)]
+            }));
+            
+            // Show success message for multiple files
+            if (fileArray.length > 1) {
+                toast({
+                    title: 'Fichiers ajoutés',
+                    description: `${fileArray.length} fichiers ont été ajoutés avec succès.`
+                });
+            }
+            
+        } catch (error) {
+            console.error('Error processing files:', error);
+            
+            // Handle cancellation
+            if (error instanceof Error && error.message === 'Upload cancelled') {
+                setUploadState(prev => ({
+                    ...prev,
+                    isUploading: false,
+                    progress: undefined
+                }));
+                
+                toast({
+                    title: 'Téléversement annulé',
+                    description: 'Le téléversement des fichiers a été annulé.'
+                });
+                return;
+            }
+            
+            const errorDetails = [{
+                code: 'PROCESSING_ERROR',
+                message: error instanceof Error ? error.message : 'Unknown error',
+                userMessage: 'Erreur lors du traitement des fichiers. Veuillez réessayer.',
+                retryable: true
+            }];
+            
+            setErrors(errorDetails);
+            setFailedFiles(Array.from(files));
+            
+            setUploadState(prev => ({
+                ...prev,
+                isUploading: false,
+                progress: undefined,
+                errors: errorDetails,
+                failedFiles: Array.from(files).map(f => f.name)
+            }));
+            
+            toast({
+                variant: 'destructive',
+                title: 'Erreur de traitement',
+                description: 'Une erreur est survenue lors du traitement des fichiers.'
             });
+            
+            onError?.(errorDetails);
+        } finally {
+            setIsProcessing(false);
+            abortControllerRef.current = null;
         }
-        setDocuments(newDocs);
     };
 
     const handleDragEnter = (e: React.DragEvent<HTMLDivElement>) => {
@@ -119,29 +305,196 @@ export function DocumentUploader({ documents, setDocuments }: DocumentUploaderPr
 
     const handleRemoveFile = (fileName: string) => {
         setDocuments(documents.filter(doc => doc.name !== fileName));
+        setDocumentsWithFiles(documentsWithFiles.filter(dwf => dwf.document.name !== fileName));
+        
+        // Remove from failed files if present
+        setFailedFiles(failedFiles.filter(file => file.name !== fileName));
+        
+        // Clear errors related to this file
+        setErrors(errors.filter(error => !error.message.includes(fileName)));
     };
 
     const handleCategoryChange = (fileName: string, category: DocumentCategory) => {
         setDocuments(documents.map(doc => doc.name === fileName ? { ...doc, category } : doc));
+        setDocumentsWithFiles(documentsWithFiles.map(dwf => 
+            dwf.document.name === fileName 
+                ? { ...dwf, document: { ...dwf.document, category } }
+                : dwf
+        ));
     };
+
+    // Methods to retrieve File objects for upload
+    const getFileObjects = (): File[] => {
+        return documentsWithFiles.map(dwf => dwf.file);
+    };
+
+    const getFileByDocumentName = (documentName: string): File | undefined => {
+        const documentWithFile = documentsWithFiles.find(dwf => dwf.document.name === documentName);
+        return documentWithFile?.file;
+    };
+
+    const getDocumentCategories = (): string[] => {
+        return documentsWithFiles.map(dwf => dwf.document.category || 'Autre');
+    };
+
+    const getDocumentsWithFiles = (): DocumentWithFile[] => {
+        return documentsWithFiles;
+    };
+
+    // Cancel ongoing upload
+    const cancelUpload = () => {
+        if (abortControllerRef.current) {
+            abortControllerRef.current.abort();
+            setUploadState(prev => ({
+                ...prev,
+                isUploading: false,
+                progress: undefined
+            }));
+            setIsProcessing(false);
+        }
+    };
+
+    // Clear all errors
+    const clearErrors = () => {
+        setErrors([]);
+        setFailedFiles([]);
+        setUploadState(prev => ({
+            ...prev,
+            errors: [],
+            failedFiles: []
+        }));
+    };
+
+    // Retry failed file uploads
+    const retryFailedUploads = async () => {
+        if (failedFiles.length === 0 && uploadState.failedFiles.length === 0) return;
+        
+        const filesToRetry = failedFiles.length > 0 ? [...failedFiles] : [];
+        setFailedFiles([]);
+        setUploadState(prev => ({
+            ...prev,
+            failedFiles: [],
+            errors: []
+        }));
+        
+        // Convert to FileList-like object for handleFiles
+        const fileList = {
+            length: filesToRetry.length,
+            item: (index: number) => filesToRetry[index] || null,
+            [Symbol.iterator]: function* () {
+                for (let i = 0; i < this.length; i++) {
+                    yield this.item(i);
+                }
+            }
+        } as FileList;
+        
+        await handleFiles(fileList);
+    };
+
+    // Expose methods through ref for parent components to access
+    React.useImperativeHandle(ref, () => ({
+        getFileObjects,
+        getFileByDocumentName,
+        getDocumentCategories,
+        getDocumentsWithFiles,
+        clearErrors,
+        retryFailedUploads,
+        cancelUpload,
+        getUploadState: () => uploadState
+    }), [documentsWithFiles, failedFiles, uploadState]);
     
     return (
         <div className="space-y-4">
+            {/* Upload Progress Display */}
+            {uploadState.isUploading && uploadState.progress && (
+                <div className="space-y-3 p-4 border rounded-lg bg-muted/50">
+                    <div className="flex items-center justify-between">
+                        <div className="flex items-center gap-2">
+                            <Loader2 className="h-4 w-4 animate-spin text-primary" />
+                            <span className="font-medium">Téléversement en cours...</span>
+                        </div>
+                        <div className="flex items-center gap-2">
+                            <span className="text-sm text-muted-foreground">
+                                {uploadState.progress.percentage}%
+                            </span>
+                            <Button
+                                variant="outline"
+                                size="sm"
+                                onClick={cancelUpload}
+                                className="h-8 px-3"
+                            >
+                                <X className="h-3 w-3 mr-1" />
+                                Annuler
+                            </Button>
+                        </div>
+                    </div>
+                    <Progress value={uploadState.progress.percentage} className="h-2" />
+                    <div className="flex justify-between text-xs text-muted-foreground">
+                        <span>
+                            {Math.round(uploadState.progress.loaded / (1024 * 1024))}MB / {Math.round(uploadState.progress.total / (1024 * 1024))}MB
+                        </span>
+                        <span>
+                            {uploadState.progress.file && `Fichier: ${uploadState.progress.file}`}
+                        </span>
+                    </div>
+                </div>
+            )}
+
+            {/* Error Display */}
+            {errors.length > 0 && (
+                <Alert variant="destructive">
+                    <AlertCircle className="h-4 w-4" />
+                    <AlertDescription className="flex items-center justify-between">
+                        <div>
+                            <p className="font-medium">Erreurs de téléversement:</p>
+                            <p className="text-sm mt-1">{formatMultipleErrors(errors)}</p>
+                        </div>
+                        {(failedFiles.length > 0 || uploadState.failedFiles.length > 0) && (
+                            <Button
+                                variant="outline"
+                                size="sm"
+                                onClick={retryFailedUploads}
+                                disabled={isProcessing || uploadState.isUploading}
+                                className="ml-4 shrink-0"
+                            >
+                                <RefreshCw className={cn("h-4 w-4 mr-2", isProcessing && "animate-spin")} />
+                                Réessayer
+                            </Button>
+                        )}
+                    </AlertDescription>
+                </Alert>
+            )}
+            
              <div
                 onDragEnter={handleDragEnter}
                 onDragLeave={handleDragLeave}
                 onDragOver={handleDragOver}
                 onDrop={handleDrop}
-                onClick={() => fileInputRef.current?.click()}
+                onClick={() => !isProcessing && !uploadState.isUploading && fileInputRef.current?.click()}
                 className={cn(
                     "relative flex items-center justify-center w-full p-4 border-2 border-dashed rounded-lg cursor-pointer transition-colors",
-                    isDragging ? "border-primary bg-primary/10" : "border-border hover:border-primary/50"
+                    isDragging ? "border-primary bg-primary/10" : "border-border hover:border-primary/50",
+                    (isProcessing || uploadState.isUploading) && "opacity-50 cursor-not-allowed"
                 )}
             >
                 <div className="flex items-center gap-4 text-center md:text-left">
-                    <UploadCloud className="w-8 h-8 text-muted-foreground hidden md:block" />
+                    {uploadState.isUploading ? (
+                        <Loader2 className="w-8 h-8 text-primary animate-spin hidden md:block" />
+                    ) : (
+                        <UploadCloud className={cn(
+                            "w-8 h-8 text-muted-foreground hidden md:block",
+                            isProcessing && "animate-pulse"
+                        )} />
+                    )}
                     <div>
-                        <p className="font-semibold">Glissez-déposez ou cliquez pour téléverser</p>
+                        <p className="font-semibold">
+                            {uploadState.isUploading 
+                                ? 'Téléversement en cours...' 
+                                : isProcessing 
+                                    ? 'Traitement en cours...' 
+                                    : 'Glissez-déposez ou cliquez pour téléverser'
+                            }
+                        </p>
                         <p className="text-xs text-muted-foreground">PDF, DOC, DOCX, XLS, XLSX (Max 10MB)</p>
                     </div>
                 </div>
@@ -152,40 +505,88 @@ export function DocumentUploader({ documents, setDocuments }: DocumentUploaderPr
                     className="hidden"
                     onChange={(e) => handleFiles(e.target.files)}
                     accept={Object.values(ACCEPTED_MIME_TYPES).join(',')}
+                    disabled={isProcessing || uploadState.isUploading}
                 />
             </div>
             {documents.length > 0 && (
                 <div className="space-y-2 pt-2">
                     <h4 className="font-medium">Documents joints</h4>
                     <div className="border rounded-md">
-                        {documents.map((file) => (
-                            <div key={file.name} className="flex items-center justify-between text-sm p-3 border-b last:border-b-0 flex-wrap gap-4">
-                                <div className="flex items-center gap-4 flex-1 min-w-0">
-                                    {getFileIcon(file.name)}
-                                    <div className="min-w-0">
-                                        <p className="font-medium truncate">{file.name}</p>
-                                        <p className="text-xs text-muted-foreground">{formatFileSize(file.size)}</p>
+                        {documents.map((file) => {
+                            const isCompleted = uploadState.completedFiles.includes(file.name);
+                            const isFailed = uploadState.failedFiles.includes(file.name);
+                            const isUploading = uploadState.isUploading && !isCompleted && !isFailed;
+                            
+                            return (
+                                <div key={file.name} className="flex items-center justify-between text-sm p-3 border-b last:border-b-0 flex-wrap gap-4">
+                                    <div className="flex items-center gap-4 flex-1 min-w-0">
+                                        <div className="relative">
+                                            {getFileIcon(file.name)}
+                                            {/* Upload status indicator */}
+                                            {isCompleted && (
+                                                <CheckCircle2 className="absolute -top-1 -right-1 h-3 w-3 text-green-500 bg-background rounded-full" />
+                                            )}
+                                            {isFailed && (
+                                                <XCircle className="absolute -top-1 -right-1 h-3 w-3 text-red-500 bg-background rounded-full" />
+                                            )}
+                                            {isUploading && (
+                                                <Loader2 className="absolute -top-1 -right-1 h-3 w-3 text-primary bg-background rounded-full animate-spin" />
+                                            )}
+                                        </div>
+                                        <div className="min-w-0">
+                                            <div className="flex items-center gap-2">
+                                                <p className="font-medium truncate">{file.name}</p>
+                                                {isCompleted && (
+                                                    <span className="text-xs text-green-600 bg-green-50 px-2 py-0.5 rounded-full">
+                                                        Téléversé
+                                                    </span>
+                                                )}
+                                                {isFailed && (
+                                                    <span className="text-xs text-red-600 bg-red-50 px-2 py-0.5 rounded-full">
+                                                        Échec
+                                                    </span>
+                                                )}
+                                                {isUploading && (
+                                                    <span className="text-xs text-blue-600 bg-blue-50 px-2 py-0.5 rounded-full">
+                                                        En cours...
+                                                    </span>
+                                                )}
+                                            </div>
+                                            <p className="text-xs text-muted-foreground">{formatFileSize(file.size)}</p>
+                                        </div>
+                                    </div>
+                                    <div className="flex items-center gap-4 ml-auto">
+                                         <Select 
+                                            value={file.category} 
+                                            onValueChange={(value) => handleCategoryChange(file.name, value as DocumentCategory)}
+                                            disabled={isUploading}
+                                        >
+                                            <SelectTrigger className="w-[220px]">
+                                                <SelectValue placeholder="Catégoriser..." />
+                                            </SelectTrigger>
+                                            <SelectContent>
+                                                {CATEGORIES.map(cat => <SelectItem key={cat} value={cat}>{cat}</SelectItem>)}
+                                            </SelectContent>
+                                        </Select>
+                                        <Button 
+                                            variant="ghost" 
+                                            size="icon" 
+                                            className="h-8 w-8 text-muted-foreground hover:text-destructive" 
+                                            onClick={() => handleRemoveFile(file.name)}
+                                            disabled={isUploading}
+                                        >
+                                            <X className="h-4 w-4" />
+                                            <span className="sr-only">Retirer {file.name}</span>
+                                        </Button>
                                     </div>
                                 </div>
-                                <div className="flex items-center gap-4 ml-auto">
-                                     <Select value={file.category} onValueChange={(value) => handleCategoryChange(file.name, value as DocumentCategory)}>
-                                        <SelectTrigger className="w-[220px]">
-                                            <SelectValue placeholder="Catégoriser..." />
-                                        </SelectTrigger>
-                                        <SelectContent>
-                                            {CATEGORIES.map(cat => <SelectItem key={cat} value={cat}>{cat}</SelectItem>)}
-                                        </SelectContent>
-                                    </Select>
-                                    <Button variant="ghost" size="icon" className="h-8 w-8 text-muted-foreground hover:text-destructive" onClick={() => handleRemoveFile(file.name)}>
-                                        <X className="h-4 w-4" />
-                                        <span className="sr-only">Retirer {file.name}</span>
-                                    </Button>
-                                </div>
-                            </div>
-                        ))}
+                            );
+                        })}
                     </div>
                 </div>
             )}
         </div>
-    )
-}
+    );
+});
+
+DocumentUploader.displayName = 'DocumentUploader';
