@@ -214,7 +214,7 @@ export default function SorDaoView({ project, user }: SorDaoViewProps) {
                         <Button variant="outline" asChild>
                             <a href={project.payment?.paymentFileUrl} target="_blank">Voir le dossier de paiement</a>
                         </Button>
-                        <DaoDocumentList documents={project.dao.documents || []} title="Documents de référence du DAO" />
+                        <DaoDocumentList title="Documents de référence du DAO" />
                     </div>
                 </CardContent>
             </Card>

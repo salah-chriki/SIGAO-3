@@ -239,7 +239,7 @@ export default function CeDaoView({ project, user }: CeDaoViewProps) {
                         <p className="text-sm">{project.dao.description}</p>
                     </div>
                     
-                    <DaoDocumentList documents={project.dao.documents || []} title="Documents à examiner" />
+                    <DaoDocumentList title="Documents à examiner" />
                 </CardContent>
             </Card>
 

@@ -1079,7 +1079,7 @@ export default function StDaoView({ project: initialProject, user }: StDaoViewPr
                                         </div>
                                     </div>
                                 )}
-                                <DaoDocumentList documents={project.dao.documents || []} title="Documents du DAO" />
+                                <DaoDocumentList title="Documents du DAO" />
                             </CardContent>
                         </Card>
                     )}

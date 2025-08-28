@@ -1,6 +1,8 @@
 
 'use client';
 
+import { useEffect, useState } from 'react';
+import { useParams } from 'next/navigation';
 import type { Document } from '@/lib/types';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -33,11 +35,86 @@ const formatFileSize = (bytes?: number): string => {
 };
 
 interface DaoDocumentListProps {
-  documents: Document[];
   title?: string;
 }
 
-export function DaoDocumentList({ documents, title = "Documents" }: DaoDocumentListProps) {
+export function DaoDocumentList({ title = "Documents" }: DaoDocumentListProps) {
+  const params = useParams<{ id: string }>();
+  const daoId = params?.id;
+  const [documents, setDocuments] = useState<Document[] | null>(null);
+  const [isLoading, setIsLoading] = useState<boolean>(true);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    let isMounted = true;
+    const loadDocuments = async () => {
+      setIsLoading(true);
+      setError(null);
+      try {
+        if (!daoId) {
+          throw new Error('DAO id manquant dans le chemin');
+        }
+        let token: string | undefined = undefined;
+        if (typeof window !== 'undefined') {
+          token = localStorage.getItem('token') || localStorage.getItem('accessToken') || undefined;
+          if (!token) {
+            try {
+              const persisted = localStorage.getItem('auth-storage');
+              if (persisted) {
+                const parsed = JSON.parse(persisted);
+                token = parsed?.state?.token || parsed?.token || undefined;
+              }
+            } catch {
+              // ignore JSON parse errors
+            }
+          }
+        }
+        const response = await fetch(`/api/documents/dao/${daoId}`, {
+          credentials: 'include',
+          headers: {
+            ...(token ? { Authorization: `Bearer ${token}` } : {}),
+          },
+        });
+        if (!response.ok) {
+          if (response.status === 401) {
+            throw new Error('Non autorisé. Veuillez vous connecter.');
+          }
+          throw new Error(`Failed to load documents (${response.status})`);
+        }
+        const json = await response.json();
+        const data: Document[] = Array.isArray(json) ? json : (json?.data ?? []);
+        if (isMounted) setDocuments(data);
+      } catch (err) {
+        if (isMounted) setError(err instanceof Error ? err.message : 'Unknown error');
+      } finally {
+        if (isMounted) setIsLoading(false);
+      }
+    };
+
+    loadDocuments();
+    return () => {
+      isMounted = false;
+    };
+  }, [daoId]);
+
+  if (isLoading) {
+    return (
+      <div>
+        <h4 className="text-sm font-medium text-muted-foreground">{title}</h4>
+        <p className="text-sm text-muted-foreground mt-2">Chargement…</p>
+      </div>
+    );
+  }
+
+  if (error) {
+    return (
+      <div>
+        <h4 className="text-sm font-medium text-muted-foreground">{title}</h4>
+        <p className="text-sm text-red-600 mt-2">Erreur: {error}</p>
+      </div>
+    );
+  }
+
   if (!documents || documents.length === 0) {
     return (
       <div>

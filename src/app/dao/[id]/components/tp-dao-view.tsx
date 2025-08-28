@@ -221,7 +221,7 @@ export default function TpDaoView({ project, user }: TpDaoViewProps) {
                                 <a href={project.payment?.paymentOrderUrl} target="_blank"><FileText className="mr-2 h-4 w-4"/>Voir l'ordre de paiement</a>
                             </Button>
                         </div>
-                        <DaoDocumentList documents={project.dao.documents || []} title="Documents de référence du DAO" />
+                        <DaoDocumentList title="Documents de référence du DAO" />
                     </div>
                 </CardContent>
             </Card>

@@ -238,7 +238,7 @@ export default function SbDaoView({ project, user }: SbDaoViewProps) {
                             </div>
                         </div>
                     )}
-                    <DaoDocumentList documents={project.dao.documents || []} title="Documents du DAO" />
+                    <DaoDocumentList title="Documents du DAO" />
                 </CardContent>
             </Card>
 
