@@ -44,6 +44,64 @@ export function DaoDocumentList({ title = "Documents" }: DaoDocumentListProps) {
   const [documents, setDocuments] = useState<Document[] | null>(null);
   const [isLoading, setIsLoading] = useState<boolean>(true);
   const [error, setError] = useState<string | null>(null);
+  
+  const getAuthToken = (): string | undefined => {
+    try {
+      const direct = localStorage.getItem('token') || localStorage.getItem('accessToken');
+      if (direct) return direct;
+      const persisted = localStorage.getItem('auth-storage');
+      if (persisted) {
+        const parsed = JSON.parse(persisted);
+        return parsed?.state?.token || parsed?.token || undefined;
+      }
+    } catch {}
+    return undefined;
+  };
+
+  const handleDownload = async (doc: Document) => {
+    try {
+      const downloadUrl = doc.id ? `/api/documents/${doc.id}/download` : doc.url;
+      if (!downloadUrl || downloadUrl === '#') return;
+
+      // If we have an id, use authenticated fetch to include Authorization header
+      if (doc.id) {
+        const token = getAuthToken();
+        const res = await fetch(downloadUrl, {
+          method: 'GET',
+          headers: {
+            ...(token ? { Authorization: `Bearer ${token}` } : {}),
+          },
+        });
+        if (!res.ok) throw new Error(`Download failed (${res.status})`);
+        const blob = await res.blob();
+        const contentDisposition = res.headers.get('content-disposition') || '';
+        const match = contentDisposition.match(/filename\*=UTF-8''([^;]+)|filename="?([^";]+)"?/i);
+        const fileName = decodeURIComponent(match?.[1] || match?.[2] || doc.name || 'document');
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = fileName;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        URL.revokeObjectURL(url);
+        return;
+      }
+
+      // Fallback direct navigation if no id
+      const a = document.createElement('a');
+      a.href = downloadUrl;
+      a.download = doc.name || '';
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+    } catch (e) {
+      // As last resort, try opening in new tab
+      if (doc.url && doc.url !== '#') {
+        window.open(doc.url, '_blank', 'noopener,noreferrer');
+      }
+    }
+  };
 
   useEffect(() => {
     let isMounted = true;
@@ -139,11 +197,9 @@ export function DaoDocumentList({ title = "Documents" }: DaoDocumentListProps) {
             </div>
              <div className="flex shrink-0 items-center gap-2">
                <Badge variant="outline" className="hidden sm:inline-flex">{doc.category || 'Autre'}</Badge>
-                <Button variant="ghost" size="icon" asChild className="h-8 w-8">
-                  <a href={doc.url} download>
-                    <Download className="h-4 w-4" />
-                    <span className="sr-only">Télécharger {doc.name}</span>
-                  </a>
+                <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => handleDownload(doc)}>
+                  <Download className="h-4 w-4" />
+                  <span className="sr-only">Télécharger {doc.name}</span>
                 </Button>
              </div>
           </div>

@@ -17,6 +17,7 @@ import { useProjectMasterStore } from '@/stores/project-master-store';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { Badge } from '@/components/ui/badge';
 import { DaoDocumentList } from '@/components/shared/dao-document-list';
+import { EditableDaoDocuments } from '@/components/shared/editable-dao-documents';
 import { useDirectionStore } from '@/stores/direction-store';
 import { useDivisionStore } from '@/stores/division-store';
 import { HISTORY_ACTIONS, PROJECT_STAGES } from '@/lib/organization';
@@ -239,7 +240,10 @@ export default function CeDaoView({ project, user }: CeDaoViewProps) {
                         <p className="text-sm">{project.dao.description}</p>
                     </div>
                     
-                    <DaoDocumentList title="Documents à examiner" />
+                    {(() => {
+                        const canEdit = false; // CE can only view/download
+                        return <EditableDaoDocuments project={project} user={user} canEdit={canEdit} title="Documents à examiner" />
+                    })()}
                 </CardContent>
             </Card>
 

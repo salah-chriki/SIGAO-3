@@ -17,6 +17,7 @@ import { format } from 'date-fns';
 import { fr } from 'date-fns/locale';
 import { Badge } from '@/components/ui/badge';
 import { DaoDocumentList } from '@/components/shared/dao-document-list';
+import { EditableDaoDocuments } from '@/components/shared/editable-dao-documents';
 import { useDirectionStore } from '@/stores/direction-store';
 import { useDivisionStore } from '@/stores/division-store';
 import { ActionDialogWithDate } from '@/components/shared/action-dialog-with-date';
@@ -214,7 +215,10 @@ export default function SorDaoView({ project, user }: SorDaoViewProps) {
                         <Button variant="outline" asChild>
                             <a href={project.payment?.paymentFileUrl} target="_blank">Voir le dossier de paiement</a>
                         </Button>
-                        <DaoDocumentList title="Documents de référence du DAO" />
+                        {(() => {
+                            const canEdit = false; // SOR review stage: view only
+                            return <EditableDaoDocuments project={project} user={user} canEdit={canEdit} title="Documents de référence du DAO" />
+                        })()}
                     </div>
                 </CardContent>
             </Card>

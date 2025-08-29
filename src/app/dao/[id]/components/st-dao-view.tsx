@@ -27,6 +27,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@/components/ui/alert-dialog';
 import { DocumentUploader } from '@/components/shared/document-uploader';
 import { DaoDocumentList } from '@/components/shared/dao-document-list';
+import { EditableDaoDocuments } from '@/components/shared/editable-dao-documents';
 import { useDirectionStore } from '@/stores/direction-store';
 import { useDivisionStore } from '@/stores/division-store';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
@@ -1079,7 +1080,17 @@ export default function StDaoView({ project: initialProject, user }: StDaoViewPr
                                         </div>
                                     </div>
                                 )}
-                                <DaoDocumentList title="Documents du DAO" />
+                                {(() => {
+                                    const stCanEdit = isContracting || (isExecutionPhase && project.stage !== PROJECT_STAGES.CLOSED);
+                                    return (
+                                        <EditableDaoDocuments
+                                            project={project}
+                                            user={user}
+                                            canEdit={stCanEdit}
+                                            title="Documents du DAO"
+                                        />
+                                    );
+                                })()}
                             </CardContent>
                         </Card>
                     )}
