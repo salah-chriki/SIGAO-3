@@ -1,7 +1,7 @@
 import { Project, ProjectAdminSummary, transformAndValidateProjectAdminSummaryArray, ProjectKpis, HistoryEvent } from '@/models/project';
 import { create } from 'zustand';
 import { getApiBaseUrl } from '@/lib/api-config';
-import { getProjects, getProjectsAdminSummary, getProjectsForKpis, getRecentHistory } from '@/lib/data';
+import { getProjects, getProjectsSummary, getProjectsForKpis, getRecentHistory } from '@/lib/data';
 import { useAuthStore } from './auth-store';
 
 const API_URL = getApiBaseUrl();
@@ -9,33 +9,33 @@ const API_URL = getApiBaseUrl();
 
 interface ProjectState {
   projects: Project[];
-  adminSummaryProjects: ProjectAdminSummary[];
+  summaryProjects: ProjectAdminSummary[];
   projectsForKpis: ProjectKpis[];
   recentHistory: HistoryEvent[];
   fetchProjects: () => Promise<void>;
-  fetchAdminSummary: () => Promise<void>;
+  fetchSummary: () => Promise<void>;
   fetchProjectsForKpis: () => Promise<void>;
   fetchRecentHistory: () => Promise<void>;
   updateProject: (project: Project) => Promise<void>;
   addProject: (project: Project) => Promise<Project | undefined>;
   reset: () => void;
   _hydrated: boolean;
-  _adminSummaryHydrated: boolean;
-  _adminSummaryLoading: boolean;
-  _adminSummaryError: string | null;
+  _summaryHydrated: boolean;
+  _summaryLoading: boolean;
+  _summaryError: string | null;
   _recentHistoryHydrated: boolean;
   _projectsForKpisHydrated: boolean;
 }
 
-const initialState: Pick<ProjectState, 'projects' | 'projectsForKpis' | 'adminSummaryProjects' | 'recentHistory' | '_hydrated' | '_adminSummaryHydrated' | '_adminSummaryLoading' | '_adminSummaryError' | '_recentHistoryHydrated' | '_projectsForKpisHydrated'> = {
+const initialState: Pick<ProjectState, 'projects' | 'projectsForKpis' | 'summaryProjects' | 'recentHistory' | '_hydrated' | '_summaryHydrated' | '_summaryLoading' | '_summaryError' | '_recentHistoryHydrated' | '_projectsForKpisHydrated'> = {
   projects: [] as Project[],
-  adminSummaryProjects: [] as ProjectAdminSummary[],
+  summaryProjects: [] as ProjectAdminSummary[],
   projectsForKpis: [],
   recentHistory: [],
   _hydrated: false,
-  _adminSummaryHydrated: false,
-  _adminSummaryLoading: false,
-  _adminSummaryError: null,
+  _summaryHydrated: false,
+  _summaryLoading: false,
+  _summaryError: null,
   _recentHistoryHydrated: false,
   _projectsForKpisHydrated: false,
 };
@@ -62,25 +62,25 @@ export const useProjectStore = create<ProjectState>((set, get) => ({
       console.error("Error in fetchProjects:", error);
     }
   },
-  fetchAdminSummary: async () => {
-    if(get()._adminSummaryHydrated) return;
+  fetchSummary: async () => {
+    if(get()._summaryHydrated) return;
     
-    set({ _adminSummaryLoading: true, _adminSummaryError: null });
+    set({ _summaryLoading: true, _summaryError: null });
     
     try {
-      const rawData = await getProjectsAdminSummary();
+      const rawData = await getProjectsSummary();
       
       // Transform and validate the data
-      const adminSummaryProjects = transformAndValidateProjectAdminSummaryArray(rawData);
+      const summaryProjects = transformAndValidateProjectAdminSummaryArray(rawData);
       
-      set({ 
-        adminSummaryProjects, 
-        _adminSummaryHydrated: true, 
-        _adminSummaryLoading: false,
-        _adminSummaryError: null
+      set({
+        summaryProjects,
+        _summaryHydrated: true,
+        _summaryLoading: false,
+        _summaryError: null
       });
     } catch (error) {
-      console.error("Error in fetchAdminSummary:", error);
+      console.error("Error in fetchSummary:", error);
       
       let errorMessage = 'Une erreur inattendue est survenue';
       
@@ -100,9 +100,9 @@ export const useProjectStore = create<ProjectState>((set, get) => ({
         }
       }
       
-      set({ 
-        _adminSummaryLoading: false, 
-        _adminSummaryError: errorMessage
+      set({
+        _summaryLoading: false,
+        _summaryError: errorMessage
       });
     }
   },
@@ -131,7 +131,7 @@ export const useProjectStore = create<ProjectState>((set, get) => ({
       if (!response.ok) {
         throw new Error('Failed to update project');
       }
-      set({_hydrated: false, _adminSummaryHydrated: false, _recentHistoryHydrated: false, _projectsForKpisHydrated: false}); // force re-fetch for all datasets
+      set({_hydrated: false, _summaryHydrated: false, _recentHistoryHydrated: false, _projectsForKpisHydrated: false}); // force re-fetch for all datasets
       await get().fetchProjects();
     } catch (error) {
       console.error(error);
@@ -152,7 +152,7 @@ export const useProjectStore = create<ProjectState>((set, get) => ({
         throw new Error('Failed to add project');
       }
       const savedProject = await response.json();
-      set({_hydrated: false, _adminSummaryHydrated: false, _recentHistoryHydrated: false, _projectsForKpisHydrated: false}); // force re-fetch for all datasets
+      set({_hydrated: false, _summaryHydrated: false, _recentHistoryHydrated: false, _projectsForKpisHydrated: false}); // force re-fetch for all datasets
       await get().fetchProjects();
       return savedProject;
     } catch (error) {

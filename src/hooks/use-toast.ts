@@ -16,6 +16,7 @@ type ToasterToast = ToastProps & {
   title?: React.ReactNode
   description?: React.ReactNode
   action?: ToastActionElement
+  duration?: number
 }
 
 const actionTypes = {
@@ -109,13 +110,29 @@ export const reducer = (state: State, action: Action): State => {
     case "DISMISS_TOAST": {
       const { toastId } = action
 
-      // ! Side effects ! - This could be extracted into a dismissToast() action,
-      // but I'll keep it here for simplicity
+      // For manual dismissals, use a short delay before removing
+      // For automatic dismissals, let Radix UI handle it through the duration prop
       if (toastId) {
-        addToRemoveQueue(toastId)
+        // Manual dismissal - use a short delay
+        const timeout = setTimeout(() => {
+          dispatch({
+            type: "REMOVE_TOAST",
+            toastId: toastId,
+          })
+        }, 200) // 200ms delay for manual dismissals
+        
+        toastTimeouts.set(toastId, timeout)
       } else {
+        // Dismiss all toasts - use a short delay for each
         state.toasts.forEach((toast) => {
-          addToRemoveQueue(toast.id)
+          const timeout = setTimeout(() => {
+            dispatch({
+              type: "REMOVE_TOAST",
+              toastId: toast.id,
+            })
+          }, 200) // 200ms delay for manual dismissals
+          
+          toastTimeouts.set(toast.id, timeout)
         })
       }
 
@@ -158,7 +175,7 @@ function dispatch(action: Action) {
 
 type Toast = Omit<ToasterToast, "id">
 
-function toast({ ...props }: Toast) {
+function toast({ duration = TOAST_REMOVE_DELAY, ...props }: Toast) {
   const id = genId()
 
   const update = (props: ToasterToast) =>
@@ -172,6 +189,7 @@ function toast({ ...props }: Toast) {
     type: "ADD_TOAST",
     toast: {
       ...props,
+      duration,
       description: getEnhancedDescription(props.description),
       id,
       open: true,

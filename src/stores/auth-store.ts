@@ -18,11 +18,14 @@ interface AuthState {
   user: User | null;
   token: string | null;
   isAuthenticated: boolean;
-  allUsers: User[];
+  allUsers: User[]; // This will now serve as the 'users' array
   login: (credentials: { email: string; password: string }) => Promise<{user: User, token: string}>;
   logout: () => void;
   restoreSession: () => Promise<boolean>;
-  fetchAllUsers: () => Promise<void>;
+  fetchUsers: () => Promise<void>; // Renamed from fetchAllUsers
+  addUser: (userData: Partial<Omit<User, 'id' | 'createdAt' | 'updatedAt'>>) => Promise<User | null>;
+  updateUser: (id: string, userData: Partial<Omit<User, 'id' | 'createdAt'>>) => Promise<void>;
+  deleteUser: (id: string) => Promise<void>;
   reset: () => void;
 }
 
@@ -34,14 +37,51 @@ export const useAuthStore = create<AuthState>()(
       isAuthenticated: false,
       allUsers: [],
 
-      fetchAllUsers: async () => {
+      fetchUsers: async () => { // Renamed from fetchAllUsers
         try {
           const users = await fetchFromApi<User[]>('users');
           if (Array.isArray(users)) {
              set({ allUsers: users });
           }
         } catch (error) {
-          console.error("Error in fetchAllUsers:", error);
+          console.error("Error fetching users:", error);
+        }
+      },
+
+      addUser: async (userData) => {
+        try {
+          const response = await fetchFromApi('users', {
+            method: 'POST',
+            body: JSON.stringify(userData),
+          });
+          get().fetchUsers(); // Re-fetch users to update the store
+          return response as User;
+        } catch (error) {
+          console.error('Error adding user:', error);
+          return null;
+        }
+      },
+
+      updateUser: async (id, userData) => {
+        try {
+          await fetchFromApi(`users/${id}`, {
+            method: 'PATCH',
+            body: JSON.stringify(userData),
+          });
+          get().fetchUsers(); // Re-fetch users to update the store
+        } catch (error) {
+          console.error('Error updating user:', error);
+        }
+      },
+
+      deleteUser: async (id) => {
+        try {
+          await fetchFromApi(`users/${id}`, {
+            method: 'DELETE',
+          });
+          get().fetchUsers(); // Re-fetch users to update the store
+        } catch (error) {
+          console.error('Error deleting user:', error);
         }
       },
 
@@ -73,7 +113,7 @@ export const useAuthStore = create<AuthState>()(
         await useDirectionStore.getState().fetchDirections();
         await useDivisionStore.getState().fetchDivisions();
         // if (user.role === 'Admin') {
-          await get().fetchAllUsers();
+          await get().fetchUsers(); // Use the new fetchUsers
         // }
         await useProjectStore.getState().fetchProjects();
         await useProjectMasterStore.getState().fetchProjectMasters();
@@ -119,8 +159,8 @@ export const useAuthStore = create<AuthState>()(
           await useDirectionStore.getState().fetchDirections();
           await useDivisionStore.getState().fetchDivisions();
           // if (user.role === 'Admin') {
-            await get().fetchAllUsers();
-          // }
+          await get().fetchUsers(); // Use the new fetchUsers
+        // }
           await useProjectStore.getState().fetchProjects();
           await useProjectMasterStore.getState().fetchProjectMasters();
           await useNotificationStore.getState().fetchNotifications();
