@@ -62,12 +62,15 @@ describe('DAO Creation with Documents - End-to-End Integration Tests', () => {
   // Mock data
   const mockUser: User = {
     id: 'user-1',
-    name: 'John Doe',
     fullName: 'John Doe',
     email: 'john@example.com',
+    password: 'password123',
     role: 'ST',
     divisionId: 'div-1',
-    directionId: 'dir-1'
+    directionId: 'dir-1',
+    isActive: true,
+    createdAt: '2024-01-01T00:00:00Z',
+    updatedAt: '2024-01-01T00:00:00Z'
   };
 
   const mockDirections: Direction[] = [
@@ -80,12 +83,19 @@ describe('DAO Creation with Documents - End-to-End Integration Tests', () => {
 
   const mockProjectMasters: ProjectMaster[] = [
     { 
-      id: 'pm-1', 
+      id: 'pm-1',
+      identifier: 'PM001',
       title: 'Projet Infrastructure 2024', 
-      description: 'Description', 
-      budget: 1000000,
+      description: 'Description',
       directionId: 'dir-1',
-      divisionId: 'div-1'
+      divisionId: 'div-1',
+      priority: 'Élevée' as const,
+      startDate: new Date(),
+      nature: 'Travaux' as const,
+      passationMode: 'AO' as const,
+      isPpm: false,
+      createdAt: new Date(),
+      updatedAt: new Date()
     }
   ];
 
@@ -93,12 +103,15 @@ describe('DAO Creation with Documents - End-to-End Integration Tests', () => {
     mockUser,
     {
       id: 'sm-1',
-      name: 'SM User',
       fullName: 'SM User',
       email: 'sm@example.com',
+      password: 'password123',
       role: 'SM',
       divisionId: 'div-1',
-      directionId: 'dir-1'
+      directionId: 'dir-1',
+      isActive: true,
+      createdAt: '2024-01-01T00:00:00Z',
+      updatedAt: '2024-01-01T00:00:00Z'
     }
   ];
 

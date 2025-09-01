@@ -181,8 +181,8 @@ describe('Admin DAOs Performance Validation', () => {
       const countFields = (obj: any): number => {
         if (obj === null || obj === undefined) return 0;
         if (typeof obj !== 'object') return 1;
-        if (Array.isArray(obj)) return obj.reduce((sum, item) => sum + countFields(item), 0);
-        return Object.values(obj).reduce((sum, value) => sum + countFields(value), Object.keys(obj).length);
+        if (Array.isArray(obj)) return obj.reduce((sum: number, item) => sum + countFields(item), 0);
+        return Object.values(obj).reduce((sum: number, value) => sum + countFields(value), Object.keys(obj).length);
       };
 
       const adminSummaryFieldCount = countFields(adminSummaryProject);

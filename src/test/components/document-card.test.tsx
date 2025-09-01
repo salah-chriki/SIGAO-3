@@ -177,7 +177,7 @@ describe('DocumentCard', () => {
             render(<DocumentCard document={document} className="custom-class" />);
             
             // The custom className is applied to the outermost div
-            const cardElement = screen.getByRole('button').closest('div').parentElement;
+            const cardElement = screen.getByRole('button').closest('div')?.parentElement;
             expect(cardElement).toHaveClass('custom-class');
         });
     });

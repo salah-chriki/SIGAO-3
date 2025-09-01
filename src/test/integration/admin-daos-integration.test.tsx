@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { render, screen, waitFor, fireEvent, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import AdminDaosPage from '@/app/dashboard/admin/daos/page';
+// import AdminDaosPage from '@/app/dashboard/admin/daos/page'; // File doesn't exist
 import { useProjectStore } from '@/stores/project-store';
 import { useAuthStore } from '@/stores/auth-store';
 import { useProjectMasterStore } from '@/stores/project-master-store';
@@ -51,19 +51,27 @@ describe('Admin DAOs Page Integration Tests', () => {
   const mockUsers: User[] = [
     {
       id: 'user-1',
-      name: 'John Doe',
+      fullName: 'John Doe',
       email: 'john@example.com',
-      role: 'Chef de Division',
+      password: 'password123',
+      role: 'SM', // Changed from 'Chef de Division'
       divisionId: 'div-1',
-      directionId: 'dir-1'
+      directionId: 'dir-1',
+      isActive: true,
+      createdAt: '2024-01-01T00:00:00Z',
+      updatedAt: '2024-01-01T00:00:00Z'
     },
     {
       id: 'user-2',
-      name: 'Jane Smith',
+      fullName: 'Jane Smith',
       email: 'jane@example.com',
-      role: 'Directeur',
+      password: 'password123',
+      role: 'Admin', // Changed from 'Directeur'
       divisionId: 'div-2',
-      directionId: 'dir-2'
+      directionId: 'dir-2',
+      isActive: true,
+      createdAt: '2024-01-01T00:00:00Z',
+      updatedAt: '2024-01-01T00:00:00Z'
     }
   ];
 
@@ -78,8 +86,8 @@ describe('Admin DAOs Page Integration Tests', () => {
   ];
 
   const mockProjectMasters: ProjectMaster[] = [
-    { id: 'pm-1', title: 'Projet Infrastructure 2024', description: 'Description', budget: 1000000 },
-    { id: 'pm-2', title: 'Projet Modernisation', description: 'Description', budget: 500000 }
+    { id: 'pm-1', identifier: 'PM001', title: 'Projet Infrastructure 2024', description: 'Description', directionId: 'dir-1', divisionId: 'div-1', priority: 'Élevée' as const, startDate: new Date(), nature: 'Travaux' as const, passationMode: 'AO' as const, isPpm: false, createdAt: new Date(), updatedAt: new Date() },
+    { id: 'pm-2', identifier: 'PM002', title: 'Projet Modernisation', description: 'Description', directionId: 'dir-2', divisionId: 'div-2', priority: 'Moyenne' as const, startDate: new Date(), nature: 'Services' as const, passationMode: 'BC' as const, isPpm: true, createdAt: new Date(), updatedAt: new Date() }
   ];
 
   const mockAdminSummaryProjects: ProjectAdminSummary[] = [

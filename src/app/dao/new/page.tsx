@@ -6,6 +6,7 @@ import { useRouter } from 'next/navigation';
 import { useProjectStore } from '@/stores/project-store';
 import type { Project, Document } from '@/lib/types';
 import { useToast } from '@/hooks/use-toast';
+import { ToastAction } from '@/components/ui/toast';
 import { Header } from '@/components/layout/header';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -187,11 +188,11 @@ function NewDaoPage() {
                 variant: 'destructive',
                 title: 'Erreur de Sauvegarde',
                 description: errorMessage,
-                action: files.length > 0 ? {
-                    altText: "Réessayer",
-                    onClick: () => handleSaveDraft(),
-                    children: "Réessayer"
-                } : undefined
+                action: files.length > 0 ? (
+                    <ToastAction altText="Réessayer le téléversement" onClick={() => handleSaveDraft()}>
+                        Réessayer
+                    </ToastAction>
+                ) : undefined
             });
             
             // If it's a retryable error, suggest retry
@@ -205,11 +206,11 @@ function NewDaoPage() {
                     toast({
                         title: 'Suggestion',
                         description: 'Cette erreur peut être temporaire. Vous pouvez réessayer la sauvegarde.',
-                        action: {
-                            altText: "Réessayer maintenant",
-                            onClick: () => handleSaveDraft(),
-                            children: "Réessayer"
-                        }
+                        action: (
+                            <ToastAction altText="Réessayer maintenant" onClick={() => handleSaveDraft()}>
+                                Réessayer
+                            </ToastAction>
+                        )
                     });
                 }, 2000);
             }
@@ -313,11 +314,11 @@ function NewDaoPage() {
                 variant: 'destructive',
                 title: 'Erreur de Soumission',
                 description: errorMessage,
-                action: files.length > 0 ? {
-                    altText: "Réessayer",
-                    onClick: () => handleCreateAndSubmit(submissionDate),
-                    children: "Réessayer"
-                } : undefined
+                action: files.length > 0 ? (
+                    <ToastAction altText="Réessayer la soumission" onClick={() => handleCreateAndSubmit(submissionDate)}>
+                        Réessayer
+                    </ToastAction>
+                ) : undefined
             });
             
             // If it's a retryable error, suggest retry
@@ -331,11 +332,11 @@ function NewDaoPage() {
                     toast({
                         title: 'Suggestion',
                         description: 'Cette erreur peut être temporaire. Vous pouvez réessayer la soumission.',
-                        action: {
-                            altText: "Réessayer maintenant",
-                            onClick: () => handleCreateAndSubmit(submissionDate),
-                            children: "Réessayer"
-                        }
+                        action: (
+                            <ToastAction altText="Réessayer la soumission maintenant" onClick={() => handleCreateAndSubmit(submissionDate)}>
+                                Réessayer
+                            </ToastAction>
+                        )
                     });
                 }, 2000);
             }

@@ -2,34 +2,334 @@ import { cookies } from 'next/headers';
 import { NextRequest } from 'next/server';
 import { getApiBaseUrl } from '@/lib/api-config';
 
-export async function GET(_req: NextRequest, { params }: { params: { daoId: string } }) {
+/**
+ * DAO documents API route
+ * Retrieves and updates documents associated with a specific DAO ID
+ */
+export async function GET(req: NextRequest, { params }: { params: { daoId: string } }) {
   const { daoId } = params;
   const API_URL = getApiBaseUrl();
 
-  try {
-    const token = (await cookies()).get('token')?.value;
+  // Validate DAO ID
+  if (!daoId || daoId.trim() === '') {
+    return new Response(
+      JSON.stringify({ 
+        error: { 
+          code: 'INVALID_DAO_ID', 
+          message: 'DAO ID is required' 
+        } 
+      }),
+      {
+        status: 400,
+        headers: { 'content-type': 'application/json' },
+      }
+    );
+  }
 
+  try {
+    // Get authentication token from multiple sources
+    const cookieStore = await cookies();
+    let token = cookieStore.get('token')?.value;
+    
+    // Fallback: check Authorization header from frontend
+    if (!token) {
+      const authHeader = req.headers.get('authorization');
+      if (authHeader?.startsWith('Bearer ')) {
+        token = authHeader.slice(7);
+      }
+    }
+
+    // Prepare request headers
+    const requestHeaders: Record<string, string> = {
+      'content-type': 'application/json',
+      'User-Agent': 'SIGAO-3-Frontend/1.0',
+    };
+    
+    if (token) {
+      requestHeaders['Authorization'] = `Bearer ${token}`;
+    }
+
+    console.log(`[DAO Documents] Fetching documents for DAO ${daoId}`);
+    
     const upstream = await fetch(`${API_URL}/documents/dao/${encodeURIComponent(daoId)}`, {
       method: 'GET',
-      headers: {
-        'content-type': 'application/json',
-        ...(token ? { Authorization: `Bearer ${token}` } : {}),
-      },
+      headers: requestHeaders,
       cache: 'no-store',
+      signal: AbortSignal.timeout(15000), // 15 second timeout
     });
 
     if (!upstream.ok) {
-      const text = await upstream.text().catch(() => '');
-      return new Response(text, { status: upstream.status, headers: { 'content-type': upstream.headers.get('content-type') || 'text/plain' } });
+      console.error(`[DAO Documents] Upstream error: ${upstream.status} ${upstream.statusText}`);
+      
+      const contentType = upstream.headers.get('content-type') || '';
+      
+      if (contentType.includes('application/json')) {
+        try {
+          const errorBody = await upstream.json();
+          return new Response(JSON.stringify(errorBody), {
+            status: upstream.status,
+            headers: { 'content-type': 'application/json' },
+          });
+        } catch {
+          // Fallback if JSON parsing fails
+          return new Response(
+            JSON.stringify({ 
+              error: { 
+                code: 'UPSTREAM_ERROR', 
+                message: `Failed to fetch documents with status ${upstream.status}` 
+              } 
+            }),
+            {
+              status: upstream.status,
+              headers: { 'content-type': 'application/json' },
+            }
+          );
+        }
+      }
+      
+      // Handle non-JSON error responses
+      const errorText = await upstream.text().catch(() => 'Unknown error');
+      return new Response(
+        JSON.stringify({ 
+          error: { 
+            code: 'UPSTREAM_ERROR', 
+            message: errorText || `Failed to fetch documents with status ${upstream.status}` 
+          } 
+        }),
+        {
+          status: upstream.status,
+          headers: { 'content-type': 'application/json' },
+        }
+      );
     }
 
+    // Successful response
+    console.log(`[DAO Documents] Successfully fetched documents for DAO ${daoId}`);
+    
     const data = await upstream.text();
-    return new Response(data, { status: 200, headers: { 'content-type': upstream.headers.get('content-type') || 'application/json' } });
-  } catch (error) {
-    return new Response(JSON.stringify({ error: { code: 'PROXY_ERROR', message: 'Failed to proxy documents list' } }), {
-      status: 500,
-      headers: { 'content-type': 'application/json' },
+    const responseContentType = upstream.headers.get('content-type') || 'application/json';
+    
+    return new Response(data, { 
+      status: 200, 
+      headers: { 
+        'content-type': responseContentType,
+        'cache-control': 'no-cache, no-store, must-revalidate',
+      } 
     });
+    
+  } catch (error) {
+    console.error(`[DAO Documents] Error fetching documents for DAO ${daoId}:`, error);
+    
+    // Handle different types of errors
+    let errorMessage = 'Failed to fetch DAO documents';
+    let errorCode = 'FETCH_ERROR';
+    
+    if (error instanceof Error) {
+      if (error.name === 'AbortError') {
+        errorMessage = 'Request timed out while fetching documents';
+        errorCode = 'TIMEOUT_ERROR';
+      } else if (error.message.includes('fetch')) {
+        errorMessage = 'Network error while fetching documents';
+        errorCode = 'NETWORK_ERROR';
+      } else {
+        errorMessage = error.message;
+      }
+    }
+    
+    return new Response(
+      JSON.stringify({ 
+        error: { 
+          code: errorCode, 
+          message: errorMessage 
+        } 
+      }),
+      {
+        status: 500,
+        headers: { 'content-type': 'application/json' },
+      }
+    );
+  }
+}
+
+/**
+ * Update documents for a specific DAO
+ */
+export async function PATCH(req: NextRequest, { params }: { params: { daoId: string } }) {
+  const { daoId } = params;
+  const API_URL = getApiBaseUrl();
+
+  // Validate DAO ID
+  if (!daoId || daoId.trim() === '') {
+    return new Response(
+      JSON.stringify({ 
+        error: { 
+          code: 'INVALID_DAO_ID', 
+          message: 'DAO ID is required' 
+        } 
+      }),
+      {
+        status: 400,
+        headers: { 'content-type': 'application/json' },
+      }
+    );
+  }
+
+  try {
+    // Parse request body
+    const body = await req.json();
+    const { documents } = body;
+
+    if (!Array.isArray(documents)) {
+      return new Response(
+        JSON.stringify({ 
+          error: { 
+            code: 'INVALID_DOCUMENTS', 
+            message: 'Documents must be an array' 
+          } 
+        }),
+        {
+          status: 400,
+          headers: { 'content-type': 'application/json' },
+        }
+      );
+    }
+
+    // Get authentication token from multiple sources
+    const cookieStore = await cookies();
+    let token = cookieStore.get('token')?.value;
+    
+    // Fallback: check Authorization header from frontend
+    if (!token) {
+      const authHeader = req.headers.get('authorization');
+      if (authHeader?.startsWith('Bearer ')) {
+        token = authHeader.slice(7);
+      }
+    }
+
+    if (!token) {
+      return new Response(
+        JSON.stringify({ 
+          error: { 
+            code: 'UNAUTHORIZED', 
+            message: 'Authentication token is required' 
+          } 
+        }),
+        {
+          status: 401,
+          headers: { 'content-type': 'application/json' },
+        }
+      );
+    }
+
+    // Prepare request headers
+    const requestHeaders: Record<string, string> = {
+      'content-type': 'application/json',
+      'User-Agent': 'SIGAO-3-Frontend/1.0',
+      'Authorization': `Bearer ${token}`,
+    };
+
+    console.log(`[DAO Documents] Updating documents for DAO ${daoId}`);
+    
+    const upstream = await fetch(`${API_URL}/documents/dao/${encodeURIComponent(daoId)}`, {
+      method: 'PATCH',
+      headers: requestHeaders,
+      body: JSON.stringify({ documents }),
+      signal: AbortSignal.timeout(15000), // 15 second timeout
+    });
+
+    if (!upstream.ok) {
+      console.error(`[DAO Documents] Upstream update error: ${upstream.status} ${upstream.statusText}`);
+      
+      const contentType = upstream.headers.get('content-type') || '';
+      
+      if (contentType.includes('application/json')) {
+        try {
+          const errorBody = await upstream.json();
+          return new Response(JSON.stringify(errorBody), {
+            status: upstream.status,
+            headers: { 'content-type': 'application/json' },
+          });
+        } catch {
+          // Fallback if JSON parsing fails
+          return new Response(
+            JSON.stringify({ 
+              error: { 
+                code: 'UPSTREAM_ERROR', 
+                message: `Failed to update documents with status ${upstream.status}` 
+              } 
+            }),
+            {
+              status: upstream.status,
+              headers: { 'content-type': 'application/json' },
+            }
+          );
+        }
+      }
+      
+      // Handle non-JSON error responses
+      const errorText = await upstream.text().catch(() => 'Unknown error');
+      return new Response(
+        JSON.stringify({ 
+          error: { 
+            code: 'UPSTREAM_ERROR', 
+            message: errorText || `Failed to update documents with status ${upstream.status}` 
+          } 
+        }),
+        {
+          status: upstream.status,
+          headers: { 'content-type': 'application/json' },
+        }
+      );
+    }
+
+    // Successful response
+    console.log(`[DAO Documents] Successfully updated documents for DAO ${daoId}`);
+    
+    const data = await upstream.text();
+    const responseContentType = upstream.headers.get('content-type') || 'application/json';
+    
+    return new Response(data, { 
+      status: 200, 
+      headers: { 
+        'content-type': responseContentType,
+        'cache-control': 'no-cache, no-store, must-revalidate',
+      } 
+    });
+    
+  } catch (error) {
+    console.error(`[DAO Documents] Error updating documents for DAO ${daoId}:`, error);
+    
+    // Handle different types of errors
+    let errorMessage = 'Failed to update DAO documents';
+    let errorCode = 'UPDATE_ERROR';
+    
+    if (error instanceof Error) {
+      if (error.name === 'AbortError') {
+        errorMessage = 'Request timed out while updating documents';
+        errorCode = 'TIMEOUT_ERROR';
+      } else if (error.message.includes('fetch')) {
+        errorMessage = 'Network error while updating documents';
+        errorCode = 'NETWORK_ERROR';
+      } else if (error.message.includes('JSON')) {
+        errorMessage = 'Invalid request format';
+        errorCode = 'INVALID_REQUEST';
+      } else {
+        errorMessage = error.message;
+      }
+    }
+    
+    return new Response(
+      JSON.stringify({ 
+        error: { 
+          code: errorCode, 
+          message: errorMessage 
+        } 
+      }),
+      {
+        status: 500,
+        headers: { 'content-type': 'application/json' },
+      }
+    );
   }
 }
 

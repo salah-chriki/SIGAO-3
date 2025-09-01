@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Download, FileSpreadsheet, FileText, Paperclip } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
+import { downloadFile } from '@/lib/auth-utils';
 
 // Reuse the getFileIcon function from DaoDocumentList
 const getFileIcon = (fileName?: string) => {
@@ -53,39 +54,57 @@ export function DocumentCard({ document, onDownload, className = '' }: DocumentC
                 return;
             }
 
-            // Default download behavior - try direct download first
-            if (document.url && document.url !== '#') {
-                const link = window.document.createElement('a');
-                link.href = document.url;
-                link.download = document.name;
-                window.document.body.appendChild(link);
-                link.click();
-                window.document.body.removeChild(link);
-            } else {
-                // Fallback: open in new tab if URL is not available for direct download
-                window.open(document.url, '_blank');
-            }
-        } catch (error) {
-            console.error('Download error:', error);
-            
-            // Error handling with fallback to opening in new tab
-            try {
-                if (document.url && document.url !== '#') {
-                    window.open(document.url, '_blank');
-                    toast({
-                        title: 'Téléchargement alternatif',
-                        description: 'Le document s\'ouvre dans un nouvel onglet.',
-                    });
-                } else {
-                    throw new Error('URL not available');
-                }
-            } catch (fallbackError) {
+            // Validate document availability
+            if ((!document.url || document.url === '#') && !document.id) {
                 toast({
                     variant: 'destructive',
                     title: 'Erreur de téléchargement',
-                    description: 'Impossible de télécharger le document. Veuillez réessayer.',
+                    description: 'Ce document n\'est pas disponible pour le téléchargement.',
+                });
+                return;
+            }
+
+            // Determine download URL and filename
+            const downloadUrl = document.id ? `/api/documents/${document.id}/download` : document.url!;
+            const filename = document.name || 'document';
+
+            const success = await downloadFile(downloadUrl, filename, {
+                onError: (error) => {
+                    console.error('Download error:', error);
+                    toast({
+                        variant: 'destructive',
+                        title: 'Échec du téléchargement',
+                        description: error,
+                    });
+                    
+                    // Fallback: try opening in new tab for external URLs
+                    if (!document.id && document.url && document.url !== '#') {
+                        try {
+                            window.open(document.url, '_blank', 'noopener,noreferrer');
+                            toast({
+                                title: 'Téléchargement alternatif',
+                                description: 'Le document s\'ouvre dans un nouvel onglet.',
+                            });
+                        } catch {
+                            // Silent fail if popup blocked
+                        }
+                    }
+                },
+            });
+
+            if (success) {
+                toast({
+                    title: 'Téléchargement réussi',
+                    description: `${filename} a été téléchargé avec succès.`,
                 });
             }
+        } catch (error) {
+            console.error('Unexpected download error:', error);
+            toast({
+                variant: 'destructive',
+                title: 'Erreur inattendue',
+                description: 'Une erreur inattendue s\'est produite lors du téléchargement.',
+            });
         }
     };
 
@@ -107,7 +126,7 @@ export function DocumentCard({ document, onDownload, className = '' }: DocumentC
                     size="icon" 
                     className="h-8 w-8"
                     onClick={handleDownload}
-                    disabled={!document.url || document.url === '#'}
+                    disabled={!document.url && !document.id || document.url === '#'}
                 >
                     <Download className="h-4 w-4" />
                     <span className="sr-only">Télécharger {document.name}</span>

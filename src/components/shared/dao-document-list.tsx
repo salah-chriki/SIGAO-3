@@ -1,12 +1,15 @@
 
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useCallback } from 'react';
 import { useParams } from 'next/navigation';
 import type { Document } from '@/lib/types';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Download, FileSpreadsheet, FileText, Paperclip } from 'lucide-react';
+import { useToast } from '@/hooks/use-toast';
+import { downloadFile, createAuthHeaders } from '@/lib/auth-utils';
+import { mapCategoryToFrontend } from '@/lib/document-category-mapping';
 
 const getFileIcon = (fileName?: string) => {
     if (!fileName) return <Paperclip className="h-5 w-5 text-muted-foreground" />;
@@ -44,65 +47,56 @@ export function DaoDocumentList({ title = "Documents" }: DaoDocumentListProps) {
   const [documents, setDocuments] = useState<Document[] | null>(null);
   const [isLoading, setIsLoading] = useState<boolean>(true);
   const [error, setError] = useState<string | null>(null);
+  const { toast } = useToast();
   
-  const getAuthToken = (): string | undefined => {
-    try {
-      const direct = localStorage.getItem('token') || localStorage.getItem('accessToken');
-      if (direct) return direct;
-      const persisted = localStorage.getItem('auth-storage');
-      if (persisted) {
-        const parsed = JSON.parse(persisted);
-        return parsed?.state?.token || parsed?.token || undefined;
-      }
-    } catch {}
-    return undefined;
-  };
-
+  // Function to normalize document categories from backend to frontend
+  const normalizeDocumentCategories = useCallback((docs: Document[]): Document[] => {
+    return docs.map(doc => ({
+      ...doc,
+      category: doc.category ? mapCategoryToFrontend(doc.category) : undefined
+    }));
+  }, []);
+  
   const handleDownload = async (doc: Document) => {
-    try {
-      const downloadUrl = doc.id ? `/api/documents/${doc.id}/download` : doc.url;
-      if (!downloadUrl || downloadUrl === '#') return;
+    if (!doc.id && (!doc.url || doc.url === '#')) {
+      toast({
+        variant: 'destructive',
+        title: 'Erreur de téléchargement',
+        description: 'Ce document n\'est pas disponible pour le téléchargement.',
+      });
+      return;
+    }
 
-      // If we have an id, use authenticated fetch to include Authorization header
-      if (doc.id) {
-        const token = getAuthToken();
-        const res = await fetch(downloadUrl, {
-          method: 'GET',
-          headers: {
-            ...(token ? { Authorization: `Bearer ${token}` } : {}),
-          },
+    const downloadUrl = doc.id ? `/api/documents/${doc.id}/download` : doc.url!;
+    const filename = doc.name || 'document';
+
+    const success = await downloadFile(downloadUrl, filename, {
+      onError: (error) => {
+        console.error('Download error:', error);
+        toast({
+          variant: 'destructive',
+          title: 'Échec du téléchargement',
+          description: error,
         });
-        if (!res.ok) throw new Error(`Download failed (${res.status})`);
-        const blob = await res.blob();
-        const contentDisposition = res.headers.get('content-disposition') || '';
-        const match = contentDisposition.match(/filename\*=UTF-8''([^;]+)|filename="?([^";]+)"?/i);
-        const fileName = decodeURIComponent(match?.[1] || match?.[2] || doc.name || 'document');
-        const url = URL.createObjectURL(blob);
-        const a = document.createElement('a');
-        a.href = url;
-        a.download = fileName;
-        document.body.appendChild(a);
-        a.click();
-        a.remove();
-        URL.revokeObjectURL(url);
-        return;
-      }
+        
+        // Fallback: try opening in new tab for external URLs
+        if (!doc.id && doc.url && doc.url !== '#') {
+          try {
+            window.open(doc.url, '_blank', 'noopener,noreferrer');
+          } catch {
+            // Silent fail if popup blocked
+          }
+        }
+      },
+    });
 
-      // Fallback direct navigation if no id
-      const a = document.createElement('a');
-      a.href = downloadUrl;
-      a.download = doc.name || '';
-      document.body.appendChild(a);
-      a.click();
-      a.remove();
-    } catch (e) {
-      // As last resort, try opening in new tab
-      if (doc.url && doc.url !== '#') {
-        window.open(doc.url, '_blank', 'noopener,noreferrer');
-      }
+    if (success) {
+      toast({
+        title: 'Téléchargement réussi',
+        description: `${filename} a été téléchargé avec succès.`,
+      });
     }
   };
-
   useEffect(() => {
     let isMounted = true;
     const loadDocuments = async () => {
@@ -112,36 +106,39 @@ export function DaoDocumentList({ title = "Documents" }: DaoDocumentListProps) {
         if (!daoId) {
           throw new Error('DAO id manquant dans le chemin');
         }
-        let token: string | undefined = undefined;
-        if (typeof window !== 'undefined') {
-          token = localStorage.getItem('token') || localStorage.getItem('accessToken') || undefined;
-          if (!token) {
-            try {
-              const persisted = localStorage.getItem('auth-storage');
-              if (persisted) {
-                const parsed = JSON.parse(persisted);
-                token = parsed?.state?.token || parsed?.token || undefined;
-              }
-            } catch {
-              // ignore JSON parse errors
-            }
-          }
-        }
+        
+        const authHeaders = createAuthHeaders();
         const response = await fetch(`/api/documents/dao/${daoId}`, {
           credentials: 'include',
           headers: {
-            ...(token ? { Authorization: `Bearer ${token}` } : {}),
+            'content-type': 'application/json',
+            ...authHeaders,
           },
         });
+        
         if (!response.ok) {
           if (response.status === 401) {
             throw new Error('Non autorisé. Veuillez vous connecter.');
           }
-          throw new Error(`Failed to load documents (${response.status})`);
+          
+          // Try to get error message from response
+          let errorMessage = `Failed to load documents (${response.status})`;
+          try {
+            const errorData = await response.json();
+            if (errorData?.error?.message) {
+              errorMessage = errorData.error.message;
+            }
+          } catch {
+            // Use default error message
+          }
+          
+          throw new Error(errorMessage);
         }
+        
         const json = await response.json();
         const data: Document[] = Array.isArray(json) ? json : (json?.data ?? []);
-        if (isMounted) setDocuments(data);
+        const normalizedData = normalizeDocumentCategories(data);
+        if (isMounted) setDocuments(normalizedData);
       } catch (err) {
         if (isMounted) setError(err instanceof Error ? err.message : 'Unknown error');
       } finally {
