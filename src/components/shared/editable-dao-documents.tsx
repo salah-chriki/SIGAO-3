@@ -13,8 +13,9 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Loader2, Save, Download, AlertTriangle, RefreshCw, Settings, Trash2, Edit, Eye } from 'lucide-react';
+import { Loader2, Save, Download, AlertTriangle, RefreshCw, Settings, Trash2, Edit, Eye, Replace, RotateCcw } from 'lucide-react';
 import { useProjectStore } from '@/stores/project-store';
+import { useAuthStore } from '@/stores/auth-store';
 import { useToast } from '@/hooks/use-toast';
 import { DaoDocumentList } from '@/components/shared/dao-document-list';
 import { DocumentUploader } from '@/components/shared/document-uploader';
@@ -63,6 +64,8 @@ export function EditableDaoDocuments({
   const [isMetadataDialogOpen, setIsMetadataDialogOpen] = useState(false);
   const [documentToEdit, setDocumentToEdit] = useState<Document | null>(null);
   const [editForm, setEditForm] = useState({ name: '', category: '', description: '' });
+  const [isMetadataSaving, setIsMetadataSaving] = useState(false);
+  const [metadataErrors, setMetadataErrors] = useState<{ name?: string; category?: string; description?: string }>({});
   
   // Custom hooks for utilities
   const { 
@@ -130,7 +133,11 @@ export function EditableDaoDocuments({
     if (!doc.id) {
       // Handle local document update (not yet saved to backend)
       const updatedDocuments = documents.map(d => 
-        d.name === doc.name ? { ...d, name: updates.name || d.name, category: (updates.category as DocumentCategory) || d.category } : d
+        d.name === doc.name ? { 
+          ...d, 
+          name: updates.name || d.name, 
+          category: (updates.category === 'none' ? '' : updates.category) as DocumentCategory || d.category 
+        } : d
       );
       const normalizedUpdatedDocuments = normalizeDocumentCategories(updatedDocuments);
       setDocuments(normalizedUpdatedDocuments);
@@ -144,7 +151,9 @@ export function EditableDaoDocuments({
     }
 
     try {
-      const authHeaders = createAuthHeaders();
+      // Get token from auth store for better synchronization
+      const authToken = useAuthStore.getState().token;
+      const authHeaders = authToken ? { 'Authorization': `Bearer ${authToken}` } : {};
       const apiBaseUrl = getApiBaseUrl();
       
       const response = await fetch(`${apiBaseUrl}/documents/${doc.id}`, {
@@ -158,6 +167,19 @@ export function EditableDaoDocuments({
       });
 
       if (!response.ok) {
+        // Log the error response for debugging
+        const errorText = await response.text();
+        console.error('Document metadata update error response:', {
+          status: response.status,
+          statusText: response.statusText,
+          body: errorText
+        });
+        
+        // If it's an authorization error, provide specific feedback
+        if (response.status === 401) {
+          throw new Error('Votre session a expiré. Veuillez vous reconnecter.');
+        }
+        
         const errorData = await response.json().catch(() => ({ error: { message: 'Unknown error' } }));
         throw new Error(errorData?.error?.message || `HTTP ${response.status}: ${response.statusText}`);
       }
@@ -231,16 +253,61 @@ export function EditableDaoDocuments({
     }
   }, [toast]);
 
-  // Enhanced metadata editing with better UX
+  // Enhanced metadata editing with validation and better UX
   const handleEditMetadata = useCallback((doc: Document) => {
     setDocumentToEdit(doc);
     setEditForm({
       name: doc.name || '',
-      category: doc.category || '',
-      description: '' // Note: Document type doesn't have description, but we keep it for future extension
+      category: doc.category || 'none',
+      description: doc.description || '' // Support description if available
     });
+    setMetadataErrors({});
     setIsMetadataDialogOpen(true);
   }, []);
+
+  // Validate metadata form
+  const validateMetadataForm = useCallback(() => {
+    const errors: { name?: string; category?: string; description?: string } = {};
+    
+    // Validate name
+    if (!editForm.name.trim()) {
+      errors.name = 'Le nom du document est requis';
+    } else if (editForm.name.trim().length < 3) {
+      errors.name = 'Le nom doit contenir au moins 3 caractères';
+    } else if (editForm.name.trim().length > 255) {
+      errors.name = 'Le nom ne peut pas dépasser 255 caractères';
+    }
+    
+    // Check for duplicate names (excluding current document)
+    const trimmedName = editForm.name.trim();
+    const existingDoc = documents.find(d => 
+      d.name.toLowerCase() === trimmedName.toLowerCase() && 
+      d !== documentToEdit
+    );
+    if (existingDoc) {
+      errors.name = 'Un document avec ce nom existe déjà';
+    }
+    
+    // Validate description length if provided
+    if (editForm.description && editForm.description.length > 1000) {
+      errors.description = 'La description ne peut pas dépasser 1000 caractères';
+    }
+    
+    setMetadataErrors(errors);
+    return Object.keys(errors).length === 0;
+  }, [editForm, documents, documentToEdit]);
+
+  // Handle document settings/configuration
+  const handleDocumentSettings = useCallback((doc: Document) => {
+    // For now, settings opens the metadata editor
+    // This can be expanded to include additional settings like permissions, visibility, etc.
+    handleEditMetadata(doc);
+    
+    toast({
+      title: 'Paramètres du document',
+      description: `Configuration du document "${doc.name}" ouverte.`,
+    });
+  }, [handleEditMetadata, toast]);
 
   // Enhanced file replacement with better feedback
   const handleUpdateDocument = useCallback((doc: Document) => {
@@ -532,35 +599,74 @@ export function EditableDaoDocuments({
 
 
 
-  // Save metadata changes with validation
+  // Enhanced save metadata with comprehensive validation and loading states
   const handleSaveMetadata = useCallback(async () => {
     if (!documentToEdit) return;
     
-    const updates: { name?: string; category?: string; description?: string } = {};
-    
-    if (editForm.name.trim() !== documentToEdit.name) {
-      updates.name = editForm.name.trim();
-    }
-    if (editForm.category !== documentToEdit.category) {
-      updates.category = editForm.category;
-    }
-    if (editForm.description && editForm.description.trim() !== '') {
-      updates.description = editForm.description;
-    }
-    
-    if (Object.keys(updates).length === 0) {
+    // Validate form before proceeding
+    if (!validateMetadataForm()) {
       toast({
-        title: 'Aucune modification',
-        description: 'Aucune modification détectée dans les métadonnées.',
+        variant: 'destructive',
+        title: 'Erreur de validation',
+        description: 'Veuillez corriger les erreurs dans le formulaire.',
       });
-      setIsMetadataDialogOpen(false);
       return;
     }
     
-    await handleUpdateDocumentMetadata(documentToEdit, updates);
-    setIsMetadataDialogOpen(false);
-    setDocumentToEdit(null);
-  }, [documentToEdit, editForm, handleUpdateDocumentMetadata, toast]);
+    setIsMetadataSaving(true);
+    
+    try {
+      const updates: { name?: string; category?: string; description?: string } = {};
+      
+      // Check for actual changes
+      const trimmedName = editForm.name.trim();
+      if (trimmedName !== documentToEdit.name) {
+        updates.name = trimmedName;
+      }
+      
+      // Handle category - convert "none" back to empty string for storage
+      const categoryValue = editForm.category === 'none' ? '' : editForm.category;
+      const originalCategory = documentToEdit.category || '';
+      if (categoryValue !== originalCategory) {
+        updates.category = categoryValue;
+      }
+      
+      if (editForm.description?.trim() !== (documentToEdit.description || '')) {
+        updates.description = editForm.description?.trim() || '';
+      }
+      
+      if (Object.keys(updates).length === 0) {
+        toast({
+          title: 'Aucune modification',
+          description: 'Aucune modification détectée dans les métadonnées.',
+        });
+        setIsMetadataDialogOpen(false);
+        setDocumentToEdit(null);
+        return;
+      }
+      
+      await handleUpdateDocumentMetadata(documentToEdit, updates);
+      
+      toast({
+        title: 'Métadonnées mises à jour',
+        description: `Les métadonnées du document "${trimmedName}" ont été sauvegardées avec succès.`,
+      });
+      
+      setIsMetadataDialogOpen(false);
+      setDocumentToEdit(null);
+      setMetadataErrors({});
+      
+    } catch (error) {
+      console.error('Metadata save error:', error);
+      toast({
+        variant: 'destructive',
+        title: 'Erreur de sauvegarde',
+        description: 'Impossible de sauvegarder les métadonnées. Veuillez réessayer.',
+      });
+    } finally {
+      setIsMetadataSaving(false);
+    }
+  }, [documentToEdit, editForm, validateMetadataForm, handleUpdateDocumentMetadata, toast]);
 
   // Monitor document changes for dirty state
   useEffect(() => {
@@ -756,17 +862,7 @@ export function EditableDaoDocuments({
                           {doc.category || 'Autre'}
                         </Badge>
                         
-                        {/* View button - opens in new tab */}
-                        <Button 
-                          variant="ghost" 
-                          size="icon" 
-                          className="h-8 w-8" 
-                          onClick={() => handleViewDocument(doc)}
-                          disabled={!doc.id && (!doc.url || doc.url === '#')}
-                        >
-                          <Eye className="h-4 w-4" aria-hidden="true" />
-                          <span className="sr-only">Consulter {doc.name}</span>
-                        </Button>
+                    
                         
                         {/* Download button */}
                         <Button 
@@ -846,7 +942,6 @@ export function EditableDaoDocuments({
                 className: "h-5 w-5 text-muted-foreground",
                 'aria-hidden': true
               })}
-              Détails du document
             </DialogTitle>
           </DialogHeader>
           {selectedDocument && (
@@ -922,21 +1017,24 @@ export function EditableDaoDocuments({
               <div className="flex justify-end gap-2 pt-4 border-t">
                 <Button
                   variant="outline"
-                  onClick={() => handleEditMetadata(selectedDocument)}
+                  onClick={() => handleDocumentSettings(selectedDocument)}
+                  title="Paramètres du document"
                 >
-                  <Settings className="h-4 w-4 mr-2" />
-                  Éditer les métadonnées
+                  <Edit className="h-4 w-4 mr-2" />
+                  Paramètres
                 </Button>
                 <Button
                   variant="outline"
                   onClick={() => handleUpdateDocument(selectedDocument)}
+                  title="Remplacer le fichier"
                 >
-                  <Edit className="h-4 w-4 mr-2" />
+                  <RotateCcw className="h-4 w-4 mr-2" />
                   Remplacer
                 </Button>
                 <Button
                   onClick={() => handleDownload(selectedDocument)}
                   disabled={!selectedDocument.id && (!selectedDocument.url || selectedDocument.url === '#')}
+                  title="Télécharger le document"
                 >
                   <Download className="h-4 w-4 mr-2" />
                   Télécharger
@@ -980,37 +1078,75 @@ export function EditableDaoDocuments({
       </AlertDialog>
 
       {/* Metadata Edit Dialog */}
-      <Dialog open={isMetadataDialogOpen} onOpenChange={setIsMetadataDialogOpen}>
+      <Dialog open={isMetadataDialogOpen} onOpenChange={(open) => {
+        if (!open && !isMetadataSaving) {
+          setIsMetadataDialogOpen(false);
+          setDocumentToEdit(null);
+          setMetadataErrors({});
+        }
+      }}>
         <DialogContent className="max-w-md">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
-              <Settings className="h-5 w-5" />
-              Éditer les métadonnées
+              <Edit className="h-5 w-5" />
+              Paramètres du document
             </DialogTitle>
           </DialogHeader>
           {documentToEdit && (
             <div className="space-y-4">
+              {/* Document Name */}
               <div className="space-y-2">
-                <Label htmlFor="document-name">Nom du document</Label>
+                <Label htmlFor="document-name" className="text-sm font-medium">
+                  Nom du document <span className="text-destructive">*</span>
+                </Label>
                 <Input
                   id="document-name"
                   value={editForm.name}
-                  onChange={(e) => setEditForm(prev => ({ ...prev, name: e.target.value }))}
-                  placeholder="Nom du document"
+                  onChange={(e) => {
+                    setEditForm(prev => ({ ...prev, name: e.target.value }));
+                    // Clear error when user starts typing
+                    if (metadataErrors.name) {
+                      setMetadataErrors(prev => ({ ...prev, name: undefined }));
+                    }
+                  }}
+                  placeholder="Entrez le nom du document"
+                  className={cn(
+                    "transition-colors",
+                    metadataErrors.name && "border-destructive focus:border-destructive"
+                  )}
+                  disabled={isMetadataSaving}
                 />
+                {metadataErrors.name && (
+                  <p className="text-sm text-destructive flex items-center gap-1">
+                    <AlertTriangle className="h-3 w-3" />
+                    {metadataErrors.name}
+                  </p>
+                )}
               </div>
               
+              {/* Document Category */}
               <div className="space-y-2">
-                <Label htmlFor="document-category">Catégorie</Label>
+                <Label htmlFor="document-category" className="text-sm font-medium">
+                  Catégorie
+                </Label>
                 <Select
                   value={editForm.category}
-                  onValueChange={(value) => setEditForm(prev => ({ ...prev, category: value }))}
+                  onValueChange={(value) => {
+                    setEditForm(prev => ({ ...prev, category: value }));
+                    if (metadataErrors.category) {
+                      setMetadataErrors(prev => ({ ...prev, category: undefined }));
+                    }
+                  }}
+                  disabled={isMetadataSaving}
                 >
-                  <SelectTrigger>
+                  <SelectTrigger className={cn(
+                    "transition-colors",
+                    metadataErrors.category && "border-destructive focus:border-destructive"
+                  )}>
                     <SelectValue placeholder="Sélectionner une catégorie" />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="">Aucune catégorie</SelectItem>
+                    <SelectItem value="none">Aucune catégorie</SelectItem>
                     <SelectItem value="Cahier des charges">Cahier des charges</SelectItem>
                     <SelectItem value="Devis quantitatif">Devis quantitatif</SelectItem>
                     <SelectItem value="Plans techniques">Plans techniques</SelectItem>
@@ -1018,29 +1154,82 @@ export function EditableDaoDocuments({
                     <SelectItem value="Autres documents">Autres documents</SelectItem>
                   </SelectContent>
                 </Select>
+                {metadataErrors.category && (
+                  <p className="text-sm text-destructive flex items-center gap-1">
+                    <AlertTriangle className="h-3 w-3" />
+                    {metadataErrors.category}
+                  </p>
+                )}
               </div>
               
+              {/* Document Description */}
               <div className="space-y-2">
-                <Label htmlFor="document-description">Description</Label>
+                <Label htmlFor="document-description" className="text-sm font-medium">
+                  Description
+                  <span className="text-xs text-muted-foreground ml-1">(optionnel)</span>
+                </Label>
                 <Textarea
                   id="document-description"
                   value={editForm.description}
-                  onChange={(e) => setEditForm(prev => ({ ...prev, description: e.target.value }))}
-                  placeholder="Description du document (optionnel)"
+                  onChange={(e) => {
+                    setEditForm(prev => ({ ...prev, description: e.target.value }));
+                    if (metadataErrors.description) {
+                      setMetadataErrors(prev => ({ ...prev, description: undefined }));
+                    }
+                  }}
+                  placeholder="Ajoutez une description pour ce document..."
                   rows={3}
+                  className={cn(
+                    "transition-colors resize-none",
+                    metadataErrors.description && "border-destructive focus:border-destructive"
+                  )}
+                  disabled={isMetadataSaving}
+                  maxLength={1000}
                 />
+                <div className="flex justify-between items-center">
+                  {metadataErrors.description && (
+                    <p className="text-sm text-destructive flex items-center gap-1">
+                      <AlertTriangle className="h-3 w-3" />
+                      {metadataErrors.description}
+                    </p>
+                  )}
+                  <p className="text-xs text-muted-foreground ml-auto">
+                    {editForm.description.length}/1000
+                  </p>
+                </div>
               </div>
               
-              <div className="flex justify-end gap-2 pt-4">
+              {/* Action Buttons */}
+              <div className="flex justify-end gap-2 pt-4 border-t">
                 <Button
                   variant="outline"
-                  onClick={() => setIsMetadataDialogOpen(false)}
+                  onClick={() => {
+                    if (!isMetadataSaving) {
+                      setIsMetadataDialogOpen(false);
+                      setDocumentToEdit(null);
+                      setMetadataErrors({});
+                    }
+                  }}
+                  disabled={isMetadataSaving}
                 >
                   Annuler
                 </Button>
-                <Button onClick={handleSaveMetadata}>
-                  <Save className="h-4 w-4 mr-2" />
-                  Enregistrer
+                <Button 
+                  onClick={handleSaveMetadata}
+                  disabled={isMetadataSaving || !editForm.name.trim()}
+                  className="min-w-[120px]"
+                >
+                  {isMetadataSaving ? (
+                    <>
+                      <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                      Enregistrement...
+                    </>
+                  ) : (
+                    <>
+                      <Save className="h-4 w-4 mr-2" />
+                      Enregistrer
+                    </>
+                  )}
                 </Button>
               </div>
             </div>

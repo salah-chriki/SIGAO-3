@@ -1,7 +1,7 @@
 import React from 'react';
 import { Button } from '@/components/ui/button';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
-import { Eye, Download, Settings, Edit, Trash2, MoreVertical } from 'lucide-react';
+import { Eye, Download, Settings, Edit, Trash2, MoreVertical, RotateCcw } from 'lucide-react';
 import type { DocumentActionsProps } from './types';
 
 /**
@@ -20,7 +20,7 @@ export function DocumentActions({
 
   return (
     <div 
-      className="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity duration-200"
+      className="flex items-center gap-1 opacity-100 transition-opacity duration-200"
       role="toolbar"
       aria-label={`Actions pour le document ${document.name}`}
     >
@@ -57,10 +57,11 @@ export function DocumentActions({
             variant="ghost"
             size="sm"
             onClick={() => onEditMetadata(document)}
-            className="h-8 w-8 p-0 hover:bg-orange-100 focus:bg-orange-100"
-            aria-label={`Éditer les métadonnées de ${document.name}`}
+            className="h-8 w-8 p-0 hover:bg-blue-100 focus:bg-blue-100"
+            aria-label={`Paramètres de ${document.name}`}
+            title="Modifier les paramètres du document"
           >
-            <Settings className="h-4 w-4" aria-hidden="true" />
+            <Edit className="h-4 w-4" aria-hidden="true" />
           </Button>
           <Button
             variant="ghost"
@@ -68,8 +69,9 @@ export function DocumentActions({
             onClick={() => onUpdateFile(document)}
             className="h-8 w-8 p-0 hover:bg-orange-100 focus:bg-orange-100"
             aria-label={`Remplacer le fichier ${document.name}`}
+            title="Remplacer le fichier"
           >
-            <Edit className="h-4 w-4" aria-hidden="true" />
+            <RotateCcw className="h-4 w-4" aria-hidden="true" />
           </Button>
         </>
       )}
@@ -117,8 +119,8 @@ export function DocumentActions({
             </DropdownMenuItem>
             <DropdownMenuSeparator />
             <DropdownMenuItem onClick={() => onEditMetadata(document)}>
-              <Settings className="h-4 w-4 mr-3" aria-hidden="true" />
-              Éditer les métadonnées
+              <Edit className="h-4 w-4 mr-3" aria-hidden="true" />
+              Paramètres du document
             </DropdownMenuItem>
             <DropdownMenuItem onClick={() => onUpdateFile(document)}>
               <Edit className="h-4 w-4 mr-3" aria-hidden="true" />

@@ -4,7 +4,7 @@
 
 /**
  * Retrieves the authentication token from various storage locations
- * Priority: localStorage direct -> localStorage auth-storage -> fallback
+ * Priority: localStorage direct -> localStorage auth-storage -> cookies -> fallback
  * @returns {string | undefined} The authentication token or undefined if not found
  */
 export const getAuthToken = (): string | undefined => {
@@ -29,10 +29,34 @@ export const getAuthToken = (): string | undefined => {
         return token;
       }
     }
+    
+    // Third, try to read from cookies as fallback
+    const cookieToken = getCookieValue('token');
+    if (cookieToken && cookieToken.trim() !== '') {
+      // If found in cookies but not in localStorage, sync it
+      localStorage.setItem('token', cookieToken);
+      return cookieToken;
+    }
   } catch (error) {
     console.warn('Failed to retrieve auth token:', error);
   }
   
+  return undefined;
+};
+
+/**
+ * Helper function to read cookie value by name
+ * @param {string} name - Cookie name
+ * @returns {string | undefined} Cookie value or undefined
+ */
+const getCookieValue = (name: string): string | undefined => {
+  if (typeof document === 'undefined') return undefined;
+  
+  const value = `; ${document.cookie}`;
+  const parts = value.split(`; ${name}=`);
+  if (parts.length === 2) {
+    return parts.pop()?.split(';').shift();
+  }
   return undefined;
 };
 

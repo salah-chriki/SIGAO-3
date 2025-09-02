@@ -64,8 +64,11 @@ export const useAuthStore = create<AuthState>()(
 
         const { user, token } = await response.json();
         
-        // Manually set cookie for server components
-        document.cookie = `token=${token}; path=/; max-age=604800; SameSite=Lax`;
+        // Manually set cookie for server components with secure settings
+        document.cookie = `token=${token}; path=/; max-age=604800; SameSite=Lax; Secure=${window.location.protocol === 'https:'}`;
+        
+        // Also ensure localStorage is updated for consistency
+        localStorage.setItem('token', token);
         
         set({ user, token, isAuthenticated: true });
 
@@ -84,6 +87,9 @@ export const useAuthStore = create<AuthState>()(
       logout: () => {
          // Clear cookie
         document.cookie = 'token=; path=/; expires=Thu, 01 Jan 1970 00:00:00 GMT';
+        // Clear localStorage for consistency
+        localStorage.removeItem('token');
+        localStorage.removeItem('accessToken');
         // Clear all stores on logout
         useProjectStore.getState().reset();
         useProjectMasterStore.getState().reset();
