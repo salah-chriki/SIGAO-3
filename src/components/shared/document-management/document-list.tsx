@@ -29,22 +29,22 @@ export function DocumentList({
 
   return (
     <>
-      <Separator className="my-6" />
-      <section className="space-y-4" aria-labelledby="documents-list-heading">
+      <Separator className="my-3" />
+      <section className="space-y-3" aria-labelledby="documents-list-heading">
         {/* Header with statistics */}
-        <header className="flex items-center justify-between gap-4 flex-wrap">
+        <header className="flex items-center justify-between gap-2 flex-wrap">
           <h2 
             id="documents-list-heading"
-            className="text-lg font-medium flex items-center gap-2 text-gray-900"
+            className="text-base font-medium flex items-center gap-1.5 text-gray-900"
           >
-            <FileText className="h-5 w-5 text-muted-foreground" aria-hidden="true" />
-            Documents attachés
+            <FileText className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
+            Documents
           </h2>
           
-          <div className="flex items-center gap-3 flex-wrap">
+          <div className="flex items-center gap-2 flex-wrap">
             <div className="text-xs text-muted-foreground">
               <span aria-label={`${stats.total} documents au total`}>
-                {stats.total} document{stats.total > 1 ? 's' : ''} au total
+                {stats.total} document{stats.total > 1 ? 's' : ''}
               </span>
             </div>
             
@@ -52,7 +52,7 @@ export function DocumentList({
             {stats.uploaded > 0 && (
               <Badge 
                 variant="success" 
-                className="text-xs flex items-center gap-1"
+                className="text-xs px-1.5 py-0.5 flex items-center gap-1"
                 aria-label={`${stats.uploaded} documents enregistrés`}
               >
                 <CheckCircle2 className="h-3 w-3" aria-hidden="true" />
@@ -63,7 +63,7 @@ export function DocumentList({
             {stats.pending > 0 && (
               <Badge 
                 variant="warning" 
-                className="text-xs flex items-center gap-1"
+                className="text-xs px-1.5 py-0.5 flex items-center gap-1"
                 aria-label={`${stats.pending} documents en attente`}
               >
                 <Clock className="h-3 w-3" aria-hidden="true" />
@@ -74,7 +74,7 @@ export function DocumentList({
             {stats.drafts > 0 && (
               <Badge 
                 variant="outline" 
-                className="text-xs flex items-center gap-1"
+                className="text-xs px-1.5 py-0.5 flex items-center gap-1"
                 aria-label={`${stats.drafts} brouillons`}
               >
                 <AlertTriangle className="h-3 w-3" aria-hidden="true" />
@@ -86,7 +86,7 @@ export function DocumentList({
         
         {/* Documents grid with improved responsiveness */}
         <div 
-          className="grid gap-4 auto-rows-min"
+          className="space-y-2"
           role="list"
           aria-label="Liste des documents"
         >

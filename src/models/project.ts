@@ -33,6 +33,7 @@ export interface Document {
   size?: number;
   category?: DocumentCategory;
   type?: string; // mime type
+  description?: string; // optional document description
 }
 
 export interface DAO {

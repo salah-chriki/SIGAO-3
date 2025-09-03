@@ -27,54 +27,54 @@ export function ManagementHeader({
 
   return (
     <header 
-      className={`space-y-4 p-4 rounded-lg border ${content.bgColor}`}
+      className={`space-y-2 p-2 rounded ${content.bgColor}`}
       role="banner"
       aria-labelledby="management-header-title"
     >
-      <div className="flex items-center justify-between gap-4 flex-wrap">
-        <div className="flex items-center gap-3 min-w-0 flex-1">
-          <div className={`p-2 rounded-lg bg-white shadow-sm ${content.color}`}>
-            <IconComponent className="h-5 w-5" aria-hidden="true" />
+      <div className="flex items-center justify-between gap-2 flex-wrap">
+        <div className="flex items-center gap-2 min-w-0 flex-1">
+          <div className={`p-1.5 rounded bg-white shadow-sm ${content.color}`}>
+            <IconComponent className="h-4 w-4" aria-hidden="true" />
           </div>
           <div className="min-w-0 flex-1">
             <h1 
               id="management-header-title"
-              className="text-lg font-medium text-gray-900 truncate"
+              className="text-sm font-medium text-gray-900 truncate"
             >
               {content.title}
             </h1>
-            <p className="text-sm text-muted-foreground mt-1">
+            <p className="text-xs text-muted-foreground mt-0.5">
               {content.description}
             </p>
           </div>
         </div>
         
-        <div className="flex items-center gap-2 flex-shrink-0">
+        <div className="flex items-center gap-1 flex-shrink-0">
           {/* Mode Switcher Dropdown */}
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <Button 
                 variant="ghost" 
                 size="sm" 
-                className="text-muted-foreground hover:text-foreground focus:text-foreground"
+                className="text-muted-foreground hover:text-foreground focus:text-foreground p-1"
                 aria-label="Changer le mode de gestion"
               >
-                <MoreVertical className="h-4 w-4" aria-hidden="true" />
+                <MoreVertical className="h-3 w-3" aria-hidden="true" />
               </Button>
             </DropdownMenuTrigger>
-            <DropdownMenuContent align="end" className="w-56">
+            <DropdownMenuContent align="end" className="w-48">
               <DropdownMenuItem 
                 onClick={() => onModeChange('overview')}
                 className={managementMode === 'overview' ? 'bg-primary/10' : ''}
               >
-                <FolderOpen className="h-4 w-4 mr-3" aria-hidden="true" />
+                <FolderOpen className="h-3 w-3 mr-2" aria-hidden="true" />
                 Vue générale
               </DropdownMenuItem>
               <DropdownMenuItem 
                 onClick={() => onModeChange('add')}
                 className={managementMode === 'add' ? 'bg-primary/10' : ''}
               >
-                <Plus className="h-4 w-4 mr-3" aria-hidden="true" />
+                <Plus className="h-3 w-3 mr-2" aria-hidden="true" />
                 Ajouter des documents
               </DropdownMenuItem>
               {documentsCount > 0 && (
@@ -83,14 +83,14 @@ export function ManagementHeader({
                     onClick={() => onModeChange('edit')}
                     className={managementMode === 'edit' ? 'bg-primary/10' : ''}
                   >
-                    <Edit className="h-4 w-4 mr-3" aria-hidden="true" />
+                    <Edit className="h-3 w-3 mr-2" aria-hidden="true" />
                     Éditer des documents
                   </DropdownMenuItem>
                   <DropdownMenuItem 
                     onClick={() => onModeChange('view')}
                     className={managementMode === 'view' ? 'bg-primary/10' : ''}
                   >
-                    <Eye className="h-4 w-4 mr-3" aria-hidden="true" />
+                    <Eye className="h-3 w-3 mr-2" aria-hidden="true" />
                     Consulter les documents
                   </DropdownMenuItem>
                   <DropdownMenuSeparator />
@@ -100,7 +100,7 @@ export function ManagementHeader({
                       managementMode === 'delete' ? 'bg-red-50' : ''
                     }`}
                   >
-                    <Trash2 className="h-4 w-4 mr-3" aria-hidden="true" />
+                    <Trash2 className="h-3 w-3 mr-2" aria-hidden="true" />
                     Supprimer des documents
                   </DropdownMenuItem>
                 </>
@@ -112,31 +112,31 @@ export function ManagementHeader({
             variant="ghost"
             size="sm"
             onClick={onClose}
-            className="text-muted-foreground hover:text-foreground focus:text-foreground"
+            className="text-muted-foreground hover:text-foreground focus:text-foreground p-1"
             aria-label="Fermer la gestion des documents"
           >
-            <X className="h-4 w-4" aria-hidden="true" />
+            <X className="h-3 w-3" aria-hidden="true" />
           </Button>
         </div>
       </div>
 
       {/* Mode-specific action section */}
-      <div className="flex gap-2 flex-wrap">
+      <div className="flex gap-1 flex-wrap">
         {managementMode === 'add' && (
-          <div className="text-sm text-muted-foreground">
-            Utilisez l'interface de téléversement ci-dessous pour ajouter des documents
+          <div className="text-xs text-muted-foreground">
+            Utilisez l'interface de téléversement ci-dessous
           </div>
         )}
         
         {managementMode === 'edit' && (
-          <div className="text-sm text-muted-foreground">
-            Cliquez sur les actions d'édition dans la liste des documents ci-dessous
+          <div className="text-xs text-muted-foreground">
+            Cliquez sur les actions d'édition dans la liste
           </div>
         )}
         
         {managementMode === 'delete' && (
           <div 
-            className="text-sm text-destructive flex items-center gap-2"
+            className="text-xs text-destructive flex items-center gap-1"
             role="alert"
             aria-live="polite"
           >
@@ -146,7 +146,7 @@ export function ManagementHeader({
         )}
         
         {managementMode === 'view' && (
-          <div className="text-sm text-muted-foreground">
+          <div className="text-xs text-muted-foreground">
             Consultez les détails et téléchargez les documents
           </div>
         )}

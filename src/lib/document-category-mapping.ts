@@ -30,19 +30,21 @@ export const BACKEND_TO_FRONTEND_CATEGORY_MAPPING: Record<string, DocumentCatego
 /**
  * Convert frontend document category to backend enum value
  * @param frontendCategory - The frontend display name
- * @returns The backend enum value
+ * @returns The backend enum value, or "Autre" for null/undefined
  */
-export function mapCategoryToBackend(frontendCategory: DocumentCategory): string {
-  return DOCUMENT_CATEGORY_MAPPING[frontendCategory];
+export function mapCategoryToBackend(frontendCategory: DocumentCategory | null | undefined): string {
+  if (!frontendCategory) return 'Autre';
+  return DOCUMENT_CATEGORY_MAPPING[frontendCategory] || 'Autre';
 }
 
 /**
  * Convert backend enum value to frontend document category
  * @param backendCategory - The backend enum value
- * @returns The frontend display name, defaults to "Autre" if not found
+ * @returns The frontend display name, "Autre" for empty/null values
  */
-export function mapCategoryToFrontend(backendCategory: string): DocumentCategory {
-  return BACKEND_TO_FRONTEND_CATEGORY_MAPPING[backendCategory] || "Autre";
+export function mapCategoryToFrontend(backendCategory: string | null | undefined): DocumentCategory {
+  if (!backendCategory) return 'Autre';
+  return BACKEND_TO_FRONTEND_CATEGORY_MAPPING[backendCategory] || 'Autre';
 }
 
 /**
@@ -105,8 +107,8 @@ export function getAllBackendCategories(): string[] {
  */
 export function validateAndMapCategoriesToBackend(categories: string[]): string[] {
   return categories.map(category => {
-    if (isValidFrontendCategory(category)) {
-      return mapCategoryToBackend(category);
+    if (isValidFrontendCategory(category as DocumentCategory)) {
+      return mapCategoryToBackend(category as DocumentCategory);
     }
     // Default to "Autre" for invalid categories
     return DOCUMENT_CATEGORY_MAPPING["Autre"];

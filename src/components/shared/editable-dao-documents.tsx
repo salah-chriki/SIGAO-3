@@ -19,11 +19,13 @@ import { useAuthStore } from '@/stores/auth-store';
 import { useToast } from '@/hooks/use-toast';
 import { DaoDocumentList } from '@/components/shared/dao-document-list';
 import { DocumentUploader } from '@/components/shared/document-uploader';
+import { StandaloneDocumentUploader } from '@/components/shared/standalone-document-uploader';
 import { downloadFile, createAuthHeaders } from '@/lib/auth-utils';
 import { getApiBaseUrl } from '@/lib/api-config';
-import { mapCategoryToFrontend } from '@/lib/document-category-mapping';
+import { mapCategoryToFrontend, mapCategoryToBackend } from '@/lib/document-category-mapping';
 import type { ErrorDetails } from '@/lib/error-handling';
 import { cn } from '@/lib/utils';
+import { replaceDocumentFile, validateFileForReplacement } from '@/lib/document-replace-api';
 
 // Import new modular components
 import { useDocumentUtils } from './document-management/hooks';
@@ -66,6 +68,13 @@ export function EditableDaoDocuments({
   const [editForm, setEditForm] = useState({ name: '', category: '', description: '' });
   const [isMetadataSaving, setIsMetadataSaving] = useState(false);
   const [metadataErrors, setMetadataErrors] = useState<{ name?: string; category?: string; description?: string }>({});
+  
+  // File replacement state
+  const [isReplaceDialogOpen, setIsReplaceDialogOpen] = useState(false);
+  const [documentToReplace, setDocumentToReplace] = useState<Document | null>(null);
+  const [isReplacingFile, setIsReplacingFile] = useState(false);
+  const [replaceFile, setReplaceFile] = useState<File | null>(null);
+  const [replaceFileErrors, setReplaceFileErrors] = useState<string[]>([]);
   
   // Custom hooks for utilities
   const { 
@@ -156,47 +165,158 @@ export function EditableDaoDocuments({
       const authHeaders = authToken ? { 'Authorization': `Bearer ${authToken}` } : {};
       const apiBaseUrl = getApiBaseUrl();
       
+      console.log('Updating document metadata:', {
+        documentId: doc.id,
+        updates,
+        hasToken: !!authToken,
+        apiUrl: `${apiBaseUrl}/documents/${doc.id}`
+      });
+      
+      // Prepare request payload with proper format for C# API
+      const requestPayload: { Name?: string; Category?: string; Description?: string } = {};
+      
+      // Map frontend fields to C# API field names (PascalCase)
+      if (updates.name !== undefined) {
+        requestPayload.Name = updates.name;
+      }
+      
+      if (updates.category !== undefined) {
+        // Handle empty category ("none" -> null for C# API)
+        if (updates.category === 'none' || updates.category === '') {
+          requestPayload.Category = null as any; // Explicitly set to null for C# API
+        } else {
+          // Convert frontend category to backend enum format
+          requestPayload.Category = mapCategoryToBackend(updates.category as DocumentCategory);
+        }
+      }
+      
+      if (updates.description !== undefined) {
+        requestPayload.Description = updates.description;
+      }
+      
+      console.log('Sending update request payload:', requestPayload);
+      
       const response = await fetch(`${apiBaseUrl}/documents/${doc.id}`, {
         method: 'PATCH',
         credentials: 'include',
         headers: {
           'content-type': 'application/json',
-          ...authHeaders,
+          ...(authToken ? { 'Authorization': `Bearer ${authToken}` } : {}),
         },
-        body: JSON.stringify(updates),
+        body: JSON.stringify(requestPayload),
       });
 
       if (!response.ok) {
         // Log the error response for debugging
-        const errorText = await response.text();
-        console.error('Document metadata update error response:', {
-          status: response.status,
-          statusText: response.statusText,
-          body: errorText
-        });
+        let errorText = '';
+        let errorData: any = null;
         
-        // If it's an authorization error, provide specific feedback
-        if (response.status === 401) {
-          throw new Error('Votre session a expiré. Veuillez vous reconnecter.');
+        try {
+          errorText = await response.text();
+          console.error('Document metadata update error response:', {
+            status: response.status,
+            statusText: response.statusText,
+            body: errorText
+          });
+          
+          // Try to parse as JSON if the content looks like JSON
+          if (errorText.trim().startsWith('{') || errorText.trim().startsWith('[')) {
+            try {
+              errorData = JSON.parse(errorText);
+            } catch (parseError) {
+              console.warn('Failed to parse error response as JSON:', parseError);
+            }
+          }
+        } catch (textError) {
+          console.error('Failed to read error response:', textError);
+          errorText = 'Unknown error occurred';
         }
         
-        const errorData = await response.json().catch(() => ({ error: { message: 'Unknown error' } }));
-        throw new Error(errorData?.error?.message || `HTTP ${response.status}: ${response.statusText}`);
+        // Handle specific HTTP status codes
+        if (response.status === 401) {
+          throw new Error('Votre session a expiré. Veuillez vous reconnecter.');
+        } else if (response.status === 403) {
+          throw new Error('Vous n\'avez pas l\'autorisation de modifier ce document.');
+        } else if (response.status === 404) {
+          throw new Error('Document introuvable. Il a peut-être été supprimé.');
+        }
+        
+        // Extract error message from C# API response format
+        let errorMessage = 'Erreur inconnue';
+        
+        if (errorData) {
+          // Check for C# API error format: { error: { code: string, message: string } }
+          if (errorData.error?.message) {
+            errorMessage = errorData.error.message;
+          } else if (errorData.message) {
+            errorMessage = errorData.message;
+          } else if (typeof errorData === 'string') {
+            errorMessage = errorData;
+          }
+        } else if (errorText) {
+          errorMessage = errorText;
+        }
+        
+        // Fallback to HTTP status
+        if (!errorMessage || errorMessage === 'Erreur inconnue') {
+          errorMessage = `HTTP ${response.status}: ${response.statusText}`;
+        }
+        
+        throw new Error(errorMessage);
       }
 
-      const result = await response.json();
+      let result: any = null;
+      try {
+        const responseText = await response.text();
+        if (responseText.trim()) {
+          result = JSON.parse(responseText);
+          console.log('Document metadata update successful:', result);
+        } else {
+          result = { success: true }; // Empty response is OK for updates
+        }
+      } catch (parseError) {
+        console.warn('Failed to parse successful response as JSON:', parseError);
+        result = { success: true }; // Treat as successful update without response data
+      }
       
-      // Update document in local state with server response
-      const updatedDocuments = documents.map(d => 
-        d.id === doc.id ? { ...d, ...result.document } : d
-      );
-      const normalizedUpdatedDocuments = normalizeDocumentCategories(updatedDocuments);
-      setDocuments(normalizedUpdatedDocuments);
+      // Update document in local state with server response or manual update
+      const updatedDocuments = documents.map(d => {
+        if (d.id === doc.id) {
+          // Use server response if available (C# API format: { success: true, document: {...} })
+          if (result.document) {
+            // Normalize category from backend to frontend format
+            const normalizedDocument = {
+              ...d,
+              ...result.document,
+              category: result.document.category ? mapCategoryToFrontend(result.document.category) : undefined
+            };
+            return normalizedDocument;
+          } else {
+            // Apply updates manually since server didn't return updated document
+            const manualUpdate = { ...d };
+            if (updates.name) manualUpdate.name = updates.name;
+            if (updates.category !== undefined) {
+              // Handle category mapping for manual updates
+              manualUpdate.category = updates.category === 'none' || updates.category === '' 
+                ? undefined 
+                : updates.category as DocumentCategory;
+            }
+            if (updates.description !== undefined) manualUpdate.description = updates.description;
+            return manualUpdate;
+          }
+        }
+        return d;
+      });
+      
+      setDocuments(updatedDocuments);
       setIsDirty(true); // Mark as dirty to trigger project save
+      
+      // Show success message (use API message if available)
+      const successMessage = result?.message || `Les métadonnées du document "${doc.name}" ont été mises à jour avec succès.`;
       
       toast({
         title: 'Document mis à jour',
-        description: `Les métadonnées du document "${doc.name}" ont été mises à jour avec succès.`,
+        description: successMessage,
       });
     } catch (error) {
       console.error('Update error:', error);
@@ -219,16 +339,30 @@ export function EditableDaoDocuments({
 
 
 
-  // Enhanced document viewing - opens in new tab
+  // Enhanced document viewing - opens in new tab with proper authentication
   const handleViewDocument = useCallback((doc: Document) => {
-    // If document has an ID, use the download endpoint
+    // If document has an ID, use the download endpoint with proper authentication
     if (doc.id) {
       const viewUrl = `/api/documents/${doc.id}/download`;
-      window.open(viewUrl, '_blank', 'noopener,noreferrer');
-      
-      toast({
-        title: 'Document ouvert',
-        description: `Le document "${doc.name}" s'ouvre dans un nouvel onglet.`,
+      const filename = doc.name || 'document';
+
+      // Use the same download utility which handles authentication properly
+      downloadFile(viewUrl, filename, {
+        onError: (error) => {
+          console.error('View document error:', error);
+          toast({
+            variant: 'destructive',
+            title: 'Échec de l\'ouverture',
+            description: error,
+          });
+        },
+      }).then(success => {
+        if (success) {
+          toast({
+            title: 'Document ouvert',
+            description: `Le document "${doc.name}" a été ouvert avec succès.`,
+          });
+        }
       });
     } 
     // If document has a URL, open it directly
@@ -258,7 +392,7 @@ export function EditableDaoDocuments({
     setDocumentToEdit(doc);
     setEditForm({
       name: doc.name || '',
-      category: doc.category || 'none',
+      category: doc.category || 'Dossier d\'Appel d\'Offres', // Default to first category or fallback
       description: doc.description || '' // Support description if available
     });
     setMetadataErrors({});
@@ -309,50 +443,102 @@ export function EditableDaoDocuments({
     });
   }, [handleEditMetadata, toast]);
 
-  // Enhanced file replacement with better feedback
+  // Handle file replacement initiation
   const handleUpdateDocument = useCallback((doc: Document) => {
-    setIsDocumentManagementVisible(true);
-    setManagementMode('edit');
+    if (!doc.id) {
+      toast({
+        variant: 'destructive',
+        title: 'Document non sauvegardé',
+        description: 'Ce document doit d\'abord être sauvegardé avant de pouvoir être remplacé.',
+      });
+      return;
+    }
     
-    // Trigger file input for replacement with improved accessibility
-    const fileInput = document.createElement('input');
-    fileInput.type = 'file';
-    fileInput.accept = '.pdf,.doc,.docx,.xls,.xlsx';
-    fileInput.setAttribute('aria-label', 'Sélectionner un fichier de remplacement');
+    setDocumentToReplace(doc);
+    setReplaceFile(null);
+    setReplaceFileErrors([]);
+    setIsReplaceDialogOpen(true);
+  }, [toast]);
+  
+  // Handle file selection for replacement
+  const handleReplaceFileChange = useCallback((event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    if (!file) {
+      setReplaceFile(null);
+      setReplaceFileErrors([]);
+      return;
+    }
     
-    fileInput.onchange = (e) => {
-      const file = (e.target as HTMLInputElement).files?.[0];
-      if (file) {
-        const updatedDoc: Document = {
-          ...doc,
-          name: file.name,
-          size: file.size,
-          type: file.type,
-          url: '#',
-          id: undefined, // Remove ID since it's a new file
-        };
-        
-        const updatedDocuments = documents.map(d => 
-          d.name === doc.name ? updatedDoc : d
-        );
-        const normalizedUpdatedDocuments = normalizeDocumentCategories(updatedDocuments);
-        setDocuments(normalizedUpdatedDocuments);
-        setIsDirty(true);
-        
-        toast({
-          title: 'Document mis à jour',
-          description: `Le document "${doc.name}" a été remplacé par "${file.name}". Enregistrez pour confirmer.`,
-        });
-      }
-    };
+    // Validate the selected file
+    const validationErrors = validateFileForReplacement(file);
+    setReplaceFileErrors(validationErrors);
+    setReplaceFile(file);
+  }, []);
+  
+  // Confirm and execute file replacement
+  const confirmReplaceFile = useCallback(async () => {
+    if (!documentToReplace || !replaceFile || !documentToReplace.id) {
+      return;
+    }
     
-    // Accessibility: Focus management
-    fileInput.style.position = 'absolute';
-    fileInput.style.left = '-9999px';
-    document.body.appendChild(fileInput);
-    fileInput.click();
-    document.body.removeChild(fileInput);
-  }, [documents, toast, normalizeDocumentCategories]);
+    // Final validation before API call
+    const validationErrors = validateFileForReplacement(replaceFile);
+    if (validationErrors.length > 0) {
+      setReplaceFileErrors(validationErrors);
+      return;
+    }
+    
+    setIsReplacingFile(true);
+    
+    try {
+      console.log('Replacing file for document:', {
+        documentId: documentToReplace.id,
+        originalName: documentToReplace.name,
+        newFileName: replaceFile.name,
+        newFileSize: replaceFile.size
+      });
+      
+      const response = await replaceDocumentFile(documentToReplace.id, replaceFile);
+      
+      // Update the document in local state with the response from backend
+      const updatedDocuments = documents.map(d => {
+        if (d.id === documentToReplace.id) {
+          return {
+            ...d,
+            ...response.document,
+            category: response.document.category ? mapCategoryToFrontend(response.document.category) : d.category
+          };
+        }
+        return d;
+      });
+      
+      setDocuments(updatedDocuments);
+      setIsDirty(true); // Mark as dirty for project save
+      
+      // Close dialog and reset state
+      setIsReplaceDialogOpen(false);
+      setDocumentToReplace(null);
+      setReplaceFile(null);
+      setReplaceFileErrors([]);
+      
+      toast({
+        title: 'Fichier remplacé',
+        description: response.message || `Le fichier du document "${documentToReplace.name}" a été remplacé avec succès.`,
+      });
+      
+    } catch (error) {
+      console.error('File replacement error:', error);
+      const errorMessage = error instanceof Error ? error.message : 'Erreur inconnue lors du remplacement';
+      
+      toast({
+        variant: 'destructive',
+        title: 'Erreur de remplacement',
+        description: errorMessage,
+      });
+    } finally {
+      setIsReplacingFile(false);
+    }
+  }, [documentToReplace, replaceFile, documents, toast]);
 
   // Enhanced delete handling with better confirmation
   const handleDeleteDocument = useCallback((doc: Document) => {
@@ -360,7 +546,7 @@ export function EditableDaoDocuments({
     setIsDeleteDialogOpen(true);
   }, []);
 
-  // Confirm document deletion with API call
+  // Confirm document deletion with enhanced API call handling
   const confirmDeleteDocument = useCallback(async (doc: Document) => {
     if (!doc.id) {
       // Handle local document deletion (not yet saved to backend)
@@ -382,6 +568,13 @@ export function EditableDaoDocuments({
       const authHeaders = createAuthHeaders();
       const apiBaseUrl = getApiBaseUrl();
       
+      console.log('Deleting document:', {
+        documentId: doc.id,
+        documentName: doc.name,
+        hasAuthHeaders: !!authHeaders.Authorization,
+        apiUrl: `${apiBaseUrl}/documents/${doc.id}`
+      });
+      
       const response = await fetch(`${apiBaseUrl}/documents/${doc.id}`, {
         method: 'DELETE',
         credentials: 'include',
@@ -391,9 +584,82 @@ export function EditableDaoDocuments({
         },
       });
 
+      // Enhanced error handling based on C# controller responses
       if (!response.ok) {
-        const errorData = await response.json().catch(() => ({ error: { message: 'Unknown error' } }));
-        throw new Error(errorData?.error?.message || `HTTP ${response.status}: ${response.statusText}`);
+        let errorText = '';
+        let errorData: any = null;
+        
+        try {
+          errorText = await response.text();
+          console.error('Document deletion error response:', {
+            status: response.status,
+            statusText: response.statusText,
+            body: errorText
+          });
+          
+          // Try to parse as JSON if the content looks like JSON
+          if (errorText.trim().startsWith('{') || errorText.trim().startsWith('[')) {
+            try {
+              errorData = JSON.parse(errorText);
+            } catch (parseError) {
+              console.warn('Failed to parse error response as JSON:', parseError);
+            }
+          }
+        } catch (textError) {
+          console.error('Failed to read error response:', textError);
+          errorText = 'Unknown error occurred';
+        }
+        
+        // Handle specific HTTP status codes and error types from C# controller
+        let errorMessage = 'Erreur inconnue';
+        
+        if (response.status === 401) {
+          errorMessage = 'Votre session a expiré. Veuillez vous reconnecter.';
+        } else if (response.status === 403) {
+          errorMessage = 'Vous n\'avez pas l\'autorisation de supprimer ce document.';
+        } else if (response.status === 404) {
+          errorMessage = 'Document introuvable. Il a peut-être déjà été supprimé.';
+        } else if (response.status === 409) {
+          // Handle DOCUMENT_IN_USE error from C# controller
+          if (errorData?.error?.code === 'DOCUMENT_IN_USE') {
+            errorMessage = errorData.error.message || 'Ce document est actuellement utilisé et ne peut pas être supprimé.';
+          } else {
+            errorMessage = 'Conflit: le document ne peut pas être supprimé pour le moment.';
+          }
+        } else if (errorData) {
+          // Extract error message from C# API response format: { error: { code: string, message: string } }
+          if (errorData.error?.message) {
+            errorMessage = errorData.error.message;
+          } else if (errorData.message) {
+            errorMessage = errorData.message;
+          } else if (typeof errorData === 'string') {
+            errorMessage = errorData;
+          }
+        } else if (errorText) {
+          errorMessage = errorText;
+        }
+        
+        // Fallback to HTTP status if no meaningful error message
+        if (errorMessage === 'Erreur inconnue') {
+          errorMessage = `HTTP ${response.status}: ${response.statusText}`;
+        }
+        
+        throw new Error(errorMessage);
+      }
+
+      // Parse successful response from C# controller
+      let result: any = null;
+      try {
+        const responseText = await response.text();
+        if (responseText.trim()) {
+          result = JSON.parse(responseText);
+          console.log('Document deletion successful:', result);
+        } else {
+          result = { success: true }; // Empty response is OK for deletions
+        }
+      } catch (parseError) {
+        console.warn('Failed to parse successful response as JSON:', parseError);
+        result = { success: true }; // Treat as successful deletion without response data
       }
 
       // Remove document from local state
@@ -404,17 +670,40 @@ export function EditableDaoDocuments({
       setIsDeleteDialogOpen(false);
       setIsDirty(true);
       
+      // Enhanced success message using C# controller response data
+      const successMessage = result?.message || `Le document "${result?.documentName || doc.name}" a été supprimé avec succès.`;
+      const deletionTimestamp = result?.deletionTimestamp ? new Date(result.deletionTimestamp).toLocaleString() : '';
+      
       toast({
         title: 'Document supprimé',
-        description: `Le document "${doc.name}" a été supprimé avec succès du serveur.`,
+        description: deletionTimestamp 
+          ? `${successMessage} (${deletionTimestamp})`
+          : successMessage,
       });
+      
     } catch (error) {
       console.error('Delete error:', error);
-      const errorMessage = error instanceof Error ? error.message : 'Erreur inconnue';
+      
+      let errorMessage = 'Impossible de supprimer le document. Veuillez réessayer.';
+      
+      if (error instanceof Error) {
+        // Handle specific error types with user-friendly messages
+        if (error.message.includes('session a expiré') || error.message.includes('401')) {
+          errorMessage = 'Votre session a expiré. Veuillez vous reconnecter pour continuer.';
+        } else if (error.message.includes('network') || error.message.includes('fetch')) {
+          errorMessage = 'Erreur de connexion. Vérifiez votre connexion internet.';
+        } else if (error.message.includes('timeout')) {
+          errorMessage = 'La requête a expiré. Veuillez réessayer.';
+        } else if (error.message.trim()) {
+          // Use the specific error message if it's meaningful
+          errorMessage = error.message;
+        }
+      }
+      
       toast({
         variant: 'destructive',
         title: 'Erreur de suppression',
-        description: `Impossible de supprimer le document: ${errorMessage}`,
+        description: errorMessage,
       });
     }
   }, [documents, toast, normalizeDocumentCategories]);
@@ -658,10 +947,27 @@ export function EditableDaoDocuments({
       
     } catch (error) {
       console.error('Metadata save error:', error);
+      
+      let errorMessage = 'Impossible de sauvegarder les métadonnées. Veuillez réessayer.';
+      
+      if (error instanceof Error) {
+        // Handle specific error types
+        if (error.message.includes('session a expiré') || error.message.includes('401')) {
+          errorMessage = 'Votre session a expiré. Veuillez vous reconnecter pour continuer.';
+        } else if (error.message.includes('network') || error.message.includes('fetch')) {
+          errorMessage = 'Erreur de connexion. Vérifiez votre connexion internet.';
+        } else if (error.message.includes('timeout')) {
+          errorMessage = 'La requête a expiré. Veuillez réessayer.';
+        } else if (error.message.trim()) {
+          // Use the specific error message if it's meaningful
+          errorMessage = error.message;
+        }
+      }
+      
       toast({
         variant: 'destructive',
         title: 'Erreur de sauvegarde',
-        description: 'Impossible de sauvegarder les métadonnées. Veuillez réessayer.',
+        description: errorMessage,
       });
     } finally {
       setIsMetadataSaving(false);
@@ -789,24 +1095,48 @@ export function EditableDaoDocuments({
               <>
                 <Separator className="my-6" />
                 <section className="space-y-4" aria-labelledby="upload-section-heading">
-                  <h2 
-                    id="upload-section-heading"
-                    className="text-lg font-medium text-gray-900"
-                  >
-                    Téléverser des documents
-                  </h2>
-                  <DocumentUploader
-                    documents={documents}
-                    setDocuments={(newDocs) => {
-                      const normalizedDocs = normalizeDocumentCategories(newDocs);
-                      setDocuments(normalizedDocs);
+                  <div className="space-y-3">
+                    <h2 
+                      id="upload-section-heading"
+                      className="text-lg font-medium text-gray-900"
+                    >
+                      Ajouter des documents au DAO
+                    </h2>
+                    <div className="flex items-center gap-2 text-sm text-blue-600 bg-blue-50 p-3 rounded-lg">
+                      <Settings className="h-4 w-4" />
+                      <span>
+                        Vous pouvez choisir la catégorie uniquement pour les nouveaux documents à téléverser.
+                        Les documents existants conservent leur catégorie actuelle.
+                      </span>
+                    </div>
+                  </div>
+                  <StandaloneDocumentUploader
+                    daoId={daoId || ''}
+                    onDocumentAdded={(newDocument) => {
+                      // Add the new document to the existing documents list
+                      const normalizedDoc = {
+                        ...newDocument,
+                        category: newDocument.category ? mapCategoryToFrontend(newDocument.category) : undefined
+                      };
+                      setDocuments(prev => [...prev, normalizedDoc]);
                       setIsDirty(true);
-                      // Switch to overview mode to show uploaded documents
-                      if (newDocs.length > documents.length) {
-                        setManagementMode('overview');
-                      }
+                      
+                      // Stay in add mode to allow consecutive uploads
+                      // Users can manually switch to overview mode if they want
+                      
+                      toast({
+                        title: 'Document ajouté',
+                        description: `${newDocument.name} a été téléversé avec succès.`,
+                      });
                     }}
-                    onError={handleUploadError}
+                    onError={(error) => {
+                      console.error('Standalone upload error:', error);
+                      toast({
+                        variant: 'destructive',
+                        title: 'Erreur de téléversement',
+                        description: error,
+                      });
+                    }}
                   />
                 </section>
               </>
@@ -880,53 +1210,6 @@ export function EditableDaoDocuments({
                   ))}
                 </div>
               )}
-            </section>
-          </>
-        )}
-        
-        {/* Save section - only show when dirty */}
-        {isDirty && (
-          <>
-            <Separator className="my-6" />
-            <section 
-              className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pt-2"
-              aria-labelledby="save-section-title"
-            >
-              <div className="text-sm text-muted-foreground">
-                <span 
-                  id="save-section-title"
-                  className="flex items-center gap-2 text-amber-600"
-                  role="alert"
-                  aria-live="polite"
-                >
-                  <AlertTriangle className="h-4 w-4" aria-hidden="true" />
-                  Des modifications non sauvegardées sont présentes
-                </span>
-              </div>
-              <Button 
-                onClick={handleSave} 
-                disabled={!isDirty || isSaving || isLoading}
-                className={cn(
-                  "min-w-[200px]",
-                  isDirty && "bg-primary hover:bg-primary/90"
-                )}
-                aria-describedby="save-button-desc"
-              >
-                {isSaving ? (
-                  <>
-                    <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden="true" />
-                    Enregistrement...
-                  </>
-                ) : (
-                  <>
-                    <Save className="mr-2 h-4 w-4" aria-hidden="true" />
-                    Enregistrer les documents
-                  </>
-                )}
-              </Button>
-              <div id="save-button-desc" className="sr-only">
-                Enregistrer toutes les modifications apportées aux documents
-              </div>
             </section>
           </>
         )}
@@ -1085,18 +1368,18 @@ export function EditableDaoDocuments({
           setMetadataErrors({});
         }
       }}>
-        <DialogContent className="max-w-md">
+        <DialogContent className="max-w-sm">
           <DialogHeader>
-            <DialogTitle className="flex items-center gap-2">
-              <Edit className="h-5 w-5" />
+            <DialogTitle className="flex items-center gap-2 text-base">
+              <Edit className="h-4 w-4" />
               Paramètres du document
             </DialogTitle>
           </DialogHeader>
           {documentToEdit && (
-            <div className="space-y-4">
+            <div className="space-y-3">
               {/* Document Name */}
-              <div className="space-y-2">
-                <Label htmlFor="document-name" className="text-sm font-medium">
+              <div className="space-y-1">
+                <Label htmlFor="document-name" className="text-xs font-medium">
                   Nom du document <span className="text-destructive">*</span>
                 </Label>
                 <Input
@@ -1111,13 +1394,13 @@ export function EditableDaoDocuments({
                   }}
                   placeholder="Entrez le nom du document"
                   className={cn(
-                    "transition-colors",
+                    "transition-colors h-8 text-xs",
                     metadataErrors.name && "border-destructive focus:border-destructive"
                   )}
                   disabled={isMetadataSaving}
                 />
                 {metadataErrors.name && (
-                  <p className="text-sm text-destructive flex items-center gap-1">
+                  <p className="text-xs text-destructive flex items-center gap-1">
                     <AlertTriangle className="h-3 w-3" />
                     {metadataErrors.name}
                   </p>
@@ -1125,8 +1408,8 @@ export function EditableDaoDocuments({
               </div>
               
               {/* Document Category */}
-              <div className="space-y-2">
-                <Label htmlFor="document-category" className="text-sm font-medium">
+              <div className="space-y-1">
+                <Label htmlFor="document-category" className="text-xs font-medium">
                   Catégorie
                 </Label>
                 <Select
@@ -1140,22 +1423,24 @@ export function EditableDaoDocuments({
                   disabled={isMetadataSaving}
                 >
                   <SelectTrigger className={cn(
-                    "transition-colors",
+                    "transition-colors h-8 text-xs",
                     metadataErrors.category && "border-destructive focus:border-destructive"
                   )}>
                     <SelectValue placeholder="Sélectionner une catégorie" />
                   </SelectTrigger>
                   <SelectContent>
                     <SelectItem value="none">Aucune catégorie</SelectItem>
-                    <SelectItem value="Cahier des charges">Cahier des charges</SelectItem>
-                    <SelectItem value="Devis quantitatif">Devis quantitatif</SelectItem>
-                    <SelectItem value="Plans techniques">Plans techniques</SelectItem>
-                    <SelectItem value="Documents légaux">Documents légaux</SelectItem>
-                    <SelectItem value="Autres documents">Autres documents</SelectItem>
+                    <SelectItem value="Dossier d'Appel d'Offres">Dossier d'Appel d'Offres</SelectItem>
+                    <SelectItem value="Cahier des Clauses Techniques Particulières (CCTP)">CCTP</SelectItem>
+                    <SelectItem value="Règlement de Consultation (RC)">Règlement de Consultation</SelectItem>
+                    <SelectItem value="Plans Techniques">Plans Techniques</SelectItem>
+                    <SelectItem value="Spécifications Fonctionnelles">Spécifications Fonctionnelles</SelectItem>
+                    <SelectItem value="Contrat">Contrat</SelectItem>
+                    <SelectItem value="Autre">Autre</SelectItem>
                   </SelectContent>
                 </Select>
                 {metadataErrors.category && (
-                  <p className="text-sm text-destructive flex items-center gap-1">
+                  <p className="text-xs text-destructive flex items-center gap-1">
                     <AlertTriangle className="h-3 w-3" />
                     {metadataErrors.category}
                   </p>
@@ -1163,8 +1448,8 @@ export function EditableDaoDocuments({
               </div>
               
               {/* Document Description */}
-              <div className="space-y-2">
-                <Label htmlFor="document-description" className="text-sm font-medium">
+              <div className="space-y-1">
+                <Label htmlFor="document-description" className="text-xs font-medium">
                   Description
                   <span className="text-xs text-muted-foreground ml-1">(optionnel)</span>
                 </Label>
@@ -1177,10 +1462,10 @@ export function EditableDaoDocuments({
                       setMetadataErrors(prev => ({ ...prev, description: undefined }));
                     }
                   }}
-                  placeholder="Ajoutez une description pour ce document..."
-                  rows={3}
+                  placeholder="Ajoutez une description..."
+                  rows={2}
                   className={cn(
-                    "transition-colors resize-none",
+                    "transition-colors resize-none text-xs",
                     metadataErrors.description && "border-destructive focus:border-destructive"
                   )}
                   disabled={isMetadataSaving}
@@ -1188,7 +1473,7 @@ export function EditableDaoDocuments({
                 />
                 <div className="flex justify-between items-center">
                   {metadataErrors.description && (
-                    <p className="text-sm text-destructive flex items-center gap-1">
+                    <p className="text-xs text-destructive flex items-center gap-1">
                       <AlertTriangle className="h-3 w-3" />
                       {metadataErrors.description}
                     </p>
@@ -1200,9 +1485,10 @@ export function EditableDaoDocuments({
               </div>
               
               {/* Action Buttons */}
-              <div className="flex justify-end gap-2 pt-4 border-t">
+              <div className="flex justify-end gap-2 pt-3 border-t">
                 <Button
                   variant="outline"
+                  size="sm"
                   onClick={() => {
                     if (!isMetadataSaving) {
                       setIsMetadataDialogOpen(false);
@@ -1212,22 +1498,150 @@ export function EditableDaoDocuments({
                   }}
                   disabled={isMetadataSaving}
                 >
-                  Annuler
+                  <span className="text-xs">Annuler</span>
                 </Button>
                 <Button 
                   onClick={handleSaveMetadata}
                   disabled={isMetadataSaving || !editForm.name.trim()}
-                  className="min-w-[120px]"
+                  size="sm"
+                  className="min-w-[80px]"
                 >
                   {isMetadataSaving ? (
                     <>
-                      <Loader2 className="h-4 w-4 mr-2 animate-spin" />
-                      Enregistrement...
+                      <Loader2 className="h-3 w-3 mr-1 animate-spin" />
+                      <span className="text-xs">Sauvegarde...</span>
                     </>
                   ) : (
                     <>
-                      <Save className="h-4 w-4 mr-2" />
-                      Enregistrer
+                      <Save className="h-3 w-3 mr-1" />
+                      <span className="text-xs">Enregistrer</span>
+                    </>
+                  )}
+                </Button>
+              </div>
+            </div>
+          )}
+        </DialogContent>
+      </Dialog>
+      
+      {/* File Replacement Dialog */}
+      <Dialog open={isReplaceDialogOpen} onOpenChange={(open) => {
+        if (!open && !isReplacingFile) {
+          setIsReplaceDialogOpen(false);
+          setDocumentToReplace(null);
+          setReplaceFile(null);
+          setReplaceFileErrors([]);
+        }
+      }}>
+        <DialogContent className="max-w-sm">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2 text-base">
+              <Replace className="h-4 w-4" />
+              Remplacer le fichier
+            </DialogTitle>
+          </DialogHeader>
+          {documentToReplace && (
+            <div className="space-y-3">
+              {/* Current Document Info */}
+              <div className="p-2 bg-muted rounded text-xs">
+                <p className="font-medium text-muted-foreground mb-1">
+                  Document actuel :
+                </p>
+                <p className="font-semibold">{documentToReplace.name}</p>
+                <p className="text-muted-foreground">
+                  Taille : {formatFileSize(documentToReplace.size || 0)}
+                </p>
+              </div>
+              
+              {/* File Selection */}
+              <div className="space-y-1">
+                <Label htmlFor="replace-file-input" className="text-xs font-medium">
+                  Nouveau fichier <span className="text-destructive">*</span>
+                </Label>
+                <Input
+                  id="replace-file-input"
+                  type="file"
+                  accept=".pdf,.doc,.docx,.xls,.xlsx"
+                  onChange={handleReplaceFileChange}
+                  disabled={isReplacingFile}
+                  className={cn(
+                    "file:mr-2 file:py-1 file:px-2 file:rounded file:border-0 file:text-xs file:font-medium file:bg-primary file:text-primary-foreground hover:file:bg-primary/90 text-xs",
+                    replaceFileErrors.length > 0 && "border-destructive focus:border-destructive"
+                  )}
+                />
+                
+                {/* File validation errors */}
+                {replaceFileErrors.length > 0 && (
+                  <div className="space-y-1">
+                    {replaceFileErrors.map((error, index) => (
+                      <p key={index} className="text-xs text-destructive flex items-center gap-1">
+                        <AlertTriangle className="h-3 w-3" />
+                        {error}
+                      </p>
+                    ))}
+                  </div>
+                )}
+                
+                {/* New file info */}
+                {replaceFile && replaceFileErrors.length === 0 && (
+                  <div className="p-2 bg-green-50 border border-green-200 rounded">
+                    <p className="text-xs text-green-800">
+                      <strong>Nouveau fichier :</strong> {replaceFile.name}
+                    </p>
+                    <p className="text-xs text-green-600">
+                      Taille : {formatFileSize(replaceFile.size)}
+                    </p>
+                  </div>
+                )}
+              </div>
+              
+              {/* Important Notice */}
+              <div className="p-2 bg-amber-50 border border-amber-200 rounded">
+                <div className="flex items-start gap-2">
+                  <AlertTriangle className="h-3 w-3 text-amber-600 mt-0.5" />
+                  <div className="text-xs text-amber-800">
+                    <p className="font-medium mb-1">Important :</p>
+                    <ul className="text-xs space-y-0.5 list-disc list-inside">
+                      <li>Le fichier actuel sera définitivement remplacé</li>
+                      <li>Les métadonnées seront conservées</li>
+                      <li>Cette action ne peut pas être annulée</li>
+                    </ul>
+                  </div>
+                </div>
+              </div>
+              
+              {/* Action Buttons */}
+              <div className="flex justify-end gap-2 pt-3 border-t">
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => {
+                    if (!isReplacingFile) {
+                      setIsReplaceDialogOpen(false);
+                      setDocumentToReplace(null);
+                      setReplaceFile(null);
+                      setReplaceFileErrors([]);
+                    }
+                  }}
+                  disabled={isReplacingFile}
+                >
+                  <span className="text-xs">Annuler</span>
+                </Button>
+                <Button 
+                  onClick={confirmReplaceFile}
+                  disabled={isReplacingFile || !replaceFile || replaceFileErrors.length > 0}
+                  size="sm"
+                  className="min-w-[100px] bg-amber-600 hover:bg-amber-700"
+                >
+                  {isReplacingFile ? (
+                    <>
+                      <Loader2 className="h-3 w-3 mr-1 animate-spin" />
+                      <span className="text-xs">Remplacement...</span>
+                    </>
+                  ) : (
+                    <>
+                      <Replace className="h-3 w-3 mr-1" />
+                      <span className="text-xs">Remplacer</span>
                     </>
                   )}
                 </Button>
