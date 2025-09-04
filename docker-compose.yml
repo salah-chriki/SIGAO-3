@@ -1,0 +1,10 @@
+version: "3.9"
+services:
+  sigao_test:
+    build: .
+    container_name: sigao_test
+    restart: always
+    env_file:
+      - .env.production
+    expose:
+      - "3000"
