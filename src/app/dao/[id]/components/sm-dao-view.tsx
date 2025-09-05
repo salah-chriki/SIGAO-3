@@ -10,7 +10,7 @@ import type { Project, User, Bid, ProjectStage, UserRole } from '@/lib/types';
 import { useProjectStore } from '@/stores/project-store';
 import { useNotificationStore } from '@/stores/notification-store';
 import { Button } from '@/components/ui/button';
-import { Trophy, Download, UserCheck } from 'lucide-react';
+import { Trophy, Download, UserCheck, Hash } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
@@ -29,6 +29,9 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { STAGE_DISPLAY_NAMES, stageVariantMap, PROJECT_STAGES, HISTORY_ACTIONS } from '@/lib/organization';
 import { HistoryLog } from '@/components/shared/history-log';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { ActionDialogWithDate } from '@/components/shared/action-dialog-with-date';
 
 // Dynamic imports for action components
 const ValidationActions = dynamic(() => import('./sm-dao-actions/validation-actions').then(m => m.ValidationActions), { loading: () => <Skeleton className="h-24" /> });
@@ -52,6 +55,7 @@ export default function SmDaoView({ project, user }: SmDaoViewProps) {
   const { addNotification } = useNotificationStore();
   const { directions } = useDirectionStore();
   const { divisions } = useDivisionStore();
+  const { projects: allProjects } = useProjectStore();
 
   const directionAbbrMap = useMemo(() => new Map(directions.map(d => [d.id, d.abbreviation])), [directions]);
   const divisionAbbrMap = useMemo(() => new Map(divisions.map(d => [d.id, d.abbreviation])), [divisions]);
@@ -91,37 +95,33 @@ export default function SmDaoView({ project, user }: SmDaoViewProps) {
     }
   };
 
-  const handleReturnToST = async (actionDate: Date, comments: string) => {
+  const handleSendToCE = async (actionDate: Date, reference?: string) => {
     await runAction(async () => {
-      if (!comments) {
-        throw new Error('Les commentaires sont obligatoires.');
+      // Use provided reference or generate one if not already assigned
+      let updatedDao = { ...project.dao };
+      if (!updatedDao.reference) {
+        const referenceToUse = reference || generateReference();
+        updatedDao = {
+          ...updatedDao,
+          reference: referenceToUse
+        };
       }
+      
       const updatedProject: Project = {
         ...project,
-        stage: PROJECT_STAGES.ELABORATION,
-        dao: { ...project.dao, revisions: [...(project.dao.revisions || []), { from: 'SM', comments, date: new Date() }] },
-        history: [{ id: `hist-${Date.now()}`, timestamp: new Date(), actionDate: actionDate, userId: user.id, action: HISTORY_ACTIONS.DAO_RETURNED_TO_ST, details: comments, stage: PROJECT_STAGES.ELABORATION }]
-      };
-      await updateProject(updatedProject);
-
-      await addNotification({
-        userId: project.initiatorId,
-        actorId: user.id,
-        projectId: project.id,
-        projectName: project.name,
-        message: `Votre DAO "${project.name}" a été retourné pour corrections.`,
-      });
-
-      toast({ title: 'Retourné', description: 'Le projet a été retourné au ST pour corrections.' });
-    });
-  };
-
-  const handleSendToCE = async (actionDate: Date) => {
-    await runAction(async () => {
-      const updatedProject: Project = {
-        ...project,
+        dao: updatedDao,
         stage: PROJECT_STAGES.VALIDATION_CE,
-        history: [{ id: `hist-${Date.now()}`, timestamp: new Date(), actionDate: actionDate, userId: user.id, action: HISTORY_ACTIONS.DAO_SENT_TO_CE, stage: PROJECT_STAGES.VALIDATION_CE }]
+        history: [
+          ...project.history,
+          { 
+            id: `hist-${Date.now()}`, 
+            timestamp: new Date(), 
+            actionDate: actionDate, 
+            userId: user.id, 
+            action: `${HISTORY_ACTIONS.DAO_SENT_TO_CE}${updatedDao.reference ? ` Référence: ${updatedDao.reference}` : ''}`, 
+            stage: PROJECT_STAGES.VALIDATION_CE 
+          }
+        ]
       };
       await updateProject(updatedProject);
 
@@ -138,6 +138,66 @@ export default function SmDaoView({ project, user }: SmDaoViewProps) {
 
       toast({ title: 'Transmis!', description: "Le DAO a été envoyé à la Commission d'Évaluation." });
     });
+  };
+
+  const handleReturnToST = async (actionDate: Date, comments: string, reference?: string) => {
+    await runAction(async () => {
+      if (!comments) {
+        throw new Error('Les commentaires sont obligatoires.');
+      }
+      
+      // Use provided reference or generate one if not already assigned
+      let updatedDao = { ...project.dao };
+      if (!updatedDao.reference) {
+        const referenceToUse = reference || generateReference();
+        updatedDao = {
+          ...updatedDao,
+          reference: referenceToUse
+        };
+      }
+      
+      const updatedProject: Project = {
+        ...project,
+        dao: updatedDao,
+        stage: PROJECT_STAGES.ELABORATION,
+        history: [
+          ...project.history,
+          { 
+            id: `hist-${Date.now()}`, 
+            timestamp: new Date(), 
+            actionDate: actionDate, 
+            userId: user.id, 
+            action: `${HISTORY_ACTIONS.DAO_RETURNED_TO_ST}${updatedDao.reference ? ` Référence: ${updatedDao.reference}` : ''}`, 
+            details: comments, 
+            stage: PROJECT_STAGES.ELABORATION 
+          }
+        ]
+      };
+      await updateProject(updatedProject);
+
+      await addNotification({
+        userId: project.initiatorId,
+        actorId: user.id,
+        projectId: project.id,
+        projectName: project.name,
+        message: `Votre DAO "${project.name}" a été retourné pour corrections.`,
+      });
+
+      toast({ title: 'Retourné', description: 'Le projet a été retourné au ST pour corrections.' });
+    });
+  };
+
+  const generateReference = (): string => {
+    const directionAbbr = directionAbbrMap.get(project.directionId) || 'DIR';
+    const year = new Date().getFullYear();
+    
+    const projectsWithRefForYearAndDirection = allProjects.filter(
+      p => p.dao.reference?.startsWith(`DAO-`) && p.dao.reference.includes(`-${directionAbbr}-${year}`)
+    );
+    
+    const orderNumber = projectsWithRefForYearAndDirection.length + 1;
+    const paddedOrderNumber = String(orderNumber).padStart(3, '0');
+    return `DAO-${paddedOrderNumber}-${directionAbbr}-${year}`;
   };
 
   const handleTransmitToCommission = async (actionDate: Date) => {
@@ -405,6 +465,47 @@ export default function SmDaoView({ project, user }: SmDaoViewProps) {
       toast({ title: "Dossier Resoumis", description: "Le dossier de paiement a été renvoyé au Service Ordonnateur." });
     });
   }
+
+  const handleAssignReference = async (reference: string, actionDate: Date) => {
+    await runAction(async () => {
+      // Generate reference if not provided
+      let referenceToUse = reference;
+      if (!referenceToUse) {
+        const directionAbbr = directionAbbrMap.get(project.directionId) || 'DIR';
+        const year = new Date().getFullYear();
+        
+        const projectsWithRefForYearAndDirection = allProjects.filter(
+          p => p.dao.reference?.startsWith(`DAO-`) && p.dao.reference.includes(`-${directionAbbr}-${year}`)
+        );
+        
+        const orderNumber = projectsWithRefForYearAndDirection.length + 1;
+        const paddedOrderNumber = String(orderNumber).padStart(3, '0');
+        referenceToUse = `DAO-${paddedOrderNumber}-${directionAbbr}-${year}`;
+      }
+      
+      const updatedProject: Project = {
+        ...project,
+        dao: {
+          ...project.dao,
+          reference: referenceToUse,
+        },
+        history: [
+          ...project.history,
+          { 
+            id: `hist-${Date.now()}`, 
+            timestamp: new Date(), 
+            actionDate: actionDate, 
+            userId: user.id, 
+            action: `${HISTORY_ACTIONS.DAO_VALIDATED_CE} Référence assignée: ${referenceToUse}`, 
+            stage: project.stage 
+          },
+        ]
+      };
+      
+      await updateProject(updatedProject);
+      toast({ title: 'Référence Assignée!', description: `La référence ${referenceToUse} a été assignée au DAO.` });
+    });
+  };
 
   const renderActions = () => {
     if (isValidationSmStage) {

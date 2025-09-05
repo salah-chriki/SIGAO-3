@@ -27,37 +27,37 @@ export function ActionButtons({ documentsCount, onModeChange }: ActionButtonsPro
       <div id="add-documents-desc" className="sr-only">
         Téléverser de nouveaux documents
       </div>
-      
-      <Button
-        onClick={() => onModeChange('edit')}
-        className="flex items-center gap-1 px-2"
-        variant="outline"
-        size="sm"
-        aria-describedby="edit-documents-desc"
-      >
-        <Edit className="h-3 w-3" aria-hidden="true" />
-        <span className="hidden sm:inline text-xs">Éditer</span>
-      </Button>
-      <div id="edit-documents-desc" className="sr-only">
-        Modifier les métadonnées ou remplacer les fichiers
-      </div>
-      
-      <Button
-        onClick={() => onModeChange('delete')}
-        className="flex items-center gap-1 px-2 text-destructive border-destructive hover:bg-destructive hover:text-destructive-foreground"
-        variant="outline"
-        size="sm"
-        aria-describedby="delete-documents-desc"
-      >
-        <Trash2 className="h-3 w-3" aria-hidden="true" />
-        <span className="hidden sm:inline text-xs">Supprimer</span>
-      </Button>
-      <div id="delete-documents-desc" className="sr-only">
-        Supprimer définitivement des documents
-      </div>
-      
+
       {documentsCount > 0 && (
         <>
+          <Button
+            onClick={() => onModeChange('edit')}
+            className="flex items-center gap-1 px-2"
+            variant="outline"
+            size="sm"
+            aria-describedby="edit-documents-desc"
+          >
+            <Edit className="h-3 w-3" aria-hidden="true" />
+            <span className="hidden sm:inline text-xs">Éditer</span>
+          </Button>
+          <div id="edit-documents-desc" className="sr-only">
+            Modifier les métadonnées ou remplacer les fichiers
+          </div>
+
+          <Button
+            onClick={() => onModeChange('delete')}
+            className="flex items-center gap-1 px-2 text-destructive border-destructive hover:bg-destructive hover:text-destructive-foreground"
+            variant="outline"
+            size="sm"
+            aria-describedby="delete-documents-desc"
+          >
+            <Trash2 className="h-3 w-3" aria-hidden="true" />
+            <span className="hidden sm:inline text-xs">Supprimer</span>
+          </Button>
+          <div id="delete-documents-desc" className="sr-only">
+            Supprimer définitivement des documents
+          </div>
+
           <Button
             onClick={() => onModeChange('view')}
             className="flex items-center gap-1 px-2"
