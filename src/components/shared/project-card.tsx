@@ -64,9 +64,9 @@ export const ProjectCard = React.memo(function ProjectCard({ project, highlight 
         secondary: 'border-t-secondary',
         destructive: 'border-t-destructive',
         warning: 'border-t-warning',
-        success: 'border-t-accent',
-        outline: 'border-t-border',
+        success: 'border-t-green-500',
         accent: 'border-t-accent',
+        outline: 'border-t-border'
     }[variant];
 
 

@@ -17,6 +17,7 @@ import { format } from 'date-fns';
 import { fr } from 'date-fns/locale';
 import { Badge } from '@/components/ui/badge';
 import { DaoDocumentList } from '@/components/shared/dao-document-list';
+import { EditableDaoDocuments } from '@/components/shared/editable-dao-documents';
 import { useDirectionStore } from '@/stores/direction-store';
 import { useDivisionStore } from '@/stores/division-store';
 import { ActionDialogWithDate } from '@/components/shared/action-dialog-with-date';
@@ -221,7 +222,10 @@ export default function TpDaoView({ project, user }: TpDaoViewProps) {
                                 <a href={project.payment?.paymentOrderUrl} target="_blank"><FileText className="mr-2 h-4 w-4"/>Voir l'ordre de paiement</a>
                             </Button>
                         </div>
-                        <DaoDocumentList documents={project.dao.documents || []} title="Documents de référence du DAO" />
+                        {(() => {
+                            const canEdit = false; // TP: download only
+                            return <EditableDaoDocuments project={project} user={user} canEdit={canEdit} title="Documents de référence du DAO" />
+                        })()}
                     </div>
                 </CardContent>
             </Card>

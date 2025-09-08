@@ -21,6 +21,7 @@ import { useProjectMasterStore } from '@/stores/project-master-store';
 import { useAuthStore } from '@/stores/auth-store';
 import { Badge } from '@/components/ui/badge';
 import { DaoDocumentList } from '@/components/shared/dao-document-list';
+import { EditableDaoDocuments } from '@/components/shared/editable-dao-documents';
 import { cn, completePreviousStage } from '@/lib/utils';
 import { useDirectionStore } from '@/stores/direction-store';
 import { useDivisionStore } from '@/stores/division-store';
@@ -539,7 +540,6 @@ export default function SmDaoView({ project, user }: SmDaoViewProps) {
                           Détails du projet : {projectMaster.identifier}
                         </DialogDescription>
                       </DialogHeader>
-                      <DaoDocumentList documents={project.dao.documents || []} />
                     </DialogContent>
                   </Dialog>
                 ) : (
@@ -614,7 +614,10 @@ export default function SmDaoView({ project, user }: SmDaoViewProps) {
               <h4 className="text-sm font-medium text-muted-foreground">Description</h4>
               <p className="text-sm">{project.dao.description}</p>
             </div>
-            <DaoDocumentList documents={project.dao.documents || []} />
+            {(() => {
+              const canEdit = isValidationSmStage || isReadyToPublish || isBiddingStage || isAwardStage || isContractingStage || isLiquidationStage;
+              return <EditableDaoDocuments project={project} user={user} canEdit={canEdit} />;
+            })()}
           </CardContent>
         </Card>
       </TabsContent>

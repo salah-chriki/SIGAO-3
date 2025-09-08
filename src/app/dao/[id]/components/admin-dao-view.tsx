@@ -231,7 +231,7 @@ export default function AdminDaoView({ project }: AdminDaoViewProps) {
                             <h4 className="text-sm font-medium text-muted-foreground">Description</h4>
                             <p className="text-sm">{project.dao.description}</p>
                         </div>
-                        <DaoDocumentList documents={project.dao.documents || []} title="Documents du DAO" />
+                        <DaoDocumentList title="Documents du DAO" />
 
                         <Alert variant="default" className="bg-primary/5 border-primary/20">
                             <UserCheck className="h-4 w-4" />

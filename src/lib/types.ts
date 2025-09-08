@@ -6,6 +6,15 @@ export * from '@/models/notification';
 export * from '@/models/direction';
 export * from '@/models/division';
 
+// Document category mapping utilities
+export * from '@/lib/document-category-mapping';
+
+// Document upload types and interfaces
+export * from '@/lib/document-upload-types';
+
+// Project store types and interfaces
+export * from '@/types/project-store';
+
 export type UserRole = "Admin" | "ST" | "SM" | "CE" | "SOR" | "TP" | "SB";
 
 export const PROJECT_STAGES = {

@@ -1,10 +1,15 @@
 
 'use client';
 
+import { useEffect, useState, useCallback } from 'react';
+import { useParams } from 'next/navigation';
 import type { Document } from '@/lib/types';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Download, FileSpreadsheet, FileText, Paperclip } from 'lucide-react';
+import { useToast } from '@/hooks/use-toast';
+import { downloadFile, createAuthHeaders } from '@/lib/auth-utils';
+import { mapCategoryToFrontend } from '@/lib/document-category-mapping';
 
 const getFileIcon = (fileName?: string) => {
     if (!fileName) return <Paperclip className="h-5 w-5 text-muted-foreground" />;
@@ -33,11 +38,138 @@ const formatFileSize = (bytes?: number): string => {
 };
 
 interface DaoDocumentListProps {
-  documents: Document[];
   title?: string;
 }
 
-export function DaoDocumentList({ documents, title = "Documents" }: DaoDocumentListProps) {
+export function DaoDocumentList({ title = "Documents" }: DaoDocumentListProps) {
+  const params = useParams<{ id: string }>();
+  const daoId = params?.id;
+  const [documents, setDocuments] = useState<Document[] | null>(null);
+  const [isLoading, setIsLoading] = useState<boolean>(true);
+  const [error, setError] = useState<string | null>(null);
+  const { toast } = useToast();
+  
+  // Function to normalize document categories from backend to frontend
+  const normalizeDocumentCategories = useCallback((docs: Document[]): Document[] => {
+    return docs.map(doc => ({
+      ...doc,
+      category: doc.category ? mapCategoryToFrontend(doc.category) : undefined
+    }));
+  }, []);
+  
+  const handleDownload = async (doc: Document) => {
+    if (!doc.id && (!doc.url || doc.url === '#')) {
+      toast({
+        variant: 'destructive',
+        title: 'Erreur de téléchargement',
+        description: 'Ce document n\'est pas disponible pour le téléchargement.',
+      });
+      return;
+    }
+
+    const downloadUrl = doc.id ? `/api/documents/${doc.id}/download` : doc.url!;
+    const filename = doc.name || 'document';
+
+    const success = await downloadFile(downloadUrl, filename, {
+      onError: (error) => {
+        console.error('Download error:', error);
+        toast({
+          variant: 'destructive',
+          title: 'Échec du téléchargement',
+          description: error,
+        });
+        
+        // Fallback: try opening in new tab for external URLs
+        if (!doc.id && doc.url && doc.url !== '#') {
+          try {
+            window.open(doc.url, '_blank', 'noopener,noreferrer');
+          } catch {
+            // Silent fail if popup blocked
+          }
+        }
+      },
+    });
+
+    if (success) {
+      toast({
+        title: 'Téléchargement réussi',
+        description: `${filename} a été téléchargé avec succès.`,
+      });
+    }
+  };
+  useEffect(() => {
+    let isMounted = true;
+    const loadDocuments = async () => {
+      setIsLoading(true);
+      setError(null);
+      try {
+        if (!daoId) {
+          throw new Error('DAO id manquant dans le chemin');
+        }
+        
+        const authHeaders = createAuthHeaders();
+        const response = await fetch(`/api/documents/dao/${daoId}`, {
+          credentials: 'include',
+          headers: {
+            'content-type': 'application/json',
+            ...authHeaders,
+          },
+        });
+        
+        if (!response.ok) {
+          if (response.status === 401) {
+            throw new Error('Non autorisé. Veuillez vous connecter.');
+          }
+          
+          // Try to get error message from response
+          let errorMessage = `Failed to load documents (${response.status})`;
+          try {
+            const errorData = await response.json();
+            if (errorData?.error?.message) {
+              errorMessage = errorData.error.message;
+            }
+          } catch {
+            // Use default error message
+          }
+          
+          throw new Error(errorMessage);
+        }
+        
+        const json = await response.json();
+        const data: Document[] = Array.isArray(json) ? json : (json?.data ?? []);
+        const normalizedData = normalizeDocumentCategories(data);
+        if (isMounted) setDocuments(normalizedData);
+      } catch (err) {
+        if (isMounted) setError(err instanceof Error ? err.message : 'Unknown error');
+      } finally {
+        if (isMounted) setIsLoading(false);
+      }
+    };
+
+    loadDocuments();
+    return () => {
+      isMounted = false;
+    };
+  }, [daoId]);
+
+  if (isLoading) {
+    return (
+      <div>
+        <h4 className="text-sm font-medium text-muted-foreground">{title}</h4>
+        <p className="text-sm text-muted-foreground mt-2">Chargement…</p>
+      </div>
+    );
+  }
+
+  if (error) {
+    return (
+      <div>
+        <h4 className="text-sm font-medium text-muted-foreground">{title}</h4>
+        <p className="text-sm text-red-600 mt-2">Erreur: {error}</p>
+      </div>
+    );
+  }
+
   if (!documents || documents.length === 0) {
     return (
       <div>
@@ -62,11 +194,9 @@ export function DaoDocumentList({ documents, title = "Documents" }: DaoDocumentL
             </div>
              <div className="flex shrink-0 items-center gap-2">
                <Badge variant="outline" className="hidden sm:inline-flex">{doc.category || 'Autre'}</Badge>
-                <Button variant="ghost" size="icon" asChild className="h-8 w-8">
-                  <a href={doc.url} download>
-                    <Download className="h-4 w-4" />
-                    <span className="sr-only">Télécharger {doc.name}</span>
-                  </a>
+                <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => handleDownload(doc)}>
+                  <Download className="h-4 w-4" />
+                  <span className="sr-only">Télécharger {doc.name}</span>
                 </Button>
              </div>
           </div>

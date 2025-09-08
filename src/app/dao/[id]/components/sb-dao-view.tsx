@@ -18,6 +18,7 @@ import { format } from 'date-fns';
 import { fr } from 'date-fns/locale';
 import { Badge } from '@/components/ui/badge';
 import { DaoDocumentList } from '@/components/shared/dao-document-list';
+import { EditableDaoDocuments } from '@/components/shared/editable-dao-documents';
 import { useDirectionStore } from '@/stores/direction-store';
 import { useDivisionStore } from '@/stores/division-store';
 import { ActionDialogWithDate } from '@/components/shared/action-dialog-with-date';
@@ -238,7 +239,10 @@ export default function SbDaoView({ project, user }: SbDaoViewProps) {
                             </div>
                         </div>
                     )}
-                    <DaoDocumentList documents={project.dao.documents || []} title="Documents du DAO" />
+                    {(() => {
+                        const canEdit = false; // SB admin: download only
+                        return <EditableDaoDocuments project={project} user={user} canEdit={canEdit} title="Documents du DAO" />
+                    })()}
                 </CardContent>
             </Card>
 

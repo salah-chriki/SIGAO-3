@@ -27,11 +27,13 @@ export interface Bid {
 }
 
 export interface Document {
+  id?: string;
   name: string;
   url: string; // will remain '#' for now
   size?: number;
   category?: DocumentCategory;
   type?: string; // mime type
+  description?: string; // optional document description
 }
 
 export interface DAO {

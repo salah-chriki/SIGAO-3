@@ -9,10 +9,10 @@
  * - Server-side: Uses direct backend URL from environment variable
  * - Client-side: Uses Next.js proxy route
  */
-export const getApiBaseUrl = (): string | undefined => {
+export const getApiBaseUrl = (): string => {
     if (typeof window === 'undefined') {
         // We are on the server, so we can use the direct URL to the backend
-        return process.env.API_URL;
+        return process.env.API_URL || 'http://localhost:5010/api';
     }
     // We are on the client, so we use the Next.js proxy rewrite
     return '/api';

@@ -198,7 +198,7 @@ function ProjectCadreDetailPage() {
                                         <DialogHeader>
                                             <DialogTitle>Documents pour: {p.name}</DialogTitle>
                                         </DialogHeader>
-                                        <DaoDocumentList documents={p.dao.documents} />
+                                        <DaoDocumentList />
                                     </DialogContent>
                                 </Dialog>
                             ) : (
