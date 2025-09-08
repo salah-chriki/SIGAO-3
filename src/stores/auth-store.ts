@@ -72,6 +72,24 @@ export const useAuthStore = create<AuthState>()(
         
         set({ user, token, isAuthenticated: true });
 
+        // Check password status
+        try {
+          const passwordStatusResponse = await fetch(`${API_URL}/auth/password-status`, {
+            headers: { 'Authorization': `Bearer ${token}` },
+          });
+          
+          if (passwordStatusResponse.ok) {
+            const passwordStatus = await passwordStatusResponse.json();
+            if (passwordStatus.needsChange) {
+              // Redirect to password reset page
+              window.location.assign('/reset-password');
+              return { user, token };
+            }
+          }
+        } catch (error) {
+          console.warn("Failed to check password status:", error);
+        }
+
         // Fetch user-specific and global data after login
         await useDirectionStore.getState().fetchDirections();
         await useDivisionStore.getState().fetchDivisions();
@@ -108,7 +126,8 @@ export const useAuthStore = create<AuthState>()(
         if (!token) return false;
 
         try {
-          const response = await fetch(`${API_URL}/Auth/users/me`, {
+          // Use the validate endpoint which also returns user data
+          const response = await fetch(`${API_URL}/auth/validate`, {
             headers: { 'Authorization': `Bearer ${token}` },
           });
 
@@ -118,8 +137,35 @@ export const useAuthStore = create<AuthState>()(
             return false;
           }
 
-          const user = await response.json();
+          const validationResult = await response.json();
+          
+          // Check if token is valid
+          if (!validationResult.valid) {
+            console.warn("Session token is invalid. Logging out.");
+            get().logout();
+            return false;
+          }
+
+          const user = validationResult.user;
           set({ user, isAuthenticated: true });
+
+          // Check password status
+          try {
+            const passwordStatusResponse = await fetch(`${API_URL}/auth/password-status`, {
+              headers: { 'Authorization': `Bearer ${token}` },
+            });
+            
+            if (passwordStatusResponse.ok) {
+              const passwordStatus = await passwordStatusResponse.json();
+              if (passwordStatus.needsChange) {
+                // Redirect to password reset page
+                window.location.assign('/reset-password');
+                return true;
+              }
+            }
+          } catch (error) {
+            console.warn("Failed to check password status:", error);
+          }
 
           // Fetch other data
           await useDirectionStore.getState().fetchDirections();

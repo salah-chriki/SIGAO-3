@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useEffect } from 'react';
@@ -6,7 +5,7 @@ import { useRouter } from 'next/navigation';
 import { useAuthStore } from '@/stores/auth-store';
 import type { UserRole } from '@/lib/types';
 import { DashboardPageSkeleton } from '@/components/ui/loading-skeleton';
-
+import { usePasswordStatus } from '@/hooks/use-password-status';
 
 export function withAuth<P extends object>(
   WrappedComponent: React.ComponentType<P>,
@@ -15,6 +14,9 @@ export function withAuth<P extends object>(
   const WithAuthComponent: React.FC<P> = (props) => {
     const router = useRouter();
     const { user, isAuthenticated, restoreSession, token } = useAuthStore();
+    
+    // Check password status
+    usePasswordStatus();
     
     useEffect(() => {
         const checkAuth = async () => {

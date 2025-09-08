@@ -1,6 +1,8 @@
 
 'use client';
 
+import { useEffect } from 'react';
+import { usePasswordStatus } from '@/hooks/use-password-status';
 import { useState, useMemo } from 'react';
 import dynamic from 'next/dynamic';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
@@ -45,10 +47,13 @@ const LiquidationActions = dynamic(() => import('./sm-dao-actions/liquidation-ac
 
 interface SmDaoViewProps {
   project: Project;
-  user: User;
+  canEdit: boolean;
 }
 
-export default function SmDaoView({ project, user }: SmDaoViewProps) {
+export default function SmDaoView({ project, canEdit }: SmDaoViewProps) {
+  // Check password status
+  usePasswordStatus();
+
   const updateProject = useProjectStore((state) => state.updateProject);
   const { projectMasters } = useProjectMasterStore();
   const { allUsers } = useAuthStore();

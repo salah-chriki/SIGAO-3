@@ -1,10 +1,22 @@
-
 'use server';
 
+import { cookies } from 'next/headers';
+import { redirect } from 'next/navigation';
 import { revalidateTag } from 'next/cache';
 import type { User } from './types';
 import { fetchFromApi } from './api';
 
+/**
+ * Server action to logout user
+ * Clears the authentication cookie and redirects to login page
+ */
+export async function logoutAction() {
+  // Clear the token cookie
+  (await cookies()).delete('token');
+  
+  // Redirect to login page
+  redirect('/login');
+}
 
 // --- User Management ---
 

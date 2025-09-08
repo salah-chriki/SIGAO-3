@@ -46,3 +46,12 @@ firebase-debug.log
 firestore-debug.log
 .idea
 certificates
+
+# Markdown files
+*.md
+
+# Kiro files
+*.kiro
+
+# Uploads folder
+uploads/
