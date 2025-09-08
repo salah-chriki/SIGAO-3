@@ -9,7 +9,7 @@ export function StoreProvider({ children }: PropsWithChildren) {
 
   useEffect(() => {
     // This effect runs once on the client to mark auth store hydration as complete
-    useAuthStore.persist.rehydrate().then(() => setIsHydrated(true));
+    Promise.resolve(useAuthStore.persist.rehydrate()).then(() => setIsHydrated(true));
   }, []);
 
   if (!isHydrated) {

@@ -20,9 +20,9 @@ export const getNotifications = (): Promise<Notification[]> => fetchFromApi<Noti
 
 export const getUser = (id: string): Promise<User | null> => fetchFromApi<User | null>(`users/${id}`);
 
-export const getProjectsAdminSummary = (): Promise<ProjectAdminSummary[]> => 
-  fetchFromApi<ProjectAdminSummary[]>('projects/admin-summary', { 
-    next: { tags: ['projects-admin-summary'] } 
+export const getProjectsSummary = (): Promise<ProjectAdminSummary[]> =>
+  fetchFromApi<ProjectAdminSummary[]>('projects/summary', {
+    next: { tags: ['projects-summary'] }
   });
 
 export const getRecentHistory = (): Promise<HistoryEvent[]> => fetchFromApi<HistoryEvent[]>('projects/recent-history');

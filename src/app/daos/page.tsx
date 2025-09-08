@@ -118,11 +118,11 @@ function AdminDaosEmptyState() {
 
 function AdminDaosPage() {
   const {
-    adminSummaryProjects,
-    fetchAdminSummary,
-    _adminSummaryLoading,
-    _adminSummaryError,
-    _adminSummaryHydrated
+    summaryProjects,
+    fetchSummary,
+    _summaryLoading,
+    _summaryError,
+    _summaryHydrated
   } = useProjectStore();
   const { user, allUsers } = useAuthStore();
   const { projectMasters } = useProjectMasterStore();
@@ -133,23 +133,23 @@ function AdminDaosPage() {
 
   // Fetch admin summary data on component mount
   useEffect(() => {
-    fetchAdminSummary();
-  }, [fetchAdminSummary]);
+    fetchSummary();
+  }, [fetchSummary]);
 
   // Show error toast when fetch fails
   // useEffect(() => {
-  //   if (_adminSummaryError && _adminSummaryHydrated) {
+  //   if (_summaryError && _summaryHydrated) {
   //     toast({
   //       variant: "destructive",
   //       title: "Erreur de chargement",
-  //       description: _adminSummaryError,
+  //       description: _summaryError,
   //     });
   //   }
-  // }, [_adminSummaryError, _adminSummaryHydrated, toast]);
+  // }, [_summaryError, _summaryHydrated, toast]);
 
   // // Show success toast when data is successfully loaded after an error or refresh
   // useEffect(() => {
-  //   if (_adminSummaryHydrated && !_adminSummaryError && !_adminSummaryLoading && adminSummaryProjects.length > 0) {
+  //   if (_summaryHydrated && !_summaryError && !_summaryLoading && summaryProjects.length > 0) {
   //     // Only show success toast if this is a refresh (not initial load)
   //     const isRefresh = sessionStorage.getItem('admin-daos-refresh') === 'true';
   //     if (isRefresh) {
@@ -167,10 +167,10 @@ function AdminDaosPage() {
     // sessionStorage.setItem('admin-daos-refresh', 'true');
     // Reset the hydrated state in the store to force a refetch
     useProjectStore.setState({
-      _adminSummaryHydrated: false,
-      _adminSummaryError: null
+      _summaryHydrated: false,
+      _summaryError: null
     });
-    fetchAdminSummary();
+    fetchSummary();
   };
 
   const [filters, setFilters] = useState<{
@@ -192,30 +192,30 @@ function AdminDaosPage() {
   // Optimized project masters list for filtering
   const availableProjectMasters = useMemo(() => {
     const usedProjectMasterIds = new Set(
-      adminSummaryProjects
+      summaryProjects
         .filter((p): p is ProjectAdminSummary & { projectMasterId: string } => !!p.projectMasterId)
         .map(p => p.projectMasterId)
     );
     return projectMasters.filter(pm => usedProjectMasterIds.has(pm.id));
-  }, [adminSummaryProjects, projectMasters]);
+  }, [summaryProjects, projectMasters]);
 
   // Optimized directions list for filtering
   const availableDirections = useMemo(() => {
-    const usedDirectionIds = new Set(adminSummaryProjects.map(p => p.directionId));
+    const usedDirectionIds = new Set(summaryProjects.map(p => p.directionId));
     return directions.filter(d => d.id !== 'dir-admin' && usedDirectionIds.has(d.id));
-  }, [adminSummaryProjects, directions]);
+  }, [summaryProjects, directions]);
 
   // Optimized stages list for filtering
   const availableStages = useMemo(() => {
-    const usedStages = new Set(adminSummaryProjects.map(p => p.stage));
+    const usedStages = new Set(summaryProjects.map(p => p.stage));
     return STAGES.filter(stage => usedStages.has(stage));
-  }, [adminSummaryProjects]);
+  }, [summaryProjects]);
 
   // Optimized filtering logic for ProjectAdminSummary data structure
   const filteredProjects = useMemo((): ProjectAdminSummary[] => {
-    if (!adminSummaryProjects.length) return [];
+    if (!summaryProjects.length) return [];
 
-    return adminSummaryProjects.filter((p: ProjectAdminSummary) => {
+    return summaryProjects.filter((p: ProjectAdminSummary) => {
       // Search filtering - optimized for ProjectAdminSummary structure
       // Searches across project name, DAO reference, and initiator name
       if (filters.search) {
@@ -251,10 +251,10 @@ function AdminDaosPage() {
 
       return true;
     }).sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
-  }, [adminSummaryProjects, filters.search, filters.directionId, filters.stage, filters.projectMaster]);
+  }, [summaryProjects, filters.search, filters.directionId, filters.stage, filters.projectMaster]);
 
   // Show loading state
-  if (_adminSummaryLoading && !_adminSummaryHydrated) {
+  if (_summaryLoading && !_summaryHydrated) {
     return (
       <Card>
         <CardHeader>
@@ -276,7 +276,7 @@ function AdminDaosPage() {
   }
 
   // Show error state
-  if (_adminSummaryError && !_adminSummaryLoading) {
+  if (_summaryError && !_summaryLoading) {
     return (
       <Card>
         <CardHeader>
@@ -291,7 +291,7 @@ function AdminDaosPage() {
           </div>
         </CardHeader>
         <CardContent>
-          <AdminDaosError error={_adminSummaryError} onRetry={handleRetry} />
+          <AdminDaosError error={_summaryError} onRetry={handleRetry} />
         </CardContent>
       </Card>
     );
@@ -329,7 +329,7 @@ function AdminDaosPage() {
               <div>
                 <CardTitle>
                   Supervision des DAOs ({filteredProjects.length})
-                  {_adminSummaryLoading && (
+                  {_summaryLoading && (
                     <RefreshCw className="inline-block ml-2 h-4 w-4 animate-spin" />
                   )}
                 </CardTitle>
