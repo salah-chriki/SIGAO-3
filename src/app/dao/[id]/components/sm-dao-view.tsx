@@ -112,7 +112,6 @@ export default function SmDaoView({ project, user }: SmDaoViewProps) {
         dao: updatedDao,
         stage: PROJECT_STAGES.VALIDATION_CE,
         history: [
-          ...project.history,
           { 
             id: `hist-${Date.now()}`, 
             timestamp: new Date(), 
@@ -161,7 +160,6 @@ export default function SmDaoView({ project, user }: SmDaoViewProps) {
         dao: updatedDao,
         stage: PROJECT_STAGES.ELABORATION,
         history: [
-          ...project.history,
           { 
             id: `hist-${Date.now()}`, 
             timestamp: new Date(), 
@@ -466,46 +464,46 @@ export default function SmDaoView({ project, user }: SmDaoViewProps) {
     });
   }
 
-  const handleAssignReference = async (reference: string, actionDate: Date) => {
-    await runAction(async () => {
-      // Generate reference if not provided
-      let referenceToUse = reference;
-      if (!referenceToUse) {
-        const directionAbbr = directionAbbrMap.get(project.directionId) || 'DIR';
-        const year = new Date().getFullYear();
+  // const handleAssignReference = async (reference: string, actionDate: Date) => {
+  //   await runAction(async () => {
+  //     // Generate reference if not provided
+  //     let referenceToUse = reference;
+  //     if (!referenceToUse) {
+  //       const directionAbbr = directionAbbrMap.get(project.directionId) || 'DIR';
+  //       const year = new Date().getFullYear();
         
-        const projectsWithRefForYearAndDirection = allProjects.filter(
-          p => p.dao.reference?.startsWith(`DAO-`) && p.dao.reference.includes(`-${directionAbbr}-${year}`)
-        );
+  //       const projectsWithRefForYearAndDirection = allProjects.filter(
+  //         p => p.dao.reference?.startsWith(`DAO-`) && p.dao.reference.includes(`-${directionAbbr}-${year}`)
+  //       );
         
-        const orderNumber = projectsWithRefForYearAndDirection.length + 1;
-        const paddedOrderNumber = String(orderNumber).padStart(3, '0');
-        referenceToUse = `DAO-${paddedOrderNumber}-${directionAbbr}-${year}`;
-      }
+  //       const orderNumber = projectsWithRefForYearAndDirection.length + 1;
+  //       const paddedOrderNumber = String(orderNumber).padStart(3, '0');
+  //       referenceToUse = `DAO-${paddedOrderNumber}-${directionAbbr}-${year}`;
+  //     }
       
-      const updatedProject: Project = {
-        ...project,
-        dao: {
-          ...project.dao,
-          reference: referenceToUse,
-        },
-        history: [
-          ...project.history,
-          { 
-            id: `hist-${Date.now()}`, 
-            timestamp: new Date(), 
-            actionDate: actionDate, 
-            userId: user.id, 
-            action: `${HISTORY_ACTIONS.DAO_VALIDATED_CE} Référence assignée: ${referenceToUse}`, 
-            stage: project.stage 
-          },
-        ]
-      };
+  //     const updatedProject: Project = {
+  //       ...project,
+  //       dao: {
+  //         ...project.dao,
+  //         reference: referenceToUse,
+  //       },
+  //       history: [
+  //         ...project.history,
+  //         { 
+  //           id: `hist-${Date.now()}`, 
+  //           timestamp: new Date(), 
+  //           actionDate: actionDate, 
+  //           userId: user.id, 
+  //           action: `${HISTORY_ACTIONS.DAO_VALIDATED_CE} Référence assignée: ${referenceToUse}`, 
+  //           stage: project.stage 
+  //         },
+  //       ]
+  //     };
       
-      await updateProject(updatedProject);
-      toast({ title: 'Référence Assignée!', description: `La référence ${referenceToUse} a été assignée au DAO.` });
-    });
-  };
+  //     await updateProject(updatedProject);
+  //     toast({ title: 'Référence Assignée!', description: `La référence ${referenceToUse} a été assignée au DAO.` });
+  //   });
+  // };
 
   const renderActions = () => {
     if (isValidationSmStage) {
