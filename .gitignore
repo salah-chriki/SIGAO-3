@@ -46,3 +46,8 @@ firebase-debug.log
 firestore-debug.log
 .idea
 certificates
+
+.kiro/
+
+*.md
+!README.md
