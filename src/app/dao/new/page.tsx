@@ -278,16 +278,15 @@ function NewDaoPage() {
                 // Clear any document upload errors on success
                 documentUploaderRef.current?.clearErrors();
                 
-                const smUser = allUsers.find(u => u.role === 'SM' && u.directionId === savedProject.directionId);
-                if (smUser) {
-                    await addNotification({
-                        userId: smUser.id,
-                        actorId: currentUser.id,
-                        projectId: savedProject.id,
-                        projectName: savedProject.name,
-                        message: `Le DAO "${savedProject.name}" vous a été soumis pour validation.`,
-                    });
-                }
+                await addNotification({
+                    userRole: 'SM',
+                    directionId: savedProject.directionId,
+                    divisionId: savedProject.divisionId,
+                    actorId: currentUser.id,
+                    projectId: savedProject.id,
+                    projectName: savedProject.name,
+                    message: `Le DAO "${savedProject.name}" vous a été soumis pour validation.`,
+                });
 
                 toast({
                     title: 'DAO soumis!',

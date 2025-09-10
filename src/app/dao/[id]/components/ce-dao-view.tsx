@@ -32,7 +32,7 @@ interface CeDaoViewProps {
 
 export default function CeDaoView({ project, user }: CeDaoViewProps) {
     const { projects: allProjects, updateProject } = useProjectStore();
-    const { allUsers } = useAuthStore();
+
     const { addNotification } = useNotificationStore();
     const { projectMasters } = useProjectMasterStore();
     const { directions } = useDirectionStore();
@@ -83,16 +83,15 @@ export default function CeDaoView({ project, user }: CeDaoViewProps) {
             };
             await updateProject(updatedProject);
             
-            const smUser = allUsers.find(u => u.role === 'SM' && u.directionId === project.directionId);
-            if (smUser) {
-                await addNotification({
-                    userId: smUser.id,
-                    actorId: user.id,
-                    projectId: project.id,
-                    projectName: project.name,
-                    message: `Le DAO "${project.name}" a été validé et est prêt pour publication.`,
-                });
-            }
+            await addNotification({
+                userRole: 'SM',
+                directionId: project.directionId,
+                divisionId: project.divisionId,
+                actorId: user.id,
+                projectId: project.id,
+                projectName: project.name,
+                message: `Le DAO "${project.name}" a été validé et est prêt pour publication.`,
+            });
 
             toast({ title: 'Validé!', description: "Le DAO a été validé et transmis au Service Marché pour publication." });
         } catch (error) {
@@ -122,16 +121,15 @@ export default function CeDaoView({ project, user }: CeDaoViewProps) {
             };
             await updateProject(updatedProject);
 
-            const smUser = allUsers.find(u => u.role === 'SM' && u.directionId === project.directionId);
-            if (smUser) {
-                await addNotification({
-                    userId: smUser.id,
-                    actorId: user.id,
-                    projectId: project.id,
-                    projectName: project.name,
-                    message: `La CE demande des révisions pour le DAO "${project.name}".`,
-                });
-            }
+            await addNotification({
+                userRole: 'SM',
+                directionId: project.directionId,
+                divisionId: project.divisionId,
+                actorId: user.id,
+                projectId: project.id,
+                projectName: project.name,
+                message: `La CE demande des révisions pour le DAO "${project.name}".`,
+            });
 
             toast({ title: 'Révisions Demandées', description: "Le projet a été retourné au Service Marché pour traitement." });
         } catch (error) {

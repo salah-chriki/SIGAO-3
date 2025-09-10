@@ -1,6 +1,7 @@
 
 import { create } from 'zustand';
-import type { Notification } from '@/lib/types';
+import type { Notification, NotificationData } from '@/lib/types';
+import { isRoleBasedTargeting, isLegacyTargeting } from '@/models/notification';
 import { getApiBaseUrl } from '@/lib/api-config';
 import { getNotifications } from '@/lib/data';
 import { useAuthStore } from './auth-store';
@@ -11,7 +12,7 @@ interface NotificationState {
   notifications: Notification[];
   unreadCount: number;
   fetchNotifications: () => Promise<void>;
-  addNotification: (notificationData: Omit<Notification, 'id' | 'isRead' | 'createdAt'>) => Promise<void>;
+  addNotification: (notificationData: NotificationData) => Promise<void>;
   markAsRead: (notificationId: string) => Promise<void>;
   markAllAsRead: (userId: string) => Promise<void>;
   reset: () => void;
@@ -40,12 +41,37 @@ export const useNotificationStore = create<NotificationState>((set, get) => ({
   },
   addNotification: async (notificationData) => {
     try {
-      const newNotification = {
-        ...notificationData,
-        id: `notif-${Date.now()}`,
-        isRead: false,
-        createdAt: new Date().toISOString(),
+      // Validate targeting approach
+      if (!isRoleBasedTargeting(notificationData) && !isLegacyTargeting(notificationData)) {
+        throw new Error('Invalid notification targeting: must provide either userId or userRole with directionId');
+      }
+
+      // Prepare notification request payload
+      let requestPayload: any = {
+        actorId: notificationData.actorId,
+        projectId: notificationData.projectId,
+        projectName: notificationData.projectName,
+        message: notificationData.message,
       };
+
+      // Add targeting parameters based on approach
+      // Prioritize legacy targeting (userId) for backward compatibility
+      if (isLegacyTargeting(notificationData)) {
+        // Legacy targeting: include userId for backward compatibility
+        requestPayload = {
+          ...requestPayload,
+          userId: notificationData.userId,
+        };
+      } else if (isRoleBasedTargeting(notificationData)) {
+        // Role-based targeting: include userRole, directionId, and optional divisionId
+        requestPayload = {
+          ...requestPayload,
+          userRole: notificationData.userRole,
+          directionId: notificationData.directionId,
+          ...(notificationData.divisionId && { divisionId: notificationData.divisionId }),
+        };
+      }
+      
       const { token } = useAuthStore.getState();
       const response = await fetch(`${API_URL}/notifications`, {
         method: 'POST',
@@ -53,13 +79,20 @@ export const useNotificationStore = create<NotificationState>((set, get) => ({
           'Content-Type': 'application/json',
           'Authorization': `Bearer ${token}`,
         },
-        body: JSON.stringify(newNotification),
+        body: JSON.stringify(requestPayload),
       });
-      if (!response.ok) throw new Error('Failed to add notification');
-      // No need to add to state, as the target user will fetch their own notifications.
+      
+      if (!response.ok) {
+        const errorData = await response.json().catch(() => ({}));
+        const errorMessage = errorData && typeof errorData === 'object' && errorData.message ? ` - ${errorData.message}` : '';
+        throw new Error(`Failed to add notification: ${response.status} ${response.statusText}${errorMessage}`);
+      }
+      
+      // No need to add to state, as the target user(s) will fetch their own notifications.
       // This prevents users from seeing notifications not meant for them.
     } catch (error) {
-      console.error(error);
+      console.error('Error adding notification:', error);
+      throw error; // Re-throw to allow calling code to handle the error
     }
   },
   markAsRead: async (notificationId) => {

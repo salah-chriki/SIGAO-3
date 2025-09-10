@@ -47,10 +47,11 @@ const LiquidationActions = dynamic(() => import('./sm-dao-actions/liquidation-ac
 
 interface SmDaoViewProps {
   project: Project;
+  user:User;
   canEdit: boolean;
 }
 
-export default function SmDaoView({ project, canEdit }: SmDaoViewProps) {
+export default function SmDaoView({ project,user, canEdit }: SmDaoViewProps) {
   // Check password status
   usePasswordStatus();
 
@@ -111,34 +112,33 @@ export default function SmDaoView({ project, canEdit }: SmDaoViewProps) {
           reference: referenceToUse
         };
       }
-      
+
       const updatedProject: Project = {
         ...project,
         dao: updatedDao,
         stage: PROJECT_STAGES.VALIDATION_CE,
         history: [
-          { 
-            id: `hist-${Date.now()}`, 
-            timestamp: new Date(), 
-            actionDate: actionDate, 
-            userId: user.id, 
-            action: `${HISTORY_ACTIONS.DAO_SENT_TO_CE}${updatedDao.reference ? ` Référence: ${updatedDao.reference}` : ''}`, 
-            stage: PROJECT_STAGES.VALIDATION_CE 
+          {
+            id: `hist-${Date.now()}`,
+            timestamp: new Date(),
+            actionDate: actionDate,
+            userId: user.id,
+            action: `${HISTORY_ACTIONS.DAO_SENT_TO_CE}${updatedDao.reference ? ` Référence: ${updatedDao.reference}` : ''}`,
+            stage: PROJECT_STAGES.VALIDATION_CE
           }
         ]
       };
       await updateProject(updatedProject);
 
-      const ceUser = allUsers.find(u => u.role === 'CE' && u.directionId === project.directionId);
-      if (ceUser) {
-        await addNotification({
-          userId: ceUser.id,
-          actorId: user.id,
-          projectId: project.id,
-          projectName: project.name,
-          message: `Le DAO "${project.name}" vous a été soumis pour évaluation.`,
-        });
-      }
+      await addNotification({
+        userRole: 'CE',
+        directionId: project.directionId,
+        divisionId: project.divisionId,
+        actorId: user.id,
+        projectId: project.id,
+        projectName: project.name,
+        message: `Le DAO "${project.name}" vous a été soumis pour évaluation.`,
+      });
 
       toast({ title: 'Transmis!', description: "Le DAO a été envoyé à la Commission d'Évaluation." });
     });
@@ -149,7 +149,7 @@ export default function SmDaoView({ project, canEdit }: SmDaoViewProps) {
       if (!comments) {
         throw new Error('Les commentaires sont obligatoires.');
       }
-      
+
       // Use provided reference or generate one if not already assigned
       let updatedDao = { ...project.dao };
       if (!updatedDao.reference) {
@@ -159,20 +159,20 @@ export default function SmDaoView({ project, canEdit }: SmDaoViewProps) {
           reference: referenceToUse
         };
       }
-      
+
       const updatedProject: Project = {
         ...project,
         dao: updatedDao,
         stage: PROJECT_STAGES.ELABORATION,
         history: [
-          { 
-            id: `hist-${Date.now()}`, 
-            timestamp: new Date(), 
-            actionDate: actionDate, 
-            userId: user.id, 
-            action: `${HISTORY_ACTIONS.DAO_RETURNED_TO_ST}${updatedDao.reference ? ` Référence: ${updatedDao.reference}` : ''}`, 
-            details: comments, 
-            stage: PROJECT_STAGES.ELABORATION 
+          {
+            id: `hist-${Date.now()}`,
+            timestamp: new Date(),
+            actionDate: actionDate,
+            userId: user.id,
+            action: `${HISTORY_ACTIONS.DAO_RETURNED_TO_ST}${updatedDao.reference ? ` Référence: ${updatedDao.reference}` : ''}`,
+            details: comments,
+            stage: PROJECT_STAGES.ELABORATION
           }
         ]
       };
@@ -193,11 +193,11 @@ export default function SmDaoView({ project, canEdit }: SmDaoViewProps) {
   const generateReference = (): string => {
     const directionAbbr = directionAbbrMap.get(project.directionId) || 'DIR';
     const year = new Date().getFullYear();
-    
+
     const projectsWithRefForYearAndDirection = allProjects.filter(
       p => p.dao.reference?.startsWith(`DAO-`) && p.dao.reference.includes(`-${directionAbbr}-${year}`)
     );
-    
+
     const orderNumber = projectsWithRefForYearAndDirection.length + 1;
     const paddedOrderNumber = String(orderNumber).padStart(3, '0');
     return `DAO-${paddedOrderNumber}-${directionAbbr}-${year}`;
@@ -476,16 +476,16 @@ export default function SmDaoView({ project, canEdit }: SmDaoViewProps) {
   //     if (!referenceToUse) {
   //       const directionAbbr = directionAbbrMap.get(project.directionId) || 'DIR';
   //       const year = new Date().getFullYear();
-        
+
   //       const projectsWithRefForYearAndDirection = allProjects.filter(
   //         p => p.dao.reference?.startsWith(`DAO-`) && p.dao.reference.includes(`-${directionAbbr}-${year}`)
   //       );
-        
+
   //       const orderNumber = projectsWithRefForYearAndDirection.length + 1;
   //       const paddedOrderNumber = String(orderNumber).padStart(3, '0');
   //       referenceToUse = `DAO-${paddedOrderNumber}-${directionAbbr}-${year}`;
   //     }
-      
+
   //     const updatedProject: Project = {
   //       ...project,
   //       dao: {
@@ -504,7 +504,7 @@ export default function SmDaoView({ project, canEdit }: SmDaoViewProps) {
   //         },
   //       ]
   //     };
-      
+
   //     await updateProject(updatedProject);
   //     toast({ title: 'Référence Assignée!', description: `La référence ${referenceToUse} a été assignée au DAO.` });
   //   });
@@ -549,7 +549,7 @@ export default function SmDaoView({ project, canEdit }: SmDaoViewProps) {
         actionDescription = `Le projet est en attente d'évaluation par la Commission d'Évaluation.`;
         break;
       case 'EXECUTION':
-        if(project.execution?.status === 'En cours' || project.execution?.status === 'Suspendu'){
+        if (project.execution?.status === 'En cours' || project.execution?.status === 'Suspendu') {
           roleToFind = 'ST';
           actionDescription = `Le projet est en cours d'exécution par le prestataire. Le ST doit demander la réception une fois le travail terminé.`;
         }
@@ -571,11 +571,11 @@ export default function SmDaoView({ project, canEdit }: SmDaoViewProps) {
         (roleToFind === 'ST' ? u.id === project.initiatorId : u.directionId === project.directionId)
       );
     }
-    
+
     // Calculate planned date if applicable
     if (project.stage === 'VALIDATION_CE' && project.dao.expectedLaunchDate) {
       const openPlisEvent = project.history.find(h => h.action === HISTORY_ACTIONS.DAO_SENT_TO_CE);
-      if(openPlisEvent?.actionDate) {
+      if (openPlisEvent?.actionDate) {
         // This logic might need refinement based on business rules for CE validation timeframe
       }
     }
@@ -586,13 +586,13 @@ export default function SmDaoView({ project, canEdit }: SmDaoViewProps) {
         <UserCheck className="h-4 w-4" />
         <AlertTitle>Action en Attente</AlertTitle>
         <AlertDescription>
-            {actionDescription}
-            {responsibleUser && (
-                <p className="mt-2">Responsable: <span className="font-semibold">{responsibleUser.fullName} ({responsibleUser.role})</span></p>
-            )}
-            {plannedDate && (
-                <p className="text-xs mt-1">Date prévisionnelle: <span className="font-semibold">{format(plannedDate, 'd MMMM yyyy', { locale: fr })}</span></p>
-            )}
+          {actionDescription}
+          {responsibleUser && (
+            <p className="mt-2">Responsable: <span className="font-semibold">{responsibleUser.fullName} ({responsibleUser.role})</span></p>
+          )}
+          {plannedDate && (
+            <p className="text-xs mt-1">Date prévisionnelle: <span className="font-semibold">{format(plannedDate, 'd MMMM yyyy', { locale: fr })}</span></p>
+          )}
         </AlertDescription>
       </Alert>
     );
@@ -839,4 +839,3 @@ export default function SmDaoView({ project, canEdit }: SmDaoViewProps) {
   );
 }
 
-    

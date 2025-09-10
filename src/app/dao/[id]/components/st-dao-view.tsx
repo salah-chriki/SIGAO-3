@@ -231,16 +231,15 @@ export default function StDaoView({ project: initialProject, user }: StDaoViewPr
             };
             await updateProject(updatedProject);
 
-            const smUser = allUsers.find(u => u.role === 'SM' && u.directionId === project.directionId);
-            if (smUser) {
-                await addNotification({
-                    userId: smUser.id,
-                    actorId: user.id,
-                    projectId: project.id,
-                    projectName: project.name,
-                    message: `Le DAO "${project.name}" vous a été soumis pour validation.`,
-                });
-            }
+            await addNotification({
+                userRole: 'SM',
+                directionId: project.directionId,
+                divisionId: project.divisionId,
+                actorId: user.id,
+                projectId: project.id,
+                projectName: project.name,
+                message: `Le DAO "${project.name}" vous a été soumis pour validation.`,
+            });
 
             toast({ title: 'Soumis!', description: 'Le projet a été envoyé au Service Marché pour validation.' });
         } catch (error) {
@@ -261,16 +260,15 @@ export default function StDaoView({ project: initialProject, user }: StDaoViewPr
             };
             await updateProject(updatedProject);
 
-            const sbUser = allUsers.find(u => u.role === 'SB' && u.directionId === project.directionId);
-            if (sbUser) {
-                await addNotification({
-                    userId: sbUser.id,
-                    actorId: user.id,
-                    projectId: project.id,
-                    projectName: project.name,
-                    message: `Le contrat pour "${project.name}" attend l'engagement budgétaire.`,
-                });
-            }
+            await addNotification({
+                userRole: 'SB',
+                directionId: project.directionId,
+                divisionId: project.divisionId,
+                actorId: user.id,
+                projectId: project.id,
+                projectName: project.name,
+                message: `Le contrat pour "${project.name}" attend l'engagement budgétaire.`,
+            });
             toast({ title: 'Signé!', description: 'Signature technique appliquée. Le contrat est transmis pour engagement budgétaire.' });
         } catch (error) {
             toast({ variant: 'destructive', title: 'Erreur', description: "Échec de la signature." });
@@ -289,16 +287,15 @@ export default function StDaoView({ project: initialProject, user }: StDaoViewPr
             };
             await updateProject(updatedProject);
 
-            const smUser = allUsers.find(u => u.role === 'SM' && u.directionId === project.directionId);
-            if (smUser) {
-                await addNotification({
-                    userId: smUser.id,
-                    actorId: user.id,
-                    projectId: project.id,
-                    projectName: project.name,
-                    message: `Une demande de suspension a été émise pour "${project.name}".`,
-                });
-            }
+            await addNotification({
+                userRole: 'SM',
+                directionId: project.directionId,
+                divisionId: project.divisionId,
+                actorId: user.id,
+                projectId: project.id,
+                projectName: project.name,
+                message: `Une demande de suspension a été émise pour "${project.name}".`,
+            });
             toast({ title: "Suspension demandée", description: "La demande a été transmise au Service Marché." });
         } catch (error) {
             toast({ variant: 'destructive', title: 'Erreur', description: "Échec de la demande de suspension." });
@@ -425,16 +422,15 @@ export default function StDaoView({ project: initialProject, user }: StDaoViewPr
             };
             await updateProject(updatedProject);
 
-            const smUser = allUsers.find(u => u.role === 'SM' && u.directionId === project.directionId);
-            if (smUser) {
-                await addNotification({
-                    userId: smUser.id,
-                    actorId: user.id,
-                    projectId: project.id,
-                    projectName: project.name,
-                    message: `La facture pour "${project.name}" a été certifiée et est prête pour le paiement.`,
-                });
-            }
+            await addNotification({
+                userRole: 'SM',
+                directionId: project.directionId,
+                divisionId: project.divisionId,
+                actorId: user.id,
+                projectId: project.id,
+                projectName: project.name,
+                message: `La facture pour "${project.name}" a été certifiée et est prête pour le paiement.`,
+            });
 
             toast({ title: "Facture Certifiée", description: "La facture est prête pour le processus de paiement." });
         } catch (error) {

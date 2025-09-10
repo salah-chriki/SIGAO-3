@@ -46,7 +46,7 @@ firebase-debug.log
 firestore-debug.log
 .idea
 certificates
-
+.vscode
 .kiro/
 
 *.md
