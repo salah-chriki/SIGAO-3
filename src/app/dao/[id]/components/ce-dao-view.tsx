@@ -6,7 +6,7 @@ import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle }
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import { Label } from '@/components/ui/label';
-import { Check, FileText, X } from 'lucide-react';
+import { Check, FileText, X, Trophy } from 'lucide-react';
 import { useState, useMemo } from 'react';
 import { useToast } from '@/hooks/use-toast';
 import { useProjectStore } from '@/stores/project-store';
@@ -26,8 +26,8 @@ import { useAuthStore } from '@/stores/auth-store';
 
 
 interface CeDaoViewProps {
-  project: Project;
-  user: User;
+    project: Project;
+    user: User;
 }
 
 export default function CeDaoView({ project, user }: CeDaoViewProps) {
@@ -37,17 +37,18 @@ export default function CeDaoView({ project, user }: CeDaoViewProps) {
     const { projectMasters } = useProjectMasterStore();
     const { directions } = useDirectionStore();
     const { divisions } = useDivisionStore();
-    
+
     const directionAbbrMap = useMemo(() => new Map(directions.map(d => [d.id, d.abbreviation])), [directions]);
     const divisionAbbrMap = useMemo(() => new Map(divisions.map(d => [d.id, d.abbreviation])), [divisions]);
 
     const projectMaster = projectMasters.find(pm => pm.id === project.projectMasterId);
+    const awardedBid = project.bids?.find(b => b.id === project.awardedBidId);
     const [comments, setComments] = useState('');
     const [isLoading, setIsLoading] = useState(false);
     const { toast } = useToast();
-    
-    const isValidationStage = project.stage === PROJECT_STAGES.VALIDATION_CE;
-    
+
+    const isValidationCeStage = project.stage === PROJECT_STAGES.VALIDATION_CE;
+
     const lastActionDate = useMemo(() => {
         if (project.history.length === 0) return new Date();
         const dates = project.history
@@ -82,7 +83,7 @@ export default function CeDaoView({ project, user }: CeDaoViewProps) {
                 ]
             };
             await updateProject(updatedProject);
-            
+
             await addNotification({
                 userRole: 'SM',
                 directionId: project.directionId,
@@ -138,16 +139,16 @@ export default function CeDaoView({ project, user }: CeDaoViewProps) {
             setIsLoading(false);
         }
     };
-    
+
     const projectDirectionName = directionAbbrMap.get(project.directionId) || project.directionId;
     const projectDivisionName = divisionAbbrMap.get(project.divisionId) || project.divisionId;
     const pmDirectionName = projectMaster ? directionAbbrMap.get(projectMaster.directionId) : '';
     const pmDivisionName = projectMaster ? divisionAbbrMap.get(projectMaster.divisionId) : '';
 
 
-    if (!isValidationStage) {
+    if (!isValidationCeStage) {
         return (
-             <Card>
+            <Card>
                 <CardHeader><CardTitle>Accès non requis</CardTitle></CardHeader>
                 <CardContent>
                     <p className="text-muted-foreground">Votre intervention n'est pas requise à ce stade du projet.</p>
@@ -160,16 +161,11 @@ export default function CeDaoView({ project, user }: CeDaoViewProps) {
         <div className="grid md:grid-cols-3 gap-6">
             <Card className="md:col-span-2">
                 <CardHeader>
-                    <div className="flex items-center gap-4">
-                        <FileText className="w-8 h-8 text-primary" />
-                        <div>
-                            <CardTitle>Récapitulatif du DAO à évaluer</CardTitle>
-                            <CardDescription>{project.name}</CardDescription>
-                        </div>
-                    </div>
+                    <CardTitle>Récapitulatif du DAO à évaluer</CardTitle>
+                    <CardDescription>Récapitulatif des informations du DAO.</CardDescription>
                 </CardHeader>
                 <CardContent className="space-y-6">
-                   <div className="grid md:grid-cols-2 gap-4 text-sm">
+                    <div className="grid md:grid-cols-2 gap-4 text-sm">
                         <div className="space-y-1">
                             <p className="font-medium text-muted-foreground">Projet Associé</p>
                             {projectMaster ? (
@@ -179,39 +175,13 @@ export default function CeDaoView({ project, user }: CeDaoViewProps) {
                                             {projectMaster.title}
                                         </Button>
                                     </DialogTrigger>
-                                    <DialogContent>
+                                    <DialogContent className="sm:max-w-xl">
                                         <DialogHeader>
                                             <DialogTitle>{projectMaster.title}</DialogTitle>
                                             <DialogDescription>
                                                 Détails du projet : {projectMaster.identifier}
                                             </DialogDescription>
                                         </DialogHeader>
-                                        <div className="grid gap-4 py-4 text-sm">
-                                            <div className="space-y-1">
-                                                <p className="font-medium text-muted-foreground">Description</p>
-                                                <p className="text-muted-foreground">{projectMaster.description}</p>
-                                            </div>
-                                            <div className="grid grid-cols-2 gap-4">
-                                                <div className="space-y-1">
-                                                    <p className="font-medium text-muted-foreground">Direction</p>
-                                                    <p>{pmDirectionName}</p>
-                                                </div>
-                                                 <div className="space-y-1">
-                                                    <p className="font-medium text-muted-foreground">Division</p>
-                                                    <p>{pmDivisionName}</p>
-                                                </div>
-                                            </div>
-                                            <div className="grid grid-cols-2 gap-4">
-                                                <div className="space-y-1">
-                                                    <p className="font-medium text-muted-foreground">Priorité</p>
-                                                    <p><Badge variant="outline">{projectMaster.priority}</Badge></p>
-                                                </div>
-                                                 <div className="space-y-1">
-                                                    <p className="font-medium text-muted-foreground">Date prévue pour le lancement</p>
-                                                    <p>{format(new Date(projectMaster.startDate), 'd MMMM yyyy', { locale: fr })}</p>
-                                                </div>
-                                            </div>
-                                        </div>
                                     </DialogContent>
                                 </Dialog>
                             ) : (
@@ -227,20 +197,68 @@ export default function CeDaoView({ project, user }: CeDaoViewProps) {
                             <p className="font-semibold">{project.dao.estimatedBudget.toLocaleString('fr-FR')} MAD</p>
                         </div>
                         {project.dao.expectedLaunchDate && (
-                        <div className="space-y-1">
-                            <p className="font-medium text-muted-foreground">Date de lancement prévue</p>
-                            <p className="font-semibold">{format(new Date(project.dao.expectedLaunchDate), 'd MMMM yyyy', { locale: fr })}</p>
-                        </div>
+                            <div className="space-y-1">
+                                <p className="font-medium text-muted-foreground">Date de lancement prévue</p>
+                                <p className="font-semibold">{format(new Date(project.dao.expectedLaunchDate), 'd MMMM yyyy', { locale: fr })}</p>
+                            </div>
                         )}
+                        <div className="space-y-1">
+                            <p className="font-medium text-muted-foreground">Attributaire</p>
+                            {awardedBid ? (
+                                <Dialog>
+                                    <DialogTrigger asChild>
+                                        <Button variant="link" className="p-0 h-auto justify-start text-left text-sm font-normal leading-tight">
+                                            <Trophy className="w-4 h-4 text-yellow-500 mr-2" />
+                                            <span className="font-semibold">{awardedBid.companyName || 'N/A'}</span>
+                                        </Button>
+                                    </DialogTrigger>
+                                    <DialogContent>
+                                        <DialogHeader>
+                                            <DialogTitle>Détails de l'Attributaire</DialogTitle>
+                                            <DialogDescription>{awardedBid.companyName || 'N/A'}</DialogDescription>
+                                        </DialogHeader>
+                                        <div className="grid gap-4 py-4 text-sm">
+                                            <div className="grid grid-cols-2 gap-4">
+                                                <div className="space-y-1">
+                                                    <p className="font-medium text-muted-foreground">Identifiant Fiscal</p>
+                                                    <p>{awardedBid.taxId || 'N/A'}</p>
+                                                </div>
+                                                <div className="space-y-1">
+                                                    <p className="font-medium text-muted-foreground">Date de Soumission</p>
+                                                    <p>{format(new Date(awardedBid.submissionDate), 'd MMMM yyyy', { locale: fr })}</p>
+                                                </div>
+                                            </div>
+                                            <div className="grid grid-cols-2 gap-4">
+                                                <div className="space-y-1">
+                                                    <p className="font-medium text-muted-foreground">Montant de l'Offre</p>
+                                                    <p className="font-semibold">{typeof awardedBid.amount === 'number' ? `${awardedBid.amount.toLocaleString('fr-FR')} MAD` : 'N/A'}</p>
+                                                </div>
+                                                <div className="space-y-1">
+                                                    <p className="font-medium text-muted-foreground">Délai d'Exécution</p>
+                                                    <p>{awardedBid.executionTimeframe || 'N/A'}</p>
+                                                </div>
+                                            </div>
+                                            {awardedBid.observations && (
+                                                <div className="space-y-1">
+                                                    <p className="font-medium text-muted-foreground">Observations</p>
+                                                    <p className="text-muted-foreground">{awardedBid.observations || 'N/A'}</p>
+                                                </div>
+                                            )}
+                                        </div>
+                                    </DialogContent>
+                                </Dialog>
+                            ) : (
+                                <p>N/A</p>
+                            )}
+                        </div>
                     </div>
                     <div>
                         <h4 className="text-sm font-medium text-muted-foreground">Description</h4>
                         <p className="text-sm">{project.dao.description}</p>
                     </div>
-                    
                     {(() => {
-                        const canEdit = false; // CE can only view/download
-                        return <EditableDaoDocuments project={project} user={user} canEdit={canEdit} title="Documents à examiner" />
+                        const canEdit = isValidationCeStage; // CE can only view/download
+                        return <EditableDaoDocuments project={project} user={user} canEdit={canEdit} />;
                     })()}
                 </CardContent>
             </Card>
@@ -253,8 +271,8 @@ export default function CeDaoView({ project, user }: CeDaoViewProps) {
                 <CardContent className="space-y-4">
                     <div className="space-y-2">
                         <Label htmlFor="comments">Commentaires/Remarques</Label>
-                        <Textarea 
-                            id="comments" 
+                        <Textarea
+                            id="comments"
                             placeholder="Laissez vos commentaires ici en cas de demande de révision... (obligatoire)"
                             value={comments}
                             onChange={e => setComments(e.target.value)}
@@ -297,4 +315,4 @@ export default function CeDaoView({ project, user }: CeDaoViewProps) {
     );
 }
 
-    
+

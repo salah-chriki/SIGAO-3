@@ -214,7 +214,7 @@ export default function SorDaoView({ project, user }: SorDaoViewProps) {
                             <a href={project.payment?.paymentFileUrl} target="_blank">Voir le dossier de paiement</a>
                         </Button>
                         {(() => {
-                            const canEdit = false; // SOR review stage: view only
+                            const canEdit = isPaymentReviewStage; // SOR review stage: view only
                             return <EditableDaoDocuments project={project} user={user} canEdit={canEdit} title="Documents de référence du DAO" />
                         })()}
                     </div>

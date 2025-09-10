@@ -221,7 +221,7 @@ export default function TpDaoView({ project, user }: TpDaoViewProps) {
                             </Button>
                         </div>
                         {(() => {
-                            const canEdit = false; // TP: download only
+                            const canEdit = isPaymentStage; // TP: download only
                             return <EditableDaoDocuments project={project} user={user} canEdit={canEdit} title="Documents de référence du DAO" />
                         })()}
                     </div>

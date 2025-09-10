@@ -1,4 +1,4 @@
-
+'use client'
 import type { User } from '@/lib/types';
 import { useProjectStore } from '@/stores/project-store';
 import { ProjectCard } from '@/components/shared/project-card';
@@ -26,16 +26,16 @@ export default function CeDashboard({ user }: CeDashboardProps) {
         {projectsForEvaluation.length > 0 ? (
           <>
             <Alert className="mb-6">
-                <ListChecks className="h-4 w-4" />
-                <AlertTitle>Évaluations en Attente</AlertTitle>
-                <AlertDescription>
+              <ListChecks className="h-4 w-4" />
+              <AlertTitle>Évaluations en Attente</AlertTitle>
+              <AlertDescription>
                 Vous avez {projectsForEvaluation.length} DAO en attente de votre évaluation. Veuillez cliquer sur un projet pour voir les détails et donner votre avis.
-                </AlertDescription>
+              </AlertDescription>
             </Alert>
             <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-                {projectsForEvaluation.map(project => (
+              {projectsForEvaluation.map(project => (
                 <ProjectCard key={project.id} project={project} highlight />
-                ))}
+              ))}
             </div>
           </>
         ) : (

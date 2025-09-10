@@ -238,7 +238,7 @@ export default function SbDaoView({ project, user }: SbDaoViewProps) {
                         </div>
                     )}
                     {(() => {
-                        const canEdit = false; // SB admin: download only
+                        const canEdit = isApprovalStage; // SB admin: download only
                         return <EditableDaoDocuments project={project} user={user} canEdit={canEdit} title="Documents du DAO" />
                     })()}
                 </CardContent>
