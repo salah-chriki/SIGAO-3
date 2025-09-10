@@ -11,6 +11,7 @@ import { useNotificationStore } from './notification-store';
 import { useDirectionStore } from './direction-store';
 import { useDivisionStore } from './division-store';
 import { fetchFromApi } from '@/lib/api';
+import { redirect } from 'next/navigation';
 
 const API_URL = getApiBaseUrl();
 
@@ -21,6 +22,7 @@ interface AuthState {
   allUsers: User[]; // This will now serve as the 'users' array
   login: (credentials: { email: string; password: string }) => Promise<{user: User, token: string}>;
   logout: () => void;
+  logoutAction: () => Promise<void>;
   restoreSession: () => Promise<boolean>;
   fetchUsers: () => Promise<void>; // Renamed from fetchAllUsers
   addUser: (userData: Partial<Omit<User, 'id' | 'createdAt' | 'updatedAt'>>) => Promise<User | null>;
@@ -37,11 +39,12 @@ export const useAuthStore = create<AuthState>()(
       isAuthenticated: false,
       allUsers: [],
 
-      fetchUsers: async () => { // Renamed from fetchAllUsers
+      fetchUsers: async () => {
+        // Renamed from fetchAllUsers
         try {
-          const users = await fetchFromApi<User[]>('users');
+          const users = await fetchFromApi<User[]>("users");
           if (Array.isArray(users)) {
-             set({ allUsers: users });
+            set({ allUsers: users });
           }
         } catch (error) {
           console.error("Error fetching users:", error);
@@ -50,14 +53,14 @@ export const useAuthStore = create<AuthState>()(
 
       addUser: async (userData) => {
         try {
-          const response = await fetchFromApi('users', {
-            method: 'POST',
+          const response = await fetchFromApi("users", {
+            method: "POST",
             body: JSON.stringify(userData),
           });
           get().fetchUsers(); // Re-fetch users to update the store
           return response as User;
         } catch (error) {
-          console.error('Error adding user:', error);
+          console.error("Error adding user:", error);
           return null;
         }
       },
@@ -65,64 +68,69 @@ export const useAuthStore = create<AuthState>()(
       updateUser: async (id, userData) => {
         try {
           await fetchFromApi(`users/${id}`, {
-            method: 'PATCH',
+            method: "PATCH",
             body: JSON.stringify(userData),
           });
           get().fetchUsers(); // Re-fetch users to update the store
         } catch (error) {
-          console.error('Error updating user:', error);
+          console.error("Error updating user:", error);
         }
       },
 
       deleteUser: async (id) => {
         try {
           await fetchFromApi(`users/${id}`, {
-            method: 'DELETE',
+            method: "DELETE",
           });
           get().fetchUsers(); // Re-fetch users to update the store
         } catch (error) {
-          console.error('Error deleting user:', error);
+          console.error("Error deleting user:", error);
         }
       },
 
       login: async (credentials) => {
         const response = await fetch(`${API_URL}/auth/login`, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
           body: JSON.stringify(credentials),
         });
 
         if (!response.ok) {
           const errorText = await response.text();
-           try {
+          try {
             const errorData = JSON.parse(errorText);
-            throw new Error(errorData.message || 'Identifiants invalides');
-           } catch (e) {
-             throw new Error(errorText || 'Identifiants invalides');
-           }
+            throw new Error(errorData.message || "Identifiants invalides");
+          } catch (e) {
+            throw new Error(errorText || "Identifiants invalides");
+          }
         }
 
         const { user, token } = await response.json();
-        
+
         // Manually set cookie for server components with secure settings
-        document.cookie = `token=${token}; path=/; max-age=604800; SameSite=Lax; Secure=${window.location.protocol === 'https:'}`;
-        
+        document.cookie = `token=${token}; path=/; max-age=604800; SameSite=Lax; Secure=${
+          window.location.protocol === "https:"
+        }`;
+
         // Also ensure localStorage is updated for consistency
-        localStorage.setItem('token', token);
-        
+        localStorage.setItem("token", token);
+
         set({ user, token, isAuthenticated: true });
 
         // Check password status
         try {
-          const passwordStatusResponse = await fetch(`${API_URL}/auth/password-status`, {
-            headers: { 'Authorization': `Bearer ${token}` },
-          });
-          
+          const passwordStatusResponse = await fetch(
+            `${API_URL}/auth/password-status`,
+            {
+              headers: { Authorization: `Bearer ${token}` },
+            }
+          );
+
           if (passwordStatusResponse.ok) {
             const passwordStatus = await passwordStatusResponse.json();
             if (passwordStatus.needsChange) {
               // Redirect to password reset page
-              window.location.assign('/reset-password');
+              window.location.assign("/reset-password");
               return { user, token };
             }
           }
@@ -134,7 +142,7 @@ export const useAuthStore = create<AuthState>()(
         await useDirectionStore.getState().fetchDirections();
         await useDivisionStore.getState().fetchDivisions();
         // if (user.role === 'Admin') {
-          await get().fetchUsers(); // Use the new fetchUsers
+        await get().fetchUsers(); // Use the new fetchUsers
         // }
         await useProjectStore.getState().fetchProjects();
         await useProjectMasterStore.getState().fetchProjectMasters();
@@ -143,11 +151,12 @@ export const useAuthStore = create<AuthState>()(
       },
 
       logout: () => {
-         // Clear cookie
-        document.cookie = 'token=; path=/; expires=Thu, 01 Jan 1970 00:00:00 GMT';
+        // Clear cookie
+        document.cookie =
+          "token=; path=/; expires=Thu, 01 Jan 1970 00:00:00 GMT";
         // Clear localStorage for consistency
-        localStorage.removeItem('token');
-        localStorage.removeItem('accessToken');
+        localStorage.removeItem("token");
+        localStorage.removeItem("accessToken");
         // Clear all stores on logout
         useProjectStore.getState().reset();
         useProjectMasterStore.getState().reset();
@@ -156,7 +165,14 @@ export const useAuthStore = create<AuthState>()(
         useDivisionStore.getState().reset();
         get().reset();
       },
-      
+
+      async logoutAction() {
+        this.logout()
+
+        // Redirect to login page
+        redirect("/login");
+      },
+
       reset: () => {
         set({ user: null, token: null, isAuthenticated: false, allUsers: [] });
       },
@@ -168,7 +184,7 @@ export const useAuthStore = create<AuthState>()(
         try {
           // Use the validate endpoint which also returns user data
           const response = await fetch(`${API_URL}/auth/validate`, {
-            headers: { 'Authorization': `Bearer ${token}` },
+            headers: { Authorization: `Bearer ${token}` },
           });
 
           if (!response.ok) {
@@ -178,7 +194,7 @@ export const useAuthStore = create<AuthState>()(
           }
 
           const validationResult = await response.json();
-          
+
           // Check if token is valid
           if (!validationResult.valid) {
             console.warn("Session token is invalid. Logging out.");
@@ -191,15 +207,18 @@ export const useAuthStore = create<AuthState>()(
 
           // Check password status
           try {
-            const passwordStatusResponse = await fetch(`${API_URL}/auth/password-status`, {
-              headers: { 'Authorization': `Bearer ${token}` },
-            });
-            
+            const passwordStatusResponse = await fetch(
+              `${API_URL}/auth/password-status`,
+              {
+                headers: { Authorization: `Bearer ${token}` },
+              }
+            );
+
             if (passwordStatusResponse.ok) {
               const passwordStatus = await passwordStatusResponse.json();
               if (passwordStatus.needsChange) {
                 // Redirect to password reset page
-                window.location.assign('/reset-password');
+                window.location.assign("/reset-password");
                 return true;
               }
             }
@@ -212,21 +231,24 @@ export const useAuthStore = create<AuthState>()(
           await useDivisionStore.getState().fetchDivisions();
           // if (user.role === 'Admin') {
           await get().fetchUsers(); // Use the new fetchUsers
-        // }
+          // }
           await useProjectStore.getState().fetchProjects();
           await useProjectMasterStore.getState().fetchProjectMasters();
           await useNotificationStore.getState().fetchNotifications();
 
           return true;
         } catch (error) {
-          console.error("Failed to restore session due to network error:", error);
+          console.error(
+            "Failed to restore session due to network error:",
+            error
+          );
           get().logout(); // Clear invalid session
           return false;
         }
       },
     }),
     {
-      name: 'auth-storage',
+      name: "auth-storage",
       storage: createJSONStorage(() => localStorage),
       partialize: (state) => ({ token: state.token }), // Only persist the token
     }

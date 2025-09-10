@@ -13,7 +13,7 @@ import { useToast } from '@/hooks/use-toast';
 
 export default function ResetPasswordPage() {
     const router = useRouter();
-    const { token, user } = useAuthStore();
+    const { token, logout } = useAuthStore();
     const { toast } = useToast();
     const [currentPassword, setCurrentPassword] = useState('');
     const [newPassword, setNewPassword] = useState('');
@@ -73,7 +73,7 @@ export default function ResetPasswordPage() {
             // Redirect to dashboard after successful password change
             // Add a small delay to ensure the toast is visible before redirecting
             setTimeout(() => {
-                router.push('/dashboard'); // Redirect to dashboard as per Post-Password Change Redirection Behavior standard
+                logout()
             }, 1500);
         } catch (err) {
             console.error('Password change error:', err);
