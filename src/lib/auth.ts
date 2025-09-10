@@ -1,4 +1,3 @@
-
 'use server';
 
 import { cookies } from 'next/headers';
@@ -11,15 +10,21 @@ export async function getCurrentUser(): Promise<User | null> {
         return null;
     }
     try {
-        // Assuming there is an endpoint to get the current user by token
-        const user = await fetchFromApi<User>('auth/me');
+        // Call the correct endpoint based on the backend implementation
+        const user = await fetchFromApi<User>('auth/users/me');
         return user;
     } catch (error) {
         console.error("Failed to fetch current user:", error);
-        // This likely means the token is invalid, so we clear it.
-        (await
-            // This likely means the token is invalid, so we clear it.
-            cookies()).delete('token');
+        // Return null without trying to delete cookies here
+        // Cookie deletion should be handled in a Server Action or client component
         return null;
     }
+}
+
+/**
+ * Server action to clear the auth token cookie
+ * This can be called from client components or server actions
+ */
+export async function clearAuthToken() {
+    (await cookies()).delete('token');
 }

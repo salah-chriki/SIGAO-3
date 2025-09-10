@@ -1,7 +1,6 @@
-
-'use client';
-
-import { useAuthStore } from '@/stores/auth-store';
+import { redirect } from 'next/navigation';
+import { getCurrentUser, clearAuthToken } from '@/lib/auth';
+import { getPasswordStatus } from '@/lib/password-status';
 import StDashboard from '@/components/dashboards/st-dashboard';
 import SmDashboard from '@/components/dashboards/sm-dashboard';
 import CeDashboard from '@/components/dashboards/ce-dashboard';
@@ -9,14 +8,20 @@ import SbDashboard from '@/components/dashboards/sb-dashboard';
 import TpDashboard from '@/components/dashboards/tp-dashboard';
 import SorDashboard from '@/components/dashboards/sor-dashboard';
 import AdminDashboard from '@/components/dashboards/admin-dashboard';
-import { withAuth } from '@/hooks/withAuth';
 
-
-function DashboardPage() {
-  const { user } = useAuthStore();
+export default async function DashboardPage() {
+  const user = await getCurrentUser();
   
   if (!user) {
-    return <div>Chargement...</div>;
+    // Clear the auth token cookie since it's invalid
+    await clearAuthToken();
+    redirect('/login');
+  }
+  
+  // Check password status
+  const passwordStatus = await getPasswordStatus();
+  if (passwordStatus?.needsChange) {
+    redirect('/reset-password');
   }
 
   switch (user.role) {
@@ -38,5 +43,3 @@ function DashboardPage() {
         return <div>Rôle invalide. Veuillez vous reconnecter.</div>;
   }
 }
-
-export default withAuth(DashboardPage);

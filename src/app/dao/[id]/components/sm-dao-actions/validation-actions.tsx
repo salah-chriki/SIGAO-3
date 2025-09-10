@@ -1,4 +1,3 @@
-
 'use client';
 
 import { Button } from "@/components/ui/button";
@@ -14,17 +13,19 @@ import { Calendar } from "@/components/ui/calendar";
 import { format } from "date-fns";
 import { fr } from "date-fns/locale";
 import { cn } from "@/lib/utils";
+import { Input } from "@/components/ui/input";
 
 interface ValidationActionsProps {
   project: Project;
-  handleSendToCE: (actionDate: Date) => void;
-  handleReturnToST: (actionDate: Date, comments: string) => void;
+  handleSendToCE: (actionDate: Date, reference?: string) => void;
+  handleReturnToST: (actionDate: Date, comments: string, reference?: string) => void;
 }
 
 export function ValidationActions({ project, handleSendToCE, handleReturnToST }: ValidationActionsProps) {
   const [comments, setComments] = useState('');
   const [actionDate, setActionDate] = useState<Date>();
   const [isDatePickerOpen, setIsDatePickerOpen] = useState(false);
+  const [daoReference, setDaoReference] = useState('');
   
   const lastActionDate = useMemo(() => {
     if (project.history.length === 0) return new Date();
@@ -37,6 +38,7 @@ export function ValidationActions({ project, handleSendToCE, handleReturnToST }:
   const handleDialogOpen = (open: boolean) => {
       if (!open) {
         setComments(''); // Reset comments when dialog closes
+        setDaoReference(''); // Reset reference when dialog closes
         return;
       }
       const today = new Date();
@@ -55,35 +57,48 @@ export function ValidationActions({ project, handleSendToCE, handleReturnToST }:
           </AlertDescription>
         </Alert>
       )}
+
       <div className="flex flex-wrap gap-4 items-center">
         <Dialog onOpenChange={handleDialogOpen}>
             <DialogTrigger asChild>
                 <Button><Send className="mr-2 h-4 w-4" />Transmettre à la CE pour Validation</Button>
             </DialogTrigger>
-            <DialogContent>
+            <DialogContent className="sm:max-w-xl">
                 <DialogHeader>
                     <DialogTitle>Transmettre à la CE ?</DialogTitle>
                     <DialogDescription>
                         Le DAO sera envoyé à la Commission d'Évaluation pour approbation finale avant l'appel d'offres. Assurez-vous que toutes les corrections du ST ont été intégrées.
                     </DialogDescription>
                 </DialogHeader>
-                <div className="space-y-2 py-4">
-                    <Label>Date de l'action</Label>
-                    <Popover open={isDatePickerOpen} onOpenChange={setIsDatePickerOpen}>
-                        <PopoverTrigger asChild>
-                            <Button variant={"outline"} className={cn("w-full justify-start text-left font-normal", !actionDate && "text-muted-foreground")}>
-                                <CalendarIcon className="mr-2 h-4 w-4" />
-                                {actionDate ? format(actionDate, 'd MMMM yyyy', { locale: fr }) : <span>Choisir une date</span>}
-                            </Button>
-                        </PopoverTrigger>
-                        <PopoverContent className="w-auto p-0">
-                            <Calendar mode="single" selected={actionDate} onSelect={(d) => {setActionDate(d); setIsDatePickerOpen(false);}} initialFocus disabled={{ before: lastActionDate }} />
-                        </PopoverContent>
-                    </Popover>
+                <div className="py-4 space-y-4">
+                    <div>
+                      <Label htmlFor="dao-reference">Référence du DAO</Label>
+                      <Input
+                        id="dao-reference"
+                        value={daoReference}
+                        onChange={(e) => setDaoReference(e.target.value)}
+                        placeholder="Laisser vide pour génération automatique"
+                      />
+                      <p className="text-xs text-muted-foreground mt-1">Si laissé vide, une référence sera générée automatiquement</p>
+                    </div>
+                    <div className="space-y-2">
+                      <Label>Date de l'action</Label>
+                      <Popover open={isDatePickerOpen} onOpenChange={setIsDatePickerOpen}>
+                          <PopoverTrigger asChild>
+                              <Button variant={"outline"} className={cn("w-full justify-start text-left font-normal", !actionDate && "text-muted-foreground")}>
+                                  <CalendarIcon className="mr-2 h-4 w-4" />
+                                  {actionDate ? format(actionDate, 'd MMMM yyyy', { locale: fr }) : <span>Choisir une date</span>}
+                              </Button>
+                          </PopoverTrigger>
+                          <PopoverContent className="w-auto p-0">
+                              <Calendar mode="single" selected={actionDate} onSelect={(d) => {setActionDate(d); setIsDatePickerOpen(false);}} initialFocus disabled={{ before: lastActionDate }} />
+                          </PopoverContent>
+                      </Popover>
+                    </div>
                 </div>
                 <DialogFooter>
                     <DialogClose asChild><Button variant="outline">Annuler</Button></DialogClose>
-                    <DialogClose asChild><Button onClick={() => handleSendToCE(actionDate!)} disabled={!actionDate}>Confirmer et Transmettre</Button></DialogClose>
+                    <DialogClose asChild><Button onClick={() => handleSendToCE(actionDate!, daoReference || undefined)} disabled={!actionDate}>Confirmer et Transmettre</Button></DialogClose>
                 </DialogFooter>
             </DialogContent>
         </Dialog>
@@ -101,6 +116,16 @@ export function ValidationActions({ project, handleSendToCE, handleReturnToST }:
               <div>
                 <Label htmlFor="rejection-comments">Commentaires</Label>
                 <Textarea id="rejection-comments" value={comments} onChange={(e) => setComments(e.target.value)} placeholder="Les spécifications techniques manquent de clarté..." />
+              </div>
+              <div>
+                <Label htmlFor="dao-reference-return">Référence du DAO (optionnel)</Label>
+                <Input
+                  id="dao-reference-return"
+                  value={daoReference}
+                  onChange={(e) => setDaoReference(e.target.value)}
+                  placeholder="Laisser vide pour génération automatique"
+                />
+                <p className="text-xs text-muted-foreground mt-1">Si laissé vide, une référence sera générée automatiquement</p>
               </div>
               <div className="space-y-2">
                 <Label>Date de l'action</Label>
@@ -120,7 +145,7 @@ export function ValidationActions({ project, handleSendToCE, handleReturnToST }:
             <DialogFooter>
               <DialogClose asChild><Button variant="outline">Annuler</Button></DialogClose>
               <DialogClose asChild>
-                <Button type="button" variant="destructive" disabled={!comments || !actionDate} onClick={() => handleReturnToST(actionDate!, comments)}>Confirmer le Retour</Button>
+                <Button type="button" variant="destructive" disabled={!comments || !actionDate} onClick={() => handleReturnToST(actionDate!, comments, daoReference || undefined)}>Confirmer le Retour</Button>
               </DialogClose>
             </DialogFooter>
           </DialogContent>

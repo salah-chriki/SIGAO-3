@@ -1,3 +1,8 @@
+'use client';
+
+import { useAuthStore } from '@/stores/auth-store';
+import { useRouter } from 'next/navigation';
+
 /**
  * Authentication utilities for consistent token handling across the application
  */
@@ -184,3 +189,45 @@ export const createAuthHeaders = (): Record<string, string> => {
   const token = getAuthToken();
   return token ? { 'Authorization': `Bearer ${token}` } : {};
 };
+
+/**
+ * Custom hook to handle user logout
+ * Clears authentication data and redirects to login page
+ */
+export function useLogout() {
+  const { logout } = useAuthStore();
+  const router = useRouter();
+
+  const handleLogout = () => {
+    logout();
+    router.push('/login');
+  };
+
+  return { handleLogout };
+}
+
+/**
+ * Function to redirect to login page
+ * Can be used in server components or other contexts
+ */
+export function redirectToLogin() {
+  if (typeof window !== 'undefined') {
+    window.location.href = '/login';
+  }
+}
+
+/**
+ * Function to logout and redirect to login page
+ * Can be used in server components or other contexts
+ */
+export function logoutAndRedirect() {
+  if (typeof window !== 'undefined') {
+    // Clear any stored authentication data
+    localStorage.removeItem('token');
+    localStorage.removeItem('accessToken');
+    document.cookie = 'token=; path=/; expires=Thu, 01 Jan 1970 00:00:00 GMT';
+    
+    // Redirect to login
+    window.location.href = '/login';
+  }
+}

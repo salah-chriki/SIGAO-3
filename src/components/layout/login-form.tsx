@@ -9,10 +9,11 @@ import { Button } from '@/components/ui/button';
 import { FileCode2, LogIn, AlertCircle, Eye, EyeOff } from 'lucide-react';
 import { useState, useTransition } from 'react';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
+import { getApiBaseUrl } from '@/lib/api-config';
 
 export default function LoginForm() {
     const router = useRouter();
-    const { login } = useAuthStore();
+    const { login, token } = useAuthStore();
     const [email, setEmail] = useState('');
     const [password, setPassword] = useState('');
     const [showPassword, setShowPassword] = useState(false);
@@ -25,6 +26,8 @@ export default function LoginForm() {
         startTransition(async () => {
             try {
                 await login({ email, password });
+                // The login function now handles redirection to reset-password if needed
+                // If we reach this point, the password is not expired, so we can go to dashboard
                 router.push('/dashboard');
             } catch (err) {
                 setError(err instanceof Error ? err.message : 'Une erreur inconnue est survenue.');

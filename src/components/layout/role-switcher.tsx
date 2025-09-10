@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useAuthStore } from '@/stores/auth-store';
@@ -10,9 +9,11 @@ import { LogOut, User as UserIcon, LifeBuoy, Settings } from 'lucide-react';
 import { useDirectionStore } from '@/stores/direction-store';
 import { useDivisionStore } from '@/stores/division-store';
 import { Skeleton } from '../ui/skeleton';
+import { useLogout } from '@/lib/auth-utils';
 
 export function RoleSwitcher() {
-  const { user, logout } = useAuthStore();
+  const { user } = useAuthStore();
+  const { handleLogout } = useLogout();
   const { directions } = useDirectionStore();
   const { divisions } = useDivisionStore();
   const router = useRouter();
@@ -20,13 +21,6 @@ export function RoleSwitcher() {
 
   const directionMap = useMemo(() => new Map((directions || []).map(d => [d.id, d.abbreviation])), [directions]);
   const divisionMap = useMemo(() => new Map((divisions || []).map(d => [d.id, d.abbreviation])), [divisions]);
-
-  const handleLogout = () => {
-    startTransition(() => {
-        logout();
-        router.push('/login');
-    });
-  };
 
   if (!user) {
     return (
