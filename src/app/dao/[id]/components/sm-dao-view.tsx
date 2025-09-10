@@ -47,10 +47,11 @@ const LiquidationActions = dynamic(() => import('./sm-dao-actions/liquidation-ac
 
 interface SmDaoViewProps {
   project: Project;
+  user: User;
   canEdit: boolean;
 }
 
-export default function SmDaoView({ project, canEdit }: SmDaoViewProps) {
+export default function SmDaoView({ project, user, canEdit }: SmDaoViewProps) {
   // Check password status
   usePasswordStatus();
 
