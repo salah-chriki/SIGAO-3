@@ -21,9 +21,6 @@ export { PermissionTooltip, usePermissionScenario, createPermissionTooltip } fro
 export { BulkOperationProgress, BulkOperationProgressCompact } from './bulk-operation-progress';
 export { PermissionLoadingIndicator, PermissionValidationStatus } from './permission-loading-indicator';
 
-// Enhanced components with ownership
-export { DocumentItemWithOwnership } from './document-item-with-ownership';
-
 // Hooks and utilities
 export { useDocumentUtils } from './hooks';
 
