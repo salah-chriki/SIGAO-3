@@ -1,5 +1,5 @@
 import { redirect } from 'next/navigation';
-import { getCurrentUser, clearAuthToken } from '@/lib/auth';
+import { getCurrentUser } from '@/lib/auth';
 import { getPasswordStatus } from '@/lib/password-status';
 import StDashboard from '@/components/dashboards/st-dashboard';
 import SmDashboard from '@/components/dashboards/sm-dashboard';
@@ -13,8 +13,7 @@ export default async function DashboardPage() {
   const user = await getCurrentUser();
   
   if (!user) {
-    // Clear the auth token cookie since it's invalid
-    await clearAuthToken();
+    // Redirect to login - the client will handle clearing the token
     redirect('/login');
   }
   

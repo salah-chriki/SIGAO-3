@@ -10,6 +10,8 @@ import { Download, FileSpreadsheet, FileText, Paperclip } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { downloadFile, createAuthHeaders } from '@/lib/auth-utils';
 import { mapCategoryToFrontend } from '@/lib/document-category-mapping';
+import { DocumentOwnershipProvider } from '@/lib/document-ownership-context';
+import { OwnershipBadge } from '@/components/shared/document-management/ownership-badge';
 
 const getFileIcon = (fileName?: string) => {
     if (!fileName) return <Paperclip className="h-5 w-5 text-muted-foreground" />;
@@ -41,7 +43,7 @@ interface DaoDocumentListProps {
   title?: string;
 }
 
-export function DaoDocumentList({ title = "Documents" }: DaoDocumentListProps) {
+function DaoDocumentListContent({ title = "Documents" }: DaoDocumentListProps) {
   const params = useParams<{ id: string }>();
   const daoId = params?.id;
   const [documents, setDocuments] = useState<Document[] | null>(null);
@@ -194,6 +196,11 @@ export function DaoDocumentList({ title = "Documents" }: DaoDocumentListProps) {
             </div>
              <div className="flex shrink-0 items-center gap-2">
                <Badge variant="outline" className="hidden sm:inline-flex">{doc.category || 'Autre'}</Badge>
+               <OwnershipBadge 
+                 document={doc} 
+                 variant="compact"
+                 className="hidden md:inline-flex"
+               />
                 <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => handleDownload(doc)}>
                   <Download className="h-4 w-4" />
                   <span className="sr-only">Télécharger {doc.name}</span>
@@ -203,5 +210,17 @@ export function DaoDocumentList({ title = "Documents" }: DaoDocumentListProps) {
         ))}
       </div>
     </div>
+  );
+}
+
+/**
+ * DaoDocumentList component with ownership features
+ * Wraps the content with DocumentOwnershipProvider to enable ownership functionality
+ */
+export function DaoDocumentList(props: DaoDocumentListProps) {
+  return (
+    <DocumentOwnershipProvider>
+      <DaoDocumentListContent {...props} />
+    </DocumentOwnershipProvider>
   );
 }

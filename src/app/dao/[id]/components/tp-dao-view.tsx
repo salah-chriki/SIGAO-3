@@ -24,8 +24,8 @@ import { ActionDialogWithDate } from '@/components/shared/action-dialog-with-dat
 import { useAuthStore } from '@/stores/auth-store';
 
 interface TpDaoViewProps {
-  project: Project;
-  user: User;
+    project: Project;
+    user: User;
 }
 
 export default function TpDaoView({ project, user }: TpDaoViewProps) {
@@ -46,7 +46,7 @@ export default function TpDaoView({ project, user }: TpDaoViewProps) {
 
     const isPaymentStage = project.payment?.status === 'En examen TP';
     const awardedBid = project.bids?.find(b => b.id === project.awardedBidId);
-    
+
     const lastActionDate = useMemo(() => {
         if (project.history.length === 0) return new Date();
         const dates = project.history
@@ -78,7 +78,7 @@ export default function TpDaoView({ project, user }: TpDaoViewProps) {
                     message: `Le paiement pour "${project.name}" a été effectué.`,
                 });
             }
-            
+
             toast({ title: 'Approuvé!', description: "Le paiement pour ce projet a été approuvé et signé." });
         } catch (error) {
             toast({ variant: 'destructive', title: 'Erreur', description: "Une erreur est survenue lors de l'approbation du paiement." });
@@ -125,7 +125,7 @@ export default function TpDaoView({ project, user }: TpDaoViewProps) {
 
     if (!isPaymentStage) {
         return (
-             <Card>
+            <Card>
                 <CardHeader><CardTitle>Accès non requis</CardTitle></CardHeader>
                 <CardContent>
                     <p className="text-muted-foreground">Votre intervention n'est pas requise à ce stade du projet.</p>
@@ -136,7 +136,7 @@ export default function TpDaoView({ project, user }: TpDaoViewProps) {
 
     const pmDirectionAbbr = projectMaster ? directionAbbrMap.get(projectMaster.directionId) : '';
     const pmDivisionAbbr = projectMaster ? divisionAbbrMap.get(projectMaster.divisionId) : '';
-    
+
     return (
         <div className="grid md:grid-cols-3 gap-6">
             <Card className="md:col-span-2">
@@ -153,7 +153,7 @@ export default function TpDaoView({ project, user }: TpDaoViewProps) {
                     <div className="grid md:grid-cols-2 gap-4 text-sm">
                         <div className="p-4 border rounded-lg bg-muted/50">
                             <p className="text-xs font-semibold text-muted-foreground">Projet</p>
-                             {projectMaster ? (
+                            {projectMaster ? (
                                 <Dialog>
                                     <DialogTrigger asChild>
                                         <Button variant="link" className="p-0 h-auto justify-start text-left text-sm font-bold leading-tight">
@@ -177,7 +177,7 @@ export default function TpDaoView({ project, user }: TpDaoViewProps) {
                                                     <p className="font-medium text-muted-foreground">Direction</p>
                                                     <p>{pmDirectionAbbr}</p>
                                                 </div>
-                                                 <div className="space-y-1">
+                                                <div className="space-y-1">
                                                     <p className="font-medium text-muted-foreground">Division</p>
                                                     <p>{pmDivisionAbbr}</p>
                                                 </div>
@@ -187,7 +187,7 @@ export default function TpDaoView({ project, user }: TpDaoViewProps) {
                                                     <p className="font-medium text-muted-foreground">Priorité</p>
                                                     <p><Badge variant="outline">{projectMaster.priority}</Badge></p>
                                                 </div>
-                                                 <div className="space-y-1">
+                                                <div className="space-y-1">
                                                     <p className="font-medium text-muted-foreground">Date prévue pour le lancement</p>
                                                     <p>{format(new Date(projectMaster.startDate), 'd MMMM yyyy', { locale: fr })}</p>
                                                 </div>
@@ -212,18 +212,18 @@ export default function TpDaoView({ project, user }: TpDaoViewProps) {
                             <p className="font-bold text-accent">{awardedBid?.amount?.toLocaleString('fr-FR') ?? 'N/A'} MAD</p>
                         </div>
                     </div>
-                    
+
                     <div className="space-y-4">
                         <div className="flex flex-wrap gap-4">
                             <Button variant="outline" asChild>
-                                <a href={project.payment?.paymentFileUrl} target="_blank"><FileText className="mr-2 h-4 w-4"/>Voir le dossier de paiement</a>
+                                <a href={project.payment?.paymentFileUrl} target="_blank"><FileText className="mr-2 h-4 w-4" />Voir le dossier de paiement</a>
                             </Button>
-                             <Button variant="outline" asChild>
-                                <a href={project.payment?.paymentOrderUrl} target="_blank"><FileText className="mr-2 h-4 w-4"/>Voir l'ordre de paiement</a>
+                            <Button variant="outline" asChild>
+                                <a href={project.payment?.paymentOrderUrl} target="_blank"><FileText className="mr-2 h-4 w-4" />Voir l'ordre de paiement</a>
                             </Button>
                         </div>
                         {(() => {
-                            const canEdit = false; // TP: download only
+                            const canEdit = isPaymentStage; // TP: download only
                             return <EditableDaoDocuments project={project} user={user} canEdit={canEdit} title="Documents de référence du DAO" />
                         })()}
                     </div>
@@ -238,9 +238,9 @@ export default function TpDaoView({ project, user }: TpDaoViewProps) {
                 <CardContent className="space-y-4">
                     <div className="space-y-2">
                         <Label htmlFor="comments">Raison du Rejet (si applicable)</Label>
-                        <Textarea 
-                            id="comments" 
-                            placeholder="Expliquez la raison du rejet... (obligatoire)" 
+                        <Textarea
+                            id="comments"
+                            placeholder="Expliquez la raison du rejet... (obligatoire)"
                             value={comments}
                             onChange={(e) => setComments(e.target.value)}
                             disabled={isLoading}
@@ -248,9 +248,9 @@ export default function TpDaoView({ project, user }: TpDaoViewProps) {
                     </div>
                 </CardContent>
                 <CardFooter className="flex flex-col gap-2">
-                     <ActionDialogWithDate
+                    <ActionDialogWithDate
                         triggerButton={
-                             <Button className="w-full bg-green-600 hover:bg-green-700" loading={isLoading}>
+                            <Button className="w-full bg-green-600 hover:bg-green-700" loading={isLoading}>
                                 <Check className="mr-2 h-4 w-4" />
                                 Valider et Signer le Paiement
                             </Button>
@@ -261,7 +261,7 @@ export default function TpDaoView({ project, user }: TpDaoViewProps) {
                         lastActionDate={lastActionDate}
                         isLoading={isLoading}
                         confirmButtonText="Valider et Payer"
-                     />
+                    />
                     <ActionDialogWithDate
                         triggerButton={
                             <Button variant="destructive" className="w-full" disabled={!comments} loading={isLoading}>
@@ -283,4 +283,3 @@ export default function TpDaoView({ project, user }: TpDaoViewProps) {
     );
 }
 
-    

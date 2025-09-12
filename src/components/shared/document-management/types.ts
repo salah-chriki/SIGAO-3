@@ -1,4 +1,4 @@
-import type { Document, Project, User } from '@/lib/types';
+import type { Document, Project, User, DocumentPermissions } from '@/lib/types';
 
 export type ManagementMode = 'overview' | 'add' | 'edit' | 'delete' | 'view';
 
@@ -36,6 +36,13 @@ export interface EditableDaoDocumentsProps {
 export interface DocumentActionsProps {
   document: Document;
   managementMode: ManagementMode;
+  permissions?: DocumentPermissions;
+  showAdminWarnings?: boolean;
+  loadingStates?: {
+    isCheckingPermissions?: boolean;
+    isPerformingAction?: boolean;
+    actionType?: 'edit' | 'delete' | 'download' | 'view';
+  };
   onView: (doc: Document) => void;
   onDownload: (doc: Document) => void;
   onEditMetadata: (doc: Document) => void;
@@ -62,4 +69,21 @@ export interface DocumentListProps {
   onEditMetadata: (doc: Document) => void;
   onUpdateFile: (doc: Document) => void;
   onDelete: (doc: Document) => void;
+  showFilters?: boolean;
+  allDocuments?: Document[]; // For filter calculations when documents prop is already filtered
+}
+
+export interface OwnershipBadgeProps {
+  document: Document;
+  variant?: 'compact' | 'detailed';
+  className?: string;
+}
+
+export type DocumentFilterType = 'all' | 'mine';
+
+export interface DocumentFiltersProps {
+  currentFilter: DocumentFilterType;
+  onFilterChange: (filter: DocumentFilterType) => void;
+  documents: Document[];
+  className?: string;
 }

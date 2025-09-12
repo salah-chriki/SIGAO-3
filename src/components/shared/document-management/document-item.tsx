@@ -4,10 +4,13 @@ import { FileText } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useDocumentUtils } from './hooks';
 import { DocumentActions } from './document-actions';
+import { OwnershipBadge } from './ownership-badge';
+import { PermissionLoadingIndicator } from './permission-loading-indicator';
+import { useDocumentOperationsWithLoading } from '@/hooks/use-document-operations-with-loading';
 import type { DocumentItemProps } from './types';
 
 /**
- * Individual document item component with improved accessibility and responsive design
+ * Individual document item component with improved accessibility, responsive design, and ownership information
  */
 export function DocumentItem({
   document,
@@ -21,6 +24,17 @@ export function DocumentItem({
   const { getFileIcon, formatFileSize, getDocumentStatus } = useDocumentUtils();
   const status = getDocumentStatus(document);
   const StatusIcon = status.icon;
+
+  // Wrap handlers with loading states
+  const { wrappedHandlers, loadingStates, isDocumentLoading } = useDocumentOperationsWithLoading({
+    onView,
+    onDownload,
+    onEditMetadata,
+    onUpdateFile,
+    onDelete,
+  });
+
+  const isCurrentDocumentLoading = isDocumentLoading(document.id);
 
   return (
     <article 
@@ -91,19 +105,32 @@ export function DocumentItem({
                   <StatusIcon className="h-2.5 w-2.5" aria-hidden="true" />
                   {status.label}
                 </span>
+
+                {/* Ownership Badge Integration */}
+                <OwnershipBadge 
+                  document={document} 
+                  variant="compact"
+                  className="ml-auto"
+                />
               </div>
             </div>
 
             {/* Action Buttons */}
-            <DocumentActions
-              document={document}
-              managementMode={managementMode}
-              onView={onView}
-              onDownload={onDownload}
-              onEditMetadata={onEditMetadata}
-              onUpdateFile={onUpdateFile}
-              onDelete={onDelete}
-            />
+            <PermissionLoadingIndicator
+              isLoading={isCurrentDocumentLoading}
+              variant="overlay"
+            >
+              <DocumentActions
+                document={document}
+                managementMode={managementMode}
+                loadingStates={loadingStates}
+                onView={wrappedHandlers.onView}
+                onDownload={wrappedHandlers.onDownload}
+                onEditMetadata={wrappedHandlers.onEditMetadata}
+                onUpdateFile={wrappedHandlers.onUpdateFile}
+                onDelete={wrappedHandlers.onDelete}
+              />
+            </PermissionLoadingIndicator>
           </div>
 
           {/* Document Category Display */}

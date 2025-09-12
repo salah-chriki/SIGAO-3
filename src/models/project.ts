@@ -34,6 +34,21 @@ export interface Document {
   category?: DocumentCategory;
   type?: string; // mime type
   description?: string; // optional document description
+  uploadedBy?: string; // User ID of the document owner
+  uploadedByUser?: {
+    id: string;
+    name: string;
+    email: string;
+    role: string; // User role for display when name is not available
+  }; // Denormalized user information for display
+}
+
+export interface DocumentPermissions {
+  canEdit: boolean;
+  canDelete: boolean;
+  canView: boolean;
+  isOwner: boolean;
+  isAdmin: boolean;
 }
 
 export interface DAO {

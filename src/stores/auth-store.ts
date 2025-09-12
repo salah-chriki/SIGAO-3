@@ -139,14 +139,21 @@ export const useAuthStore = create<AuthState>()(
         }
 
         // Fetch user-specific and global data after login
-        await useDirectionStore.getState().fetchDirections();
-        await useDivisionStore.getState().fetchDivisions();
-        // if (user.role === 'Admin') {
-        await get().fetchUsers(); // Use the new fetchUsers
-        // }
-        await useProjectStore.getState().fetchProjects();
-        await useProjectMasterStore.getState().fetchProjectMasters();
-        await useNotificationStore.getState().fetchNotifications();
+        // Add a small delay to ensure cookie is set before making API calls
+        await new Promise(resolve => setTimeout(resolve, 100));
+        
+        try {
+          await useDirectionStore.getState().fetchDirections();
+          await useDivisionStore.getState().fetchDivisions();
+          // if (user.role === 'Admin') {
+          await get().fetchUsers(); // Use the new fetchUsers
+          // }
+          await useProjectStore.getState().fetchProjects();
+          await useProjectMasterStore.getState().fetchProjectMasters();
+          await useNotificationStore.getState().fetchNotifications();
+        } catch (error) {
+          console.warn("Some data fetching failed after login:", error);
+        }
         return { user, token };
       },
 
@@ -227,14 +234,18 @@ export const useAuthStore = create<AuthState>()(
           }
 
           // Fetch other data
-          await useDirectionStore.getState().fetchDirections();
-          await useDivisionStore.getState().fetchDivisions();
-          // if (user.role === 'Admin') {
-          await get().fetchUsers(); // Use the new fetchUsers
-          // }
-          await useProjectStore.getState().fetchProjects();
-          await useProjectMasterStore.getState().fetchProjectMasters();
-          await useNotificationStore.getState().fetchNotifications();
+          try {
+            await useDirectionStore.getState().fetchDirections();
+            await useDivisionStore.getState().fetchDivisions();
+            // if (user.role === 'Admin') {
+            await get().fetchUsers(); // Use the new fetchUsers
+            // }
+            await useProjectStore.getState().fetchProjects();
+            await useProjectMasterStore.getState().fetchProjectMasters();
+            await useNotificationStore.getState().fetchNotifications();
+          } catch (error) {
+            console.warn("Some data fetching failed during session restore:", error);
+          }
 
           return true;
         } catch (error) {

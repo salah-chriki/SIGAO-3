@@ -33,7 +33,34 @@ export async function fetchFromApi<T>(path: string, options: RequestInit = {}): 
         if (!response.ok) {
             const errorBody = await response.text();
             console.error(`API Error: ${response.status} ${response.statusText}`, { path, errorBody });
-            throw new Error(`Request failed with status ${response.status}`);
+            
+            // Provide more specific error messages for common status codes
+            if (response.status === 401) {
+                // Dispatch auth error event for client-side handling
+                if (typeof window !== 'undefined') {
+                    window.dispatchEvent(new CustomEvent('auth-error', { 
+                        detail: { status: 401, path } 
+                    }));
+                }
+                throw new Error(`Authentication required for ${path} (401)`);
+            } else if (response.status === 403) {
+                // Enhanced 403 handling for ownership errors
+                let errorData;
+                try {
+                    errorData = JSON.parse(errorBody);
+                } catch {
+                    errorData = { message: errorBody };
+                }
+                
+                const error = new Error(`Access forbidden for ${path} (403)`);
+                (error as any).response = { status: 403, data: errorData };
+                (error as any).status = 403;
+                throw error;
+            } else if (response.status === 404) {
+                throw new Error(`Resource not found: ${path} (404)`);
+            } else {
+                throw new Error(`Request failed with status ${response.status}`);
+            }
         }
         
         // Handle cases where the response body might be empty (e.g., for DELETE requests)

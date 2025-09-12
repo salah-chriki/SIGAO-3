@@ -241,7 +241,7 @@ export default function CeDaoView({ project, user }: CeDaoViewProps) {
                     </div>
                     
                     {(() => {
-                        const canEdit = false; // CE can only view/download
+                        const canEdit = isValidationStage; // CE can only view/download
                         return <EditableDaoDocuments project={project} user={user} canEdit={canEdit} title="Documents à examiner" />
                     })()}
                 </CardContent>

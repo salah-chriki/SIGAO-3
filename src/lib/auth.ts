@@ -21,10 +21,3 @@ export async function getCurrentUser(): Promise<User | null> {
     }
 }
 
-/**
- * Server action to clear the auth token cookie
- * This can be called from client components or server actions
- */
-export async function clearAuthToken() {
-    (await cookies()).delete('token');
-}

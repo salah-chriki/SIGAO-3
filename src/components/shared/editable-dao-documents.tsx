@@ -31,7 +31,8 @@ import { replaceDocumentFile, validateFileForReplacement } from '@/lib/document-
 import { useDocumentUtils } from './document-management/hooks';
 import { ActionButtons } from './document-management/action-buttons';
 import { ManagementHeader } from './document-management/management-header';
-import { DocumentList } from './document-management/document-list';
+import { DocumentListWithFilters } from './document-management/document-list-with-filters';
+import { DocumentOwnershipProvider } from '@/lib/document-ownership-context';
 import type { EditableDaoDocumentsProps, ManagementMode } from './document-management/types';
 
 /**
@@ -988,7 +989,8 @@ export function EditableDaoDocuments({
   }
 
   return (
-    <Card className="w-full" role="main" aria-labelledby="document-management-title">
+    <DocumentOwnershipProvider>
+      <Card className="w-full" role="main" aria-labelledby="document-management-title">
       <CardHeader className="space-y-4">
         <div className="flex items-center justify-between gap-4 flex-wrap">
           <div className="min-w-0 flex-1">
@@ -1142,9 +1144,9 @@ export function EditableDaoDocuments({
               </>
             )}
             
-            {/* Document list component - only show management UI in non-add modes */}
+            {/* Document list component with ownership filtering - only show management UI in non-add modes */}
             {managementMode !== 'add' && (
-              <DocumentList
+              <DocumentListWithFilters
                 documents={documents}
                 managementMode={managementMode}
                 stats={documentStats}
@@ -1153,6 +1155,7 @@ export function EditableDaoDocuments({
                 onEditMetadata={handleEditMetadata}
                 onUpdateFile={handleUpdateDocument}
                 onDelete={handleDeleteDocument}
+                showFilters={true}
               />
             )}
           </>
@@ -1651,6 +1654,7 @@ export function EditableDaoDocuments({
         </DialogContent>
       </Dialog>
     </Card>
+    </DocumentOwnershipProvider>
   );
 }
 

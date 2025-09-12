@@ -23,10 +23,11 @@ import { useDirectionStore } from '@/stores/direction-store';
 import { useDivisionStore } from '@/stores/division-store';
 import { ActionDialogWithDate } from '@/components/shared/action-dialog-with-date';
 import { useAuthStore } from '@/stores/auth-store';
+import { HISTORY_ACTIONS, PROJECT_STAGES } from '@/lib/organization';
 
 interface SbDaoViewProps {
-  project: Project;
-  user: User;
+    project: Project;
+    user: User;
 }
 
 export default function SbDaoView({ project, user }: SbDaoViewProps) {
@@ -41,12 +42,14 @@ export default function SbDaoView({ project, user }: SbDaoViewProps) {
     const [comments, setComments] = useState('');
     const [isLoading, setIsLoading] = useState(false);
     const { toast } = useToast();
-    
+
     const directionAbbrMap = useMemo(() => new Map(directions.map(d => [d.id, d.abbreviation])), [directions]);
     const divisionAbbrMap = useMemo(() => new Map(divisions.map(d => [d.id, d.abbreviation])), [divisions]);
-    
-    const isApprovalStage = project.stage === 'CONTRACTING' && project.contract?.signedByST && !project.contract.budgetApproved;
-    
+
+    const isApprovalStage = project.stage === PROJECT_STAGES.CONTRACTING && project.contract?.signedByST && !project.contract.budgetApproved;
+
+
+
     const lastActionDate = useMemo(() => {
         if (project.history.length === 0) return new Date();
         const dates = project.history
@@ -66,7 +69,7 @@ export default function SbDaoView({ project, user }: SbDaoViewProps) {
                 ]
             };
             await updateProject(updatedProject);
-            
+
             const smUser = allUsers.find(u => u.role === 'SM' && u.directionId === project.directionId);
             if (smUser) {
                 await addNotification({
@@ -77,7 +80,7 @@ export default function SbDaoView({ project, user }: SbDaoViewProps) {
                     message: `Le budget pour "${project.name}" a été approuvé.`,
                 });
             }
-            
+
             toast({ title: 'Approuvé!', description: "L'engagement budgétaire pour ce marché a été approuvé." });
         } catch (error) {
             toast({ variant: 'destructive', title: 'Erreur', description: "Une erreur est survenue lors de l'approbation." });
@@ -95,7 +98,7 @@ export default function SbDaoView({ project, user }: SbDaoViewProps) {
         try {
             const updatedProject: Project = {
                 ...project,
-                 contract: { ...project.contract!, budgetApproved: false, budgetRejectionReason: comments },
+                contract: { ...project.contract!, budgetApproved: false, budgetRejectionReason: comments },
                 history: [
                     { id: `hist-${Date.now()}`, timestamp: new Date(), actionDate: submissionDate, userId: user.id, action: 'Engagement budgétaire rejeté', details: comments, stage: project.stage },
                 ]
@@ -123,7 +126,7 @@ export default function SbDaoView({ project, user }: SbDaoViewProps) {
 
     if (!isApprovalStage) {
         return (
-             <Card>
+            <Card>
                 <CardHeader><CardTitle>Accès non requis</CardTitle></CardHeader>
                 <CardContent>
                     <p className="text-muted-foreground">Votre intervention n'est pas requise à ce stade du projet.</p>
@@ -131,7 +134,7 @@ export default function SbDaoView({ project, user }: SbDaoViewProps) {
             </Card>
         );
     }
-    
+
     const projectDirectionAbbr = directionAbbrMap.get(project.directionId) || project.directionId;
     const projectDivisionAbbr = divisionAbbrMap.get(project.divisionId) || project.divisionId;
     const pmDirectionAbbr = projectMaster ? directionAbbrMap.get(projectMaster.directionId) : '';
@@ -179,7 +182,7 @@ export default function SbDaoView({ project, user }: SbDaoViewProps) {
                                                     <p className="font-medium text-muted-foreground">Direction</p>
                                                     <p>{pmDirectionAbbr}</p>
                                                 </div>
-                                                 <div className="space-y-1">
+                                                <div className="space-y-1">
                                                     <p className="font-medium text-muted-foreground">Division</p>
                                                     <p>{pmDivisionAbbr}</p>
                                                 </div>
@@ -189,7 +192,7 @@ export default function SbDaoView({ project, user }: SbDaoViewProps) {
                                                     <p className="font-medium text-muted-foreground">Priorité</p>
                                                     <p><Badge variant="outline">{projectMaster.priority}</Badge></p>
                                                 </div>
-                                                 <div className="space-y-1">
+                                                <div className="space-y-1">
                                                     <p className="font-medium text-muted-foreground">Date prévue pour le lancement</p>
                                                     <p>{format(new Date(projectMaster.startDate), 'd MMMM yyyy', { locale: fr })}</p>
                                                 </div>
@@ -222,17 +225,17 @@ export default function SbDaoView({ project, user }: SbDaoViewProps) {
                                 <Table>
                                     <TableBody>
                                         {project.bids.map(bid => (
-                                        <TableRow key={bid.id}>
-                                            <TableCell className="font-medium">{bid.companyName || 'N/A'}</TableCell>
-                                            <TableCell className="text-right">
-                                                <Button variant="ghost" size="sm" asChild>
-                                                    <a href={bid.documents?.[0]?.url} target="_blank" rel="noopener noreferrer">
-                                                        <Download className="mr-2 h-4 w-4" />
-                                                        Voir l'offre
-                                                    </a>
-                                                </Button>
-                                            </TableCell>
-                                        </TableRow>
+                                            <TableRow key={bid.id}>
+                                                <TableCell className="font-medium">{bid.companyName || 'N/A'}</TableCell>
+                                                <TableCell className="text-right">
+                                                    <Button variant="ghost" size="sm" asChild>
+                                                        <a href={bid.documents?.[0]?.url} target="_blank" rel="noopener noreferrer">
+                                                            <Download className="mr-2 h-4 w-4" />
+                                                            Voir l'offre
+                                                        </a>
+                                                    </Button>
+                                                </TableCell>
+                                            </TableRow>
                                         ))}
                                     </TableBody>
                                 </Table>
@@ -240,7 +243,7 @@ export default function SbDaoView({ project, user }: SbDaoViewProps) {
                         </div>
                     )}
                     {(() => {
-                        const canEdit = false; // SB admin: download only
+                        const canEdit = isApprovalStage; // SB admin: download only
                         return <EditableDaoDocuments project={project} user={user} canEdit={canEdit} title="Documents du DAO" />
                     })()}
                 </CardContent>
@@ -254,8 +257,8 @@ export default function SbDaoView({ project, user }: SbDaoViewProps) {
                 <CardContent className="space-y-4">
                     <div className="space-y-2">
                         <Label htmlFor="comments">Commentaires/Remarques (en cas de rejet)</Label>
-                        <Textarea 
-                            id="comments" 
+                        <Textarea
+                            id="comments"
                             placeholder="Raison du rejet... (obligatoire)"
                             value={comments}
                             onChange={e => setComments(e.target.value)}
@@ -264,9 +267,9 @@ export default function SbDaoView({ project, user }: SbDaoViewProps) {
                     </div>
                 </CardContent>
                 <CardFooter className="flex flex-col gap-2">
-                     <ActionDialogWithDate
+                    <ActionDialogWithDate
                         triggerButton={
-                             <Button className="w-full bg-green-600 hover:bg-green-700" loading={isLoading}>
+                            <Button className="w-full bg-green-600 hover:bg-green-700" loading={isLoading}>
                                 <Check className="mr-2 h-4 w-4" />
                                 Approuver l'Engagement
                             </Button>
@@ -276,7 +279,7 @@ export default function SbDaoView({ project, user }: SbDaoViewProps) {
                         onConfirm={handleApprove}
                         lastActionDate={lastActionDate}
                         isLoading={isLoading}
-                     />
+                    />
                     <ActionDialogWithDate
                         triggerButton={
                             <Button variant="destructive" className="w-full" disabled={!comments} loading={isLoading}>
@@ -298,4 +301,4 @@ export default function SbDaoView({ project, user }: SbDaoViewProps) {
     );
 }
 
-    
+

@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState, useCallback, useRef } from 'react';
-import { FileText, FileSpreadsheet, FileUp, X, Paperclip, UploadCloud, AlertCircle, RefreshCw, Loader2, CheckCircle2, XCircle } from 'lucide-react';
+import { FileText, FileSpreadsheet, FileUp, X, Paperclip, UploadCloud, AlertCircle, RefreshCw, Loader2, CheckCircle2, XCircle, User } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Alert, AlertDescription } from '@/components/ui/alert';
@@ -11,6 +11,7 @@ import type { DocumentWithFile, DocumentUploaderRef, DocumentUploaderProps, Uplo
 import { cn } from '@/lib/utils';
 import { useToast } from '@/hooks/use-toast';
 import { validateFiles, formatMultipleErrors, type ErrorDetails } from '@/lib/error-handling';
+import { useCurrentUser } from '@/lib/document-ownership-context';
 
 const MAX_SIZE_MB = 10;
 const MAX_SIZE_BYTES = MAX_SIZE_MB * 1024 * 1024;
@@ -62,6 +63,17 @@ const formatFileSize = (bytes?: number): string => {
 export const DocumentUploader = React.forwardRef<DocumentUploaderRef, DocumentUploaderProps>(
     ({ documents, setDocuments, onError, preserveStateOnError = true }, ref) => {
     const { toast } = useToast();
+    
+    // Try to get current user, but handle case where context is not available
+    let currentUser = undefined;
+    try {
+        currentUser = useCurrentUser();
+    } catch (error) {
+        // Context not available, continue without user context
+        // Set to undefined to indicate context is not available (different from null which means no user)
+        currentUser = undefined;
+    }
+    
     const [isDragging, setIsDragging] = useState(false);
     const [errors, setErrors] = useState<ErrorDetails[]>([]);
     const [failedFiles, setFailedFiles] = useState<File[]>([]);
@@ -157,6 +169,27 @@ export const DocumentUploader = React.forwardRef<DocumentUploaderRef, DocumentUp
     const handleFiles = async (files: FileList | null) => {
         if (!files || files.length === 0) return;
 
+        // Check if user is authenticated before proceeding (only if context is available)
+        // If context is not available (undefined), we skip this check for backward compatibility
+        if (currentUser === null) {
+            const authError = [{
+                code: 'AUTHENTICATION_REQUIRED',
+                message: 'User must be authenticated to upload documents',
+                userMessage: 'Vous devez être connecté pour téléverser des documents.',
+                retryable: false
+            }];
+            
+            setErrors(authError);
+            toast({
+                variant: 'destructive',
+                title: 'Authentification requise',
+                description: 'Vous devez être connecté pour téléverser des documents.'
+            });
+            
+            onError?.(authError);
+            return;
+        }
+
         setIsProcessing(true);
         setErrors([]); // Clear previous errors
         
@@ -222,11 +255,22 @@ export const DocumentUploader = React.forwardRef<DocumentUploaderRef, DocumentUp
                 completedFiles: [...prev.completedFiles, ...fileArray.map(f => f.name)]
             }));
             
-            // Show success message for multiple files
+            // Show success message with ownership confirmation (if user context is available)
             if (fileArray.length > 1) {
+                const description = (currentUser && currentUser !== undefined)
+                    ? `${fileArray.length} fichiers ont été ajoutés avec succès. Vous serez le propriétaire de ces documents.`
+                    : `${fileArray.length} fichiers ont été ajoutés avec succès.`;
                 toast({
                     title: 'Fichiers ajoutés',
-                    description: `${fileArray.length} fichiers ont été ajoutés avec succès.`
+                    description
+                });
+            } else if (fileArray.length === 1) {
+                const description = (currentUser && currentUser !== undefined)
+                    ? `${fileArray[0].name} a été ajouté avec succès. Vous serez le propriétaire de ce document.`
+                    : `${fileArray[0].name} a été ajouté avec succès.`;
+                toast({
+                    title: 'Fichier ajouté',
+                    description
                 });
             }
             
@@ -405,6 +449,26 @@ export const DocumentUploader = React.forwardRef<DocumentUploaderRef, DocumentUp
     
     return (
         <div className="space-y-4">
+            {/* Ownership Information */}
+            {(currentUser && currentUser !== undefined) && (
+                <div className="flex items-center gap-2 p-3 bg-blue-50 border border-blue-200 rounded-lg">
+                    <User className="h-4 w-4 text-blue-600" />
+                    <span className="text-sm text-blue-800">
+                        Les documents téléversés vous appartiendront en tant que <strong>{currentUser.fullName}</strong>
+                    </span>
+                </div>
+            )}
+
+            {/* Authentication Warning */}
+            {currentUser === null && (
+                <Alert variant="destructive">
+                    <AlertCircle className="h-4 w-4" />
+                    <AlertDescription>
+                        Vous devez être connecté pour téléverser des documents.
+                    </AlertDescription>
+                </Alert>
+            )}
+
             {/* Upload Progress Display */}
             {uploadState.isUploading && uploadState.progress && (
                 <div className="space-y-3 p-4 border rounded-lg bg-muted/50">
@@ -470,11 +534,11 @@ export const DocumentUploader = React.forwardRef<DocumentUploaderRef, DocumentUp
                 onDragLeave={handleDragLeave}
                 onDragOver={handleDragOver}
                 onDrop={handleDrop}
-                onClick={() => !isProcessing && !uploadState.isUploading && fileInputRef.current?.click()}
+                onClick={() => !isProcessing && !uploadState.isUploading && (currentUser !== null) && fileInputRef.current?.click()}
                 className={cn(
                     "relative flex items-center justify-center w-full p-4 border-2 border-dashed rounded-lg cursor-pointer transition-colors",
                     isDragging ? "border-primary bg-primary/10" : "border-border hover:border-primary/50",
-                    (isProcessing || uploadState.isUploading) && "opacity-50 cursor-not-allowed"
+                    (isProcessing || uploadState.isUploading || currentUser === null) && "opacity-50 cursor-not-allowed"
                 )}
             >
                 <div className="flex items-center gap-4 text-center md:text-left">
@@ -488,14 +552,21 @@ export const DocumentUploader = React.forwardRef<DocumentUploaderRef, DocumentUp
                     )}
                     <div>
                         <p className="font-semibold">
-                            {uploadState.isUploading 
-                                ? 'Téléversement en cours...' 
-                                : isProcessing 
-                                    ? 'Traitement en cours...' 
-                                    : 'Glissez-déposez ou cliquez pour téléverser'
+                            {currentUser === null
+                                ? 'Connexion requise pour téléverser'
+                                : uploadState.isUploading 
+                                    ? 'Téléversement en cours...' 
+                                    : isProcessing 
+                                        ? 'Traitement en cours...' 
+                                        : 'Glissez-déposez ou cliquez pour téléverser'
                             }
                         </p>
-                        <p className="text-xs text-muted-foreground">PDF, DOC, DOCX, XLS, XLSX (Max 10MB)</p>
+                        <p className="text-xs text-muted-foreground">
+                            {currentUser === null
+                                ? 'Vous devez être connecté pour téléverser des documents'
+                                : 'PDF, DOC, DOCX, XLS, XLSX (Max 10MB)'
+                            }
+                        </p>
                     </div>
                 </div>
                 <input
@@ -505,7 +576,7 @@ export const DocumentUploader = React.forwardRef<DocumentUploaderRef, DocumentUp
                     className="hidden"
                     onChange={(e) => handleFiles(e.target.files)}
                     accept={Object.values(ACCEPTED_MIME_TYPES).join(',')}
-                    disabled={isProcessing || uploadState.isUploading}
+                    disabled={isProcessing || uploadState.isUploading || currentUser === null}
                 />
             </div>
             {documents.length > 0 && (

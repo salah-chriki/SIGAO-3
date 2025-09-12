@@ -21,7 +21,7 @@ export interface ReplaceDocumentFileRequest {
  */
 export interface ReplaceDocumentFileResponse {
   success: boolean;
-  document: Document;
+  document: Document; // Now includes uploadedBy and uploadedByUser fields
   message: string;
 }
 

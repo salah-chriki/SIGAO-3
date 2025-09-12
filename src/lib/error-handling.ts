@@ -1,5 +1,5 @@
 /**
- * Error handling utilities for document upload and project creation
+ * Error handling utilities for document upload, project creation, and permission errors
  */
 
 export interface ErrorDetails {
@@ -8,6 +8,18 @@ export interface ErrorDetails {
   userMessage: string;
   retryable: boolean;
   field?: string;
+}
+
+/**
+ * Ownership-specific error interface for document permission errors
+ */
+export interface OwnershipError {
+  type: 'ownership' | 'authentication' | 'admin_required' | 'general';
+  message: string;
+  documentId?: string;
+  documentName?: string;
+  userMessage: string;
+  code: string;
 }
 
 export interface RetryConfig {
@@ -61,8 +73,28 @@ export function categorizeError(error: unknown): ErrorDetails {
       };
     }
     
-    // Permission errors
+    // Permission errors - enhanced for document ownership
     if (message.includes('403') || message.includes('forbidden')) {
+      // Check for specific ownership error codes
+      if (message.includes('document_ownership_required') || message.includes('ownership')) {
+        return {
+          code: 'DOCUMENT_OWNERSHIP_REQUIRED',
+          message: error.message,
+          userMessage: 'Vous ne pouvez modifier que les documents que vous avez téléchargés.',
+          retryable: false
+        };
+      }
+      
+      if (message.includes('admin_privileges_required') || message.includes('admin')) {
+        return {
+          code: 'ADMIN_PRIVILEGES_REQUIRED',
+          message: error.message,
+          userMessage: 'Cette action nécessite des privilèges d\'administrateur.',
+          retryable: false
+        };
+      }
+      
+      // Generic permission error
       return {
         code: 'PERMISSION_ERROR',
         message: error.message,
@@ -293,4 +325,146 @@ export function formatMultipleErrors(errors: ErrorDetails[]): string {
   });
   
   return messages.join(' ');
+}
+
+/**
+ * Maps API error responses to ownership-specific error objects
+ */
+export function mapToOwnershipError(errorResponse: any, documentId?: string, documentName?: string): OwnershipError {
+  const status = errorResponse?.status || 403;
+  const code = errorResponse?.code || errorResponse?.error?.code || 'UNKNOWN_PERMISSION_ERROR';
+  const message = errorResponse?.message || errorResponse?.error?.message || 'Permission denied';
+  
+  // Map specific error codes to user-friendly messages
+  switch (code) {
+    case 'DOCUMENT_OWNERSHIP_REQUIRED':
+      return {
+        type: 'ownership',
+        code,
+        message,
+        documentId,
+        documentName,
+        userMessage: documentName 
+          ? `Vous ne pouvez modifier que les documents que vous avez téléchargés. Le document "${documentName}" appartient à un autre utilisateur.`
+          : 'Vous ne pouvez modifier que les documents que vous avez téléchargés.'
+      };
+      
+    case 'ADMIN_PRIVILEGES_REQUIRED':
+      return {
+        type: 'admin_required',
+        code,
+        message,
+        documentId,
+        documentName,
+        userMessage: 'Cette action nécessite des privilèges d\'administrateur.'
+      };
+      
+    case 'AUTHENTICATION_REQUIRED':
+    case 'TOKEN_EXPIRED':
+    case 'INVALID_TOKEN':
+      return {
+        type: 'authentication',
+        code,
+        message,
+        documentId,
+        documentName,
+        userMessage: 'Votre session a expiré. Veuillez vous reconnecter pour continuer.'
+      };
+      
+    default:
+      // Handle HTTP 403 without specific code
+      if (status === 403) {
+        return {
+          type: 'ownership',
+          code: 'DOCUMENT_OWNERSHIP_REQUIRED',
+          message,
+          documentId,
+          documentName,
+          userMessage: 'Vous ne pouvez modifier que les documents que vous avez téléchargés.'
+        };
+      }
+      
+      return {
+        type: 'general',
+        code,
+        message,
+        documentId,
+        documentName,
+        userMessage: 'Une erreur de permission est survenue. Veuillez réessayer ou contacter l\'administrateur.'
+      };
+  }
+}
+
+/**
+ * Creates user-friendly error messages for bulk operations with mixed permissions
+ */
+export function formatBulkPermissionErrors(
+  totalDocuments: number,
+  successfulDocuments: number,
+  failedDocuments: { documentId: string; documentName?: string; error: OwnershipError }[]
+): string {
+  if (failedDocuments.length === 0) {
+    return `${successfulDocuments} document(s) traité(s) avec succès.`;
+  }
+  
+  if (successfulDocuments === 0) {
+    if (failedDocuments.length === 1) {
+      return failedDocuments[0].error.userMessage;
+    }
+    return `Aucun document n'a pu être traité. ${failedDocuments.length} document(s) nécessitent des permissions de propriétaire.`;
+  }
+  
+  // Mixed results
+  const ownershipErrors = failedDocuments.filter(f => f.error.type === 'ownership').length;
+  const adminErrors = failedDocuments.filter(f => f.error.type === 'admin_required').length;
+  const authErrors = failedDocuments.filter(f => f.error.type === 'authentication').length;
+  
+  let message = `${successfulDocuments} sur ${totalDocuments} document(s) traité(s). `;
+  
+  if (ownershipErrors > 0) {
+    message += `${ownershipErrors} document(s) nécessitent des permissions de propriétaire. `;
+  }
+  
+  if (adminErrors > 0) {
+    message += `${adminErrors} document(s) nécessitent des privilèges d'administrateur. `;
+  }
+  
+  if (authErrors > 0) {
+    message += `${authErrors} document(s) nécessitent une authentification. `;
+  }
+  
+  return message.trim();
+}
+
+/**
+ * Determines if an error should trigger a permission error handler
+ */
+export function isPermissionError(error: any): boolean {
+  if (!error) return false;
+  
+  // Check for HTTP 403 status
+  if (error.status === 403 || error.response?.status === 403) {
+    return true;
+  }
+  
+  // Check for permission-related error codes
+  const code = error.code || error.response?.data?.code || '';
+  const permissionCodes = [
+    'DOCUMENT_OWNERSHIP_REQUIRED',
+    'ADMIN_PRIVILEGES_REQUIRED',
+    'PERMISSION_DENIED',
+    'ACCESS_FORBIDDEN'
+  ];
+  
+  return permissionCodes.includes(code);
+}
+
+/**
+ * Extracts document information from error context for better error messages
+ */
+export function extractDocumentInfoFromError(error: any): { documentId?: string; documentName?: string } {
+  const documentId = error.documentId || error.response?.data?.documentId || error.context?.documentId;
+  const documentName = error.documentName || error.response?.data?.documentName || error.context?.documentName;
+  
+  return { documentId, documentName };
 }
