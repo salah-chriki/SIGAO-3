@@ -378,7 +378,9 @@ export const DocumentUploader = React.forwardRef<DocumentUploaderRef, DocumentUp
     };
 
     const getDocumentCategories = (): string[] => {
-        return documentsWithFiles.map(dwf => dwf.document.category || 'Autre');
+        // Ensure we're getting the most up-to-date categories by using the documents state
+        // which is updated in sync with documentsWithFiles
+        return documents.map(doc => doc.category || 'Autre');
     };
 
     const getDocumentsWithFiles = (): DocumentWithFile[] => {

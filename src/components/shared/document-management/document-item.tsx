@@ -69,7 +69,7 @@ export function DocumentItem({
         </div>
 
         {/* Document Information */}
-        <div className="flex-1 min-w-0 space-y-1">
+        <div className="flex-1 min-w-0">
           <div className="flex items-start justify-between gap-1">
             <div className="min-w-0 flex-1">
               <h3 
@@ -105,38 +105,37 @@ export function DocumentItem({
                   <StatusIcon className="h-2.5 w-2.5" aria-hidden="true" />
                   {status.label}
                 </span>
-
-                {/* Ownership Badge Integration */}
-                <OwnershipBadge 
-                  document={document} 
-                  variant="compact"
-                  className="ml-auto"
-                />
               </div>
             </div>
 
-            {/* Action Buttons */}
-            <PermissionLoadingIndicator
-              isLoading={isCurrentDocumentLoading}
-              variant="overlay"
-            >
-              <DocumentActions
-                document={document}
-                managementMode={managementMode}
-                loadingStates={loadingStates}
-                onView={wrappedHandlers.onView}
-                onDownload={wrappedHandlers.onDownload}
-                onEditMetadata={wrappedHandlers.onEditMetadata}
-                onUpdateFile={wrappedHandlers.onUpdateFile}
-                onDelete={wrappedHandlers.onDelete}
+            {/* Ownership Badge and Action Buttons at the same level */}
+            <div className="flex items-center gap-1 shrink-0">
+              <OwnershipBadge 
+                document={document} 
+                variant="compact"
               />
-            </PermissionLoadingIndicator>
+              <PermissionLoadingIndicator
+                isLoading={isCurrentDocumentLoading}
+                variant="overlay"
+              >
+                <DocumentActions
+                  document={document}
+                  managementMode={managementMode}
+                  loadingStates={loadingStates}
+                  onView={wrappedHandlers.onView}
+                  onDownload={wrappedHandlers.onDownload}
+                  onEditMetadata={wrappedHandlers.onEditMetadata}
+                  onUpdateFile={wrappedHandlers.onUpdateFile}
+                  onDelete={wrappedHandlers.onDelete}
+                />
+              </PermissionLoadingIndicator>
+            </div>
           </div>
 
           {/* Document Category Display */}
           {document.category && (
             <div 
-              className="text-xs text-muted-foreground bg-muted/20 rounded px-1.5 py-0.5 max-w-fit"
+              className="text-xs text-muted-foreground bg-muted/20 rounded px-1.5 py-0.5 max-w-fit mt-1"
               aria-label={`Catégorie complète: ${document.category}`}
             >
               {document.category}

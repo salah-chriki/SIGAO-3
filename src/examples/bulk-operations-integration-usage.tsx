@@ -23,70 +23,6 @@ import { OwnershipBadge } from '@/components/shared/document-management/ownershi
 import { DocumentActions } from '@/components/shared/document-management/document-actions';
 import type { Document } from '@/models/project';
 
-// Mock documents for examples
-const mockDocuments: Document[] = [
-  {
-    id: 'doc-1',
-    name: 'Cahier des charges.pdf',
-    url: '#',
-    size: 2048000,
-    category: 'Cahier des Clauses Techniques Particulières (CCTP)',
-    uploadedBy: 'user-1',
-    uploadedByUser: {
-      id: 'user-1',
-      name: 'Jean Dupont',
-      email: 'jean.dupont@example.com'
-    }
-  },
-  {
-    id: 'doc-2',
-    name: 'Plans techniques.dwg',
-    url: '#',
-    size: 5120000,
-    category: 'Plans Techniques',
-    uploadedBy: 'user-1',
-    uploadedByUser: {
-      id: 'user-1',
-      name: 'Jean Dupont',
-      email: 'jean.dupont@example.com'
-    }
-  },
-  {
-    id: 'doc-3',
-    name: 'Contrat final.pdf',
-    url: '#',
-    size: 1024000,
-    category: 'Contrat',
-    uploadedBy: 'user-2',
-    uploadedByUser: {
-      id: 'user-2',
-      name: 'Marie Martin',
-      email: 'marie.martin@example.com'
-    }
-  },
-  {
-    id: 'doc-4',
-    name: 'Spécifications.docx',
-    url: '#',
-    size: 512000,
-    category: 'Spécifications Fonctionnelles',
-    uploadedBy: 'user-3',
-    uploadedByUser: {
-      id: 'user-3',
-      name: 'Pierre Durand',
-      email: 'pierre.durand@example.com'
-    }
-  },
-  {
-    id: 'doc-5',
-    name: 'Document orphelin.pdf',
-    url: '#',
-    size: 256000,
-    category: 'Autre',
-    uploadedBy: undefined,
-    uploadedByUser: undefined
-  }
-];
 
 /**
  * Example 1: Full-featured bulk operations component
@@ -122,7 +58,7 @@ export function FullBulkOperationsExample() {
  * Example 2: Document list with integrated bulk selection toolbar
  */
 export function DocumentListWithBulkToolbar() {
-  const [documents, setDocuments] = useState(mockDocuments);
+  const [documents, setDocuments] = useState();
 
   const handleDocumentsUpdated = () => {
     console.log('Documents updated');
