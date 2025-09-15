@@ -36,7 +36,7 @@ export function categorizeError(error: unknown): ErrorDetails {
       return {
         code: 'NETWORK_ERROR',
         message: error.message,
-        userMessage: 'Problème de connexion réseau. Vérifiez votre connexion internet et réessayez.',
+        userMessage: 'Impossible de se connecter au serveur. Vérifiez votre connexion internet et réessayez.',
         retryable: true
       };
     }
@@ -46,7 +46,7 @@ export function categorizeError(error: unknown): ErrorDetails {
       return {
         code: 'TIMEOUT_ERROR',
         message: error.message,
-        userMessage: 'La requête a pris trop de temps. Veuillez réessayer.',
+        userMessage: 'La requête prend trop de temps. Veuillez réessayer dans quelques instants.',
         retryable: true
       };
     }
@@ -56,7 +56,7 @@ export function categorizeError(error: unknown): ErrorDetails {
       return {
         code: 'AUTH_ERROR',
         message: error.message,
-        userMessage: 'Votre session a expiré. Veuillez vous reconnecter.',
+        userMessage: 'Votre session a expiré. Veuillez vous reconnecter pour continuer.',
         retryable: false
       };
     }
@@ -66,7 +66,7 @@ export function categorizeError(error: unknown): ErrorDetails {
       return {
         code: 'PERMISSION_ERROR',
         message: error.message,
-        userMessage: 'Vous n\'avez pas les permissions nécessaires pour cette action.',
+        userMessage: 'Vous n\'avez pas les autorisations nécessaires pour effectuer cette action.',
         retryable: false
       };
     }
@@ -76,7 +76,7 @@ export function categorizeError(error: unknown): ErrorDetails {
       return {
         code: 'FILE_SIZE_ERROR',
         message: error.message,
-        userMessage: 'Un ou plusieurs fichiers sont trop volumineux. Taille maximale: 10MB par fichier.',
+        userMessage: 'Un ou plusieurs fichiers sont trop volumineux. La taille maximale autorisée est de 10 Mo par fichier.',
         retryable: false
       };
     }
@@ -86,7 +86,7 @@ export function categorizeError(error: unknown): ErrorDetails {
       return {
         code: 'FILE_TYPE_ERROR',
         message: error.message,
-        userMessage: 'Type de fichier non supporté. Formats acceptés: PDF, DOC, DOCX, XLS, XLSX.',
+        userMessage: 'Type de fichier non pris en charge. Formats acceptés : PDF, DOC, DOCX, XLS, XLSX.',
         retryable: false
       };
     }
@@ -96,7 +96,7 @@ export function categorizeError(error: unknown): ErrorDetails {
       return {
         code: 'VALIDATION_ERROR',
         message: error.message,
-        userMessage: 'Données invalides. Vérifiez les informations saisies.',
+        userMessage: 'Les informations fournies ne sont pas valides. Veuillez vérifier les données saisies.',
         retryable: false
       };
     }
@@ -106,7 +106,7 @@ export function categorizeError(error: unknown): ErrorDetails {
       return {
         code: 'SERVER_ERROR',
         message: error.message,
-        userMessage: 'Erreur serveur temporaire. Veuillez réessayer dans quelques instants.',
+        userMessage: 'Une erreur est survenue sur le serveur. Notre équipe technique a été notifiée. Veuillez réessayer dans quelques instants.',
         retryable: true
       };
     }
@@ -116,7 +116,7 @@ export function categorizeError(error: unknown): ErrorDetails {
       return {
         code: 'SERVICE_UNAVAILABLE',
         message: error.message,
-        userMessage: 'Service temporairement indisponible. Veuillez réessayer plus tard.',
+        userMessage: 'Le service est temporairement indisponible. Veuillez réessayer dans quelques minutes.',
         retryable: true
       };
     }
@@ -125,7 +125,7 @@ export function categorizeError(error: unknown): ErrorDetails {
     return {
       code: 'UNKNOWN_ERROR',
       message: error.message,
-      userMessage: error.message || 'Une erreur inattendue est survenue.',
+      userMessage: error.message || 'Une erreur inattendue est survenue. Veuillez réessayer.',
       retryable: false
     };
   }
@@ -134,7 +134,7 @@ export function categorizeError(error: unknown): ErrorDetails {
   return {
     code: 'UNKNOWN_ERROR',
     message: String(error),
-    userMessage: 'Une erreur inattendue est survenue.',
+    userMessage: 'Une erreur inattendue est survenue. Veuillez réessayer.',
     retryable: false
   };
 }
@@ -203,7 +203,7 @@ export function validateFile(file: File): ErrorDetails | null {
     return {
       code: 'FILE_SIZE_ERROR',
       message: `File ${file.name} exceeds maximum size`,
-      userMessage: `Le fichier "${file.name}" dépasse la taille maximale de ${MAX_SIZE_MB}MB.`,
+      userMessage: `Le fichier "${file.name}" est trop volumineux. La taille maximale autorisée est de ${MAX_SIZE_MB} Mo.`,
       retryable: false,
       field: 'file_size'
     };
@@ -214,7 +214,7 @@ export function validateFile(file: File): ErrorDetails | null {
     return {
       code: 'FILE_TYPE_ERROR',
       message: `File ${file.name} has unsupported type: ${file.type}`,
-      userMessage: `Le fichier "${file.name}" a un type non supporté. Formats acceptés: PDF, DOC, DOCX, XLS, XLSX.`,
+      userMessage: `Le fichier "${file.name}" n'est pas pris en charge. Formats acceptés : PDF, DOC, DOCX, XLS, XLSX.`,
       retryable: false,
       field: 'file_type'
     };
@@ -236,7 +236,7 @@ export function validateFiles(files: File[], existingFileNames: string[] = []): 
       errors.push({
         code: 'DUPLICATE_FILE',
         message: `Duplicate file: ${file.name}`,
-        userMessage: `Le fichier "${file.name}" a déjà été ajouté.`,
+        userMessage: `Le fichier "${file.name}" a déjà été ajouté. Veuillez choisir un autre fichier.`,
         retryable: false,
         field: 'duplicate'
       });
@@ -278,16 +278,16 @@ export function formatMultipleErrors(errors: ErrorDetails[]): string {
       // Group similar errors
       switch (code) {
         case 'FILE_SIZE_ERROR':
-          messages.push(`${errorList.length} fichiers dépassent la taille maximale de 10MB.`);
+          messages.push(`${errorList.length} fichiers dépassent la taille maximale autorisée de 10 Mo.`);
           break;
         case 'FILE_TYPE_ERROR':
-          messages.push(`${errorList.length} fichiers ont un type non supporté.`);
+          messages.push(`${errorList.length} fichiers ne sont pas dans un format pris en charge.`);
           break;
         case 'DUPLICATE_FILE':
           messages.push(`${errorList.length} fichiers sont des doublons.`);
           break;
         default:
-          messages.push(`${errorList.length} erreurs de type ${code}.`);
+          messages.push(`${errorList.length} erreurs de type ${code} sont survenues.`);
       }
     }
   });

@@ -182,11 +182,11 @@ function NewDaoPage() {
             // Form state is automatically preserved since we don't reset the form
             
             // Show user-friendly error message
-            const errorMessage = error instanceof Error ? error.message : "La sauvegarde du brouillon a échoué.";
+            const errorMessage = error instanceof Error ? error.message : "La sauvegarde du brouillon a échoué. Veuillez réessayer.";
             
             toast({
                 variant: 'destructive',
-                title: 'Erreur de Sauvegarde',
+                title: 'Échec de la sauvegarde',
                 description: errorMessage,
                 action: files.length > 0 ? (
                     <ToastAction altText="Réessayer le téléversement" onClick={() => handleSaveDraft()}>
@@ -308,11 +308,11 @@ function NewDaoPage() {
             // Form state is automatically preserved since we don't reset the form
             
             // Show user-friendly error message
-            const errorMessage = error instanceof Error ? error.message : "La création et la soumission du DAO ont échoué.";
+            const errorMessage = error instanceof Error ? error.message : "La création et la soumission du DAO ont échoué. Veuillez réessayer.";
             
             toast({
                 variant: 'destructive',
-                title: 'Erreur de Soumission',
+                title: 'Échec de la soumission',
                 description: errorMessage,
                 action: files.length > 0 ? (
                     <ToastAction altText="Réessayer la soumission" onClick={() => handleCreateAndSubmit(submissionDate)}>

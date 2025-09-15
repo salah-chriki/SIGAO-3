@@ -611,20 +611,20 @@ export function EditableDaoDocuments({
         }
         
         // Handle specific HTTP status codes and error types from C# controller
-        let errorMessage = 'Erreur inconnue';
+        let errorMessage = 'Une erreur inattendue est survenue. Veuillez réessayer.';
         
         if (response.status === 401) {
-          errorMessage = 'Votre session a expiré. Veuillez vous reconnecter.';
+          errorMessage = 'Votre session a expiré. Veuillez vous reconnecter pour continuer.';
         } else if (response.status === 403) {
           errorMessage = 'Vous n\'avez pas l\'autorisation de supprimer ce document.';
         } else if (response.status === 404) {
-          errorMessage = 'Document introuvable. Il a peut-être déjà été supprimé.';
+          errorMessage = 'Le document est introuvable. Il a peut-être déjà été supprimé.';
         } else if (response.status === 409) {
           // Handle DOCUMENT_IN_USE error from C# controller
           if (errorData?.error?.code === 'DOCUMENT_IN_USE') {
-            errorMessage = errorData.error.message || 'Ce document est actuellement utilisé et ne peut pas être supprimé.';
+            errorMessage = errorData.error.message || 'Ce document est actuellement utilisé et ne peut pas être supprimé. Veuillez réessayer plus tard.';
           } else {
-            errorMessage = 'Conflit: le document ne peut pas être supprimé pour le moment.';
+            errorMessage = 'Le document ne peut pas être supprimé pour le moment. Veuillez réessayer.';
           }
         } else if (errorData) {
           // Extract error message from C# API response format: { error: { code: string, message: string } }
@@ -640,8 +640,8 @@ export function EditableDaoDocuments({
         }
         
         // Fallback to HTTP status if no meaningful error message
-        if (errorMessage === 'Erreur inconnue') {
-          errorMessage = `HTTP ${response.status}: ${response.statusText}`;
+        if (errorMessage === 'Une erreur inattendue est survenue. Veuillez réessayer.') {
+          errorMessage = `Une erreur ${response.status} est survenue. Veuillez réessayer.`;
         }
         
         throw new Error(errorMessage);
@@ -691,9 +691,9 @@ export function EditableDaoDocuments({
         if (error.message.includes('session a expiré') || error.message.includes('401')) {
           errorMessage = 'Votre session a expiré. Veuillez vous reconnecter pour continuer.';
         } else if (error.message.includes('network') || error.message.includes('fetch')) {
-          errorMessage = 'Erreur de connexion. Vérifiez votre connexion internet.';
+          errorMessage = 'Erreur de connexion. Vérifiez votre connexion internet et réessayez.';
         } else if (error.message.includes('timeout')) {
-          errorMessage = 'La requête a expiré. Veuillez réessayer.';
+          errorMessage = 'La requête prend trop de temps. Veuillez réessayer dans quelques instants.';
         } else if (error.message.trim()) {
           // Use the specific error message if it's meaningful
           errorMessage = error.message;
@@ -702,7 +702,7 @@ export function EditableDaoDocuments({
       
       toast({
         variant: 'destructive',
-        title: 'Erreur de suppression',
+        title: 'Échec de la suppression',
         description: errorMessage,
       });
     }

@@ -267,37 +267,37 @@ export const useProjectStore = create<ProjectState>((set, get) => ({
                 // Use status-based messages
                 switch (xhr.status) {
                   case 400:
-                    errorMessage = 'Données de projet ou documents invalides';
+                    errorMessage = 'Les données du projet ou des documents ne sont pas valides. Veuillez vérifier les informations saisies.';
                     break;
                   case 401:
-                    errorMessage = 'Authentification requise. Veuillez vous reconnecter.';
+                    errorMessage = 'Votre session a expiré. Veuillez vous reconnecter pour continuer.';
                     break;
                   case 403:
-                    errorMessage = 'Vous n\'avez pas les permissions pour créer des projets';
+                    errorMessage = 'Vous n\'avez pas les autorisations nécessaires pour créer des projets.';
                     break;
                   case 413:
-                    errorMessage = 'Un ou plusieurs fichiers sont trop volumineux';
+                    errorMessage = 'Un ou plusieurs fichiers sont trop volumineux. Veuillez réduire la taille des fichiers.';
                     break;
                   case 415:
-                    errorMessage = 'Type de fichier non supporté';
+                    errorMessage = 'Type de fichier non pris en charge. Formats acceptés : PDF, DOC, DOCX, XLS, XLSX.';
                     break;
                   case 422:
-                    errorMessage = 'Données de validation invalides';
+                    errorMessage = 'Les données de validation ne sont pas valides. Veuillez vérifier les informations saisies.';
                     break;
                   case 500:
-                    errorMessage = 'Erreur serveur lors de la création du projet';
+                    errorMessage = 'Une erreur est survenue sur le serveur lors de la création du projet. Veuillez réessayer.';
                     break;
                   case 502:
-                    errorMessage = 'Erreur de passerelle. Le serveur est temporairement indisponible.';
+                    errorMessage = 'Erreur de passerelle. Le serveur est temporairement indisponible. Veuillez réessayer plus tard.';
                     break;
                   case 503:
-                    errorMessage = 'Service temporairement indisponible';
+                    errorMessage = 'Le service est temporairement indisponible. Veuillez réessayer dans quelques minutes.';
                     break;
                   case 504:
-                    errorMessage = 'Délai d\'attente dépassé. Veuillez réessayer.';
+                    errorMessage = 'Le serveur met trop de temps à répondre. Veuillez réessayer dans quelques instants.';
                     break;
                   default:
-                    errorMessage = `Échec de la requête avec le statut ${xhr.status}`;
+                    errorMessage = 'Une erreur est survenue lors de la création du projet. Veuillez réessayer.';
                 }
               }
               
@@ -361,37 +361,37 @@ export const useProjectStore = create<ProjectState>((set, get) => ({
             // If we can't parse the error response, use status-based messages
             switch (response.status) {
               case 400:
-                errorMessage = 'Données de projet ou documents invalides';
+                errorMessage = 'Les données du projet ou des documents ne sont pas valides. Veuillez vérifier les informations saisies.';
                 break;
               case 401:
-                errorMessage = 'Authentification requise. Veuillez vous reconnecter.';
+                errorMessage = 'Votre session a expiré. Veuillez vous reconnecter pour continuer.';
                 break;
               case 403:
-                errorMessage = 'Vous n\'avez pas les permissions pour créer des projets';
+                errorMessage = 'Vous n\'avez pas les autorisations nécessaires pour créer des projets.';
                 break;
               case 413:
-                errorMessage = 'Un ou plusieurs fichiers sont trop volumineux';
+                errorMessage = 'Un ou plusieurs fichiers sont trop volumineux. Veuillez réduire la taille des fichiers.';
                 break;
               case 415:
-                errorMessage = 'Type de fichier non supporté';
+                errorMessage = 'Type de fichier non pris en charge. Formats acceptés : PDF, DOC, DOCX, XLS, XLSX.';
                 break;
               case 422:
-                errorMessage = 'Données de validation invalides';
+                errorMessage = 'Les données de validation ne sont pas valides. Veuillez vérifier les informations saisies.';
                 break;
               case 500:
-                errorMessage = 'Erreur serveur lors de la création du projet';
+                errorMessage = 'Une erreur est survenue sur le serveur lors de la création du projet. Veuillez réessayer.';
                 break;
               case 502:
-                errorMessage = 'Erreur de passerelle. Le serveur est temporairement indisponible.';
+                errorMessage = 'Erreur de passerelle. Le serveur est temporairement indisponible. Veuillez réessayer plus tard.';
                 break;
               case 503:
-                errorMessage = 'Service temporairement indisponible';
+                errorMessage = 'Le service est temporairement indisponible. Veuillez réessayer dans quelques minutes.';
                 break;
               case 504:
-                errorMessage = 'Délai d\'attente dépassé. Veuillez réessayer.';
+                errorMessage = 'Le serveur met trop de temps à répondre. Veuillez réessayer dans quelques instants.';
                 break;
               default:
-                errorMessage = `Échec de la requête avec le statut ${response.status}`;
+                errorMessage = 'Une erreur est survenue lors de la création du projet. Veuillez réessayer.';
             }
           }
           
@@ -432,7 +432,7 @@ export const useProjectStore = create<ProjectState>((set, get) => ({
       // Force re-fetch for all datasets to ensure consistency
       set({
         _hydrated: false, 
-        _adminSummaryHydrated: false, 
+        _summaryHydrated: false, 
         _recentHistoryHydrated: false, 
         _projectsForKpisHydrated: false
       });
@@ -457,9 +457,9 @@ export const useProjectStore = create<ProjectState>((set, get) => ({
         const totalSizeMB = Math.round(totalSize / (1024 * 1024));
         
         if (totalSizeMB > 50) {
-          enhancedMessage += ` (Taille totale: ${totalSizeMB}MB - considérez réduire le nombre de fichiers)`;
+          enhancedMessage += ` (Taille totale : ${totalSizeMB} Mo - veuillez réduire le nombre de fichiers)`;
         } else if (files.length > 10) {
-          enhancedMessage += ` (${files.length} fichiers - considérez téléverser par lots plus petits)`;
+          enhancedMessage += ` (${files.length} fichiers - veuillez téléverser par lots plus petits)`;
         }
       }
       

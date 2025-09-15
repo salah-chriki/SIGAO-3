@@ -90,32 +90,34 @@ export async function replaceDocumentFile(
           // Map specific error codes to user-friendly messages
           switch (errorData.error.code) {
             case 'INVALID_USER_TOKEN':
-              errorMessage = 'Votre session a expiré. Veuillez vous reconnecter.';
+              errorMessage = 'Votre session a expiré. Veuillez vous reconnecter pour continuer.';
               break;
             case 'DOCUMENT_NOT_FOUND':
-              errorMessage = 'Document introuvable. Il a peut-être été supprimé.';
+              errorMessage = 'Le document est introuvable. Il a peut-être été supprimé.';
               break;
             case 'VALIDATION_ERROR':
               errorMessage = errorData.error.message;
               break;
             case 'OPERATION_ERROR':
-              errorMessage = 'Erreur lors de l\'opération. Veuillez réessayer.';
+              errorMessage = 'Impossible de remplacer le document. Veuillez réessayer.';
               break;
             case 'SERVER_ERROR':
-              errorMessage = 'Erreur serveur. Veuillez contacter le support.';
+              errorMessage = 'Une erreur est survenue sur le serveur. Veuillez réessayer dans quelques instants.';
               break;
             default:
-              errorMessage = errorData.error.message;
+              errorMessage = errorData.error.message || 'Une erreur inattendue est survenue lors du remplacement du document.';
           }
         }
       } catch {
         // Handle specific HTTP status codes when JSON parsing fails
         if (response.status === 401) {
-          errorMessage = 'Votre session a expiré. Veuillez vous reconnecter.';
+          errorMessage = 'Votre session a expiré. Veuillez vous reconnecter pour continuer.';
         } else if (response.status === 403) {
           errorMessage = 'Vous n\'avez pas l\'autorisation de remplacer ce document.';
         } else if (response.status === 404) {
-          errorMessage = 'Document introuvable. Il a peut-être été supprimé.';
+          errorMessage = 'Le document est introuvable. Il a peut-être été supprimé.';
+        } else {
+          errorMessage = 'Une erreur est survenue lors du remplacement du document. Veuillez réessayer.';
         }
       }
       

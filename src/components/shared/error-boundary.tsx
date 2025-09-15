@@ -41,12 +41,15 @@ export class ErrorBoundary extends React.Component<
               <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-full bg-destructive/10">
                 <AlertTriangle className="h-6 w-6 text-destructive" />
               </div>
-              <CardTitle>Une erreur s'est produite</CardTitle>
+              <CardTitle>Une erreur est survenue</CardTitle>
               <CardDescription>
-                Désolé, quelque chose s'est mal passé. Veuillez réessayer.
+                Désolé, quelque chose s'est mal passé. Cette erreur a été automatiquement signalée à notre équipe.
               </CardDescription>
             </CardHeader>
             <CardContent className="text-center space-y-4">
+              <p className="text-sm text-muted-foreground">
+                Vous pouvez essayer de recharger la page. Si le problème persiste, veuillez réessayer plus tard.
+              </p>
               {process.env.NODE_ENV === 'development' && this.state.error && (
                 <details className="text-left text-sm bg-muted p-3 rounded">
                   <summary className="cursor-pointer font-medium">Détails de l'erreur</summary>

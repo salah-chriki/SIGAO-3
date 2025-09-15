@@ -261,7 +261,7 @@ function ProjectsCadresPage() {
                                                 </div>
                                             </div>
                                         )}
-                                        <div className="grid grid-cols-2 gap-4">
+                                        <div className="grid grid-cols-1">
                                             <div className="space-y-2">
                                                 <Label htmlFor="title">Titre *</Label>
                                                 <Input id="title" value={title} onChange={(e) => setTitle(e.target.value)} />

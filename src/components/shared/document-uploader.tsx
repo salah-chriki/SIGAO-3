@@ -446,7 +446,7 @@ export const DocumentUploader = React.forwardRef<DocumentUploaderRef, DocumentUp
                     <AlertCircle className="h-4 w-4" />
                     <AlertDescription className="flex items-center justify-between">
                         <div>
-                            <p className="font-medium">Erreurs de téléversement:</p>
+                            <p className="font-medium">Erreurs de téléversement</p>
                             <p className="text-sm mt-1">{formatMultipleErrors(errors)}</p>
                         </div>
                         {(failedFiles.length > 0 || uploadState.failedFiles.length > 0) && (
