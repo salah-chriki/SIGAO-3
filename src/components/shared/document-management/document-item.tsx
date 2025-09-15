@@ -34,7 +34,7 @@ export function DocumentItem({
     onDelete,
   });
 
-  const isCurrentDocumentLoading = isDocumentLoading(document.id);
+  const isCurrentDocumentLoading = isDocumentLoading(document.id as string);
 
   return (
     <article 
