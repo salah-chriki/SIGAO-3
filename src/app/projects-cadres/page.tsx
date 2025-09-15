@@ -256,14 +256,14 @@ function ProjectsCadresPage() {
                                         <div className="grid grid-cols-2 gap-4">
                                             <div className="space-y-2">
                                                 <Label htmlFor="direction">Direction</Label>
-                                                <Select value={directionId} onValueChange={handleDirectionChange} disabled={currentUser?.role === 'ST'}>
+                                                <Select value={directionId} onValueChange={handleDirectionChange}>
                                                     <SelectTrigger><SelectValue placeholder="Sélectionner..." /></SelectTrigger>
                                                     <SelectContent>{operationalDirections.map(d => <SelectItem key={d.id} value={d.id}>{d.abbreviation}</SelectItem>)}</SelectContent>
                                                 </Select>
                                             </div>
                                             <div className="space-y-2">
                                                 <Label htmlFor="division">Division</Label>
-                                                <Select value={divisionId} onValueChange={setDivisionId} disabled={!directionId || currentUser?.role === 'ST'}>
+                                                <Select value={divisionId} onValueChange={setDivisionId} disabled={!directionId}>
                                                     <SelectTrigger><SelectValue placeholder="Sélectionner..." /></SelectTrigger>
                                                     <SelectContent>{availableDivisions.map(d => <SelectItem key={d.id} value={d.id}>{d.abbreviation}</SelectItem>)}</SelectContent>
                                                 </Select>
