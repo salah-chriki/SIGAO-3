@@ -36,7 +36,7 @@ describe("SIGAO Login", () => {
     cy.url().should("include", "/dashboard");
 
     // Verify dashboard elements are present
-    cy.get("h1").should("contain", "SIGAO");
-    cy.get("nav").should("exist"); // Verify navigation menu exists
+    cy.get("h2").should("contain", "Tableau de Bord");
+    cy.get(".text-muted-foreground").should("exist"); // Verify description text exists
   });
 });
