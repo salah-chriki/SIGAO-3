@@ -80,13 +80,39 @@ function getEnhancedDescription(description: React.ReactNode): React.ReactNode {
 
     if (description.includes('Failed to fetch')) {
         if (description.includes('ECONNREFUSED')) {
-            return "La connexion au serveur a échoué. Veuillez vérifier que le serveur est en cours d'exécution.";
+            return "Impossible de se connecter au serveur. Veuillez vérifier que le serveur est en cours d'exécution.";
         }
         if (description.includes('Not Found')) {
             return "La ressource demandée n'a pas été trouvée sur le serveur.";
         }
-        return "Une erreur de réseau est survenue. Veuillez vérifier votre connexion et réessayer.";
+        return "Une erreur de connexion est survenue. Veuillez vérifier votre connexion internet et réessayer.";
     }
+    
+    // Enhanced error messages for common network errors
+    if (description.includes('Network Error') || description.includes('network error')) {
+        return "Erreur de connexion. Veuillez vérifier votre connexion internet et réessayer.";
+    }
+    
+    if (description.includes('timeout') || description.includes('Timeout')) {
+        return "La requête prend trop de temps. Veuillez réessayer dans quelques instants.";
+    }
+    
+    if (description.includes('401') || description.includes('Unauthorized')) {
+        return "Votre session a expiré. Veuillez vous reconnecter pour continuer.";
+    }
+    
+    if (description.includes('403') || description.includes('Forbidden')) {
+        return "Vous n'avez pas les autorisations nécessaires pour effectuer cette action.";
+    }
+    
+    if (description.includes('500') || description.includes('Internal Server Error')) {
+        return "Une erreur est survenue sur le serveur. Notre équipe technique a été notifiée. Veuillez réessayer dans quelques instants.";
+    }
+    
+    if (description.includes('503') || description.includes('Service Unavailable')) {
+        return "Le service est temporairement indisponible. Veuillez réessayer dans quelques minutes.";
+    }
+    
     return description;
 }
 
