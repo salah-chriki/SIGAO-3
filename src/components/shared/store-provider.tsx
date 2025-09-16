@@ -8,13 +8,15 @@ export function StoreProvider({ children }: PropsWithChildren) {
   const [isHydrated, setIsHydrated] = useState(false);
 
   useEffect(() => {
-    // This effect runs once on the client to mark auth store hydration as complete
-    const rehydrateResult = useAuthStore.persist.rehydrate();
-    if (rehydrateResult && typeof rehydrateResult.then === 'function') {
-      rehydrateResult.then(() => setIsHydrated(true));
-    } else {
+    const initializeAuth = async () => {
+      // Rehydrate persisted state (token)
+      await useAuthStore.persist.rehydrate();
+      // Restore session (fetch user data)
+      await useAuthStore.getState().restoreSession();
       setIsHydrated(true);
-    }
+    };
+
+    initializeAuth();
   }, []);
 
   if (!isHydrated) {
