@@ -11,16 +11,16 @@ import AdminDashboard from '@/components/dashboards/admin-dashboard';
 
 export default async function DashboardPage() {
   const user = await getCurrentUser();
-  
+
   if (!user) {
     // Redirect to login - the client will handle clearing the token
     redirect('/login');
   }
-  
+
   // Check password status
   const passwordStatus = await getPasswordStatus();
   if (passwordStatus?.needsChange) {
-    redirect('/reset-password');
+    redirect('/change-password');
   }
 
   switch (user.role) {
@@ -39,6 +39,6 @@ export default async function DashboardPage() {
     case 'TP':
       return <TpDashboard user={user} />;
     default:
-        return <div>Rôle invalide. Veuillez vous reconnecter.</div>;
+      return <div>Rôle invalide. Veuillez vous reconnecter.</div>;
   }
 }

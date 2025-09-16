@@ -181,4 +181,134 @@ describe('ResetPasswordForm', () => {
     expect(screen.getByText(/Mot de passe mis à jour/i)).toBeInTheDocument();
     expect(screen.getByText(/Votre mot de passe a été mis à jour avec succès/i)).toBeInTheDocument();
   });
+
+  describe('Change password mode', () => {
+    it('shows current password field in change mode', () => {
+      render(
+        <ResetPasswordForm
+          onSubmit={mockOnSubmit}
+          loading={false}
+          error={null}
+          success={false}
+          mode="change"
+        />
+      );
+      
+      expect(screen.getByLabelText('Mot de passe actuel')).toBeInTheDocument();
+      expect(screen.getByText(/Changer le mot de passe/i)).toBeInTheDocument();
+      expect(screen.getByText(/Votre mot de passe a expiré/i)).toBeInTheDocument();
+    });
+
+    it('requires current password in change mode', async () => {
+      render(
+        <ResetPasswordForm
+          onSubmit={mockOnSubmit}
+          loading={false}
+          error={null}
+          success={false}
+          mode="change"
+        />
+      );
+      
+      // Fill in new passwords but not current password
+      fireEvent.change(screen.getByLabelText('Nouveau mot de passe'), {
+        target: { value: 'newpassword123' },
+      });
+      
+      fireEvent.change(screen.getByLabelText('Confirmer le mot de passe'), {
+        target: { value: 'newpassword123' },
+      });
+      
+      // Button should be disabled when current password is missing
+      const submitButton = screen.getByRole('button', { name: /Mettre à jour le mot de passe/i });
+      expect(submitButton).toBeDisabled();
+      
+      // Now fill in current password and try to submit with empty current password to test validation
+      fireEvent.change(screen.getByLabelText('Mot de passe actuel'), {
+        target: { value: 'current' },
+      });
+      
+      // Clear current password to trigger validation
+      fireEvent.change(screen.getByLabelText('Mot de passe actuel'), {
+        target: { value: '' },
+      });
+      
+      // Try to submit (this should be prevented by the disabled state)
+      expect(submitButton).toBeDisabled();
+      expect(mockOnSubmit).not.toHaveBeenCalled();
+    });
+
+    it('calls onSubmit with current password in change mode', async () => {
+      render(
+        <ResetPasswordForm
+          onSubmit={mockOnSubmit}
+          loading={false}
+          error={null}
+          success={false}
+          mode="change"
+        />
+      );
+      
+      // Fill in all required fields
+      fireEvent.change(screen.getByLabelText('Mot de passe actuel'), {
+        target: { value: 'currentpassword' },
+      });
+      
+      fireEvent.change(screen.getByLabelText('Nouveau mot de passe'), {
+        target: { value: 'newpassword123' },
+      });
+      
+      fireEvent.change(screen.getByLabelText('Confirmer le mot de passe'), {
+        target: { value: 'newpassword123' },
+      });
+      
+      // Submit form
+      fireEvent.click(screen.getByRole('button', { name: /Mettre à jour le mot de passe/i }));
+      
+      await waitFor(() => {
+        expect(mockOnSubmit).toHaveBeenCalledWith('newpassword123', undefined, 'currentpassword');
+      });
+    });
+
+    it('shows appropriate success message in change mode', () => {
+      render(
+        <ResetPasswordForm
+          onSubmit={mockOnSubmit}
+          loading={false}
+          error={null}
+          success={true}
+          mode="change"
+        />
+      );
+      
+      expect(screen.getByText(/Mot de passe mis à jour/i)).toBeInTheDocument();
+      expect(screen.getByText(/Votre mot de passe expiré a été mis à jour avec succès/i)).toBeInTheDocument();
+      expect(screen.getByText(/Vous pouvez maintenant continuer à utiliser l'application/i)).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: /Continuer/i })).toBeInTheDocument();
+    });
+
+    it('button is disabled when current password is missing in change mode', () => {
+      render(
+        <ResetPasswordForm
+          onSubmit={mockOnSubmit}
+          loading={false}
+          error={null}
+          success={false}
+          mode="change"
+        />
+      );
+      
+      // Fill in new passwords but not current password
+      fireEvent.change(screen.getByLabelText('Nouveau mot de passe'), {
+        target: { value: 'newpassword123' },
+      });
+      
+      fireEvent.change(screen.getByLabelText('Confirmer le mot de passe'), {
+        target: { value: 'newpassword123' },
+      });
+      
+      const submitButton = screen.getByRole('button', { name: /Mettre à jour le mot de passe/i });
+      expect(submitButton).toBeDisabled();
+    });
+  });
 });

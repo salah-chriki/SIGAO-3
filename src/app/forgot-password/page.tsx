@@ -2,8 +2,9 @@
 
 import { useState } from 'react';
 import { ForgotPasswordForm } from '@/components/auth/forgot-password-form';
-import { getApiBaseUrl } from '@/lib/api-config';
 import { useToast } from '@/hooks/use-toast';
+import { passwordApiService } from '@/lib/password-api-service';
+import type { ForgotPasswordRequest } from '@/models/password';
 
 export default function ForgotPasswordPage() {
   const [loading, setLoading] = useState(false);
@@ -15,25 +16,22 @@ export default function ForgotPasswordPage() {
     setLoading(true);
     setError(null);
     
+    setLoading(true);
+    setError(null);
+    
     try {
-      const API_URL = getApiBaseUrl();
-      const response = await fetch(`${API_URL}/auth/forgot-password`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({ email }),
-      });
-      
-      if (!response.ok) {
-        const errorData = await response.json();
-        throw new Error(errorData.message || 'Une erreur est survenue lors de la demande de réinitialisation');
-      }
+      const requestData: ForgotPasswordRequest = { email };
+      const response = await passwordApiService.forgotPassword(requestData);
       
       setSuccess(true);
-    } catch (err) {
+      
+      toast({
+        title: "Succès",
+        description: response.message || "Un email de réinitialisation a été envoyé à votre adresse.",
+      });
+    } catch (err: any) {
       console.error('Forgot password error:', err);
-      const errorMessage = err instanceof Error ? err.message : 'Une erreur inconnue est survenue';
+      const errorMessage = err?.apiError?.message || err?.message || 'Une erreur inconnue est survenue';
       setError(errorMessage);
       
       toast({
