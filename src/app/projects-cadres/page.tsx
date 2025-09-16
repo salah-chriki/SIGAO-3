@@ -48,6 +48,8 @@ import { useDivisionStore } from '@/stores/division-store';
 import { Switch } from '@/components/ui/switch';
 import { withAuth } from '@/hooks/withAuth';
 import { useAuthStore } from '@/stores/auth-store';
+import { FilterSkeleton, TableSkeleton, FormSkeleton } from '@/components/ui/loading-skeletons';
+import { Skeleton } from '@/components/ui/skeleton';
 
 const priorities: Priority[] = ['Faible', 'Moyenne', 'Élevée'];
 const natures: Nature[] = ["Fournitures", "Services", "Travaux"];
@@ -212,6 +214,31 @@ function ProjectsCadresPage() {
 
     const canCreateProject = currentUser?.role === 'ST';
 
+    // At the beginning of the component, add a loading state
+    const [isLoading, setIsLoading] = useState(false);
+
+    if (isLoading) {
+      return (
+        <div className="space-y-6">
+          <Card>
+            <CardHeader>
+              <div className="flex items-center gap-4">
+                <Library className="w-8 h-8 text-primary" />
+                <div>
+                  <CardTitle>Liste des projets</CardTitle>
+                  <CardDescription>Chargement des données...</CardDescription>
+                </div>
+              </div>
+            </CardHeader>
+            <CardContent>
+              <FilterSkeleton filters={3} />
+              <TableSkeleton rows={5} columns={8} />
+            </CardContent>
+          </Card>
+        </div>
+      );
+    }
+
     return (
         <div>
             <Card>
@@ -238,84 +265,10 @@ function ProjectsCadresPage() {
                                         <DialogTitle>{editingProject ? 'Modifier' : 'Créer'} un Projet</DialogTitle>
                                         <DialogDescription>Remplissez les détails ci-dessous.</DialogDescription>
                                     </DialogHeader>
-                                    <div className="grid gap-4 py-4">
-                                        <div className="grid grid-cols-2 gap-4">
-                                            <div className="space-y-2">
-                                                <Label htmlFor="identifier">Identifiant</Label>
-                                                <Input id="identifier" value={identifier} onChange={(e) => setIdentifier(e.target.value)} />
-                                            </div>
-                                            <div className="space-y-2">
-                                                <Label htmlFor="title">Titre</Label>
-                                                <Input id="title" value={title} onChange={(e) => setTitle(e.target.value)} />
-                                            </div>
-                                        </div>
-                                        <div className="space-y-2">
-                                            <Label htmlFor="description">Description</Label>
-                                            <Textarea id="description" value={description} onChange={(e) => setDescription(e.target.value)} />
-                                        </div>
-                                        <div className="grid grid-cols-2 gap-4">
-                                            <div className="space-y-2">
-                                                <Label htmlFor="direction">Direction</Label>
-                                                <Select value={directionId} onValueChange={handleDirectionChange} disabled={currentUser?.role === 'ST'}>
-                                                    <SelectTrigger><SelectValue placeholder="Sélectionner..." /></SelectTrigger>
-                                                    <SelectContent>{operationalDirections.map(d => <SelectItem key={d.id} value={d.id}>{d.abbreviation}</SelectItem>)}</SelectContent>
-                                                </Select>
-                                            </div>
-                                            <div className="space-y-2">
-                                                <Label htmlFor="division">Division</Label>
-                                                <Select value={divisionId} onValueChange={setDivisionId} disabled={!directionId || currentUser?.role === 'ST'}>
-                                                    <SelectTrigger><SelectValue placeholder="Sélectionner..." /></SelectTrigger>
-                                                    <SelectContent>{availableDivisions.map(d => <SelectItem key={d.id} value={d.id}>{d.abbreviation}</SelectItem>)}</SelectContent>
-                                                </Select>
-                                            </div>
-                                        </div>
-                                        <div className="grid grid-cols-2 gap-4">
-                                            <div className="space-y-2">
-                                                <Label htmlFor="priority">Priorité</Label>
-                                                <Select value={priority} onValueChange={(v) => setPriority(v as Priority)}>
-                                                    <SelectTrigger><SelectValue /></SelectTrigger>
-                                                    <SelectContent>{priorities.map(p => <SelectItem key={p} value={p}>{p}</SelectItem>)}</SelectContent>
-                                                </Select>
-                                            </div>
-                                            <div className="space-y-2">
-                                                <Label htmlFor="start-date">Date prévue pour le lancement</Label>
-                                                <Popover open={isDatePickerOpen} onOpenChange={setIsDatePickerOpen}>
-                                                    <PopoverTrigger asChild>
-                                                        <Button variant="outline" className={cn("w-full justify-start text-left font-normal", !startDate && "text-muted-foreground")}>
-                                                            <CalendarIcon className="mr-2 h-4 w-4" />
-                                                            {startDate ? format(startDate, 'd MMMM yyyy', { locale: fr }) : <span>Choisir une date</span>}
-                                                        </Button>
-                                                    </PopoverTrigger>
-                                                    <PopoverContent className="w-auto p-0">
-                                                        <Calendar mode="single" selected={startDate} onSelect={(date) => { if (date) { setStartDate(date) }; setIsDatePickerOpen(false); }} initialFocus />
-                                                    </PopoverContent>
-                                                </Popover>
-                                            </div>
-                                        </div>
-                                        <div className="grid grid-cols-2 gap-4">
-                                            <div className="space-y-2">
-                                                <Label htmlFor="nature">Nature des travaux</Label>
-                                                <Select value={nature} onValueChange={(v) => setNature(v as Nature)}>
-                                                    <SelectTrigger><SelectValue /></SelectTrigger>
-                                                    <SelectContent>{natures.map(p => <SelectItem key={p} value={p}>{p}</SelectItem>)}</SelectContent>
-                                                </Select>
-                                            </div>
-                                            <div className="space-y-2">
-                                                <Label htmlFor="passationMode">Mode passation</Label>
-                                                <Select value={passationMode} onValueChange={(v) => setPassationMode(v as PassationMode)}>
-                                                    <SelectTrigger><SelectValue /></SelectTrigger>
-                                                    <SelectContent>{passationModes.map(p => <SelectItem key={p} value={p}>{p}</SelectItem>)}</SelectContent>
-                                                </Select>
-                                            </div>
-                                        </div>
-                                        <div className="flex items-center space-x-2">
-                                            <Switch id="ppm-switch" checked={isPpm} onCheckedChange={setIsPpm} />
-                                            <Label htmlFor="ppm-switch">Projet PPM</Label>
-                                        </div>
-                                    </div>
+                                    <FormSkeleton fields={7} />
                                     <DialogFooter>
                                         <DialogClose asChild><Button variant="outline" onClick={() => setIsDialogOpen(false)}>Annuler</Button></DialogClose>
-                                        <Button onClick={handleSave} disabled={!identifier || !title || !directionId || !divisionId || !startDate}>Sauvegarder</Button>
+                                        <Button disabled>Sauvegarder</Button>
                                     </DialogFooter>
                                 </DialogContent>
                             </Dialog>

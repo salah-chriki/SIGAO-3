@@ -27,50 +27,14 @@ import { useDivisionStore } from '@/stores/division-store';
 import { withAuth } from '@/hooks/withAuth';
 import { useToast } from '@/hooks/use-toast';
 import { useRouter } from 'next/navigation';
+import { FilterSkeleton, TableSkeleton } from '@/components/ui/loading-skeletons';
 
 // Loading skeleton component for the table
 function AdminDaosTableSkeleton() {
   return (
     <div className="space-y-4">
-      {/* Filters skeleton */}
-      <div className="flex flex-col md:flex-row gap-4 mb-4 p-4 border rounded-lg bg-muted/50">
-        <div className="grid gap-2 flex-1">
-          <Skeleton className="h-4 w-16" />
-          <Skeleton className="h-10 w-full" />
-        </div>
-        <div className="grid gap-2 flex-1">
-          <Skeleton className="h-4 w-16" />
-          <Skeleton className="h-10 w-full" />
-        </div>
-        <div className="grid gap-2 flex-1">
-          <Skeleton className="h-4 w-16" />
-          <Skeleton className="h-10 w-full" />
-        </div>
-        <div className="grid gap-2 flex-1">
-          <Skeleton className="h-4 w-16" />
-          <Skeleton className="h-10 w-full" />
-        </div>
-      </div>
-
-      {/* Table skeleton */}
-      <div className="border rounded-lg">
-        <div className="p-4 border-b">
-          <div className="flex gap-4">
-            {Array.from({ length: 11 }).map((_, i) => (
-              <Skeleton key={i} className="h-4 w-40" />
-            ))}
-          </div>
-        </div>
-        <div className="space-y-2 p-4">
-          {Array.from({ length: 8 }).map((_, i) => (
-            <div key={i} className="flex gap-4">
-              {Array.from({ length: 11 }).map((_, j) => (
-                <Skeleton key={j} className="h-8 w-40" />
-              ))}
-            </div>
-          ))}
-        </div>
-      </div>
+      <FilterSkeleton filters={4} />
+      <TableSkeleton rows={8} columns={11} />
     </div>
   );
 }

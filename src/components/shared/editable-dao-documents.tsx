@@ -34,6 +34,7 @@ import { ManagementHeader } from './document-management/management-header';
 import { DocumentListWithFilters } from './document-management/document-list-with-filters';
 import { DocumentOwnershipProvider } from '@/lib/document-ownership-context';
 import type { EditableDaoDocumentsProps, ManagementMode } from './document-management/types';
+import { DocumentSkeleton } from '@/components/shared/document-management/document-skeleton';
 
 /**
  * Enhanced document management component with improved accessibility,
@@ -142,7 +143,7 @@ export function EditableDaoDocuments({
   const handleUpdateDocumentMetadata = useCallback(async (doc: Document, updates: { name?: string; category?: string; description?: string }) => {
     if (!doc.id) {
       // Handle local document update (not yet saved to backend)
-      const updatedDocuments = documents.map(d => 
+      const updatedDocuments = documents.map((d: Document) => 
         d.name === doc.name ? { 
           ...d, 
           name: updates.name || d.name, 
@@ -281,7 +282,7 @@ export function EditableDaoDocuments({
       }
       
       // Update document in local state with server response or manual update
-      const updatedDocuments = documents.map(d => {
+      const updatedDocuments = documents.map((d: Document) => {
         if (d.id === doc.id) {
           // Use server response if available (C# API format: { success: true, document: {...} })
           if (result.document) {
@@ -502,7 +503,7 @@ export function EditableDaoDocuments({
       const response = await replaceDocumentFile(documentToReplace.id, replaceFile);
       
       // Update the document in local state with the response from backend
-      const updatedDocuments = documents.map(d => {
+      const updatedDocuments = documents.map((d: Document) => {
         if (d.id === documentToReplace.id) {
           return {
             ...d,
@@ -978,8 +979,8 @@ export function EditableDaoDocuments({
   // Monitor document changes for dirty state
   useEffect(() => {
     const projectDocs = project.dao.documents || [];
-    const currentDocsString = JSON.stringify(documents.map(d => ({ name: d.name, category: d.category, url: d.url, id: d.id })));
-    const projectDocsString = JSON.stringify(projectDocs.map(d => ({ name: d.name, category: d.category, url: d.url, id: d.id })));
+    const currentDocsString = JSON.stringify(documents.map((d: Document) => ({ name: d.name, category: d.category, url: d.url, id: d.id })));
+    const projectDocsString = JSON.stringify(projectDocs.map((d: Document) => ({ name: d.name, category: d.category, url: d.url, id: d.id })));
     setIsDirty(currentDocsString !== projectDocsString);
   }, [documents, project.dao.documents]);
 
@@ -1079,8 +1080,16 @@ export function EditableDaoDocuments({
       </CardHeader>
       
       <CardContent className="space-y-6">
+        {/* Loading skeleton */}
+        {isLoading && (
+          <DocumentSkeleton 
+            showUploader={managementMode === 'add'} 
+            documentCount={documentStats.total || 5} 
+          />
+        )}
+        
         {/* Document management interface */}
-        {isDocumentManagementVisible && (
+        {!isLoading && isDocumentManagementVisible && (
           <>
             <ManagementHeader
               managementMode={managementMode}
@@ -1156,6 +1165,7 @@ export function EditableDaoDocuments({
                 onUpdateFile={handleUpdateDocument}
                 onDelete={handleDeleteDocument}
                 showFilters={true}
+                isLoading={isLoading}
               />
             )}
           </>

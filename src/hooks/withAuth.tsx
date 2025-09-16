@@ -4,7 +4,7 @@ import { useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { useAuthStore } from '@/stores/auth-store';
 import type { UserRole } from '@/lib/types';
-import { DashboardPageSkeleton } from '@/components/ui/loading-skeleton';
+import { DashboardPageSkeleton } from '@/components/ui/loading-skeletons';
 import { usePasswordStatus } from '@/hooks/use-password-status';
 
 export function withAuth<P extends object>(

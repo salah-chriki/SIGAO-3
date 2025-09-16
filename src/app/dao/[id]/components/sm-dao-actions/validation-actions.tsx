@@ -118,17 +118,7 @@ export function ValidationActions({ project, handleSendToCE, handleReturnToST }:
                 <Textarea id="rejection-comments" value={comments} onChange={(e) => setComments(e.target.value)} placeholder="Les spécifications techniques manquent de clarté..." />
               </div>
               <div>
-                <Label htmlFor="dao-reference-return">Référence du DAO (optionnel)</Label>
-                <Input
-                  id="dao-reference-return"
-                  value={daoReference}
-                  onChange={(e) => setDaoReference(e.target.value)}
-                  placeholder="Laisser vide pour génération automatique"
-                />
-                <p className="text-xs text-muted-foreground mt-1">Si laissé vide, une référence sera générée automatiquement</p>
-              </div>
-              <div className="space-y-2">
-                <Label>Date de l'action</Label>
+                <Label htmlFor="action-date">Date d'action</Label>
                 <Popover open={isDatePickerOpen} onOpenChange={setIsDatePickerOpen}>
                     <PopoverTrigger asChild>
                         <Button variant={"outline"} className={cn("w-full justify-start text-left font-normal", !actionDate && "text-muted-foreground")}>
@@ -145,7 +135,7 @@ export function ValidationActions({ project, handleSendToCE, handleReturnToST }:
             <DialogFooter>
               <DialogClose asChild><Button variant="outline">Annuler</Button></DialogClose>
               <DialogClose asChild>
-                <Button type="button" variant="destructive" disabled={!comments || !actionDate} onClick={() => handleReturnToST(actionDate!, comments, daoReference || undefined)}>Confirmer le Retour</Button>
+                <Button type="button" variant="destructive" disabled={!comments || !actionDate} onClick={() => handleReturnToST(actionDate!, comments)}>Confirmer le Retour</Button>
               </DialogClose>
             </DialogFooter>
           </DialogContent>

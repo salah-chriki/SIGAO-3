@@ -8,6 +8,11 @@ import { DocumentItem } from './document-item';
 import { DocumentFilters, useDocumentFilter, useDocumentFilterState } from './document-filters';
 import { useDocumentUtils } from './hooks';
 import type { DocumentListProps } from './types';
+import { Skeleton } from '@/components/ui/skeleton';
+
+interface DocumentListWithFiltersProps extends DocumentListProps {
+  isLoading?: boolean;
+}
 
 /**
  * Enhanced DocumentList component with integrated ownership-based filtering
@@ -23,8 +28,9 @@ export function DocumentListWithFilters({
   onUpdateFile,
   onDelete,
   showFilters = true,
-  allDocuments
-}: DocumentListProps) {
+  allDocuments,
+  isLoading = false
+}: DocumentListWithFiltersProps) {
   const { getManagementContent } = useDocumentUtils();
   const content = getManagementContent(managementMode);
 
@@ -47,6 +53,47 @@ export function DocumentListWithFilters({
     ...stats,
     total: filteredDocuments.length,
   };
+
+  // Show skeleton when loading
+  if (isLoading) {
+    return (
+      <div className="space-y-3">
+        <div className="flex items-center justify-between gap-4 flex-wrap">
+          <div className="flex items-center gap-4">
+            <Skeleton className="h-5 w-24" />
+            <div className="flex items-center gap-2 flex-wrap">
+              <Skeleton className="h-4 w-20" />
+              <Skeleton className="h-5 w-12" />
+              <Skeleton className="h-5 w-12" />
+              <Skeleton className="h-5 w-12" />
+            </div>
+          </div>
+          
+          {showFilters && (
+            <Skeleton className="h-8 w-32" />
+          )}
+        </div>
+        
+        <div className="space-y-2">
+          {Array.from({ length: 5 }).map((_, i) => (
+            <div key={i} className="flex items-center justify-between gap-4 p-3 border rounded">
+              <div className="flex items-center gap-3">
+                <Skeleton className="h-8 w-8 rounded-full" />
+                <div className="space-y-1">
+                  <Skeleton className="h-4 w-32" />
+                  <Skeleton className="h-3 w-16" />
+                </div>
+              </div>
+              <div className="flex items-center gap-2">
+                <Skeleton className="h-5 w-16" />
+                <Skeleton className="h-8 w-8 rounded-full" />
+              </div>
+            </div>
+          ))}
+        </div>
+      </div>
+    );
+  }
 
   return (
     <>
