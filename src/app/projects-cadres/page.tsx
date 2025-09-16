@@ -47,6 +47,8 @@ import { useDivisionStore } from '@/stores/division-store';
 import { Switch } from '@/components/ui/switch';
 import { withAuth } from '@/hooks/withAuth';
 import { useAuthStore } from '@/stores/auth-store';
+import { FilterSkeleton, TableSkeleton, FormSkeleton } from '@/components/ui/loading-skeletons';
+import { Skeleton } from '@/components/ui/skeleton';
 
 const priorities: Priority[] = ['Faible', 'Moyenne', 'Élevée'];
 const natures: Nature[] = ["Fournitures", "Services", "Travaux"];
@@ -223,6 +225,31 @@ function ProjectsCadresPage() {
     };
 
     const canCreateProject = currentUser?.role === 'ST';
+
+    // At the beginning of the component, add a loading state
+    const [isLoading, setIsLoading] = useState(false);
+
+    if (isLoading) {
+      return (
+        <div className="space-y-6">
+          <Card>
+            <CardHeader>
+              <div className="flex items-center gap-4">
+                <Library className="w-8 h-8 text-primary" />
+                <div>
+                  <CardTitle>Liste des projets</CardTitle>
+                  <CardDescription>Chargement des données...</CardDescription>
+                </div>
+              </div>
+            </CardHeader>
+            <CardContent>
+              <FilterSkeleton filters={3} />
+              <TableSkeleton rows={5} columns={8} />
+            </CardContent>
+          </Card>
+        </div>
+      );
+    }
 
     return (
         <div>

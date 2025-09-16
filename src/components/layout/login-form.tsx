@@ -35,6 +35,12 @@ export default function LoginForm() {
                 // If we reach this point, the password is not expired, so we can go to dashboard
                 router.push('/dashboard');
             } catch (err) {
+                // Handle special case for expired password redirect
+                if (err instanceof Error && err.message === "PASSWORD_EXPIRED_REDIRECT") {
+                    // Redirect is already handled by the auth store, do nothing
+                    return;
+                }
+                
                 console.error('Login error:', err);
                 
                 // Use the centralized error handling system

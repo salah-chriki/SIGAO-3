@@ -5,6 +5,7 @@ export * from '@/models/project-master';
 export * from '@/models/notification';
 export * from '@/models/direction';
 export * from '@/models/division';
+export * from '@/models/password';
 
 // Document category mapping utilities
 export * from '@/lib/document-category-mapping';

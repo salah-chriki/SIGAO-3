@@ -3,8 +3,9 @@
 import { useState, useEffect } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { ResetPasswordForm } from '@/components/auth/reset-password-form';
-import { getApiBaseUrl } from '@/lib/api-config';
 import { useToast } from '@/hooks/use-toast';
+import { passwordApiService } from '@/lib/password-api-service';
+import type { ResetPasswordWithTokenRequest } from '@/models/password';
 
 export default function ResetPasswordPage() {
   const router = useRouter();
@@ -22,85 +23,39 @@ export default function ResetPasswordPage() {
     }
   }, [token, router]);
 
-  const handleSubmit = async (password: string, resetToken: string) => {
+  const handleSubmit = async (data: { newPassword: string; token?: string }) => {
+    setLoading(true);
+    setError(null);
+    
     setLoading(true);
     setError(null);
     
     try {
-      // Validate inputs before sending request
-      if (!resetToken || typeof resetToken !== 'string') {
+      if (!data.token) {
         throw new Error('Le token de réinitialisation est manquant ou invalide');
       }
       
-      if (!password || typeof password !== 'string') {
-        throw new Error('Le mot de passe est manquant ou invalide');
-      }
-      
       // Check password length (backend requires at least 8 characters)
-      if (password.length < 8) {
+      if (data.newPassword.length < 8) {
         throw new Error('Le mot de passe doit contenir au moins 8 caractères');
       }
       
-      const API_URL = getApiBaseUrl();
-      // Use the correct field name expected by the backend (NewPassword)
-      const requestBody = { 
-        token: resetToken, 
-        NewPassword: password
+      const requestData: ResetPasswordWithTokenRequest = { 
+        token: data.token, 
+        newPassword: data.newPassword
       };
       
-      // Log request for debugging
-      console.log('Sending password reset request:', {
-        url: `${API_URL}/auth/reset-password-with-token`,
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: requestBody,
-      });
-      
-      const response = await fetch(`${API_URL}/auth/reset-password-with-token`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify(requestBody),
-      });
-      
-      // Log response for debugging
-      console.log('Password reset response:', {
-        status: response.status,
-        statusText: response.statusText,
-        headers: Object.fromEntries(response.headers),
-      });
-      
-      if (!response.ok) {
-        let errorMessage = 'Échec de la réinitialisation du mot de passe';
-        
-        try {
-          const errorData = await response.json();
-          console.log('Error response data:', errorData);
-          
-          // Handle the specific backend error format
-          if (errorData.errors && errorData.errors.NewPassword) {
-            // Get the first error message for NewPassword
-            errorMessage = errorData.errors.NewPassword[0] || errorMessage;
-          } else if (errorData.message) {
-            errorMessage = errorData.message;
-          } else if (errorData.title) {
-            errorMessage = errorData.title;
-          }
-        } catch (parseError) {
-          // If we can't parse the error response, use the status text
-          errorMessage = response.statusText || errorMessage;
-        }
-        
-        throw new Error(errorMessage);
-      }
+      const response = await passwordApiService.resetPasswordWithToken(requestData);
       
       setSuccess(true);
-    } catch (err) {
+      
+      toast({
+        title: "Succès",
+        description: response.message || "Votre mot de passe a été réinitialisé avec succès.",
+      });
+    } catch (err: any) {
       console.error('Password reset error:', err);
-      const errorMessage = err instanceof Error ? err.message : 'Une erreur inconnue est survenue';
+      const errorMessage = err?.apiError?.message || err?.message || 'Une erreur inconnue est survenue';
       setError(errorMessage);
       
       toast({
@@ -126,6 +81,7 @@ export default function ResetPasswordPage() {
           error={error}
           success={success}
           token={token}
+          mode="reset"
         />
       </div>
     </div>
