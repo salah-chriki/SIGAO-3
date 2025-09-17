@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState, useCallback, useRef } from 'react';
-import { FileText, FileSpreadsheet, Paperclip, UploadCloud, AlertCircle, RefreshCw, Loader2, CheckCircle2, XCircle, X } from 'lucide-react';
+import { FileText, FileSpreadsheet, Paperclip, UploadCloud, AlertCircle, RefreshCw, Loader2, CheckCircle2, XCircle, X, User } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Alert, AlertDescription } from '@/components/ui/alert';
@@ -14,6 +14,7 @@ import { cn } from '@/lib/utils';
 import { useToast } from '@/hooks/use-toast';
 import { validateFiles, formatMultipleErrors, type ErrorDetails } from '@/lib/error-handling';
 import { uploadDocumentToDao, uploadMultipleDocumentsToDao, type StandaloneUploadRequest } from '@/lib/standalone-document-upload-api';
+import { useCurrentUser } from '@/lib/document-ownership-context';
 
 const MAX_SIZE_MB = 10;
 const ACCEPTED_MIME_TYPES: { [key: string]: string } = {
@@ -81,6 +82,17 @@ export function StandaloneDocumentUploader({
     onError 
 }: StandaloneDocumentUploaderProps) {
     const { toast } = useToast();
+    
+    // Try to get current user, but handle case where context is not available
+    let currentUser = undefined;
+    try {
+        currentUser = useCurrentUser();
+    } catch (error) {
+        // Context not available, continue without user context
+        // Set to undefined to indicate context is not available (different from null which means no user)
+        currentUser = undefined;
+    }
+    
     const [isDragging, setIsDragging] = useState(false);
     const [pendingUploads, setPendingUploads] = useState<PendingUpload[]>([]);
     const [isProcessing, setIsProcessing] = useState(false);
@@ -89,6 +101,18 @@ export function StandaloneDocumentUploader({
 
     const handleFiles = useCallback(async (files: FileList | null) => {
         if (!files || files.length === 0) return;
+
+        // Check if user is authenticated before proceeding (only if context is available)
+        if (currentUser === null) {
+            const errorMessage = 'Vous devez être connecté pour téléverser des documents.';
+            toast({
+                variant: 'destructive',
+                title: 'Authentification requise',
+                description: errorMessage
+            });
+            onError?.(errorMessage);
+            return;
+        }
 
         const fileArray = Array.from(files);
         
@@ -114,7 +138,26 @@ export function StandaloneDocumentUploader({
         }));
 
         setPendingUploads(prev => [...prev, ...newPendingUploads]);
-    }, [toast, onError]);
+
+        // Show ownership confirmation message (if user context is available)
+        if (fileArray.length > 1) {
+            const description = (currentUser && currentUser !== undefined)
+                ? `${fileArray.length} fichiers ont été ajoutés. Vous serez le propriétaire de ces documents après téléversement.`
+                : `${fileArray.length} fichiers ont été ajoutés.`;
+            toast({
+                title: 'Fichiers ajoutés',
+                description
+            });
+        } else if (fileArray.length === 1) {
+            const description = (currentUser && currentUser !== undefined)
+                ? `${fileArray[0].name} a été ajouté. Vous serez le propriétaire de ce document après téléversement.`
+                : `${fileArray[0].name} a été ajouté.`;
+            toast({
+                title: 'Fichier ajouté',
+                description
+            });
+        }
+    }, [toast, onError, currentUser]);
 
     const handleDragEnter = (e: React.DragEvent<HTMLDivElement>) => {
         e.preventDefault();
@@ -213,11 +256,14 @@ export function StandaloneDocumentUploader({
                 });
             });
 
-            // Show summary toast
+            // Show summary toast with ownership confirmation (if user context is available)
             if (result.successful.length > 0) {
+                const description = (currentUser && currentUser !== undefined)
+                    ? `${result.successful.length} document${result.successful.length > 1 ? 's' : ''} téléversé${result.successful.length > 1 ? 's' : ''} avec succès. Vous êtes maintenant propriétaire de ces documents.`
+                    : `${result.successful.length} document${result.successful.length > 1 ? 's' : ''} téléversé${result.successful.length > 1 ? 's' : ''} avec succès.`;
                 toast({
                     title: 'Documents téléversés',
-                    description: `${result.successful.length} document${result.successful.length > 1 ? 's' : ''} téléversé${result.successful.length > 1 ? 's' : ''} avec succès.`,
+                    description,
                 });
             }
 
@@ -252,6 +298,26 @@ export function StandaloneDocumentUploader({
 
     return (
         <div className="space-y-4">
+            {/* Ownership Information */}
+            {(currentUser && currentUser !== undefined) && (
+                <div className="flex items-center gap-2 p-3 bg-blue-50 border border-blue-200 rounded-lg">
+                    <User className="h-4 w-4 text-blue-600" />
+                    <span className="text-sm text-blue-800">
+                        Les documents téléversés vous appartiendront en tant que <strong>{currentUser.fullName}</strong>
+                    </span>
+                </div>
+            )}
+
+            {/* Authentication Warning */}
+            {currentUser === null && (
+                <Alert variant="destructive">
+                    <AlertCircle className="h-4 w-4" />
+                    <AlertDescription>
+                        Vous devez être connecté pour téléverser des documents.
+                    </AlertDescription>
+                </Alert>
+            )}
+
             {/* Upload Progress Display */}
             {uploadProgress && (
                 <div className="space-y-3 p-4 border rounded-lg bg-muted/50">
@@ -279,23 +345,30 @@ export function StandaloneDocumentUploader({
                 onDragLeave={handleDragLeave}
                 onDragOver={handleDragOver}
                 onDrop={handleDrop}
-                onClick={() => !isProcessing && fileInputRef.current?.click()}
+                onClick={() => !isProcessing && (currentUser !== null) && fileInputRef.current?.click()}
                 className={cn(
                     "relative flex items-center justify-center w-full p-6 border-2 border-dashed rounded-lg cursor-pointer transition-colors",
                     isDragging ? "border-primary bg-primary/10" : "border-border hover:border-primary/50",
-                    isProcessing && "opacity-50 cursor-not-allowed"
+                    (isProcessing || currentUser === null) && "opacity-50 cursor-not-allowed"
                 )}
             >
                 <div className="flex items-center gap-4 text-center md:text-left">
                     <UploadCloud className="w-8 h-8 text-muted-foreground" />
                     <div>
                         <p className="font-semibold">
-                            {isProcessing 
-                                ? 'Téléversement en cours...' 
-                                : 'Glissez-déposez ou cliquez pour téléverser'
+                            {currentUser === null
+                                ? 'Connexion requise pour téléverser'
+                                : isProcessing 
+                                    ? 'Téléversement en cours...' 
+                                    : 'Glissez-déposez ou cliquez pour téléverser'
                             }
                         </p>
-                        <p className="text-xs text-muted-foreground">PDF, DOC, DOCX, XLS, XLSX (Max 10MB)</p>
+                        <p className="text-xs text-muted-foreground">
+                            {currentUser === null
+                                ? 'Vous devez être connecté pour téléverser des documents'
+                                : 'PDF, DOC, DOCX, XLS, XLSX (Max 10MB)'
+                            }
+                        </p>
                     </div>
                 </div>
                 <input
@@ -305,7 +378,7 @@ export function StandaloneDocumentUploader({
                     className="hidden"
                     onChange={(e) => handleFiles(e.target.files)}
                     accept={Object.values(ACCEPTED_MIME_TYPES).join(',')}
-                    disabled={isProcessing}
+                    disabled={isProcessing || currentUser === null}
                 />
             </div>
 

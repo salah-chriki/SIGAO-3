@@ -11,6 +11,7 @@ import { Button } from '@/components/ui/button';
 import React, { useCallback, useEffect, useState, useMemo } from 'react';
 import { useHasHydrated } from '@/hooks/use-has-hydrated';
 import { Skeleton } from '@/components/ui/skeleton';
+import { DashboardSkeleton } from '@/components/ui/loading-skeletons/dashboard-skeleton';
 import { useDirectionStore } from '@/stores/direction-store';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { PROJECT_STAGES } from '@/lib/organization';
@@ -33,33 +34,7 @@ const columns: { title: string; stages: ProjectStage[] }[] = [
 ];
 
 function SmDashboardSkeleton() {
-    return (
-        <div className="space-y-4">
-          <div className="flex justify-between items-center">
-             <div>
-               <Skeleton className="h-9 w-96 max-w-full" />
-               <Skeleton className="h-4 w-72 max-w-full mt-2" />
-             </div>
-             <div className="hidden md:flex gap-2">
-                <Skeleton className="h-10 w-10" />
-                <Skeleton className="h-10 w-10" />
-             </div>
-           </div>
-           <div className="flex space-x-6 p-4 overflow-hidden">
-                {[...Array(4)].map((_, i) => (
-                    <div key={i} className="flex-shrink-0 w-[320px]">
-                        <Skeleton className="h-7 w-40 mb-3" />
-                        <Card className="bg-muted/40 h-full">
-                           <CardContent className="p-4 space-y-4 min-h-[200px]">
-                                <Skeleton className="h-28 w-full" />
-                                <Skeleton className="h-28 w-full" />
-                           </CardContent>
-                        </Card>
-                    </div>
-                ))}
-            </div>
-        </div>
-    )
+    return <DashboardSkeleton sections={3} />;
 }
 
 export default function SmDashboard({ user }: SmDashboardProps) {

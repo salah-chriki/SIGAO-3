@@ -21,8 +21,8 @@ export function usePasswordStatus() {
                 
                 if (response.ok) {
                     const passwordStatus = await response.json();
-                    if (passwordStatus.needsChange && window.location.pathname !== '/reset-password') {
-                        router.push('/reset-password');
+                    if (passwordStatus.needsChange && window.location.pathname !== '/change-password') {
+                        router.push('/change-password');
                     }
                 }
             } catch (error) {

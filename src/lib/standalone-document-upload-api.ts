@@ -25,7 +25,7 @@ export interface StandaloneUploadRequest {
  */
 export interface UploadDocumentResponse {
   success: boolean;
-  document: Document;
+  document: Document; // Now includes uploadedBy and uploadedByUser fields
   message: string;
 }
 
@@ -54,6 +54,16 @@ export interface BatchUploadResult {
     request: StandaloneUploadRequest;
     error: Error;
   }>;
+}
+
+/**
+ * Response interface for document list/search operations
+ */
+export interface DocumentListResponse {
+  documents: Document[]; // Now includes uploadedBy and uploadedByUser fields
+  totalCount: number;
+  page?: number;
+  pageSize?: number;
 }
 
 /**

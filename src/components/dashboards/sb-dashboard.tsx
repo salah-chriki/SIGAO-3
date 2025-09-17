@@ -1,3 +1,4 @@
+'use client';
 
 import type { User } from '@/lib/types';
 import { useProjectStore } from '@/stores/project-store';

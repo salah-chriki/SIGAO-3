@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useState, useMemo } from 'react';
@@ -48,6 +47,8 @@ import { useDivisionStore } from '@/stores/division-store';
 import { Switch } from '@/components/ui/switch';
 import { withAuth } from '@/hooks/withAuth';
 import { useAuthStore } from '@/stores/auth-store';
+import { FilterSkeleton, TableSkeleton, FormSkeleton } from '@/components/ui/loading-skeletons';
+import { Skeleton } from '@/components/ui/skeleton';
 
 const priorities: Priority[] = ['Faible', 'Moyenne', 'Élevée'];
 const natures: Nature[] = ["Fournitures", "Services", "Travaux"];
@@ -68,7 +69,7 @@ function ProjectsCadresPage() {
     const [editingProject, setEditingProject] = useState<ProjectMaster | null>(null);
     const [deletingProject, setDeletingProject] = useState<ProjectMaster | null>(null);
 
-    const [identifier, setIdentifier] = useState('');
+    // Form fields (identifier is now dynamically generated)
     const [title, setTitle] = useState('');
     const [description, setDescription] = useState('');
     const [directionId, setDirectionId] = useState('');
@@ -121,7 +122,7 @@ function ProjectsCadresPage() {
     };
 
     const resetForm = () => {
-        setIdentifier('');
+        // Note: identifier is now dynamically generated, so we don't need to reset it
         setTitle('');
         setDescription('');
         setDirectionId('');
@@ -137,7 +138,7 @@ function ProjectsCadresPage() {
     const openDialog = (project: ProjectMaster | null) => {
         if (project) {
             setEditingProject(project);
-            setIdentifier(project.identifier);
+            // Note: We don't set the identifier as it's not editable
             setTitle(project.title);
             setDescription(project.description);
             setDirectionId(project.directionId);
@@ -157,14 +158,27 @@ function ProjectsCadresPage() {
         setIsDialogOpen(true);
     };
 
+    const generateProjectIdentifier = (directionAbbr: string, divisionAbbr: string) => {
+        // Generate a unique identifier based on direction, division, and timestamp
+        const timestamp = Date.now().toString().slice(-6); // Last 6 digits of timestamp
+        return `${directionAbbr}-${divisionAbbr}-${timestamp}`;
+    };
+
     const handleSave = async () => {
-        if (!identifier || !title || !directionId || !divisionId || !startDate) {
+        if (!title || !directionId || !divisionId || !startDate) {
             toast({ variant: 'destructive', title: 'Erreur', description: 'Veuillez remplir tous les champs obligatoires.' });
             return;
         }
 
+        // Get abbreviations for direction and division
+        const directionAbbr = directionMap.get(directionId) || 'DIR';
+        const divisionAbbr = divisionMap.get(divisionId) || 'DIV';
+
+        // Always generate a new identifier
+        const projectIdentifier = generateProjectIdentifier(directionAbbr, divisionAbbr);
+
         const projectData: Omit<ProjectMaster, 'id' | 'createdAt' | 'updatedAt'> = {
-            identifier,
+            identifier: projectIdentifier,
             title,
             description,
             directionId,
@@ -212,6 +226,31 @@ function ProjectsCadresPage() {
 
     const canCreateProject = currentUser?.role === 'ST';
 
+    // At the beginning of the component, add a loading state
+    const [isLoading, setIsLoading] = useState(false);
+
+    if (isLoading) {
+      return (
+        <div className="space-y-6">
+          <Card>
+            <CardHeader>
+              <div className="flex items-center gap-4">
+                <Library className="w-8 h-8 text-primary" />
+                <div>
+                  <CardTitle>Liste des projets</CardTitle>
+                  <CardDescription>Chargement des données...</CardDescription>
+                </div>
+              </div>
+            </CardHeader>
+            <CardContent>
+              <FilterSkeleton filters={3} />
+              <TableSkeleton rows={5} columns={8} />
+            </CardContent>
+          </Card>
+        </div>
+      );
+    }
+
     return (
         <div>
             <Card>
@@ -239,13 +278,19 @@ function ProjectsCadresPage() {
                                         <DialogDescription>Remplissez les détails ci-dessous.</DialogDescription>
                                     </DialogHeader>
                                     <div className="grid gap-4 py-4">
-                                        <div className="grid grid-cols-2 gap-4">
-                                            <div className="space-y-2">
-                                                <Label htmlFor="identifier">Identifiant</Label>
-                                                <Input id="identifier" value={identifier} onChange={(e) => setIdentifier(e.target.value)} />
+                                        {/* Identifier is auto-generated and not editable */}
+                                        {editingProject && (
+                                            <div className="grid grid-cols-2 gap-4">
+                                                <div className="space-y-2">
+                                                    <Label htmlFor="identifier">Identifiant</Label>
+                                                    <Input id="identifier" value={editingProject.identifier} readOnly />
+                                                    <p className="text-sm text-muted-foreground">L'identifiant est généré automatiquement et ne peut pas être modifié.</p>
+                                                </div>
                                             </div>
+                                        )}
+                                        <div className="grid grid-cols-1">
                                             <div className="space-y-2">
-                                                <Label htmlFor="title">Titre</Label>
+                                                <Label htmlFor="title">Titre *</Label>
                                                 <Input id="title" value={title} onChange={(e) => setTitle(e.target.value)} />
                                             </div>
                                         </div>
@@ -255,15 +300,15 @@ function ProjectsCadresPage() {
                                         </div>
                                         <div className="grid grid-cols-2 gap-4">
                                             <div className="space-y-2">
-                                                <Label htmlFor="direction">Direction</Label>
-                                                <Select value={directionId} onValueChange={handleDirectionChange} disabled={currentUser?.role === 'ST'}>
+                                                <Label htmlFor="direction">Direction *</Label>
+                                                <Select value={directionId} onValueChange={handleDirectionChange}>
                                                     <SelectTrigger><SelectValue placeholder="Sélectionner..." /></SelectTrigger>
                                                     <SelectContent>{operationalDirections.map(d => <SelectItem key={d.id} value={d.id}>{d.abbreviation}</SelectItem>)}</SelectContent>
                                                 </Select>
                                             </div>
                                             <div className="space-y-2">
-                                                <Label htmlFor="division">Division</Label>
-                                                <Select value={divisionId} onValueChange={setDivisionId} disabled={!directionId || currentUser?.role === 'ST'}>
+                                                <Label htmlFor="division">Division *</Label>
+                                                <Select value={divisionId} onValueChange={setDivisionId} disabled={!directionId}>
                                                     <SelectTrigger><SelectValue placeholder="Sélectionner..." /></SelectTrigger>
                                                     <SelectContent>{availableDivisions.map(d => <SelectItem key={d.id} value={d.id}>{d.abbreviation}</SelectItem>)}</SelectContent>
                                                 </Select>
@@ -278,7 +323,7 @@ function ProjectsCadresPage() {
                                                 </Select>
                                             </div>
                                             <div className="space-y-2">
-                                                <Label htmlFor="start-date">Date prévue pour le lancement</Label>
+                                                <Label htmlFor="start-date">Date prévue pour le lancement *</Label>
                                                 <Popover open={isDatePickerOpen} onOpenChange={setIsDatePickerOpen}>
                                                     <PopoverTrigger asChild>
                                                         <Button variant="outline" className={cn("w-full justify-start text-left font-normal", !startDate && "text-muted-foreground")}>
@@ -315,7 +360,7 @@ function ProjectsCadresPage() {
                                     </div>
                                     <DialogFooter>
                                         <DialogClose asChild><Button variant="outline" onClick={() => setIsDialogOpen(false)}>Annuler</Button></DialogClose>
-                                        <Button onClick={handleSave} disabled={!identifier || !title || !directionId || !divisionId || !startDate}>Sauvegarder</Button>
+                                        <Button onClick={handleSave} disabled={!title || !directionId || !divisionId || !startDate}>Sauvegarder</Button>
                                     </DialogFooter>
                                 </DialogContent>
                             </Dialog>

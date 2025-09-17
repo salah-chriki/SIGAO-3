@@ -4,10 +4,13 @@ import { FileText } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useDocumentUtils } from './hooks';
 import { DocumentActions } from './document-actions';
+import { OwnershipBadge } from './ownership-badge';
+import { PermissionLoadingIndicator } from './permission-loading-indicator';
+import { useDocumentOperationsWithLoading } from '@/hooks/use-document-operations-with-loading';
 import type { DocumentItemProps } from './types';
 
 /**
- * Individual document item component with improved accessibility and responsive design
+ * Individual document item component with improved accessibility, responsive design, and ownership information
  */
 export function DocumentItem({
   document,
@@ -21,6 +24,17 @@ export function DocumentItem({
   const { getFileIcon, formatFileSize, getDocumentStatus } = useDocumentUtils();
   const status = getDocumentStatus(document);
   const StatusIcon = status.icon;
+
+  // Wrap handlers with loading states
+  const { wrappedHandlers, loadingStates, isDocumentLoading } = useDocumentOperationsWithLoading({
+    onView,
+    onDownload,
+    onEditMetadata,
+    onUpdateFile,
+    onDelete,
+  });
+
+  const isCurrentDocumentLoading = isDocumentLoading(document.id as string);
 
   return (
     <article 
@@ -55,7 +69,7 @@ export function DocumentItem({
         </div>
 
         {/* Document Information */}
-        <div className="flex-1 min-w-0 space-y-1">
+        <div className="flex-1 min-w-0">
           <div className="flex items-start justify-between gap-1">
             <div className="min-w-0 flex-1">
               <h3 
@@ -94,22 +108,34 @@ export function DocumentItem({
               </div>
             </div>
 
-            {/* Action Buttons */}
-            <DocumentActions
-              document={document}
-              managementMode={managementMode}
-              onView={onView}
-              onDownload={onDownload}
-              onEditMetadata={onEditMetadata}
-              onUpdateFile={onUpdateFile}
-              onDelete={onDelete}
-            />
+            {/* Ownership Badge and Action Buttons at the same level */}
+            <div className="flex items-center gap-1 shrink-0">
+              <OwnershipBadge 
+                document={document} 
+                variant="compact"
+              />
+              <PermissionLoadingIndicator
+                isLoading={isCurrentDocumentLoading}
+                variant="overlay"
+              >
+                <DocumentActions
+                  document={document}
+                  managementMode={managementMode}
+                  loadingStates={loadingStates}
+                  onView={wrappedHandlers.onView}
+                  onDownload={wrappedHandlers.onDownload}
+                  onEditMetadata={wrappedHandlers.onEditMetadata}
+                  onUpdateFile={wrappedHandlers.onUpdateFile}
+                  onDelete={wrappedHandlers.onDelete}
+                />
+              </PermissionLoadingIndicator>
+            </div>
           </div>
 
           {/* Document Category Display */}
           {document.category && (
             <div 
-              className="text-xs text-muted-foreground bg-muted/20 rounded px-1.5 py-0.5 max-w-fit"
+              className="text-xs text-muted-foreground bg-muted/20 rounded px-1.5 py-0.5 max-w-fit mt-1"
               aria-label={`Catégorie complète: ${document.category}`}
             >
               {document.category}

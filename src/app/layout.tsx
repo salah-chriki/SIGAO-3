@@ -4,6 +4,8 @@ import './globals.css';
 import { Toaster } from "@/components/ui/toaster";
 import { StoreProvider } from '@/components/shared/store-provider';
 import { PageTransitionManager } from '@/components/layout/page-transition-manager';
+import AuthErrorHandler from '@/components/auth/auth-error-handler';
+import { PermissionErrorHandler } from '@/components/shared/PermissionErrorHandler';
 import { cn } from '@/lib/utils';
 import { getApiHost } from '@/lib/api-config';
 
@@ -52,9 +54,17 @@ export default async function RootLayout({
       </head>
       <body className={cn("font-body antialiased", inter.variable, jetbrainsMono.variable)} suppressHydrationWarning>
         <StoreProvider>
-          <PageTransitionManager>
-            {children}
-          </PageTransitionManager>
+          <AuthErrorHandler>
+            <PermissionErrorHandler 
+              showAsToast={true}
+              maxErrors={3}
+              autoDismissTimeout={8000}
+              className="fixed top-4 right-4 z-50 max-w-md"
+            />
+            <PageTransitionManager>
+              {children}
+            </PageTransitionManager>
+          </AuthErrorHandler>
         </StoreProvider>
         <Toaster />
       </body>

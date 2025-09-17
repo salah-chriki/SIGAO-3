@@ -1,24 +1,54 @@
-
 'use client';
 
 import { useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { useAuthStore } from '@/stores/auth-store';
+import { Card, CardContent } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
+import { FileCode2 } from 'lucide-react';
 
 function LoadingScreen() {
     return (
-        <div className="flex min-h-screen w-full flex-col items-center justify-center bg-background">
-            <div className="space-y-4 w-full max-w-md">
-                <Skeleton className="h-12 w-full" />
-                <Skeleton className="h-10 w-full" />
-                <Skeleton className="h-10 w-full" />
-                <Skeleton className="h-10 w-full mt-4" />
+        <div className="flex min-h-screen w-full flex-col items-center justify-center bg-gradient-to-br from-background to-muted p-4">
+            <Card className="w-full max-w-md shadow-xl border-primary/20">
+                <CardContent className="p-8">
+                    <div className="flex flex-col items-center space-y-6">
+                        <div className="relative">
+                            <div className="absolute inset-0 bg-primary/20 rounded-full blur-md animate-pulse"></div>
+                            <FileCode2 className="relative h-16 w-16 text-primary mx-auto" />
+                        </div>
+                        
+                        <div className="text-center space-y-2">
+                            <Skeleton className="h-8 w-32 mx-auto" />
+                            <Skeleton className="h-4 w-64 mx-auto" />
+                        </div>
+                        
+                        <div className="w-full space-y-4 pt-4">
+                            <div className="space-y-3">
+                                <Skeleton className="h-3 w-full" />
+                                <Skeleton className="h-3 w-5/6" />
+                                <Skeleton className="h-3 w-4/6" />
+                            </div>
+                            
+                            <div className="pt-4 space-y-3">
+                                <Skeleton className="h-10 w-full rounded-full" />
+                                <Skeleton className="h-10 w-full rounded-full" />
+                            </div>
+                        </div>
+                        
+                        <div className="flex items-center justify-center pt-6">
+                            <Skeleton className="h-4 w-32" />
+                        </div>
+                    </div>
+                </CardContent>
+            </Card>
+            
+            <div className="pt-8 text-center">
+                <Skeleton className="h-4 w-48 mx-auto" />
             </div>
         </div>
     );
 }
-
 
 export default function HomePage() {
   const router = useRouter();

@@ -4,6 +4,7 @@
 import { create } from 'zustand';
 import { persist, createJSONStorage } from 'zustand/middleware';
 import type { User } from '@/lib/types';
+import type { PasswordStatus } from '@/models/password';
 import { getApiBaseUrl } from '@/lib/api-config';
 import { useProjectStore } from './project-store';
 import { useProjectMasterStore } from './project-master-store';
@@ -11,6 +12,7 @@ import { useNotificationStore } from './notification-store';
 import { useDirectionStore } from './direction-store';
 import { useDivisionStore } from './division-store';
 import { fetchFromApi } from '@/lib/api';
+import { passwordApiService } from '@/lib/password-api-service';
 import { redirect } from 'next/navigation';
 
 const API_URL = getApiBaseUrl();
@@ -20,6 +22,7 @@ interface AuthState {
   token: string | null;
   isAuthenticated: boolean;
   allUsers: User[]; // This will now serve as the 'users' array
+  passwordStatus: PasswordStatus | null;
   login: (credentials: { email: string; password: string }) => Promise<{user: User, token: string}>;
   logout: () => void;
   logoutAction: () => Promise<void>;
@@ -28,6 +31,8 @@ interface AuthState {
   addUser: (userData: Partial<Omit<User, 'id' | 'createdAt' | 'updatedAt'>>) => Promise<User | null>;
   updateUser: (id: string, userData: Partial<Omit<User, 'id' | 'createdAt'>>) => Promise<void>;
   deleteUser: (id: string) => Promise<void>;
+  checkPasswordStatus: () => Promise<PasswordStatus | null>;
+  handlePasswordExpiration: (passwordStatus: PasswordStatus) => void;
   reset: () => void;
 }
 
@@ -38,6 +43,7 @@ export const useAuthStore = create<AuthState>()(
       token: null,
       isAuthenticated: false,
       allUsers: [],
+      passwordStatus: null,
 
       fetchUsers: async () => {
         // Renamed from fetchAllUsers
@@ -88,6 +94,27 @@ export const useAuthStore = create<AuthState>()(
         }
       },
 
+      checkPasswordStatus: async () => {
+        const { token } = get();
+        if (!token) return null;
+
+        try {
+          const passwordStatus = await passwordApiService.getPasswordStatus(token);
+          set({ passwordStatus });
+          return passwordStatus;
+        } catch (error) {
+          console.error("Failed to check password status:", error);
+          return null;
+        }
+      },
+
+      handlePasswordExpiration: (passwordStatus: PasswordStatus) => {
+        if (passwordStatus.needsChange || passwordStatus.isExpired) {
+          // Redirect to change password page for expired passwords
+          window.location.assign("/change-password");
+        }
+      },
+
       login: async (credentials) => {
         const response = await fetch(`${API_URL}/auth/login`, {
           method: "POST",
@@ -117,36 +144,41 @@ export const useAuthStore = create<AuthState>()(
 
         set({ user, token, isAuthenticated: true });
 
-        // Check password status
+        // Check password status after successful authentication
         try {
-          const passwordStatusResponse = await fetch(
-            `${API_URL}/auth/password-status`,
-            {
-              headers: { Authorization: `Bearer ${token}` },
-            }
-          );
-
-          if (passwordStatusResponse.ok) {
-            const passwordStatus = await passwordStatusResponse.json();
-            if (passwordStatus.needsChange) {
-              // Redirect to password reset page
-              window.location.assign("/reset-password");
-              return { user, token };
-            }
+          const passwordStatus = await passwordApiService.getPasswordStatus(token);
+          set({ passwordStatus });
+          
+          // Handle password expiration redirect logic
+          if (passwordStatus.needsChange || passwordStatus.isExpired) {
+            get().handlePasswordExpiration(passwordStatus);
+            // Return a special indicator that redirect has been handled
+            throw new Error("PASSWORD_EXPIRED_REDIRECT");
           }
         } catch (error) {
+          // If it's our special redirect error, rethrow it
+          if (error instanceof Error && error.message === "PASSWORD_EXPIRED_REDIRECT") {
+            throw error;
+          }
           console.warn("Failed to check password status:", error);
         }
 
         // Fetch user-specific and global data after login
-        await useDirectionStore.getState().fetchDirections();
-        await useDivisionStore.getState().fetchDivisions();
-        // if (user.role === 'Admin') {
-        await get().fetchUsers(); // Use the new fetchUsers
-        // }
-        await useProjectStore.getState().fetchProjects();
-        await useProjectMasterStore.getState().fetchProjectMasters();
-        await useNotificationStore.getState().fetchNotifications();
+        // Add a small delay to ensure cookie is set before making API calls
+        await new Promise(resolve => setTimeout(resolve, 100));
+        
+        try {
+          await useDirectionStore.getState().fetchDirections();
+          await useDivisionStore.getState().fetchDivisions();
+          // if (user.role === 'Admin') {
+          await get().fetchUsers(); // Use the new fetchUsers
+          // }
+          await useProjectStore.getState().fetchProjects();
+          await useProjectMasterStore.getState().fetchProjectMasters();
+          await useNotificationStore.getState().fetchNotifications();
+        } catch (error) {
+          console.warn("Some data fetching failed after login:", error);
+        }
         return { user, token };
       },
 
@@ -174,7 +206,7 @@ export const useAuthStore = create<AuthState>()(
       },
 
       reset: () => {
-        set({ user: null, token: null, isAuthenticated: false, allUsers: [] });
+        set({ user: null, token: null, isAuthenticated: false, allUsers: [], passwordStatus: null });
       },
 
       restoreSession: async () => {
@@ -188,6 +220,19 @@ export const useAuthStore = create<AuthState>()(
           });
 
           if (!response.ok) {
+            // Handle 401 responses which may indicate expired passwords
+            if (response.status === 401) {
+              try {
+                const errorData = await response.json();
+                if (errorData.message === "Password has expired") {
+                  // Token is valid but password is expired, redirect to change password
+                  window.location.assign("/change-password");
+                  return false;
+                }
+              } catch {
+                // If we can't parse the error, treat as invalid token
+              }
+            }
             console.warn("Session token is invalid. Logging out.");
             get().logout();
             return false;
@@ -205,36 +250,33 @@ export const useAuthStore = create<AuthState>()(
           const user = validationResult.user;
           set({ user, isAuthenticated: true });
 
-          // Check password status
+          // Check password status during session restore
           try {
-            const passwordStatusResponse = await fetch(
-              `${API_URL}/auth/password-status`,
-              {
-                headers: { Authorization: `Bearer ${token}` },
-              }
-            );
-
-            if (passwordStatusResponse.ok) {
-              const passwordStatus = await passwordStatusResponse.json();
-              if (passwordStatus.needsChange) {
-                // Redirect to password reset page
-                window.location.assign("/reset-password");
-                return true;
-              }
+            const passwordStatus = await passwordApiService.getPasswordStatus(token);
+            set({ passwordStatus });
+            
+            // Handle expired passwords during session restore
+            if (passwordStatus.needsChange || passwordStatus.isExpired) {
+              get().handlePasswordExpiration(passwordStatus);
+              return true;
             }
           } catch (error) {
-            console.warn("Failed to check password status:", error);
+            console.warn("Failed to check password status during session restore:", error);
           }
 
           // Fetch other data
-          await useDirectionStore.getState().fetchDirections();
-          await useDivisionStore.getState().fetchDivisions();
-          // if (user.role === 'Admin') {
-          await get().fetchUsers(); // Use the new fetchUsers
-          // }
-          await useProjectStore.getState().fetchProjects();
-          await useProjectMasterStore.getState().fetchProjectMasters();
-          await useNotificationStore.getState().fetchNotifications();
+          try {
+            await useDirectionStore.getState().fetchDirections();
+            await useDivisionStore.getState().fetchDivisions();
+            // if (user.role === 'Admin') {
+            await get().fetchUsers(); // Use the new fetchUsers
+            // }
+            await useProjectStore.getState().fetchProjects();
+            await useProjectMasterStore.getState().fetchProjectMasters();
+            await useNotificationStore.getState().fetchNotifications();
+          } catch (error) {
+            console.warn("Some data fetching failed during session restore:", error);
+          }
 
           return true;
         } catch (error) {

@@ -10,10 +10,15 @@ import { FileCode2, LogIn, AlertCircle, Eye, EyeOff } from 'lucide-react';
 import { useState, useTransition } from 'react';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { getApiBaseUrl } from '@/lib/api-config';
+import { useToast } from '@/hooks/use-toast';
+import { ToastAction } from '@/components/ui/toast';
+import Link from 'next/link';
+import { categorizeError } from '@/lib/error-handling';
 
 export default function LoginForm() {
     const router = useRouter();
     const { login, token } = useAuthStore();
+    const { toast } = useToast();
     const [email, setEmail] = useState('');
     const [password, setPassword] = useState('');
     const [showPassword, setShowPassword] = useState(false);
@@ -30,7 +35,39 @@ export default function LoginForm() {
                 // If we reach this point, the password is not expired, so we can go to dashboard
                 router.push('/dashboard');
             } catch (err) {
-                setError(err instanceof Error ? err.message : 'Une erreur inconnue est survenue.');
+                // Handle special case for expired password redirect
+                if (err instanceof Error && err.message === "PASSWORD_EXPIRED_REDIRECT") {
+                    // Redirect is already handled by the auth store, do nothing
+                    return;
+                }
+                
+                console.error('Login error:', err);
+                
+                // Use the centralized error handling system
+                const errorDetails = categorizeError(err);
+                const errorMessage = errorDetails.userMessage;
+                
+                setError(errorMessage);
+                
+                // Show toast notification for additional feedback
+                toast({
+                    variant: "destructive",
+                    title: "Échec de la connexion",
+                    description: errorMessage,
+                    action: (
+                        <ToastAction 
+                            altText="Réessayer" 
+                            onClick={() => {
+                                const form = e.target as HTMLFormElement;
+                                if (form) {
+                                    handleLogin({ ...e, target: form } as unknown as React.FormEvent);
+                                }
+                            }}
+                        >
+                            Réessayer
+                        </ToastAction>
+                    ),
+                });
             }
         });
     };
@@ -45,9 +82,9 @@ export default function LoginForm() {
             <CardContent className="pt-6">
                 <form onSubmit={handleLogin} className="space-y-6">
                     {error && (
-                        <Alert variant="destructive">
+                        <Alert variant="destructive" className="animate-in fade-in-50">
                             <AlertCircle className="h-4 w-4" />
-                            <AlertTitle>Erreur de connexion</AlertTitle>
+                            <AlertTitle>Échec de la connexion</AlertTitle>
                             <AlertDescription>{error}</AlertDescription>
                         </Alert>
                     )}
@@ -61,6 +98,7 @@ export default function LoginForm() {
                             onChange={(e) => setEmail(e.target.value)}
                             required 
                             disabled={isPending} 
+                            aria-describedby={error ? "email-error" : undefined}
                         />
                     </div>
                      <div className="space-y-2">
@@ -75,6 +113,7 @@ export default function LoginForm() {
                                 required 
                                 disabled={isPending} 
                                 className="pr-10"
+                                aria-describedby={error ? "password-error" : undefined}
                             />
                             <Button 
                                 type="button" 
@@ -89,12 +128,31 @@ export default function LoginForm() {
                             </Button>
                         </div>
                     </div>
-                    <Button type="submit" className="w-full" variant="default" loading={isPending}>
+                    <Button 
+                        type="submit" 
+                        className="w-full" 
+                        variant="default" 
+                        loading={isPending}
+                        disabled={isPending || !email || !password}
+                    >
                         <LogIn className="mr-2 h-4 w-4" />
                         Se connecter
                     </Button>
                 </form>
             </CardContent>
+            <CardFooter className="flex flex-col items-center justify-center pt-4 border-t">
+                <div className="w-full flex flex-col gap-2">
+                    <Link 
+                        href="/forgot-password" 
+                        className="text-sm text-primary hover:underline text-center"
+                    >
+                        Mot de passe oublié ?
+                    </Link>
+                    <p className="text-sm text-muted-foreground text-center">
+                        En cas de problème de connexion, veuillez contacter votre administrateur système.
+                    </p>
+                </div>
+            </CardFooter>
         </Card>
     );
 }

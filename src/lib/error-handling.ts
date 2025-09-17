@@ -1,5 +1,5 @@
 /**
- * Error handling utilities for document upload and project creation
+ * Error handling utilities for document upload, project creation, and permission errors
  */
 
 export interface ErrorDetails {
@@ -8,6 +8,18 @@ export interface ErrorDetails {
   userMessage: string;
   retryable: boolean;
   field?: string;
+}
+
+/**
+ * Ownership-specific error interface for document permission errors
+ */
+export interface OwnershipError {
+  type: 'ownership' | 'authentication' | 'admin_required' | 'general';
+  message: string;
+  documentId?: string;
+  documentName?: string;
+  userMessage: string;
+  code: string;
 }
 
 export interface RetryConfig {
@@ -36,7 +48,7 @@ export function categorizeError(error: unknown): ErrorDetails {
       return {
         code: 'NETWORK_ERROR',
         message: error.message,
-        userMessage: 'Problème de connexion réseau. Vérifiez votre connexion internet et réessayez.',
+        userMessage: 'Impossible de se connecter au serveur. Vérifiez votre connexion internet et réessayez.',
         retryable: true
       };
     }
@@ -46,7 +58,7 @@ export function categorizeError(error: unknown): ErrorDetails {
       return {
         code: 'TIMEOUT_ERROR',
         message: error.message,
-        userMessage: 'La requête a pris trop de temps. Veuillez réessayer.',
+        userMessage: 'La requête prend trop de temps. Veuillez réessayer dans quelques instants.',
         retryable: true
       };
     }
@@ -56,17 +68,37 @@ export function categorizeError(error: unknown): ErrorDetails {
       return {
         code: 'AUTH_ERROR',
         message: error.message,
-        userMessage: 'Votre session a expiré. Veuillez vous reconnecter.',
+        userMessage: 'Votre session a expiré. Veuillez vous reconnecter pour continuer.',
         retryable: false
       };
     }
     
-    // Permission errors
+    // Permission errors - enhanced for document ownership
     if (message.includes('403') || message.includes('forbidden')) {
+      // Check for specific ownership error codes
+      if (message.includes('document_ownership_required') || message.includes('ownership')) {
+        return {
+          code: 'DOCUMENT_OWNERSHIP_REQUIRED',
+          message: error.message,
+          userMessage: 'Vous ne pouvez modifier que les documents que vous avez téléchargés.',
+          retryable: false
+        };
+      }
+      
+      if (message.includes('admin_privileges_required') || message.includes('admin')) {
+        return {
+          code: 'ADMIN_PRIVILEGES_REQUIRED',
+          message: error.message,
+          userMessage: 'Cette action nécessite des privilèges d\'administrateur.',
+          retryable: false
+        };
+      }
+      
+      // Generic permission error
       return {
         code: 'PERMISSION_ERROR',
         message: error.message,
-        userMessage: 'Vous n\'avez pas les permissions nécessaires pour cette action.',
+        userMessage: 'Vous n\'avez pas les autorisations nécessaires pour effectuer cette action.',
         retryable: false
       };
     }
@@ -76,7 +108,7 @@ export function categorizeError(error: unknown): ErrorDetails {
       return {
         code: 'FILE_SIZE_ERROR',
         message: error.message,
-        userMessage: 'Un ou plusieurs fichiers sont trop volumineux. Taille maximale: 10MB par fichier.',
+        userMessage: 'Un ou plusieurs fichiers sont trop volumineux. La taille maximale autorisée est de 10 Mo par fichier.',
         retryable: false
       };
     }
@@ -86,7 +118,7 @@ export function categorizeError(error: unknown): ErrorDetails {
       return {
         code: 'FILE_TYPE_ERROR',
         message: error.message,
-        userMessage: 'Type de fichier non supporté. Formats acceptés: PDF, DOC, DOCX, XLS, XLSX.',
+        userMessage: 'Type de fichier non pris en charge. Formats acceptés : PDF, DOC, DOCX, XLS, XLSX.',
         retryable: false
       };
     }
@@ -96,7 +128,7 @@ export function categorizeError(error: unknown): ErrorDetails {
       return {
         code: 'VALIDATION_ERROR',
         message: error.message,
-        userMessage: 'Données invalides. Vérifiez les informations saisies.',
+        userMessage: 'Les informations fournies ne sont pas valides. Veuillez vérifier les données saisies.',
         retryable: false
       };
     }
@@ -106,7 +138,7 @@ export function categorizeError(error: unknown): ErrorDetails {
       return {
         code: 'SERVER_ERROR',
         message: error.message,
-        userMessage: 'Erreur serveur temporaire. Veuillez réessayer dans quelques instants.',
+        userMessage: 'Une erreur est survenue sur le serveur. Notre équipe technique a été notifiée. Veuillez réessayer dans quelques instants.',
         retryable: true
       };
     }
@@ -116,7 +148,7 @@ export function categorizeError(error: unknown): ErrorDetails {
       return {
         code: 'SERVICE_UNAVAILABLE',
         message: error.message,
-        userMessage: 'Service temporairement indisponible. Veuillez réessayer plus tard.',
+        userMessage: 'Le service est temporairement indisponible. Veuillez réessayer dans quelques minutes.',
         retryable: true
       };
     }
@@ -125,7 +157,7 @@ export function categorizeError(error: unknown): ErrorDetails {
     return {
       code: 'UNKNOWN_ERROR',
       message: error.message,
-      userMessage: error.message || 'Une erreur inattendue est survenue.',
+      userMessage: error.message || 'Une erreur inattendue est survenue. Veuillez réessayer.',
       retryable: false
     };
   }
@@ -134,7 +166,7 @@ export function categorizeError(error: unknown): ErrorDetails {
   return {
     code: 'UNKNOWN_ERROR',
     message: String(error),
-    userMessage: 'Une erreur inattendue est survenue.',
+    userMessage: 'Une erreur inattendue est survenue. Veuillez réessayer.',
     retryable: false
   };
 }
@@ -203,7 +235,7 @@ export function validateFile(file: File): ErrorDetails | null {
     return {
       code: 'FILE_SIZE_ERROR',
       message: `File ${file.name} exceeds maximum size`,
-      userMessage: `Le fichier "${file.name}" dépasse la taille maximale de ${MAX_SIZE_MB}MB.`,
+      userMessage: `Le fichier "${file.name}" est trop volumineux. La taille maximale autorisée est de ${MAX_SIZE_MB} Mo.`,
       retryable: false,
       field: 'file_size'
     };
@@ -214,7 +246,7 @@ export function validateFile(file: File): ErrorDetails | null {
     return {
       code: 'FILE_TYPE_ERROR',
       message: `File ${file.name} has unsupported type: ${file.type}`,
-      userMessage: `Le fichier "${file.name}" a un type non supporté. Formats acceptés: PDF, DOC, DOCX, XLS, XLSX.`,
+      userMessage: `Le fichier "${file.name}" n'est pas pris en charge. Formats acceptés : PDF, DOC, DOCX, XLS, XLSX.`,
       retryable: false,
       field: 'file_type'
     };
@@ -236,7 +268,7 @@ export function validateFiles(files: File[], existingFileNames: string[] = []): 
       errors.push({
         code: 'DUPLICATE_FILE',
         message: `Duplicate file: ${file.name}`,
-        userMessage: `Le fichier "${file.name}" a déjà été ajouté.`,
+        userMessage: `Le fichier "${file.name}" a déjà été ajouté. Veuillez choisir un autre fichier.`,
         retryable: false,
         field: 'duplicate'
       });
@@ -278,19 +310,161 @@ export function formatMultipleErrors(errors: ErrorDetails[]): string {
       // Group similar errors
       switch (code) {
         case 'FILE_SIZE_ERROR':
-          messages.push(`${errorList.length} fichiers dépassent la taille maximale de 10MB.`);
+          messages.push(`${errorList.length} fichiers dépassent la taille maximale autorisée de 10 Mo.`);
           break;
         case 'FILE_TYPE_ERROR':
-          messages.push(`${errorList.length} fichiers ont un type non supporté.`);
+          messages.push(`${errorList.length} fichiers ne sont pas dans un format pris en charge.`);
           break;
         case 'DUPLICATE_FILE':
           messages.push(`${errorList.length} fichiers sont des doublons.`);
           break;
         default:
-          messages.push(`${errorList.length} erreurs de type ${code}.`);
+          messages.push(`${errorList.length} erreurs de type ${code} sont survenues.`);
       }
     }
   });
   
   return messages.join(' ');
+}
+
+/**
+ * Maps API error responses to ownership-specific error objects
+ */
+export function mapToOwnershipError(errorResponse: any, documentId?: string, documentName?: string): OwnershipError {
+  const status = errorResponse?.status || 403;
+  const code = errorResponse?.code || errorResponse?.error?.code || 'UNKNOWN_PERMISSION_ERROR';
+  const message = errorResponse?.message || errorResponse?.error?.message || 'Permission denied';
+  
+  // Map specific error codes to user-friendly messages
+  switch (code) {
+    case 'DOCUMENT_OWNERSHIP_REQUIRED':
+      return {
+        type: 'ownership',
+        code,
+        message,
+        documentId,
+        documentName,
+        userMessage: documentName 
+          ? `Vous ne pouvez modifier que les documents que vous avez téléchargés. Le document "${documentName}" appartient à un autre utilisateur.`
+          : 'Vous ne pouvez modifier que les documents que vous avez téléchargés.'
+      };
+      
+    case 'ADMIN_PRIVILEGES_REQUIRED':
+      return {
+        type: 'admin_required',
+        code,
+        message,
+        documentId,
+        documentName,
+        userMessage: 'Cette action nécessite des privilèges d\'administrateur.'
+      };
+      
+    case 'AUTHENTICATION_REQUIRED':
+    case 'TOKEN_EXPIRED':
+    case 'INVALID_TOKEN':
+      return {
+        type: 'authentication',
+        code,
+        message,
+        documentId,
+        documentName,
+        userMessage: 'Votre session a expiré. Veuillez vous reconnecter pour continuer.'
+      };
+      
+    default:
+      // Handle HTTP 403 without specific code
+      if (status === 403) {
+        return {
+          type: 'ownership',
+          code: 'DOCUMENT_OWNERSHIP_REQUIRED',
+          message,
+          documentId,
+          documentName,
+          userMessage: 'Vous ne pouvez modifier que les documents que vous avez téléchargés.'
+        };
+      }
+      
+      return {
+        type: 'general',
+        code,
+        message,
+        documentId,
+        documentName,
+        userMessage: 'Une erreur de permission est survenue. Veuillez réessayer ou contacter l\'administrateur.'
+      };
+  }
+}
+
+/**
+ * Creates user-friendly error messages for bulk operations with mixed permissions
+ */
+export function formatBulkPermissionErrors(
+  totalDocuments: number,
+  successfulDocuments: number,
+  failedDocuments: { documentId: string; documentName?: string; error: OwnershipError }[]
+): string {
+  if (failedDocuments.length === 0) {
+    return `${successfulDocuments} document(s) traité(s) avec succès.`;
+  }
+  
+  if (successfulDocuments === 0) {
+    if (failedDocuments.length === 1) {
+      return failedDocuments[0].error.userMessage;
+    }
+    return `Aucun document n'a pu être traité. ${failedDocuments.length} document(s) nécessitent des permissions de propriétaire.`;
+  }
+  
+  // Mixed results
+  const ownershipErrors = failedDocuments.filter(f => f.error.type === 'ownership').length;
+  const adminErrors = failedDocuments.filter(f => f.error.type === 'admin_required').length;
+  const authErrors = failedDocuments.filter(f => f.error.type === 'authentication').length;
+  
+  let message = `${successfulDocuments} sur ${totalDocuments} document(s) traité(s). `;
+  
+  if (ownershipErrors > 0) {
+    message += `${ownershipErrors} document(s) nécessitent des permissions de propriétaire. `;
+  }
+  
+  if (adminErrors > 0) {
+    message += `${adminErrors} document(s) nécessitent des privilèges d'administrateur. `;
+  }
+  
+  if (authErrors > 0) {
+    message += `${authErrors} document(s) nécessitent une authentification. `;
+  }
+  
+  return message.trim();
+}
+
+/**
+ * Determines if an error should trigger a permission error handler
+ */
+export function isPermissionError(error: any): boolean {
+  if (!error) return false;
+  
+  // Check for HTTP 403 status
+  if (error.status === 403 || error.response?.status === 403) {
+    return true;
+  }
+  
+  // Check for permission-related error codes
+  const code = error.code || error.response?.data?.code || '';
+  const permissionCodes = [
+    'DOCUMENT_OWNERSHIP_REQUIRED',
+    'ADMIN_PRIVILEGES_REQUIRED',
+    'PERMISSION_DENIED',
+    'ACCESS_FORBIDDEN'
+  ];
+  
+  return permissionCodes.includes(code);
+}
+
+/**
+ * Extracts document information from error context for better error messages
+ */
+export function extractDocumentInfoFromError(error: any): { documentId?: string; documentName?: string } {
+  const documentId = error.documentId || error.response?.data?.documentId || error.context?.documentId;
+  const documentName = error.documentName || error.response?.data?.documentName || error.context?.documentName;
+  
+  return { documentId, documentName };
 }

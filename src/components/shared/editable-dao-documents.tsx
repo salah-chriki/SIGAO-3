@@ -31,8 +31,10 @@ import { replaceDocumentFile, validateFileForReplacement } from '@/lib/document-
 import { useDocumentUtils } from './document-management/hooks';
 import { ActionButtons } from './document-management/action-buttons';
 import { ManagementHeader } from './document-management/management-header';
-import { DocumentList } from './document-management/document-list';
+import { DocumentListWithFilters } from './document-management/document-list-with-filters';
+import { DocumentOwnershipProvider } from '@/lib/document-ownership-context';
 import type { EditableDaoDocumentsProps, ManagementMode } from './document-management/types';
+import { DocumentSkeleton } from '@/components/shared/document-management/document-skeleton';
 
 /**
  * Enhanced document management component with improved accessibility,
@@ -141,7 +143,7 @@ export function EditableDaoDocuments({
   const handleUpdateDocumentMetadata = useCallback(async (doc: Document, updates: { name?: string; category?: string; description?: string }) => {
     if (!doc.id) {
       // Handle local document update (not yet saved to backend)
-      const updatedDocuments = documents.map(d => 
+      const updatedDocuments = documents.map((d: Document) => 
         d.name === doc.name ? { 
           ...d, 
           name: updates.name || d.name, 
@@ -280,7 +282,7 @@ export function EditableDaoDocuments({
       }
       
       // Update document in local state with server response or manual update
-      const updatedDocuments = documents.map(d => {
+      const updatedDocuments = documents.map((d: Document) => {
         if (d.id === doc.id) {
           // Use server response if available (C# API format: { success: true, document: {...} })
           if (result.document) {
@@ -501,7 +503,7 @@ export function EditableDaoDocuments({
       const response = await replaceDocumentFile(documentToReplace.id, replaceFile);
       
       // Update the document in local state with the response from backend
-      const updatedDocuments = documents.map(d => {
+      const updatedDocuments = documents.map((d: Document) => {
         if (d.id === documentToReplace.id) {
           return {
             ...d,
@@ -611,20 +613,20 @@ export function EditableDaoDocuments({
         }
         
         // Handle specific HTTP status codes and error types from C# controller
-        let errorMessage = 'Erreur inconnue';
+        let errorMessage = 'Une erreur inattendue est survenue. Veuillez réessayer.';
         
         if (response.status === 401) {
-          errorMessage = 'Votre session a expiré. Veuillez vous reconnecter.';
+          errorMessage = 'Votre session a expiré. Veuillez vous reconnecter pour continuer.';
         } else if (response.status === 403) {
           errorMessage = 'Vous n\'avez pas l\'autorisation de supprimer ce document.';
         } else if (response.status === 404) {
-          errorMessage = 'Document introuvable. Il a peut-être déjà été supprimé.';
+          errorMessage = 'Le document est introuvable. Il a peut-être déjà été supprimé.';
         } else if (response.status === 409) {
           // Handle DOCUMENT_IN_USE error from C# controller
           if (errorData?.error?.code === 'DOCUMENT_IN_USE') {
-            errorMessage = errorData.error.message || 'Ce document est actuellement utilisé et ne peut pas être supprimé.';
+            errorMessage = errorData.error.message || 'Ce document est actuellement utilisé et ne peut pas être supprimé. Veuillez réessayer plus tard.';
           } else {
-            errorMessage = 'Conflit: le document ne peut pas être supprimé pour le moment.';
+            errorMessage = 'Le document ne peut pas être supprimé pour le moment. Veuillez réessayer.';
           }
         } else if (errorData) {
           // Extract error message from C# API response format: { error: { code: string, message: string } }
@@ -640,8 +642,8 @@ export function EditableDaoDocuments({
         }
         
         // Fallback to HTTP status if no meaningful error message
-        if (errorMessage === 'Erreur inconnue') {
-          errorMessage = `HTTP ${response.status}: ${response.statusText}`;
+        if (errorMessage === 'Une erreur inattendue est survenue. Veuillez réessayer.') {
+          errorMessage = `Une erreur ${response.status} est survenue. Veuillez réessayer.`;
         }
         
         throw new Error(errorMessage);
@@ -691,9 +693,9 @@ export function EditableDaoDocuments({
         if (error.message.includes('session a expiré') || error.message.includes('401')) {
           errorMessage = 'Votre session a expiré. Veuillez vous reconnecter pour continuer.';
         } else if (error.message.includes('network') || error.message.includes('fetch')) {
-          errorMessage = 'Erreur de connexion. Vérifiez votre connexion internet.';
+          errorMessage = 'Erreur de connexion. Vérifiez votre connexion internet et réessayez.';
         } else if (error.message.includes('timeout')) {
-          errorMessage = 'La requête a expiré. Veuillez réessayer.';
+          errorMessage = 'La requête prend trop de temps. Veuillez réessayer dans quelques instants.';
         } else if (error.message.trim()) {
           // Use the specific error message if it's meaningful
           errorMessage = error.message;
@@ -702,7 +704,7 @@ export function EditableDaoDocuments({
       
       toast({
         variant: 'destructive',
-        title: 'Erreur de suppression',
+        title: 'Échec de la suppression',
         description: errorMessage,
       });
     }
@@ -977,8 +979,8 @@ export function EditableDaoDocuments({
   // Monitor document changes for dirty state
   useEffect(() => {
     const projectDocs = project.dao.documents || [];
-    const currentDocsString = JSON.stringify(documents.map(d => ({ name: d.name, category: d.category, url: d.url, id: d.id })));
-    const projectDocsString = JSON.stringify(projectDocs.map(d => ({ name: d.name, category: d.category, url: d.url, id: d.id })));
+    const currentDocsString = JSON.stringify(documents.map((d: Document) => ({ name: d.name, category: d.category, url: d.url, id: d.id })));
+    const projectDocsString = JSON.stringify(projectDocs.map((d: Document) => ({ name: d.name, category: d.category, url: d.url, id: d.id })));
     setIsDirty(currentDocsString !== projectDocsString);
   }, [documents, project.dao.documents]);
 
@@ -988,7 +990,8 @@ export function EditableDaoDocuments({
   }
 
   return (
-    <Card className="w-full" role="main" aria-labelledby="document-management-title">
+    <DocumentOwnershipProvider>
+      <Card className="w-full" role="main" aria-labelledby="document-management-title">
       <CardHeader className="space-y-4">
         <div className="flex items-center justify-between gap-4 flex-wrap">
           <div className="min-w-0 flex-1">
@@ -1077,8 +1080,16 @@ export function EditableDaoDocuments({
       </CardHeader>
       
       <CardContent className="space-y-6">
+        {/* Loading skeleton */}
+        {isLoading && (
+          <DocumentSkeleton 
+            showUploader={managementMode === 'add'} 
+            documentCount={documentStats.total || 5} 
+          />
+        )}
+        
         {/* Document management interface */}
-        {isDocumentManagementVisible && (
+        {!isLoading && isDocumentManagementVisible && (
           <>
             <ManagementHeader
               managementMode={managementMode}
@@ -1142,9 +1153,9 @@ export function EditableDaoDocuments({
               </>
             )}
             
-            {/* Document list component - only show management UI in non-add modes */}
+            {/* Document list component with ownership filtering - only show management UI in non-add modes */}
             {managementMode !== 'add' && (
-              <DocumentList
+              <DocumentListWithFilters
                 documents={documents}
                 managementMode={managementMode}
                 stats={documentStats}
@@ -1153,6 +1164,8 @@ export function EditableDaoDocuments({
                 onEditMetadata={handleEditMetadata}
                 onUpdateFile={handleUpdateDocument}
                 onDelete={handleDeleteDocument}
+                showFilters={true}
+                isLoading={isLoading}
               />
             )}
           </>
@@ -1651,6 +1664,7 @@ export function EditableDaoDocuments({
         </DialogContent>
       </Dialog>
     </Card>
+    </DocumentOwnershipProvider>
   );
 }
 

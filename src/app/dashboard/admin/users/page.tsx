@@ -8,7 +8,7 @@ import { useToast } from '@/hooks/use-toast';
 import type { User } from '@/lib/types';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { PlusCircle, Edit, Trash2, Users as UsersIcon } from 'lucide-react';
+import { PlusCircle, Edit, Trash2, Users as UsersIcon, KeyRound } from 'lucide-react';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@/components/ui/alert-dialog';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Badge } from '@/components/ui/badge';
@@ -48,11 +48,18 @@ function UsersPage() {
                 <CardDescription>Liste de tous les utilisateurs du système.</CardDescription>
               </div>
             </div>
-            <Button asChild>
-              <Link href="/dashboard/admin/users/manage">
-                <PlusCircle className="mr-2 h-4 w-4" /> Créer un utilisateur
-              </Link>
-            </Button>
+            <div className="flex gap-2">
+              <Button asChild variant="outline">
+                <Link href="/dashboard/admin/users/reset-password">
+                  <KeyRound className="mr-2 h-4 w-4" /> Réinitialiser un mot de passe
+                </Link>
+              </Button>
+              <Button asChild>
+                <Link href="/dashboard/admin/users/manage">
+                  <PlusCircle className="mr-2 h-4 w-4" /> Créer un utilisateur
+                </Link>
+              </Button>
+            </div>
           </div>
         </CardHeader>
         <CardContent>
