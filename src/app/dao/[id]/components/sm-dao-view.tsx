@@ -48,10 +48,9 @@ const LiquidationActions = dynamic(() => import('./sm-dao-actions/liquidation-ac
 interface SmDaoViewProps {
   project: Project;
   user: User;
-  canEdit: boolean;
 }
 
-export default function SmDaoView({ project, user, canEdit }: SmDaoViewProps) {
+export default function SmDaoView({ project, user }: SmDaoViewProps) {
   // Check password status
   usePasswordStatus();
 
@@ -130,16 +129,12 @@ export default function SmDaoView({ project, user, canEdit }: SmDaoViewProps) {
       };
       await updateProject(updatedProject);
 
-      const ceUser = allUsers.find(u => u.role === 'CE' && u.directionId === project.directionId);
-      if (ceUser) {
-        await addNotification({
-          userId: ceUser.id,
-          actorId: user.id,
-          projectId: project.id,
-          projectName: project.name,
-          message: `Le DAO "${project.name}" vous a été soumis pour évaluation.`,
-        });
-      }
+      await addNotification({
+        userRole: 'CE',
+        actorId: user.id,
+        projectId: project.id,
+        message: `Le DAO "${project.name}" vous a été soumis pour évaluation.`,
+      });
 
       toast({ title: 'Transmis!', description: "Le DAO a été envoyé à la Commission d'Évaluation." });
     });
@@ -180,10 +175,9 @@ export default function SmDaoView({ project, user, canEdit }: SmDaoViewProps) {
       await updateProject(updatedProject);
 
       await addNotification({
-        userId: project.initiatorId,
+        userRole: 'ST',
         actorId: user.id,
         projectId: project.id,
-        projectName: project.name,
         message: `Votre DAO "${project.name}" a été retourné pour corrections.`,
       });
 
@@ -239,10 +233,9 @@ export default function SmDaoView({ project, user, canEdit }: SmDaoViewProps) {
       await updateProject(updatedProject);
 
       await addNotification({
-        userId: project.initiatorId,
+        userRole: 'ST',
         actorId: user.id,
         projectId: project.id,
-        projectName: project.name,
         message: `Votre DAO "${project.name}" a été publié et est maintenant en phase d'appel d'offres.`,
       });
 
@@ -274,10 +267,9 @@ export default function SmDaoView({ project, user, canEdit }: SmDaoViewProps) {
       await updateProject(updatedProject);
 
       await addNotification({
-        userId: project.initiatorId,
+        userRole: 'ST',
         actorId: user.id,
         projectId: project.id,
-        projectName: project.name,
         message: `L'appel d'offres pour "${project.name}" a été déclaré infructueux.`,
       });
 
@@ -431,16 +423,12 @@ export default function SmDaoView({ project, user, canEdit }: SmDaoViewProps) {
       };
       await updateProject(updatedProject);
 
-      const sorUser = allUsers.find(u => u.role === 'SOR' && u.directionId === project.directionId);
-      if (sorUser) {
-        await addNotification({
-          userId: sorUser.id,
-          actorId: user.id,
-          projectId: project.id,
-          projectName: project.name,
-          message: `Le dossier de paiement pour "${project.name}" vous a été soumis pour examen.`,
-        });
-      }
+      await addNotification({
+        userRole: 'SOR',
+        actorId: user.id,
+        projectId: project.id,
+        message: `Le dossier de paiement pour "${project.name}" vous a été soumis pour examen.`,
+      });
 
       toast({ title: "Dossier Transmis", description: "Le dossier de paiement a été envoyé au Service Ordonnateur." });
     });
@@ -455,16 +443,12 @@ export default function SmDaoView({ project, user, canEdit }: SmDaoViewProps) {
       };
       await updateProject(updatedProject);
 
-      const sorUser = allUsers.find(u => u.role === 'SOR' && u.directionId === project.directionId);
-      if (sorUser) {
-        await addNotification({
-          userId: sorUser.id,
-          actorId: user.id,
-          projectId: project.id,
-          projectName: project.name,
-          message: `Le dossier de paiement corrigé pour "${project.name}" vous a été resoumis.`,
-        });
-      }
+      await addNotification({
+        userRole: 'SOR',
+        actorId: user.id,
+        projectId: project.id,
+        message: `Le dossier de paiement corrigé pour "${project.name}" vous a été resoumis.`,
+      });      
 
       toast({ title: "Dossier Resoumis", description: "Le dossier de paiement a été renvoyé au Service Ordonnateur." });
     });

@@ -232,12 +232,9 @@ export default function StDaoView({ project: initialProject, user }: StDaoViewPr
             await updateProject(updatedProject);
 
             await addNotification({
-                userRole: 'SM',
-                directionId: project.directionId,
-                divisionId: project.divisionId,
+                userRole: 'SM',                
                 actorId: user.id,
-                projectId: project.id,
-                projectName: project.name,
+                projectId: project.id,                
                 message: `Le DAO "${project.name}" vous a été soumis pour validation.`,
             });
 
@@ -262,11 +259,8 @@ export default function StDaoView({ project: initialProject, user }: StDaoViewPr
 
             await addNotification({
                 userRole: 'SB',
-                directionId: project.directionId,
-                divisionId: project.divisionId,
                 actorId: user.id,
                 projectId: project.id,
-                projectName: project.name,
                 message: `Le contrat pour "${project.name}" attend l'engagement budgétaire.`,
             });
             toast({ title: 'Signé!', description: 'Signature technique appliquée. Le contrat est transmis pour engagement budgétaire.' });
@@ -288,12 +282,9 @@ export default function StDaoView({ project: initialProject, user }: StDaoViewPr
             await updateProject(updatedProject);
 
             await addNotification({
-                userRole: 'SM',
-                directionId: project.directionId,
-                divisionId: project.divisionId,
+                userRole: 'SM',                
                 actorId: user.id,
-                projectId: project.id,
-                projectName: project.name,
+                projectId: project.id,                
                 message: `Une demande de suspension a été émise pour "${project.name}".`,
             });
             toast({ title: "Suspension demandée", description: "La demande a été transmise au Service Marché." });
@@ -424,11 +415,8 @@ export default function StDaoView({ project: initialProject, user }: StDaoViewPr
 
             await addNotification({
                 userRole: 'SM',
-                directionId: project.directionId,
-                divisionId: project.divisionId,
                 actorId: user.id,
-                projectId: project.id,
-                projectName: project.name,
+                projectId: project.id,                
                 message: `La facture pour "${project.name}" a été certifiée et est prête pour le paiement.`,
             });
 
@@ -469,17 +457,13 @@ export default function StDaoView({ project: initialProject, user }: StDaoViewPr
                 history: [{ id: `hist-${Date.now()}`, timestamp: new Date(), userId: user.id, action: HISTORY_ACTIONS.PAYMENT_CORRECTIONS_SUBMITTED, stage: project.stage }],
             };
             await updateProject(updatedProject);
-
-            const smUser = allUsers.find(u => u.role === 'SM' && u.directionId === project.directionId);
-            if (smUser) {
-                await addNotification({
-                    userId: smUser.id,
-                    actorId: user.id,
-                    projectId: project.id,
-                    projectName: project.name,
-                    message: `Les corrections du dossier de paiement pour "${project.name}" ont été effectuées.`,
-                });
-            }
+        
+            await addNotification({
+                userRole: 'SM',
+                actorId: user.id,
+                projectId: project.id,
+                message: `Les corrections du dossier de paiement pour "${project.name}" ont été effectuées.`,
+            });        
 
             toast({ title: "Corrections Soumises", description: "Les corrections ont été transmises au Service Marché pour resoumission." });
         } catch (error) {

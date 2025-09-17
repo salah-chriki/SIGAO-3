@@ -30,7 +30,6 @@ interface TpDaoViewProps {
 
 export default function TpDaoView({ project, user }: TpDaoViewProps) {
     const updateProject = useProjectStore((state) => state.updateProject);
-    const { allUsers } = useAuthStore();
     const { addNotification } = useNotificationStore();
     const { projectMasters } = useProjectMasterStore();
     const { directions } = useDirectionStore();
@@ -68,16 +67,12 @@ export default function TpDaoView({ project, user }: TpDaoViewProps) {
             };
             await updateProject(updatedProject);
 
-            const smUser = allUsers.find(u => u.role === 'SM' && u.directionId === project.directionId);
-            if (smUser) {
-                await addNotification({
-                    userId: smUser.id,
-                    actorId: user.id,
-                    projectId: project.id,
-                    projectName: project.name,
-                    message: `Le paiement pour "${project.name}" a été effectué.`,
-                });
-            }
+            await addNotification({
+                userRole: 'SM',
+                actorId: user.id,
+                projectId: project.id,
+                message: `Le paiement pour "${project.name}" a été effectué.`,
+            });
 
             toast({ title: 'Approuvé!', description: "Le paiement pour ce projet a été approuvé et signé." });
         } catch (error) {
@@ -103,17 +98,13 @@ export default function TpDaoView({ project, user }: TpDaoViewProps) {
                 ]
             };
             await updateProject(updatedProject);
-
-            const smUser = allUsers.find(u => u.role === 'SM' && u.directionId === project.directionId);
-            if (smUser) {
-                await addNotification({
-                    userId: smUser.id,
-                    actorId: user.id,
-                    projectId: project.id,
-                    projectName: project.name,
-                    message: `Le dossier de paiement pour "${project.name}" a été rejeté par le Trésorier Payeur.`,
-                });
-            }
+            
+            await addNotification({
+                userRole: 'SM',
+                actorId: user.id,
+                projectId: project.id,
+                message: `Le dossier de paiement pour "${project.name}" a été rejeté par le Trésorier Payeur.`,
+            });
 
             toast({ variant: 'destructive', title: 'Rejeté!', description: "Le dossier de paiement a été rejeté et retourné." });
         } catch (error) {

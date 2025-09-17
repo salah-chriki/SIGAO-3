@@ -32,7 +32,6 @@ interface SbDaoViewProps {
 
 export default function SbDaoView({ project, user }: SbDaoViewProps) {
     const updateProject = useProjectStore((state) => state.updateProject);
-    const { allUsers } = useAuthStore();
     const { addNotification } = useNotificationStore();
     const { projectMasters } = useProjectMasterStore();
     const { directions } = useDirectionStore();
@@ -70,16 +69,12 @@ export default function SbDaoView({ project, user }: SbDaoViewProps) {
             };
             await updateProject(updatedProject);
 
-            const smUser = allUsers.find(u => u.role === 'SM' && u.directionId === project.directionId);
-            if (smUser) {
-                await addNotification({
-                    userId: smUser.id,
-                    actorId: user.id,
-                    projectId: project.id,
-                    projectName: project.name,
-                    message: `Le budget pour "${project.name}" a été approuvé.`,
-                });
-            }
+            await addNotification({
+                userRole: 'SM',
+                actorId: user.id,
+                projectId: project.id,
+                message: `Le budget pour "${project.name}" a été approuvé.`,
+            });
 
             toast({ title: 'Approuvé!', description: "L'engagement budgétaire pour ce marché a été approuvé." });
         } catch (error) {
@@ -105,16 +100,12 @@ export default function SbDaoView({ project, user }: SbDaoViewProps) {
             };
             await updateProject(updatedProject);
 
-            const smUser = allUsers.find(u => u.role === 'SM' && u.directionId === project.directionId);
-            if (smUser) {
-                await addNotification({
-                    userId: smUser.id,
-                    actorId: user.id,
-                    projectId: project.id,
-                    projectName: project.name,
-                    message: `Le budget pour "${project.name}" a été rejeté.`,
-                });
-            }
+            await addNotification({
+                userRole: 'SM',
+                actorId: user.id,
+                projectId: project.id,
+                message: `Le budget pour "${project.name}" a été rejeté.`,
+            });
 
             toast({ title: 'Rejeté', description: "L'engagement budgétaire a été rejeté et les raisons ont été enregistrées." });
         } catch (error) {

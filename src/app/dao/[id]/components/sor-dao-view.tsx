@@ -69,12 +69,9 @@ export default function SorDaoView({ project, user }: SorDaoViewProps) {
             await updateProject(updatedProject);
 
             await addNotification({
-                userRole: 'TP',
-                directionId: project.directionId,
-                divisionId: project.divisionId,
+                userRole: 'TP',                
                 actorId: user.id,
                 projectId: project.id,
-                projectName: project.name,
                 message: `Le dossier de paiement pour "${project.name}" attend votre approbation finale.`,
             });
             
@@ -104,11 +101,8 @@ export default function SorDaoView({ project, user }: SorDaoViewProps) {
             
             await addNotification({
                 userRole: 'SM',
-                directionId: project.directionId,
-                divisionId: project.divisionId,
                 actorId: user.id,
                 projectId: project.id,
-                projectName: project.name,
                 message: `Le dossier de paiement pour "${project.name}" a été rejeté.`,
             });
 

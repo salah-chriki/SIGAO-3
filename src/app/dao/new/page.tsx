@@ -280,11 +280,8 @@ function NewDaoPage() {
                 
                 await addNotification({
                     userRole: 'SM',
-                    directionId: savedProject.directionId,
-                    divisionId: savedProject.divisionId,
                     actorId: currentUser.id,
                     projectId: savedProject.id,
-                    projectName: savedProject.name,
                     message: `Le DAO "${savedProject.name}" vous a été soumis pour validation.`,
                 });
 
