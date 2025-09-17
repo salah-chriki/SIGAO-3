@@ -58,7 +58,7 @@ export function RoleSwitcher() {
                 <p className="text-xs text-muted-foreground font-normal">{user.email}</p>
             </DropdownMenuLabel>
             <DropdownMenuSeparator />
-            <DropdownMenuItem className="cursor-pointer">
+            <DropdownMenuItem className="cursor-pointer" onClick={() => router.push('/profile')}>
                 <UserIcon className="mr-2 h-4 w-4" />
                 <span>Profil</span>
             </DropdownMenuItem>
