@@ -1,6 +1,7 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
+// @ts-ignore
 import { useRouter } from 'next/navigation';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
 import { Label } from '@/components/ui/label';
@@ -80,8 +81,29 @@ export function ResetPasswordForm({ onSubmit, loading, error, success, token, mo
   };
 
   const handleBackToLogin = () => {
-    router.push('/login');
+    // Check if the user came from the profile page by checking URL parameters
+    const urlParams = new URLSearchParams(window.location.search);
+    const fromProfile = urlParams.get('from') === 'profile';
+    
+    if (fromProfile) {
+      // If coming from profile page, return to profile
+      router.push('/profile');
+    } else {
+      // Otherwise, go to login page
+      router.push('/login');
+    }
   };
+
+  // For reset mode, automatically redirect to login after success
+  useEffect(() => {
+    if (success && mode === 'reset') {
+      const timer = setTimeout(() => {
+        router.push('/login');
+      }, 2000);
+      
+      return () => clearTimeout(timer);
+    }
+  }, [success, mode, router]);
 
   if (success) {
     return (
@@ -102,15 +124,18 @@ export function ResetPasswordForm({ onSubmit, loading, error, success, token, mo
             <AlertDescription>
               {mode === 'change'
                 ? "Vous serez redirigé vers la page de connexion pour vous connecter avec votre nouveau mot de passe."
-                : "Vous pouvez maintenant vous connecter avec votre nouveau mot de passe."
+                : "Vous serez redirigé vers la page de connexion dans quelques secondes."
               }
             </AlertDescription>
           </Alert>
         </CardContent>
         <CardFooter className="flex flex-col gap-2">
-          <Button onClick={handleBackToLogin} className="w-full">
-            {mode === 'change' ? 'Continuer' : 'Se connecter'}
-          </Button>
+          {/* Only show the button for change mode, not for reset mode */}
+          {mode === 'change' && (
+            <Button onClick={handleBackToLogin} className="w-full">
+              Continuer
+            </Button>
+          )}
         </CardFooter>
       </Card>
     );
@@ -239,7 +264,7 @@ export function ResetPasswordForm({ onSubmit, loading, error, success, token, mo
       </CardContent>
       <CardFooter className="flex flex-col gap-2">
         <Button onClick={handleBackToLogin} className="w-full" variant="outline">
-          Retour à la connexion
+          Retour
         </Button>
       </CardFooter>
     </Card>
