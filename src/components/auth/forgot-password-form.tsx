@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+// @ts-ignore
 import { useRouter } from 'next/navigation';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
 import { Label } from '@/components/ui/label';
@@ -29,7 +30,17 @@ export function ForgotPasswordForm({ onSubmit, loading, error, success }: Forgot
   };
 
   const handleBackToLogin = () => {
-    router.push('/login');
+    // Check if the user came from the profile page by checking URL parameters
+    const urlParams = new URLSearchParams(window.location.search);
+    const fromProfile = urlParams.get('from') === 'profile';
+    
+    if (fromProfile) {
+      // If coming from profile page, return to profile
+      router.push('/profile');
+    } else {
+      // Otherwise, go to login page
+      router.push('/login');
+    }
   };
 
   if (success) {

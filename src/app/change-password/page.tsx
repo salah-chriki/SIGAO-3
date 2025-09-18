@@ -1,7 +1,8 @@
 'use client';
 
 import { useState, useEffect } from 'react';
-import { useRouter } from 'next/navigation';
+// @ts-ignore
+import { useRouter, useSearchParams } from 'next/navigation';
 import { ResetPasswordForm } from '@/components/auth/reset-password-form';
 import { useAuthStore } from '@/stores/auth-store';
 import { useToast } from '@/hooks/use-toast';
@@ -10,6 +11,7 @@ import type { ChangePasswordRequest } from '@/models/password';
 
 export default function ChangePasswordPage() {
   const router = useRouter();
+  const searchParams = useSearchParams();
   const { user, token, isAuthenticated } = useAuthStore();
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -50,9 +52,16 @@ export default function ChangePasswordPage() {
         description: response.message || "Votre mot de passe a été mis à jour avec succès.",
       });
       
-      // Redirect to login page after a short delay
+      // Check if user came from profile page
+      const fromProfile = searchParams?.get('from') === 'profile';
+      
+      // Redirect to login page or profile page after a short delay
       setTimeout(() => {
-        router.push('/login');
+        if (fromProfile) {
+          router.push('/profile');
+        } else {
+          router.push('/login');
+        }
       }, 2000);
       
     } catch (err: any) {

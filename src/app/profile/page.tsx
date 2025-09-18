@@ -93,7 +93,7 @@ export default function ProfilePage() {
               <div className="flex justify-center">
                 <Button 
                   variant="outline" 
-                  onClick={() => router.push('/change-password')}
+                  onClick={() => router.push('/change-password?from=profile')}
                   className="w-full"
                 >
                   <Edit className="h-4 w-4 mr-2" />

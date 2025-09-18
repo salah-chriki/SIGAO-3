@@ -181,6 +181,8 @@ export const useAuthStore = create<AuthState>()(
         } catch (error) {
           console.warn("Some data fetching failed after login:", error);
         }
+        
+        // Return user and token for the login form to access
         return { user, token };
       },
 

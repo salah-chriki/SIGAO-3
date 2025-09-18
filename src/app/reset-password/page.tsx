@@ -53,6 +53,11 @@ export default function ResetPasswordPage() {
         title: "Succès",
         description: response.message || "Votre mot de passe a été réinitialisé avec succès.",
       });
+      
+      // Redirect to login page after a short delay
+      setTimeout(() => {
+        router.push('/login');
+      }, 2000);
     } catch (err: any) {
       console.error('Password reset error:', err);
       const errorMessage = err?.apiError?.message || err?.message || 'Une erreur inconnue est survenue';

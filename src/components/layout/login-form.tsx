@@ -1,6 +1,6 @@
 'use client';
 
-import { useRouter } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { useAuthStore } from '@/stores/auth-store';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
 import { Label } from '@/components/ui/label';
@@ -13,26 +13,45 @@ import { useToast } from '@/hooks/use-toast';
 import { ToastAction } from '@/components/ui/toast';
 import Link from 'next/link';
 import { categorizeError } from '@/lib/error-handling';
+import { GeneralSkeleton } from '@/components/ui/loading-skeletons/general-skeleton';
+import { DashboardSkeleton } from '@/components/ui/loading-skeletons/dashboard-skeleton';
 
-export default function LoginForm() {
+interface LoginFormProps {
+  from?: string | null;
+}
+
+export default function LoginForm({ from }: LoginFormProps) {
     const router = useRouter();
-    const { login } = useAuthStore();
+    const searchParams = useSearchParams();
+    const { login, user } = useAuthStore();
     const { toast } = useToast();
     const [email, setEmail] = useState('');
     const [password, setPassword] = useState('');
     const [showPassword, setShowPassword] = useState(false);
     const [error, setError] = useState<string | null>(null);
     const [isPending, startTransition] = useTransition();
+    const [showDashboardSkeleton, setShowDashboardSkeleton] = useState(false);
+    const [userRole, setUserRole] = useState<string | null>(null);
 
     const handleLogin = (e: React.FormEvent) => {
         e.preventDefault();
         setError(null);
         startTransition(async () => {
             try {
-                await login({ email, password });
-                // The login function now handles redirection to reset-password if needed
-                // If we reach this point, the password is not expired, so we can go to dashboard
-                router.push('/dashboard');
+                const result = await login({ email, password });
+                
+                // Set the user role for skeleton display
+                setUserRole(result.user.role);
+                
+                // Show dashboard skeleton
+                setShowDashboardSkeleton(true);
+                
+                // Small delay to show skeleton before redirect
+                setTimeout(() => {
+                    // The login function now handles redirection to reset-password if needed
+                    // If we reach this point, the password is not expired, so we can go to dashboard
+                    router.push('/dashboard');
+                }, 1000);
             } catch (err) {
                 // Handle special case for expired password redirect
                 if (err instanceof Error && err.message === "PASSWORD_EXPIRED_REDIRECT") {
@@ -70,6 +89,60 @@ export default function LoginForm() {
             }
         });
     };
+
+    // Determine the forgot password link with appropriate parameters
+    const getForgotPasswordLink = () => {
+        // Check if the user came from the profile page
+        const fromProfile = from === 'profile' || searchParams?.get('from') === 'profile';
+        return fromProfile ? '/forgot-password?from=profile' : '/forgot-password';
+    };
+
+    // Show dashboard skeleton while transitioning
+    if (showDashboardSkeleton) {
+        return (
+            <div className="flex min-h-screen w-full">
+                {userRole ? (
+                    <div className="w-full">
+                        <div className="p-4 border-b">
+                            <div className="flex items-center gap-3">
+                                <div className="h-10 w-10 rounded-full bg-primary/10 flex items-center justify-center">
+                                    <FileCode2 className="h-6 w-6 text-primary" />
+                                </div>
+                                <div>
+                                    <h1 className="text-xl font-semibold">SIGAO</h1>
+                                    <p className="text-sm text-muted-foreground">Système de Gestion d'Appels d'Offres</p>
+                                </div>
+                            </div>
+                        </div>
+                        <div className="p-4">
+                            {(() => {
+                                switch (userRole) {
+                                    case 'Admin':
+                                        return <DashboardSkeleton sections={4} />;
+                                    case 'ST':
+                                        return <DashboardSkeleton sections={3} />;
+                                    case 'SM':
+                                        return <DashboardSkeleton sections={3} />;
+                                    case 'CE':
+                                        return <DashboardSkeleton sections={2} />;
+                                    case 'SB':
+                                        return <DashboardSkeleton sections={2} />;
+                                    case 'SOR':
+                                        return <DashboardSkeleton sections={2} />;
+                                    case 'TP':
+                                        return <DashboardSkeleton sections={2} />;
+                                    default:
+                                        return <DashboardSkeleton sections={3} />;
+                                }
+                            })()}
+                        </div>
+                    </div>
+                ) : (
+                    <GeneralSkeleton variant="page" />
+                )}
+            </div>
+        );
+    }
 
     return (
         <Card className="shadow-2xl border-primary/20">
@@ -142,7 +215,7 @@ export default function LoginForm() {
             <CardFooter className="flex flex-col items-center justify-center pt-4 border-t">
                 <div className="w-full flex flex-col gap-2">
                     <Link 
-                        href="/forgot-password" 
+                        href={getForgotPasswordLink()} 
                         className="text-sm text-primary hover:underline text-center"
                     >
                         Mot de passe oublié ?
