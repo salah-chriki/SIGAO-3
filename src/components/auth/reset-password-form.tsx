@@ -80,11 +80,7 @@ export function ResetPasswordForm({ onSubmit, loading, error, success, token, mo
   };
 
   const handleBackToLogin = () => {
-    if (mode === 'change') {
-      router.push('/dashboard');
-    } else {
-      router.push('/login');
-    }
+    router.push('/login');
   };
 
   if (success) {
@@ -105,7 +101,7 @@ export function ResetPasswordForm({ onSubmit, loading, error, success, token, mo
             <AlertTitle>Succès</AlertTitle>
             <AlertDescription>
               {mode === 'change'
-                ? "Vous pouvez maintenant continuer à utiliser l'application."
+                ? "Vous serez redirigé vers la page de connexion pour vous connecter avec votre nouveau mot de passe."
                 : "Vous pouvez maintenant vous connecter avec votre nouveau mot de passe."
               }
             </AlertDescription>
