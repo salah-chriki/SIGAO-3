@@ -1,6 +1,6 @@
+'use client';
+
 import { redirect } from 'next/navigation';
-import { getCurrentUser } from '@/lib/auth';
-import { getPasswordStatus } from '@/lib/password-status';
 import StDashboard from '@/components/dashboards/st-dashboard';
 import SmDashboard from '@/components/dashboards/sm-dashboard';
 import CeDashboard from '@/components/dashboards/ce-dashboard';
@@ -8,19 +8,13 @@ import SbDashboard from '@/components/dashboards/sb-dashboard';
 import TpDashboard from '@/components/dashboards/tp-dashboard';
 import SorDashboard from '@/components/dashboards/sor-dashboard';
 import AdminDashboard from '@/components/dashboards/admin-dashboard';
+import { useAuthStore } from '@/stores/auth-store';
 
-export default async function DashboardPage() {
-  const user = await getCurrentUser();
+export default function DashboardPage() {
+  const user = useAuthStore.getState().user;
 
   if (!user) {
-    // Redirect to login - the client will handle clearing the token
     redirect('/login');
-  }
-
-  // Check password status
-  const passwordStatus = await getPasswordStatus();
-  if (passwordStatus?.needsChange) {
-    redirect('/change-password');
   }
 
   switch (user.role) {
