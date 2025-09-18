@@ -18,7 +18,7 @@ export async function POST(request: Request) {
     }
     
     // Extract values with correct field names
-    const { token, NewPassword: password } = body;
+    const { token, newPassword: password } = body;
     console.log('Parsed values - token:', typeof token, 'password:', typeof password);
     
     // Validate inputs with more detailed error messages
