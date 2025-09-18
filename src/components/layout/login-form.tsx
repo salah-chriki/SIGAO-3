@@ -9,7 +9,6 @@ import { Button } from '@/components/ui/button';
 import { FileCode2, LogIn, AlertCircle, Eye, EyeOff } from 'lucide-react';
 import { useState, useTransition } from 'react';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
-import { getApiBaseUrl } from '@/lib/api-config';
 import { useToast } from '@/hooks/use-toast';
 import { ToastAction } from '@/components/ui/toast';
 import Link from 'next/link';
@@ -17,7 +16,7 @@ import { categorizeError } from '@/lib/error-handling';
 
 export default function LoginForm() {
     const router = useRouter();
-    const { login, token } = useAuthStore();
+    const { login } = useAuthStore();
     const { toast } = useToast();
     const [email, setEmail] = useState('');
     const [password, setPassword] = useState('');

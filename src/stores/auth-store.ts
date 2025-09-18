@@ -110,8 +110,10 @@ export const useAuthStore = create<AuthState>()(
 
       handlePasswordExpiration: (passwordStatus: PasswordStatus) => {
         if (passwordStatus.needsChange || passwordStatus.isExpired) {
-          // Redirect to change password page for expired passwords
-          window.location.assign("/change-password");
+          // Only redirect if not already on the change-password page
+          if (window.location.pathname !== "/change-password") {
+            window.location.assign("/change-password");
+          }
         }
       },
 

@@ -18,7 +18,7 @@ export default function ChangePasswordPage() {
 
   // Redirect to login if not authenticated
   useEffect(() => {
-    if ( !token  ) {
+    if (!token) {
       router.replace('/login');
     }
   }, [isAuthenticated, token, user, router]);
