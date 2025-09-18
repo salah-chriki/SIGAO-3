@@ -50,9 +50,9 @@ export default function ChangePasswordPage() {
         description: response.message || "Votre mot de passe a été mis à jour avec succès.",
       });
       
-      // Redirect to dashboard after a short delay
+      // Redirect to login page after a short delay
       setTimeout(() => {
-        router.push('/dashboard');
+        router.push('/login');
       }, 2000);
       
     } catch (err: any) {
