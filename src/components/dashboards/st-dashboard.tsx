@@ -75,9 +75,11 @@ export default function StDashboard({ user }: StDashboardProps) {
           <h2 className="text-3xl font-bold tracking-tight">Mon Tableau de Bord (Service Technique)</h2>
           <p className="text-muted-foreground">Bonjour, {user.fullName}. Visualisez vos actions requises et gérez vos appels d'offres (DAOs).</p>
         </div>
-         <Button asChild>
+        {user.projectAccesses && user.projectAccesses.length > 0 && (
+          <Button asChild>
             <TransitionLink href="/dao/new"><PlusCircle className="mr-2 h-4 w-4" />Créer un DAO</TransitionLink>
-        </Button>
+          </Button>
+        )}
       </div>
 
       <section>

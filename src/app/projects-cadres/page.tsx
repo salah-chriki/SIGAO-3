@@ -224,7 +224,7 @@ function ProjectsCadresPage() {
         'Faible': 'bg-secondary text-secondary-foreground border-border',
     };
 
-    const canCreateProject = currentUser?.role === 'ST';
+    const canCreateProject = currentUser?.role === 'ST' && currentUser.projectAccesses && currentUser.projectAccesses.length > 0;
 
     // At the beginning of the component, add a loading state
     const [isLoading, setIsLoading] = useState(false);

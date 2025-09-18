@@ -265,7 +265,7 @@ function AdminDaosPage() {
 
   return (
     <div className="space-y-6">
-      {user?.role == 'ST' && (
+      {user?.role == 'ST' && user.projectAccesses && user.projectAccesses.length > 0 && (
         <div className="flex flex-col md:flex-row md:items-start md:justify-between gap-4">
           <div className="flex items-center gap-4">
             <Button variant="outline" size="icon" className="h-10 w-10 shrink-0" onClick={() => router.back()}>

@@ -8,7 +8,10 @@ import { useToast } from '@/hooks/use-toast';
 import type { User } from '@/lib/types';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { PlusCircle, Edit, Trash2, Users as UsersIcon, KeyRound } from 'lucide-react';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { PlusCircle, Edit, Trash2, Users as UsersIcon, KeyRound, Search } from 'lucide-react';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@/components/ui/alert-dialog';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Badge } from '@/components/ui/badge';
@@ -24,9 +27,28 @@ function UsersPage() {
   const { divisions } = useDivisionStore();
 
   const [deletingUser, setDeletingUser] = useState<User | null>(null);
+  const [searchTerm, setSearchTerm] = useState('');
+  const [selectedRole, setSelectedRole] = useState('all');
+  const [selectedDirection, setSelectedDirection] = useState('all');
+  const [selectedDivision, setSelectedDivision] = useState('all');
 
   const directionMap = useMemo(() => new Map(directions.map(d => [d.id, d.abbreviation])), [directions]);
   const divisionMap = useMemo(() => new Map(divisions.map(d => [d.id, d.abbreviation])), [divisions]);
+
+  const uniqueRoles = useMemo(() => {
+    const roles = new Set(allUsers.map(u => u.role));
+    return Array.from(roles).sort();
+  }, [allUsers]);
+
+  const filteredUsers = useMemo(() => {
+    return allUsers.filter(u => {
+      const matchesSearch = searchTerm === '' || u.fullName.toLowerCase().includes(searchTerm.toLowerCase());
+      const matchesRole = selectedRole === 'all' || u.role === selectedRole;
+      const matchesDirection = selectedDirection === 'all' || u.directionId === selectedDirection;
+      const matchesDivision = selectedDivision === 'all' || u.divisionId === selectedDivision;
+      return matchesSearch && matchesRole && matchesDirection && matchesDivision;
+    });
+  }, [allUsers, searchTerm, selectedRole, selectedDirection, selectedDivision]);
 
   const handleDeleteConfirm = async () => {
     if (!deletingUser) return;
@@ -40,12 +62,12 @@ function UsersPage() {
     <div className="space-y-6">
       <Card>
         <CardHeader>
-          <div className="flex justify-between">
+          <div className="flex flex-col md:flex-row md:items-start md:justify-between gap-4">
             <div className="flex items-center gap-4">
               <UsersIcon className="w-8 h-8 text-primary" />
               <div>
-                <CardTitle>Liste des Utilisateurs</CardTitle>
-                <CardDescription>Liste de tous les utilisateurs du système.</CardDescription>
+                <CardTitle>Liste des Utilisateurs ({filteredUsers.length})</CardTitle>
+                <CardDescription>Liste de tous les utilisateurs du système. Utilisez les filtres pour affiner votre recherche.</CardDescription>
               </div>
             </div>
             <div className="flex gap-2">
@@ -63,6 +85,59 @@ function UsersPage() {
           </div>
         </CardHeader>
         <CardContent>
+          <div className="flex flex-col md:flex-row gap-4 mb-4 p-4 border rounded-lg bg-muted/50">
+            <div className="grid gap-2 flex-1">
+              <Label htmlFor="search-filter">Recherche</Label>
+              <Input
+                id="search-filter"
+                placeholder="Rechercher par nom..."
+                value={searchTerm}
+                onChange={(e) => setSearchTerm(e.target.value)}
+              />
+            </div>
+            <div className="grid gap-2 flex-1">
+              <Label htmlFor="role-filter">Rôle</Label>
+              <Select value={selectedRole} onValueChange={setSelectedRole}>
+                <SelectTrigger id="role-filter">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">Tous les rôles</SelectItem>
+                  {uniqueRoles.map(role => (
+                    <SelectItem key={role} value={role}>{role}</SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+            <div className="grid gap-2 flex-1">
+              <Label htmlFor="direction-filter">Direction</Label>
+              <Select value={selectedDirection} onValueChange={setSelectedDirection}>
+                <SelectTrigger id="direction-filter">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">Toutes les directions</SelectItem>
+                  {directions.map(dir => (
+                    <SelectItem key={dir.id} value={dir.id}>{dir.abbreviation}</SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+            <div className="grid gap-2 flex-1">
+              <Label htmlFor="division-filter">Division</Label>
+              <Select value={selectedDivision} onValueChange={setSelectedDivision}>
+                <SelectTrigger id="division-filter">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">Toutes les divisions</SelectItem>
+                  {divisions.map(div => (
+                    <SelectItem key={div.id} value={div.id}>{div.abbreviation}</SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+          </div>
           <ScrollArea className="h-[600px]">
             <Table>
               <TableHeader>
@@ -74,7 +149,7 @@ function UsersPage() {
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {allUsers.map((u) => {
+                {filteredUsers.map((u) => {
                   const directionAbbr = directionMap.get(u.directionId || '') || u.directionId || 'N/A';
                   const divisionAbbr = divisionMap.get(u.divisionId || '');
                   const isSelf = user && u.id === user.id;
@@ -84,7 +159,7 @@ function UsersPage() {
                       <TableCell><Badge variant="secondary">{u.role}</Badge></TableCell>
                       <TableCell>
                         {directionAbbr}
-                        {divisionAbbr && <span className="text-muted-foreground text-xs"> &gt; {divisionAbbr}</span>}
+                        {divisionAbbr && <span className="text-muted-foreground text-xs"> {'>'} {divisionAbbr}</span>}
                       </TableCell>
                       {!isSelf && (
                         <TableCell className="text-right">
