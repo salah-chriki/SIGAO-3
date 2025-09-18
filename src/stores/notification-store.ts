@@ -36,12 +36,6 @@ export const useNotificationStore = create<NotificationState>((set, get) => ({
   },
   addNotification: async (notificationData) => {
     try {
-      const newNotification = {
-        ...notificationData,
-        id: `notif-${Date.now()}`,
-        isRead: false,
-        createdAt: new Date().toISOString(),
-      };
       const { token } = useAuthStore.getState();
       const response = await fetch(`${API_URL}/notifications`, {
         method: "POST",
@@ -49,7 +43,7 @@ export const useNotificationStore = create<NotificationState>((set, get) => ({
           "Content-Type": "application/json",
           Authorization: `Bearer ${token}`,
         },
-        body: JSON.stringify(newNotification),
+        body: JSON.stringify(notificationData),
       });
       if (!response.ok) throw new Error("Failed to add notification");
     } catch (error) {
