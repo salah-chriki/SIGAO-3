@@ -1,3 +1,5 @@
+'use client';
+
 import { useAuthStore } from "@/stores/auth-store";
 
 export default function LogoutPage() {
