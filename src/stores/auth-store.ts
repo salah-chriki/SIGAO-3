@@ -137,9 +137,7 @@ export const useAuthStore = create<AuthState>()(
         const { user, token } = await response.json();
 
         // Manually set cookie for server components with secure settings
-        document.cookie = `token=${token}; path=/; max-age=604800; SameSite=Lax; Secure=${
-          window.location.protocol === "https:"
-        }`;
+        document.cookie = `token=${token}; path=/; max-age=604800; SameSite=Lax`;
 
         // Also ensure localStorage is updated for consistency
         localStorage.setItem("token", token);
