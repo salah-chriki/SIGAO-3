@@ -25,7 +25,6 @@ import { fr } from 'date-fns/locale';
 import { Badge } from '@/components/ui/badge';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@/components/ui/alert-dialog';
-import { DocumentUploader } from '@/components/shared/document-uploader';
 import { DaoDocumentList } from '@/components/shared/dao-document-list';
 import { EditableDaoDocuments } from '@/components/shared/editable-dao-documents';
 import { useDirectionStore } from '@/stores/direction-store';
@@ -512,8 +511,9 @@ export default function StDaoView({ project: initialProject, user }: StDaoViewPr
                                 <CardDescription>Modifiez les détails du Dossier d'Appel d'Offres.</CardDescription>
                             </CardHeader>
                             <CardContent className="space-y-6">
-                                {revisions && revisions.length > 0 && (
+                                {(revisions && revisions.length > 0) && (
                                     <Alert variant="destructive">
+                                        <AlertTriangle className="h-4 w-4" />
                                         <AlertTitle>Corrections requises par {revisions[revisions.length - 1].from}</AlertTitle>
                                         <AlertDescription>"{revisions[revisions.length - 1].comments}"</AlertDescription>
                                     </Alert>
@@ -570,8 +570,13 @@ export default function StDaoView({ project: initialProject, user }: StDaoViewPr
                                     <Label htmlFor="description">Description détaillée *</Label>
                                     <Textarea id="description" placeholder="Une brève description du projet et de ses objectifs." value={description} onChange={(e) => setDescription(e.target.value)} required disabled={isLoading} />
                                 </div>
-
-                                <DocumentUploader documents={documents} setDocuments={setDocuments} />
+                                
+                                <EditableDaoDocuments
+                                    project={project}
+                                    user={user}
+                                    canEdit={true}
+                                    title="Documents du DAO"
+                                />
 
                             </CardContent>
                             <CardFooter>
@@ -701,28 +706,16 @@ export default function StDaoView({ project: initialProject, user }: StDaoViewPr
                                             Le dossier de paiement a été rejeté. Veuillez fournir les corrections nécessaires.
                                             {project.payment?.sorRemarks && <p className="mt-2 font-semibold">Remarques SOR: {project.payment.sorRemarks}</p>}
                                             {project.payment?.tpRemarks && <p className="mt-2 font-semibold">Remarques TP: {project.payment.tpRemarks}</p>}
-                                            <AlertDialog>
-                                                <AlertDialogTrigger asChild>
-                                                    <Button className="mt-4" disabled={isLoading}>
-                                                        {isLoading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-                                                        Soumettre les Corrections
-                                                    </Button>
-                                                </AlertDialogTrigger>
-                                                <AlertDialogContent>
-                                                    <AlertDialogHeader>
-                                                        <AlertDialogTitle>Soumettre les corrections ?</AlertDialogTitle>
-                                                        <AlertDialogDescription>
-                                                            Vous confirmez que les corrections demandées sur le dossier de paiement ont été apportées. Le dossier sera transmis au Service Marché pour resoumission.
-                                                        </AlertDialogDescription>
-                                                    </AlertDialogHeader>
-                                                    <AlertDialogFooter>
-                                                        <AlertDialogCancel>Annuler</AlertDialogCancel>
-                                                        <AlertDialogAction onClick={handlePaymentCorrections}>Soumettre</AlertDialogAction>
-                                                    </AlertDialogFooter>
-                                                </AlertDialogContent>
-                                            </AlertDialog>
                                         </AlertDescription>
                                     </Alert>
+                                )}
+                                {isPaymentRejected && !project.payment?.correctionsSubmitted && (
+                                    <div className="mt-2">
+                                        <Button className="w-full" disabled={isLoading} onClick={handlePaymentCorrections}>
+                                            {isLoading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                                            Soumettre les Corrections
+                                        </Button>
+                                    </div>
                                 )}
                                 {isPaymentRejected && project.payment?.correctionsSubmitted && (
                                     <Alert>
@@ -1061,12 +1054,21 @@ export default function StDaoView({ project: initialProject, user }: StDaoViewPr
                                     </div>
                                 )}
                                 {(() => {
-                                    const stCanEdit = isContracting || (isExecutionPhase && project.stage !== PROJECT_STAGES.CLOSED);
+                                    // ST can edit when:
+                                    // 1. In contracting phase
+                                    // 2. In execution phase (but not closed)
+                                    // 3. Has revisions that need to be addressed (returned to ST)
+                                    // 4. In elaboration phase (always editable)
+                                    const hasRevisions = !!revisions && revisions.length > 0;
+                                    const stCanEdit = isElaboration || 
+                                                    !!isContracting || 
+                                                    (!!isExecutionPhase && project.stage !== PROJECT_STAGES.CLOSED) ||
+                                                    hasRevisions;
                                     return (
                                         <EditableDaoDocuments
                                             project={project}
                                             user={user}
-                                            canEdit={stCanEdit}
+                                            canEdit={!!stCanEdit}
                                             title="Documents du DAO"
                                         />
                                     );
