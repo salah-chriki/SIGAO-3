@@ -140,7 +140,7 @@ export default function SmDaoView({ project, user }: SmDaoViewProps) {
     });
   };
 
-  const handleReturnToST = async (actionDate: Date, comments: string, reference?: string) => {
+  const handleReturnToST = async (actionDate: Date, comments: string) => {
     await runAction(async () => {
       if (!comments) {
         throw new Error('Les commentaires sont obligatoires.');
@@ -148,13 +148,8 @@ export default function SmDaoView({ project, user }: SmDaoViewProps) {
       
       // Use provided reference or generate one if not already assigned
       let updatedDao = { ...project.dao };
-      if (!updatedDao.reference) {
-        const referenceToUse = reference || generateReference();
-        updatedDao = {
-          ...updatedDao,
-          reference: referenceToUse
-        };
-      }
+      
+      
       
       const updatedProject: Project = {
         ...project,

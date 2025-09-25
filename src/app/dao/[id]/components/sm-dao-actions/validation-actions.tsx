@@ -18,7 +18,7 @@ import { Input } from "@/components/ui/input";
 interface ValidationActionsProps {
   project: Project;
   handleSendToCE: (actionDate: Date, reference?: string) => void;
-  handleReturnToST: (actionDate: Date, comments: string, reference?: string) => void;
+  handleReturnToST: (actionDate: Date, comments: string) => void;
 }
 
 export function ValidationActions({ project, handleSendToCE, handleReturnToST }: ValidationActionsProps) {
