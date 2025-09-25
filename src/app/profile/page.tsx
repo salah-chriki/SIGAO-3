@@ -8,10 +8,9 @@ import { Button } from '@/components/ui/button';
 import { Separator } from '@/components/ui/separator';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
-import { Skeleton } from '@/components/ui/skeleton';
 import { useRouter } from 'next/navigation';
-import { useEffect, useMemo, useState } from 'react';
-import { Edit, Mail, MapPin, Phone, User as UserIcon } from 'lucide-react';
+import { useMemo } from 'react';
+import { Edit, Mail, MapPin, User as UserIcon } from 'lucide-react';
 import { GeneralSkeleton } from '@/components/ui/loading-skeletons/general-skeleton';
 import { useHasHydrated } from '@/hooks/use-has-hydrated';
 
@@ -73,26 +72,26 @@ export default function ProfilePage() {
                 <Mail className="h-4 w-4" />
                 <span>{user.email}</span>
               </div>
-              
+
               {direction && (
                 <div className="flex items-center gap-2 text-sm text-muted-foreground">
                   <MapPin className="h-4 w-4" />
                   <span>{direction.name} ({direction.abbreviation})</span>
                 </div>
               )}
-              
+
               {division && (
                 <div className="flex items-center gap-2 text-sm text-muted-foreground">
                   <MapPin className="h-4 w-4" />
                   <span>{division.name} ({division.abbreviation})</span>
                 </div>
               )}
-              
+
               <Separator className="my-2" />
-              
+
               <div className="flex justify-center">
-                <Button 
-                  variant="outline" 
+                <Button
+                  variant="outline"
                   onClick={() => router.push('/change-password?from=profile')}
                   className="w-full"
                 >
@@ -129,21 +128,21 @@ export default function ProfilePage() {
                   </Badge>
                 </div>
               </div>
-              
+
               <div className="space-y-2">
                 <h3 className="font-medium">Informations organisationnelles</h3>
                 <div className="space-y-1 text-sm">
                   <p className="text-muted-foreground">Rôle</p>
                   <Badge variant="secondary">{user.role}</Badge>
                 </div>
-                
+
                 {direction && (
                   <div className="space-y-1 text-sm">
                     <p className="text-muted-foreground">Direction</p>
                     <p>{direction.name} ({direction.abbreviation})</p>
                   </div>
                 )}
-                
+
                 {division && (
                   <div className="space-y-1 text-sm">
                     <p className="text-muted-foreground">Division</p>
@@ -151,7 +150,7 @@ export default function ProfilePage() {
                   </div>
                 )}
               </div>
-              
+
               <div className="space-y-2 md:col-span-2">
                 <h3 className="font-medium">Accès aux projets</h3>
                 {user.projectAccesses && user.projectAccesses.length > 0 ? (
@@ -159,16 +158,16 @@ export default function ProfilePage() {
                     {user.projectAccesses.map((access) => {
                       const accessDirection = access.directionId ? directionMap.get(access.directionId) : null;
                       const accessDivision = access.divisionId ? divisionMap.get(access.divisionId) : null;
-                      
+
                       return (
                         <Card key={access.id} className="p-3">
                           <div className="flex items-center justify-between">
                             <div>
                               {accessDirection && (
-                                <p className="font-medium">{accessDirection.name}</p>
+                                <p className="font-medium">{accessDirection.name} ({accessDirection.abbreviation})</p>
                               )}
                               {accessDivision && (
-                                <p className="text-sm text-muted-foreground">{accessDivision.name}</p>
+                                <p className="text-sm text-muted-foreground">{accessDivision.name} ({accessDivision.abbreviation})</p>
                               )}
                             </div>
                             <Badge variant="outline">Accès</Badge>
