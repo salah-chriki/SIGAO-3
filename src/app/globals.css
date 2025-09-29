@@ -151,6 +151,12 @@
   .text-responsive-lg {
     @apply text-lg sm:text-xl lg:text-2xl;
   }
+  
+  .text-truncate {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
 }
 
 @media print {

@@ -147,8 +147,8 @@ export default function SorDaoView({ project, user }: SorDaoViewProps) {
                             {projectMaster ? (
                                 <Dialog>
                                     <DialogTrigger asChild>
-                                        <Button variant="link" className="p-0 h-auto justify-start text-left text-sm font-normal leading-tight">
-                                            {projectMaster.title}
+                                        <Button variant="link" className="p-0 h-auto justify-start text-left text-sm font-normal leading-tight min-w-0 max-w-full">
+                                            <span className="truncate block">{projectMaster.title}</span>
                                         </Button>
                                     </DialogTrigger>
                                     <DialogContent className="sm:max-w-xl">

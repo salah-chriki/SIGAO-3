@@ -997,9 +997,9 @@ export function EditableDaoDocuments({
           <div className="min-w-0 flex-1">
             <CardTitle 
               id="document-management-title"
-              className="text-xl text-gray-900"
+              className="text-xl text-gray-900 truncate"
             >
-              {title}
+              <span className="truncate block">{title}</span>
             </CardTitle>
             {isLoading ? (
               <CardDescription className="flex items-center gap-2 mt-2">
@@ -1195,14 +1195,14 @@ export function EditableDaoDocuments({
                             'aria-hidden': true
                           })}
                         </div>
-                        <div className="min-w-0">
+                        <div className="min-w-0 flex-1">
                           <p className="truncate text-sm font-medium">{doc.name}</p>
-                          <p className="text-xs text-muted-foreground">{formatFileSize(doc.size)}</p>
+                          <p className="text-xs text-muted-foreground truncate">{formatFileSize(doc.size)}</p>
                         </div>
                       </div>
                       <div className="flex shrink-0 items-center gap-2">
-                        <Badge variant="outline" className="hidden sm:inline-flex">
-                          {doc.category || 'Autre'}
+                        <Badge variant="outline" className="hidden sm:inline-flex truncate max-w-[120px]">
+                          <span className="truncate">{doc.category || 'Autre'}</span>
                         </Badge>
                         
                     

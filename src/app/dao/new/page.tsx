@@ -376,7 +376,7 @@ function NewDaoPage() {
                             <div className="grid md:grid-cols-2 gap-6">
                                 <div className="space-y-2">
                                     <Label htmlFor="project-title">Titre de l'appel d'offres *</Label>
-                                    <Input id="project-title" placeholder="e.g., Rénovation du Système IT" value={title} onChange={(e) => setTitle(e.target.value)} required />
+                                    <Input id="project-title" placeholder="e.g., Rénovation du Système IT" value={title} onChange={(e) => setTitle(e.target.value)} required className="truncate" />
                                 </div>
                                 <div className="space-y-2">
                                     <Label htmlFor="project-master">Projet associé *</Label>

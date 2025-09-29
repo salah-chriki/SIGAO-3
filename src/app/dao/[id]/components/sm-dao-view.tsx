@@ -613,8 +613,8 @@ export default function SmDaoView({ project, user }: SmDaoViewProps) {
                 {projectMaster ? (
                   <Dialog>
                     <DialogTrigger asChild>
-                      <Button variant="link" className="p-0 h-auto justify-start text-left text-sm font-normal leading-tight">
-                        {projectMaster.title}
+                      <Button variant="link" className="p-0 h-auto justify-start text-left text-sm font-normal leading-tight min-w-0 max-w-full">
+                        <span className="truncate block">{projectMaster.title}</span>
                       </Button>
                     </DialogTrigger>
                     <DialogContent className="sm:max-w-xl">
@@ -649,9 +649,9 @@ export default function SmDaoView({ project, user }: SmDaoViewProps) {
                 {awardedBid ? (
                   <Dialog>
                     <DialogTrigger asChild>
-                      <Button variant="link" className="p-0 h-auto justify-start text-left text-sm font-normal leading-tight">
-                        <Trophy className="w-4 h-4 text-yellow-500 mr-2" />
-                        <span className="font-semibold">{awardedBid.companyName || 'N/A'}</span>
+                      <Button variant="link" className="p-0 h-auto justify-start text-left text-sm font-normal leading-tight min-w-0 max-w-full">
+                        <Trophy className="w-4 h-4 text-yellow-500 mr-2 flex-shrink-0" />
+                        <span className="font-semibold truncate block">{awardedBid.companyName || 'N/A'}</span>
                       </Button>
                     </DialogTrigger>
                     <DialogContent>
@@ -735,8 +735,8 @@ export default function SmDaoView({ project, user }: SmDaoViewProps) {
                         <div className="flex items-center gap-2">
                           <Dialog>
                             <DialogTrigger asChild>
-                              <Button variant="link" className="p-0 h-auto justify-start text-left font-normal leading-tight">
-                                {bid.companyName || 'N/A'}
+                              <Button variant="link" className="p-0 h-auto justify-start text-left font-normal leading-tight min-w-0 max-w-full">
+                                <span className="truncate block">{bid.companyName || 'N/A'}</span>
                               </Button>
                             </DialogTrigger>
                             <DialogContent>
