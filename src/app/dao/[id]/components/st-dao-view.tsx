@@ -11,6 +11,7 @@ import { FileSignature, Send, Save, Check, Users, FileCheck2, ShieldCheck, Alert
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { useState, useEffect, useMemo } from 'react';
 import { useToast } from '@/hooks/use-toast';
+import { useErrorHandler } from '@/hooks/useErrorHandler';
 import { useProjectStore } from '@/stores/project-store';
 import { useAuthStore } from '@/stores/auth-store';
 import { useNotificationStore } from '@/stores/notification-store';
@@ -42,6 +43,7 @@ interface StDaoViewProps {
 
 export default function StDaoView({ project: initialProject, user }: StDaoViewProps) {
     const { toast } = useToast();
+    const { handleApiError, showSuccess } = useErrorHandler();
     const { projects, updateProject } = useProjectStore();
     const { projectMasters } = useProjectMasterStore();
     const { addNotification } = useNotificationStore();
@@ -199,9 +201,9 @@ export default function StDaoView({ project: initialProject, user }: StDaoViewPr
                 documents: updatedProjectData.dao.documents,
             });
 
-            toast({ title: 'Succès', description: 'Brouillon enregistré avec succès.' });
+            showSuccess('Succès', 'Brouillon enregistré avec succès.');
         } catch (error) {
-            toast({ variant: 'destructive', title: 'Erreur', description: "Échec de l'enregistrement du brouillon." });
+            handleApiError(error, 'enregistrement du brouillon');
         } finally {
             setIsLoading(false);
         }
@@ -209,7 +211,8 @@ export default function StDaoView({ project: initialProject, user }: StDaoViewPr
 
     const handleSubmitForValidation = async (submissionDate: Date) => {
         if (!title || !budget || !launchDate || !description) {
-            toast({ variant: 'destructive', title: 'Erreur', description: 'Veuillez remplir tous les champs obligatoires (*).' });
+            const errorDetails = handleApiError(new Error('Veuillez remplir tous les champs obligatoires (*).'), 'validation de formulaire');
+            toast({ variant: 'destructive', title: 'Erreur', description: errorDetails.userMessage });
             return;
         }
         setIsLoading(true);
@@ -238,9 +241,9 @@ export default function StDaoView({ project: initialProject, user }: StDaoViewPr
                 message: `Le DAO "${project.name}" vous a été soumis pour validation.`,
             });
 
-            toast({ title: 'Soumis!', description: 'Le projet a été envoyé au Service Marché pour validation.' });
+            showSuccess('Soumis!', 'Le projet a été envoyé au Service Marché pour validation.');
         } catch (error) {
-            toast({ variant: 'destructive', title: 'Erreur', description: "Échec de la soumission." });
+            handleApiError(error, 'soumission du projet pour validation');
         } finally {
             setIsLoading(false);
         }
@@ -263,9 +266,9 @@ export default function StDaoView({ project: initialProject, user }: StDaoViewPr
                 projectId: project.id,
                 message: `Le contrat pour "${project.name}" attend l'engagement budgétaire.`,
             });
-            toast({ title: 'Signé!', description: 'Signature technique appliquée. Le contrat est transmis pour engagement budgétaire.' });
+            showSuccess('Signé!', 'Signature technique appliquée. Le contrat est transmis pour engagement budgétaire.');
         } catch (error) {
-            toast({ variant: 'destructive', title: 'Erreur', description: "Échec de la signature." });
+            handleApiError(error, 'signature du contrat');
         } finally {
             setIsLoading(false);
         }
@@ -287,9 +290,9 @@ export default function StDaoView({ project: initialProject, user }: StDaoViewPr
                 projectId: project.id,                
                 message: `Une demande de suspension a été émise pour "${project.name}".`,
             });
-            toast({ title: "Suspension demandée", description: "La demande a été transmise au Service Marché." });
+            showSuccess("Suspension demandée", "La demande a été transmise au Service Marché.");
         } catch (error) {
-            toast({ variant: 'destructive', title: 'Erreur', description: "Échec de la demande de suspension." });
+            handleApiError(error, 'demande de suspension');
         } finally {
             setIsLoading(false);
         }
@@ -304,9 +307,9 @@ export default function StDaoView({ project: initialProject, user }: StDaoViewPr
                 history: [{ id: `hist-${Date.now()}`, timestamp: new Date(), actionDate: new Date(), userId: user.id, action: HISTORY_ACTIONS.EXECUTION_TERMINATION_REQUEST, details: reason, stage: PROJECT_STAGES.EXECUTION }],
             };
             await updateProject(updatedProject);
-            toast({ title: "Résiliation demandée", description: "La demande a été transmise au Service Marché.", variant: 'destructive' });
+            showSuccess("Résiliation demandée", "La demande a été transmise au Service Marché.");
         } catch (error) {
-            toast({ variant: 'destructive', title: 'Erreur', description: "Échec de la demande de résiliation." });
+            handleApiError(error, 'demande de résiliation');
         } finally {
             setIsLoading(false);
         }
@@ -323,9 +326,9 @@ export default function StDaoView({ project: initialProject, user }: StDaoViewPr
                 history: [{ id: `hist-${Date.now()}`, timestamp: new Date(), actionDate: actionDate, userId: user.id, action: HISTORY_ACTIONS.RECEPTION_REQUESTED, stage: PROJECT_STAGES.RECEPTION }],
             };
             await updateProject(updatedProject);
-            toast({ title: "Réception Demandée", description: "Le processus de réception a été initié." });
+            showSuccess("Réception Demandée", "Le processus de réception a été initié.");
         } catch (error) {
-            toast({ variant: 'destructive', title: 'Erreur', description: "Échec de la demande de réception." });
+            handleApiError(error, 'demande de réception');
         } finally {
             setIsLoading(false);
         }
@@ -334,7 +337,8 @@ export default function StDaoView({ project: initialProject, user }: StDaoViewPr
     const handleDesignateCommission = async () => {
         const members = commissionMembers.filter(m => m.firstName && m.lastName).map(m => `${m.firstName} ${m.lastName}`);
         if (members.length === 0) {
-            toast({ variant: 'destructive', title: 'Erreur', description: 'Veuillez ajouter au moins un membre valide.' });
+            const errorDetails = handleApiError(new Error('Veuillez ajouter au moins un membre valide.'), 'validation de formulaire');
+            toast({ variant: 'destructive', title: 'Erreur', description: errorDetails.userMessage });
             return false;
         }
 
@@ -347,10 +351,10 @@ export default function StDaoView({ project: initialProject, user }: StDaoViewPr
                 history: [{ id: `hist-${Date.now()}`, timestamp: new Date(), userId: user.id, action: HISTORY_ACTIONS.RECEPTION_COMMISSION_DESIGNATED, details: `Membres: ${membersString}`, stage: project.stage }],
             };
             await updateProject(updatedProject);
-            toast({ title: "Commission Désignée", description: "La commission de réception a été enregistrée." });
+            showSuccess("Commission Désignée", "La commission de réception a été enregistrée.");
             return true; // Indicate success for closing dialog
         } catch (error) {
-            toast({ variant: 'destructive', title: 'Erreur', description: "Échec de la désignation de la commission." });
+            handleApiError(error, 'désignation de la commission de réception');
             return false;
         } finally {
             setIsLoading(false);
@@ -359,7 +363,8 @@ export default function StDaoView({ project: initialProject, user }: StDaoViewPr
 
     const handleReception = async () => {
         if (receptionStatus === 'Non validé' && !comments) {
-            toast({ variant: 'destructive', title: 'Erreur', description: "Les remarques sont obligatoires si la réception n'est pas validée." });
+            const errorDetails = handleApiError(new Error("Les remarques sont obligatoires si la réception n'est pas validée."), 'validation de formulaire');
+            toast({ variant: 'destructive', title: 'Erreur', description: errorDetails.userMessage });
             return;
         }
 
@@ -395,9 +400,9 @@ export default function StDaoView({ project: initialProject, user }: StDaoViewPr
 
             await updateProject(updatedProject);
 
-            toast({ title: "Réception Traitée", description: `Le rapport de réception a été enregistré comme: ${receptionStatus}` });
+            showSuccess("Réception Traitée", `Le rapport de réception a été enregistré comme: ${receptionStatus}`);
         } catch (error) {
-            toast({ variant: 'destructive', title: 'Erreur', description: "Échec du traitement de la réception." });
+            handleApiError(error, 'traitement de la réception');
         } finally {
             setIsLoading(false);
         }
@@ -420,7 +425,7 @@ export default function StDaoView({ project: initialProject, user }: StDaoViewPr
                 message: `La facture pour "${project.name}" a été certifiée et est prête pour le paiement.`,
             });
 
-            toast({ title: "Facture Certifiée", description: "La facture est prête pour le processus de paiement." });
+            showSuccess("Facture Certifiée", "La facture est prête pour le processus de paiement.");
         } catch (error) {
             toast({ variant: 'destructive', title: 'Erreur', description: "Échec de la certification de la facture." });
         } finally {
@@ -440,7 +445,7 @@ export default function StDaoView({ project: initialProject, user }: StDaoViewPr
             };
             await updateProject(updatedProject);
 
-            toast({ title: "Projet Clôturé", description: "La réception définitive a été prononcée." });
+            showSuccess("Projet Clôturé", "La réception définitive a été prononcée.");
         } catch (error) {
             toast({ variant: 'destructive', title: 'Erreur', description: "Échec de la clôture du projet." });
         } finally {
@@ -465,7 +470,7 @@ export default function StDaoView({ project: initialProject, user }: StDaoViewPr
                 message: `Les corrections du dossier de paiement pour "${project.name}" ont été effectuées.`,
             });        
 
-            toast({ title: "Corrections Soumises", description: "Les corrections ont été transmises au Service Marché pour resoumission." });
+            showSuccess("Corrections Soumises", "Les corrections ont été transmises au Service Marché pour resoumission.");
         } catch (error) {
             toast({ variant: 'destructive', title: 'Erreur', description: "Échec de la soumission des corrections." });
         } finally {

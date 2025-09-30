@@ -66,7 +66,30 @@ export class PasswordApiService {
 
     // Handle cases where the response body might be empty
     const text = await response.text();
-    return text ? JSON.parse(text) : ({} as T);
+    if (!text) return {} as T;
+    
+    // Parse the response
+    const data = JSON.parse(text);
+    
+    // Check if the response contains an error message even with successful status
+    if (data && typeof data === 'object' && data.message) {
+      const message = data.message.toLowerCase();
+      // Check for common password-related error messages
+      if (message.includes('current password is incorrect') || 
+          message.includes('mot de passe actuel est incorrect') ||
+          message.includes('password is incorrect') ||
+          message.includes('mot de passe incorrect') ||
+          message.includes('new password must be different') ||
+          message.includes('le nouveau mot de passe doit être différent') ||
+          message.includes('nouveau mot de passe doit être différent')) {
+        const error = new Error(data.message);
+        (error as any).apiError = { message: data.message };
+        (error as any).status = 400; // Treat as validation error
+        throw error;
+      }
+    }
+    
+    return data;
   }
 
   /**

@@ -4,6 +4,7 @@ import { useState, useEffect } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { ResetPasswordForm } from '@/components/auth/reset-password-form';
 import { useToast } from '@/hooks/use-toast';
+import { useErrorHandler } from '@/hooks/useErrorHandler';
 import { passwordApiService } from '@/lib/password-api-service';
 import type { ResetPasswordWithTokenRequest } from '@/models/password';
 
@@ -15,6 +16,7 @@ export default function ResetPasswordPage() {
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState(false);
   const { toast } = useToast();
+  const { handleApiError, showSuccess } = useErrorHandler();
 
   // Redirect to login if no token is provided
   useEffect(() => {
@@ -49,10 +51,7 @@ export default function ResetPasswordPage() {
       
       setSuccess(true);
       
-      toast({
-        title: "Succès",
-        description: response.message || "Votre mot de passe a été réinitialisé avec succès.",
-      });
+      showSuccess("Succès", response.message || "Votre mot de passe a été réinitialisé avec succès.");
       
       // Redirect to login page after a short delay
       setTimeout(() => {
@@ -60,13 +59,15 @@ export default function ResetPasswordPage() {
       }, 2000);
     } catch (err: any) {
       console.error('Password reset error:', err);
-      const errorMessage = err?.apiError?.message || err?.message || 'Une erreur inconnue est survenue';
-      setError(errorMessage);
+      
+      // Use the error handling system to properly localize the error message
+      const errorDetails = handleApiError(err, 'réinitialisation du mot de passe');
+      setError(errorDetails.userMessage);
       
       toast({
         variant: "destructive",
         title: "Erreur",
-        description: errorMessage,
+        description: errorDetails.userMessage,
       });
     } finally {
       setLoading(false);

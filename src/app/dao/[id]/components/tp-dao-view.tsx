@@ -9,6 +9,7 @@ import { Label } from '@/components/ui/label';
 import { Check, FileText, Landmark, X } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { useToast } from '@/hooks/use-toast';
+import { useErrorHandler } from '@/hooks/useErrorHandler';
 import { useProjectStore } from '@/stores/project-store';
 import { useNotificationStore } from '@/stores/notification-store';
 import { useProjectMasterStore } from '@/stores/project-master-store';
@@ -39,6 +40,7 @@ export default function TpDaoView({ project, user }: TpDaoViewProps) {
     const [comments, setComments] = useState('');
     const [isLoading, setIsLoading] = useState(false);
     const { toast } = useToast();
+    const { handleApiError, showSuccess } = useErrorHandler();
 
     const directionAbbrMap = useMemo(() => new Map(directions.map(d => [d.id, d.abbreviation])), [directions]);
     const divisionAbbrMap = useMemo(() => new Map(divisions.map(d => [d.id, d.abbreviation])), [divisions]);
@@ -74,9 +76,9 @@ export default function TpDaoView({ project, user }: TpDaoViewProps) {
                 message: `Le paiement pour "${project.name}" a été effectué.`,
             });
 
-            toast({ title: 'Approuvé!', description: "Le paiement pour ce projet a été approuvé et signé." });
+            showSuccess('Approuvé!', "Le paiement pour ce projet a été approuvé et signé.");
         } catch (error) {
-            toast({ variant: 'destructive', title: 'Erreur', description: "Une erreur est survenue lors de l'approbation du paiement." });
+            handleApiError(error, 'approbation du paiement');
         } finally {
             setIsLoading(false);
         }
@@ -84,7 +86,8 @@ export default function TpDaoView({ project, user }: TpDaoViewProps) {
 
     const handleRejectPayment = async (submissionDate: Date) => {
         if (!comments) {
-            toast({ variant: 'destructive', title: 'Erreur', description: 'La raison du rejet est obligatoire.' });
+            const errorDetails = handleApiError(new Error('La raison du rejet est obligatoire.'), 'validation de formulaire');
+            toast({ variant: 'destructive', title: 'Erreur', description: errorDetails.userMessage });
             return;
         }
         if (!project.payment) return;
@@ -106,9 +109,9 @@ export default function TpDaoView({ project, user }: TpDaoViewProps) {
                 message: `Le dossier de paiement pour "${project.name}" a été rejeté par le Trésorier Payeur.`,
             });
 
-            toast({ variant: 'destructive', title: 'Rejeté!', description: "Le dossier de paiement a été rejeté et retourné." });
+            showSuccess('Rejeté!', "Le dossier de paiement a été rejeté et retourné.");
         } catch (error) {
-            toast({ variant: 'destructive', title: 'Erreur', description: "Une erreur est survenue lors du rejet du paiement." });
+            handleApiError(error, 'rejet du dossier de paiement');
         } finally {
             setIsLoading(false);
         }

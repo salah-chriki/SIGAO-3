@@ -10,9 +10,9 @@ import { FileCode2, LogIn, AlertCircle, Eye, EyeOff } from 'lucide-react';
 import { useState, useTransition } from 'react';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { useToast } from '@/hooks/use-toast';
+import { useErrorHandler } from '@/hooks/useErrorHandler';
 import { ToastAction } from '@/components/ui/toast';
 import Link from 'next/link';
-import { categorizeError } from '@/lib/error-handling';
 import { GeneralSkeleton } from '@/components/ui/loading-skeletons/general-skeleton';
 import { DashboardSkeleton } from '@/components/ui/loading-skeletons/dashboard-skeleton';
 
@@ -25,6 +25,7 @@ export default function LoginForm({ from }: LoginFormProps) {
     const searchParams = useSearchParams();
     const { login, user } = useAuthStore();
     const { toast } = useToast();
+    const { handleApiError, showSuccess } = useErrorHandler();
     const [email, setEmail] = useState('');
     const [password, setPassword] = useState('');
     const [showPassword, setShowPassword] = useState(false);
@@ -61,8 +62,8 @@ export default function LoginForm({ from }: LoginFormProps) {
                 
                 console.error('Login error:', err);
                 
-                // Use the centralized error handling system
-                const errorDetails = categorizeError(err);
+                // Use the error handling system to properly localize the error message
+                const errorDetails = handleApiError(err, 'connexion');
                 const errorMessage = errorDetails.userMessage;
                 
                 setError(errorMessage);
