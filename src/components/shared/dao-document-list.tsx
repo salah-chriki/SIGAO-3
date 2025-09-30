@@ -186,7 +186,7 @@ function DaoDocumentListContent({ title = "Documents" }: DaoDocumentListProps) {
       <h4 className="text-sm font-medium text-muted-foreground">{title}</h4>
       <div className="mt-2 space-y-2 rounded-md border p-2">
         {documents.map((doc) => (
-          <div key={doc.name} className="flex items-center justify-between gap-4">
+          <div key={doc.id} className="flex items-center justify-between gap-4">
             <div className="flex min-w-0 items-center gap-3">
               <div className="shrink-0">{getFileIcon(doc.name)}</div>
               <div className="min-w-0">

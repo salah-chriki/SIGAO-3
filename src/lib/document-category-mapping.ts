@@ -5,12 +5,12 @@ import type { DocumentCategory } from '@/lib/types';
  * Frontend uses French display names, backend expects PascalCase enum values
  */
 export const DOCUMENT_CATEGORY_MAPPING: Record<DocumentCategory, string> = {
-  "CPS": "CPS",
-  "RC": "RC",
-  "Note de présentation": "NotePresentation",
-  "Avis de l’appel d’offre": "AvisAppelOffre",
+  "CPS": "Cps",
+  "RC": "Rc",
+  "Note de présentation": "NoteDePresentation",
+  "Avis de l’appel d’offre": "AvisDeLAppelDOffre",
   "Marché": "Marche",
-  "OS": "OS",
+  "OS": "Os",
   "Autre": "Autre"
 } as const;
 
@@ -18,12 +18,12 @@ export const DOCUMENT_CATEGORY_MAPPING: Record<DocumentCategory, string> = {
  * Reverse mapping from backend enum values to frontend display names
  */
 export const BACKEND_TO_FRONTEND_CATEGORY_MAPPING: Record<string, DocumentCategory> = {
-  "CPS": "CPS",
-  "RC": "RC",
-  "NotePresentation": "Note de présentation",
-  "AvisAppelOffre": "Avis de l’appel d’offre",
+  "Cps": "CPS",
+  "Rc": "RC",
+  "NoteDePresentation": "Note de présentation",
+  "AvisDeLAppelDOffre": "Avis de l’appel d’offre",
   "Marche": "Marché",
-  "OS": "OS",
+  "Os": "OS",
   "Autre": "Autre"
 } as const;
 
