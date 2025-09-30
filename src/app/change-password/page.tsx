@@ -43,18 +43,6 @@ export default function ChangePasswordPage() {
       
       const response = await passwordApiService.changePassword(requestData, token);
       
-      // Check if response contains an error message
-      if (response.message && 
-          (response.message.toLowerCase().includes('current password is incorrect') || 
-           response.message.toLowerCase().includes('mot de passe actuel est incorrect') ||
-           response.message.toLowerCase().includes('password is incorrect') ||
-           response.message.toLowerCase().includes('new password must be different') ||
-           response.message.toLowerCase().includes('le nouveau mot de passe doit être différent') ||
-           response.message.toLowerCase().includes('nouveau mot de passe doit être différent'))) {
-        // Handle this as an error
-        throw new Error(response.message);
-      }
-      
       setSuccess(true);
       
       // Show success toast
