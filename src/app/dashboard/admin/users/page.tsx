@@ -5,6 +5,7 @@ import { useState, useMemo } from 'react';
 import Link from 'next/link';
 import { useAuthStore } from '@/stores/auth-store';
 import { useToast } from '@/hooks/use-toast';
+import { useErrorHandler } from '@/hooks/useErrorHandler';
 import type { User } from '@/lib/types';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -22,6 +23,7 @@ import { withAuth } from '@/hooks/withAuth';
 
 function UsersPage() {
   const { toast } = useToast();
+  const { handleApiError, showSuccess } = useErrorHandler();
   const { user, allUsers, fetchUsers, deleteUser } = useAuthStore();
   const { directions } = useDirectionStore();
   const { divisions } = useDivisionStore();
@@ -52,10 +54,22 @@ function UsersPage() {
 
   const handleDeleteConfirm = async () => {
     if (!deletingUser) return;
-    await deleteUser(deletingUser.id);
-    await fetchUsers(); // Use fetchUsers from the user store
-    toast({ title: 'Supprimé', description: "L'utilisateur a été supprimé." });
-    setDeletingUser(null);
+    
+    try {
+      await deleteUser(deletingUser.id);
+      await fetchUsers(); // Use fetchUsers from the user store
+      showSuccess('Supprimé', "L'utilisateur a été supprimé.");
+    } catch (error) {
+      console.error('Error deleting user:', error);
+      const errorDetails = handleApiError(error, 'suppression utilisateur');
+      toast({
+        variant: 'destructive',
+        title: 'Erreur',
+        description: errorDetails.userMessage,
+      });
+    } finally {
+      setDeletingUser(null);
+    }
   };
 
   return (

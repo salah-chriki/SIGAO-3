@@ -4,6 +4,7 @@ import { useState, useMemo } from 'react';
 import type { ProjectMaster, Priority, Nature, PassationMode } from '@/lib/types';
 import { useProjectMasterStore } from '@/stores/project-master-store';
 import { useToast } from '@/hooks/use-toast';
+import { useErrorHandler } from '@/hooks/useErrorHandler';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { PlusCircle, Edit, Trash2, CalendarIcon, ArrowLeft, Library } from 'lucide-react';
@@ -57,6 +58,7 @@ const passationModes: PassationMode[] = ["AO", "BC"];
 
 function ProjectsCadresPage() {
     const { toast } = useToast();
+    const { handleApiError, showSuccess } = useErrorHandler();
     const router = useRouter();
     const { user: currentUser } = useAuthStore();
     const { projectMasters, addProjectMaster, updateProjectMaster, deleteProjectMaster } = useProjectMasterStore();
@@ -166,7 +168,8 @@ function ProjectsCadresPage() {
 
     const handleSave = async () => {
         if (!title || !directionId || !divisionId || !startDate) {
-            toast({ variant: 'destructive', title: 'Erreur', description: 'Veuillez remplir tous les champs obligatoires.' });
+            const errorDetails = handleApiError(new Error('Veuillez remplir tous les champs obligatoires.'), 'validation de formulaire');
+            toast({ variant: 'destructive', title: 'Erreur', description: errorDetails.userMessage });
             return;
         }
 
@@ -193,17 +196,18 @@ function ProjectsCadresPage() {
         try {
             if (editingProject) {
                 await updateProjectMaster(editingProject.id, projectData);
-                toast({ title: 'Succès', description: 'Projet mis à jour.' });
+                showSuccess('Succès', 'Projet mis à jour.');
             } else {
                 await addProjectMaster(projectData);
-                toast({ title: 'Succès', description: 'Projet créé avec succès.' });
+                showSuccess('Succès', 'Projet créé avec succès.');
             }
         } catch (error) {
             console.error("Failed to save project:", error);
+            const errorDetails = handleApiError(error, editingProject ? 'mise à jour projet' : 'création projet');
             toast({
                 variant: 'destructive',
                 title: 'Erreur',
-                description: `Une erreur est survenue lors de la sauvegarde du projet.`,
+                description: errorDetails.userMessage,
             });
         } finally {
             setIsDialogOpen(false);
@@ -213,9 +217,21 @@ function ProjectsCadresPage() {
 
     const handleDeleteConfirm = async () => {
         if (!deletingProject) return;
-        await deleteProjectMaster(deletingProject.id);
-        toast({ title: 'Supprimé', description: 'Le projet a été supprimé.' });
-        setDeletingProject(null);
+        
+        try {
+            await deleteProjectMaster(deletingProject.id);
+            showSuccess('Supprimé', 'Le projet a été supprimé.');
+        } catch (error) {
+            console.error('Error deleting project:', error);
+            const errorDetails = handleApiError(error, 'suppression projet');
+            toast({
+                variant: 'destructive',
+                title: 'Erreur',
+                description: errorDetails.userMessage,
+            });
+        } finally {
+            setDeletingProject(null);
+        }
     };
 
     const priorityColor: Record<Priority, string> = {

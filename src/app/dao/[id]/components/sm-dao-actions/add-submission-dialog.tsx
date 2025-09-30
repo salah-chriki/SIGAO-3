@@ -10,6 +10,7 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { PlusCircle, CalendarIcon } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
+import { useErrorHandler } from "@/hooks/useErrorHandler";
 import { useProjectStore } from "@/stores/project-store";
 import type { Bid } from "@/lib/types";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
@@ -27,6 +28,7 @@ interface AddSubmissionDialogProps {
 
 export function AddSubmissionDialog({ project, user }: AddSubmissionDialogProps) {
     const { toast } = useToast();
+    const { handleApiError, showSuccess } = useErrorHandler();
     const { updateProject } = useProjectStore();
 
     const [isSubmissionDialogOpen, setIsSubmissionDialogOpen] = useState(false);
@@ -77,32 +79,37 @@ export function AddSubmissionDialog({ project, user }: AddSubmissionDialogProps)
 
     const handleAddSubmission = async () => {
         if (!submissionCompanyName || !submissionTaxId || !submissionBidAmount || !timeframeValue || !submissionFile || !actionDate) {
-            toast({ variant: 'destructive', title: 'Erreur', description: 'Veuillez remplir tous les champs obligatoires et sélectionner un fichier.' });
+            const errorDetails = handleApiError(new Error('Veuillez remplir tous les champs obligatoires et sélectionner un fichier.'), 'validation de formulaire');
+            toast({ variant: 'destructive', title: 'Erreur', description: errorDetails.userMessage });
             return;
         }
 
-        const newBid: Bid = {
-            documents: [{ name: submissionFile.name, url: '#' }], // Placeholder URL
-            companyName: submissionCompanyName,
-            taxId: submissionTaxId,
-            amount: parseFloat(submissionBidAmount),
-            executionTimeframe: `${timeframeValue} ${timeframeUnit}`,
-            submissionDate: actionDate,
-            observations: submissionObservations,
-        };
+        try {
+            const newBid: Bid = {
+                documents: [{ name: submissionFile.name, url: '#' }], // Placeholder URL
+                companyName: submissionCompanyName,
+                taxId: submissionTaxId,
+                amount: parseFloat(submissionBidAmount),
+                executionTimeframe: `${timeframeValue} ${timeframeUnit}`,
+                submissionDate: actionDate,
+                observations: submissionObservations,
+            };
 
-        const updatedProject: Project = {
-            ...project,
-            bids: [...(project.bids || []), newBid],
-            history: [
-                { id: `hist-${Date.now()}`, timestamp: new Date(), actionDate: actionDate, userId: user.id, action: `${HISTORY_ACTIONS.MANUAL_BID_ADDED} pour ${newBid.companyName}`, stage: project.stage },
-            ]
-        };
-        await updateProject(updatedProject);
-        toast({ title: 'Soumission Ajoutée!', description: `L'offre de ${newBid.companyName} a été enregistrée.` });
+            const updatedProject: Project = {
+                ...project,
+                bids: [...(project.bids || []), newBid],
+                history: [
+                    { id: `hist-${Date.now()}`, timestamp: new Date(), actionDate: actionDate, userId: user.id, action: `${HISTORY_ACTIONS.MANUAL_BID_ADDED} pour ${newBid.companyName}`, stage: project.stage },
+                ]
+            };
+            await updateProject(updatedProject);
+            showSuccess('Soumission Ajoutée!', `L'offre de ${newBid.companyName} a été enregistrée.`);
 
-        resetSubmissionForm();
-        setIsSubmissionDialogOpen(false);
+            resetSubmissionForm();
+            setIsSubmissionDialogOpen(false);
+        } catch (error) {
+            handleApiError(error, 'ajout de la soumission');
+        }
     };
 
     return (

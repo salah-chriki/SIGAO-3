@@ -9,6 +9,7 @@ import { Label } from '@/components/ui/label';
 import { Check, FileText, X } from 'lucide-react';
 import { useState, useMemo } from 'react';
 import { useToast } from '@/hooks/use-toast';
+import { useErrorHandler } from '@/hooks/useErrorHandler';
 import { useProjectStore } from '@/stores/project-store';
 import { useNotificationStore } from '@/stores/notification-store';
 import { useProjectMasterStore } from '@/stores/project-master-store';
@@ -22,7 +23,6 @@ import { useDirectionStore } from '@/stores/direction-store';
 import { useDivisionStore } from '@/stores/division-store';
 import { ActionDialogWithDate } from '@/components/shared/action-dialog-with-date';
 import { useAuthStore } from '@/stores/auth-store';
-
 
 interface SorDaoViewProps {
   project: Project;
@@ -45,6 +45,7 @@ export default function SorDaoView({ project, user }: SorDaoViewProps) {
     const [comments, setComments] = useState('');
     const [isLoading, setIsLoading] = useState(false);
     const { toast } = useToast();
+    const { handleApiError, showSuccess } = useErrorHandler();
     
     const isPaymentReviewStage = project.payment?.status === 'En examen SOR';
     
@@ -75,9 +76,9 @@ export default function SorDaoView({ project, user }: SorDaoViewProps) {
                 message: `Le dossier de paiement pour "${project.name}" attend votre approbation finale.`,
             });
             
-            toast({ title: 'Validé!', description: "Le dossier de paiement a été validé et transmis au Trésorier Payeur." });
+            showSuccess('Validé!', "Le dossier de paiement a été validé et transmis au Trésorier Payeur.");
         } catch (error) {
-            toast({ variant: 'destructive', title: 'Erreur', description: 'Une erreur est survenue lors de la validation.' });
+            handleApiError(error, 'validation du dossier de paiement');
         } finally {
             setIsLoading(false);
         }
@@ -85,7 +86,8 @@ export default function SorDaoView({ project, user }: SorDaoViewProps) {
 
     const handleReject = async (submissionDate: Date) => {
         if (!comments) {
-            toast({ variant: 'destructive', title: 'Erreur', description: 'Les commentaires sont obligatoires pour un rejet.' });
+            const errorDetails = handleApiError(new Error('Les commentaires sont obligatoires pour un rejet.'), 'validation de formulaire');
+            toast({ variant: 'destructive', title: 'Erreur', description: errorDetails.userMessage });
             return;
         }
         setIsLoading(true);
@@ -106,9 +108,9 @@ export default function SorDaoView({ project, user }: SorDaoViewProps) {
                 message: `Le dossier de paiement pour "${project.name}" a été rejeté.`,
             });
 
-            toast({ title: 'Rejeté', description: "Le dossier de paiement a été retourné au Service Marché pour corrections." });
+            showSuccess('Rejeté', "Le dossier de paiement a été retourné au Service Marché pour corrections.");
         } catch (error) {
-            toast({ variant: 'destructive', title: 'Erreur', description: 'Une erreur est survenue lors du rejet.' });
+            handleApiError(error, 'rejet du dossier de paiement');
         } finally {
             setIsLoading(false);
         }

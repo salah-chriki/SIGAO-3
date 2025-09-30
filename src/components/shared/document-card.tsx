@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Download, FileSpreadsheet, FileText, Paperclip } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
+import { useErrorHandler } from '@/hooks/useErrorHandler';
 import { downloadFile } from '@/lib/auth-utils';
 
 // Reuse the getFileIcon function from DaoDocumentList
@@ -43,6 +44,7 @@ interface DocumentCardProps {
 
 export function DocumentCard({ document, onDownload, className = '' }: DocumentCardProps) {
     const { toast } = useToast();
+    const { handleApiError, showSuccess } = useErrorHandler();
 
     const handleDownload = async (e: React.MouseEvent) => {
         e.preventDefault();
@@ -56,10 +58,11 @@ export function DocumentCard({ document, onDownload, className = '' }: DocumentC
 
             // Validate document availability
             if ((!document.url || document.url === '#') && !document.id) {
+                const errorDetails = handleApiError(new Error('Ce document n\'est pas disponible pour le téléchargement.'), 'téléchargement de document');
                 toast({
                     variant: 'destructive',
                     title: 'Erreur de téléchargement',
-                    description: 'Ce document n\'est pas disponible pour le téléchargement.',
+                    description: errorDetails.userMessage,
                 });
                 return;
             }
@@ -71,10 +74,11 @@ export function DocumentCard({ document, onDownload, className = '' }: DocumentC
             const success = await downloadFile(downloadUrl, filename, {
                 onError: (error) => {
                     console.error('Download error:', error);
+                    const errorDetails = handleApiError(error, 'téléchargement de document');
                     toast({
                         variant: 'destructive',
                         title: 'Échec du téléchargement',
-                        description: error,
+                        description: errorDetails.userMessage,
                     });
                     
                     // Fallback: try opening in new tab for external URLs
@@ -93,17 +97,15 @@ export function DocumentCard({ document, onDownload, className = '' }: DocumentC
             });
 
             if (success) {
-                toast({
-                    title: 'Téléchargement réussi',
-                    description: `${filename} a été téléchargé avec succès.`,
-                });
+                showSuccess('Téléchargement réussi', `${filename} a été téléchargé avec succès.`);
             }
         } catch (error) {
             console.error('Unexpected download error:', error);
+            const errorDetails = handleApiError(error, 'téléchargement de document');
             toast({
                 variant: 'destructive',
                 title: 'Erreur inattendue',
-                description: 'Une erreur inattendue s\'est produite lors du téléchargement.',
+                description: errorDetails.userMessage,
             });
         }
     };

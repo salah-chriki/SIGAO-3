@@ -9,6 +9,7 @@ import { Label } from '@/components/ui/label';
 import { Check, FileText, X } from 'lucide-react';
 import { useState, useMemo } from 'react';
 import { useToast } from '@/hooks/use-toast';
+import { useErrorHandler } from '@/hooks/useErrorHandler';
 import { useProjectStore } from '@/stores/project-store';
 import { useNotificationStore } from '@/stores/notification-store';
 import { format } from 'date-fns';
@@ -44,6 +45,7 @@ export default function CeDaoView({ project, user }: CeDaoViewProps) {
     const [comments, setComments] = useState('');
     const [isLoading, setIsLoading] = useState(false);
     const { toast } = useToast();
+    const { handleApiError, showSuccess, showErrorWithoutTitle } = useErrorHandler();
     
     const isValidationStage = project.stage === PROJECT_STAGES.VALIDATION_CE;
     
@@ -89,9 +91,9 @@ export default function CeDaoView({ project, user }: CeDaoViewProps) {
                 message: `Le DAO "${project.name}" a été validé et est prêt pour publication.`,
             });        
 
-            toast({ title: 'Validé!', description: "Le DAO a été validé et transmis au Service Marché pour publication." });
+            showSuccess('Validé!', "Le DAO a été validé et transmis au Service Marché pour publication.");
         } catch (error) {
-            toast({ variant: 'destructive', title: 'Erreur', description: 'Une erreur est survenue lors de la validation.' });
+            handleApiError(error, 'validation du DAO');
         } finally {
             setIsLoading(false);
         }
@@ -99,7 +101,8 @@ export default function CeDaoView({ project, user }: CeDaoViewProps) {
 
     const handleRequestRevisions = async (submissionDate: Date) => {
         if (!comments) {
-            toast({ variant: 'destructive', title: 'Erreur', description: 'Les commentaires sont obligatoires pour une demande de révision.' });
+            const errorDetails = handleApiError(new Error('Les commentaires sont obligatoires pour une demande de révision.'), 'validation de formulaire');
+            showErrorWithoutTitle(errorDetails.userMessage);
             return;
         }
         setIsLoading(true);
@@ -124,9 +127,9 @@ export default function CeDaoView({ project, user }: CeDaoViewProps) {
                 message: `La CE demande des révisions pour le DAO "${project.name}".`,
             });
 
-            toast({ title: 'Révisions Demandées', description: "Le projet a été retourné au Service Marché pour traitement." });
+            showSuccess('Révisions Demandées', "Le projet a été retourné au Service Marché pour traitement.");
         } catch (error) {
-            toast({ variant: 'destructive', title: 'Erreur', description: 'Une erreur est survenue lors de la demande de révision.' });
+            handleApiError(error, 'demande de révisions pour le DAO');
         } finally {
             setIsLoading(false);
         }

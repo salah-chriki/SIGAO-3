@@ -17,6 +17,7 @@ import { Loader2, Save, Download, AlertTriangle, RefreshCw, Settings, Trash2, Ed
 import { useProjectStore } from '@/stores/project-store';
 import { useAuthStore } from '@/stores/auth-store';
 import { useToast } from '@/hooks/use-toast';
+import { useErrorHandler } from '@/hooks/useErrorHandler';
 import { DaoDocumentList } from '@/components/shared/dao-document-list';
 import { DocumentUploader } from '@/components/shared/document-uploader';
 import { StandaloneDocumentUploader } from '@/components/shared/standalone-document-uploader';
@@ -47,6 +48,7 @@ export function EditableDaoDocuments({
   title = 'Documents du DAO' 
 }: EditableDaoDocumentsProps) {
   const { toast } = useToast();
+  const { handleApiError, handleNetworkError, handleAuthError, handlePermissionError, handleGenericError } = useErrorHandler();
   const updateProject = useProjectStore((state) => state.updateProject);
   const params = useParams<{ id: string }>();
   const daoId = params?.id;
@@ -114,20 +116,7 @@ export function EditableDaoDocuments({
     const success = await downloadFile(downloadUrl, filename, {
       onError: (error) => {
         console.error('Download error:', error);
-        toast({
-          variant: 'destructive',
-          title: 'Échec du téléchargement',
-          description: error,
-        });
-        
-        // Fallback: try opening in new tab for external URLs
-        if (!doc.id && doc.url && doc.url !== '#') {
-          try {
-            window.open(doc.url, '_blank', 'noopener,noreferrer');
-          } catch {
-            // Silent fail if popup blocked
-          }
-        }
+        handleApiError(error, 'téléchargement du document');
       },
     });
 
@@ -137,7 +126,7 @@ export function EditableDaoDocuments({
         description: `${filename} a été téléchargé avec succès.`,
       });
     }
-  }, [toast]);
+  }, [toast, handleApiError]);
 
   // Handle document metadata update
   const handleUpdateDocumentMetadata = useCallback(async (doc: Document, updates: { name?: string; category?: string; description?: string }) => {
@@ -209,58 +198,39 @@ export function EditableDaoDocuments({
       });
 
       if (!response.ok) {
-        // Log the error response for debugging
-        let errorText = '';
-        let errorData: any = null;
-        
-        try {
-          errorText = await response.text();
-          console.error('Document metadata update error response:', {
-            status: response.status,
-            statusText: response.statusText,
-            body: errorText
-          });
-          
-          // Try to parse as JSON if the content looks like JSON
-          if (errorText.trim().startsWith('{') || errorText.trim().startsWith('[')) {
-            try {
-              errorData = JSON.parse(errorText);
-            } catch (parseError) {
-              console.warn('Failed to parse error response as JSON:', parseError);
-            }
-          }
-        } catch (textError) {
-          console.error('Failed to read error response:', textError);
-          errorText = 'Unknown error occurred';
-        }
-        
-        // Handle specific HTTP status codes
+        // Handle specific HTTP status codes with the new error handling system
         if (response.status === 401) {
-          throw new Error('Votre session a expiré. Veuillez vous reconnecter.');
+          handleAuthError();
+          return;
         } else if (response.status === 403) {
-          throw new Error('Vous n\'avez pas l\'autorisation de modifier ce document.');
+          handlePermissionError(null, 'modifier ce document');
+          return;
         } else if (response.status === 404) {
-          throw new Error('Document introuvable. Il a peut-être été supprimé.');
+          handleGenericError(new Error('Document introuvable. Il a peut-être été supprimé.'), 'mise à jour du document');
+          return;
         }
         
         // Extract error message from C# API response format
         let errorMessage = 'Erreur inconnue';
+        let errorData: any = null;
         
-        if (errorData) {
-          // Check for C# API error format: { error: { code: string, message: string } }
-          if (errorData.error?.message) {
+        try {
+          const errorText = await response.text();
+          if (errorText.trim().startsWith('{') || errorText.trim().startsWith('[')) {
+            errorData = JSON.parse(errorText);
+          }
+          
+          // Extract error message from C# API response format: { error: { code: string, message: string } }
+          if (errorData?.error?.message) {
             errorMessage = errorData.error.message;
-          } else if (errorData.message) {
+          } else if (errorData?.message) {
             errorMessage = errorData.message;
           } else if (typeof errorData === 'string') {
             errorMessage = errorData;
+          } else {
+            errorMessage = `HTTP ${response.status}: ${response.statusText}`;
           }
-        } else if (errorText) {
-          errorMessage = errorText;
-        }
-        
-        // Fallback to HTTP status
-        if (!errorMessage || errorMessage === 'Erreur inconnue') {
+        } catch (parseError) {
           errorMessage = `HTTP ${response.status}: ${response.statusText}`;
         }
         
@@ -322,14 +292,9 @@ export function EditableDaoDocuments({
       });
     } catch (error) {
       console.error('Update error:', error);
-      const errorMessage = error instanceof Error ? error.message : 'Erreur inconnue';
-      toast({
-        variant: 'destructive',
-        title: 'Erreur de mise à jour',
-        description: `Impossible de mettre à jour le document: ${errorMessage}`,
-      });
+      handleGenericError(error, 'mise à jour du document');
     }
-  }, [documents, toast, normalizeDocumentCategories]);
+  }, [documents, toast, normalizeDocumentCategories, handleAuthError, handlePermissionError, handleGenericError]);
 
   // Handle file upload errors from DocumentUploader
   const handleUploadError = useCallback((errors: ErrorDetails[]) => {
@@ -352,11 +317,7 @@ export function EditableDaoDocuments({
       downloadFile(viewUrl, filename, {
         onError: (error) => {
           console.error('View document error:', error);
-          toast({
-            variant: 'destructive',
-            title: 'Échec de l\'ouverture',
-            description: error,
-          });
+          handleApiError(error, 'ouverture du document');
         },
       }).then(success => {
         if (success) {
@@ -387,7 +348,7 @@ export function EditableDaoDocuments({
         description: 'Ce document n\'est pas encore disponible pour consultation directe.',
       });
     }
-  }, [toast]);
+  }, [toast, handleApiError]);
 
   // Enhanced metadata editing with validation and better UX
   const handleEditMetadata = useCallback((doc: Document) => {
@@ -588,61 +549,59 @@ export function EditableDaoDocuments({
 
       // Enhanced error handling based on C# controller responses
       if (!response.ok) {
-        let errorText = '';
+        // Handle specific HTTP status codes and error types from C# controller
+        if (response.status === 401) {
+          handleAuthError();
+          return;
+        } else if (response.status === 403) {
+          handlePermissionError(null, 'supprimer ce document');
+          return;
+        } else if (response.status === 404) {
+          handleGenericError(new Error('Le document est introuvable. Il a peut-être déjà été supprimé.'), 'suppression du document');
+          return;
+        } else if (response.status === 409) {
+          // Handle DOCUMENT_IN_USE error from C# controller
+          let errorData: any = null;
+          try {
+            const errorText = await response.text();
+            if (errorText.trim().startsWith('{') || errorText.trim().startsWith('[')) {
+              errorData = JSON.parse(errorText);
+            }
+            
+            if (errorData?.error?.code === 'DOCUMENT_IN_USE') {
+              handleGenericError(new Error(errorData.error.message || 'Ce document est actuellement utilisé et ne peut pas être supprimé. Veuillez réessayer plus tard.'), 'suppression du document');
+              return;
+            } else {
+              handleGenericError(new Error('Le document ne peut pas être supprimé pour le moment. Veuillez réessayer.'), 'suppression du document');
+              return;
+            }
+          } catch (parseError) {
+            handleGenericError(new Error('Le document ne peut pas être supprimé pour le moment. Veuillez réessayer.'), 'suppression du document');
+            return;
+          }
+        }
+        
+        // Handle other errors
+        let errorMessage = 'Une erreur inattendue est survenue. Veuillez réessayer.';
         let errorData: any = null;
         
         try {
-          errorText = await response.text();
-          console.error('Document deletion error response:', {
-            status: response.status,
-            statusText: response.statusText,
-            body: errorText
-          });
-          
-          // Try to parse as JSON if the content looks like JSON
+          const errorText = await response.text();
           if (errorText.trim().startsWith('{') || errorText.trim().startsWith('[')) {
-            try {
-              errorData = JSON.parse(errorText);
-            } catch (parseError) {
-              console.warn('Failed to parse error response as JSON:', parseError);
-            }
+            errorData = JSON.parse(errorText);
           }
-        } catch (textError) {
-          console.error('Failed to read error response:', textError);
-          errorText = 'Unknown error occurred';
-        }
-        
-        // Handle specific HTTP status codes and error types from C# controller
-        let errorMessage = 'Une erreur inattendue est survenue. Veuillez réessayer.';
-        
-        if (response.status === 401) {
-          errorMessage = 'Votre session a expiré. Veuillez vous reconnecter pour continuer.';
-        } else if (response.status === 403) {
-          errorMessage = 'Vous n\'avez pas l\'autorisation de supprimer ce document.';
-        } else if (response.status === 404) {
-          errorMessage = 'Le document est introuvable. Il a peut-être déjà été supprimé.';
-        } else if (response.status === 409) {
-          // Handle DOCUMENT_IN_USE error from C# controller
-          if (errorData?.error?.code === 'DOCUMENT_IN_USE') {
-            errorMessage = errorData.error.message || 'Ce document est actuellement utilisé et ne peut pas être supprimé. Veuillez réessayer plus tard.';
-          } else {
-            errorMessage = 'Le document ne peut pas être supprimé pour le moment. Veuillez réessayer.';
-          }
-        } else if (errorData) {
+          
           // Extract error message from C# API response format: { error: { code: string, message: string } }
-          if (errorData.error?.message) {
+          if (errorData?.error?.message) {
             errorMessage = errorData.error.message;
-          } else if (errorData.message) {
+          } else if (errorData?.message) {
             errorMessage = errorData.message;
           } else if (typeof errorData === 'string') {
             errorMessage = errorData;
+          } else {
+            errorMessage = `Une erreur ${response.status} est survenue. Veuillez réessayer.`;
           }
-        } else if (errorText) {
-          errorMessage = errorText;
-        }
-        
-        // Fallback to HTTP status if no meaningful error message
-        if (errorMessage === 'Une erreur inattendue est survenue. Veuillez réessayer.') {
+        } catch (parseError) {
           errorMessage = `Une erreur ${response.status} est survenue. Veuillez réessayer.`;
         }
         
@@ -685,30 +644,9 @@ export function EditableDaoDocuments({
       
     } catch (error) {
       console.error('Delete error:', error);
-      
-      let errorMessage = 'Impossible de supprimer le document. Veuillez réessayer.';
-      
-      if (error instanceof Error) {
-        // Handle specific error types with user-friendly messages
-        if (error.message.includes('session a expiré') || error.message.includes('401')) {
-          errorMessage = 'Votre session a expiré. Veuillez vous reconnecter pour continuer.';
-        } else if (error.message.includes('network') || error.message.includes('fetch')) {
-          errorMessage = 'Erreur de connexion. Vérifiez votre connexion internet et réessayez.';
-        } else if (error.message.includes('timeout')) {
-          errorMessage = 'La requête prend trop de temps. Veuillez réessayer dans quelques instants.';
-        } else if (error.message.trim()) {
-          // Use the specific error message if it's meaningful
-          errorMessage = error.message;
-        }
-      }
-      
-      toast({
-        variant: 'destructive',
-        title: 'Échec de la suppression',
-        description: errorMessage,
-      });
+      handleGenericError(error, 'suppression du document');
     }
-  }, [documents, toast, normalizeDocumentCategories]);
+  }, [documents, toast, normalizeDocumentCategories, handleAuthError, handlePermissionError, handleGenericError]);
 
   // Initialize documents with normalized categories
   useEffect(() => {
@@ -765,7 +703,7 @@ export function EditableDaoDocuments({
       isMounted = false;
     };
   }, [daoId, normalizeDocumentCategories]);
-  
+
   // Refresh documents from API with improved error handling
   const refreshDocuments = useCallback(async () => {
     if (!daoId) return;
@@ -1443,12 +1381,12 @@ export function EditableDaoDocuments({
                   </SelectTrigger>
                   <SelectContent>
                     <SelectItem value="none">Aucune catégorie</SelectItem>
-                    <SelectItem value="Dossier d'Appel d'Offres">Dossier d'Appel d'Offres</SelectItem>
-                    <SelectItem value="Cahier des Clauses Techniques Particulières (CCTP)">CCTP</SelectItem>
-                    <SelectItem value="Règlement de Consultation (RC)">Règlement de Consultation</SelectItem>
-                    <SelectItem value="Plans Techniques">Plans Techniques</SelectItem>
-                    <SelectItem value="Spécifications Fonctionnelles">Spécifications Fonctionnelles</SelectItem>
-                    <SelectItem value="Contrat">Contrat</SelectItem>
+                    <SelectItem value="CPS">CPS</SelectItem>
+                    <SelectItem value="RC">RC</SelectItem>
+                    <SelectItem value="Note de présentation">Note de présentation</SelectItem>
+                    <SelectItem value="Avis de l'appel d'offre">Avis de l'appel d'offre</SelectItem>
+                    <SelectItem value="Marché">Marché</SelectItem>
+                    <SelectItem value="OS">OS</SelectItem>
                     <SelectItem value="Autre">Autre</SelectItem>
                   </SelectContent>
                 </Select>
@@ -1667,5 +1605,3 @@ export function EditableDaoDocuments({
     </DocumentOwnershipProvider>
   );
 }
-
-

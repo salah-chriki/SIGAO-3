@@ -10,6 +10,7 @@ import type { Document, DocumentCategory } from '@/lib/types';
 import type { DocumentWithFile, DocumentUploaderRef, DocumentUploaderProps, UploadProgress, UploadState } from '@/lib/document-upload-types';
 import { cn } from '@/lib/utils';
 import { useToast } from '@/hooks/use-toast';
+import { useErrorHandler } from '@/hooks/useErrorHandler';
 import { validateFiles, formatMultipleErrors, type ErrorDetails } from '@/lib/error-handling';
 import { useCurrentUser } from '@/lib/document-ownership-context';
 
@@ -24,12 +25,12 @@ const ACCEPTED_MIME_TYPES: { [key: string]: string } = {
 };
 
 const CATEGORIES: DocumentCategory[] = [
-    "Dossier d'Appel d'Offres",
-    "Cahier des Clauses Techniques Particulières (CCTP)",
-    "Règlement de Consultation (RC)",
-    "Plans Techniques",
-    "Spécifications Fonctionnelles",
-    "Contrat",
+    "CPS",
+    "RC",
+    "Note de présentation",
+    "Avis de l’appel d’offre",
+    "Marché",
+    "OS",
     "Autre"
 ];
 
@@ -63,6 +64,7 @@ const formatFileSize = (bytes?: number): string => {
 export const DocumentUploader = React.forwardRef<DocumentUploaderRef, DocumentUploaderProps>(
     ({ documents, setDocuments, onError, preserveStateOnError = true }, ref) => {
     const { toast } = useToast();
+    const { handleApiError, showSuccess } = useErrorHandler();
     
     // Try to get current user, but handle case where context is not available
     let currentUser = undefined;
@@ -180,10 +182,11 @@ export const DocumentUploader = React.forwardRef<DocumentUploaderRef, DocumentUp
             }];
             
             setErrors(authError);
+            const errorDetails = handleApiError(new Error('Vous devez être connecté pour téléverser des documents.'), 'authentification');
             toast({
                 variant: 'destructive',
                 title: 'Authentification requise',
-                description: 'Vous devez être connecté pour téléverser des documents.'
+                description: errorDetails.userMessage
             });
             
             onError?.(authError);
@@ -310,10 +313,11 @@ export const DocumentUploader = React.forwardRef<DocumentUploaderRef, DocumentUp
                 failedFiles: Array.from(files).map(f => f.name)
             }));
             
+            const processingError = handleApiError(new Error('Une erreur est survenue lors du traitement des fichiers.'), 'traitement de fichiers');
             toast({
                 variant: 'destructive',
                 title: 'Erreur de traitement',
-                description: 'Une erreur est survenue lors du traitement des fichiers.'
+                description: processingError.userMessage
             });
             
             onError?.(errorDetails);

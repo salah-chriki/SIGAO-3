@@ -12,6 +12,7 @@ import { Textarea } from '@/components/ui/textarea';
 import type { Document, DocumentCategory } from '@/lib/types';
 import { cn } from '@/lib/utils';
 import { useToast } from '@/hooks/use-toast';
+import { useErrorHandler } from '@/hooks/useErrorHandler';
 import { validateFiles, formatMultipleErrors, type ErrorDetails } from '@/lib/error-handling';
 import { uploadDocumentToDao, uploadMultipleDocumentsToDao, type StandaloneUploadRequest } from '@/lib/standalone-document-upload-api';
 import { useCurrentUser } from '@/lib/document-ownership-context';
@@ -26,12 +27,12 @@ const ACCEPTED_MIME_TYPES: { [key: string]: string } = {
 };
 
 const CATEGORIES: DocumentCategory[] = [
-    "Dossier d'Appel d'Offres",
-    "Cahier des Clauses Techniques Particulières (CCTP)",
-    "Règlement de Consultation (RC)",
-    "Plans Techniques",
-    "Spécifications Fonctionnelles",
-    "Contrat",
+    "CPS",
+    "RC",
+    "Note de présentation",
+    "Avis de l’appel d’offre",
+    "Marché",
+    "OS",
     "Autre"
 ];
 
@@ -82,6 +83,7 @@ export function StandaloneDocumentUploader({
     onError 
 }: StandaloneDocumentUploaderProps) {
     const { toast } = useToast();
+    const { handleApiError, showSuccess } = useErrorHandler();
     
     // Try to get current user, but handle case where context is not available
     let currentUser = undefined;
@@ -144,20 +146,14 @@ export function StandaloneDocumentUploader({
             const description = (currentUser && currentUser !== undefined)
                 ? `${fileArray.length} fichiers ont été ajoutés. Vous serez le propriétaire de ces documents après téléversement.`
                 : `${fileArray.length} fichiers ont été ajoutés.`;
-            toast({
-                title: 'Fichiers ajoutés',
-                description
-            });
+            showSuccess('Fichiers ajoutés', description);
         } else if (fileArray.length === 1) {
             const description = (currentUser && currentUser !== undefined)
                 ? `${fileArray[0].name} a été ajouté. Vous serez le propriétaire de ce document après téléversement.`
                 : `${fileArray[0].name} a été ajouté.`;
-            toast({
-                title: 'Fichier ajouté',
-                description
-            });
+            showSuccess('Fichier ajouté', description);
         }
-    }, [toast, onError, currentUser]);
+    }, [toast, onError, currentUser, showSuccess]);
 
     const handleDragEnter = (e: React.DragEvent<HTMLDivElement>) => {
         e.preventDefault();
@@ -261,10 +257,7 @@ export function StandaloneDocumentUploader({
                 const description = (currentUser && currentUser !== undefined)
                     ? `${result.successful.length} document${result.successful.length > 1 ? 's' : ''} téléversé${result.successful.length > 1 ? 's' : ''} avec succès. Vous êtes maintenant propriétaire de ces documents.`
                     : `${result.successful.length} document${result.successful.length > 1 ? 's' : ''} téléversé${result.successful.length > 1 ? 's' : ''} avec succès.`;
-                toast({
-                    title: 'Documents téléversés',
-                    description,
-                });
+                showSuccess('Documents téléversés', description);
             }
 
             if (result.failed.length > 0) {
@@ -277,18 +270,13 @@ export function StandaloneDocumentUploader({
 
         } catch (error) {
             console.error('Upload error:', error);
-            const errorMessage = error instanceof Error ? error.message : 'Erreur inconnue';
-            toast({
-                variant: 'destructive',
-                title: 'Erreur de téléversement',
-                description: errorMessage,
-            });
-            onError?.(errorMessage);
+            handleApiError(error, 'téléversement des documents');
+            onError?.(error instanceof Error ? error.message : 'Erreur inconnue');
         } finally {
             setIsProcessing(false);
             setUploadProgress(null);
         }
-    }, [pendingUploads, daoId, updatePendingUpload, onDocumentAdded, onError, toast]);
+    }, [pendingUploads, daoId, updatePendingUpload, onDocumentAdded, onError, toast, handleApiError]);
 
     const clearCompletedUploads = useCallback(() => {
         setPendingUploads(prev => prev.filter(upload => 
