@@ -24,12 +24,12 @@ const ACCEPTED_MIME_TYPES: { [key: string]: string } = {
 };
 
 const CATEGORIES: DocumentCategory[] = [
-    "Dossier d'Appel d'Offres",
-    "Cahier des Clauses Techniques Particulières (CCTP)",
-    "Règlement de Consultation (RC)",
-    "Plans Techniques",
-    "Spécifications Fonctionnelles",
-    "Contrat",
+    "CPS",
+    "RC",
+    "Note de présentation",
+    "Avis de l’appel d’offre",
+    "Marché",
+    "OS",
     "Autre"
 ];
 

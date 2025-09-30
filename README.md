@@ -13,7 +13,7 @@ This phase covers the creation, review, and validation of the tender documents b
 - **Actions:**
   - The ST user initiates a new DAO, either from scratch or based on a "Projet Cadre".
   - Fills in all required details: title, description, estimated budget, expected launch date.
-  - Attaches necessary documents (CCTP, RC, technical plans, etc.).
+  - Attaches necessary documents (CPS, RC, Note de présentation, Avis de l'appel d'offre, etc.).
   - Can save the DAO as a draft at any time.
   - Once complete, the ST submits the DAO for validation by the Service Marché (SM).
 

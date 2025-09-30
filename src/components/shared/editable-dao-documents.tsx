@@ -1443,12 +1443,12 @@ export function EditableDaoDocuments({
                   </SelectTrigger>
                   <SelectContent>
                     <SelectItem value="none">Aucune catégorie</SelectItem>
-                    <SelectItem value="Dossier d'Appel d'Offres">Dossier d'Appel d'Offres</SelectItem>
-                    <SelectItem value="Cahier des Clauses Techniques Particulières (CCTP)">CCTP</SelectItem>
-                    <SelectItem value="Règlement de Consultation (RC)">Règlement de Consultation</SelectItem>
-                    <SelectItem value="Plans Techniques">Plans Techniques</SelectItem>
-                    <SelectItem value="Spécifications Fonctionnelles">Spécifications Fonctionnelles</SelectItem>
-                    <SelectItem value="Contrat">Contrat</SelectItem>
+                    <SelectItem value="CPS">CPS</SelectItem>
+                    <SelectItem value="RC">RC</SelectItem>
+                    <SelectItem value="Note de présentation">Note de présentation</SelectItem>
+                    <SelectItem value="Avis de l'appel d'offre">Avis de l'appel d'offre</SelectItem>
+                    <SelectItem value="Marché">Marché</SelectItem>
+                    <SelectItem value="OS">OS</SelectItem>
                     <SelectItem value="Autre">Autre</SelectItem>
                   </SelectContent>
                 </Select>
@@ -1667,5 +1667,3 @@ export function EditableDaoDocuments({
     </DocumentOwnershipProvider>
   );
 }
-
-

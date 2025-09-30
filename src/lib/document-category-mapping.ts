@@ -5,12 +5,12 @@ import type { DocumentCategory } from '@/lib/types';
  * Frontend uses French display names, backend expects PascalCase enum values
  */
 export const DOCUMENT_CATEGORY_MAPPING: Record<DocumentCategory, string> = {
-  "Dossier d'Appel d'Offres": "DossierAppelOffres",
-  "Cahier des Clauses Techniques Particulières (CCTP)": "CahierClausesTechniquesParticulieres",
-  "Règlement de Consultation (RC)": "ReglementConsultation",
-  "Plans Techniques": "PlansTechniques",
-  "Spécifications Fonctionnelles": "SpecificationsFonctionnelles",
-  "Contrat": "Contrat",
+  "CPS": "CPS",
+  "RC": "RC",
+  "Note de présentation": "NotePresentation",
+  "Avis de l’appel d’offre": "AvisAppelOffre",
+  "Marché": "Marche",
+  "OS": "OS",
   "Autre": "Autre"
 } as const;
 
@@ -18,12 +18,12 @@ export const DOCUMENT_CATEGORY_MAPPING: Record<DocumentCategory, string> = {
  * Reverse mapping from backend enum values to frontend display names
  */
 export const BACKEND_TO_FRONTEND_CATEGORY_MAPPING: Record<string, DocumentCategory> = {
-  "DossierAppelOffres": "Dossier d'Appel d'Offres",
-  "CahierClausesTechniquesParticulieres": "Cahier des Clauses Techniques Particulières (CCTP)",
-  "ReglementConsultation": "Règlement de Consultation (RC)",
-  "PlansTechniques": "Plans Techniques",
-  "SpecificationsFonctionnelles": "Spécifications Fonctionnelles",
-  "Contrat": "Contrat",
+  "CPS": "CPS",
+  "RC": "RC",
+  "NotePresentation": "Note de présentation",
+  "AvisAppelOffre": "Avis de l’appel d’offre",
+  "Marche": "Marché",
+  "OS": "OS",
   "Autre": "Autre"
 } as const;
 
