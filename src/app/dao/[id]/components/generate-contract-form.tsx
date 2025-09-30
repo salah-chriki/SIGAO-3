@@ -9,6 +9,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { generateContract } from '@/ai/flows/generate-contract';
 import { Wand2, Copy } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
+import { useErrorHandler } from '@/hooks/useErrorHandler';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { PROJECT_STAGES } from '@/lib/organization';
 
@@ -42,12 +43,13 @@ export function GenerateContractForm({ project }: GenerateContractFormProps) {
   const [isLoading, setIsLoading] = useState(false);
   const [generatedContract, setGeneratedContract] = useState(project.contract?.content || '');
   const { toast } = useToast();
+  const { handleApiError, showSuccess } = useErrorHandler();
   
   const awardedBid = project.bids?.find(b => b.id === project.awardedBidId);
 
   const handleCopyToClipboard = () => {
     navigator.clipboard.writeText(generatedContract);
-    toast({ title: "Copié!", description: "Le texte du contrat a été copié dans le presse-papiers." });
+    showSuccess("Copié!", "Le texte du contrat a été copié dans le presse-papiers.");
   }
 
   const handleGenerate = async () => {
@@ -72,17 +74,12 @@ export function GenerateContractForm({ project }: GenerateContractFormProps) {
 
       if (result.contract) {
         setGeneratedContract(result.contract);
-        toast({ title: "Succès", description: "Le brouillon du contrat a été généré avec succès." });
+        showSuccess("Succès", "Le brouillon du contrat a été généré avec succès.");
       } else {
         throw new Error("L'IA n'a pas réussi à générer le contrat.");
       }
     } catch (error) {
-      console.error(error);
-      toast({
-        variant: "destructive",
-        title: "Erreur",
-        description: error instanceof Error ? error.message : "Une erreur inconnue est survenue.",
-      });
+      handleApiError(error, 'génération du contrat');
     } finally {
       setIsLoading(false);
     }

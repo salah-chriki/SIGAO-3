@@ -4,6 +4,7 @@ import { useState, useEffect } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useAuthStore } from '@/stores/auth-store';
 import { useToast } from '@/hooks/use-toast';
+import { useErrorHandler } from '@/hooks/useErrorHandler';
 import type { User, UserRole } from '@/lib/types';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -21,6 +22,7 @@ function UserManagementPage() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const { toast } = useToast();
+  const { handleApiError, showSuccess } = useErrorHandler();
   const { allUsers: users, addUser, updateUser, fetchUsers } = useAuthStore();
   const { directions } = useDirectionStore();
   const { divisions } = useDivisionStore();
@@ -230,7 +232,8 @@ function UserManagementPage() {
 
     // Validation
     if (!fullName || !email || !role) {
-      toast({ variant: 'destructive', title: 'Erreur', description: 'Le nom, l\'email et le rôle sont obligatoires.' });
+      const errorDetails = handleApiError(new Error('Le nom, l\'email et le rôle sont obligatoires.'), 'validation de formulaire');
+      toast({ variant: 'destructive', title: 'Erreur', description: errorDetails.userMessage });
       setIsLoading(false);
       return;
     }
@@ -238,13 +241,15 @@ function UserManagementPage() {
     // For new users, validate passwords
     if (!isEditMode) {
       if (!password || !confirmPassword) {
-        toast({ variant: 'destructive', title: 'Erreur', description: 'Les mots de passe sont obligatoires.' });
+        const errorDetails = handleApiError(new Error('Les mots de passe sont obligatoires.'), 'validation de formulaire');
+        toast({ variant: 'destructive', title: 'Erreur', description: errorDetails.userMessage });
         setIsLoading(false);
         return;
       }
 
       if (password !== confirmPassword) {
-        toast({ variant: 'destructive', title: 'Erreur', description: 'Les mots de passe ne correspondent pas.' });
+        const errorDetails = handleApiError(new Error('Les mots de passe ne correspondent pas.'), 'validation de formulaire');
+        toast({ variant: 'destructive', title: 'Erreur', description: errorDetails.userMessage });
         setIsLoading(false);
         return;
       }
@@ -252,7 +257,8 @@ function UserManagementPage() {
 
     const isDirectionalRole = role !== 'Admin';
     if (isDirectionalRole && (!directionId)) {
-      toast({ variant: 'destructive', title: 'Erreur', description: 'La direction est obligatoire pour ce rôle.' });
+      const errorDetails = handleApiError(new Error('La direction est obligatoire pour ce rôle.'), 'validation de formulaire');
+      toast({ variant: 'destructive', title: 'Erreur', description: errorDetails.userMessage });
       setIsLoading(false);
       return;
     }
@@ -271,7 +277,7 @@ function UserManagementPage() {
         };
         
         await updateUser(userId, userData); // Use updateUser from useUserStore
-        toast({ title: 'Succès', description: 'Utilisateur mis à jour avec succès.' });
+        showSuccess('Succès', 'Utilisateur mis à jour avec succès.');
       } else {
         // Create new user
         const userData: Partial<Omit<User, 'id' | 'createdAt' | 'updatedAt'>> = {
@@ -285,13 +291,15 @@ function UserManagementPage() {
           isActive: true
         };
         await addUser(userData); // Use addUser from useUserStore
-        toast({ title: 'Succès', description: 'Utilisateur créé avec succès.' });
+        showSuccess('Succès', 'Utilisateur créé avec succès.');
         resetForm();
       }
 
       router.push('/dashboard/admin/users');
     } catch (error) {
-      toast({ variant: 'destructive', title: 'Erreur', description: "Échec de l'opération." });
+      console.error('User management error:', error);
+      const errorDetails = handleApiError(error, isEditMode ? 'mise à jour utilisateur' : 'création utilisateur');
+      toast({ variant: 'destructive', title: 'Erreur', description: errorDetails.userMessage });
     } finally {
       setIsLoading(false);
     }

@@ -8,6 +8,7 @@ import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { useToast } from '@/hooks/use-toast';
+import { useErrorHandler } from '@/hooks/useErrorHandler';
 import { passwordApiService } from '@/lib/password-api-service';
 import type { ResetPasswordRequest, AdminResetFormProps } from '@/models/password';
 import type { User } from '@/lib/types';
@@ -15,6 +16,7 @@ import { AlertCircle, CheckCircle, KeyRound } from 'lucide-react';
 
 export function AdminPasswordResetForm({ onSubmit, loading, error, success, users }: AdminResetFormProps) {
   const { toast } = useToast();
+  const { handleApiError, showSuccess, showErrorWithoutTitle } = useErrorHandler();
   const [selectedUserId, setSelectedUserId] = useState<string>('');
   const [newPassword, setNewPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
@@ -26,38 +28,22 @@ export function AdminPasswordResetForm({ onSubmit, loading, error, success, user
 
     // Validation
     if (!selectedUserId) {
-      toast({
-        variant: "destructive",
-        title: "Erreur",
-        description: "Veuillez sélectionner un utilisateur",
-      });
+      showErrorWithoutTitle("Veuillez sélectionner un utilisateur");
       return;
     }
 
     if (!newPassword) {
-      toast({
-        variant: "destructive",
-        title: "Erreur",
-        description: "Le nouveau mot de passe est requis",
-      });
+      showErrorWithoutTitle("Le nouveau mot de passe est requis");
       return;
     }
 
     if (newPassword.length < 8) {
-      toast({
-        variant: "destructive",
-        title: "Erreur",
-        description: "Le mot de passe doit contenir au moins 8 caractères",
-      });
+      showErrorWithoutTitle("Le mot de passe doit contenir au moins 8 caractères");
       return;
     }
 
     if (newPassword !== confirmPassword) {
-      toast({
-        variant: "destructive",
-        title: "Erreur",
-        description: "Les mots de passe ne correspondent pas",
-      });
+      showErrorWithoutTitle("Les mots de passe ne correspondent pas");
       return;
     }
 
@@ -69,12 +55,7 @@ export function AdminPasswordResetForm({ onSubmit, loading, error, success, user
 
       await onSubmit(requestData);
     } catch (err) {
-      console.error('Admin password reset error:', err);
-      toast({
-        variant: "destructive",
-        title: "Erreur",
-        description: "Échec de la réinitialisation du mot de passe",
-      });
+      handleApiError(err, 'réinitialisation du mot de passe');
     }
   };
 

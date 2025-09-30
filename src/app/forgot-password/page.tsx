@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import { ForgotPasswordForm } from '@/components/auth/forgot-password-form';
 import { useToast } from '@/hooks/use-toast';
+import { useErrorHandler } from '@/hooks/useErrorHandler';
 import { passwordApiService } from '@/lib/password-api-service';
 import type { ForgotPasswordRequest } from '@/models/password';
 
@@ -11,6 +12,7 @@ export default function ForgotPasswordPage() {
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState(false);
   const { toast } = useToast();
+  const { handleApiError, showSuccess } = useErrorHandler();
 
   const handleSubmit = async (email: string) => {
     setLoading(true);
@@ -25,19 +27,18 @@ export default function ForgotPasswordPage() {
       
       setSuccess(true);
       
-      toast({
-        title: "Succès",
-        description: response.message || "Un email de réinitialisation a été envoyé à votre adresse.",
-      });
+      showSuccess("Succès", response.message || "Un email de réinitialisation a été envoyé à votre adresse.");
     } catch (err: any) {
       console.error('Forgot password error:', err);
-      const errorMessage = err?.apiError?.message || err?.message || 'Une erreur inconnue est survenue';
-      setError(errorMessage);
+      
+      // Use the error handling system to properly localize the error message
+      const errorDetails = handleApiError(err, 'réinitialisation du mot de passe');
+      setError(errorDetails.userMessage);
       
       toast({
         variant: "destructive",
         title: "Erreur",
-        description: errorMessage,
+        description: errorDetails.userMessage,
       });
     } finally {
       setLoading(false);

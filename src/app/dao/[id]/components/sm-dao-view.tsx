@@ -14,6 +14,7 @@ import { useNotificationStore } from '@/stores/notification-store';
 import { Button } from '@/components/ui/button';
 import { Trophy, Download, UserCheck, Hash } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
+import { useErrorHandler } from '@/hooks/useErrorHandler';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { format, addDays } from 'date-fns';
@@ -72,6 +73,7 @@ export default function SmDaoView({ project, user }: SmDaoViewProps) {
 
   const [comments, setComments] = useState('');
   const { toast } = useToast();
+  const { handleApiError, showSuccess } = useErrorHandler();
   const [selectedBidId, setSelectedBidId] = useState<string | null>(null);
   const [isActionLoading, setIsActionLoading] = useState(false);
 
@@ -90,11 +92,7 @@ export default function SmDaoView({ project, user }: SmDaoViewProps) {
     try {
       await action();
     } catch (error) {
-      toast({
-        variant: 'destructive',
-        title: 'Erreur',
-        description: error instanceof Error ? error.message : "Une erreur inconnue est survenue.",
-      });
+      handleApiError(error, 'exécution de l\'action');
     } finally {
       setIsActionLoading(false);
     }
@@ -136,7 +134,7 @@ export default function SmDaoView({ project, user }: SmDaoViewProps) {
         message: `Le DAO "${project.name}" vous a été soumis pour évaluation.`,
       });
 
-      toast({ title: 'Transmis!', description: "Le DAO a été envoyé à la Commission d'Évaluation." });
+      showSuccess('Transmis!', "Le DAO a été envoyé à la Commission d'Évaluation.");
     });
   };
 
@@ -181,7 +179,7 @@ export default function SmDaoView({ project, user }: SmDaoViewProps) {
         message: `Votre DAO "${project.name}" a été retourné pour corrections.`,
       });
 
-      toast({ title: 'Retourné', description: 'Le projet a été retourné au ST pour corrections.' });
+      showSuccess('Retourné', 'Le projet a été retourné au ST pour corrections.');
     });
   };
 
