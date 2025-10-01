@@ -77,7 +77,15 @@ export default function CeDaoView({ project, user }: CeDaoViewProps) {
                     reference: newReference,
                 },
                 history: [
-                    { id: `hist-${Date.now()}`, timestamp: new Date(), actionDate: submissionDate, userId: user.id, action: `${HISTORY_ACTIONS.DAO_VALIDATED_CE} Référence assignée: ${newReference}`, stage: PROJECT_STAGES.READY_FOR_PUBLICATION },
+                    { 
+                        id: `hist-${Date.now()}`, 
+                        timestamp: new Date(), 
+                        actionDate: submissionDate, 
+                        userId: user.id, 
+                        action: `${HISTORY_ACTIONS.DAO_VALIDATED_CE}`, 
+                        details: comments || undefined,
+                        stage: PROJECT_STAGES.READY_FOR_PUBLICATION 
+                    },
                 ]
             };
             await updateProject(updatedProject);

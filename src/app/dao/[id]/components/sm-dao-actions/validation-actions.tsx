@@ -35,6 +35,19 @@ export function ValidationActions({ project, handleSendToCE, handleReturnToST }:
     return dates[0];
   }, [project.history]);
 
+  // Find the most recent CE comment from history
+  const recentCeComment = useMemo(() => {
+    // Look for the most recent CE validation or revision request with details
+    const ceEvents = project.history
+      .filter(h => 
+        (h.action.includes('DAO_VALIDATED_CE') || h.action.includes('DAO_REVISION_REQUEST_CE')) && 
+        h.details
+      )
+      .sort((a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime());
+    
+    return ceEvents.length > 0 ? ceEvents[0] : null;
+  }, [project.history]);
+
   const handleDialogOpen = (open: boolean) => {
       if (!open) {
         setComments(''); // Reset comments when dialog closes
@@ -48,6 +61,19 @@ export function ValidationActions({ project, handleSendToCE, handleReturnToST }:
 
   return (
     <div className="space-y-4">
+      {recentCeComment && (
+        <Alert variant="default" className="border-l-4 border-l-blue-500">
+          <AlertTitle>Commentaire de la Commission d'Évaluation</AlertTitle>
+          <AlertDescription>
+            <p className="font-medium">{recentCeComment.userName} ({recentCeComment.role})</p>
+            <p className="mt-2 italic">"{recentCeComment.details}"</p>
+            <p className="text-xs mt-2 text-muted-foreground">
+              Posté le {format(new Date(recentCeComment.timestamp), 'd MMMM yyyy', { locale: fr })}
+            </p>
+          </AlertDescription>
+        </Alert>
+      )}
+      
       {project.dao.revisions?.some(r => r.from === 'CE') && (
         <Alert variant="destructive">
           <AlertTitle>Corrections requises par la CE</AlertTitle>
