@@ -7,12 +7,11 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
-import { Skeleton } from '@/components/ui/skeleton';
 import { FolderKanban, FileText, AlertCircle, RefreshCw, Database, PlusCircle, ArrowLeft, List } from 'lucide-react';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { TransitionLink } from '@/components/shared/transition-link';
 import type { ProjectStage } from '@/lib/types';
-import type { ProjectAdminSummary } from '@/models/project';
+import type { ProjectSummary } from '@/models/project';
 import { useAuthStore } from '@/stores/auth-store';
 import { useProjectMasterStore } from '@/stores/project-master-store';
 import { useMemo, useState, useEffect } from 'react';
@@ -119,12 +118,12 @@ function AdminDaosPage() {
   //     if (isRefresh) {
   //       toast({
   //         title: "Données actualisées",
-  //         description: `${adminSummaryProjects.length} DAOs chargés avec succès.`,
+  //         description: `${summaryProjects.length} DAOs chargés avec succès.`,
   //       });
   //       sessionStorage.removeItem('admin-daos-refresh');
   //     }
   //   }
-  // }, [_adminSummaryHydrated, _adminSummaryError, _adminSummaryLoading, adminSummaryProjects.length, toast]);
+  // }, [_summaryHydrated, _summaryError, _summaryLoading, summaryProjects.length, toast]);
 
   // Retry function that resets the hydrated state to force refetch
   const handleRetry = () => {
@@ -148,16 +147,11 @@ function AdminDaosPage() {
     stage: 'all',
     projectMaster: 'all',
   });
-
-  // Optimized maps for ProjectAdminSummary data structure
-  const userMap = useMemo(() => new Map(allUsers.map(u => [u.id, u])), [allUsers]);
-  const directionMap = useMemo(() => new Map(directions.map(d => [d.id, d.abbreviation])), [directions]);
-  const divisionMap = useMemo(() => new Map(divisions.map(d => [d.id, d.abbreviation])), [divisions]);
   // Optimized project masters list for filtering
   const availableProjectMasters = useMemo(() => {
     const usedProjectMasterIds = new Set(
       summaryProjects
-        .filter((p): p is ProjectAdminSummary & { projectMasterId: string } => !!p.projectMasterId)
+        .filter((p): p is ProjectSummary & { projectMasterId: string } => !!p.projectMasterId)
         .map(p => p.projectMasterId)
     );
     return projectMasters.filter(pm => usedProjectMasterIds.has(pm.id));
@@ -175,19 +169,19 @@ function AdminDaosPage() {
     return STAGES.filter(stage => usedStages.has(stage));
   }, [summaryProjects]);
 
-  // Optimized filtering logic for ProjectAdminSummary data structure
-  const filteredProjects = useMemo((): ProjectAdminSummary[] => {
+  // Optimized filtering logic for ProjectSummary data structure
+  const filteredProjects = useMemo((): ProjectSummary[] => {
     if (!summaryProjects.length) return [];
 
-    return summaryProjects.filter((p: ProjectAdminSummary) => {
-      // Search filtering - optimized for ProjectAdminSummary structure
+    return summaryProjects.filter((p: ProjectSummary) => {
+      // Search filtering - optimized for ProjectSummary structure
       // Searches across project name, DAO reference, and initiator name
       if (filters.search) {
         const searchLower = filters.search.toLowerCase().trim();
         if (searchLower) {
           const nameMatch = p.name.toLowerCase().includes(searchLower);
           const refMatch = p.dao.reference?.toLowerCase().includes(searchLower) || false;
-          const initiatorMatch = p.initiatorName.toLowerCase().includes(searchLower);
+          const initiatorMatch = p.initiator?.name.toLowerCase().includes(searchLower) || false;
 
           if (!nameMatch && !refMatch && !initiatorMatch) return false;
         }
@@ -203,7 +197,7 @@ function AdminDaosPage() {
         return false;
       }
 
-      // Project master filtering - optimized for ProjectAdminSummary structure
+      // Project master filtering - optimized for ProjectSummary structure
       // Handles both "none" (no project master) and specific project master selection
       if (filters.projectMaster !== 'all') {
         if (filters.projectMaster === 'none') {
@@ -261,8 +255,6 @@ function AdminDaosPage() {
     );
   }
 
-  const directionAbbr = directionMap.get(user?.directionId || '') || "votre direction";
-
   return (
     <div className="space-y-6">
       {user?.role == 'ST' && user.projectAccesses && user.projectAccesses.length > 0 && (
@@ -274,7 +266,7 @@ function AdminDaosPage() {
             </Button>
             <div className="space-y-1">
               <h1 className="text-3xl md:text-4xl font-bold font-headline">Appels d'Offres</h1>
-              <p className="text-lg text-muted-foreground">Liste de tous les DAOs pour la direction {directionAbbr}.</p>
+              <p className="text-lg text-muted-foreground">Liste de tous les DAOs pour vos directions et divisions.</p>
             </div>
           </div>
           <Button asChild>
@@ -302,8 +294,8 @@ function AdminDaosPage() {
             </div> : <div className="flex items-center gap-4">
               <List className="w-8 h-8 text-primary" />
               <div>
-                <CardTitle>DAOs de la Direction</CardTitle>
-                <CardDescription>Liste de tous les DAOs de votre direction, triés par date de création.</CardDescription>
+                <CardTitle>DAOs de vos Directions et Divisions</CardTitle>
+                <CardDescription>Liste de tous les DAOs de vos directions et divisions, triés par date de création.</CardDescription>
               </div>
             </div>
             }
@@ -372,9 +364,7 @@ function AdminDaosPage() {
                   </TableRow>
                 </TableHeader>
                 <TableBody>
-                  {filteredProjects.map((p: ProjectAdminSummary) => {
-                    const projectMaster = projectMasters.find(pm => pm.id === p.projectMasterId);
-                    const initiator = userMap.get(p.initiatorId);
+                  {filteredProjects.map((p: ProjectSummary) => {
                     return (
                       <TableRow key={p.id}>
                         <TableCell className="font-mono text-xs whitespace-nowrap">{p.dao.reference || '-'}</TableCell>
@@ -384,18 +374,18 @@ function AdminDaosPage() {
                           </TransitionLink>
                         </TableCell>
                         <TableCell className="text-xs text-muted-foreground">
-                          {projectMaster ? (
-                            <TransitionLink href={`/projects-cadres/${projectMaster.id}`} className="hover:underline">{projectMaster.title}</TransitionLink>
+                          {p.projectMaster ? (
+                            <TransitionLink href={`/projects-cadres/${p.projectMaster.id}`} className="hover:underline">{p.projectMaster.title}</TransitionLink>
                           ) : '-'}
                         </TableCell>
                         <TableCell>
                           <div className="flex flex-col">
-                            <span>{p.initiatorName}</span>
-                            {initiator && <Badge variant="outline" className="w-fit mt-1">{initiator.role}</Badge>}
+                            <span>{p.initiator.name}</span>
+                            {p.initiator && <Badge variant="outline" className="w-fit mt-1">{p.initiator.role}</Badge>}
                           </div>
                         </TableCell>
-                        <TableCell className="text-xs">
-                          {directionMap.get(p.directionId) || p.directionId} &gt; {divisionMap.get(p.divisionId) || p.divisionId}
+                        <TableCell className="text-xs">                        
+                          {p.directionAbbreviation} &gt; {p.divisionAbbreviation}
                         </TableCell>
                         <TableCell className="whitespace-nowrap">
                           {p.dao.expectedLaunchDate ? format(new Date(p.dao.expectedLaunchDate), 'dd/MM/yyyy', { locale: fr }) : '-'}

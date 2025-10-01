@@ -150,16 +150,26 @@ export interface Project {
   delayNotificationsSent?: { [key: string]: boolean };
 }
 
-export interface ProjectAdminSummary {
+export interface ProjectSummary {
   id: string;
   name: string;
   initiatorId: string;
-  initiatorName: string;
+  initiator: {
+    name: string;
+    role?: string;
+  }
   divisionId: string;
+  divisionAbbreviation?: string;
   directionId: string;
+  directionAbbreviation?: string;
   stage: ProjectStage;
   createdAt: Date;
   updatedAt: Date;
+
+  projectMaster?: {
+    id: string;
+    title: string;
+  };
 
   // DAO summary data
   dao: {
@@ -191,8 +201,8 @@ export interface ProjectAdminSummary {
   projectMasterId?: string;
 }
 
-// Type guard for ProjectAdminSummary
-export function isProjectAdminSummary(obj: any): obj is ProjectAdminSummary {
+// Type guard for ProjectSummary
+export function isProjectSummary(obj: any): obj is ProjectSummary {
   if (!obj || typeof obj !== "object" || obj === null) {
     return false;
   }
@@ -202,7 +212,6 @@ export function isProjectAdminSummary(obj: any): obj is ProjectAdminSummary {
     typeof obj.id !== "string" ||
     typeof obj.name !== "string" ||
     typeof obj.initiatorId !== "string" ||
-    typeof obj.initiatorName !== "string" ||
     typeof obj.divisionId !== "string" ||
     typeof obj.directionId !== "string" ||
     typeof obj.stage !== "string"
@@ -299,8 +308,8 @@ export function isProjectAdminSummary(obj: any): obj is ProjectAdminSummary {
   return true;
 }
 
-// Transform raw server data to ProjectAdminSummary with proper Date objects
-export function transformToProjectAdminSummary(obj: any): ProjectAdminSummary {
+// Transform raw server data to ProjectSummary with proper Date objects
+export function transformToProjectSummary(obj: any): ProjectSummary {
   return {
     ...obj,
     createdAt: typeof obj.createdAt === "string" ? new Date(obj.createdAt) : obj.createdAt,
@@ -314,27 +323,27 @@ export function transformToProjectAdminSummary(obj: any): ProjectAdminSummary {
   };
 }
 
-// Type guard for array of ProjectAdminSummary
-export function isProjectAdminSummaryArray(
+// Type guard for array of ProjectSummary
+export function isProjectSummaryArray(
   obj: any
-): obj is ProjectAdminSummary[] {
-  return Array.isArray(obj) && obj.every(isProjectAdminSummary);
+): obj is ProjectSummary[] {
+  return Array.isArray(obj) && obj.every(isProjectSummary);
 }
 
-// Transform and validate array of ProjectAdminSummary
-export function transformAndValidateProjectAdminSummaryArray(
+// Transform and validate array of ProjectSummary
+export function transformAndValidateProjectSummaryArray(
   obj: any
-): ProjectAdminSummary[] {
+): ProjectSummary[] {
   if (!Array.isArray(obj)) {
     throw new Error('Expected array but received: ' + typeof obj);
   }
   
   const transformed = obj.map((item, index) => {
-    if (!isProjectAdminSummary(item)) {
-      console.error(`Invalid ProjectAdminSummary at index ${index}:`, item);
-      throw new Error(`Invalid data format at index ${index} - data does not match ProjectAdminSummary interface`);
+    if (!isProjectSummary(item)) {
+      console.error(`Invalid ProjectSummary at index ${index}:`, item);
+      throw new Error(`Invalid data format at index ${index} - data does not match ProjectSummary interface`);
     }
-    return transformToProjectAdminSummary(item);
+    return transformToProjectSummary(item);
   });
   
   return transformed;

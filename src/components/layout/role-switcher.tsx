@@ -14,13 +14,7 @@ import { useLogout } from '@/lib/auth-utils';
 export function RoleSwitcher() {
   const { user } = useAuthStore();
   const { handleLogout } = useLogout();
-  const { directions } = useDirectionStore();
-  const { divisions } = useDivisionStore();
   const router = useRouter();
-  const [isPending, startTransition] = useTransition();
-
-  const directionMap = useMemo(() => new Map((directions || []).map(d => [d.id, d.abbreviation])), [directions]);
-  const divisionMap = useMemo(() => new Map((divisions || []).map(d => [d.id, d.abbreviation])), [divisions]);
 
   if (!user) {
     return (
@@ -31,9 +25,6 @@ export function RoleSwitcher() {
     );
   }
 
-  const directionAbbr = user.directionId ? directionMap.get(user.directionId) : null;
-  const divisionAbbr = user.divisionId ? divisionMap.get(user.divisionId) : null;
-
   return (
     <DropdownMenu>
         <DropdownMenuTrigger asChild>
@@ -41,9 +32,9 @@ export function RoleSwitcher() {
                 <div className="text-right hidden sm:block">
                     <p className="font-semibold text-sm">{user.fullName}</p>
                     <p className="text-xs text-muted-foreground">
-                      {user.role}
-                      {directionAbbr ? ` - ${directionAbbr}` : ''}
-                      {divisionAbbr ? ` > ${divisionAbbr}` : ''}
+                      {user.role}                    
+                      {user.directionAbbreviation ? ` - ${user.directionAbbreviation}` : ''}
+                      {user.divisionAbbreviation ? ` > ${user.divisionAbbreviation}` : ''}
                     </p>
                 </div>
                  <Avatar className="h-11 w-11 border-2 border-primary/50 hover:border-primary focus:ring-accent transition-colors">

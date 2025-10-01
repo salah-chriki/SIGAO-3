@@ -1,5 +1,5 @@
 
-import type { User, Direction, Division, Project, ProjectMaster, Notification, ProjectKpis, ProjectAdminSummary, HistoryEvent } from './types';
+import type { User, Direction, Division, Project, ProjectMaster, Notification, ProjectKpis, ProjectSummary, HistoryEvent } from './types';
 import { fetchFromApi } from './api';
 
 
@@ -20,8 +20,8 @@ export const getNotifications = (): Promise<Notification[]> => fetchFromApi<Noti
 
 export const getUser = (id: string): Promise<User | null> => fetchFromApi<User | null>(`users/${id}`);
 
-export const getProjectsSummary = (): Promise<ProjectAdminSummary[]> =>
-  fetchFromApi<ProjectAdminSummary[]>('projects/summary', {
+export const getProjectsSummary = (): Promise<ProjectSummary[]> =>
+  fetchFromApi<ProjectSummary[]>('projects/summary', {
     next: { tags: ['projects-summary'] }
   });
 
