@@ -117,7 +117,7 @@ export default function CeDaoView({ project, user }: CeDaoViewProps) {
                 stage: PROJECT_STAGES.VALIDATION_SM,
                 dao: {
                     ...project.dao,
-                    revisions: [...(project.dao.revisions || []), { from: user.role, comments, date: new Date() }]
+                    revisions: [...(project.dao.revisions || []), { userId:user.id ,from: user.role, comment:comments, date: new Date() }]
                 },
                 history: [
                     { id: `hist-${Date.now()}`, timestamp: new Date(), actionDate: submissionDate, userId: user.id, action: HISTORY_ACTIONS.DAO_REVISION_REQUEST_CE, details: comments, stage: PROJECT_STAGES.VALIDATION_SM },

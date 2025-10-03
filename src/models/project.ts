@@ -56,7 +56,7 @@ export interface DAO {
   description: string;
   estimatedBudget: number;
   documents: Document[];
-  revisions?: { from: UserRole | "SM" | "CE"; comments: string; date: Date }[];
+  revisions?: { userId: string,from: UserRole | "SM" | "CE"; comment: string; date: Date }[];
   isPublished?: boolean;
   expectedLaunchDate?: Date | string;
   reference?: string;

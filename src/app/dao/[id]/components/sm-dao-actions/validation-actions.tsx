@@ -61,7 +61,7 @@ export function ValidationActions({ project, handleSendToCE, handleReturnToST }:
 
   return (
     <div className="space-y-4">
-      {recentCeComment && (
+      {/* {recentCeComment && (
         <Alert variant="default" className="border-l-4 border-l-blue-500">
           <AlertTitle>Commentaire de la Commission d'Évaluation</AlertTitle>
           <AlertDescription>
@@ -72,18 +72,26 @@ export function ValidationActions({ project, handleSendToCE, handleReturnToST }:
             </p>
           </AlertDescription>
         </Alert>
-      )}
+      )} */}
       
-      {project.dao.revisions?.some(r => r.from === 'CE') && (
-        <Alert variant="destructive">
-          <AlertTitle>Corrections requises par la CE</AlertTitle>
-          <AlertDescription>
-            "{project.dao.revisions.find(r => r.from === 'CE')?.comments}"
-            <p className="mt-2 text-xs">Veuillez corriger le DAO en le retournant au ST, ou le transmettre à nouveau à la CE si les remarques sont résolues.</p>
-          </AlertDescription>
-        </Alert>
-      )}
-
+      {project.dao.revisions && project.dao.revisions.length > 0 && (() => {
+        // Find the latest CE revision
+        const ceRevisions = project.dao.revisions.filter(r => r.from === 'CE');
+        if (ceRevisions.length > 0) {
+          // Get the most recent CE revision (last in the array since they're added chronologically)
+          const latestCeRevision = ceRevisions[ceRevisions.length - 1];
+          return (
+            <Alert variant="destructive">
+              <AlertTitle>Corrections requises par la CE</AlertTitle>
+              <AlertDescription>
+                "{latestCeRevision.comment}"
+                <p className="mt-2 text-xs">Veuillez corriger le DAO en le retournant au ST, ou le transmettre à nouveau à la CE si les remarques sont résolues.</p>
+              </AlertDescription>
+            </Alert>
+          );
+        }
+        return null;
+      })()}
       <div className="flex flex-wrap gap-4 items-center">
         <Dialog onOpenChange={handleDialogOpen}>
             <DialogTrigger asChild>
