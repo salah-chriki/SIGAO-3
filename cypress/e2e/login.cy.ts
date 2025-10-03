@@ -1,3 +1,6 @@
+import { slowCypressDown } from 'cypress-slow-down'
+slowCypressDown()
+
 describe('Login Page', () => {
   beforeEach(() => {
     // Visit the login page before each test
