@@ -424,12 +424,13 @@ function ProjectsCadresPage() {
                                     <TableRow>
                                         <TableHead className="text-center">Identifiant</TableHead>
                                         <TableHead className="text-center">Titre</TableHead>
-                                        <TableHead className="text-center">Direction / Division</TableHead>
+                                        <TableHead className="text-center">Direction / Division</TableHead>            
                                         <TableHead className="text-center">Priorité</TableHead>
                                         <TableHead className="text-center">Date prévue pour le lancement</TableHead>
                                         <TableHead className="text-center">Nature des travaux</TableHead>
                                         <TableHead className="text-center">Mode passation</TableHead>
                                         <TableHead className="text-center">Projet PPM</TableHead>
+                                        <TableHead className="text-center">Créé le</TableHead>
                                     </TableRow>
                                 </TableHeader>
                                 <TableBody>
@@ -449,6 +450,7 @@ function ProjectsCadresPage() {
                                                     {project.isPpm ? 'Oui' : 'Non'}
                                                 </Badge>
                                             </TableCell>
+                                        <TableCell className="text-center">{project.createdAt ? format(new Date(project.createdAt), 'dd/MM/yyyy') : ''}</TableCell>
                                         </TableRow>
                                     ))}
                                 </TableBody>

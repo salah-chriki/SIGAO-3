@@ -355,12 +355,11 @@ function AdminDaosPage() {
                     <TableHead>Projet</TableHead>
                     <TableHead>Initiateur</TableHead>
                     <TableHead>Direction / Division</TableHead>
-                    <TableHead>Date Lancement</TableHead>
                     <TableHead>Étape Actuelle</TableHead>
-                    <TableHead>Attributaire</TableHead>
-                    <TableHead>Statut Exécution</TableHead>
+                    <TableHead>Date prévue pour le lancement</TableHead>                  
                     <TableHead>Documents</TableHead>
                     <TableHead className="text-right">Budget (MAD)</TableHead>
+                    <TableHead>Créé le</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
@@ -384,15 +383,13 @@ function AdminDaosPage() {
                             {p.initiator && <Badge variant="outline" className="w-fit mt-1">{p.initiator.role}</Badge>}
                           </div>
                         </TableCell>
-                        <TableCell className="text-xs">                        
+                        <TableCell className="text-xs">
                           {p.directionAbbreviation} &gt; {p.divisionAbbreviation}
-                        </TableCell>
+                        </TableCell>                        
+                        <TableCell><Badge variant={stageVariantMap[p.stage] || 'secondary'}>{STAGE_DISPLAY_NAMES[p.stage]}</Badge></TableCell>
                         <TableCell className="whitespace-nowrap">
                           {p.dao.expectedLaunchDate ? format(new Date(p.dao.expectedLaunchDate), 'dd/MM/yyyy', { locale: fr }) : '-'}
                         </TableCell>
-                        <TableCell><Badge variant={stageVariantMap[p.stage] || 'secondary'}>{STAGE_DISPLAY_NAMES[p.stage]}</Badge></TableCell>
-                        <TableCell className="font-medium">{p.awardedBid ? p.awardedBid.companyName : '-'}</TableCell>
-                        <TableCell>{p.execution?.status ? <Badge variant="secondary">{p.execution.status}</Badge> : '-'}</TableCell>
                         <TableCell>
                           {p.dao.documentsCount > 0 ? (
                             <div className="flex items-center gap-2">
@@ -404,6 +401,9 @@ function AdminDaosPage() {
                           )}
                         </TableCell>
                         <TableCell className="text-right font-semibold whitespace-nowrap">{p.dao.estimatedBudget.toLocaleString('fr-FR')}</TableCell>
+                        <TableCell className="whitespace-nowrap">
+                          {p.createdAt ? format(new Date(p.createdAt), 'dd/MM/yyyy', { locale: fr }) : '-'}
+                        </TableCell>                
                       </TableRow>
                     )
                   })}
