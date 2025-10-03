@@ -1,3 +1,6 @@
+import { slowCypressDown } from 'cypress-slow-down'
+slowCypressDown()
+
 describe('ST User Workflow - Step 6', () => {
   const email = Cypress.env('ST_USER_EMAIL');
   const password = Cypress.env('PASSWORD');
