@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import { AdminPasswordResetForm } from '@/components/admin/admin-password-reset-form';
 import { useAuthStore } from '@/stores/auth-store';
 import { useToast } from '@/hooks/use-toast';
+import { useErrorHandler } from '@/hooks/useErrorHandler';
 import { passwordApiService } from '@/lib/password-api-service';
 import { withAuth } from '@/hooks/withAuth';
 import type { User } from '@/lib/types';
@@ -12,7 +13,8 @@ import type { User } from '@/lib/types';
 function AdminPasswordResetPage() {
   const router = useRouter();
   const { toast } = useToast();
-  const { user, allUsers, fetchUsers } = useAuthStore();
+  const { handleApiError, showSuccess } = useErrorHandler();
+  const { user, token, allUsers, fetchUsers } = useAuthStore();
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState(false);
@@ -35,27 +37,24 @@ function AdminPasswordResetPage() {
     setError(null);
     
     try {
-      if (!user?.token) {
+      if (!token) {
         throw new Error("Token d'authentification manquant");
       }
       
-      const response = await passwordApiService.resetUserPassword(data, user.token);
+      const response = await passwordApiService.resetUserPassword(data, token);
       
       setSuccess(true);
       
-      toast({
-        title: "Succès",
-        description: response.message || "Le mot de passe a été réinitialisé avec succès.",
-      });
+      showSuccess("Succès", response.message || "Le mot de passe a été réinitialisé avec succès.");
     } catch (err: any) {
       console.error('Admin password reset error:', err);
-      const errorMessage = err?.apiError?.message || err?.message || 'Une erreur inconnue est survenue';
-      setError(errorMessage);
+      const errorDetails = handleApiError(err, 'réinitialisation de mot de passe');
+      setError(errorDetails.userMessage);
       
       toast({
         variant: "destructive",
         title: "Erreur",
-        description: errorMessage,
+        description: errorDetails.userMessage,
       });
     } finally {
       setLoading(false);

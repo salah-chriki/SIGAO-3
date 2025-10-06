@@ -9,6 +9,7 @@ import { Label } from '@/components/ui/label';
 import { Check, Download, FileText, X } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { useToast } from '@/hooks/use-toast';
+import { useErrorHandler } from '@/hooks/useErrorHandler';
 import { useProjectStore } from '@/stores/project-store';
 import { useNotificationStore } from '@/stores/notification-store';
 import { useProjectMasterStore } from '@/stores/project-master-store';
@@ -41,13 +42,12 @@ export default function SbDaoView({ project, user }: SbDaoViewProps) {
     const [comments, setComments] = useState('');
     const [isLoading, setIsLoading] = useState(false);
     const { toast } = useToast();
+    const { handleApiError, showSuccess } = useErrorHandler();
 
     const directionAbbrMap = useMemo(() => new Map(directions.map(d => [d.id, d.abbreviation])), [directions]);
     const divisionAbbrMap = useMemo(() => new Map(divisions.map(d => [d.id, d.abbreviation])), [divisions]);
 
     const isApprovalStage = project.stage === PROJECT_STAGES.CONTRACTING && project.contract?.signedByST && !project.contract.budgetApproved;
-
-
 
     const lastActionDate = useMemo(() => {
         if (project.history.length === 0) return new Date();
@@ -76,9 +76,9 @@ export default function SbDaoView({ project, user }: SbDaoViewProps) {
                 message: `Le budget pour "${project.name}" a été approuvé.`,
             });
 
-            toast({ title: 'Approuvé!', description: "L'engagement budgétaire pour ce marché a été approuvé." });
+            showSuccess('Approuvé!', "L'engagement budgétaire pour ce marché a été approuvé.");
         } catch (error) {
-            toast({ variant: 'destructive', title: 'Erreur', description: "Une erreur est survenue lors de l'approbation." });
+            handleApiError(error, 'approbation de l\'engagement budgétaire');
         } finally {
             setIsLoading(false);
         }
@@ -86,7 +86,8 @@ export default function SbDaoView({ project, user }: SbDaoViewProps) {
 
     const handleReject = async (submissionDate: Date) => {
         if (!comments) {
-            toast({ variant: 'destructive', title: 'Erreur', description: 'Les commentaires sont obligatoires pour un rejet.' });
+            const errorDetails = handleApiError(new Error('Les commentaires sont obligatoires pour un rejet.'), 'validation de formulaire');
+            toast({ variant: 'destructive', title: 'Erreur', description: errorDetails.userMessage });
             return;
         }
         setIsLoading(true);
@@ -107,9 +108,9 @@ export default function SbDaoView({ project, user }: SbDaoViewProps) {
                 message: `Le budget pour "${project.name}" a été rejeté.`,
             });
 
-            toast({ title: 'Rejeté', description: "L'engagement budgétaire a été rejeté et les raisons ont été enregistrées." });
+            showSuccess('Rejeté', "L'engagement budgétaire a été rejeté et les raisons ont été enregistrées.");
         } catch (error) {
-            toast({ variant: 'destructive', title: 'Erreur', description: "Une erreur est survenue lors du rejet." });
+            handleApiError(error, 'rejet de l\'engagement budgétaire');
         } finally {
             setIsLoading(false);
         }

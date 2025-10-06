@@ -4,7 +4,7 @@
  * including all methods and state properties
  */
 
-import type { Project, ProjectAdminSummary, ProjectKpis, HistoryEvent } from '@/models/project';
+import type { Project, ProjectSummary, ProjectKpis, HistoryEvent } from '@/models/project';
 import type { DocumentCategory } from '@/lib/types';
 
 /**
@@ -14,21 +14,21 @@ import type { DocumentCategory } from '@/lib/types';
 export interface ProjectStoreState {
   // State properties
   projects: Project[];
-  adminSummaryProjects: ProjectAdminSummary[];
+  summaryProjects: ProjectSummary[];
   projectsForKpis: ProjectKpis[];
   recentHistory: HistoryEvent[];
   
   // Hydration and loading states
   _hydrated: boolean;
-  _adminSummaryHydrated: boolean;
-  _adminSummaryLoading: boolean;
-  _adminSummaryError: string | null;
+  _summaryHydrated: boolean;
+  _summaryLoading: boolean;
+  _summaryError: string | null;
   _recentHistoryHydrated: boolean;
   _projectsForKpisHydrated: boolean;
 
   // Data fetching methods
   fetchProjects: () => Promise<void>;
-  fetchAdminSummary: () => Promise<void>;
+  fetchProjectsSummary: () => Promise<void>;
   fetchProjectsForKpis: () => Promise<void>;
   fetchRecentHistory: () => Promise<void>;
 
@@ -68,7 +68,7 @@ export type ProjectStore = ProjectStoreState;
  */
 export type ProjectStoreActions = Pick<ProjectStoreState, 
   | 'fetchProjects'
-  | 'fetchAdminSummary' 
+  | 'fetchProjectsSummary' 
   | 'fetchProjectsForKpis'
   | 'fetchRecentHistory'
   | 'updateProject'
@@ -83,13 +83,13 @@ export type ProjectStoreActions = Pick<ProjectStoreState,
  */
 export type ProjectStoreData = Pick<ProjectStoreState,
   | 'projects'
-  | 'adminSummaryProjects'
+  | 'summaryProjects'
   | 'projectsForKpis'
   | 'recentHistory'
   | '_hydrated'
-  | '_adminSummaryHydrated'
-  | '_adminSummaryLoading'
-  | '_adminSummaryError'
+  | '_summaryHydrated'
+  | '_summaryLoading'
+  | '_summaryError'
   | '_recentHistoryHydrated'
   | '_projectsForKpisHydrated'
 >;

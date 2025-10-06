@@ -2,6 +2,8 @@
  * Error handling utilities for document upload, project creation, and permission errors
  */
 
+import { ERROR_DICTIONARY, DictionaryError } from '@/lib/error-dictionary';
+
 export interface ErrorDetails {
   code: string;
   message: string;
@@ -37,7 +39,7 @@ export const DEFAULT_RETRY_CONFIG: RetryConfig = {
 };
 
 /**
- * Categorizes errors and provides user-friendly messages
+ * Categorizes errors and provides user-friendly messages using the error dictionary
  */
 export function categorizeError(error: unknown): ErrorDetails {
   if (error instanceof Error) {
@@ -45,129 +47,96 @@ export function categorizeError(error: unknown): ErrorDetails {
     
     // Network errors
     if (message.includes('failed to fetch') || message.includes('network error')) {
-      return {
-        code: 'NETWORK_ERROR',
-        message: error.message,
-        userMessage: 'Impossible de se connecter au serveur. Vérifiez votre connexion internet et réessayez.',
-        retryable: true
-      };
+      return ERROR_DICTIONARY.NETWORK.CONNECTION_FAILED;
     }
     
     // Timeout errors
     if (message.includes('timeout') || message.includes('aborted')) {
-      return {
-        code: 'TIMEOUT_ERROR',
-        message: error.message,
-        userMessage: 'La requête prend trop de temps. Veuillez réessayer dans quelques instants.',
-        retryable: true
-      };
+      return ERROR_DICTIONARY.NETWORK.TIMEOUT;
     }
     
     // Authentication errors
     if (message.includes('401') || message.includes('unauthorized')) {
-      return {
-        code: 'AUTH_ERROR',
-        message: error.message,
-        userMessage: 'Votre session a expiré. Veuillez vous reconnecter pour continuer.',
-        retryable: false
-      };
+      return ERROR_DICTIONARY.AUTH.SESSION_EXPIRED;
     }
     
     // Permission errors - enhanced for document ownership
     if (message.includes('403') || message.includes('forbidden')) {
       // Check for specific ownership error codes
       if (message.includes('document_ownership_required') || message.includes('ownership')) {
-        return {
-          code: 'DOCUMENT_OWNERSHIP_REQUIRED',
-          message: error.message,
-          userMessage: 'Vous ne pouvez modifier que les documents que vous avez téléchargés.',
-          retryable: false
-        };
+        return ERROR_DICTIONARY.PERMISSION.DOCUMENT_OWNERSHIP_REQUIRED;
       }
       
       if (message.includes('admin_privileges_required') || message.includes('admin')) {
-        return {
-          code: 'ADMIN_PRIVILEGES_REQUIRED',
-          message: error.message,
-          userMessage: 'Cette action nécessite des privilèges d\'administrateur.',
-          retryable: false
-        };
+        return ERROR_DICTIONARY.PERMISSION.ADMIN_PRIVILEGES_REQUIRED;
       }
       
       // Generic permission error
-      return {
-        code: 'PERMISSION_ERROR',
-        message: error.message,
-        userMessage: 'Vous n\'avez pas les autorisations nécessaires pour effectuer cette action.',
-        retryable: false
-      };
+      return ERROR_DICTIONARY.PERMISSION.INSUFFICIENT_PRIVILEGES;
     }
     
     // File size errors
     if (message.includes('413') || message.includes('too large') || message.includes('file size')) {
-      return {
-        code: 'FILE_SIZE_ERROR',
-        message: error.message,
-        userMessage: 'Un ou plusieurs fichiers sont trop volumineux. La taille maximale autorisée est de 10 Mo par fichier.',
-        retryable: false
-      };
+      return ERROR_DICTIONARY.FILE.FILE_TOO_LARGE;
     }
     
     // File type errors
     if (message.includes('415') || message.includes('unsupported') || message.includes('file type')) {
-      return {
-        code: 'FILE_TYPE_ERROR',
-        message: error.message,
-        userMessage: 'Type de fichier non pris en charge. Formats acceptés : PDF, DOC, DOCX, XLS, XLSX.',
-        retryable: false
-      };
+      return ERROR_DICTIONARY.FILE.UNSUPPORTED_FILE_TYPE;
     }
     
     // Validation errors
-    if (message.includes('400') || message.includes('validation') || message.includes('invalid')) {
-      return {
-        code: 'VALIDATION_ERROR',
-        message: error.message,
-        userMessage: 'Les informations fournies ne sont pas valides. Veuillez vérifier les données saisies.',
-        retryable: false
-      };
+    if (message.includes('400') || message.includes('validation') || message.includes('invalid') || 
+        message.includes('current password is incorrect') || 
+        message.includes('le mot de passe actuel est incorrect') || 
+        message.includes('mot de passe actuel est incorrect') ||
+        message.includes('current password incorrect') ||
+        message.includes('mot de passe incorrect') ||
+        message.includes('new password must be different') ||
+        message.includes('le nouveau mot de passe doit être différent') ||
+        message.includes('nouveau mot de passe doit être différent')) {
+      // Check for specific current password error (multiple language variations)
+      if (message.includes('current password is incorrect') || 
+          message.includes('le mot de passe actuel est incorrect') || 
+          message.includes('mot de passe actuel est incorrect') ||
+          message.includes('current password incorrect') ||
+          message.includes('mot de passe incorrect')) {
+        return ERROR_DICTIONARY.VALIDATION.CURRENT_PASSWORD_INCORRECT;
+      }
+      
+      // Check for new password same as current error (multiple language variations)
+      if (message.includes('new password must be different') || 
+          message.includes('le nouveau mot de passe doit être différent') ||
+          message.includes('nouveau mot de passe doit être différent')) {
+        return ERROR_DICTIONARY.VALIDATION.NEW_PASSWORD_SAME_AS_CURRENT;
+      }
+      
+      return ERROR_DICTIONARY.VALIDATION.INVALID_INPUT;
     }
     
     // Server errors
     if (message.includes('500') || message.includes('internal server error')) {
-      return {
-        code: 'SERVER_ERROR',
-        message: error.message,
-        userMessage: 'Une erreur est survenue sur le serveur. Notre équipe technique a été notifiée. Veuillez réessayer dans quelques instants.',
-        retryable: true
-      };
+      return ERROR_DICTIONARY.SERVER.INTERNAL_ERROR;
     }
     
     // Service unavailable
     if (message.includes('503') || message.includes('service unavailable')) {
-      return {
-        code: 'SERVICE_UNAVAILABLE',
-        message: error.message,
-        userMessage: 'Le service est temporairement indisponible. Veuillez réessayer dans quelques minutes.',
-        retryable: true
-      };
+      return ERROR_DICTIONARY.SERVER.SERVICE_UNAVAILABLE;
     }
     
     // Generic error with specific message
     return {
-      code: 'UNKNOWN_ERROR',
+      ...ERROR_DICTIONARY.GENERIC,
       message: error.message,
-      userMessage: error.message || 'Une erreur inattendue est survenue. Veuillez réessayer.',
-      retryable: false
+      userMessage: error.message || ERROR_DICTIONARY.GENERIC.userMessage
     };
   }
   
   // Non-Error objects
   return {
-    code: 'UNKNOWN_ERROR',
+    ...ERROR_DICTIONARY.GENERIC,
     message: String(error),
-    userMessage: 'Une erreur inattendue est survenue. Veuillez réessayer.',
-    retryable: false
+    userMessage: String(error) || ERROR_DICTIONARY.GENERIC.userMessage
   };
 }
 

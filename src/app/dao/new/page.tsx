@@ -6,6 +6,7 @@ import { useRouter } from 'next/navigation';
 import { useProjectStore } from '@/stores/project-store';
 import type { Project, Document } from '@/lib/types';
 import { useToast } from '@/hooks/use-toast';
+import { useErrorHandler } from '@/hooks/useErrorHandler';
 import { ToastAction } from '@/components/ui/toast';
 import { Header } from '@/components/layout/header';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
@@ -34,6 +35,7 @@ import { withAuth } from '@/hooks/withAuth';
 function NewDaoPage() {
     const router = useRouter();
     const { toast } = useToast();
+    const { handleApiError, showSuccess } = useErrorHandler();
     const { user: currentUser, allUsers } = useAuthStore();
     const addProject = useProjectStore((state) => state.addProject);
     const addProjectWithDocuments = useProjectStore((state) => state.addProjectWithDocuments);
@@ -92,10 +94,11 @@ function NewDaoPage() {
     
     const createProjectBaseData = (): Omit<Project, 'id' | 'createdAt' | 'updatedAt' | 'history'> | null => {
         if (!currentUser || !title || !budget || !launchDate || !projectMasterId || !directionId || !divisionId || !description) {
+            const errorDetails = handleApiError(new Error("Veuillez remplir tous les champs obligatoires (*)."), 'validation de formulaire');
             toast({
                 variant: 'destructive',
                 title: 'Erreur',
-                description: "Veuillez remplir tous les champs obligatoires (*).",
+                description: errorDetails.userMessage,
             });
             return null;
         }
@@ -163,16 +166,14 @@ function NewDaoPage() {
                 // Clear any document upload errors on success
                 documentUploaderRef.current?.clearErrors();
                 
-                toast({
-                    title: 'Brouillon Enregistré!',
-                    description: `Le DAO "${title}" a été sauvegardé. Vous pouvez continuer à le modifier.`,
-                });
+                showSuccess('Brouillon Enregistré!', `Le DAO "${title}" a été sauvegardé. Vous pouvez continuer à le modifier.`);
                 router.push(`/dao/${savedProject.id}`);
             } else {
+                const errorDetails = handleApiError(new Error("La sauvegarde du brouillon a échoué."), 'sauvegarde de brouillon');
                 toast({
                     variant: 'destructive',
                     title: 'Erreur',
-                    description: "La sauvegarde du brouillon a échoué.",
+                    description: errorDetails.userMessage,
                 });
             }
         } catch (error) {
@@ -181,13 +182,13 @@ function NewDaoPage() {
             // Preserve form state and documents on error
             // Form state is automatically preserved since we don't reset the form
             
-            // Show user-friendly error message
-            const errorMessage = error instanceof Error ? error.message : "La sauvegarde du brouillon a échoué. Veuillez réessayer.";
+            // Use the error handling system to properly localize the error message
+            const errorDetails = handleApiError(error, 'sauvegarde de brouillon');
             
             toast({
                 variant: 'destructive',
                 title: 'Échec de la sauvegarde',
-                description: errorMessage,
+                description: errorDetails.userMessage,
                 action: files.length > 0 ? (
                     <ToastAction altText="Réessayer le téléversement" onClick={() => handleSaveDraft()}>
                         Réessayer
@@ -196,11 +197,7 @@ function NewDaoPage() {
             });
             
             // If it's a retryable error, suggest retry
-            if (error instanceof Error && (
-                error.message.includes('réseau') || 
-                error.message.includes('timeout') || 
-                error.message.includes('serveur')
-            )) {
+            if (errorDetails.retryable) {
                 // Show additional toast with retry option
                 setTimeout(() => {
                     toast({
@@ -285,16 +282,14 @@ function NewDaoPage() {
                     message: `Le DAO "${savedProject.name}" vous a été soumis pour validation.`,
                 });
 
-                toast({
-                    title: 'DAO soumis!',
-                    description: `Le DAO "${title}" a été créé et soumis pour validation.`,
-                });
+                showSuccess('DAO soumis!', `Le DAO "${title}" a été créé et soumis pour validation.`);
                 router.push(`/dao/${savedProject.id}`);
             } else {
+                const errorDetails = handleApiError(new Error("La création et la soumission du DAO ont échoué."), 'soumission de DAO');
                 toast({
                     variant: 'destructive',
                     title: 'Erreur',
-                    description: "La création et la soumission du DAO ont échoué.",
+                    description: errorDetails.userMessage,
                 });
             }
         } catch (error) {
@@ -303,13 +298,13 @@ function NewDaoPage() {
             // Preserve form state and documents on error
             // Form state is automatically preserved since we don't reset the form
             
-            // Show user-friendly error message
-            const errorMessage = error instanceof Error ? error.message : "La création et la soumission du DAO ont échoué. Veuillez réessayer.";
+            // Use the error handling system to properly localize the error message
+            const errorDetails = handleApiError(error, 'soumission de DAO');
             
             toast({
                 variant: 'destructive',
                 title: 'Échec de la soumission',
-                description: errorMessage,
+                description: errorDetails.userMessage,
                 action: files.length > 0 ? (
                     <ToastAction altText="Réessayer la soumission" onClick={() => handleCreateAndSubmit(submissionDate)}>
                         Réessayer
@@ -318,11 +313,7 @@ function NewDaoPage() {
             });
             
             // If it's a retryable error, suggest retry
-            if (error instanceof Error && (
-                error.message.includes('réseau') || 
-                error.message.includes('timeout') || 
-                error.message.includes('serveur')
-            )) {
+            if (errorDetails.retryable) {
                 // Show additional toast with retry option
                 setTimeout(() => {
                     toast({

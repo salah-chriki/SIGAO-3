@@ -15,7 +15,9 @@ export interface User {
   password: string
   role: UserRole;
   directionId?: string;
+  directionAbbreviation?: string;
   divisionId?: string;
+  divisionAbbreviation?: string;
   projectAccesses?: ProjectAccess[];
   isActive: boolean;
   createdAt: string;

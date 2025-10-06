@@ -111,3 +111,33 @@ This is the final phase, covering invoicing, payment processing, and the officia
 - **Actions:**
   - After the final payment is confirmed, the ST pronounces the final reception ("Réception Définitive").
   - The project is now officially closed and archived.
+
+---
+
+## Testing
+
+This project includes both unit tests (using Vitest) and end-to-end tests (using Cypress).
+
+### Unit Tests
+```bash
+npm run test          # Run tests in watch mode
+npm run test:run      # Run tests once
+npm run test:ui       # Run tests with UI
+```
+
+### End-to-End Tests
+```bash
+# Make sure the development server is running first
+npm run dev
+
+# Then run Cypress tests
+npm run cypress       # Open Cypress Test Runner (interactive)
+npm run cypress:run   # Run tests headlessly
+```
+
+### Cypress Test Structure
+- Tests are located in `cypress/e2e/`
+- Configuration is in `cypress.config.ts`
+- Fixtures and support files are in `cypress/fixtures/` and `cypress/support/`
+
+Example test file: `cypress/e2e/login.cy.ts` - demonstrates testing the login functionality.

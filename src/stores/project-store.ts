@@ -1,4 +1,4 @@
-import { Project, ProjectAdminSummary, transformAndValidateProjectAdminSummaryArray, ProjectKpis, HistoryEvent } from '@/models/project';
+import { Project, ProjectSummary, transformAndValidateProjectSummaryArray, ProjectKpis, HistoryEvent } from '@/models/project';
 import { create } from 'zustand';
 import { getApiBaseUrl } from '@/lib/api-config';
 import { getProjects, getProjectsSummary, getProjectsForKpis, getRecentHistory } from '@/lib/data';
@@ -13,7 +13,7 @@ const API_URL = getApiBaseUrl();
 
 interface ProjectState {
   projects: Project[];
-  summaryProjects: ProjectAdminSummary[];
+  summaryProjects: ProjectSummary[];
   projectsForKpis: ProjectKpis[];
   recentHistory: HistoryEvent[];
   fetchProjects: () => Promise<void>;
@@ -47,7 +47,7 @@ interface ProjectState {
 
 const initialState: Pick<ProjectState, 'projects' | 'projectsForKpis' | 'summaryProjects' | 'recentHistory' | '_hydrated' | '_summaryHydrated' | '_summaryLoading' | '_summaryError' | '_recentHistoryHydrated' | '_projectsForKpisHydrated'> = {
   projects: [] as Project[],
-  summaryProjects: [] as ProjectAdminSummary[],
+  summaryProjects: [] as ProjectSummary[],
   projectsForKpis: [],
   recentHistory: [],
   _hydrated: false,
@@ -89,7 +89,7 @@ export const useProjectStore = create<ProjectState>((set, get) => ({
       const rawData = await getProjectsSummary();
       
       // Transform and validate the data
-      const summaryProjects = transformAndValidateProjectAdminSummaryArray(rawData);
+      const summaryProjects = transformAndValidateProjectSummaryArray(rawData);
       
       set({
         summaryProjects,
