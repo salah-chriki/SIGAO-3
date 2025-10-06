@@ -19,7 +19,7 @@ import { useAuthStore } from "@/stores/auth-store";
 interface ValidationActionsProps {
   project: Project;
   handleSendToCE: (actionDate: Date, reference?: string) => void;
-  handleReturnToST: (actionDate: Date, comments: string, reference?: string) => void;
+  handleReturnToST: (actionDate: Date, comments: string) => void;
 }
 
 export function ValidationActions({ project, handleSendToCE, handleReturnToST }: ValidationActionsProps) {

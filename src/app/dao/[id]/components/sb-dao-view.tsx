@@ -141,7 +141,7 @@ export default function SbDaoView({ project, user }: SbDaoViewProps) {
                     <div className="flex items-center gap-4">
                         <FileText className="w-8 h-8 text-primary" />
                         <div>
-                            <CardTitle>Récapitulatif du Marché à Engager</CardTitle>
+                            <CardTitle className="truncate">Récapitulatif du Marché à Engager</CardTitle>
                             <CardDescription>{project.name}</CardDescription>
                         </div>
                     </div>
@@ -153,8 +153,8 @@ export default function SbDaoView({ project, user }: SbDaoViewProps) {
                             {projectMaster ? (
                                 <Dialog>
                                     <DialogTrigger asChild>
-                                        <Button variant="link" className="p-0 h-auto justify-start text-left text-sm font-normal leading-tight">
-                                            {projectMaster.title}
+                                        <Button variant="link" className="p-0 h-auto justify-start text-left text-sm font-normal leading-tight min-w-0 max-w-full">
+                                            <span className="truncate block">{projectMaster.title}</span>
                                         </Button>
                                     </DialogTrigger>
                                     <DialogContent className="sm:max-w-xl">
