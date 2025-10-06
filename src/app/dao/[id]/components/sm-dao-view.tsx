@@ -146,15 +146,9 @@ export default function SmDaoView({ project, user }: SmDaoViewProps) {
         throw new Error('Les commentaires sont obligatoires.');
       }
       
-      // Use provided reference or generate one if not already assigned
-      let updatedDao = { ...project.dao };
-      if (!updatedDao.reference) {
-        const referenceToUse = reference || generateReference();
-        updatedDao = {
-          ...updatedDao,
-          reference: referenceToUse
-        };
-      }
+      // When returning to ST, we should not assign a new reference
+      // The reference should only be assigned once when first sent to CE
+      const updatedDao = { ...project.dao };
       
       const updatedProject: Project = {
         ...project,

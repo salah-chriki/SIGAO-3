@@ -60,23 +60,12 @@ export default function CeDaoView({ project, user }: CeDaoViewProps) {
     const handleValidate = async (submissionDate: Date) => {
         setIsLoading(true);
         try {
-            const directionAbbr = directionAbbrMap.get(project.directionId) || 'DIR';
-            const year = new Date().getFullYear();
-
-            const projectsWithRefForYearAndDirection = allProjects.filter(
-                p => p.dao.reference?.startsWith(`DAO-`) && p.dao.reference.includes(`-${directionAbbr}-${year}`)
-            );
-
-            const orderNumber = projectsWithRefForYearAndDirection.length + 1;
-            const paddedOrderNumber = String(orderNumber).padStart(3, '0');
-            const newReference = `DAO-${paddedOrderNumber}-${directionAbbr}-${year}`;
 
             const updatedProject: Project = {
                 ...project,
                 stage: PROJECT_STAGES.READY_FOR_PUBLICATION,
                 dao: {
                     ...project.dao,
-                    reference: newReference,
                 },
                 history: [
                     { 
