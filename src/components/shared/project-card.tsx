@@ -54,8 +54,37 @@ export const ProjectCard = React.memo(function ProjectCard({ project, highlight 
             break;
         default: return null;
     }
-    if (roleToFind === 'ST') return userMap.get(project.initiatorId);
-    return allUsers.find(u => u.role === roleToFind && u.directionId === project.directionId);
+    
+    // Apply the User Information Display Logic Pattern:
+    // 1. Check for required fields (name and role) in the direct object
+    // 2. Fall back to global user arrays if direct info is unavailable
+    // 3. Display combined info when both fields exist
+    // 4. Provide appropriate fallback displays based on available information
+    
+    if (roleToFind === 'ST') {
+      const user = userMap.get(project.initiatorId);
+      // Check if we have both required fields (fullName and role)
+      if (user && user.fullName && user.role) {
+        return user;
+      }
+      // Fallback to global user array if direct info is incomplete
+      return allUsers.find(u => u.id === project.initiatorId) || user;
+    }
+    
+    // For other roles, find user by role and direction
+    const userByRole = allUsers.find(u => u.role === roleToFind && u.directionId === project.directionId);
+    
+    // If we found a user, ensure it has the required fields
+    if (userByRole) {
+      // Check if we have both required fields (fullName and role)
+      if (userByRole.fullName && userByRole.role) {
+        return userByRole;
+      }
+      // If missing fields, try to find a better match
+      return allUsers.find(u => u.id === userByRole.id && u.fullName && u.role) || userByRole;
+    }
+    
+    return userByRole;
   }, [project, allUsers, userMap]);
 
   const variant = stageVariantMap[project.stage] || 'secondary';

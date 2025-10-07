@@ -2,7 +2,7 @@
 'use client';
 
 import { Button } from "@/components/ui/button";
-import { Check, Send, CheckSquare, ShieldCheck, CheckCheck, FileSignature } from "lucide-react";
+import { Check, Send, CheckSquare, ShieldCheck, CheckCheck, FileSignature, AlertTriangle } from "lucide-react";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { cn } from "@/lib/utils";
 import type { Project } from "@/lib/types";
@@ -54,14 +54,18 @@ export function ContractingActions({
 
   const contractSteps = [
     { label: "Signature Technique (ST)", completed: !!project.contract?.signedByST },
-    { label: "Engagement Budgétaire (SB)", completed: !!project.contract?.budgetApproved },
+    { 
+      label: "Engagement Budgétaire (SB)", 
+      completed: !!project.contract?.budgetApproved,
+      rejected: project.contract?.budgetApproved === false
+    },
     { label: "Approbation Marché (SM)", completed: !!project.contract?.marketApproved },
     visaRequired ? { label: "Visa Marché (SM)", completed: !!project.contract?.marketVisa } : null,
     { label: "Notification au Prestataire (SM)", completed: !!project.contract?.approvalNotified },
     { label: "Remise du Marché (SM)", completed: !!project.contract?.prestataireSigned },
     { label: "Dépôt Caution Définitive (SM)", completed: !!project.contract?.finalGuaranteeUrl },
     { label: "Ordre de Service (SM)", completed: !!project.contract?.serviceOrderUrl },
-  ].filter(Boolean) as { label: string; completed: boolean }[];
+  ].filter(Boolean) as { label: string; completed: boolean; rejected?: boolean }[];
 
 
   return (
@@ -79,15 +83,49 @@ export function ContractingActions({
         </Alert>
       )}
       
-      <h4 className="font-semibold">Workflow de Contractualisation</h4>
+      {/* Display SB revision comments if budget was rejected */}
+      {project.contract?.budgetApproved === false && project.dao.revisions && project.dao.revisions.length > 0 && (() => {
+        // Find the latest SB revision
+        const sbRevisions = project.dao.revisions.filter(r => r.from === 'SB');
+        if (sbRevisions.length > 0) {
+          // Get the most recent SB revision (last in the array since they're added chronologically)
+          const latestSbRevision = sbRevisions[sbRevisions.length - 1];
+          
+          return (
+            <Alert variant="destructive" className="border-l-4 border-l-destructive">
+              <AlertTitle>Commentaires du Service Budgétaire (SB)</AlertTitle>
+              <AlertDescription>
+                <p className="mt-2 italic">"{latestSbRevision.comment}"</p>
+                <p className="text-xs mt-2 text-muted-foreground">
+                  Posté le {format(new Date(latestSbRevision.date), 'd MMMM yyyy', { locale: fr })}
+                </p>
+              </AlertDescription>
+            </Alert>
+          );
+        }
+        return null;
+      })()}
+      
+      {/* <h4 className="font-semibold">Workflow de Contractualisation</h4> */}
       <div className="p-4 border rounded-lg space-y-4">
         <Alert>
           <AlertTitle>Suivi de la Contractualisation</AlertTitle>
           <AlertDescription>
             <ul className="list-disc pl-5 mt-2 space-y-1 text-sm">
               {contractSteps.map(step => (
-                <li key={step.label} className={cn(step.completed && 'text-success line-through')}>
+                <li 
+                  key={step.label} 
+                  className={cn(
+                    step.completed && 'text-success line-through',
+                    step.rejected && 'text-destructive font-semibold'
+                  )}
+                >
                   {step.label}
+                  {step.rejected && (
+                    <span className="ml-2 text-xs bg-destructive/10 text-destructive px-1.5 py-0.5 rounded">
+                      Rejeté
+                    </span>
+                  )}
                 </li>
               ))}
             </ul>
