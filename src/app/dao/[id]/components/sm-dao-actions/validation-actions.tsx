@@ -6,8 +6,8 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Send, X, CalendarIcon, AlertTriangle } from "lucide-react";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
-import type { Project, User } from "@/lib/types";
-import { useState, useMemo } from "react";
+import type { Project, User, HistoryEvent } from "@/lib/types";
+import { useState, useMemo, useEffect } from "react";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Calendar } from "@/components/ui/calendar";
 import { format } from "date-fns";
@@ -29,6 +29,7 @@ export function ValidationActions({ project, handleSendToCE, handleReturnToST }:
   const [isSendDatePickerOpen, setIsSendDatePickerOpen] = useState(false);
   const [isReturnDatePickerOpen, setIsReturnDatePickerOpen] = useState(false);
   const [daoReference, setDaoReference] = useState('');
+  const [viewedComments, setViewedComments] = useState<Set<string>>(new Set());
   
   const lastActionDate = useMemo(() => {
     if (project.history.length === 0) return new Date();
@@ -51,6 +52,34 @@ export function ValidationActions({ project, handleSendToCE, handleReturnToST }:
     return ceEvents.length > 0 ? ceEvents[0] : null;
   }, [project.history]);
 
+  // Check if there are CE revisions
+  const hasCeRevisions = useMemo(() => {
+    if (!project.dao.revisions) return false;
+    return project.dao.revisions.some(r => r.from === 'CE');
+  }, [project.dao.revisions]);
+
+  // Find the most recent comment (history details) from any user-required action
+  // Only show if there are no CE revisions
+  const lastUserRequiredActionComment = useMemo(() => {
+    // If there are CE revisions, don't show previous action comments
+    if (hasCeRevisions) return null;
+    
+    // Filter for events with details (comments)
+    const eventsWithDetails = project.history
+      .filter(h => h.details)
+      .sort((a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime());
+    
+    // Return the most recent one that hasn't been viewed
+    for (const event of eventsWithDetails) {
+      if (!viewedComments.has(event.id)) {
+        return event;
+      }
+    }
+    
+    // If all have been viewed, return the most recent one
+    return eventsWithDetails.length > 0 ? eventsWithDetails[0] : null;
+  }, [project.history, viewedComments, hasCeRevisions]);
+
   const handleDialogOpen = (open: boolean) => {
       if (!open) {
         setComments(''); // Reset comments when dialog closes
@@ -62,47 +91,72 @@ export function ValidationActions({ project, handleSendToCE, handleReturnToST }:
       setActionDate(defaultDate);
   };
 
+  // Mark comment as viewed when it's displayed
+  const markCommentAsViewed = (event: HistoryEvent) => {
+    setViewedComments(prev => new Set(prev).add(event.id));
+  };
+
+  // Mark the comment as viewed when it's displayed
+  useEffect(() => {
+    if (lastUserRequiredActionComment && lastUserRequiredActionComment.id && !viewedComments.has(lastUserRequiredActionComment.id)) {
+      markCommentAsViewed(lastUserRequiredActionComment);
+    }
+  }, [lastUserRequiredActionComment, viewedComments]);
+
   return (
     <div className="space-y-4">
-      {/* {recentCeComment && (
+      {lastUserRequiredActionComment && (
         <Alert variant="default" className="border-l-4 border-l-blue-500">
-          <AlertTitle>Commentaire de la Commission d'Évaluation</AlertTitle>
+          <AlertTitle>Commentaire de l'action précédente</AlertTitle>
           <AlertDescription>
-            <p className="font-medium">{recentCeComment.userName} ({recentCeComment.role})</p>
-            <p className="mt-2 italic">"{recentCeComment.details}"</p>
+            <p className="font-medium">{lastUserRequiredActionComment.userName} ({lastUserRequiredActionComment.role})</p>
+            <p className="mt-2 italic">"{lastUserRequiredActionComment.details}"</p>
             <p className="text-xs mt-2 text-muted-foreground">
-              Posté le {format(new Date(recentCeComment.timestamp), 'd MMMM yyyy', { locale: fr })}
+              Posté le {format(new Date(lastUserRequiredActionComment.timestamp), 'd MMMM yyyy', { locale: fr })}
             </p>
           </AlertDescription>
         </Alert>
-      )} */}
+      )}
       
       {project.dao.revisions && project.dao.revisions.length > 0 && (() => {
-        // Find the latest CE revision
-        const ceRevisions = project.dao.revisions.filter(r => r.from === 'CE');
-        if (ceRevisions.length > 0) {
-          // Get the most recent CE revision (last in the array since they're added chronologically)
-          const latestCeRevision = ceRevisions[ceRevisions.length - 1];
+        // Find the latest SM revision
+        const smRevisions = project.dao.revisions.filter(r => r.from === 'SM');
+        if (smRevisions.length > 0) {
+          // Get the most recent SM revision (last in the array since they're added chronologically)
+          const latestSmRevision = smRevisions[smRevisions.length - 1];
+          
+          // Get user information if userId exists
+          const revisionUser = latestSmRevision.userId 
+            ? allUsers.find(u => u.id === latestSmRevision.userId)
+            : null;
+          
+          // Format the date safely
+          const revisionDate = latestSmRevision.date 
+            ? format(new Date(latestSmRevision.date), 'd MMMM yyyy', { locale: fr })
+            : format(new Date(), 'd MMMM yyyy', { locale: fr });
+          
           return (
-            <Alert variant="destructive" className="border-l-4 border-l-destructive">
+            <Alert variant="destructive" className="border-l-4 border-l-destructive" role="alert" aria-live="polite">
               <div className="flex items-start gap-3">
-                <AlertTriangle className="h-5 w-5 mt-0.5 flex-shrink-0" />
+                <AlertTriangle className="h-5 w-5 mt-0.5 flex-shrink-0" aria-hidden="true" />
                 <div>
-                  <AlertTitle className="font-bold">Corrections requises par la CE</AlertTitle>
+                  <AlertTitle className="font-bold text-base">Corrections requises par le SM</AlertTitle>
                   <AlertDescription>
-                    <div className="mt-2 space-y-3">
-                      <blockquote className="border-l-2 border-l-muted-foreground/20 pl-4 italic">
-                        "{latestCeRevision.comment}"
-                      </blockquote>
-                      <div className="text-xs space-y-1">
+                    <div className="mt-2 space-y-4">
+                      <div>
+                        <p className="font-medium text-sm mb-1" id={`revision-comment-label-${latestSmRevision.userId}`}>Commentaire de révision :</p>
+                        <blockquote className="border-l-2 border-l-destructive/30 pl-4 italic text-muted-foreground bg-destructive/5 p-3 rounded-r">
+                          "{latestSmRevision.comment}"
+                        </blockquote>
+                      </div>
+                      <div className="text-xs space-y-2">
                         <p className="font-medium">
-                          {latestCeRevision.userId ? (() => {
-                            const user: User | undefined = allUsers.find(u => u.id === latestCeRevision.userId);
-                            return user ? `${user.fullName} (${user.role})` : 'Membre de la CE';
-                          })() : 'Membre de la CE'} • {format(new Date(latestCeRevision.date), 'd MMMM yyyy', { locale: fr })}
+                          {revisionUser 
+                            ? `${revisionUser.fullName} (${revisionUser.role})` 
+                            : 'Membre du SM'} • {revisionDate}
                         </p>
-                        <p className="text-muted-foreground">
-                          Veuillez corriger le DAO en le retournant au ST, ou le transmettre à nouveau à la CE si les remarques sont résolues.
+                        <p className="text-muted-foreground italic">
+                          Veuillez corriger le DAO en le retournant au ST, ou le transmettre à nouveau au SM si les remarques sont résolues.
                         </p>
                       </div>
                     </div>

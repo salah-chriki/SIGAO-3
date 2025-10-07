@@ -519,8 +519,8 @@ export default function StDaoView({ project: initialProject, user }: StDaoViewPr
                                 {(revisions && revisions.length > 0) && (
                                     <Alert variant="destructive">
                                         <AlertTriangle className="h-4 w-4" />
-                                        <AlertTitle>Corrections requises par {revisions[revisions.length - 1].from}</AlertTitle>
-                                        <AlertDescription>"{revisions[revisions.length - 1].comments}"</AlertDescription>
+                                        <AlertTitle>Corrections requises par SM</AlertTitle>
+                                        <AlertDescription>"{revisions[revisions.length - 1].comment}"</AlertDescription>
                                     </Alert>
                                 )}
 
