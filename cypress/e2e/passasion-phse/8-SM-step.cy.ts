@@ -2,18 +2,9 @@ import { slowCypressDown } from "cypress-slow-down";
 slowCypressDown();
 
 describe("SM User Workflow - Step 8", () => {
-  const email = Cypress.env("SM_USER_EMAIL");
-  const password = Cypress.env("PASSWORD");
-
-  // Setup session before all tests
+   // Setup session before all tests
   beforeEach(() => {
-    cy.session("sm-user-session", () => {
-      cy.visit("/login");
-      cy.get('input[id="email"]').type(email);
-      cy.get('input[id="password"]').type(password);
-      cy.get('button[type="submit"]').click();
-      cy.url().should("not.include", "/login");
-    });
+    cy.loginAs("SM")
   });
 
   it("SM should complete all contracting steps", () => {

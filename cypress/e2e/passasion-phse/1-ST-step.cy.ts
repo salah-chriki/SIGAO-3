@@ -2,18 +2,9 @@ import { slowCypressDown } from "cypress-slow-down";
 slowCypressDown();
 
 describe("ST User Workflow - Step 1", () => {
-  const email = Cypress.env("ST_USER_EMAIL");
-  const password = Cypress.env("PASSWORD");
-
   // Setup session before all tests
   beforeEach(() => {
-    cy.session("st-user-session", () => {
-      cy.visit("/login");
-      cy.get('input[id="email"]').type(email);
-      cy.get('input[id="password"]').type(password);
-      cy.get('button[type="submit"]').click();
-      cy.url().should("not.include", "/login");
-    });
+    cy.loginAs("ST")
   });
 
   it("Should verify ST user login", () => {

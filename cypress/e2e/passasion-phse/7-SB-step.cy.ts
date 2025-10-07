@@ -2,18 +2,9 @@ import { slowCypressDown } from "cypress-slow-down";
 slowCypressDown();
 
 describe("SB User Workflow - Step 7", () => {
-  const email = Cypress.env("SB_USER_EMAIL");
-  const password = Cypress.env("PASSWORD");
-
-  // Setup session before all tests
+   // Setup session before all tests
   beforeEach(() => {
-    cy.session("sb-user-session", () => {
-      cy.visit("/login");
-      cy.get('input[id="email"]').type(email);
-      cy.get('input[id="password"]').type(password);
-      cy.get('button[type="submit"]').click();
-      cy.url().should("not.include", "/login");
-    });
+    cy.loginAs("SB")
   });
 
   it("SB should approve budget engagement for contract", () => {

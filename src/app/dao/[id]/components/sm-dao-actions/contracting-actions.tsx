@@ -8,6 +8,8 @@ import { cn } from "@/lib/utils";
 import type { Project } from "@/lib/types";
 import { useMemo } from "react";
 import { ActionDialogWithDate } from "@/components/shared/action-dialog-with-date";
+import { format } from "date-fns";
+import { fr } from "date-fns/locale";
 
 interface ContractingActionsProps {
   project: Project;

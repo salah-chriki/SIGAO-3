@@ -2,18 +2,9 @@ import { slowCypressDown } from "cypress-slow-down";
 slowCypressDown();
 
 describe("CE User Workflow - Step 3", () => {
-  const email = Cypress.env("CE_USER_EMAIL");
-  const password = Cypress.env("PASSWORD");
-
   // Setup session before all tests
   beforeEach(() => {
-    cy.session("ce-user-session", () => {
-      cy.visit("/login");
-      cy.get('input[id="email"]').type(email);
-      cy.get('input[id="password"]').type(password);
-      cy.get('button[type="submit"]').click();
-      cy.url().should("not.include", "/login");
-    });
+    cy.loginAs("CE");
   });
 
   it("CE should validate DAO sent from SM", () => {
