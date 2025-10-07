@@ -178,16 +178,16 @@ export default function SmDaoView({ project, user }: SmDaoViewProps) {
   };
 
   const generateReference = (): string => {
-    const directionAbbr = directionAbbrMap.get(project.directionId) || 'DIR';
     const year = new Date().getFullYear();
     
-    const projectsWithRefForYearAndDirection = allProjects.filter(
-      p => p.dao.reference?.startsWith(`DAO-`) && p.dao.reference.includes(`-${directionAbbr}-${year}`)
+    // Filter projects with references that match the pattern "number/year"
+    const projectsWithRefForYear = allProjects.filter(
+      p => p.dao.reference && /^\d{1,2}\/\d{4}$/.test(p.dao.reference) && p.dao.reference.endsWith(`/${year}`)
     );
     
-    const orderNumber = projectsWithRefForYearAndDirection.length + 1;
-    const paddedOrderNumber = String(orderNumber).padStart(3, '0');
-    return `DAO-${paddedOrderNumber}-${directionAbbr}-${year}`;
+    const orderNumber = projectsWithRefForYear.length + 1;
+    const paddedOrderNumber = String(orderNumber).padStart(2, '0');
+    return `${paddedOrderNumber}/${year}`;
   };
 
   const handleTransmitToCommission = async (actionDate: Date) => {

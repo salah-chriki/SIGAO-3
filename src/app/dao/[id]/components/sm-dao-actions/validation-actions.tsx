@@ -134,11 +134,11 @@ export function ValidationActions({ project, handleSendToCE, handleReturnToST }:
                           id="dao-reference"
                           value={daoReference}
                           onChange={(e) => setDaoReference(e.target.value)}
-                          placeholder="Ex: DAO-001-DIR-2025"
+                          placeholder="Ex: 05/2025"
                           aria-describedby="reference-help"
                         />
                         <p id="reference-help" className="text-xs text-muted-foreground">
-                          Laisser vide pour génération automatique (format: DAO-XXX-DIR-YYYY)
+                          Laisser vide pour génération automatique (format: XX/YYYY)
                         </p>
                       </div>
                     )}
@@ -174,7 +174,7 @@ export function ValidationActions({ project, handleSendToCE, handleReturnToST }:
                     <DialogClose asChild>
                       <Button 
                         onClick={() => handleSendToCE(actionDate!, daoReference || undefined)} 
-                        disabled={!actionDate}
+                        disabled={!actionDate || (daoReference.trim() !== '' && !/^\d{1,2}\/\d{4}$/.test(daoReference.trim()))}
                         aria-label="Confirmer et transmettre le DAO à la Commission d'Évaluation"
                       >
                         Confirmer et Transmettre
