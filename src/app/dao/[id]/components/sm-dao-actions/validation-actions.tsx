@@ -174,7 +174,7 @@ export function ValidationActions({ project, handleSendToCE, handleReturnToST }:
                     <DialogClose asChild>
                       <Button 
                         onClick={() => handleSendToCE(actionDate!, daoReference || undefined)} 
-                        disabled={!actionDate || (daoReference.trim() !== '' && !/^\d{1,2}\/\d{4}$/.test(daoReference.trim()))}
+                        disabled={!actionDate}
                         aria-label="Confirmer et transmettre le DAO à la Commission d'Évaluation"
                       >
                         Confirmer et Transmettre
