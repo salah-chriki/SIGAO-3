@@ -109,19 +109,19 @@ export default function SmDaoView({ project, user }: SmDaoViewProps) {
           reference: referenceToUse
         };
       }
-      
+
       const updatedProject: Project = {
         ...project,
         dao: updatedDao,
         stage: PROJECT_STAGES.VALIDATION_CE,
         history: [
-          { 
-            id: `hist-${Date.now()}`, 
-            timestamp: new Date(), 
-            actionDate: actionDate, 
-            userId: user.id, 
-            action: `${HISTORY_ACTIONS.DAO_SENT_TO_CE}${updatedDao.reference ? ` Référence: ${updatedDao.reference}` : ''}`, 
-            stage: PROJECT_STAGES.VALIDATION_CE 
+          {
+            id: `hist-${Date.now()}`,
+            timestamp: new Date(),
+            actionDate: actionDate,
+            userId: user.id,
+            action: `${HISTORY_ACTIONS.DAO_SENT_TO_CE}${updatedDao.reference ? ` Référence: ${updatedDao.reference}` : ''}`,
+            stage: PROJECT_STAGES.VALIDATION_CE
           }
         ]
       };
@@ -138,29 +138,28 @@ export default function SmDaoView({ project, user }: SmDaoViewProps) {
     });
   };
 
-  const handleReturnToST = async (actionDate: Date, comments: string, reference?: string) => {
+  const handleReturnToST = async (actionDate: Date, comments: string) => {
     await runAction(async () => {
       if (!comments) {
         throw new Error('Les commentaires sont obligatoires.');
       }
-      
-      // When returning to ST, we should not assign a new reference
-      // The reference should only be assigned once when first sent to CE
-      const updatedDao = { ...project.dao };
-      
+
       const updatedProject: Project = {
         ...project,
-        dao: updatedDao,
+        dao: {
+          ...project.dao,
+          revisions: [...(project.dao.revisions || []), { userId: user.id, from: user.role, comment: comments, date: new Date() }]
+        },
         stage: PROJECT_STAGES.ELABORATION,
         history: [
-          { 
-            id: `hist-${Date.now()}`, 
-            timestamp: new Date(), 
-            actionDate: actionDate, 
-            userId: user.id, 
-            action: `${HISTORY_ACTIONS.DAO_RETURNED_TO_ST}${updatedDao.reference ? ` Référence: ${updatedDao.reference}` : ''}`, 
-            details: comments, 
-            stage: PROJECT_STAGES.ELABORATION 
+          {
+            id: `hist-${Date.now()}`,
+            timestamp: new Date(),
+            actionDate: actionDate,
+            userId: user.id,
+            action: `${HISTORY_ACTIONS.DAO_RETURNED_TO_ST}`,
+            details: comments,
+            stage: PROJECT_STAGES.ELABORATION
           }
         ]
       };
@@ -179,12 +178,12 @@ export default function SmDaoView({ project, user }: SmDaoViewProps) {
 
   const generateReference = (): string => {
     const year = new Date().getFullYear();
-    
+
     // Filter projects with references that match the pattern "number/year"
     const projectsWithRefForYear = allProjects.filter(
       p => p.dao.reference && /^\d{1,2}\/\d{4}$/.test(p.dao.reference) && p.dao.reference.endsWith(`/${year}`)
     );
-    
+
     const orderNumber = projectsWithRefForYear.length + 1;
     const paddedOrderNumber = String(orderNumber).padStart(2, '0');
     return `${paddedOrderNumber}/${year}`;
@@ -440,7 +439,7 @@ export default function SmDaoView({ project, user }: SmDaoViewProps) {
         actorId: user.id,
         projectId: project.id,
         message: `Le dossier de paiement corrigé pour "${project.name}" vous a été resoumis.`,
-      });      
+      });
 
       toast({ title: "Dossier Resoumis", description: "Le dossier de paiement a été renvoyé au Service Ordonnateur." });
     });
@@ -453,16 +452,16 @@ export default function SmDaoView({ project, user }: SmDaoViewProps) {
   //     if (!referenceToUse) {
   //       const directionAbbr = directionAbbrMap.get(project.directionId) || 'DIR';
   //       const year = new Date().getFullYear();
-        
+
   //       const projectsWithRefForYearAndDirection = allProjects.filter(
   //         p => p.dao.reference?.startsWith(`DAO-`) && p.dao.reference.includes(`-${directionAbbr}-${year}`)
   //       );
-        
+
   //       const orderNumber = projectsWithRefForYearAndDirection.length + 1;
   //       const paddedOrderNumber = String(orderNumber).padStart(3, '0');
   //       referenceToUse = `DAO-${paddedOrderNumber}-${directionAbbr}-${year}`;
   //     }
-      
+
   //     const updatedProject: Project = {
   //       ...project,
   //       dao: {
@@ -481,7 +480,7 @@ export default function SmDaoView({ project, user }: SmDaoViewProps) {
   //         },
   //       ]
   //     };
-      
+
   //     await updateProject(updatedProject);
   //     toast({ title: 'Référence Assignée!', description: `La référence ${referenceToUse} a été assignée au DAO.` });
   //   });
@@ -526,7 +525,7 @@ export default function SmDaoView({ project, user }: SmDaoViewProps) {
         actionDescription = `Le projet est en attente d'évaluation par la Commission d'Évaluation.`;
         break;
       case 'EXECUTION':
-        if(project.execution?.status === 'En cours' || project.execution?.status === 'Suspendu'){
+        if (project.execution?.status === 'En cours' || project.execution?.status === 'Suspendu') {
           roleToFind = 'ST';
           actionDescription = `Le projet est en cours d'exécution par le prestataire. Le ST doit demander la réception une fois le travail terminé.`;
         }
@@ -548,11 +547,11 @@ export default function SmDaoView({ project, user }: SmDaoViewProps) {
         (roleToFind === 'ST' ? u.id === project.initiatorId : u.directionId === project.directionId)
       );
     }
-    
+
     // Calculate planned date if applicable
     if (project.stage === 'VALIDATION_CE' && project.dao.expectedLaunchDate) {
       const openPlisEvent = project.history.find(h => h.action === HISTORY_ACTIONS.DAO_SENT_TO_CE);
-      if(openPlisEvent?.actionDate) {
+      if (openPlisEvent?.actionDate) {
         // This logic might need refinement based on business rules for CE validation timeframe
       }
     }
@@ -563,13 +562,13 @@ export default function SmDaoView({ project, user }: SmDaoViewProps) {
         <UserCheck className="h-4 w-4" />
         <AlertTitle>Action en Attente</AlertTitle>
         <AlertDescription>
-            {actionDescription}
-            {responsibleUser && (
-                <p className="mt-2">Responsable: <span className="font-semibold">{responsibleUser.fullName} ({responsibleUser.role})</span></p>
-            )}
-            {plannedDate && (
-                <p className="text-xs mt-1">Date prévisionnelle: <span className="font-semibold">{format(plannedDate, 'd MMMM yyyy', { locale: fr })}</span></p>
-            )}
+          {actionDescription}
+          {responsibleUser && (
+            <p className="mt-2">Responsable: <span className="font-semibold">{responsibleUser.fullName} ({responsibleUser.role})</span></p>
+          )}
+          {plannedDate && (
+            <p className="text-xs mt-1">Date prévisionnelle: <span className="font-semibold">{format(plannedDate, 'd MMMM yyyy', { locale: fr })}</span></p>
+          )}
         </AlertDescription>
       </Alert>
     );
@@ -816,4 +815,3 @@ export default function SmDaoView({ project, user }: SmDaoViewProps) {
   );
 }
 
-    
