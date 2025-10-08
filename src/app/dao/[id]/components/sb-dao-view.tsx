@@ -130,51 +130,51 @@ export default function SbDaoView({ project, user }: SbDaoViewProps) {
         }
     };
 
-    const handleAddSbComment = async () => {
-        if (!sbComments.trim()) {
-            toast({ variant: 'destructive', title: 'Erreur', description: 'Veuillez entrer un commentaire.' });
-            return;
-        }
+    // const handleAddSbComment = async () => {
+    //     if (!sbComments.trim()) {
+    //         toast({ variant: 'destructive', title: 'Erreur', description: 'Veuillez entrer un commentaire.' });
+    //         return;
+    //     }
         
-        setIsLoading(true);
-        try {
-            // Create a new revision entry for SB comments
-            const newRevision = {
-                userId: user.id,
-                from: 'SB' as const,
-                comment: sbComments,
-                date: new Date()
-            };
+    //     setIsLoading(true);
+    //     try {
+    //         // Create a new revision entry for SB comments
+    //         const newRevision = {
+    //             userId: user.id,
+    //             from: 'SB' as const,
+    //             comment: sbComments,
+    //             date: new Date()
+    //         };
             
-            const updatedProject: Project = {
-                ...project,
-                dao: {
-                    ...project.dao,
-                    revisions: [...(project.dao.revisions || []), newRevision]
-                },
-                history: [
-                    ...project.history,
-                    { 
-                        id: `hist-${Date.now()}`, 
-                        timestamp: new Date(), 
-                        actionDate: new Date(), 
-                        userId: user.id, 
-                        action: 'Commentaire SB ajouté', 
-                        details: sbComments, 
-                        stage: project.stage 
-                    }
-                ]
-            };
+    //         const updatedProject: Project = {
+    //             ...project,
+    //             dao: {
+    //                 ...project.dao,
+    //                 revisions: [...(project.dao.revisions || []), newRevision]
+    //             },
+    //             history: [
+    //                 ...project.history,
+    //                 { 
+    //                     id: `hist-${Date.now()}`, 
+    //                     timestamp: new Date(), 
+    //                     actionDate: new Date(), 
+    //                     userId: user.id, 
+    //                     action: 'Commentaire SB ajouté', 
+    //                     details: sbComments, 
+    //                     stage: project.stage 
+    //                 }
+    //             ]
+    //         };
             
-            await updateProject(updatedProject);
-            setSbComments(''); // Clear the comment input
-            showSuccess('Succès', 'Votre commentaire a été ajouté.');
-        } catch (error) {
-            handleApiError(error, 'ajout de commentaire SB');
-        } finally {
-            setIsLoading(false);
-        }
-    };
+    //         await updateProject(updatedProject);
+    //         setSbComments(''); // Clear the comment input
+    //         showSuccess('Succès', 'Votre commentaire a été ajouté.');
+    //     } catch (error) {
+    //         handleApiError(error, 'ajout de commentaire SB');
+    //     } finally {
+    //         setIsLoading(false);
+    //     }
+    // };
 
     if (!isApprovalStage) {
         return (
@@ -380,7 +380,7 @@ export default function SbDaoView({ project, user }: SbDaoViewProps) {
                     </div>
                     
                     {/* Additional comments section for SB users */}
-                    <div className="space-y-2">
+                    {/* <div className="space-y-2">
                         <Label htmlFor="sb-comments">Commentaires supplémentaires (optionnel)</Label>
                         <Textarea
                             id="sb-comments"
@@ -401,8 +401,8 @@ export default function SbDaoView({ project, user }: SbDaoViewProps) {
                         </div>
                         <p className="text-xs text-muted-foreground">
                           Vous pouvez ajouter des commentaires supplémentaires qui seront visibles par les autres acteurs du projet.
-                        </p>
-                    </div>
+                        </p> 
+                     </div> */}
                 </CardContent>
                 <CardFooter className="flex flex-col gap-2">
                     <ActionDialogWithDate
