@@ -22,6 +22,7 @@ interface ProjectState {
   fetchRecentHistory: () => Promise<void>;
   updateProject: (project: Project) => Promise<void>;
   addProject: (project: Project) => Promise<Project | undefined>;
+   
   /**
    * Creates a new project with document attachments
    * @param project - Project data to create

@@ -94,7 +94,7 @@ export function ForgotPasswordForm({ onSubmit, loading, error, success }: Forgot
             <Input 
               id="email" 
               type="email" 
-              placeholder="utilisateur@xcompany.gov.ma" 
+              placeholder="utilisateur@onssa.gov.ma" 
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               required 

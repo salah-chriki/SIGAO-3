@@ -48,7 +48,6 @@ export default function StDaoView({ project: initialProject, user }: StDaoViewPr
     const { addNotification } = useNotificationStore();
     const { directions } = useDirectionStore();
     const { divisions } = useDivisionStore();
-    const { allUsers } = useAuthStore();
 
     const directionAbbrMap = useMemo(() => new Map(directions.map(d => [d.id, d.abbreviation])), [directions]);
     const divisionAbbrMap = useMemo(() => new Map(divisions.map(d => [d.id, d.abbreviation])), [divisions]);
@@ -63,8 +62,7 @@ export default function StDaoView({ project: initialProject, user }: StDaoViewPr
     const isExecutionPhase = [PROJECT_STAGES.EXECUTION, PROJECT_STAGES.RECEPTION, PROJECT_STAGES.LIQUIDATION, PROJECT_STAGES.CLOSED as ProjectStage].includes(project.stage);
     const isPaymentRejected = project.payment?.status === 'Rejeté par SOR' || project.payment?.status === 'Rejeté par TP';
 
-    const revisions = project.dao.revisions?.filter(r => r.from !== 'ST');
-
+    const revisions = project.dao.revisions?.filter(r => r.from === 'SM') || [];
     const [isLoading, setIsLoading] = useState(false);
     const [title, setTitle] = useState(project.name);
     const [description, setDescription] = useState(project.dao.description);
@@ -107,7 +105,9 @@ export default function StDaoView({ project: initialProject, user }: StDaoViewPr
             .sort((a, b) => b.getTime() - a.getTime());
         return dates[0];
     }, [project.history]);
-
+    
+    // Get the latest revision safely
+    const latestSmRevision = revisions.length > 0 ? revisions[revisions.length - 1] : null;
     const handleDialogOpen = (open: boolean) => {
         if (!open) {
             setIsActionDatePickerOpen(false);
@@ -176,10 +176,10 @@ export default function StDaoView({ project: initialProject, user }: StDaoViewPr
     const handleSaveDraft = async () => {
         setIsLoading(true);
         try {
-            const updatedProjectData : Project = {
+            const updatedProjectData: Project = {
                 ...project,
-                name: title, 
-                dao: { 
+                name: title,
+                dao: {
                     ...project.dao,
                     title: title,
                     description,
@@ -187,7 +187,7 @@ export default function StDaoView({ project: initialProject, user }: StDaoViewPr
                     expectedLaunchDate: launchDate,
                     documents,
                 },
-                history: [{ id: `hist-${Date.now()}`, timestamp: new Date(), actionDate : new Date(), userId: user.id, action: HISTORY_ACTIONS.DAO_DRAFT_SAVED, stage: project.stage } ],
+                history: [{ id: `hist-${Date.now()}`, timestamp: new Date(), actionDate: new Date(), userId: user.id, action: HISTORY_ACTIONS.DAO_DRAFT_SAVED, stage: project.stage }],
             };
             const updatedProject: Project = { ...project, ...updatedProjectData };
             await updateProject(updatedProject);
@@ -217,6 +217,9 @@ export default function StDaoView({ project: initialProject, user }: StDaoViewPr
         setIsLoading(true);
         try {
             setIsDirty(false);
+
+            
+
             const updatedProject: Project = {
                 ...project,
                 name: title,
@@ -228,15 +231,16 @@ export default function StDaoView({ project: initialProject, user }: StDaoViewPr
                     estimatedBudget: Number(budget),
                     expectedLaunchDate: launchDate,
                     documents,
+                    revisions: [...(project.dao.revisions || []), {userId:user.id ,from: user.role, comment:comments, date: new Date(), treated: true }]
                 },
                 history: [{ id: `hist-${Date.now()}`, timestamp: new Date(), actionDate: submissionDate, userId: user.id, action: HISTORY_ACTIONS.DAO_SUBMITTED_SM, stage: PROJECT_STAGES.VALIDATION_SM }],
             };
             await updateProject(updatedProject);
 
             await addNotification({
-                userRole: 'SM',                
+                userRole: 'SM',
                 actorId: user.id,
-                projectId: project.id,                
+                projectId: project.id,
                 message: `Le DAO "${project.name}" vous a été soumis pour validation.`,
             });
 
@@ -284,9 +288,9 @@ export default function StDaoView({ project: initialProject, user }: StDaoViewPr
             await updateProject(updatedProject);
 
             await addNotification({
-                userRole: 'SM',                
+                userRole: 'SM',
                 actorId: user.id,
-                projectId: project.id,                
+                projectId: project.id,
                 message: `Une demande de suspension a été émise pour "${project.name}".`,
             });
             showSuccess("Suspension demandée", "La demande a été transmise au Service Marché.");
@@ -420,7 +424,7 @@ export default function StDaoView({ project: initialProject, user }: StDaoViewPr
             await addNotification({
                 userRole: 'SM',
                 actorId: user.id,
-                projectId: project.id,                
+                projectId: project.id,
                 message: `La facture pour "${project.name}" a été certifiée et est prête pour le paiement.`,
             });
 
@@ -461,13 +465,13 @@ export default function StDaoView({ project: initialProject, user }: StDaoViewPr
                 history: [{ id: `hist-${Date.now()}`, timestamp: new Date(), userId: user.id, action: HISTORY_ACTIONS.PAYMENT_CORRECTIONS_SUBMITTED, stage: project.stage }],
             };
             await updateProject(updatedProject);
-        
+
             await addNotification({
                 userRole: 'SM',
                 actorId: user.id,
                 projectId: project.id,
                 message: `Les corrections du dossier de paiement pour "${project.name}" ont été effectuées.`,
-            });        
+            });
 
             showSuccess("Corrections Soumises", "Les corrections ont été transmises au Service Marché pour resoumission.");
         } catch (error) {
@@ -516,11 +520,23 @@ export default function StDaoView({ project: initialProject, user }: StDaoViewPr
                                 <CardDescription>Modifiez les détails du Dossier d'Appel d'Offres.</CardDescription>
                             </CardHeader>
                             <CardContent className="space-y-6">
-                                {(revisions && revisions.length > 0) && (
-                                    <Alert variant="destructive">
-                                        <AlertTriangle className="h-4 w-4" />
-                                        <AlertTitle>Corrections requises par SM</AlertTitle>
-                                        <AlertDescription>"{revisions[revisions.length - 1].comment}"</AlertDescription>
+                                {latestSmRevision !== null && latestSmRevision.treated === false && (
+                                    <Alert variant="destructive" className="border-red-300 bg-red-50">
+                                        <div className="flex items-start">
+                                            <AlertTriangle className="h-5 w-5 text-red-600 mt-0.5 flex-shrink-0" />
+                                            <div className="ml-3">
+                                                <AlertTitle className="text-red-800 font-semibold">
+                                                    Corrections requises
+                                                </AlertTitle>
+                                                <AlertDescription className="text-red-700 mt-2">
+                                                    <p className="font-medium">Commentaire :</p>
+                                                    <p className="mt-1 italic bg-white p-3 rounded border">"{latestSmRevision.comment}"</p>
+                                                    <p className="mt-2 text-sm">
+                                                        Veuillez apporter les corrections nécessaires avant de soumettre à nouveau pour validation.
+                                                    </p>
+                                                </AlertDescription>
+                                            </div>
+                                        </div>
                                     </Alert>
                                 )}
 
@@ -575,7 +591,7 @@ export default function StDaoView({ project: initialProject, user }: StDaoViewPr
                                     <Label htmlFor="description">Description détaillée *</Label>
                                     <Textarea id="description" placeholder="Une brève description du projet et de ses objectifs." value={description} onChange={(e) => setDescription(e.target.value)} required disabled={isLoading} />
                                 </div>
-                                
+
                                 <EditableDaoDocuments
                                     project={project}
                                     user={user}
@@ -617,7 +633,7 @@ export default function StDaoView({ project: initialProject, user }: StDaoViewPr
                                                         mode="single"
                                                         selected={actionDate}
                                                         onSelect={(d) => { if (d) setActionDate(d); setIsActionDatePickerOpen(false); }}
-                                                        initialFocus                                                        
+                                                        initialFocus
                                                     />
                                                 </PopoverContent>
                                             </Popover>
@@ -1065,10 +1081,10 @@ export default function StDaoView({ project: initialProject, user }: StDaoViewPr
                                     // 3. Has revisions that need to be addressed (returned to ST)
                                     // 4. In elaboration phase (always editable)
                                     const hasRevisions = !!revisions && revisions.length > 0;
-                                    const stCanEdit = isElaboration || 
-                                                    !!isContracting || 
-                                                    (!!isExecutionPhase && project.stage !== PROJECT_STAGES.CLOSED) ||
-                                                    hasRevisions;
+                                    const stCanEdit = isElaboration ||
+                                        !!isContracting ||
+                                        (!!isExecutionPhase && project.stage !== PROJECT_STAGES.CLOSED) ||
+                                        hasRevisions;
                                     return (
                                         <EditableDaoDocuments
                                             project={project}

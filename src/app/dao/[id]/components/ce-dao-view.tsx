@@ -7,7 +7,7 @@ import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import { Label } from '@/components/ui/label';
 import { Check, FileText, X } from 'lucide-react';
-import { useState, useMemo } from 'react';
+import { useEffect, useState, useMemo } from 'react';
 import { useToast } from '@/hooks/use-toast';
 import { useErrorHandler } from '@/hooks/useErrorHandler';
 import { useProjectStore } from '@/stores/project-store';
@@ -57,15 +57,18 @@ export default function CeDaoView({ project, user }: CeDaoViewProps) {
         return dates[0];
     }, [project.history]);
 
+    // Remove the automatic marking of revisions as treated when displayed
+    // This will be handled in the action handlers instead
+
     const handleValidate = async (submissionDate: Date) => {
         setIsLoading(true);
         try {
-
             const updatedProject: Project = {
                 ...project,
                 stage: PROJECT_STAGES.READY_FOR_PUBLICATION,
                 dao: {
                     ...project.dao,
+                    revisions: [...(project.dao.revisions || []), { userId:user.id ,from: user.role, comment:comments, date: new Date(), treated: true }]
                 },
                 history: [
                     { 
@@ -109,7 +112,7 @@ export default function CeDaoView({ project, user }: CeDaoViewProps) {
                 stage: PROJECT_STAGES.VALIDATION_SM,
                 dao: {
                     ...project.dao,
-                    revisions: [...(project.dao.revisions || []), { userId:user.id ,from: user.role, comment:comments, date: new Date() }]
+                    revisions: [...(project.dao.revisions || []), { userId:user.id ,from: user.role, comment:comments, date: new Date(), treated: false }]
                 },
                 history: [
                     { id: `hist-${Date.now()}`, timestamp: new Date(), actionDate: submissionDate, userId: user.id, action: HISTORY_ACTIONS.DAO_REVISION_REQUEST_CE, details: comments, stage: PROJECT_STAGES.VALIDATION_SM },

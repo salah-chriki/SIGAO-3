@@ -7,7 +7,7 @@ import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import { Label } from '@/components/ui/label';
 import { Check, Download, FileText, X } from 'lucide-react';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useToast } from '@/hooks/use-toast';
 import { useErrorHandler } from '@/hooks/useErrorHandler';
 import { useProjectStore } from '@/stores/project-store';
@@ -32,7 +32,7 @@ interface SbDaoViewProps {
 }
 
 export default function SbDaoView({ project, user }: SbDaoViewProps) {
-    const updateProject = useProjectStore((state) => state.updateProject);
+    const { updateProject } = useProjectStore();
     const { addNotification } = useNotificationStore();
     const { projectMasters } = useProjectMasterStore();
     const { directions } = useDirectionStore();
@@ -62,8 +62,14 @@ export default function SbDaoView({ project, user }: SbDaoViewProps) {
     const handleApprove = async (submissionDate: Date) => {
         setIsLoading(true);
         try {
+
+
             const updatedProject: Project = {
                 ...project,
+                dao: {
+                    ...project.dao,
+                    revisions: [...(project.dao.revisions || []), { userId: user.id, from: user.role, comment: comments, date: new Date(), treated: true }]
+                },
                 contract: { ...project.contract!, budgetApproved: true },
                 history: [
                     { id: `hist-${Date.now()}`, timestamp: new Date(), actionDate: submissionDate, userId: user.id, action: 'Engagement budgétaire approuvé', stage: project.stage },
@@ -99,9 +105,10 @@ export default function SbDaoView({ project, user }: SbDaoViewProps) {
                 userId: user.id,
                 from: 'SB' as const,
                 comment: comments,
-                date: new Date()
+                date: new Date(),
+                treated: false
             };
-            
+
             const updatedProject: Project = {
                 ...project,
                 contract: { ...project.contract!, budgetApproved: false, budgetRejectionReason: comments },
@@ -130,51 +137,52 @@ export default function SbDaoView({ project, user }: SbDaoViewProps) {
         }
     };
 
-    // const handleAddSbComment = async () => {
-    //     if (!sbComments.trim()) {
-    //         toast({ variant: 'destructive', title: 'Erreur', description: 'Veuillez entrer un commentaire.' });
-    //         return;
-    //     }
-        
-    //     setIsLoading(true);
-    //     try {
-    //         // Create a new revision entry for SB comments
-    //         const newRevision = {
-    //             userId: user.id,
-    //             from: 'SB' as const,
-    //             comment: sbComments,
-    //             date: new Date()
-    //         };
-            
-    //         const updatedProject: Project = {
-    //             ...project,
-    //             dao: {
-    //                 ...project.dao,
-    //                 revisions: [...(project.dao.revisions || []), newRevision]
-    //             },
-    //             history: [
-    //                 ...project.history,
-    //                 { 
-    //                     id: `hist-${Date.now()}`, 
-    //                     timestamp: new Date(), 
-    //                     actionDate: new Date(), 
-    //                     userId: user.id, 
-    //                     action: 'Commentaire SB ajouté', 
-    //                     details: sbComments, 
-    //                     stage: project.stage 
-    //                 }
-    //             ]
-    //         };
-            
-    //         await updateProject(updatedProject);
-    //         setSbComments(''); // Clear the comment input
-    //         showSuccess('Succès', 'Votre commentaire a été ajouté.');
-    //     } catch (error) {
-    //         handleApiError(error, 'ajout de commentaire SB');
-    //     } finally {
-    //         setIsLoading(false);
-    //     }
-    // };
+    const handleAddSbComment = async () => {
+        if (!sbComments.trim()) {
+            toast({ variant: 'destructive', title: 'Erreur', description: 'Veuillez entrer un commentaire.' });
+            return;
+        }
+
+        setIsLoading(true);
+        try {
+            // Create a new revision entry for SB comments
+            const newRevision = {
+                userId: user.id,
+                from: 'SB' as const,
+                comment: sbComments,
+                date: new Date(),
+                treated: false
+            };
+
+            const updatedProject: Project = {
+                ...project,
+                dao: {
+                    ...project.dao,
+                    revisions: [...(project.dao.revisions || []), newRevision]
+                },
+                history: [
+                    ...project.history,
+                    {
+                        id: `hist-${Date.now()}`,
+                        timestamp: new Date(),
+                        actionDate: new Date(),
+                        userId: user.id,
+                        action: 'Commentaire SB ajouté',
+                        details: sbComments,
+                        stage: project.stage
+                    }
+                ]
+            };
+
+            await updateProject(updatedProject);
+            setSbComments(''); // Clear the comment input
+            showSuccess('Succès', 'Votre commentaire a été ajouté.');
+        } catch (error) {
+            handleApiError(error, 'ajout de commentaire SB');
+        } finally {
+            setIsLoading(false);
+        }
+    };
 
     if (!isApprovalStage) {
         return (
@@ -268,66 +276,69 @@ export default function SbDaoView({ project, user }: SbDaoViewProps) {
                             <p className="font-medium text-muted-foreground">Attributaire</p>
                             <p className="font-semibold">{awardedBid?.companyName || 'N/A'}</p>
                         </div>
-                        
+
                         {/* Display who signed the contract */}
                         {project.contract?.signedByST && project.history && (() => {
-                          // Find the ST user who signed the contract
-                          const stSignatureEvent = project.history.find(h => h.action === 'Signature technique appliquée');
-                          const stUser = stSignatureEvent?.userId ? allUsers.find((u: User) => u.id === stSignatureEvent.userId) : null;
-                          
-                          return (
-                            <div className="space-y-1">
-                              <p className="font-medium text-muted-foreground">Signé par le ST</p>
-                              <p className="font-semibold">
-                                {stUser ? (
-                                  <>{stUser.fullName} ({stUser.role})</>
-                                ) : (
-                                  'Service Technique'
-                                )}
-                                {stSignatureEvent?.actionDate && (
-                                  <span className="block text-xs text-muted-foreground font-normal">
-                                    Le {format(new Date(stSignatureEvent.actionDate), 'd MMMM yyyy', { locale: fr })}
-                                  </span>
-                                )}
-                              </p>
-                            </div>
-                          );
+                            // Find the ST user who signed the contract
+                            const stSignatureEvent = project.history.find(h => h.action === 'Signature technique appliquée');
+                            const stUser = stSignatureEvent?.userId ? allUsers.find((u: User) => u.id === stSignatureEvent.userId) : null;
+
+                            return (
+                                <div className="space-y-1">
+                                    <p className="font-medium text-muted-foreground">Signé par le ST</p>
+                                    <p className="font-semibold">
+                                        {stUser ? (
+                                            <>{stUser.fullName} ({stUser.role})</>
+                                        ) : (
+                                            'Service Technique'
+                                        )}
+                                        {stSignatureEvent?.actionDate && (
+                                            <span className="block text-xs text-muted-foreground font-normal">
+                                                Le {format(new Date(stSignatureEvent.actionDate), 'd MMMM yyyy', { locale: fr })}
+                                            </span>
+                                        )}
+                                    </p>
+                                </div>
+                            );
                         })()}
-                        
+
                         {/* Display previous budget rejection reasons if any */}
                         {project.contract?.budgetRejectionReason && (
-                          <div className="space-y-1">
-                            <p className="font-medium text-muted-foreground">Raisons du rejet budgétaire précédent</p>
-                            <p className="font-semibold text-destructive">
-                              {project.contract.budgetRejectionReason}
-                            </p>
-                          </div>
-                        )}
-                        
-                        {/* Display any revisions from SM or CE */}
-                        {project.dao.revisions && project.dao.revisions.length > 0 && (
-                          <div className="space-y-1">
-                            <p className="font-medium text-muted-foreground">Historique des révisions</p>
-                            <div className="space-y-2 max-h-40 overflow-y-auto p-2 bg-muted/50 rounded">
-                              {[...project.dao.revisions].reverse().map((revision, index) => {
-                                const revisionUser = revision.userId 
-                                  ? allUsers.find((u: User) => u.id === revision.userId)
-                                  : null;
-                                
-                                return (
-                                  <div key={index} className="text-xs border-l-2 border-l-muted-foreground/20 pl-2">
-                                    <p className="font-medium">
-                                      {revisionUser 
-                                        ? `${revisionUser.fullName} (${revisionUser.role})` 
-                                        : `${revision.from === 'SM' ? 'Service Marché' : revision.from === 'CE' ? 'Commission Évaluation' : revision.from}`}
-                                      <span className="text-muted-foreground"> • {format(new Date(revision.date), 'd MMMM yyyy', { locale: fr })}</span>
-                                    </p>
-                                    <p className="text-muted-foreground italic">{revision.comment}</p>
-                                  </div>
-                                );
-                              })}
+                            <div className="space-y-1">
+                                <p className="font-medium text-muted-foreground">Raisons du rejet budgétaire précédent</p>
+                                <p className="font-semibold text-destructive">
+                                    {project.contract.budgetRejectionReason}
+                                </p>
                             </div>
-                          </div>
+                        )}
+
+                        {/* Display any untreated revisions from SM or CE */}
+                        {project.dao.revisions && project.dao.revisions.length > 0 && (
+                            <div className="space-y-1">
+                                <p className="font-medium text-muted-foreground">Historique des révisions</p>
+                                <div className="space-y-2 max-h-40 overflow-y-auto p-2 bg-muted/50 rounded">
+                                    {[...project.dao.revisions]
+                                        .filter(revision => revision.treated === false)
+                                        .reverse()
+                                        .map((revision, index) => {
+                                            const revisionUser = revision.userId
+                                                ? allUsers.find((u: User) => u.id === revision.userId)
+                                                : null;
+
+                                            return (
+                                                <div key={index} className="text-xs border-l-2 border-l-muted-foreground/20 pl-2">
+                                                    <p className="font-medium">
+                                                        {revisionUser
+                                                            ? `${revisionUser.fullName} (${revisionUser.role})`
+                                                            : `${revision.from === 'SM' ? 'Service Marché' : revision.from === 'CE' ? 'Commission Évaluation' : revision.from}`}
+                                                        <span className="text-muted-foreground"> • {format(new Date(revision.date), 'd MMMM yyyy', { locale: fr })}</span>
+                                                    </p>
+                                                    <p className="text-muted-foreground italic">{revision.comment}</p>
+                                                </div>
+                                            );
+                                        })}
+                                </div>
+                            </div>
                         )}
                     </div>
 
@@ -378,9 +389,9 @@ export default function SbDaoView({ project, user }: SbDaoViewProps) {
                             disabled={isLoading}
                         />
                     </div>
-                    
+
                     {/* Additional comments section for SB users */}
-                    {/* <div className="space-y-2">
+                    <div className="space-y-2">
                         <Label htmlFor="sb-comments">Commentaires supplémentaires (optionnel)</Label>
                         <Textarea
                             id="sb-comments"
@@ -390,9 +401,9 @@ export default function SbDaoView({ project, user }: SbDaoViewProps) {
                             disabled={isLoading}
                         />
                         <div className="flex justify-end">
-                            <Button 
-                                variant="outline" 
-                                size="sm" 
+                            <Button
+                                variant="outline"
+                                size="sm"
                                 onClick={handleAddSbComment}
                                 disabled={!sbComments.trim() || isLoading}
                             >
@@ -400,9 +411,9 @@ export default function SbDaoView({ project, user }: SbDaoViewProps) {
                             </Button>
                         </div>
                         <p className="text-xs text-muted-foreground">
-                          Vous pouvez ajouter des commentaires supplémentaires qui seront visibles par les autres acteurs du projet.
-                        </p> 
-                     </div> */}
+                            Vous pouvez ajouter des commentaires supplémentaires qui seront visibles par les autres acteurs du projet.
+                        </p>
+                    </div>
                 </CardContent>
                 <CardFooter className="flex flex-col gap-2">
                     <ActionDialogWithDate

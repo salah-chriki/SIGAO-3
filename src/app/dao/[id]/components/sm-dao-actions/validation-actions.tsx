@@ -1,21 +1,19 @@
-'use client';
-
+import { useEffect, useMemo, useState } from 'react';
 import { Button } from "@/components/ui/button";
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger, DialogClose } from "@/components/ui/dialog";
-import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
-import { Send, X, CalendarIcon, AlertTriangle } from "lucide-react";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
-import type { Project, User, HistoryEvent } from "@/lib/types";
-import { useState, useMemo, useEffect } from "react";
+import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Calendar } from "@/components/ui/calendar";
-import { format } from "date-fns";
-import { fr } from "date-fns/locale";
-import { cn } from "@/lib/utils";
-import { Input } from "@/components/ui/input";
-import { useAuthStore } from "@/stores/auth-store";
-
+import { cn } from '@/lib/utils';
+import { CalendarIcon, Send, X, AlertTriangle } from 'lucide-react';
+import { Project } from '@/models/project';
+import { useAuthStore } from '@/stores/auth-store';
+import { useProjectStore } from '@/stores/project-store';
+import { format } from 'date-fns';
+import { fr } from 'date-fns/locale';
 interface ValidationActionsProps {
   project: Project;
   handleSendToCE: (actionDate: Date, reference?: string) => void;
@@ -23,7 +21,7 @@ interface ValidationActionsProps {
 }
 
 export function ValidationActions({ project, handleSendToCE, handleReturnToST }: ValidationActionsProps) {
-  const { allUsers } = useAuthStore();
+  const { user, allUsers } = useAuthStore();
   const [comments, setComments] = useState('');
   const [actionDate, setActionDate] = useState<Date>();
   const [isSendDatePickerOpen, setIsSendDatePickerOpen] = useState(false);
@@ -80,6 +78,12 @@ export function ValidationActions({ project, handleSendToCE, handleReturnToST }:
     return eventsWithDetails.length > 0 ? eventsWithDetails[0] : null;
   }, [project.history, viewedComments, hasCeRevisions]);
 
+  const markCommentAsViewed = (comment: any) => {
+    if (comment && comment.id) {
+      setViewedComments(prev => new Set(prev).add(comment.id));
+    }
+  };
+
   const handleDialogOpen = (open: boolean) => {
       if (!open) {
         setComments(''); // Reset comments when dialog closes
@@ -87,25 +91,22 @@ export function ValidationActions({ project, handleSendToCE, handleReturnToST }:
         return;
       }
       const today = new Date();
-      const defaultDate = lastActionDate > today ? lastActionDate : today;
-      setActionDate(defaultDate);
+      setActionDate(today <= lastActionDate ? lastActionDate : today);
   };
 
-  // Mark comment as viewed when it's displayed
-  const markCommentAsViewed = (event: HistoryEvent) => {
-    setViewedComments(prev => new Set(prev).add(event.id));
-  };
-
-  // Mark the comment as viewed when it's displayed
+  // Mark the last user required action comment as viewed when it's displayed
   useEffect(() => {
     if (lastUserRequiredActionComment && lastUserRequiredActionComment.id && !viewedComments.has(lastUserRequiredActionComment.id)) {
       markCommentAsViewed(lastUserRequiredActionComment);
     }
   }, [lastUserRequiredActionComment, viewedComments]);
 
+  // Remove the automatic marking of revisions as treated when displayed
+  // This will be handled in the action handlers instead
+
   return (
     <div className="space-y-4">
-      {lastUserRequiredActionComment && (
+      {/* {lastUserRequiredActionComment && (
         <Alert variant="default" className="border-l-4 border-l-blue-500">
           <AlertTitle>Commentaire de l'action précédente</AlertTitle>
           <AlertDescription>
@@ -116,54 +117,56 @@ export function ValidationActions({ project, handleSendToCE, handleReturnToST }:
             </p>
           </AlertDescription>
         </Alert>
-      )}
+      )} */}
       
       {project.dao.revisions && project.dao.revisions.length > 0 && (() => {
-        // Find the latest SM revision
-        const smRevisions = project.dao.revisions.filter(r => r.from === 'SM');
-        if (smRevisions.length > 0) {
-          // Get the most recent SM revision (last in the array since they're added chronologically)
-          const latestSmRevision = smRevisions[smRevisions.length - 1];
+        // Find the latest CE revision that is not yet treated
+        const ceRevisions = project.dao.revisions;        
+        if (ceRevisions.length > 0) {
+          // Get the most recent CE revision (last in the array since they're added chronologically)
+          const latestCeRevision = ceRevisions[ceRevisions.length - 1];
           
           // Get user information if userId exists
-          const revisionUser = latestSmRevision.userId 
-            ? allUsers.find(u => u.id === latestSmRevision.userId)
+          const revisionUser = latestCeRevision.userId 
+            ? allUsers.find(u => u.id === latestCeRevision.userId)
             : null;
           
           // Format the date safely
-          const revisionDate = latestSmRevision.date 
-            ? format(new Date(latestSmRevision.date), 'd MMMM yyyy', { locale: fr })
+          const revisionDate = latestCeRevision.date 
+            ? format(new Date(latestCeRevision.date), 'd MMMM yyyy', { locale: fr })
             : format(new Date(), 'd MMMM yyyy', { locale: fr });
           
           return (
+            <>
+            {latestCeRevision !== null && latestCeRevision.treated === false && (
             <Alert variant="destructive" className="border-l-4 border-l-destructive" role="alert" aria-live="polite">
               <div className="flex items-start gap-3">
                 <AlertTriangle className="h-5 w-5 mt-0.5 flex-shrink-0" aria-hidden="true" />
                 <div>
-                  <AlertTitle className="font-bold text-base">Corrections requises par le SM</AlertTitle>
+                  <AlertTitle className="font-bold text-base">Corrections requises</AlertTitle>
                   <AlertDescription>
                     <div className="mt-2 space-y-4">
                       <div>
-                        <p className="font-medium text-sm mb-1" id={`revision-comment-label-${latestSmRevision.userId}`}>Commentaire de révision :</p>
+                        <p className="font-medium text-sm mb-1" id={`revision-comment-label-${latestCeRevision.userId}`}>Commentaire de révision :</p>
                         <blockquote className="border-l-2 border-l-destructive/30 pl-4 italic text-muted-foreground bg-destructive/5 p-3 rounded-r">
-                          "{latestSmRevision.comment}"
+                          "{latestCeRevision.comment}"
                         </blockquote>
                       </div>
                       <div className="text-xs space-y-2">
                         <p className="font-medium">
                           {revisionUser 
                             ? `${revisionUser.fullName} (${revisionUser.role})` 
-                            : 'Membre du SM'} • {revisionDate}
+                            : 'Membre de la CE'} • {revisionDate}
                         </p>
                         <p className="text-muted-foreground italic">
-                          Veuillez corriger le DAO en le retournant au ST, ou le transmettre à nouveau au SM si les remarques sont résolues.
+                          Veuillez corriger le DAO en le retournant au ST, ou le transmettre à nouveau à la CE si les remarques sont résolues.
                         </p>
                       </div>
                     </div>
                   </AlertDescription>
                 </div>
               </div>
-            </Alert>
+            </Alert>)}</>
           );
         }
         return null;

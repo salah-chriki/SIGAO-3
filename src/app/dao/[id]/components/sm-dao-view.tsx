@@ -55,7 +55,9 @@ export default function SmDaoView({ project, user }: SmDaoViewProps) {
   // Check password status
   usePasswordStatus();
 
-  const updateProject = useProjectStore((state) => state.updateProject);
+  const { updateProject } = useProjectStore((state) => ({ 
+    updateProject: state.updateProject,
+  }));
   const { projectMasters } = useProjectMasterStore();
   const { allUsers } = useAuthStore();
   const { addNotification } = useNotificationStore();
@@ -86,6 +88,7 @@ export default function SmDaoView({ project, user }: SmDaoViewProps) {
   const isContractingStage = project.stage === PROJECT_STAGES.CONTRACTING;
   const isExecutionPhase = ([PROJECT_STAGES.EXECUTION, PROJECT_STAGES.RECEPTION] as ProjectStage[]).includes(project.stage);
   const isLiquidationStage = project.stage === PROJECT_STAGES.LIQUIDATION;
+    const revisions = project.dao.revisions?.filter(r => r.from === 'CE') || [];
 
   const runAction = async (action: () => Promise<any>) => {
     setIsActionLoading(true);
@@ -110,9 +113,14 @@ export default function SmDaoView({ project, user }: SmDaoViewProps) {
         };
       }
 
+      
+
       const updatedProject: Project = {
         ...project,
-        dao: updatedDao,
+        dao: {
+                    ...updatedDao,
+                    revisions: [...(project.dao.revisions || []), {userId:user.id ,from: user.role, comment:comments, date: new Date(), treated: true }]
+                },
         stage: PROJECT_STAGES.VALIDATION_CE,
         history: [
           {
@@ -148,7 +156,7 @@ export default function SmDaoView({ project, user }: SmDaoViewProps) {
         ...project,
         dao: {
           ...project.dao,
-          revisions: [...(project.dao.revisions || []), { userId: user.id, from: user.role, comment: comments, date: new Date() }]
+          revisions: [...(project.dao.revisions || []), {userId: user.id, from: user.role, comment: comments, date: new Date(), treated: false }]
         },
         stage: PROJECT_STAGES.ELABORATION,
         history: [
