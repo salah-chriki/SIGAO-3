@@ -56,7 +56,7 @@ export function LiquidationActions({ project, handleInitiatePayment, handleResub
   if (project.execution?.invoice?.isCertified && project.payment?.status === 'À traiter') {
     return (
       <div className="w-full space-y-4">
-        {recentCeComment && (
+        {/* {recentCeComment && (
           <Alert variant="default" className="border-l-4 border-l-blue-500">
             <AlertTitle>Commentaire de la Commission d'Évaluation</AlertTitle>
             <AlertDescription>
@@ -67,7 +67,7 @@ export function LiquidationActions({ project, handleInitiatePayment, handleResub
               </p>
             </AlertDescription>
           </Alert>
-        )}
+        )} */}
         
         <Dialog onOpenChange={handleDialogOpen}>
           <DialogTrigger asChild>
@@ -125,7 +125,7 @@ export function LiquidationActions({ project, handleInitiatePayment, handleResub
   if (isRejected) {
     return (
       <div className="w-full space-y-4">
-        {recentCeComment && (
+        {/* {recentCeComment && (
           <Alert variant="default" className="border-l-4 border-l-blue-500">
             <AlertTitle>Commentaire de la Commission d'Évaluation</AlertTitle>
             <AlertDescription>
@@ -136,7 +136,7 @@ export function LiquidationActions({ project, handleInitiatePayment, handleResub
               </p>
             </AlertDescription>
           </Alert>
-        )}
+        )} */}
         
         <Alert variant="destructive">
           <AlertTriangle className="h-4 w-4" />

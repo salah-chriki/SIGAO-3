@@ -51,7 +51,7 @@ export function BiddingActions({ project, user, handleEndBidding }: BiddingActio
 
     return (
         <div className="space-y-4">
-            {recentCeComment && (
+            {/* {recentCeComment && (
                 <Alert variant="default" className="border-l-4 border-l-blue-500">
                     <AlertTitle>Commentaire de la Commission d'Évaluation</AlertTitle>
                     <AlertDescription>
@@ -62,7 +62,7 @@ export function BiddingActions({ project, user, handleEndBidding }: BiddingActio
                         </p>
                     </AlertDescription>
                 </Alert>
-            )}
+            )} */}
             
             <h4 className="font-semibold">Gestion de l'Appel d'Offres</h4>
             <div className="flex flex-wrap gap-4 items-start">

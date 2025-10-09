@@ -67,7 +67,7 @@ export function ExecutionActions({
 
   return (
     <div className="flex flex-col gap-4">
-      {recentCeComment && (
+      {/* {recentCeComment && (
         <Alert variant="default" className="border-l-4 border-l-blue-500">
           <AlertTitle>Commentaire de la Commission d'Évaluation</AlertTitle>
           <AlertDescription>
@@ -78,7 +78,7 @@ export function ExecutionActions({
             </p>
           </AlertDescription>
         </Alert>
-      )}
+      )} */}
       
       {suspensionRequested && (
         <Alert variant="warning">
