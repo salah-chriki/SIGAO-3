@@ -70,7 +70,7 @@ export function ContractingActions({
 
   return (
     <div className="space-y-4">
-      {recentCeComment && (
+      {/* {recentCeComment && (
         <Alert variant="default" className="border-l-4 border-l-blue-500">
           <AlertTitle>Commentaire de la Commission d'Évaluation</AlertTitle>
           <AlertDescription>
@@ -81,7 +81,7 @@ export function ContractingActions({
             </p>
           </AlertDescription>
         </Alert>
-      )}
+      )} */}
       
       {/* Display SB revision comments if budget was rejected */}
       {project.contract?.budgetApproved === false && project.dao.revisions && project.dao.revisions.length > 0 && (() => {
