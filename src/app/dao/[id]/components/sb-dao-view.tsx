@@ -391,7 +391,7 @@ export default function SbDaoView({ project, user }: SbDaoViewProps) {
                     </div>
 
                     {/* Additional comments section for SB users */}
-                    <div className="space-y-2">
+                    {/* <div className="space-y-2">
                         <Label htmlFor="sb-comments">Commentaires supplémentaires (optionnel)</Label>
                         <Textarea
                             id="sb-comments"
@@ -413,7 +413,7 @@ export default function SbDaoView({ project, user }: SbDaoViewProps) {
                         <p className="text-xs text-muted-foreground">
                             Vous pouvez ajouter des commentaires supplémentaires qui seront visibles par les autres acteurs du projet.
                         </p>
-                    </div>
+                    </div> */}
                 </CardContent>
                 <CardFooter className="flex flex-col gap-2">
                     <ActionDialogWithDate
