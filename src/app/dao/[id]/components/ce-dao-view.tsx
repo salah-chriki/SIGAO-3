@@ -68,7 +68,6 @@ export default function CeDaoView({ project, user }: CeDaoViewProps) {
                 stage: PROJECT_STAGES.READY_FOR_PUBLICATION,
                 dao: {
                     ...project.dao,
-                    revisions: [...(project.dao.revisions || []), { userId:user.id ,from: user.role, comment:comments, date: new Date(), treated: true }]
                 },
                 history: [
                     { 
