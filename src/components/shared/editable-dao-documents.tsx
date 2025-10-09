@@ -924,7 +924,7 @@ export function EditableDaoDocuments({
 
   // Early return for non-editable view
   if (!canEdit) {
-    return <DaoDocumentList title={title} />;
+    return <DaoDocumentList title={title} documents={documents} />;
   }
 
   return (

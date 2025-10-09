@@ -41,13 +41,14 @@ const formatFileSize = (bytes?: number): string => {
 
 interface DaoDocumentListProps {
   title?: string;
+  documents?: Document[]; // Add documents prop
 }
 
-function DaoDocumentListContent({ title = "Documents" }: DaoDocumentListProps) {
+function DaoDocumentListContent({ title = "Documents", documents: propDocuments }: DaoDocumentListProps) {
   const params = useParams<{ id: string }>();
   const daoId = params?.id;
-  const [documents, setDocuments] = useState<Document[] | null>(null);
-  const [isLoading, setIsLoading] = useState<boolean>(true);
+  const [documents, setDocuments] = useState<Document[] | null>(propDocuments || null);
+  const [isLoading, setIsLoading] = useState<boolean>(!propDocuments); // Not loading if documents are provided
   const [error, setError] = useState<string | null>(null);
   const { toast } = useToast();
   
@@ -100,6 +101,15 @@ function DaoDocumentListContent({ title = "Documents" }: DaoDocumentListProps) {
     }
   };
   useEffect(() => {
+    // If documents are provided via props, use them directly
+    if (propDocuments) {
+      const normalizedData = normalizeDocumentCategories(propDocuments);
+      setDocuments(normalizedData);
+      setIsLoading(false);
+      return;
+    }
+    
+    // Only fetch from API if no documents are provided and we have a daoId
     let isMounted = true;
     const loadDocuments = async () => {
       setIsLoading(true);
@@ -152,7 +162,7 @@ function DaoDocumentListContent({ title = "Documents" }: DaoDocumentListProps) {
     return () => {
       isMounted = false;
     };
-  }, [daoId]);
+  }, [daoId, propDocuments, normalizeDocumentCategories]);
 
   if (isLoading) {
     return (
@@ -186,7 +196,7 @@ function DaoDocumentListContent({ title = "Documents" }: DaoDocumentListProps) {
       <h4 className="text-sm font-medium text-muted-foreground">{title}</h4>
       <div className="mt-2 space-y-2 rounded-md border p-2">
         {documents.map((doc) => (
-          <div key={doc.id} className="flex items-center justify-between gap-4">
+          <div key={doc.id || doc.name} className="flex items-center justify-between gap-4">
             <div className="flex min-w-0 items-center gap-3">
               <div className="shrink-0">{getFileIcon(doc.name)}</div>
               <div className="min-w-0">
