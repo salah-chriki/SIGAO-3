@@ -14,6 +14,7 @@ import { useAuthStore } from '@/stores/auth-store';
 import { useProjectStore } from '@/stores/project-store';
 import { format } from 'date-fns';
 import { fr } from 'date-fns/locale';
+import { PROJECT_STAGES } from '@/lib/types';
 interface ValidationActionsProps {
   project: Project;
   handleSendToCE: (actionDate: Date, reference?: string) => void;
@@ -138,7 +139,7 @@ export function ValidationActions({ project, handleSendToCE, handleReturnToST }:
           
           return (
             <>
-            {latestCeRevision !== null && latestCeRevision.treated === false && (
+            {latestCeRevision !== null && latestCeRevision.treated === false && project.stage===PROJECT_STAGES.VALIDATION_SM && (
             <Alert variant="destructive" className="border-l-4 border-l-destructive" role="alert" aria-live="polite">
               <div className="flex items-start gap-3">
                 <AlertTriangle className="h-5 w-5 mt-0.5 flex-shrink-0" aria-hidden="true" />

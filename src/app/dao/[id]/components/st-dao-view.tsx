@@ -1080,11 +1080,12 @@ export default function StDaoView({ project: initialProject, user }: StDaoViewPr
                                     // 2. In execution phase (but not closed)
                                     // 3. Has revisions that need to be addressed (returned to ST)
                                     // 4. In elaboration phase (always editable)
-                                    const hasRevisions = !!revisions && revisions.length > 0;
+                                    const stRevisions =revisions.filter(r => r.from === 'SM');
+                                    const stRevision = stRevisions.length > 0 ? stRevisions[stRevisions.length - 1] : null;
                                     const stCanEdit = isElaboration ||
                                         !!isContracting ||
                                         (!!isExecutionPhase && project.stage !== PROJECT_STAGES.CLOSED) ||
-                                        hasRevisions;
+                                        (stRevision as any)?.treated;
                                     return (
                                         <EditableDaoDocuments
                                             project={project}

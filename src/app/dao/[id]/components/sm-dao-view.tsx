@@ -88,7 +88,7 @@ export default function SmDaoView({ project, user }: SmDaoViewProps) {
   const isContractingStage = project.stage === PROJECT_STAGES.CONTRACTING;
   const isExecutionPhase = ([PROJECT_STAGES.EXECUTION, PROJECT_STAGES.RECEPTION] as ProjectStage[]).includes(project.stage);
   const isLiquidationStage = project.stage === PROJECT_STAGES.LIQUIDATION;
-    const revisions = project.dao.revisions?.filter(r => r.from === 'CE') || [];
+  const revisions = project.dao.revisions?.filter(r => r.from === 'CE') || [];
 
   const runAction = async (action: () => Promise<any>) => {
     setIsActionLoading(true);
