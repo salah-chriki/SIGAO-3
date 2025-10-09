@@ -21,20 +21,20 @@ interface SmDashboardProps {
 }
 
 const columns: { title: string; stages: ProjectStage[] }[] = [
-    { title: "Élaboration", stages: [PROJECT_STAGES.ELABORATION] },
-    { title: "Validation SM", stages: [PROJECT_STAGES.VALIDATION_SM] },
-    { title: "Validation CE", stages: [PROJECT_STAGES.VALIDATION_CE] },
-    { title: "Prêt pour Publication", stages: [PROJECT_STAGES.READY_FOR_PUBLICATION] },
-    { title: "Appel d'Offres", stages: [PROJECT_STAGES.TENDERING] },
-    { title: "Attribution", stages: [PROJECT_STAGES.AWARDING] },
-    { title: "Contractualisation", stages: [PROJECT_STAGES.CONTRACTING] },
-    { title: "Exécution & Réception", stages: [PROJECT_STAGES.EXECUTION, PROJECT_STAGES.RECEPTION] },
-    { title: "Paiement", stages: [PROJECT_STAGES.LIQUIDATION] },
-    { title: "Clôturés", stages: [PROJECT_STAGES.CLOSED] },
+  { title: "Élaboration", stages: [PROJECT_STAGES.ELABORATION] },
+  { title: "Validation SM", stages: [PROJECT_STAGES.VALIDATION_SM] },
+  { title: "Validation CE", stages: [PROJECT_STAGES.VALIDATION_CE] },
+  { title: "Prêt pour Publication", stages: [PROJECT_STAGES.READY_FOR_PUBLICATION] },
+  { title: "Appel d'Offres", stages: [PROJECT_STAGES.TENDERING] },
+  { title: "Attribution", stages: [PROJECT_STAGES.AWARDING] },
+  { title: "Contractualisation", stages: [PROJECT_STAGES.CONTRACTING] },
+  { title: "Exécution & Réception", stages: [PROJECT_STAGES.EXECUTION, PROJECT_STAGES.RECEPTION] },
+  { title: "Paiement", stages: [PROJECT_STAGES.LIQUIDATION] },
+  { title: "Clôturés", stages: [PROJECT_STAGES.CLOSED] },
 ];
 
 function SmDashboardSkeleton() {
-    return <DashboardSkeleton sections={3} />;
+  return <DashboardSkeleton sections={3} />;
 }
 
 export default function SmDashboard({ user }: SmDashboardProps) {
@@ -49,7 +49,7 @@ export default function SmDashboard({ user }: SmDashboardProps) {
 
   const [canScrollPrev, setCanScrollPrev] = useState(false);
   const [canScrollNext, setCanScrollNext] = useState(false);
-  
+
   const filteredProjects = allProjects.filter(p => p.directionId === user.directionId);
   const directionAbbrMap = useMemo(() => new Map(directions.map(d => [d.id, d.abbreviation])), [directions]);
   const directionName = directionAbbrMap.get(user.directionId || '') || user.directionId;
@@ -74,10 +74,10 @@ export default function SmDashboard({ user }: SmDashboardProps) {
     emblaApi.on('select', onSelect);
     emblaApi.on('reInit', onSelect);
     return () => {
-        if(emblaApi) {
-          emblaApi.off('select', onSelect);
-          emblaApi.off('reInit', onSelect);
-        }
+      if (emblaApi) {
+        emblaApi.off('select', onSelect);
+        emblaApi.off('reInit', onSelect);
+      }
     };
   }, [emblaApi, onSelect]);
 
@@ -87,62 +87,69 @@ export default function SmDashboard({ user }: SmDashboardProps) {
 
   return (
     <div className="space-y-4">
-       <div className="flex justify-between items-center">
-          <div>
-            <h2 className="text-3xl font-bold tracking-tight">Kanban des Projets ({directionName})</h2>
-            <p className="text-muted-foreground">Orchestrez le cycle de vie des appels d'offres pour votre direction.</p>
-          </div>
-          <div className="hidden md:flex gap-2">
-             <Button variant="outline" size="icon" onClick={scrollPrev} disabled={!canScrollPrev}>
-                <ChevronLeft className="h-4 w-4" />
-                <span className="sr-only">Précédent</span>
-            </Button>
-            <Button variant="outline" size="icon" onClick={scrollNext} disabled={!canScrollNext}>
-                <ChevronRight className="h-4 w-4" />
-                <span className="sr-only">Suivant</span>
-            </Button>
-          </div>
+      <div className="flex justify-between items-center">
+        <div>
+          <h2 className="text-3xl font-bold tracking-tight">Kanban des Projets ({directionName})</h2>
+          <p className="text-muted-foreground">Orchestrez le cycle de vie des appels d'offres pour votre direction.</p>
         </div>
-        
-        <div className="relative">
-            <div className="overflow-hidden cursor-grab active:cursor-grabbing" ref={emblaRef}>
-                <div className="flex space-x-6 py-4">
-                    {columns.map(column => {
-                    const columnProjects = filteredProjects.filter(p => column.stages.includes(p.stage));
-                    return (
-                        <div key={column.title} className="flex-shrink-0 w-[320px] flex flex-col">
-                        <div className="flex items-center mb-3 px-1">
-                            <h3 className="font-semibold text-lg">{column.title}</h3>
-                            <span className="ml-2 inline-flex items-center justify-center w-6 h-6 rounded-full bg-primary/10 text-primary font-bold text-sm">
-                                {columnProjects.length}
-                            </span>
-                        </div>
-                        <Card className="bg-muted/20 flex-1">
-                          <ScrollArea className="h-[600px] w-full">
-                            <CardContent className="p-4 space-y-4">
-                            {columnProjects.length > 0 ? (
-                                columnProjects.map(project => (
-                                    <ProjectCard 
-                                      key={project.id} 
-                                      project={project} 
-                                    />
-                                ))
-                            ) : (
-                                <div className="flex items-center justify-center h-40 border-2 border-dashed rounded-lg">
-                                    <p className="text-sm text-muted-foreground p-4 text-center">Aucun projet à ce stade.</p>
-                                </div>
-                            )}
-                            </CardContent>
-                          </ScrollArea>
-                        </Card>
-                        </div>
-                    );
-                    })}
+        <div className="hidden md:flex gap-2">
+          <Button variant="outline" size="icon" onClick={scrollPrev} disabled={!canScrollPrev}>
+            <ChevronLeft className="h-4 w-4" />
+            <span className="sr-only">Précédent</span>
+          </Button>
+          <Button variant="outline" size="icon" onClick={scrollNext} disabled={!canScrollNext}>
+            <ChevronRight className="h-4 w-4" />
+            <span className="sr-only">Suivant</span>
+          </Button>
+        </div>
+      </div>
+
+      <div className="relative">
+        <div className="overflow-hidden cursor-grab active:cursor-grabbing" ref={emblaRef}>
+          <div className="flex space-x-6 py-4">
+            {columns.map(column => {
+              const columnProjects = filteredProjects.filter(p => column.stages.includes(p.stage));
+              return (
+                <div key={column.title} className="flex-shrink-0 w-[320px] flex flex-col">
+                  <div className="flex items-center mb-3 px-1">
+                    <h3 className="font-semibold text-lg">{column.title}</h3>
+                    <span className="ml-2 inline-flex items-center justify-center w-6 h-6 rounded-full bg-primary/10 text-primary font-bold text-sm">
+                      {columnProjects.length}
+                    </span>
+                  </div>
+                  <Card className="bg-muted/20 flex-1">
+                    <style>
+                      {`[data-radix-scroll-area-viewport] > div {
+                          display: block !important;
+                          width: 100% !important;
+                          min-width: 100% !important;
+                        }`}
+                    </style>
+                    <ScrollArea className="h-[600px] w-full">
+                      <CardContent className="p-4 space-y-4">
+                        {columnProjects.length > 0 ? (
+                          columnProjects.map(project => (
+                            <ProjectCard
+                              key={project.id}
+                              project={project}
+                            />
+                          ))
+                        ) : (
+                          <div className="flex items-center justify-center h-40 border-2 border-dashed rounded-lg">
+                            <p className="text-sm text-muted-foreground p-4 text-center">Aucun projet à ce stade.</p>
+                          </div>
+                        )}
+                      </CardContent>
+                    </ScrollArea>
+                  </Card>
                 </div>
-            </div>
-            <div className="absolute top-0 bottom-0 left-0 w-8 bg-gradient-to-r from-background to-transparent pointer-events-none" />
-            <div className="absolute top-0 bottom-0 right-0 w-8 bg-gradient-to-l from-background to-transparent pointer-events-none" />
+              );
+            })}
+          </div>
         </div>
+        <div className="absolute top-0 bottom-0 left-0 w-8 bg-gradient-to-r from-background to-transparent pointer-events-none" />
+        <div className="absolute top-0 bottom-0 right-0 w-8 bg-gradient-to-l from-background to-transparent pointer-events-none" />
+      </div>
     </div>
   )
 }
