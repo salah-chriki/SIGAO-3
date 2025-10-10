@@ -729,7 +729,7 @@ export default function SmDaoView({ project, user }: SmDaoViewProps) {
                     <TableHead>Montant de l'Offre</TableHead>
                     <TableHead>Délai d'Exécution</TableHead>
                     <TableHead>Observations</TableHead>
-                    <TableHead className="text-right">Documents</TableHead>
+                    {/* <TableHead className="text-right">Documents</TableHead> */}
                   </TableRow>
                 </TableHeader>
                 <TableBody>
@@ -786,14 +786,14 @@ export default function SmDaoView({ project, user }: SmDaoViewProps) {
                       <TableCell>{typeof bid.amount === 'number' ? `${bid.amount.toLocaleString('fr-FR')} MAD` : 'N/A'}</TableCell>
                       <TableCell>{bid.executionTimeframe || 'N/A'}</TableCell>
                       <TableCell>{bid.observations || 'N/A'}</TableCell>
-                      <TableCell className="text-right">
+                      {/* <TableCell className="text-right">
                         <Button variant="outline" size="sm" asChild>
                           <a href={bid.documents?.[0]?.url || '#'} target="_blank" rel="noopener noreferrer">
                             <Download className="mr-2 h-4 w-4" />
                             Voir l'offre
                           </a>
                         </Button>
-                      </TableCell>
+                      </TableCell> */}
                     </TableRow>
                   ))}
                 </TableBody>

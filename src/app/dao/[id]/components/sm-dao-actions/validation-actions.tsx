@@ -218,8 +218,7 @@ export function ValidationActions({ project, handleSendToCE, handleReturnToST }:
                                 mode="single" 
                                 selected={actionDate} 
                                 onSelect={(d) => {setActionDate(d); setIsSendDatePickerOpen(false);}} 
-                                initialFocus 
-                                disabled={{ before: lastActionDate }} 
+                                initialFocus                                
                               />
                           </PopoverContent>
                       </Popover>
@@ -283,8 +282,7 @@ export function ValidationActions({ project, handleSendToCE, handleReturnToST }:
                           mode="single" 
                           selected={actionDate} 
                           onSelect={(d) => {setActionDate(d); setIsReturnDatePickerOpen(false);}} 
-                          initialFocus 
-                          disabled={{ before: lastActionDate }} 
+                          initialFocus                          
                         />
                     </PopoverContent>
                 </Popover>

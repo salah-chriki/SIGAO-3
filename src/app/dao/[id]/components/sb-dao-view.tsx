@@ -351,14 +351,14 @@ export default function SbDaoView({ project, user }: SbDaoViewProps) {
                                         {project.bids.map(bid => (
                                             <TableRow key={bid.id}>
                                                 <TableCell className="font-medium">{bid.companyName || 'N/A'}</TableCell>
-                                                <TableCell className="text-right">
+                                                {/* <TableCell className="text-right">
                                                     <Button variant="ghost" size="sm" asChild>
                                                         <a href={bid.documents?.[0]?.url} target="_blank" rel="noopener noreferrer">
                                                             <Download className="mr-2 h-4 w-4" />
                                                             Voir l'offre
                                                         </a>
                                                     </Button>
-                                                </TableCell>
+                                                </TableCell> */}
                                             </TableRow>
                                         ))}
                                     </TableBody>

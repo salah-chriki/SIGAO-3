@@ -81,8 +81,7 @@ export function ActionDialogWithDate({
                   if (d) setActionDate(d);
                   setIsDatePickerOpen(false);
                 }}
-                initialFocus
-                disabled={{ before: lastActionDate }}
+                initialFocus                
               />
             </PopoverContent>
           </Popover>

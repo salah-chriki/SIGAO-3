@@ -218,8 +218,6 @@ export default function StDaoView({ project: initialProject, user }: StDaoViewPr
         try {
             setIsDirty(false);
 
-            
-
             const updatedProject: Project = {
                 ...project,
                 name: title,
@@ -693,7 +691,7 @@ export default function StDaoView({ project: initialProject, user }: StDaoViewPr
                                                     </Button>
                                                 </PopoverTrigger>
                                                 <PopoverContent className="w-auto p-0">
-                                                    <Calendar mode="single" selected={actionDate} onSelect={(d) => { if (d) setActionDate(d); setIsActionDatePickerOpen(false); }} initialFocus disabled={{ before: lastActionDate }} />
+                                                    <Calendar mode="single" selected={actionDate} onSelect={(d) => { if (d) setActionDate(d); setIsActionDatePickerOpen(false); }} initialFocus/>
                                                 </PopoverContent>
                                             </Popover>
                                         </div>
@@ -1049,7 +1047,7 @@ export default function StDaoView({ project: initialProject, user }: StDaoViewPr
                                                 <TableHeader>
                                                     <TableRow>
                                                         <TableHead>Prestataire</TableHead>
-                                                        <TableHead className="text-right">Offre</TableHead>
+                                                        {/* <TableHead className="text-right">Offre</TableHead> */}
                                                     </TableRow>
                                                 </TableHeader>
                                                 <TableBody>
@@ -1059,14 +1057,14 @@ export default function StDaoView({ project: initialProject, user }: StDaoViewPr
                                                                 {bid.id === awardedBid?.id && <Badge variant="success">Attribué</Badge>}
                                                                 {bid.companyName || 'N/A'}
                                                             </TableCell>
-                                                            <TableCell className="text-right">
+                                                            {/* <TableCell className="text-right">
                                                                 <Button variant="ghost" size="sm" asChild>
                                                                     <a href={bid.documents?.[0]?.url || '#'} target="_blank" rel="noopener noreferrer">
                                                                         <Download className="mr-2 h-4 w-4" />
                                                                         <span className="sr-only">Voir l'offre</span>
                                                                     </a>
                                                                 </Button>
-                                                            </TableCell>
+                                                            </TableCell> */}
                                                         </TableRow>
                                                     ))}
                                                 </TableBody>

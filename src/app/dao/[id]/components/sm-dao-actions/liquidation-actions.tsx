@@ -100,8 +100,7 @@ export function LiquidationActions({ project, handleInitiatePayment, handleResub
                     mode="single" 
                     selected={actionDate} 
                     onSelect={(d) => {setActionDate(d); setIsDatePickerOpen(false);}} 
-                    initialFocus 
-                    disabled={{ before: lastActionDate }} 
+                    initialFocus                    
                   />
                 </PopoverContent>
               </Popover>
@@ -176,8 +175,7 @@ export function LiquidationActions({ project, handleInitiatePayment, handleResub
                     mode="single" 
                     selected={actionDate} 
                     onSelect={(d) => {setActionDate(d); setIsDatePickerOpen(false);}} 
-                    initialFocus 
-                    disabled={{ before: lastActionDate }} 
+                    initialFocus                    
                   />
                 </PopoverContent>
               </Popover>
