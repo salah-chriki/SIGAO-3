@@ -29,7 +29,7 @@ const stNavItems = [
 const smNavItems = [
     { href: '/dashboard', label: 'Tableau de Bord', icon: LayoutDashboard },
     { href: '/daos', label: 'DAOs de la Direction', icon: List },
-    {href: '/dashboard/admin/overview', label: 'Suivi Processus', icon: AreaChart }
+    { href: '/dashboard/sm/overview', label: 'Suivi Processus', icon: Network }
 ];
 
 export function Header() {
