@@ -29,6 +29,7 @@ import { useDivisionStore } from '@/stores/division-store';
 import { STAGE_DISPLAY_NAMES } from '@/lib/organization';
 import { withAuth } from '@/hooks/withAuth';
 import { useAuthStore } from '@/stores/auth-store';
+import { formatDateTime } from '@/lib/formatDateTime';
 
 const stageColorMap: Record<ProjectStage, string> = {
     "ELABORATION": "bg-chart-1/20 text-chart-1 border-chart-1/40",
@@ -130,7 +131,7 @@ function ProjectCadreDetailPage() {
                 </div>
                 <div className="space-y-1">
                     <p className="font-medium text-muted-foreground flex items-center gap-2"><Calendar className="h-4 w-4" /> Date prévue pour le lancement</p>
-                    <p>{format(new Date(projectMaster.startDate), 'd MMMM yyyy', { locale: fr })}</p>
+                    <p>{formatDateTime(projectMaster.startDate, 'd MMMM yyyy')}</p>
                 </div>
                 <div className="space-y-1">
                     <p className="font-medium text-muted-foreground flex items-center gap-2"><Shapes className="h-4 w-4" /> Nature des travaux</p>

@@ -18,17 +18,6 @@ import {
     DialogTrigger,
     DialogClose,
 } from '@/components/ui/dialog';
-import {
-    AlertDialog,
-    AlertDialogAction,
-    AlertDialogCancel,
-    AlertDialogContent,
-    AlertDialogDescription,
-    AlertDialogFooter,
-    AlertDialogHeader,
-    AlertDialogTitle,
-    AlertDialogTrigger,
-} from '@/components/ui/alert-dialog';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
@@ -49,7 +38,6 @@ import { Switch } from '@/components/ui/switch';
 import { withAuth } from '@/hooks/withAuth';
 import { useAuthStore } from '@/stores/auth-store';
 import { FilterSkeleton, TableSkeleton, FormSkeleton } from '@/components/ui/loading-skeletons';
-import { Skeleton } from '@/components/ui/skeleton';
 
 const priorities: Priority[] = ['Faible', 'Moyenne', 'Élevée'];
 const natures: Nature[] = ["Fournitures", "Services", "Travaux"];

@@ -1,3 +1,4 @@
+import { formatDateTime } from "@/lib/formatDateTime";
 'use client';
 
 import React, { useEffect, useMemo, useState, useCallback } from 'react';
@@ -633,7 +634,7 @@ export function EditableDaoDocuments({
       
       // Enhanced success message using C# controller response data
       const successMessage = result?.message || `Le document "${result?.documentName || doc.name}" a été supprimé avec succès.`;
-      const deletionTimestamp = result?.deletionTimestamp ? new Date(result.deletionTimestamp).toLocaleString() : '';
+      const deletionTimestamp = result?.deletionTimestamp ? formatDateTime(result.deletionTimestamp, "dd/MM/yyyy HH:mm:ss") : '';
       
       toast({
         title: 'Document supprimé',

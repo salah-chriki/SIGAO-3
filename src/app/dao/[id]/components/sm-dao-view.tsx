@@ -1,3 +1,4 @@
+import { formatDateTime } from "@/lib/formatDateTime";
 
 'use client';
 
@@ -782,7 +783,7 @@ export default function SmDaoView({ project, user }: SmDaoViewProps) {
                         </div>
                       </TableCell>
                       <TableCell>{bid.taxId || 'N/A'}</TableCell>
-                      <TableCell>{format(new Date(bid.submissionDate), 'd MMMM yyyy', { locale: fr })}</TableCell>
+                      <TableCell>{formatDateTime(bid.submissionDate, 'dd MMMM yyyy')}</TableCell>
                       <TableCell>{typeof bid.amount === 'number' ? `${bid.amount.toLocaleString('fr-FR')} MAD` : 'N/A'}</TableCell>
                       <TableCell>{bid.executionTimeframe || 'N/A'}</TableCell>
                       <TableCell>{bid.observations || 'N/A'}</TableCell>
