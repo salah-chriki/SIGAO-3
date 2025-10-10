@@ -47,8 +47,8 @@ const getCountBadge = (count: number) => {
 
 function SmProcessOverviewPage() {
     const { user } = useAuthStore();
-    const { directions, fetchDirections } = useDirectionStore();
-    const { divisions, fetchDivisions } = useDivisionStore();
+    const { directions } = useDirectionStore();
+    const { divisions } = useDivisionStore();
     const { summaryProjects, fetchSummary } = useProjectStore();
     const { toast } = useToast();
 
@@ -56,41 +56,32 @@ function SmProcessOverviewPage() {
     const [sortConfig, setSortConfig] = useState<SortConfig>({ key: 'direction', direction: 'asc' });
 
     useEffect(() => {
-        fetchDirections();
-        fetchDivisions();
+        // Directions and divisions are already fetched in auth-store during login/restoreSession
+        // We only need to fetch summary projects here
         fetchSummary();
-    }, [fetchDirections, fetchDivisions, fetchSummary]);
+    }, [fetchSummary]);
 
-    // Get unique direction IDs from user's project accesses
-    const accessibleDirectionIds = user?.projectAccesses
-        ?.map(access => access.directionId)
-        .filter((id, index, arr) => id && arr.indexOf(id) === index) || [];
+    // Display all directions and divisions (not just ones with projects)
+    const availableDirections = useMemo(() => {
+        return directions.filter(d => d.id !== 'dir-admin');
+    }, [directions]);
 
-    // Get unique division IDs from user's project accesses
-    const accessibleDivisionIds = user?.projectAccesses
-        ?.map(access => access.divisionId)
-        .filter((id, index, arr) => id && arr.indexOf(id) === index) || [];
-
-    // Filter directions and divisions based on user's access
-    const accessibleDirections = directions.filter(direction => 
-        accessibleDirectionIds.includes(direction.id)
-    );
-
-    const accessibleDivisions = divisions.filter(division => 
-        accessibleDivisionIds.includes(division.id)
-    );
+    // Display all divisions (not just ones with projects)
+    const availableDivisions = useMemo(() => {
+        return divisions;
+    }, [divisions]);
 
     const directionMap = useMemo(() => new Map(directions.map(d => [d.id, d.abbreviation])), [directions]);
     const divisionMap = useMemo(() => new Map(divisions.map(d => [d.id, d.abbreviation])), [divisions]);
 
     // Process data for the table FIRST
     const processedData: DirectionGroup[] = useMemo(() => {
-        // Initialize data structure with accessible directions and divisions only
+        // Initialize data structure with all directions and divisions
         const data: { [directionId: string]: { [divisionId: string]: { [key in ProjectStage]: number } } } = {};
 
-        accessibleDirections.forEach(dir => {
+        availableDirections.forEach(dir => {
             data[dir.id] = {};
-            accessibleDivisions
+            availableDivisions
                 .filter(d => d.directionId === dir.id)
                 .forEach(div => {
                     const initialCounts = STAGES.reduce((acc, stage) => ({ ...acc, [stage]: 0 }), {} as { [key in ProjectStage]: number });
@@ -98,7 +89,7 @@ function SmProcessOverviewPage() {
                 });
         });
 
-        // Populate with project counts for accessible projects only
+        // Populate with project counts for all projects
         summaryProjects.forEach(p => {
             if (p.directionId && p.divisionId && 
                 data[p.directionId] && data[p.directionId][p.divisionId]) {
@@ -159,7 +150,7 @@ function SmProcessOverviewPage() {
         }
 
         return groupedData;
-    }, [summaryProjects, selectedDirection, sortConfig, accessibleDirections, accessibleDivisions, directionMap, divisionMap]);
+    }, [summaryProjects, selectedDirection, sortConfig, availableDirections, availableDivisions, directionMap, divisionMap]);
 
     // Format data for export - NOW processedData is available
     const exportData = useMemo(() => {
@@ -260,7 +251,7 @@ function SmProcessOverviewPage() {
                                     </SelectTrigger>
                                     <SelectContent>
                                         <SelectItem value="all">Toutes les directions</SelectItem>
-                                        {accessibleDirections.map(d => (
+                                        {availableDirections.map((d: Direction) => (
                                             <SelectItem key={d.id} value={d.id}>{d.abbreviation}</SelectItem>
                                         ))}
                                     </SelectContent>

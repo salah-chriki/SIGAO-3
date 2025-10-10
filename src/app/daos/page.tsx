@@ -150,7 +150,6 @@ function AdminDaosPage() {
   });
 
   // Filter section is always visible now
-
   // Optimized project masters list for filtering
   const availableProjectMasters = useMemo(() => {
     const usedProjectMasterIds = new Set(
