@@ -22,7 +22,7 @@ export interface Bid {
   amount: number;
   executionTimeframe: string;
   observations: string;
-  documents: Document[];
+  // documents: Document[];
   submissionDate: Date;
 }
 

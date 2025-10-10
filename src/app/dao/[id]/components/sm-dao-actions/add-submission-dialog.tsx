@@ -32,7 +32,7 @@ export function AddSubmissionDialog({ project, user }: AddSubmissionDialogProps)
     const { updateProject } = useProjectStore();
 
     const [isSubmissionDialogOpen, setIsSubmissionDialogOpen] = useState(false);
-    const [submissionFile, setSubmissionFile] = useState<File | null>(null);
+    // const [submissionFile, setSubmissionFile] = useState<File | null>(null);
     const [submissionCompanyName, setSubmissionCompanyName] = useState('');
     const [submissionTaxId, setSubmissionTaxId] = useState('');
     const [submissionBidAmount, setSubmissionBidAmount] = useState('');
@@ -67,7 +67,7 @@ export function AddSubmissionDialog({ project, user }: AddSubmissionDialogProps)
     };
 
     const resetSubmissionForm = () => {
-        setSubmissionFile(null);
+        // setSubmissionFile(null);
         setSubmissionCompanyName('');
         setSubmissionTaxId('');
         setSubmissionBidAmount('');
@@ -78,7 +78,7 @@ export function AddSubmissionDialog({ project, user }: AddSubmissionDialogProps)
     };
 
     const handleAddSubmission = async () => {
-        if (!submissionCompanyName || !submissionTaxId || !submissionBidAmount || !timeframeValue || !submissionFile || !actionDate) {
+        if (!submissionCompanyName || !submissionTaxId || !submissionBidAmount || !timeframeValue || !actionDate) {
             const errorDetails = handleApiError(new Error('Veuillez remplir tous les champs obligatoires et sélectionner un fichier.'), 'validation de formulaire');
             toast({ variant: 'destructive', title: 'Erreur', description: errorDetails.userMessage });
             return;
@@ -86,7 +86,7 @@ export function AddSubmissionDialog({ project, user }: AddSubmissionDialogProps)
 
         try {
             const newBid: Bid = {
-                documents: [{ name: submissionFile.name, url: '#' }], // Placeholder URL
+                // documents: [{ name: submissionFile.name, url: '#' }], // Placeholder URL
                 companyName: submissionCompanyName,
                 taxId: submissionTaxId,
                 amount: parseFloat(submissionBidAmount),
@@ -156,10 +156,10 @@ export function AddSubmissionDialog({ project, user }: AddSubmissionDialogProps)
                         <Popover open={isDatePickerOpen} onOpenChange={setIsDatePickerOpen}><PopoverTrigger asChild><Button variant={"outline"} className={cn("w-full justify-start text-left font-normal", !actionDate && "text-muted-foreground")}><CalendarIcon className="mr-2 h-4 w-4" />{actionDate ? format(actionDate, 'd MMMM yyyy', { locale: fr }) : <span>Choisir une date</span>}</Button></PopoverTrigger><PopoverContent className="w-auto p-0"><Calendar mode="single" selected={actionDate} onSelect={(d) => {setActionDate(d); setIsDatePickerOpen(false);}} initialFocus disabled={{ before: publicationDate }} /></PopoverContent></Popover>
                     </div>
                    
-                    <div className="space-y-2">
+                    {/* <div className="space-y-2">
                         <Label htmlFor="submission-file">Fichier de l'offre</Label>
                         <Input id="submission-file" type="file" onChange={(e) => setSubmissionFile(e.target.files ? e.target.files[0] : null)} />
-                    </div>
+                    </div> */}
                     <div className="space-y-2">
                         <Label htmlFor="submission-observations">Observations (Optionnel)</Label>
                         <Textarea id="submission-observations" value={submissionObservations} onChange={(e) => setSubmissionObservations(e.target.value)} placeholder="Remarques supplémentaires..." />
