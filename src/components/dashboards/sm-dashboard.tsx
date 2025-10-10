@@ -10,7 +10,6 @@ import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import React, { useCallback, useEffect, useState, useMemo } from 'react';
 import { useHasHydrated } from '@/hooks/use-has-hydrated';
-import { Skeleton } from '@/components/ui/skeleton';
 import { DashboardSkeleton } from '@/components/ui/loading-skeletons/dashboard-skeleton';
 import { useDirectionStore } from '@/stores/direction-store';
 import { ScrollArea } from '@/components/ui/scroll-area';

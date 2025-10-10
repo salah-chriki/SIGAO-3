@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useProjectStore } from '@/stores/project-store';
@@ -7,7 +6,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
-import { FolderKanban, FileText, AlertCircle, RefreshCw, Database, PlusCircle, ArrowLeft, List } from 'lucide-react';
+import { FolderKanban, FileText, AlertCircle, RefreshCw, Database, PlusCircle, ArrowLeft, List, Download } from 'lucide-react';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { TransitionLink } from '@/components/shared/transition-link';
 import type { ProjectStage } from '@/lib/types';
@@ -27,6 +26,7 @@ import { withAuth } from '@/hooks/withAuth';
 import { useToast } from '@/hooks/use-toast';
 import { useRouter } from 'next/navigation';
 import { FilterSkeleton, TableSkeleton } from '@/components/ui/loading-skeletons';
+import { exportToCSV, exportToExcel, formatProjectDataForExport } from '@/lib/export-utils';
 
 // Loading skeleton component for the table
 function AdminDaosTableSkeleton() {
@@ -211,6 +211,41 @@ function AdminDaosPage() {
     }).sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
   }, [summaryProjects, filters.search, filters.directionId, filters.stage, filters.projectMaster]);
 
+  // Export functions
+  const handleExportCSV = () => {
+    try {
+      const data = formatProjectDataForExport(filteredProjects);
+      exportToCSV(data, 'daos-direction');
+      toast({
+        title: "Export réussi",
+        description: "Les données ont été exportées au format CSV.",
+      });
+    } catch (error) {
+      toast({
+        variant: "destructive",
+        title: "Erreur d'export",
+        description: "Impossible d'exporter les données au format CSV.",
+      });
+    }
+  };
+
+  const handleExportExcel = () => {
+    try {
+      const data = formatProjectDataForExport(filteredProjects);
+      exportToExcel(data, 'daos-direction');
+      toast({
+        title: "Export réussi",
+        description: "Les données ont été exportées au format Excel.",
+      });
+    } catch (error) {
+      toast({
+        variant: "destructive",
+        title: "Erreur d'export",
+        description: "Impossible d'exporter les données au format Excel.",
+      });
+    }
+  };
+
   // Show loading state
   if (_summaryLoading && !_summaryHydrated) {
     return (
@@ -344,6 +379,19 @@ function AdminDaosPage() {
                 </SelectContent>
               </Select>
             </div>
+            <div className="grid gap-2">
+              <Label>Export</Label>
+              <div className="flex gap-2">
+                <Button variant="outline" size="sm" onClick={handleExportCSV}>
+                  <Download className="h-4 w-4 mr-2" />
+                  CSV
+                </Button>
+                <Button variant="outline" size="sm" onClick={handleExportExcel}>
+                  <Download className="h-4 w-4 mr-2" />
+                  Excel
+                </Button>
+              </div>
+            </div>
           </div>
           {filteredProjects.length > 0 ? (
             <ScrollArea className="h-[520px]">
@@ -422,4 +470,4 @@ function AdminDaosPage() {
   );
 }
 
-export default withAuth(AdminDaosPage, ['Admin', 'ST']);
+export default withAuth(AdminDaosPage, ['Admin', 'ST', 'SM']);

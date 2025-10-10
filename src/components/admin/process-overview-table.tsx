@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useMemo, useState } from 'react';
@@ -7,12 +6,15 @@ import { useProjectStore } from '@/stores/project-store';
 import { STAGES, STAGE_DISPLAY_NAMES } from '@/lib/organization';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { ArrowUpDown, SlidersHorizontal } from 'lucide-react';
+import { ArrowUpDown, SlidersHorizontal, Download } from 'lucide-react';
 import { Label } from '@/components/ui/label';
 import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 import { useDirectionStore } from '@/stores/direction-store';
 import { useDivisionStore } from '@/stores/division-store';
+import { exportToCSV, exportToExcel } from '@/lib/export-utils';
+import { useToast } from '@/hooks/use-toast';
 
 type SortConfig = {
     key: string | null;
@@ -44,12 +46,36 @@ export function ProcessOverviewTable() {
     const { projects } = useProjectStore();
     const { directions } = useDirectionStore();
     const { divisions } = useDivisionStore();
+    const { toast } = useToast();
 
     const directionMap = useMemo(() => new Map(directions.map(d => [d.id, d.abbreviation])), [directions]);
     const divisionMap = useMemo(() => new Map(divisions.map(d => [d.id, d.abbreviation])), [divisions]);
 
     const [selectedDirection, setSelectedDirection] = useState('all');
     const [sortConfig, setSortConfig] = useState<SortConfig>({ key: 'direction', direction: 'asc' });
+
+    // Format data for export
+    const exportData = useMemo(() => {
+        const data: any[] = [];
+        
+        processedData.forEach(group => {
+            group.divisions.forEach(division => {
+                const row: any = {
+                    'Direction': group.name,
+                    'Division': division.name,
+                    'Total Projets': division.totalProjects
+                };
+                
+                STAGES.forEach(stage => {
+                    row[STAGE_DISPLAY_NAMES[stage]] = division.stageCounts[stage] || 0;
+                });
+                
+                data.push(row);
+            });
+        });
+        
+        return data;
+    }, [projects, selectedDirection, sortConfig, directions, divisions, directionMap, divisionMap]);
 
     const processedData: DirectionGroup[] = useMemo(() => {
         const data: { [directionId: string]: { [divisionId: string]: { [key in ProjectStage]: number } } } = {};
@@ -124,6 +150,39 @@ export function ProcessOverviewTable() {
         setSortConfig({ key, direction });
     };
 
+    // Export functions
+    const handleExportCSV = () => {
+        try {
+            exportToCSV(exportData, 'suivi-processus');
+            toast({
+                title: "Export réussi",
+                description: "Les données ont été exportées au format CSV.",
+            });
+        } catch (error) {
+            toast({
+                variant: "destructive",
+                title: "Erreur d'export",
+                description: "Impossible d'exporter les données au format CSV.",
+            });
+        }
+    };
+
+    const handleExportExcel = () => {
+        try {
+            exportToExcel(exportData, 'suivi-processus');
+            toast({
+                title: "Export réussi",
+                description: "Les données ont été exportées au format Excel.",
+            });
+        } catch (error) {
+            toast({
+                variant: "destructive",
+                title: "Erreur d'export",
+                description: "Impossible d'exporter les données au format Excel.",
+            });
+        }
+    };
+
     const SortableHeader = ({ sortKey, children, className }: { sortKey: string; children: React.ReactNode; className?: string }) => (
         <TableHead className={cn("cursor-pointer whitespace-nowrap", className)} onClick={() => requestSort(sortKey)}>
             <div className="flex items-center gap-2">
@@ -152,6 +211,16 @@ export function ProcessOverviewTable() {
                             </SelectContent>
                         </Select>
                     </div>
+                </div>
+                <div className="flex gap-2">
+                    <Button variant="outline" size="sm" onClick={handleExportCSV}>
+                        <Download className="h-4 w-4 mr-2" />
+                        Export CSV
+                    </Button>
+                    <Button variant="outline" size="sm" onClick={handleExportExcel}>
+                        <Download className="h-4 w-4 mr-2" />
+                        Export Excel
+                    </Button>
                 </div>
             </div>
 

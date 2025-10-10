@@ -26,6 +26,12 @@ const stNavItems = [
     { href: '/daos', label: 'DAOs de la Direction', icon: List },
 ];
 
+const smNavItems = [
+    { href: '/dashboard', label: 'Tableau de Bord', icon: LayoutDashboard },
+    { href: '/daos', label: 'DAOs de la Direction', icon: List },
+    {href: '/dashboard/admin/overview', label: 'Suivi Processus', icon: AreaChart }
+];
+
 export function Header() {
   const pathname = usePathname();
   const { user } = useAuthStore();
@@ -44,10 +50,12 @@ export function Header() {
 
   const showAdminNav = user?.role === 'Admin';
   const isStUser = user?.role === 'ST';
+  const isSmUser = user?.role === 'SM';
 
   const showStNav = isStUser && !showAdminNav;
+  const showSmNav = isSmUser && !showAdminNav && !showStNav;
 
-  const currentNavItems = showAdminNav ? adminNavItems : showStNav ? stNavItems : [];
+  const currentNavItems = showAdminNav ? adminNavItems : showStNav ? stNavItems : showSmNav ? smNavItems : [];
 
   const NavContent = () => currentNavItems.map(item => (
     <TransitionLink
