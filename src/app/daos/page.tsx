@@ -25,16 +25,129 @@ import { useDivisionStore } from '@/stores/division-store';
 import { withAuth } from '@/hooks/withAuth';
 import { useToast } from '@/hooks/use-toast';
 import { useRouter } from 'next/navigation';
-import { FilterSkeleton, TableSkeleton } from '@/components/ui/loading-skeletons';
+import { FilterSkeleton } from '@/components/ui/loading-skeletons/filter-skeleton';
+import { Skeleton } from '@/components/ui/skeleton';
 import { exportToCSV, exportToExcel, formatProjectDataForExport } from '@/lib/export-utils';
 
-// Loading skeleton component for the table
+// Loading skeleton component for the table that matches the actual table structure
 function AdminDaosTableSkeleton() {
+  const tableRows = 8;
+  
   return (
-    <div className="space-y-4">
-      <FilterSkeleton filters={4} />
-      <TableSkeleton rows={8} columns={11} />
-    </div>
+    <Table 
+      role="status" 
+      aria-busy="true" 
+      aria-label="Chargement des données des DAOs"
+    >
+      {/* Table header skeleton */}
+      <TableHeader className="bg-muted sticky top-0">
+        <TableRow>
+          <TableHead className="w-[120px]">
+            <Skeleton className="h-4 w-16 rounded-full" />
+          </TableHead>
+          <TableHead className="w-[250px]">
+            <Skeleton className="h-4 w-24 rounded-full" />
+          </TableHead>
+          <TableHead className="w-[200px]">
+            <Skeleton className="h-4 w-16 rounded-full" />
+          </TableHead>
+          <TableHead className="w-[150px]">
+            <Skeleton className="h-4 w-20 rounded-full" />
+          </TableHead>
+          <TableHead className="w-[150px]">
+            <Skeleton className="h-4 w-24 rounded-full" />
+          </TableHead>
+          <TableHead className="w-[150px]">
+            <Skeleton className="h-4 w-24 rounded-full" />
+          </TableHead>
+          <TableHead className="w-[120px]">
+            <Skeleton className="h-4 w-20 rounded-full" />
+          </TableHead>
+          <TableHead className="w-[100px]">
+            <Skeleton className="h-4 w-16 rounded-full" />
+          </TableHead>
+          <TableHead className="w-[120px] text-right">
+            <Skeleton className="h-4 w-20 rounded-full ml-auto" />
+          </TableHead>
+          <TableHead className="w-[100px]">
+            <Skeleton className="h-4 w-16 rounded-full" />
+          </TableHead>
+        </TableRow>
+      </TableHeader>
+      
+      {/* Table body skeleton */}
+      <TableBody>
+        {Array.from({ length: tableRows }).map((_, rowIndex) => (
+          <TableRow key={rowIndex} className="hover:bg-muted/50">
+            <TableCell>
+              <Skeleton className="h-4 w-16 rounded-full" />
+            </TableCell>
+            <TableCell>
+              <Skeleton className="h-4 w-32 rounded-full" />
+            </TableCell>
+            <TableCell>
+              <Skeleton className="h-4 w-24 rounded-full" />
+            </TableCell>
+            <TableCell>
+              <div className="flex flex-col gap-1">
+                <Skeleton className="h-4 w-20 rounded-full" />
+                <Skeleton className="h-5 w-12 rounded-full mt-1" />
+              </div>
+            </TableCell>
+            <TableCell>
+              <Skeleton className="h-4 w-20 rounded-full" />
+            </TableCell>
+            <TableCell>
+              <Skeleton className="h-6 w-20 rounded-full" />
+            </TableCell>
+            <TableCell>
+              <Skeleton className="h-4 w-16 rounded-full" />
+            </TableCell>
+            <TableCell>
+              <div className="flex items-center gap-2">
+                <Skeleton className="h-4 w-4 rounded-full" />
+                <Skeleton className="h-4 w-4 rounded-full" />
+              </div>
+            </TableCell>
+            <TableCell className="text-right">
+              <Skeleton className="h-4 w-20 rounded-full ml-auto" />
+            </TableCell>
+            <TableCell>
+              <Skeleton className="h-4 w-16 rounded-full" />
+            </TableCell>
+          </TableRow>
+        ))}
+      </TableBody>
+    </Table>
+  );
+}
+
+// Combined loading skeleton for the entire page
+function AdminDaosPageSkeleton() {
+  return (
+    <Card>
+      <CardHeader>
+        <div className="flex flex-col md:flex-row md:items-start md:justify-between gap-4">
+          <div className="flex items-center gap-4">
+            <FolderKanban className="w-8 h-8 text-primary" />
+            <div>
+              <CardTitle>Supervision des DAOs</CardTitle>
+              <CardDescription>
+                Vue d'ensemble de tous les appels d'offres. Utilisez les filtres pour affiner votre recherche.
+              </CardDescription>
+            </div>
+          </div>
+        </div>
+      </CardHeader>
+      <CardContent>
+        <div className="space-y-6">
+          <FilterSkeleton filters={5} />
+          <div className="rounded-md border">
+            <AdminDaosTableSkeleton />
+          </div>
+        </div>
+      </CardContent>
+    </Card>
   );
 }
 
@@ -251,24 +364,7 @@ function AdminDaosPage() {
 
   // Show loading state
   if (_summaryLoading && !_summaryHydrated) {
-    return (
-      <Card>
-        <CardHeader>
-          <div className="flex flex-col md:flex-row md:items-start md:justify-between gap-4">
-            <div className="flex items-center gap-4">
-              <FolderKanban className="w-8 h-8 text-primary" />
-              <div>
-                <CardTitle>Supervision des DAOs</CardTitle>
-                <CardDescription>Chargement des données...</CardDescription>
-              </div>
-            </div>
-          </div>
-        </CardHeader>
-        <CardContent>
-          <AdminDaosTableSkeleton />
-        </CardContent>
-      </Card>
-    );
+    return <AdminDaosPageSkeleton />;
   }
 
   // Show error state
