@@ -14,6 +14,8 @@ import { DashboardSkeleton } from '@/components/ui/loading-skeletons/dashboard-s
 import { useDirectionStore } from '@/stores/direction-store';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { PROJECT_STAGES } from '@/lib/organization';
+import { Input } from '@/components/ui/input';
+import { Search } from 'lucide-react';
 
 interface SmDashboardProps {
   user: User;
@@ -48,10 +50,28 @@ export default function SmDashboard({ user }: SmDashboardProps) {
 
   const [canScrollPrev, setCanScrollPrev] = useState(false);
   const [canScrollNext, setCanScrollNext] = useState(false);
+  const [searchTerm, setSearchTerm] = useState('');
 
   const filteredProjects = allProjects.filter(p => p.directionId === user.directionId);
+  
+  // Filter projects based on search term
+  const searchFilteredProjects = useMemo(() => {
+    if (!searchTerm) return filteredProjects;
+    
+    const term = searchTerm.toLowerCase().trim();
+    return filteredProjects.filter(project => 
+      project.name?.toLowerCase().includes(term) ||
+      project.dao?.reference?.toLowerCase().includes(term) ||
+      project.dao?.title?.toLowerCase().includes(term)
+    );
+  }, [filteredProjects, searchTerm]);
+
   const directionAbbrMap = useMemo(() => new Map(directions.map(d => [d.id, d.abbreviation])), [directions]);
-  const directionName = directionAbbrMap.get(user.directionId || '') || user.directionId;
+  
+  // Create a string with all direction names
+  const allDirectionNames = useMemo(() => {
+    return directions.map(dir => directionAbbrMap.get(dir.id) || dir.name).join(', ');
+  }, [directions, directionAbbrMap]);
 
   const scrollPrev = useCallback(() => {
     if (emblaApi) emblaApi.scrollPrev();
@@ -88,8 +108,8 @@ export default function SmDashboard({ user }: SmDashboardProps) {
     <div className="space-y-4">
       <div className="flex justify-between items-center">
         <div>
-          <h2 className="text-3xl font-bold tracking-tight">Kanban des Projets ({directionName})</h2>
-          <p className="text-muted-foreground">Orchestrez le cycle de vie des appels d'offres pour votre direction.</p>
+          <h2 className="text-3xl font-bold tracking-tight">Kanban des Projets ({allDirectionNames})</h2>
+          <p className="text-muted-foreground">Orchestrez le cycle de vie des appels d'offres pour toutes les directions.</p>
         </div>
         <div className="hidden md:flex gap-2">
           <Button variant="outline" size="icon" onClick={scrollPrev} disabled={!canScrollPrev}>
@@ -103,11 +123,36 @@ export default function SmDashboard({ user }: SmDashboardProps) {
         </div>
       </div>
 
+      {/* Search Input - Refactored for better UI/UX */}
+      <div className="relative max-w-md">
+        <div className="relative">
+          <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-muted-foreground h-4 w-4" />
+          <Input
+            placeholder="Rechercher par référence, titre ou nom de projet..."
+            className="pl-10 pr-4 py-2 w-full rounded-md border border-input bg-background text-sm ring-offset-background file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 transition-all duration-200"
+            value={searchTerm}
+            onChange={(e) => setSearchTerm(e.target.value)}
+            aria-label="Rechercher des projets"
+          />
+          {searchTerm && (
+            <button 
+              className="absolute right-3 top-1/2 transform -translate-y-1/2 text-muted-foreground hover:text-foreground transition-colors duration-200"
+              onClick={() => setSearchTerm('')}
+              aria-label="Effacer la recherche"
+            >
+              <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4" viewBox="0 0 20 20" fill="currentColor">
+                <path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM8.707 7.293a1 1 0 00-1.414 1.414L8.586 10l-1.293 1.293a1 1 0 101.414 1.414L10 11.414l1.293 1.293a1 1 0 001.414-1.414L11.414 10l1.293-1.293a1 1 0 00-1.414-1.414L10 8.586 8.707 7.293z" clipRule="evenodd" />
+              </svg>
+            </button>
+          )}
+        </div>
+      </div>
+
       <div className="relative">
         <div className="overflow-hidden cursor-grab active:cursor-grabbing" ref={emblaRef}>
           <div className="flex space-x-6 py-4">
             {columns.map(column => {
-              const columnProjects = filteredProjects.filter(p => column.stages.includes(p.stage));
+              const columnProjects = searchFilteredProjects.filter(p => column.stages.includes(p.stage));
               return (
                 <div key={column.title} className="flex-shrink-0 w-[320px] flex flex-col">
                   <div className="flex items-center mb-3 px-1">
