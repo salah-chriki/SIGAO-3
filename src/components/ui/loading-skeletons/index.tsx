@@ -3,6 +3,7 @@
 import { cn } from '@/lib/utils';
 import { Card, CardContent, CardFooter, CardHeader } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 
 interface LoadingSkeletonProps extends React.HTMLAttributes<HTMLDivElement> {
   // You can add any specific props for your skeleton here if needed
@@ -123,24 +124,28 @@ interface TableSkeletonProps {
 
 export function TableSkeleton({ rows = 5, columns = 5 }: TableSkeletonProps) {
   return (
-    <div className="border rounded-lg overflow-hidden">
-      <div className="p-4 border-b bg-muted/50">
-        <div className="flex gap-4">
+    <Table className="border rounded-lg overflow-hidden shadow-sm">
+      <TableHeader className="bg-muted/50">
+        <TableRow>
           {Array.from({ length: columns }).map((_, i) => (
-            <Skeleton key={i} className="h-4 w-32" />
+            <TableHead key={i} className="p-4">
+              <Skeleton className="h-4 w-20 rounded-full" />
+            </TableHead>
           ))}
-        </div>
-      </div>
-      <div className="divide-y">
+        </TableRow>
+      </TableHeader>
+      <TableBody>
         {Array.from({ length: rows }).map((_, i) => (
-          <div key={i} className="flex gap-4 p-4">
+          <TableRow key={i} className="hover:bg-muted/50">
             {Array.from({ length: columns }).map((_, j) => (
-              <Skeleton key={j} className="h-4 w-32" />
+              <TableCell key={j} className="p-4">
+                <Skeleton className="h-4 w-16 rounded-full" />
+              </TableCell>
             ))}
-          </div>
+          </TableRow>
         ))}
-      </div>
-    </div>
+      </TableBody>
+    </Table>
   );
 }
 

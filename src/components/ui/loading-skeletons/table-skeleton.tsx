@@ -2,6 +2,7 @@
 
 import { cn } from '@/lib/utils';
 import { Skeleton } from '@/components/ui/skeleton';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 
 interface TableSkeletonProps {
   rows?: number;
@@ -10,34 +11,27 @@ interface TableSkeletonProps {
 
 export function TableSkeleton({ rows = 5, columns = 5 }: TableSkeletonProps) {
   return (
-    <div className="border rounded-lg overflow-hidden shadow-sm">
-      <div className="p-4 border-b bg-muted/50">
-        <div className="flex gap-4">
+    <Table className="border rounded-lg overflow-hidden shadow-sm">
+      <TableHeader className="bg-muted/50">
+        <TableRow>
           {Array.from({ length: columns }).map((_, i) => (
-            <Skeleton key={i} className="h-4 w-32 rounded-full" />
+            <TableHead key={i} className="p-4">
+              <Skeleton className="h-4 w-20 rounded-full" />
+            </TableHead>
           ))}
-        </div>
-      </div>
-      <div className="divide-y">
+        </TableRow>
+      </TableHeader>
+      <TableBody>
         {Array.from({ length: rows }).map((_, i) => (
-          <div key={i} className="flex gap-4 p-4 items-center">
+          <TableRow key={i} className="hover:bg-muted/50">
             {Array.from({ length: columns }).map((_, j) => (
-              <Skeleton key={j} className="h-4 w-32 rounded-full" />
+              <TableCell key={j} className="p-4">
+                <Skeleton className="h-4 w-16 rounded-full" />
+              </TableCell>
             ))}
-          </div>
+          </TableRow>
         ))}
-      </div>
-      
-      {/* Add pagination skeleton at the bottom */}
-      <div className="p-4 border-t bg-muted/30 flex items-center justify-between">
-        <Skeleton className="h-8 w-32" />
-        <div className="flex gap-2">
-          <Skeleton className="h-8 w-8 rounded" />
-          <Skeleton className="h-8 w-8 rounded" />
-          <Skeleton className="h-8 w-8 rounded" />
-        </div>
-        <Skeleton className="h-8 w-32" />
-      </div>
-    </div>
+      </TableBody>
+    </Table>
   );
 }
