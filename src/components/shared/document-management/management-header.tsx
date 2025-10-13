@@ -25,72 +25,90 @@ export function ManagementHeader({
   const content = getManagementContent(managementMode);
   const IconComponent = content.icon;
 
+  // Mode descriptions for better UX
+  const getModeDescription = (mode: ManagementMode): string => {
+    switch (mode) {
+      case 'add':
+        return 'Utilisez l\'interface de téléversement ci-dessous';
+      case 'edit':
+        return 'Cliquez sur les actions d\'édition dans la liste';
+      case 'delete':
+        return 'Utilisez les actions de suppression avec précaution';
+      case 'view':
+        return 'Consultez les détails et téléchargez les documents';
+      default:
+        return 'Sélectionnez une action ci-dessus ou utilisez les boutons de mode';
+    }
+  };
+
   return (
     <header 
-      className={`space-y-2 p-2 rounded ${content.bgColor}`}
+      className={`space-y-3 p-3 rounded-lg ${content.bgColor}`}
       role="banner"
       aria-labelledby="management-header-title"
     >
-      <div className="flex items-center justify-between gap-2 flex-wrap">
-        <div className="flex items-center gap-2 min-w-0 flex-1">
-          <div className={`p-1.5 rounded bg-white shadow-sm ${content.color}`}>
-            <IconComponent className="h-4 w-4" aria-hidden="true" />
+      <div className="flex items-center justify-between gap-3 flex-wrap">
+        <div className="flex items-center gap-3 min-w-0 flex-1">
+          <div className={`p-2 rounded-lg bg-white shadow-sm ${content.color}`}>
+            <IconComponent className="h-5 w-5" aria-hidden="true" />
           </div>
           <div className="min-w-0 flex-1">
             <h1 
               id="management-header-title"
-              className="text-sm font-medium text-gray-900 truncate"
+              className="text-base font-semibold text-gray-900 truncate"
             >
               {content.title}
             </h1>
-            <p className="text-xs text-muted-foreground mt-0.5">
+            <p className="text-sm text-muted-foreground mt-1">
               {content.description}
             </p>
           </div>
         </div>
         
-        <div className="flex items-center gap-1 flex-shrink-0">
+        <div className="flex items-center gap-2 flex-shrink-0">
           {/* Mode Switcher Dropdown */}
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <Button 
-                variant="ghost" 
+                variant="outline" 
                 size="sm" 
-                className="text-muted-foreground hover:text-foreground focus:text-foreground p-1"
+                className="text-muted-foreground hover:text-foreground focus:text-foreground"
                 aria-label="Changer le mode de gestion"
               >
-                <MoreVertical className="h-3 w-3" aria-hidden="true" />
+                <MoreVertical className="h-4 w-4" aria-hidden="true" />
+                <span className="hidden sm:inline ml-2">Modes</span>
               </Button>
             </DropdownMenuTrigger>
-            <DropdownMenuContent align="end" className="w-48">
+            <DropdownMenuContent align="end" className="w-56">
               <DropdownMenuItem 
                 onClick={() => onModeChange('overview')}
-                className={managementMode === 'overview' ? 'bg-primary/10' : ''}
+                className={`${managementMode === 'overview' ? 'bg-primary/10' : ''} py-2`}
               >
-                <FolderOpen className="h-3 w-3 mr-2" aria-hidden="true" />
+                <FolderOpen className="h-4 w-4 mr-2" aria-hidden="true" />
                 Vue générale
               </DropdownMenuItem>
               <DropdownMenuItem 
                 onClick={() => onModeChange('add')}
-                className={managementMode === 'add' ? 'bg-primary/10' : ''}
+                className={`${managementMode === 'add' ? 'bg-primary/10' : ''} py-2`}
               >
-                <Plus className="h-3 w-3 mr-2" aria-hidden="true" />
+                <Plus className="h-4 w-4 mr-2" aria-hidden="true" />
                 Ajouter des documents
               </DropdownMenuItem>
               {documentsCount > 0 && (
                 <>
+                  <DropdownMenuSeparator />
                   <DropdownMenuItem 
                     onClick={() => onModeChange('edit')}
-                    className={managementMode === 'edit' ? 'bg-primary/10' : ''}
+                    className={`${managementMode === 'edit' ? 'bg-primary/10' : ''} py-2`}
                   >
-                    <Edit className="h-3 w-3 mr-2" aria-hidden="true" />
+                    <Edit className="h-4 w-4 mr-2" aria-hidden="true" />
                     Éditer des documents
                   </DropdownMenuItem>
                   <DropdownMenuItem 
                     onClick={() => onModeChange('view')}
-                    className={managementMode === 'view' ? 'bg-primary/10' : ''}
+                    className={`${managementMode === 'view' ? 'bg-primary/10' : ''} py-2`}
                   >
-                    <Eye className="h-3 w-3 mr-2" aria-hidden="true" />
+                    <Eye className="h-4 w-4 mr-2" aria-hidden="true" />
                     Consulter les documents
                   </DropdownMenuItem>
                   <DropdownMenuSeparator />
@@ -98,9 +116,9 @@ export function ManagementHeader({
                     onClick={() => onModeChange('delete')}
                     className={`text-destructive focus:text-destructive focus:bg-red-50 ${
                       managementMode === 'delete' ? 'bg-red-50' : ''
-                    }`}
+                    } py-2`}
                   >
-                    <Trash2 className="h-3 w-3 mr-2" aria-hidden="true" />
+                    <Trash2 className="h-4 w-4 mr-2" aria-hidden="true" />
                     Supprimer des documents
                   </DropdownMenuItem>
                 </>
@@ -109,45 +127,32 @@ export function ManagementHeader({
           </DropdownMenu>
           
           <Button
-            variant="ghost"
+            variant="outline"
             size="sm"
             onClick={onClose}
-            className="text-muted-foreground hover:text-foreground focus:text-foreground p-1"
+            className="text-muted-foreground hover:text-foreground focus:text-foreground"
             aria-label="Fermer la gestion des documents"
           >
-            <X className="h-3 w-3" aria-hidden="true" />
+            <X className="h-4 w-4" aria-hidden="true" />
           </Button>
         </div>
       </div>
 
-      {/* Mode-specific action section */}
-      <div className="flex gap-1 flex-wrap">
-        {managementMode === 'add' && (
-          <div className="text-xs text-muted-foreground">
-            Utilisez l'interface de téléversement ci-dessous
-          </div>
-        )}
-        
-        {managementMode === 'edit' && (
-          <div className="text-xs text-muted-foreground">
-            Cliquez sur les actions d'édition dans la liste
-          </div>
-        )}
-        
-        {managementMode === 'delete' && (
+      {/* Mode-specific action section with improved styling */}
+      <div className="flex gap-2 flex-wrap">
+        {managementMode === 'delete' ? (
           <div 
-            className="text-xs text-destructive flex items-center gap-1"
+            className="text-sm text-destructive flex items-center gap-2 px-3 py-2 bg-red-50 rounded-md"
             role="alert"
             aria-live="polite"
           >
-            <span aria-hidden="true">⚠️</span>
-            Utilisez les actions de suppression avec précaution
+            <span className="font-medium">⚠️ Avertissement:</span>
+            {getModeDescription(managementMode)}
           </div>
-        )}
-        
-        {managementMode === 'view' && (
-          <div className="text-xs text-muted-foreground">
-            Consultez les détails et téléchargez les documents
+        ) : (
+          <div className="text-sm text-muted-foreground flex items-center gap-2 px-3 py-2 bg-muted/50 rounded-md">
+            <span className="font-medium">ℹ️ Information:</span>
+            {getModeDescription(managementMode)}
           </div>
         )}
       </div>

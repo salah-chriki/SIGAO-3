@@ -1,6 +1,6 @@
 import type { Document, DocumentCategory, User } from '@/lib/types';
 
-export type ManagementMode = 'overview' | 'add' | 'manage' | 'bulk';
+export type ManagementMode = 'overview' | 'add' | 'edit' | 'delete' | 'view';
 
 export interface DocumentStats {
   total: number;
@@ -35,6 +35,9 @@ export interface ManagementContent {
   showUploader: boolean;
   title: string;
   description: string;
+  icon: React.ComponentType<{ className?: string }>;
+  color: string;
+  bgColor: string;
 }
 
 export interface DocumentStatus {

@@ -9,68 +9,56 @@ interface ActionButtonsProps {
 }
 
 /**
- * Compact action buttons component for header placement
+ * Compact action buttons component for header placement with improved accessibility
  */
 export function ActionButtons({ documentsCount, onModeChange }: ActionButtonsProps) {
   return (
-    <div className="flex items-center gap-1 flex-wrap">
+    <div className="flex items-center gap-2 flex-wrap">
       <Button
         onClick={() => onModeChange('add')}
-        className="flex items-center gap-1 px-2"
+        className="flex items-center gap-2 px-3"
         variant="outline"
         size="sm"
-        aria-describedby="add-documents-desc"
+        aria-label="Ajouter de nouveaux documents"
       >
-        <Plus className="h-3 w-3" aria-hidden="true" />
-        <span className="hidden sm:inline text-xs">Ajouter</span>
+        <Plus className="h-4 w-4" aria-hidden="true" />
+        <span className="hidden sm:inline">Ajouter</span>
       </Button>
-      <div id="add-documents-desc" className="sr-only">
-        Téléverser de nouveaux documents
-      </div>
 
       {documentsCount > 0 && (
         <>
           <Button
             onClick={() => onModeChange('edit')}
-            className="flex items-center gap-1 px-2"
+            className="flex items-center gap-2 px-3"
             variant="outline"
             size="sm"
-            aria-describedby="edit-documents-desc"
+            aria-label="Éditer des documents existants"
           >
-            <Edit className="h-3 w-3" aria-hidden="true" />
-            <span className="hidden sm:inline text-xs">Éditer</span>
+            <Edit className="h-4 w-4" aria-hidden="true" />
+            <span className="hidden sm:inline">Éditer</span>
           </Button>
-          <div id="edit-documents-desc" className="sr-only">
-            Modifier les métadonnées ou remplacer les fichiers
-          </div>
 
           <Button
             onClick={() => onModeChange('delete')}
-            className="flex items-center gap-1 px-2 text-destructive border-destructive hover:bg-destructive hover:text-destructive-foreground"
+            className="flex items-center gap-2 px-3 text-destructive border-destructive hover:bg-destructive hover:text-destructive-foreground"
             variant="outline"
             size="sm"
-            aria-describedby="delete-documents-desc"
+            aria-label="Supprimer des documents"
           >
-            <Trash2 className="h-3 w-3" aria-hidden="true" />
-            <span className="hidden sm:inline text-xs">Supprimer</span>
+            <Trash2 className="h-4 w-4" aria-hidden="true" />
+            <span className="hidden sm:inline">Supprimer</span>
           </Button>
-          <div id="delete-documents-desc" className="sr-only">
-            Supprimer définitivement des documents
-          </div>
 
           <Button
             onClick={() => onModeChange('view')}
-            className="flex items-center gap-1 px-2"
+            className="flex items-center gap-2 px-3"
             variant="outline"
             size="sm"
-            aria-describedby="view-documents-desc"
+            aria-label="Consulter les documents"
           >
-            <Eye className="h-3 w-3" aria-hidden="true" />
-            <span className="hidden sm:inline text-xs">Consulter</span>
+            <Eye className="h-4 w-4" aria-hidden="true" />
+            <span className="hidden sm:inline">Consulter</span>
           </Button>
-          <div id="view-documents-desc" className="sr-only">
-            Visualiser et télécharger les documents
-          </div>
         </>
       )}
     </div>

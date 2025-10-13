@@ -1,4 +1,4 @@
-import { useCallback, useMemo } from 'react';
+import { useCallback } from 'react';
 import { CheckCircle2, Clock, AlertTriangle, FileText, FileSpreadsheet, Paperclip, Plus, Edit, Trash2, Eye, FolderOpen } from 'lucide-react';
 import type { Document } from '@/lib/types';
 import type { DocumentStats, DocumentStatus, ManagementMode, ManagementContent } from './types';

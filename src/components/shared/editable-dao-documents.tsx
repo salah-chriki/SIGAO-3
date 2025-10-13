@@ -1049,16 +1049,19 @@ export function EditableDaoDocuments({
                   <div className="space-y-3">
                     <h2 
                       id="upload-section-heading"
-                      className="text-lg font-medium text-gray-900"
+                      className="text-lg font-semibold text-gray-900"
                     >
                       Ajouter des documents au DAO
                     </h2>
-                    <div className="flex items-center gap-2 text-sm text-blue-600 bg-blue-50 p-3 rounded-lg">
-                      <Settings className="h-4 w-4" />
-                      <span>
-                        Vous pouvez choisir la catégorie uniquement pour les nouveaux documents à téléverser.
-                        Les documents existants conservent leur catégorie actuelle.
-                      </span>
+                    <div className="flex items-start gap-3 text-sm text-blue-700 bg-blue-50 p-4 rounded-lg border border-blue-100">
+                      <Settings className="h-5 w-5 flex-shrink-0 mt-0.5" aria-hidden="true" />
+                      <div className="flex-1">
+                        <p className="font-medium mb-1">Information importante</p>
+                        <p>
+                          Vous pouvez choisir la catégorie uniquement pour les nouveaux documents à téléverser.
+                          Les documents existants conservent leur catégorie actuelle.
+                        </p>
+                      </div>
                     </div>
                   </div>
                   <StandaloneDocumentUploader

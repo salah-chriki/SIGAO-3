@@ -53,7 +53,7 @@ export function Header() {
   const isSmUser = user?.role === 'SM';
 
   const showStNav = isStUser && !showAdminNav;
-  const showSmNav = isSmUser && !showAdminNav && !showStNav;
+  const showSmNav = isSmUser && !showAdminNav;
 
   const currentNavItems = showAdminNav ? adminNavItems : showStNav ? stNavItems : showSmNav ? smNavItems : [];
 
