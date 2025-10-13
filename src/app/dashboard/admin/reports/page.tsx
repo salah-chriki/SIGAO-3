@@ -20,6 +20,7 @@ import { TransitionLink } from '@/components/shared/transition-link';
 import { withAuth } from '@/hooks/withAuth';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useHasHydrated } from '@/hooks/use-has-hydrated';
+import { formatDateTime } from '@/lib/formatDateTime';
 
 type Milestone = "Date d'ouverture" | "Date d'achèvement" | "Date d'approbation" | "Date de visa" | "Date de notification d'approbation" | "Date d'enregistrement du marché" | "Date de commencement des travaux";
 
@@ -448,10 +449,10 @@ function MilestoneDelayReportPage() {
                                                     )}
                                                     <TableCell>{milestone.milestone}</TableCell>
                                                     <TableCell>
-                                                        {milestone.plannedDate ? format(milestone.plannedDate, 'dd/MM/yyyy', { locale: fr }) : '-'}
+                                                        {milestone.plannedDate ? formatDateTime(milestone.plannedDate, 'dd/MM/yyyy') : '-'}
                                                     </TableCell>
                                                     <TableCell>
-                                                        {milestone.actualDate ? format(milestone.actualDate, 'dd/MM/yyyy', { locale: fr }) : '-'}
+                                                        {milestone.actualDate ? formatDateTime(milestone.actualDate, 'dd/MM/yyyy') : '-'}
                                                     </TableCell>
                                                     <TableCell>
                                                         {getDelayBadge(milestone.delay)}
