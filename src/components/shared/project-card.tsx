@@ -105,7 +105,7 @@ export const ProjectCard = React.memo(function ProjectCard({ project, highlight 
       <Card className={cn("hover:shadow-xl transition-all duration-300 h-full flex flex-col shadow-md group border-t-4", borderColorClass, highlight && "border-2 ring-4 ring-accent/20")}>
         <CardHeader className="flex-shrink-0">
           {project.dao.reference && <p className="text-xs font-mono text-muted-foreground break-words">{project.dao.reference}</p>}
-          <CardTitle className="font-headline text-lg leading-tight break-words truncate max-w-full block">{project.name}</CardTitle>
+          <CardTitle className="font-headline text-lg leading-tight break-words truncate max-w-full block" title={project.name}>{project.name}</CardTitle>
           <CardDescription className="break-words">Initié par : {project.initiatorName}</CardDescription>
         </CardHeader>
         <CardContent className="flex-grow flex flex-col justify-end min-h-0">

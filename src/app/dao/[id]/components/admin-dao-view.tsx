@@ -153,7 +153,7 @@ export default function AdminDaoView({ project }: AdminDaoViewProps) {
                                 {projectMaster ? (
                                     <Dialog>
                                         <DialogTrigger asChild>
-                                            <Button variant="link" className="p-0 h-auto justify-start text-left text-sm font-normal leading-tight min-w-0 max-w-full">
+                                            <Button variant="link" className="p-0 h-auto justify-start text-left text-sm font-normal leading-tight min-w-0 max-w-full" title={projectMaster.title}>
                                                 <span className="truncate block">{projectMaster.title}</span>
                                             </Button>
                                         </DialogTrigger>
@@ -274,7 +274,7 @@ export default function AdminDaoView({ project }: AdminDaoViewProps) {
                                     <div className="flex items-center gap-2">
                                       <Dialog>
                                         <DialogTrigger asChild>
-                                          <Button variant="link" className="p-0 h-auto justify-start text-left text-sm font-normal leading-tight min-w-0 max-w-full">
+                                          <Button variant="link" className="p-0 h-auto justify-start text-left text-sm font-normal leading-tight min-w-0 max-w-full" title={bid.companyName || 'N/A'}>
                                             <span className="truncate block">{bid.companyName || 'N/A'}</span>
                                           </Button>
                                         </DialogTrigger>

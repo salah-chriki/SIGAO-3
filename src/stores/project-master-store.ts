@@ -14,24 +14,54 @@ interface ProjectMasterState {
   deleteProjectMaster: (id: string) => Promise<void>;
   reset: () => void;
   _hydrated: boolean;
+  _loading: boolean;
+  _error: string | null;
 }
 
 const initialState = {
   projectMasters: [],
   _hydrated: false,
+  _loading: false,
+  _error: null,
 };
 
 export const useProjectMasterStore = create<ProjectMasterState>((set, get) => ({
   ...initialState,
   fetchProjectMasters: async () => {
     if(get()._hydrated) return;
+    
+    set({ _loading: true, _error: null });
+    
     try {
       const projectMasters = await getProjectMasters();
       if(Array.isArray(projectMasters)) {
-        set({ projectMasters, _hydrated: true });
+        set({ projectMasters, _hydrated: true, _loading: false, _error: null });
       }
     } catch (error) {
       console.error("Error in fetchProjectMasters:", error);
+      
+      let errorMessage = 'Une erreur inattendue est survenue';
+      
+      if (error instanceof Error) {
+        if (error.message.includes('fetch')) {
+          errorMessage = 'Impossible de se connecter au serveur. Vérifiez votre connexion internet.';
+        } else if (error.message.includes('401') || error.message.includes('Unauthorized')) {
+          errorMessage = 'Votre session a expiré. Veuillez vous reconnecter.';
+        } else if (error.message.includes('403') || error.message.includes('Forbidden')) {
+          errorMessage = 'Vous n\'avez pas les permissions nécessaires pour accéder à ces données.';
+        } else if (error.message.includes('404') || error.message.includes('Not Found')) {
+          errorMessage = 'Le service demandé n\'est pas disponible.';
+        } else if (error.message.includes('500') || error.message.includes('Internal Server Error')) {
+          errorMessage = 'Une erreur serveur est survenue. Veuillez réessayer plus tard.';
+        } else {
+          errorMessage = error.message;
+        }
+      }
+      
+      set({
+        _loading: false,
+        _error: errorMessage
+      });
     }
   },
   addProjectMaster: async (newProjectMasterData) => {

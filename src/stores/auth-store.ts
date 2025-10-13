@@ -1,4 +1,3 @@
-
 'use client';
 
 import { create } from 'zustand';
@@ -14,6 +13,7 @@ import { useDivisionStore } from './division-store';
 import { fetchFromApi } from '@/lib/api';
 import { passwordApiService } from '@/lib/password-api-service';
 import { redirect } from 'next/navigation';
+import { useLoadingStore } from './loading-store';
 
 const API_URL = getApiBaseUrl();
 
@@ -201,10 +201,28 @@ export const useAuthStore = create<AuthState>()(
       },
 
       async logoutAction() {
-        this.logout()
-
-        // Redirect to login page
-        redirect("/login");
+        const { startLoading, stopLoading } = useLoadingStore.getState();
+        
+        // Start loading indicator
+        startLoading();
+        
+        try {
+          this.logout();
+          
+          // Small delay to ensure all cleanup is done
+          await new Promise(resolve => setTimeout(resolve, 100));
+          
+          // Stop loading before redirect
+          stopLoading();
+          
+          // Redirect to login page
+          redirect("/login");
+        } catch (error) {
+          // Stop loading in case of error
+          stopLoading();
+          console.error("Logout error:", error);
+          throw error;
+        }
       },
 
       reset: () => {

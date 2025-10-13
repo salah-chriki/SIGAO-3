@@ -171,7 +171,7 @@ export default function CeDaoView({ project, user }: CeDaoViewProps) {
                             {projectMaster ? (
                                 <Dialog>
                                     <DialogTrigger asChild>
-                                        <Button variant="link" className="p-0 h-auto justify-start text-left text-sm font-normal leading-tight min-w-0 max-w-full">
+                                        <Button variant="link" className="p-0 h-auto justify-start text-left text-sm font-normal leading-tight min-w-0 max-w-full" title={projectMaster.title}>
                                             <span className="truncate block">{projectMaster.title}</span>
                                         </Button>
                                     </DialogTrigger>

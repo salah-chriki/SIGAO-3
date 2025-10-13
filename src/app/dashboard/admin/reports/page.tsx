@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useMemo, useState, useEffect } from 'react';
@@ -19,7 +18,8 @@ import { useDirectionStore } from '@/stores/direction-store';
 import { HISTORY_ACTIONS } from '@/lib/organization';
 import { TransitionLink } from '@/components/shared/transition-link';
 import { withAuth } from '@/hooks/withAuth';
-import { formatDateTime } from '@/lib/formatDateTime';
+import { Skeleton } from '@/components/ui/skeleton';
+import { useHasHydrated } from '@/hooks/use-has-hydrated';
 
 type Milestone = "Date d'ouverture" | "Date d'achèvement" | "Date d'approbation" | "Date de visa" | "Date de notification d'approbation" | "Date d'enregistrement du marché" | "Date de commencement des travaux";
 
@@ -31,6 +31,80 @@ type MilestoneDelayInfo = {
   actualDate: Date | null;
   delay: number | null;
 };
+
+// Loading skeleton component that follows UI/UX best practices
+function MilestoneDelayReportSkeleton() {
+  return (
+    <div className="space-y-6">
+      <Card>
+        <CardHeader>
+          <div className="flex items-center gap-4">
+            <Skeleton className="h-8 w-8 rounded-full" />
+            <div className="space-y-2">
+              <Skeleton className="h-6 w-48" />
+              <Skeleton className="h-4 w-96" />
+            </div>
+          </div>
+        </CardHeader>
+        <CardContent>
+          <div className="space-y-6">
+            {/* KPI Cards Skeleton */}
+            <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
+              {Array.from({ length: 4 }).map((_, i) => (
+                <Card key={i}>
+                  <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                    <Skeleton className="h-4 w-24" />
+                    <Skeleton className="h-4 w-4 rounded-full" />
+                  </CardHeader>
+                  <CardContent>
+                    <Skeleton className="h-8 w-16 mb-1" />
+                    <Skeleton className="h-3 w-32" />
+                  </CardContent>
+                </Card>
+              ))}
+            </div>
+
+            {/* Filters Skeleton */}
+            <div className="flex flex-col md:flex-row gap-4 mb-4 p-4 border rounded-lg bg-muted/50">
+              {Array.from({ length: 4 }).map((_, i) => (
+                <div key={i} className="grid gap-2 flex-1">
+                  <Skeleton className="h-4 w-16" />
+                  <Skeleton className="h-10 w-full" />
+                </div>
+              ))}
+            </div>
+
+            {/* Table Skeleton */}
+            <div className="rounded-md border">
+              <Table>
+                <TableHeader className="bg-muted">
+                  <TableRow>
+                    {Array.from({ length: 7 }).map((_, i) => (
+                      <TableHead key={i} className="p-4">
+                        <Skeleton className="h-4 w-20 rounded-full" />
+                      </TableHead>
+                    ))}
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {Array.from({ length: 5 }).map((_, i) => (
+                    <TableRow key={i}>
+                      {Array.from({ length: 7 }).map((_, j) => (
+                        <TableCell key={j} className="p-4">
+                          <Skeleton className="h-4 w-16 rounded-full" />
+                        </TableCell>
+                      ))}
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            </div>
+          </div>
+        </CardContent>
+      </Card>
+    </div>
+  );
+}
 
 const KpiCard = ({ title, value, icon: Icon, description }: { title: string; value: string | number; icon: React.ElementType; description?: string }) => (
     <Card>
@@ -73,16 +147,21 @@ function findEventDate(history: HistoryEvent[], actionString: string | null): Da
 }
 
 function MilestoneDelayReportPage() {
-    const { projects } = useProjectStore();
+    const { projects, _hydrated } = useProjectStore();
     const { directions: allDirections } = useDirectionStore();
     const directionMap = useMemo(() => new Map(allDirections.map(d => [d.id, d.abbreviation])), [allDirections]);
-
+    const hasHydrated = useHasHydrated();
 
     const [sortConfig, setSortConfig] = useState<{ key: string; direction: 'asc' | 'desc' }>({ key: 'delay', direction: 'desc'});
     const [directionFilter, setDirectionFilter] = useState<string>('all');
     const [daoFilter, setDaoFilter] = useState<string>('all');
     const [statusFilter, setStatusFilter] = useState<string>('all'); 
     
+    // Show loading skeleton while data is being fetched
+    if (!_hydrated || !hasHydrated) {
+        return <MilestoneDelayReportSkeleton />;
+    }
+
     const projectsWithLaunchDate = useMemo(() => projects.filter(p => p.dao.expectedLaunchDate), [projects]);
 
     const directionsForFilter = useMemo(() => {
@@ -199,88 +278,41 @@ function MilestoneDelayReportPage() {
         const groupedByDao: Record<string, { project: Project; milestones: MilestoneDelayInfo[] }> = filteredDelayData.reduce((acc, item) => {
           const project = projectsWithLaunchDate.find(p => p.id === item.projectId);
           if (!project) return acc;
+
           if (!acc[item.projectId]) {
             acc[item.projectId] = { project, milestones: [] };
           }
           acc[item.projectId].milestones.push(item);
           return acc;
-        }, {} as Record<string, { project: Project, milestones: MilestoneDelayInfo[] }>);
+        }, {} as Record<string, { project: Project; milestones: MilestoneDelayInfo[] }>);
         
-        let daoGroups = Object.values(groupedByDao).map(group => {
-            // Build milestones in fixed order
-            const milestonesInOrder = MILESTONE_ORDER
-              .map(milestoneType => group.milestones.find(m => m.milestone === milestoneType))
-              .filter(Boolean) as MilestoneDelayInfo[];
-            return {
-                projectId: group.project.id,
-                projectName: group.project.name,
-                estimation: group.project.dao.estimatedBudget,
-                launchDate: group.project.dao.expectedLaunchDate,
-                direction: directionMap.get(group.project.directionId) || group.project.directionId,
-                milestones: milestonesInOrder,
-                maxDelay: Math.max(...milestonesInOrder.map(m => m.delay ?? -Infinity)),
-            };
+        Object.values(groupedByDao).forEach(group => {
+          group.milestones.sort((a, b) => {
+            const aIndex = MILESTONE_ORDER.indexOf(a.milestone);
+            const bIndex = MILESTONE_ORDER.indexOf(b.milestone);
+            return aIndex - bIndex;
+          });
         });
         
-        if (sortConfig.key) {
-            daoGroups.sort((a, b) => {
-                let aValue: string | number;
-                let bValue: string | number;
+        const sortedEntries = Object.entries(groupedByDao).sort(([,a], [,b]) => {
+          const aTotalDelay = a.milestones.reduce((sum, m) => sum + (m.delay || 0), 0);
+          const bTotalDelay = b.milestones.reduce((sum, m) => sum + (m.delay || 0), 0);
+          return sortConfig.direction === 'desc' ? bTotalDelay - aTotalDelay : aTotalDelay - bTotalDelay;
+        });
 
-                if (sortConfig.key === 'projectName') {
-                    aValue = a.projectName;
-                    bValue = b.projectName;
-                } else if (sortConfig.key === 'delay') {
-                    const delayA = a.maxDelay === -Infinity ? -1e9 : a.maxDelay;
-                    const delayB = b.maxDelay === -Infinity ? -1e9 : b.maxDelay;
-                    aValue = delayA;
-                    bValue = delayB;
-                }
-                else {
-                    aValue = a.projectName;
-                    bValue = b.projectName;
-                }
+        return sortedEntries;
+    }, [filteredDelayData, projectsWithLaunchDate, sortConfig]);
 
-                if (aValue < bValue) return sortConfig.direction === 'asc' ? -1 : 1;
-                if (aValue > bValue) return sortConfig.direction === 'asc' ? 1 : -1;
-                return 0;
-            });
-        }
-        return daoGroups;
-    }, [filteredDelayData, projectsWithLaunchDate, sortConfig, directionMap]);
-  
     const requestSort = (key: string) => {
         let direction: 'asc' | 'desc' = 'asc';
-        if (sortConfig.key === key && sortConfig.direction === 'asc') direction = 'desc';
+        if (sortConfig.key === key && sortConfig.direction === 'asc') {
+            direction = 'desc';
+        }
         setSortConfig({ key, direction });
     };
-  
-    const getDelayBadge = (delay: number | null, plannedDate: Date | null, actualDate: Date | null) => {
-        if (plannedDate === null) return <Badge variant="outline">Non Requis</Badge>;
-        
-        if (actualDate) { // Milestone is completed
-            if (delay === null) return <Badge variant="secondary">Terminé</Badge>; // Should not happen if actualDate is set, but for safety
-            if (delay < 0) return <Badge className="bg-chart-2/20 text-chart-2 border-chart-2/40">{`${Math.abs(delay)}j en avance`}</Badge>;
-            if (delay === 0) return <Badge className="bg-chart-2/20 text-chart-2 border-chart-2/40">À temps</Badge>;
-            if (delay > 0 && delay <= 7) return <Badge className="bg-chart-5/20 text-chart-5 border-chart-5/40">{`${delay}j de retard`}</Badge>;
-            return <Badge variant="destructive">{`${delay}j de retard`}</Badge>;
-        }
-        
-        // Milestone is pending
-        const today = new Date();
-        const diff = differenceInDays(plannedDate, today);
 
-        if (diff < 0) {
-            return <Badge variant="destructive">{`En retard de ${Math.abs(diff)} j`}</Badge>;
-        }
-        if (diff === 0) {
-            return <Badge variant="warning">Aujourd'hui</Badge>;
-        }
-        return <Badge variant="outline">{`Dans ${diff} j`}</Badge>;
-    }
-    
     const SortableHeader = ({ sortKey, children, className }: { sortKey: string; children: React.ReactNode; className?: string }) => (
-        <TableHead className={cn("cursor-pointer whitespace-nowrap", className)} onClick={() => requestSort(sortKey)}>
+        <TableHead className={cn("cursor-pointer", className)} onClick={() => requestSort(sortKey)}>
             <div className="flex items-center gap-2">
                 {children}
                 {sortConfig.key === sortKey && <ArrowUpDown className="h-4 w-4" />}
@@ -288,125 +320,165 @@ function MilestoneDelayReportPage() {
         </TableHead>
     );
 
+    const getDelayBadge = (delay: number | null) => {
+        if (delay === null) return <Badge variant="secondary">En attente</Badge>;
+        if (delay > 0) return <Badge variant="destructive">{delay} jours de retard</Badge>;
+        if (delay < 0) return <Badge variant="default">{Math.abs(delay)} jours d'avance</Badge>;
+        return <Badge variant="outline">À temps</Badge>;
+    };
+
     return (
         <div className="space-y-6">
-             <div className="space-y-1">
-                <h1 className="text-3xl md:text-4xl font-bold font-headline">Rapport sur les Délais des Jalons</h1>
-                <p className="text-lg text-muted-foreground">
-                    Analyse des écarts entre les dates prévisionnelles et réelles pour les étapes clés du cycle de vie des DAOs.
-                </p>
-            </div>
-            
-            <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-                <KpiCard title="Jalons Analysés" value={kpiData.totalAnalyzed} icon={ListChecks} description="Nombre total de jalons avec une date réelle." />
-                <KpiCard title="Retard Moyen" value={kpiData.averageDelay} icon={Clock} description="Retard moyen pour les jalons terminés en retard." />
-                <KpiCard title="Taux de Respect des Délais" value={kpiData.onTimeRate} icon={Percent} description="Pourcentage des jalons terminés à temps ou en avance." />
-            </div>
-
             <Card>
                 <CardHeader>
-                    <CardTitle>Analyse Détaillée par DAO</CardTitle>
-                     <CardDescription>
-                        Filtrez et triez les données pour identifier les goulots d'étranglement et les performances par DAO.
-                    </CardDescription>
+                    <div className="flex items-center gap-4">
+                        <ListChecks className="w-8 h-8 text-primary" />
+                        <div>
+                            <CardTitle>Rapport de Retard sur Jalons</CardTitle>
+                            <CardDescription>
+                                Analyse détaillée des retards sur les jalons critiques des projets par rapport aux dates prévues.
+                            </CardDescription>
+                        </div>
+                    </div>
                 </CardHeader>
-                <CardContent className="pt-6">
-                    <div className="flex flex-col md:flex-row gap-4 justify-between items-center p-4 border rounded-lg bg-muted/50 mb-4 no-print">
-                        <div className="flex flex-wrap items-center gap-4">
-                             <div className="flex items-center gap-2">
+                <CardContent>
+                    <div className="space-y-6">
+                        <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
+                            <KpiCard
+                                title="Jalons analysés"
+                                value={kpiData.totalAnalyzed}
+                                icon={ListChecks}
+                                description="Nombre total de jalons terminés"
+                            />
+                            <KpiCard
+                                title="Retard moyen"
+                                value={kpiData.averageDelay}
+                                icon={Clock}
+                                description="Moyenne des retards en jours"
+                            />
+                            <KpiCard
+                                title="Taux ponctualité"
+                                value={kpiData.onTimeRate}
+                                icon={Percent}
+                                description="Jalons terminés à temps"
+                            />
+                            <KpiCard
+                                title="Jalons en retard"
+                                value={filteredDelayData.filter(d => d.delay && d.delay > 0).length}
+                                icon={Clock}
+                                description="Nombre de jalons en retard"
+                            />
+                        </div>
+
+                        <div className="flex flex-col md:flex-row gap-4 mb-4 p-4 border rounded-lg bg-muted/50">
+                            <div className="grid gap-2 flex-1">
                                 <Label htmlFor="direction-filter">Direction</Label>
                                 <Select value={directionFilter} onValueChange={setDirectionFilter}>
-                                <SelectTrigger id="direction-filter" className="w-[200px]"><SelectValue /></SelectTrigger>
-                                <SelectContent>
-                                    <SelectItem value="all">Toutes les directions</SelectItem>
-                                    {directionsForFilter.map(d => <SelectItem key={d.id} value={d.id}>{d.name}</SelectItem>)}
-                                </SelectContent>
+                                    <SelectTrigger id="direction-filter">
+                                        <SelectValue placeholder="Toutes les directions" />
+                                    </SelectTrigger>
+                                    <SelectContent>
+                                        <SelectItem value="all">Toutes les directions</SelectItem>
+                                        {directionsForFilter.map(d => (
+                                            <SelectItem key={d.id} value={d.id}>{d.abbreviation}</SelectItem>
+                                        ))}
+                                    </SelectContent>
                                 </Select>
                             </div>
-                            <div className="flex items-center gap-2">
+                            <div className="grid gap-2 flex-1">
                                 <Label htmlFor="dao-filter">DAO</Label>
-                                <Select value={daoFilter} onValueChange={setDaoFilter} disabled={availableDaos.length <= 1}>
-                                <SelectTrigger id="dao-filter" className="w-[300px]"><SelectValue /></SelectTrigger>
-                                <SelectContent>
-                                    {availableDaos.map(pId => <SelectItem key={pId} value={pId}>{pId === 'all' ? 'Tous les DAOs' : daoMap.get(pId)}</SelectItem>)}
-                                </SelectContent>
+                                <Select value={daoFilter} onValueChange={setDaoFilter}>
+                                    <SelectTrigger id="dao-filter">
+                                        <SelectValue placeholder="Tous les DAOs" />
+                                    </SelectTrigger>
+                                    <SelectContent>
+                                        <SelectItem value="all">Tous les DAOs</SelectItem>
+                                        {availableDaos.filter(id => id !== 'all').map(id => (
+                                            <SelectItem key={id} value={id}>{daoMap.get(id) || id}</SelectItem>
+                                        ))}
+                                    </SelectContent>
                                 </Select>
                             </div>
-                            <div className="flex items-center gap-2">
-                                <Label htmlFor="status-filter">Statut Écart</Label>
+                            <div className="grid gap-2 flex-1">
+                                <Label htmlFor="status-filter">Statut</Label>
                                 <Select value={statusFilter} onValueChange={setStatusFilter}>
-                                <SelectTrigger id="status-filter" className="w-[150px]"><SelectValue /></SelectTrigger>
-                                <SelectContent>
-                                    <SelectItem value="all">Tous</SelectItem>
-                                    <SelectItem value="retard">En retard</SelectItem>
-                                    <SelectItem value="avance">En avance</SelectItem>
-                                    <SelectItem value="attente">En attente</SelectItem>
-                                    <SelectItem value="non_requis">Non Requis</SelectItem>
-                                </SelectContent>
+                                    <SelectTrigger id="status-filter">
+                                        <SelectValue placeholder="Tous les statuts" />
+                                    </SelectTrigger>
+                                    <SelectContent>
+                                        <SelectItem value="all">Tous les statuts</SelectItem>
+                                        <SelectItem value="retard">En retard</SelectItem>
+                                        <SelectItem value="avance">En avance</SelectItem>
+                                        <SelectItem value="attente">En attente</SelectItem>
+                                        <SelectItem value="non_requis">Non requis</SelectItem>
+                                    </SelectContent>
                                 </Select>
+                            </div>
+                            <div className="grid gap-2 flex-1">
+                                <Label>Trier par</Label>
+                                <Button variant="outline" onClick={() => requestSort('delay')} className="w-full">
+                                    <ArrowUpDown className="h-4 w-4 mr-2" />
+                                    Retard
+                                </Button>
                             </div>
                         </div>
-                         <Button variant="outline" className="ml-auto" onClick={() => window.print()}>
-                            <Printer className="mr-2 h-4 w-4" />
-                            Imprimer
-                        </Button>
-                    </div>
 
-                    <div className="border rounded-lg">
-                        <Table>
-                            <TableHeader>
-                                <TableRow>
-                                    <SortableHeader sortKey="projectName" className="w-[25%]">DAO</SortableHeader>
-                                    <TableHead>Estimation</TableHead>
-                                    <TableHead>Lancement Prévu</TableHead>
-                                    <TableHead>Direction</TableHead>
-                                    <TableHead className="w-[20%]">Étape Jalon</TableHead>
-                                    <TableHead>Date Prévue</TableHead>
-                                    <TableHead>Date Réelle</TableHead>
-                                    <SortableHeader sortKey="delay">Écart</SortableHeader>
-                                </TableRow>
-                            </TableHeader>
-                            <TableBody>
-                                {groupedAndSortedData.length > 0 ? (
-                                    groupedAndSortedData.map((group) => (
-                                    <React.Fragment key={group.projectId}>
-                                        {group.milestones.map((item, milestoneIndex) => (
-                                        <TableRow key={`${item.projectId}-${item.milestone}`}>
-                                            {milestoneIndex === 0 && (
-                                                <>
-                                                <TableCell rowSpan={group.milestones.length} className="font-medium align-top bg-muted/50 border-b">
-                                                    <TransitionLink href={`/dao/${group.projectId}`} className="hover:underline">{group.projectName}</TransitionLink>
-                                                </TableCell>
-                                                <TableCell rowSpan={group.milestones.length} className="align-top bg-muted/50 border-b whitespace-nowrap">
-                                                    {group.estimation.toLocaleString('fr-FR')} MAD
-                                                </TableCell>
-                                                <TableCell rowSpan={group.milestones.length} className="align-top bg-muted/50 border-b whitespace-nowrap">
-                                                    {group.launchDate ? formatDateTime(group.launchDate, 'dd/MM/yyyy') : '-'}
-                                                </TableCell>
-                                                <TableCell rowSpan={group.milestones.length} className="align-top bg-muted/50 border-b">
-                                                    {group.direction}
-                                                </TableCell>
-                                                </>
-                                            )}
-                                            <TableCell>{item.milestone}</TableCell>
-                                            <TableCell>
-                                                {item.plannedDate ? format(item.plannedDate, 'dd/MM/yyyy', { locale: fr }) : <Badge variant="outline">Non Requis</Badge>}
-                                            </TableCell>
-                                            <TableCell>{item.actualDate ? format(item.actualDate, 'dd/MM/yyyy', { locale: fr }) : '-'}</TableCell>
-                                            <TableCell>{getDelayBadge(item.delay, item.plannedDate, item.actualDate)}</TableCell>
-                                        </TableRow>
-                                        ))}
-                                    </React.Fragment>
-                                    ))
-                                ) : (
+                        <div className="rounded-md border">
+                            <Table>
+                                <TableHeader className="bg-muted">
                                     <TableRow>
-                                    <TableCell colSpan={8} className="h-24 text-center">
-                                        Aucun DAO ne correspond aux filtres sélectionnés.
-                                    </TableCell>
+                                        <SortableHeader sortKey="project">DAO</SortableHeader>
+                                        <SortableHeader sortKey="milestone">Jalon</SortableHeader>
+                                        <TableHead>Date prévue</TableHead>
+                                        <TableHead>Date réelle</TableHead>
+                                        <SortableHeader sortKey="delay">Retard</SortableHeader>
+                                        <TableHead>Direction</TableHead>
+                                        <TableHead>Actions</TableHead>
                                     </TableRow>
-                                )}
-                            </TableBody>
-                        </Table>
+                                </TableHeader>
+                                <TableBody>
+                                    {groupedAndSortedData.length > 0 ? (
+                                        groupedAndSortedData.map(([projectId, { project, milestones }]) => (
+                                            milestones.map((milestone, index) => (
+                                                <TableRow key={`${projectId}-${index}`}>
+                                                    {index === 0 && (
+                                                        <TableCell rowSpan={milestones.length} className="font-medium">
+                                                            {project.name}
+                                                        </TableCell>
+                                                    )}
+                                                    <TableCell>{milestone.milestone}</TableCell>
+                                                    <TableCell>
+                                                        {milestone.plannedDate ? format(milestone.plannedDate, 'dd/MM/yyyy', { locale: fr }) : '-'}
+                                                    </TableCell>
+                                                    <TableCell>
+                                                        {milestone.actualDate ? format(milestone.actualDate, 'dd/MM/yyyy', { locale: fr }) : '-'}
+                                                    </TableCell>
+                                                    <TableCell>
+                                                        {getDelayBadge(milestone.delay)}
+                                                    </TableCell>
+                                                    <TableCell>
+                                                        {directionMap.get(project.directionId) || project.directionId}
+                                                    </TableCell>
+                                                    <TableCell>
+                                                        <Button variant="outline" size="sm" asChild>
+                                                            <TransitionLink href={`/dao/${projectId}`}>
+                                                                Voir
+                                                            </TransitionLink>
+                                                        </Button>
+                                                    </TableCell>
+                                                </TableRow>
+                                            ))
+                                        ))
+                                    ) : (
+                                        <TableRow>
+                                            <TableCell colSpan={7} className="h-24 text-center">
+                                                Aucune donnée à afficher.
+                                            </TableCell>
+                                        </TableRow>
+                                    )}
+                                </TableBody>
+                            </Table>
+                        </div>
                     </div>
                 </CardContent>
             </Card>
