@@ -18,8 +18,6 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { STAGES, stageVariantMap, STAGE_DISPLAY_NAMES } from '@/lib/organization';
-import { format } from 'date-fns';
-import { fr } from 'date-fns/locale';
 import { useDirectionStore } from '@/stores/direction-store';
 import { useDivisionStore } from '@/stores/division-store';
 import { withAuth } from '@/hooks/withAuth';
@@ -28,6 +26,7 @@ import { useRouter } from 'next/navigation';
 import { FilterSkeleton } from '@/components/ui/loading-skeletons/filter-skeleton';
 import { Skeleton } from '@/components/ui/skeleton';
 import { exportToCSV, exportToExcel, formatProjectDataForExport } from '@/lib/export-utils';
+import { formatDateTime } from '@/lib/formatDateTime';
 
 // Loading skeleton component for the table that matches the actual table structure
 function AdminDaosTableSkeleton() {
@@ -568,7 +567,7 @@ function AdminDaosPage() {
                           </TableCell>
                           <TableCell className="whitespace-nowrap">
                             {p.dao.expectedLaunchDate ?
-                              format(new Date(p.dao.expectedLaunchDate), 'dd/MM/yyyy', { locale: fr }) :
+                              formatDateTime(p.dao.expectedLaunchDate, 'dd/MM/yyyy') :
                               '-'
                             }
                           </TableCell>
@@ -587,7 +586,7 @@ function AdminDaosPage() {
                           </TableCell>
                           <TableCell className="whitespace-nowrap">
                             {p.createdAt ?
-                              format(new Date(p.createdAt), 'dd/MM/yyyy', { locale: fr }) :
+                              formatDateTime(p.createdAt, 'dd/MM/yyyy') :
                               '-'
                             }
                           </TableCell>
