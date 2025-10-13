@@ -15,6 +15,7 @@ import { Calendar } from "@/components/ui/calendar";
 import { cn } from "@/lib/utils";
 import { format } from "date-fns";
 import { fr } from "date-fns/locale";
+import { formatDateTime } from "@/lib/formatDateTime";
 
 interface AwardActionsProps {
   project: Project;
@@ -73,7 +74,7 @@ export function AwardActions({ project, selectedBidId, setSelectedBidId, handleD
               <p className="font-medium">{recentCeComment.userName} ({recentCeComment.role})</p>
               <p className="mt-2 italic">"{recentCeComment.details}"</p>
               <p className="text-xs mt-2 text-muted-foreground">
-                Posté le {format(new Date(recentCeComment.timestamp), 'd MMMM yyyy', { locale: fr })}
+                Posté le {formatDateTime(recentCeComment.timestamp, 'd MMMM yyyy')}
               </p>
             </AlertDescription>
           </Alert>

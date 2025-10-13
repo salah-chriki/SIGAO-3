@@ -31,6 +31,7 @@ import { HISTORY_ACTIONS, PROJECT_STAGES } from '@/lib/organization';
 import { useAuthStore } from '@/stores/auth-store';
 import { useNotificationStore } from '@/stores/notification-store';
 import { withAuth } from '@/hooks/withAuth';
+import { formatDateTime } from '@/lib/formatDateTime';
 
 function NewDaoPage() {
     const router = useRouter();
@@ -411,7 +412,7 @@ function NewDaoPage() {
                                                 className={cn("w-full justify-start text-left font-normal", !launchDate && "text-muted-foreground")}
                                             >
                                                 <CalendarIcon className="mr-2 h-4 w-4" />
-                                                {launchDate ? format(launchDate, 'd MMMM yyyy', { locale: fr }) : <span>Choisir une date</span>}
+                                                {launchDate ? formatDateTime(launchDate, 'd MMMM yyyy') : <span>Choisir une date</span>}
                                             </Button>
                                         </PopoverTrigger>
                                         <PopoverContent className="w-auto p-0">

@@ -1,14 +1,11 @@
-import { formatDateTime } from "@/lib/formatDateTime";
-
 'use client';
 
+import { formatDateTime } from "@/lib/formatDateTime";
 import type { Project, User, UserRole } from '@/lib/types';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { HistoryLog } from '@/components/shared/history-log';
 import { useProjectMasterStore } from '@/stores/project-master-store';
-import { format } from 'date-fns';
-import { fr } from 'date-fns/locale';
-import { Download, Trophy, UserCheck } from 'lucide-react';
+import { Trophy, UserCheck } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Textarea } from '@/components/ui/textarea';
@@ -189,7 +186,7 @@ export default function AdminDaoView({ project }: AdminDaoViewProps) {
                                                     </div>
                                                     <div className="space-y-1">
                                                         <p className="font-medium text-muted-foreground">Date prévue pour le lancement</p>
-                                                        <p>{format(new Date(projectMaster.startDate), 'd MMMM yyyy', { locale: fr })}</p>
+                                                        <p>{formatDateTime(projectMaster.startDate, 'd MMMM yyyy')}</p>
                                                     </div>
                                                 </div>
                                                 <div className="grid grid-cols-2 gap-4">
@@ -224,7 +221,7 @@ export default function AdminDaoView({ project }: AdminDaoViewProps) {
                             {project.dao.expectedLaunchDate && (
                             <div className="space-y-1">
                                 <p className="font-medium text-muted-foreground">Date de lancement prévue</p>
-                                <p className="font-semibold">{format(new Date(project.dao.expectedLaunchDate), 'd MMMM yyyy', { locale: fr })}</p>
+                                <p className="font-semibold">{formatDateTime(project.dao.expectedLaunchDate, 'd MMMM yyyy')}</p>
                             </div>
                             )}
                         </div>
@@ -294,7 +291,7 @@ export default function AdminDaoView({ project }: AdminDaoViewProps) {
                                               </div>
                                               <div className="space-y-1">
                                                 <p className="font-medium text-muted-foreground">Date de Soumission</p>
-                                                <p>{format(new Date(bid.submissionDate), 'd MMMM yyyy, HH:mm', { locale: fr })}</p>
+                                                <p>{formatDateTime(bid.submissionDate, 'd MMMM yyyy, HH:mm')}</p>
                                               </div>
                                             </div>
                                             <div className="grid grid-cols-2 gap-4">
@@ -320,7 +317,7 @@ export default function AdminDaoView({ project }: AdminDaoViewProps) {
                                     </div>
                                   </TableCell>
                                   <TableCell>{bid.taxId || 'N/A'}</TableCell>
-                                  <TableCell>{formatDateTime(bid.submissionDate, 'dd MMMM yyyy')}</TableCell>
+                                  <TableCell>{formatDateTime(bid.submissionDate, 'd MMMM yyyy')}</TableCell>
                                   <TableCell>{typeof bid.amount === 'number' ? `${bid.amount.toLocaleString('fr-FR')} MAD` : 'N/A'}</TableCell>
                                   <TableCell>{bid.executionTimeframe || 'N/A'}</TableCell>
                                   <TableCell>{bid.observations || 'N/A'}</TableCell>
@@ -371,7 +368,7 @@ export default function AdminDaoView({ project }: AdminDaoViewProps) {
                                                 </div>
                                                 <div className="space-y-1">
                                                     <p className="font-medium text-muted-foreground">Date de Soumission</p>
-                                                    <p>{format(new Date(awardedBid.submissionDate), 'd MMMM yyyy', { locale: fr })}</p>
+                                                    <p>{formatDateTime(awardedBid.submissionDate, 'd MMMM yyyy')}</p>
                                                 </div>
                                             </div>
                                              <div className="grid grid-cols-2 gap-4">

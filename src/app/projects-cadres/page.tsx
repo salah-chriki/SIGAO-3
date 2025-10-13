@@ -38,6 +38,7 @@ import { Switch } from '@/components/ui/switch';
 import { withAuth } from '@/hooks/withAuth';
 import { useAuthStore } from '@/stores/auth-store';
 import { FilterSkeleton, TableSkeleton, FormSkeleton } from '@/components/ui/loading-skeletons';
+import { formatDateTime } from '@/lib/formatDateTime';
 
 const priorities: Priority[] = ['Faible', 'Moyenne', 'Élevée'];
 const natures: Nature[] = ["Fournitures", "Services", "Travaux"];
@@ -430,7 +431,7 @@ function ProjectsCadresPage() {
                                             </TableCell>
                                             <TableCell className="text-center">{directionMap.get(project.directionId) || project.directionId} &gt; {divisionMap.get(project.divisionId) || project.divisionId}</TableCell>
                                             <TableCell className="text-center"><Badge className={cn(priorityColor[project.priority])}>{project.priority}</Badge></TableCell>
-                                            <TableCell className="text-center">{project.startDate ? format(new Date(project.startDate), 'dd/MM/yyyy') : ''}</TableCell>
+                                            <TableCell className="text-center">{project.startDate ? formatDateTime(project.startDate, 'dd/MM/yyyy') : ''}</TableCell>
                                             <TableCell className="text-center">{project.nature}</TableCell>
                                             <TableCell className="text-center">{project.passationMode}</TableCell>
                                             <TableCell className="text-center">
@@ -438,7 +439,7 @@ function ProjectsCadresPage() {
                                                     {project.isPpm ? 'Oui' : 'Non'}
                                                 </Badge>
                                             </TableCell>
-                                        <TableCell className="text-center">{project.createdAt ? format(new Date(project.createdAt), 'dd/MM/yyyy') : ''}</TableCell>
+                                        <TableCell className="text-center">{project.createdAt ? formatDateTime(project.createdAt, 'dd/MM/yyyy') : ''}</TableCell>
                                         </TableRow>
                                     ))}
                                 </TableBody>

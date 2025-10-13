@@ -19,6 +19,7 @@ import { useDirectionStore } from '@/stores/direction-store';
 import { HISTORY_ACTIONS } from '@/lib/organization';
 import { TransitionLink } from '@/components/shared/transition-link';
 import { withAuth } from '@/hooks/withAuth';
+import { formatDateTime } from '@/lib/formatDateTime';
 
 type Milestone = "Date d'ouverture" | "Date d'achèvement" | "Date d'approbation" | "Date de visa" | "Date de notification d'approbation" | "Date d'enregistrement du marché" | "Date de commencement des travaux";
 
@@ -380,7 +381,7 @@ function MilestoneDelayReportPage() {
                                                     {group.estimation.toLocaleString('fr-FR')} MAD
                                                 </TableCell>
                                                 <TableCell rowSpan={group.milestones.length} className="align-top bg-muted/50 border-b whitespace-nowrap">
-                                                    {group.launchDate ? format(new Date(group.launchDate), 'dd/MM/yyyy', { locale: fr }) : '-'}
+                                                    {group.launchDate ? formatDateTime(group.launchDate, 'dd/MM/yyyy') : '-'}
                                                 </TableCell>
                                                 <TableCell rowSpan={group.milestones.length} className="align-top bg-muted/50 border-b">
                                                     {group.direction}

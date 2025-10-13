@@ -1,8 +1,6 @@
-import { formatDateTime } from "@/lib/formatDateTime";
-
 'use client';
 
-import { useEffect } from 'react';
+import { formatDateTime } from "@/lib/formatDateTime";
 import { usePasswordStatus } from '@/hooks/use-password-status';
 import { useState, useMemo } from 'react';
 import dynamic from 'next/dynamic';
@@ -18,13 +16,12 @@ import { useToast } from '@/hooks/use-toast';
 import { useErrorHandler } from '@/hooks/useErrorHandler';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
-import { format, addDays } from 'date-fns';
+import { format } from 'date-fns';
 import { fr } from 'date-fns/locale';
 import { ProvisionalTimeline } from './provisional-timeline';
 import { useProjectMasterStore } from '@/stores/project-master-store';
 import { useAuthStore } from '@/stores/auth-store';
 import { Badge } from '@/components/ui/badge';
-import { DaoDocumentList } from '@/components/shared/dao-document-list';
 import { EditableDaoDocuments } from '@/components/shared/editable-dao-documents';
 import { cn, completePreviousStage } from '@/lib/utils';
 import { useDirectionStore } from '@/stores/direction-store';
@@ -33,9 +30,6 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { STAGE_DISPLAY_NAMES, stageVariantMap, PROJECT_STAGES, HISTORY_ACTIONS } from '@/lib/organization';
 import { HistoryLog } from '@/components/shared/history-log';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
-import { ActionDialogWithDate } from '@/components/shared/action-dialog-with-date';
 
 // Dynamic imports for action components
 const ValidationActions = dynamic(() => import('./sm-dao-actions/validation-actions').then(m => m.ValidationActions), { loading: () => <Skeleton className="h-24" /> });
@@ -646,7 +640,7 @@ export default function SmDaoView({ project, user }: SmDaoViewProps) {
               {project.dao.expectedLaunchDate && (
                 <div className="space-y-1">
                   <p className="font-medium text-muted-foreground">Date de lancement prévue</p>
-                  <p className="font-semibold">{format(new Date(project.dao.expectedLaunchDate), 'd MMMM yyyy', { locale: fr })}</p>
+                  <p className="font-semibold">{formatDateTime(project.dao.expectedLaunchDate, 'd MMMM yyyy')}</p>
                 </div>
               )}
               <div className="space-y-1">
@@ -672,7 +666,7 @@ export default function SmDaoView({ project, user }: SmDaoViewProps) {
                           </div>
                           <div className="space-y-1">
                             <p className="font-medium text-muted-foreground">Date de Soumission</p>
-                            <p>{format(new Date(awardedBid.submissionDate), 'd MMMM yyyy', { locale: fr })}</p>
+                            <p>{formatDateTime(awardedBid.submissionDate, 'd MMMM yyyy')}</p>
                           </div>
                         </div>
                         <div className="grid grid-cols-2 gap-4">
@@ -757,7 +751,7 @@ export default function SmDaoView({ project, user }: SmDaoViewProps) {
                                   </div>
                                   <div className="space-y-1">
                                     <p className="font-medium text-muted-foreground">Date de Soumission</p>
-                                    <p>{format(new Date(bid.submissionDate), 'd MMMM yyyy, HH:mm', { locale: fr })}</p>
+                                    <p>{formatDateTime(bid.submissionDate, 'd MMMM yyyy, HH:mm')}</p>
                                   </div>
                                 </div>
                                 <div className="grid grid-cols-2 gap-4">

@@ -14,6 +14,7 @@ import { cn } from '@/lib/utils';
 import React from 'react';
 import type { VariantProps } from 'class-variance-authority';
 import { stageVariantMap, STAGE_DISPLAY_NAMES, HISTORY_ACTION_DISPLAY_NAMES, HISTORY_ACTIONS } from '@/lib/organization';
+import { formatDateTime } from '@/lib/formatDateTime';
 
 const roleVariantMap: Record<UserRole, VariantProps<typeof badgeVariants>['variant']> = {
     "Admin": "destructive",
@@ -87,8 +88,8 @@ export const HistoryLog = React.memo(function HistoryLog({ history }: { history:
                 <TableBody>                  
                     {history.map(event => (
                         <TableRow key={event.id}>
-                            <TableCell className="whitespace-nowrap">{format(new Date(event.timestamp), 'd MMMM yyyy HH:mm', { locale: fr })}</TableCell>
-                            <TableCell className="whitespace-nowrap">{event.actionDate ? format(new Date(event.actionDate), 'd MMMM yyyy', { locale: fr }) : '-'}</TableCell>
+                            <TableCell className="whitespace-nowrap">{formatDateTime(event.timestamp, 'd MMMM yyyy HH:mm')}</TableCell>
+                            <TableCell className="whitespace-nowrap">{event.actionDate ? formatDateTime(event.actionDate, 'd MMMM yyyy') : '-'}</TableCell>
                             <TableCell>
                                 {event.stage && (
                                     <Badge variant={stageVariantMap[event.stage as ProjectStage] || 'secondary'}>{STAGE_DISPLAY_NAMES[event.stage as ProjectStage]}</Badge>

@@ -10,6 +10,7 @@ import { useMemo } from "react";
 import { ActionDialogWithDate } from "@/components/shared/action-dialog-with-date";
 import { format } from "date-fns";
 import { fr } from "date-fns/locale";
+import { formatDateTime } from "@/lib/formatDateTime";
 
 interface ContractingActionsProps {
   project: Project;
@@ -77,7 +78,7 @@ export function ContractingActions({
             <p className="font-medium">{recentCeComment.userName} ({recentCeComment.role})</p>
             <p className="mt-2 italic">"{recentCeComment.details}"</p>
             <p className="text-xs mt-2 text-muted-foreground">
-              Posté le {format(new Date(recentCeComment.timestamp), 'd MMMM yyyy', { locale: fr })}
+              Posté le {formatDateTime(recentCeComment.timestamp, 'd MMMM yyyy')}
             </p>
           </AlertDescription>
         </Alert>
@@ -97,7 +98,7 @@ export function ContractingActions({
               <AlertDescription>
                 <p className="mt-2 italic">"{latestSbRevision.comment}"</p>
                 <p className="text-xs mt-2 text-muted-foreground">
-                  Posté le {format(new Date(latestSbRevision.date), 'd MMMM yyyy', { locale: fr })}
+                  Posté le {formatDateTime(latestSbRevision.date, 'd MMMM yyyy')}
                 </p>
               </AlertDescription>
             </Alert>

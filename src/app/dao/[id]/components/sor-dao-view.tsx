@@ -23,6 +23,7 @@ import { useDirectionStore } from '@/stores/direction-store';
 import { useDivisionStore } from '@/stores/division-store';
 import { ActionDialogWithDate } from '@/components/shared/action-dialog-with-date';
 import { useAuthStore } from '@/stores/auth-store';
+import { formatDateTime } from '@/lib/formatDateTime';
 
 interface SorDaoViewProps {
   project: Project;
@@ -182,7 +183,7 @@ export default function SorDaoView({ project, user }: SorDaoViewProps) {
                                                 </div>
                                                  <div className="space-y-1">
                                                     <p className="font-medium text-muted-foreground">Date de début</p>
-                                                    <p>{format(new Date(projectMaster.startDate), 'd MMMM yyyy', { locale: fr })}</p>
+                                                    <p>{formatDateTime(projectMaster.startDate, 'd MMMM yyyy')}</p>
                                                 </div>
                                             </div>
                                         </div>

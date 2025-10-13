@@ -23,6 +23,7 @@ import { useDirectionStore } from '@/stores/direction-store';
 import { useDivisionStore } from '@/stores/division-store';
 import { ActionDialogWithDate } from '@/components/shared/action-dialog-with-date';
 import { useAuthStore } from '@/stores/auth-store';
+import { formatDateTime } from '@/lib/formatDateTime';
 
 interface TpDaoViewProps {
     project: Project;
@@ -183,7 +184,7 @@ export default function TpDaoView({ project, user }: TpDaoViewProps) {
                                                 </div>
                                                 <div className="space-y-1">
                                                     <p className="font-medium text-muted-foreground">Date prévue pour le lancement</p>
-                                                    <p>{format(new Date(projectMaster.startDate), 'd MMMM yyyy', { locale: fr })}</p>
+                                                    <p>{formatDateTime(projectMaster.startDate, 'd MMMM yyyy')}</p>
                                                 </div>
                                             </div>
                                         </div>

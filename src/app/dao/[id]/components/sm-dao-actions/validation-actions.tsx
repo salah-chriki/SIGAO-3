@@ -15,6 +15,7 @@ import { useProjectStore } from '@/stores/project-store';
 import { format } from 'date-fns';
 import { fr } from 'date-fns/locale';
 import { PROJECT_STAGES } from '@/lib/types';
+import { formatDateTime } from '@/lib/formatDateTime';
 interface ValidationActionsProps {
   project: Project;
   handleSendToCE: (actionDate: Date, reference?: string) => void;
@@ -114,7 +115,7 @@ export function ValidationActions({ project, handleSendToCE, handleReturnToST }:
             <p className="font-medium">{lastUserRequiredActionComment.userName} ({lastUserRequiredActionComment.role})</p>
             <p className="mt-2 italic">"{lastUserRequiredActionComment.details}"</p>
             <p className="text-xs mt-2 text-muted-foreground">
-              Posté le {format(new Date(lastUserRequiredActionComment.timestamp), 'd MMMM yyyy', { locale: fr })}
+              Posté le {formatDateTime(lastUserRequiredActionComment.timestamp)}
             </p>
           </AlertDescription>
         </Alert>
@@ -134,8 +135,8 @@ export function ValidationActions({ project, handleSendToCE, handleReturnToST }:
           
           // Format the date safely
           const revisionDate = latestCeRevision.date 
-            ? format(new Date(latestCeRevision.date), 'd MMMM yyyy', { locale: fr })
-            : format(new Date(), 'd MMMM yyyy', { locale: fr });
+            ? formatDateTime(latestCeRevision.date, 'd MMMM yyyy')
+            : formatDateTime(new Date(), 'd MMMM yyyy');
           
           return (
             <>

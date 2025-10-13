@@ -1,6 +1,7 @@
-import { formatDateTime } from "@/lib/formatDateTime";
+
 'use client';
 
+import { formatDateTime } from "@/lib/formatDateTime";
 import React, { useEffect, useMemo, useState, useCallback } from 'react';
 import { useParams } from 'next/navigation';
 import type { Project, User, Document, DocumentCategory } from '@/lib/types';

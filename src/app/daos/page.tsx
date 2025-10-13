@@ -27,6 +27,7 @@ import { withAuth } from '@/hooks/withAuth';
 import { useToast } from '@/hooks/use-toast';
 import { useRouter } from 'next/navigation';
 import { FilterSkeleton, TableSkeleton } from '@/components/ui/loading-skeletons';
+import { formatDateTime } from '@/lib/formatDateTime';
 
 // Loading skeleton component for the table
 function AdminDaosTableSkeleton() {
@@ -388,7 +389,7 @@ function AdminDaosPage() {
                         </TableCell>                        
                         <TableCell><Badge variant={stageVariantMap[p.stage] || 'secondary'}>{STAGE_DISPLAY_NAMES[p.stage]}</Badge></TableCell>
                         <TableCell className="whitespace-nowrap">
-                          {p.dao.expectedLaunchDate ? format(new Date(p.dao.expectedLaunchDate), 'dd/MM/yyyy', { locale: fr }) : '-'}
+                          {p.dao.expectedLaunchDate ? formatDateTime(p.dao.expectedLaunchDate, 'dd/MM/yyyy') : '-'}
                         </TableCell>
                         <TableCell>
                           {p.dao.documentsCount > 0 ? (
@@ -402,7 +403,7 @@ function AdminDaosPage() {
                         </TableCell>
                         <TableCell className="text-right font-semibold whitespace-nowrap">{p.dao.estimatedBudget.toLocaleString('fr-FR')}</TableCell>
                         <TableCell className="whitespace-nowrap">
-                          {p.createdAt ? format(new Date(p.createdAt), 'dd/MM/yyyy', { locale: fr }) : '-'}
+                          {p.createdAt ? formatDateTime(p.createdAt, 'dd/MM/yyyy') : '-'}
                         </TableCell>                
                       </TableRow>
                     )

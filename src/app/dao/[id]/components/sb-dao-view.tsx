@@ -25,6 +25,7 @@ import { useDivisionStore } from '@/stores/division-store';
 import { ActionDialogWithDate } from '@/components/shared/action-dialog-with-date';
 import { useAuthStore } from '@/stores/auth-store';
 import { HISTORY_ACTIONS, PROJECT_STAGES } from '@/lib/organization';
+import { formatDateTime } from '@/lib/formatDateTime';
 
 interface SbDaoViewProps {
     project: Project;
@@ -254,7 +255,7 @@ export default function SbDaoView({ project, user }: SbDaoViewProps) {
                                                 </div>
                                                 <div className="space-y-1">
                                                     <p className="font-medium text-muted-foreground">Date prévue pour le lancement</p>
-                                                    <p>{format(new Date(projectMaster.startDate), 'd MMMM yyyy', { locale: fr })}</p>
+                                                    <p>{formatDateTime(projectMaster.startDate, 'd MMMM yyyy')}</p>
                                                 </div>
                                             </div>
                                         </div>
@@ -294,7 +295,7 @@ export default function SbDaoView({ project, user }: SbDaoViewProps) {
                                         )}
                                         {stSignatureEvent?.actionDate && (
                                             <span className="block text-xs text-muted-foreground font-normal">
-                                                Le {format(new Date(stSignatureEvent.actionDate), 'd MMMM yyyy', { locale: fr })}
+                                                Le {formatDateTime(stSignatureEvent.actionDate, 'd MMMM yyyy')}
                                             </span>
                                         )}
                                     </p>
@@ -331,7 +332,7 @@ export default function SbDaoView({ project, user }: SbDaoViewProps) {
                                                         {revisionUser
                                                             ? `${revisionUser.fullName} (${revisionUser.role})`
                                                             : `${revision.from === 'SM' ? 'Service Marché' : revision.from === 'CE' ? 'Commission Évaluation' : revision.from}`}
-                                                        <span className="text-muted-foreground"> • {format(new Date(revision.date), 'd MMMM yyyy', { locale: fr })}</span>
+                                                        <span className="text-muted-foreground"> • {formatDateTime(revision.date, 'd MMMM yyyy')}</span>
                                                     </p>
                                                     <p className="text-muted-foreground italic">{revision.comment}</p>
                                                 </div>

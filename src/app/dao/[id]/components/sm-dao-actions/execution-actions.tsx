@@ -14,6 +14,7 @@ import { format } from "date-fns";
 import { fr } from "date-fns/locale";
 import { cn } from "@/lib/utils";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import { formatDateTime } from "@/lib/formatDateTime";
 
 interface ExecutionActionsProps {
   project: Project;
@@ -74,7 +75,7 @@ export function ExecutionActions({
             <p className="font-medium">{recentCeComment.userName} ({recentCeComment.role})</p>
             <p className="mt-2 italic">"{recentCeComment.details}"</p>
             <p className="text-xs mt-2 text-muted-foreground">
-              Posté le {format(new Date(recentCeComment.timestamp), 'd MMMM yyyy', { locale: fr })}
+              Posté le {formatDateTime(recentCeComment.timestamp, 'd MMMM yyyy')}
             </p>
           </AlertDescription>
         </Alert>

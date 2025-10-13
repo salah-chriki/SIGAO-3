@@ -33,6 +33,7 @@ import { useDivisionStore } from '@/stores/division-store';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { HistoryLog } from '@/components/shared/history-log';
 import { PROJECT_STAGES, HISTORY_ACTIONS } from '@/lib/organization';
+import { formatDateTime } from '@/lib/formatDateTime';
 
 
 interface StDaoViewProps {
@@ -575,7 +576,7 @@ export default function StDaoView({ project: initialProject, user }: StDaoViewPr
                                                     disabled={isLoading}
                                                 >
                                                     <CalendarIcon className="mr-2 h-4 w-4" />
-                                                    {launchDate ? format(launchDate, 'd MMMM yyyy', { locale: fr }) : <span>Choisir une date</span>}
+                                                    {launchDate ? formatDateTime(launchDate, 'd MMMM yyyy') : <span>Choisir une date</span>}
                                                 </Button>
                                             </PopoverTrigger>
                                             <PopoverContent className="w-auto p-0">
@@ -964,7 +965,7 @@ export default function StDaoView({ project: initialProject, user }: StDaoViewPr
                                                             </div>
                                                             <div className="space-y-1">
                                                                 <p className="font-medium text-muted-foreground">Date prévue pour le lancement</p>
-                                                                <p>{format(new Date(selectedProjectMaster.startDate), 'd MMMM yyyy', { locale: fr })}</p>
+                                                                <p>{formatDateTime(selectedProjectMaster.startDate, 'd MMMM yyyy')}</p>
                                                             </div>
                                                         </div>
                                                     </div>
@@ -985,7 +986,7 @@ export default function StDaoView({ project: initialProject, user }: StDaoViewPr
                                     {project.dao.expectedLaunchDate && (
                                         <div className="space-y-1">
                                             <p className="font-medium text-muted-foreground">Date de lancement prévue</p>
-                                            <p className="font-semibold">{format(new Date(project.dao.expectedLaunchDate), 'd MMMM yyyy', { locale: fr })}</p>
+                                            <p className="font-semibold">{formatDateTime(project.dao.expectedLaunchDate, 'd MMMM yyyy')}</p>
                                         </div>
                                     )}
                                     <div className="space-y-1">
@@ -1011,7 +1012,7 @@ export default function StDaoView({ project: initialProject, user }: StDaoViewPr
                                                             </div>
                                                             <div className="space-y-1">
                                                                 <p className="font-medium text-muted-foreground">Date de Soumission</p>
-                                                                <p>{format(new Date(awardedBid.submissionDate), 'd MMMM yyyy', { locale: fr })}</p>
+                                                                <p>{formatDateTime(awardedBid.submissionDate, 'd MMMM yyyy')}</p>
                                                             </div>
                                                         </div>
                                                         <div className="grid grid-cols-2 gap-4">

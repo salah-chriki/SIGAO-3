@@ -14,6 +14,7 @@ import { useDirectionStore } from '@/stores/direction-store';
 import { useDivisionStore } from '@/stores/division-store';
 import { stageVariantMap, PROJECT_STAGES } from '@/lib/organization';
 import { useAuthStore } from '@/stores/auth-store';
+import { formatDateTime } from '@/lib/formatDateTime';
 
 interface ProjectCardProps {
   project: Project;
@@ -117,7 +118,7 @@ export const ProjectCard = React.memo(function ProjectCard({ project, highlight 
                  {project.dao.expectedLaunchDate && (
                     <div className="flex items-center gap-2 text-muted-foreground">
                         <Calendar className="h-4 w-4 shrink-0" />
-                        <span className="font-semibold text-foreground">{format(new Date(project.dao.expectedLaunchDate), 'd MMM yyyy', {locale: fr})}</span>
+                        <span className="font-semibold text-foreground">{formatDateTime(project.dao.expectedLaunchDate, 'd MMM yyyy')}</span>
                     </div>
                 )}
               </div>

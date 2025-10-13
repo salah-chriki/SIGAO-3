@@ -24,6 +24,7 @@ import { useDivisionStore } from '@/stores/division-store';
 import { HISTORY_ACTIONS, PROJECT_STAGES } from '@/lib/organization';
 import { ActionDialogWithDate } from '@/components/shared/action-dialog-with-date';
 import { useAuthStore } from '@/stores/auth-store';
+import { formatDateTime } from '@/lib/formatDateTime';
 
 
 interface CeDaoViewProps {
@@ -203,7 +204,7 @@ export default function CeDaoView({ project, user }: CeDaoViewProps) {
                                                 </div>
                                                  <div className="space-y-1">
                                                     <p className="font-medium text-muted-foreground">Date prévue pour le lancement</p>
-                                                    <p>{format(new Date(projectMaster.startDate), 'd MMMM yyyy', { locale: fr })}</p>
+                                                    <p>{formatDateTime(projectMaster.startDate, 'd MMMM yyyy')}</p>
                                                 </div>
                                             </div>
                                         </div>
@@ -224,7 +225,7 @@ export default function CeDaoView({ project, user }: CeDaoViewProps) {
                         {project.dao.expectedLaunchDate && (
                         <div className="space-y-1">
                             <p className="font-medium text-muted-foreground">Date de lancement prévue</p>
-                            <p className="font-semibold">{format(new Date(project.dao.expectedLaunchDate), 'd MMMM yyyy', { locale: fr })}</p>
+                            <p className="font-semibold">{formatDateTime(project.dao.expectedLaunchDate, 'd MMMM yyyy')}</p>
                         </div>
                         )}
                     </div>

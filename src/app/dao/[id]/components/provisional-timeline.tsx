@@ -11,6 +11,7 @@ import { CalendarClock } from 'lucide-react';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Badge } from '@/components/ui/badge';
 import { HISTORY_ACTIONS } from '@/lib/organization';
+import { formatDateTime } from '@/lib/formatDateTime';
 
 interface ProvisionalTimelineProps {
   project: Project;
@@ -119,7 +120,7 @@ export function ProvisionalTimeline({ project }: ProvisionalTimelineProps) {
       <CardHeader>
         <CardTitle>Échéancier Prévisionnel vs. Réel</CardTitle>
         <CardDescription>
-          Comparaison des dates clés estimées et des dates réelles du projet, basé sur la date de lancement prévue du {format(new Date(project.dao.expectedLaunchDate), "d MMMM yyyy", { locale: fr })}.
+          Comparaison des dates clés estimées et des dates réelles du projet, basé sur la date de lancement prévue du {formatDateTime(project.dao.expectedLaunchDate, "d MMMM yyyy")}.
         </CardDescription>
       </CardHeader>
       <CardContent>
