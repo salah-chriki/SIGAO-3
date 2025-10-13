@@ -161,7 +161,7 @@ export default function StDaoView({ project: initialProject, user }: StDaoViewPr
                 title: project.name,
                 description: project.dao.description,
                 budget: String(project.dao.estimatedBudget),
-                launchDate: project.dao.expectedLaunchDate ? new Date(project.dao.expectedLaunchDate) : undefined,
+                launchDate: project.dao.expectedLaunchDate ? new Date(formatDateTime(project.dao.expectedLaunchDate)) : undefined,
                 documents: project.dao.documents || [],
             };
             setTitle(newInitialState.title);
