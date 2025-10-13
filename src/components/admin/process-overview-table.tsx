@@ -54,29 +54,6 @@ export function ProcessOverviewTable() {
     const [selectedDirection, setSelectedDirection] = useState('all');
     const [sortConfig, setSortConfig] = useState<SortConfig>({ key: 'direction', direction: 'asc' });
 
-    // Format data for export
-    const exportData = useMemo(() => {
-        const data: any[] = [];
-        
-        processedData.forEach(group => {
-            group.divisions.forEach(division => {
-                const row: any = {
-                    'Direction': group.name,
-                    'Division': division.name,
-                    'Total Projets': division.totalProjects
-                };
-                
-                STAGES.forEach(stage => {
-                    row[STAGE_DISPLAY_NAMES[stage]] = division.stageCounts[stage] || 0;
-                });
-                
-                data.push(row);
-            });
-        });
-        
-        return data;
-    }, [projects, selectedDirection, sortConfig, directions, divisions, directionMap, divisionMap]);
-
     const processedData: DirectionGroup[] = useMemo(() => {
         const data: { [directionId: string]: { [divisionId: string]: { [key in ProjectStage]: number } } } = {};
 
@@ -141,6 +118,29 @@ export function ProcessOverviewTable() {
         
         return groupedData;
     }, [projects, selectedDirection, sortConfig, directions, divisions, directionMap, divisionMap]);
+
+    // Format data for export
+    const exportData = useMemo(() => {
+        const data: any[] = [];
+        
+        processedData.forEach(group => {
+            group.divisions.forEach(division => {
+                const row: any = {
+                    'Direction': group.name,
+                    'Division': division.name,
+                    'Total Projets': division.totalProjects
+                };
+                
+                STAGES.forEach(stage => {
+                    row[STAGE_DISPLAY_NAMES[stage]] = division.stageCounts[stage] || 0;
+                });
+                
+                data.push(row);
+            });
+        });
+        
+        return data;
+    }, [processedData]); // Only depend on processedData
 
     const requestSort = (key: string) => {
         let direction: 'asc' | 'desc' = 'asc';

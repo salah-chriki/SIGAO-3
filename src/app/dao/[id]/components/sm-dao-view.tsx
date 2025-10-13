@@ -617,7 +617,7 @@ export default function SmDaoView({ project, user }: SmDaoViewProps) {
                 {projectMaster ? (
                   <Dialog>
                     <DialogTrigger asChild>
-                      <Button variant="link" className="p-0 h-auto justify-start text-left text-sm font-normal leading-tight min-w-0 max-w-full">
+                      <Button variant="link" className="p-0 h-auto justify-start text-left text-sm font-normal leading-tight min-w-0 max-w-full" title={projectMaster.title}>
                         <span className="truncate block">{projectMaster.title}</span>
                       </Button>
                     </DialogTrigger>
@@ -653,7 +653,7 @@ export default function SmDaoView({ project, user }: SmDaoViewProps) {
                 {awardedBid ? (
                   <Dialog>
                     <DialogTrigger asChild>
-                      <Button variant="link" className="p-0 h-auto justify-start text-left text-sm font-normal leading-tight min-w-0 max-w-full">
+                      <Button variant="link" className="p-0 h-auto justify-start text-left text-sm font-normal leading-tight min-w-0 max-w-full" title={awardedBid.companyName || 'N/A'}>
                         <Trophy className="w-4 h-4 text-yellow-500 mr-2 flex-shrink-0" />
                         <span className="font-semibold truncate block">{awardedBid.companyName || 'N/A'}</span>
                       </Button>
@@ -739,7 +739,7 @@ export default function SmDaoView({ project, user }: SmDaoViewProps) {
                         <div className="flex items-center gap-2">
                           <Dialog>
                             <DialogTrigger asChild>
-                              <Button variant="link" className="p-0 h-auto justify-start text-left font-normal leading-tight min-w-0 max-w-full">
+                              <Button variant="link" className="p-0 h-auto justify-start text-left font-normal leading-tight min-w-0 max-w-full" title={bid.companyName || 'N/A'}>
                                 <span className="truncate block">{bid.companyName || 'N/A'}</span>
                               </Button>
                             </DialogTrigger>
