@@ -96,28 +96,7 @@ function UsersPage() {
   const [selectedDivision, setSelectedDivision] = useState('all');
   const [isLoading, setIsLoading] = useState(true);
 
-  // Fetch users when component mounts
-  useEffect(() => {
-    const loadUsers = async () => {
-      try {
-        await fetchUsers();
-      } catch (error) {
-        console.error('Error fetching users:', error);
-      } finally {
-        setIsLoading(false);
-      }
-    };
-
-    if (hasHydrated) {
-      loadUsers();
-    }
-  }, [fetchUsers, hasHydrated]);
-
-  // Show loading skeleton while data is being fetched
-  if (!hasHydrated || isLoading) {
-    return <UsersPageSkeleton />;
-  }
-
+  // Always calculate these values even if we might not use them
   const directionMap = useMemo(() => new Map(directions.map(d => [d.id, d.abbreviation])), [directions]);
   const divisionMap = useMemo(() => new Map(divisions.map(d => [d.id, d.abbreviation])), [divisions]);
 
@@ -135,6 +114,23 @@ function UsersPage() {
       return matchesSearch && matchesRole && matchesDirection && matchesDivision;
     });
   }, [allUsers, searchTerm, selectedRole, selectedDirection, selectedDivision]);
+
+  // Fetch users when component mounts
+  useEffect(() => {
+    const loadUsers = async () => {
+      try {
+        await fetchUsers();
+      } catch (error) {
+        console.error('Error fetching users:', error);
+      } finally {
+        setIsLoading(false);
+      }
+    };
+
+    if (hasHydrated) {
+      loadUsers();
+    }
+  }, [fetchUsers, hasHydrated]);
 
   const handleDeleteConfirm = async () => {
     if (!deletingUser) return;
@@ -156,6 +152,11 @@ function UsersPage() {
       setDeletingUser(null);
     }
   };
+
+  // Show loading skeleton while data is being fetched
+  if (!hasHydrated || isLoading) {
+    return <UsersPageSkeleton />;
+  }
 
   return (
     <div className="space-y-6">

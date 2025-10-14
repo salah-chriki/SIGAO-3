@@ -150,7 +150,6 @@ function findEventDate(history: HistoryEvent[], actionString: string | null): Da
 function MilestoneDelayReportPage() {
     const { projects, _hydrated } = useProjectStore();
     const { directions: allDirections } = useDirectionStore();
-    const directionMap = useMemo(() => new Map(allDirections.map(d => [d.id, d.abbreviation])), [allDirections]);
     const hasHydrated = useHasHydrated();
 
     const [sortConfig, setSortConfig] = useState<{ key: string; direction: 'asc' | 'desc' }>({ key: 'delay', direction: 'desc'});
@@ -158,11 +157,8 @@ function MilestoneDelayReportPage() {
     const [daoFilter, setDaoFilter] = useState<string>('all');
     const [statusFilter, setStatusFilter] = useState<string>('all'); 
     
-    // Show loading skeleton while data is being fetched
-    if (!_hydrated || !hasHydrated) {
-        return <MilestoneDelayReportSkeleton />;
-    }
-
+    // Always calculate these values even if we might not use them
+    const directionMap = useMemo(() => new Map(allDirections.map(d => [d.id, d.abbreviation])), [allDirections]);
     const projectsWithLaunchDate = useMemo(() => projects.filter(p => p.dao.expectedLaunchDate), [projects]);
 
     const directionsForFilter = useMemo(() => {
@@ -327,6 +323,11 @@ function MilestoneDelayReportPage() {
         if (delay < 0) return <Badge variant="default">{Math.abs(delay)} jours d'avance</Badge>;
         return <Badge variant="outline">À temps</Badge>;
     };
+
+    // Show loading skeleton while data is being fetched
+    if (!_hydrated || !hasHydrated) {
+        return <MilestoneDelayReportSkeleton />;
+    }
 
     return (
         <div className="space-y-6">
