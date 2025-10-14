@@ -1,13 +1,13 @@
 'use client';
 
-import { useState, useEffect, useMemo } from 'react';
+import { useState, useMemo } from 'react';
 import type { ProjectMaster, Priority, Nature, PassationMode } from '@/lib/types';
 import { useProjectMasterStore } from '@/stores/project-master-store';
 import { useToast } from '@/hooks/use-toast';
 import { useErrorHandler } from '@/hooks/useErrorHandler';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { PlusCircle, Edit, Trash2, CalendarIcon, ArrowLeft, Library, AlertCircle, RefreshCw } from 'lucide-react';
+import { PlusCircle, Edit, Trash2, CalendarIcon, ArrowLeft, Library } from 'lucide-react';
 import {
     Dialog,
     DialogContent,
@@ -40,7 +40,6 @@ import { withAuth } from '@/hooks/withAuth';
 import { useAuthStore } from '@/stores/auth-store';
 import { FilterSkeleton } from '@/components/ui/loading-skeletons/filter-skeleton';
 import { Skeleton } from '@/components/ui/skeleton';
-import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { formatDateTime } from '@/lib/formatDateTime';
 
 const priorities: Priority[] = ['Faible', 'Moyenne', 'Élevée'];
@@ -50,11 +49,11 @@ const passationModes: PassationMode[] = ["AO", "BC"];
 // Loading skeleton component for the table that matches the actual table structure
 function ProjectsCadresTableSkeleton() {
   const tableRows = 5;
-  
+
   return (
-    <Table 
-      role="status" 
-      aria-busy="true" 
+    <Table
+      role="status"
+      aria-busy="true"
       aria-label="Chargement des données des projets"
     >
       <TableHeader className="bg-muted sticky top-0">
@@ -150,60 +149,14 @@ function ProjectsCadresPageSkeleton() {
   );
 }
 
-// Error display component
-interface ProjectsCadresErrorProps {
-  error: string;
-  onRetry: () => void;
-}
-
-function ProjectsCadresError({ error, onRetry }: ProjectsCadresErrorProps) {
-  return (
-    <Alert variant="destructive">
-      <AlertCircle className="h-4 w-4" />
-      <AlertTitle>Erreur de chargement</AlertTitle>
-      <AlertDescription className="mt-2">
-        <p className="mb-3">{error}</p>
-        <Button
-          variant="outline"
-          size="sm"
-          onClick={onRetry}
-          className="gap-2"
-        >
-          <RefreshCw className="h-4 w-4" />
-          Réessayer
-        </Button>
-      </AlertDescription>
-    </Alert>
-  );
-}
-
-// Empty state component
-function ProjectsCadresEmptyState() {
-  return (
-    <div className="flex flex-col items-center justify-center py-12 text-center">
-      <Library className="h-12 w-12 text-muted-foreground mb-4" />
-      <h3 className="text-lg font-semibold mb-2">Aucun projet disponible</h3>
-      <p className="text-muted-foreground max-w-md">
-        Il n'y a actuellement aucun projet à afficher.
-        Les projets apparaîtront ici une fois qu'ils seront créés.
-      </p>
-    </div>
-  );
-}
-
 function ProjectsCadresPage() {
     const { toast } = useToast();
     const { handleApiError, showSuccess } = useErrorHandler();
     const router = useRouter();
     const { user: currentUser } = useAuthStore();
-    const { projectMasters, fetchProjectMasters, _loading, _error, _hydrated } = useProjectMasterStore();
+    const { projectMasters, addProjectMaster, updateProjectMaster, deleteProjectMaster } = useProjectMasterStore();
     const { directions } = useDirectionStore();
     const { divisions } = useDivisionStore();
-
-    // Fetch project masters on component mount
-    useEffect(() => {
-      fetchProjectMasters();
-    }, [fetchProjectMasters]);
 
     // Dialog and form state
     const [isDialogOpen, setIsDialogOpen] = useState(false);
@@ -334,7 +287,6 @@ function ProjectsCadresPage() {
         };
 
         try {
-            const { addProjectMaster, updateProjectMaster } = useProjectMasterStore.getState();
             if (editingProject) {
                 await updateProjectMaster(editingProject.id, projectData);
                 showSuccess('Succès', 'Projet mis à jour.');
@@ -360,7 +312,6 @@ function ProjectsCadresPage() {
         if (!deletingProject) return;
         
         try {
-            const { deleteProjectMaster } = useProjectMasterStore.getState();
             await deleteProjectMaster(deletingProject.id);
             showSuccess('Supprimé', 'Le projet a été supprimé.');
         } catch (error) {
@@ -384,41 +335,11 @@ function ProjectsCadresPage() {
 
     const canCreateProject = currentUser?.role === 'ST' && currentUser.projectAccesses && currentUser.projectAccesses.length > 0;
 
-    // Retry function that resets the hydrated state to force refetch
-    const handleRetry = () => {
-        // Reset the hydrated state in the store to force a refetch
-        useProjectMasterStore.setState({
-            _hydrated: false,
-            _error: null
-        });
-        fetchProjectMasters();
-    };
+    // At the beginning of the component, add a loading state
+    const [isLoading, setIsLoading] = useState(false);
 
-    // Show loading state
-    if (_loading && !_hydrated) {
+    if (isLoading) {
       return <ProjectsCadresPageSkeleton />;
-    }
-
-    // Show error state
-    if (_error && !_loading) {
-      return (
-        <div className="space-y-6">
-          <Card>
-            <CardHeader>
-              <div className="flex items-center gap-4">
-                <Library className="w-8 h-8 text-primary" />
-                <div>
-                  <CardTitle>Liste des projets</CardTitle>
-                  <CardDescription>Une erreur est survenue lors du chargement</CardDescription>
-                </div>
-              </div>
-            </CardHeader>
-            <CardContent>
-              <ProjectsCadresError error={_error} onRetry={handleRetry} />
-            </CardContent>
-          </Card>
-        </div>
-      );
     }
 
     return (
@@ -480,7 +401,7 @@ function ProjectsCadresPage() {
                                                 <Label htmlFor="division">Division *</Label>
                                                 <Select value={divisionId} onValueChange={setDivisionId} disabled={!directionId}>
                                                     <SelectTrigger><SelectValue placeholder="Sélectionner..." /></SelectTrigger>
-                                                    <SelectContent>{availableDivisions.map((d: any) => <SelectItem key={d.id} value={d.id}>{d.abbreviation}</SelectItem>)}</SelectContent>
+                                                    <SelectContent>{availableDivisions.map(d => <SelectItem key={d.id} value={d.id}>{d.abbreviation}</SelectItem>)}</SelectContent>
                                                 </Select>
                                             </div>
                                         </div>

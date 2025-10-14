@@ -228,7 +228,7 @@ function SmProcessOverviewPage() {
     );
 
     return (
-        <div className="w-full py-6 space-y-6 px-4 sm:px-6 lg:px-8 max-w-full">
+        <div>
             <Card>
                 <CardHeader>
                     <div className="flex items-center gap-4">
