@@ -6,7 +6,7 @@ import { useProjectStore } from '@/stores/project-store';
 import { ProjectCard } from '@/components/shared/project-card';
 import { Card, CardContent } from '@/components/ui/card';
 import useEmblaCarousel from 'embla-carousel-react';
-import { ChevronLeft, ChevronRight } from 'lucide-react';
+import { ChevronLeft, ChevronRight, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import React, { useCallback, useEffect, useState, useMemo } from 'react';
 import { useHasHydrated } from '@/hooks/use-has-hydrated';
@@ -126,7 +126,6 @@ export default function SmDashboard({ user }: SmDashboardProps) {
       {/* Search Input - Refactored for better UI/UX */}
       <div className="relative max-w-md">
         <div className="relative">
-          <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-muted-foreground h-4 w-4" />
           <Input
             placeholder="Rechercher par référence, titre ou nom de projet..."
             className="pl-10 pr-4 py-2 w-full rounded-md border border-input bg-background text-sm ring-offset-background file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 transition-all duration-200"
@@ -135,7 +134,7 @@ export default function SmDashboard({ user }: SmDashboardProps) {
             aria-label="Rechercher des projets"
           />
           {searchTerm && (
-            <button 
+            <button
               className="absolute right-3 top-1/2 transform -translate-y-1/2 text-muted-foreground hover:text-foreground transition-colors duration-200"
               onClick={() => setSearchTerm('')}
               aria-label="Effacer la recherche"

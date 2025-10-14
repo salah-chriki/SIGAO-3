@@ -2,16 +2,13 @@
 
 import { useAuthStore } from '@/stores/auth-store';
 import { useRouter } from 'next/navigation';
-import { useMemo, useTransition } from 'react';
 import { Avatar, AvatarImage, AvatarFallback } from '@/components/ui/avatar';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { LogOut, User as UserIcon, LifeBuoy, Settings } from 'lucide-react';
-import { useDirectionStore } from '@/stores/direction-store';
-import { useDivisionStore } from '@/stores/division-store';
 import { Skeleton } from '../ui/skeleton';
 import { useLogout } from '@/lib/auth-utils';
 
-export function RoleSwitcher() {
+export function AccountMenu() {
   const { user } = useAuthStore();
   const { handleLogout } = useLogout();
   const router = useRouter();

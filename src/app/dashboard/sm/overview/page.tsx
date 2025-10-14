@@ -49,7 +49,7 @@ function SmProcessOverviewPage() {
     const { user } = useAuthStore();
     const { directions } = useDirectionStore();
     const { divisions } = useDivisionStore();
-    const { summaryProjects, fetchSummary } = useProjectStore();
+    const { summaryProjects, fetchSummary, _summaryHydrated } = useProjectStore();
     const { toast } = useToast();
 
     const [selectedDirection, setSelectedDirection] = useState('all');
@@ -57,9 +57,11 @@ function SmProcessOverviewPage() {
 
     useEffect(() => {
         // Directions and divisions are already fetched in auth-store during login/restoreSession
-        // We only need to fetch summary projects here
-        fetchSummary();
-    }, [fetchSummary]);
+        // We need to fetch summary projects if not hydrated or if the flag is reset
+        if (!_summaryHydrated) {
+            fetchSummary();
+        }
+    }, [fetchSummary, _summaryHydrated]);
 
     // Display all directions and divisions (not just ones with projects)
     const availableDirections = useMemo(() => {

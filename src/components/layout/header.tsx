@@ -1,7 +1,7 @@
 
 "use client";
 import { TransitionLink } from '@/components/shared/transition-link';
-import { RoleSwitcher } from '@/components/layout/role-switcher';
+import { AccountMenu } from '@/components/layout/account-menu';
 import { FileCode2, Users, FolderKanban, AreaChart, LayoutDashboard, Library, Network, List, Menu, X } from 'lucide-react';
 import { usePathname } from 'next/navigation';
 import { cn } from '@/lib/utils';
@@ -48,14 +48,13 @@ export function Header() {
     return null; // Don't render header on login page or while loading
   }
 
-  const showAdminNav = user?.role === 'Admin';
-  const isStUser = user?.role === 'ST';
-  const isSmUser = user?.role === 'SM';
+  const navItemsByRole: Record<string, typeof adminNavItems> = {
+    'Admin': adminNavItems,
+    'ST': stNavItems,
+    'SM': smNavItems,
+  };
 
-  const showStNav = isStUser && !showAdminNav;
-  const showSmNav = isSmUser && !showAdminNav;
-
-  const currentNavItems = showAdminNav ? adminNavItems : showStNav ? stNavItems : showSmNav ? smNavItems : [];
+  const currentNavItems = navItemsByRole[user?.role] || [];
 
   const NavContent = () => currentNavItems.map(item => (
     <TransitionLink
@@ -92,7 +91,7 @@ export function Header() {
 
           <div className="ml-auto flex items-center gap-2">
             <NotificationsPopover />
-            <RoleSwitcher />
+            <AccountMenu />
             
             {/* Mobile Menu Button */}
             {currentNavItems.length > 0 && (
