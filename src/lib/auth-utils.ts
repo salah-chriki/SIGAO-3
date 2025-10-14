@@ -231,3 +231,27 @@ export function logoutAndRedirect() {
     window.location.href = '/login';
   }
 }
+
+/**
+ * Checks if a JWT token has expired
+ * @param {string} token - The JWT token to check
+ * @returns {boolean} True if token has expired, false otherwise
+ */
+export function isTokenExpired(token: string): boolean {
+  try {
+    const payload = JSON.parse(atob(token.split('.')[1]));
+    const exp = payload.exp;
+    
+    if (!exp) return true;
+    
+    // Convert expiration time to milliseconds and compare with current time
+    const expirationTime = exp * 1000;
+    const currentTime = Date.now();
+    
+    return currentTime >= expirationTime;
+  } catch (error) {
+    // If we can't parse the token, consider it expired
+    console.warn('Failed to parse token for expiration check:', error);
+    return true;
+  }
+}
