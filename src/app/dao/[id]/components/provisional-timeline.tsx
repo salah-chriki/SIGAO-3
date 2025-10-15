@@ -31,7 +31,7 @@ const MILESTONE_ACTION_MAP: Record<Milestone, string | null> = {
 function findEventDate(history: HistoryEvent[], actionString: string | null): Date | null {
     if (!actionString) return null;
     const event = history.find(h => h.action.includes(actionString));
-    return event ? new Date(event.actionDate ?? event.timestamp) : null;
+    return event ? new Date(formatDateTime(event.actionDate ?? event.timestamp)) : null;
 }
 
 const getDelayBadge = (delay: number | null, plannedDate: Date | null, actualDate: Date | null) => {
@@ -56,7 +56,7 @@ const getDelayBadge = (delay: number | null, plannedDate: Date | null, actualDat
 
 export function ProvisionalTimeline({ project }: ProvisionalTimelineProps) {
   const timeline = useMemo(() => {
-    const launchDate = project.dao.expectedLaunchDate ? new Date(project.dao.expectedLaunchDate) : null;
+    const launchDate = project.dao.expectedLaunchDate ? new Date(formatDateTime(project.dao.expectedLaunchDate)) : null;
     if (!launchDate) return null;
 
     const budget = project.dao.estimatedBudget;

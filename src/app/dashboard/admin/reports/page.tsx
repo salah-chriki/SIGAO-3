@@ -21,7 +21,7 @@ import { TransitionLink } from '@/components/shared/transition-link';
 import { withAuth } from '@/hooks/withAuth';
 import { formatDateTime } from '@/lib/formatDateTime';
 
-type Milestone = "Date d'ouverture" | "Date d'achèvement" | "Date d'approbation" | "Date de visa" | "Date de notification d'approbation" | "Date d'enregistrement du marché" | "Date de commencement des travaux";
+type Milestone = "Date d'ouverture" | "Date d'achèvement" | "Date d'approbation" | "Date de visa" | "Date de notification d'approbation" | "Date de commencement des travaux";
 
 type MilestoneDelayInfo = {
   projectId: string;
@@ -52,7 +52,7 @@ const MILESTONE_ACTION_MAP: Record<Milestone, string | null> = {
     "Date d'approbation": HISTORY_ACTIONS.MARKET_APPROVED_SM,
     "Date de visa": HISTORY_ACTIONS.MARKET_VISA_SM,
     "Date de notification d'approbation": HISTORY_ACTIONS.APPROVAL_NOTIFIED_PROVIDER,
-    "Date d'enregistrement du marché": null,
+    // "Date d'enregistrement du marché": null,
     "Date de commencement des travaux": HISTORY_ACTIONS.SERVICE_ORDER_ISSUED
 };
 
@@ -62,14 +62,14 @@ const MILESTONE_ORDER: Milestone[] = [
   "Date d'approbation",
   "Date de visa",
   "Date de notification d'approbation",
-  "Date d'enregistrement du marché",
+//   "Date d'enregistrement du marché",
   "Date de commencement des travaux"
 ];
 
 function findEventDate(history: HistoryEvent[], actionString: string | null): Date | null {
     if (!actionString) return null;
     const event = history.find(h => h.action.includes(actionString));
-    return event ? new Date(event.actionDate ?? event.timestamp) : null;
+    return event ? new Date(formatDateTime(event.actionDate ?? event.timestamp)) : null;
 }
 
 function MilestoneDelayReportPage() {
@@ -108,7 +108,7 @@ function MilestoneDelayReportPage() {
 
         projectsWithLaunchDate.forEach(project => {
             if (!project.dao.expectedLaunchDate) return;
-            const launchDate = new Date(project.dao.expectedLaunchDate);
+            const launchDate = new Date(formatDateTime(project.dao.expectedLaunchDate));
             const budget = project.dao.estimatedBudget;
             
             const nbrJoursOuverture = budget < 2000000 ? 21 : 40;
@@ -129,7 +129,7 @@ function MilestoneDelayReportPage() {
               "Date d'approbation": findEventDate(project.history, MILESTONE_ACTION_MAP["Date d'approbation"]),
               "Date de visa": findEventDate(project.history, MILESTONE_ACTION_MAP["Date de visa"]),
               "Date de notification d'approbation": findEventDate(project.history, MILESTONE_ACTION_MAP["Date de notification d'approbation"]),
-              "Date d'enregistrement du marché": findEventDate(project.history, MILESTONE_ACTION_MAP["Date d'enregistrement du marché"]),
+            //   "Date d'enregistrement du marché": findEventDate(project.history, MILESTONE_ACTION_MAP["Date d'enregistrement du marché"]),
               "Date de commencement des travaux": findEventDate(project.history, MILESTONE_ACTION_MAP["Date de commencement des travaux"]),
             }
             
@@ -139,7 +139,7 @@ function MilestoneDelayReportPage() {
                 "Date d'approbation": dateApprobation,
                 "Date de visa": dateVisa,
                 "Date de notification d'approbation": dateNotification,
-                "Date d'enregistrement du marché": dateEnregistrement,
+                // "Date d'enregistrement du marché": dateEnregistrement,
                 "Date de commencement des travaux": dateCommencement,
             }
 
