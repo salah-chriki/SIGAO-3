@@ -1,5 +1,6 @@
 import { format } from "date-fns";
 import { toZonedTime } from "date-fns-tz";
+import { fr } from "date-fns/locale";
 
 /**
  * Format a datetime string or Date in user's local timezone.
@@ -21,5 +22,5 @@ export function formatDateTime(date: Date | string, dateFormat = "yyyy-MM-dd HH:
   // Convert to local timezone
   const zonedDate = toZonedTime(parsedDate, timeZone);
 
-  return format(zonedDate, dateFormat);
+  return format(zonedDate, dateFormat, {locale: fr});
 }

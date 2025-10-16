@@ -14,60 +14,9 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { withAuth } from '@/hooks/withAuth';
 import { useDirectionStore } from '@/stores/direction-store';
 import { useDivisionStore } from '@/stores/division-store';
-import { ArrowLeft, Eye, EyeOff, Loader2 } from 'lucide-react';
-import { Skeleton } from '@/components/ui/skeleton';
-import { useHasHydrated } from '@/hooks/use-has-hydrated';
+import { ArrowLeft, Eye, EyeOff } from 'lucide-react';
 
 const userRoles: UserRole[] = ["Admin", "ST", "SM", "CE", "SB", "SOR", "TP"];
-
-// Loading skeleton component that follows UI/UX best practices
-function UserManagementSkeleton() {
-  return (
-    <div className="space-y-6">
-      <Card>
-        <CardHeader>
-          <div className="flex items-center gap-4">
-            <Skeleton className="h-10 w-10 rounded-full" />
-            <div className="space-y-2">
-              <Skeleton className="h-6 w-48" />
-              <Skeleton className="h-4 w-64" />
-            </div>
-          </div>
-        </CardHeader>
-        <CardContent>
-          <div className="space-y-6">
-            {/* Form fields skeleton */}
-            {Array.from({ length: 6 }).map((_, i) => (
-              <div key={i} className="space-y-2">
-                <Skeleton className="h-4 w-24" />
-                <Skeleton className="h-10 w-full rounded-md" />
-              </div>
-            ))}
-            
-            {/* Project accesses skeleton */}
-            <div className="space-y-4 pt-4">
-              <Skeleton className="h-5 w-32" />
-              <div className="space-y-3">
-                {Array.from({ length: 3 }).map((_, i) => (
-                  <div key={i} className="flex items-center gap-4 p-3 border rounded-lg">
-                    <Skeleton className="h-4 w-32" />
-                    <Skeleton className="h-8 w-24 rounded-full" />
-                  </div>
-                ))}
-              </div>
-            </div>
-            
-            {/* Buttons skeleton */}
-            <div className="flex justify-end gap-2 pt-4">
-              <Skeleton className="h-10 w-24 rounded-md" />
-              <Skeleton className="h-10 w-24 rounded-md" />
-            </div>
-          </div>
-        </CardContent>
-      </Card>
-    </div>
-  );
-}
 
 function UserManagementPage() {
   const router = useRouter();
@@ -77,7 +26,6 @@ function UserManagementPage() {
   const { allUsers: users, addUser, updateUser, fetchUsers } = useAuthStore();
   const { directions } = useDirectionStore();
   const { divisions } = useDivisionStore();
-  const hasHydrated = useHasHydrated();
 
   // Get user ID from URL parameters for edit mode
   const userId = searchParams.get('id');
@@ -99,11 +47,6 @@ function UserManagementPage() {
   const [availableDivisions, setAvailableDivisions] = useState(divisions);
   const [isLoading, setIsLoading] = useState(false);
   const [isDataLoading, setIsDataLoading] = useState(true);
-
-  // Show loading skeleton while data is being fetched
-  if (!hasHydrated || isDataLoading) {
-    return <UserManagementSkeleton />;
-  }
 
   // Ensure stores are loaded when component mounts
   useEffect(() => {
@@ -257,7 +200,7 @@ function UserManagementPage() {
             const filteredAccesses = finalAccesses.filter(pa =>
               !(pa.directionId === directionId && pa.divisionId !== undefined)
             );
-            // Add "all divisions" access
+            // Add "all divisions" selection
             filteredAccesses.push({ directionId, divisionId: undefined });
             return filteredAccesses;
           }
@@ -268,103 +211,160 @@ function UserManagementPage() {
     });
   };
 
-  const handleDivisionSelect = (divisionId: string, selected: boolean) => {
-    if (selected) {
-      setProjectAccesses(prev => [...prev, { directionId, divisionId }]);
-    } else {
-      setProjectAccesses(prev => prev.filter(pa => !(pa.directionId === directionId && pa.divisionId === divisionId)));
-    }
+  const resetForm = () => {
+    setFullName('');
+    setEmail('');
+    setPassword('');
+    setConfirmPassword('');
+    setShowPassword(false);
+    setShowConfirmPassword(false);
+    setRole('ST');
+    setDirectionId('');
+    setDivisionId('');
+    setAvailableDivisions([]);
+    setSelectedDirectionIds([]);
+    setProjectAccesses([]);
   };
 
-  const handleSubmit = async (e: React.FormEvent) => {
+  const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
     setIsLoading(true);
 
     // Validation
-    if (!fullName || !email || (!isEditMode && (!password || password !== confirmPassword))) {
-      toast({
-        variant: 'destructive',
-        title: 'Erreur',
-        description: 'Veuillez remplir tous les champs obligatoires.',
-      });
+    if (!fullName || !email || !role) {
+      const errorDetails = handleApiError(new Error('Le nom, l\'email et le rôle sont obligatoires.'), 'validation de formulaire');
+      toast({ variant: 'destructive', title: 'Erreur', description: errorDetails.userMessage });
       setIsLoading(false);
       return;
     }
 
-    if (!isEditMode && password !== confirmPassword) {
-      toast({
-        variant: 'destructive',
-        title: 'Erreur',
-        description: 'Les mots de passe ne correspondent pas.',
-      });
+    // For new users, validate passwords
+    if (!isEditMode) {
+      if (!password || !confirmPassword) {
+        const errorDetails = handleApiError(new Error('Les mots de passe sont obligatoires.'), 'validation de formulaire');
+        toast({ variant: 'destructive', title: 'Erreur', description: errorDetails.userMessage });
+        setIsLoading(false);
+        return;
+      }
+
+      if (password !== confirmPassword) {
+        const errorDetails = handleApiError(new Error('Les mots de passe ne correspondent pas.'), 'validation de formulaire');
+        toast({ variant: 'destructive', title: 'Erreur', description: errorDetails.userMessage });
+        setIsLoading(false);
+        return;
+      }
+    }
+
+    const isDirectionalRole = role !== 'Admin';
+    if (isDirectionalRole && (!directionId)) {
+      const errorDetails = handleApiError(new Error('La direction est obligatoire pour ce rôle.'), 'validation de formulaire');
+      toast({ variant: 'destructive', title: 'Erreur', description: errorDetails.userMessage });
       setIsLoading(false);
       return;
     }
 
     try {
-      const userData: Partial<Omit<User, 'id' | 'createdAt' | 'updatedAt'>> = {
-        fullName,
-        email,
-        role,
-        directionId: role === 'Admin' ? undefined : directionId || undefined,
-        divisionId: role === 'Admin' ? undefined : divisionId || undefined,
-        projectAccesses: projectAccesses.length > 0 ? projectAccesses : undefined,
-      };
-
-      if (!isEditMode) {
-        // Add password for new users
-        if (password) {
-          (userData as any).password = password;
-        }
-        await addUser(userData);
-        showSuccess('Succès', "L'utilisateur a été créé.");
+      if (isEditMode && userId) {
+        // Update existing user
+        const userData: Partial<Omit<User, 'id' | 'createdAt' | 'updatedAt' | 'password'>> = {
+          fullName,
+          email,
+          role,
+          directionId: isDirectionalRole ? directionId : undefined,
+          divisionId: isDirectionalRole && divisionId ? divisionId : undefined,
+          projectAccesses,
+          isActive: true
+        };
+        
+        await updateUser(userId, userData); // Use updateUser from useUserStore
+        showSuccess('Succès', 'Utilisateur mis à jour avec succès.');
       } else {
-        // For edit mode, only update if password is provided
-        if (password) {
-          (userData as any).password = password;
-        }
-        await updateUser(userId, userData);
-        showSuccess('Succès', "L'utilisateur a été mis à jour.");
+        // Create new user
+        const userData: Partial<Omit<User, 'id' | 'createdAt' | 'updatedAt'>> = {
+          fullName,
+          email,
+          password, // Use the provided password
+          role,
+          directionId: isDirectionalRole ? directionId : undefined,
+          divisionId: isDirectionalRole && divisionId ? divisionId : undefined,
+          projectAccesses,
+          isActive: true
+        };
+        await addUser(userData); // Use addUser from useUserStore
+        showSuccess('Succès', 'Utilisateur créé avec succès.');
+        resetForm();
       }
 
       router.push('/dashboard/admin/users');
     } catch (error) {
-      console.error('Error saving user:', error);
+      console.error('User management error:', error);
       const errorDetails = handleApiError(error, isEditMode ? 'mise à jour utilisateur' : 'création utilisateur');
-      toast({
-        variant: 'destructive',
-        title: 'Erreur',
-        description: errorDetails.userMessage,
-      });
+      toast({ variant: 'destructive', title: 'Erreur', description: errorDetails.userMessage });
     } finally {
       setIsLoading(false);
     }
   };
 
-  const operationalDirections = directions.filter(d => d.id !== 'dir-admin');
+  // Show loading state while data is being fetched
+  if (isDataLoading) {
+    return (
+      <div className="space-y-6">
+        <div className="flex items-center gap-4">
+          <Button variant="outline" size="icon" className="h-10 w-10 shrink-0" onClick={() => router.push('/dashboard/admin/users')}>
+            <ArrowLeft className="h-5 w-5" />
+            <span className="sr-only">Retour</span>
+          </Button>
+          <div className="space-y-1">
+            <h1 className="text-3xl md:text-4xl font-bold font-headline">
+              {isEditMode ? 'Modifier un Utilisateur' : 'Créer un Nouvel Utilisateur'}
+            </h1>
+            <p className="text-lg text-muted-foreground">
+              Chargement des données...
+            </p>
+          </div>
+        </div>
+        <Card>
+          <CardContent className="p-6">
+            <div className="flex items-center justify-center h-32">
+              <div className="text-muted-foreground">Chargement...</div>
+            </div>
+          </CardContent>
+        </Card>
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-6">
-      <Card>
-        <CardHeader>
-          <div className="flex items-center gap-4">
-            <Button variant="outline" size="icon" className="h-10 w-10 shrink-0" onClick={() => router.back()}>
-              <ArrowLeft className="h-5 w-5" />
-              <span className="sr-only">Retour</span>
-            </Button>
-            <div>
-              <CardTitle>{isEditMode ? 'Modifier un utilisateur' : 'Créer un utilisateur'}</CardTitle>
-              <CardDescription>
-                {isEditMode 
-                  ? 'Modifiez les informations de l\'utilisateur ci-dessous.' 
-                  : 'Remplissez les informations pour créer un nouvel utilisateur.'}
-              </CardDescription>
-            </div>
-          </div>
-        </CardHeader>
-        <CardContent>
-          <form onSubmit={handleSubmit} className="space-y-6">
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+      <div className="flex items-center gap-4">
+        <Button variant="outline" size="icon" className="h-10 w-10 shrink-0" onClick={() => router.push('/dashboard/admin/users')}>
+          <ArrowLeft className="h-5 w-5" />
+          <span className="sr-only">Retour</span>
+        </Button>
+        <div className="space-y-1">
+          <h1 className="text-3xl md:text-4xl font-bold font-headline">
+            {isEditMode ? 'Modifier un Utilisateur' : 'Créer un Nouvel Utilisateur'}
+          </h1>
+          <p className="text-lg text-muted-foreground">
+            {isEditMode
+              ? 'Modifiez les informations de l\'utilisateur ci-dessous.'
+              : 'Remplissez les informations ci-dessous pour créer un nouvel utilisateur.'}
+          </p>
+        </div>
+      </div>
+
+      <form onSubmit={handleSave}>
+        <Card>
+          <CardHeader>
+            <CardTitle>Détails de l'Utilisateur</CardTitle>
+            <CardDescription>
+              {isEditMode
+                ? 'Modifiez les informations de l\'utilisateur.'
+                : 'Saisissez les informations du nouvel utilisateur.'}
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="space-y-6">
+            <div className="grid md:grid-cols-2 gap-6">
               <div className="space-y-2">
                 <Label htmlFor="fullName">Nom complet *</Label>
                 <Input
@@ -374,6 +374,7 @@ function UserManagementPage() {
                   required
                 />
               </div>
+
               <div className="space-y-2">
                 <Label htmlFor="email">Email *</Label>
                 <Input
@@ -381,199 +382,230 @@ function UserManagementPage() {
                   type="email"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
-                  required
-                />
+                  required />
               </div>
-              {!isEditMode && (
-                <>
+            </div>
+
+            {!isEditMode && (
+              <>
+                <div className="grid md:grid-cols-2 gap-6">
                   <div className="space-y-2">
                     <Label htmlFor="password">Mot de passe *</Label>
                     <div className="relative">
                       <Input
                         id="password"
-                        type={showPassword ? "text" : "password"}
+                        type={showPassword ? 'text' : 'password'}
                         value={password}
                         onChange={(e) => setPassword(e.target.value)}
                         required
+                        autoComplete="new-password"
+                        className="pr-10"
                       />
                       <Button
                         type="button"
                         variant="ghost"
                         size="icon"
-                        className="absolute right-2 top-1/2 transform -translate-y-1/2"
+                        className="absolute inset-y-0 right-0 h-full px-3 text-muted-foreground hover:bg-transparent"
                         onClick={() => setShowPassword(!showPassword)}
+                        aria-label={showPassword ? "Cacher le mot de passe" : "Afficher le mot de passe"}
                       >
-                        {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                        {showPassword ? <EyeOff className="h-4 w-4 text-foreground" /> : <Eye className="h-4 w-4 text-foreground" />}
                       </Button>
                     </div>
                   </div>
+
                   <div className="space-y-2">
                     <Label htmlFor="confirmPassword">Confirmer le mot de passe *</Label>
                     <div className="relative">
                       <Input
                         id="confirmPassword"
-                        type={showConfirmPassword ? "text" : "password"}
+                        type={showConfirmPassword ? 'text' : 'password'}
                         value={confirmPassword}
                         onChange={(e) => setConfirmPassword(e.target.value)}
                         required
+                        className="pr-10"
                       />
                       <Button
                         type="button"
                         variant="ghost"
                         size="icon"
-                        className="absolute right-2 top-1/2 transform -translate-y-1/2"
+                        className="absolute inset-y-0 right-0 h-full px-3 text-muted-foreground hover:bg-transparent"
                         onClick={() => setShowConfirmPassword(!showConfirmPassword)}
+                        aria-label={showConfirmPassword ? "Cacher le mot de passe" : "Afficher le mot de passe"}
                       >
-                        {showConfirmPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                        {showConfirmPassword ? <EyeOff className="h-4 w-4 text-foreground" /> : <Eye className="h-4 w-4 text-foreground" />}
                       </Button>
                     </div>
                   </div>
-                </>
-              )}
-              {isEditMode && (
-                <div className="space-y-2">
-                  <Label htmlFor="password">Nouveau mot de passe (laisser vide pour ne pas changer)</Label>
-                  <div className="relative">
-                    <Input
-                      id="password"
-                      type={showPassword ? "text" : "password"}
-                      value={password}
-                      onChange={(e) => setPassword(e.target.value)}
-                    />
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      size="icon"
-                      className="absolute right-2 top-1/2 transform -translate-y-1/2"
-                      onClick={() => setShowPassword(!showPassword)}
-                    >
-                      {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
-                    </Button>
-                  </div>
                 </div>
-              )}
-              <div className="space-y-2">
-                <Label htmlFor="role">Rôle *</Label>
-                <Select value={role} onValueChange={(value: UserRole) => setRole(value)}>
-                  <SelectTrigger id="role">
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {userRoles.map(role => (
-                      <SelectItem key={role} value={role}>{role}</SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
-              {role !== 'Admin' && (
-                <>
+              </>
+            )}
+
+            <div className="space-y-2">
+              <Label htmlFor="role">Rôle *</Label>
+              <Select value={role} onValueChange={(v) => setRole(v as UserRole)}>
+                <SelectTrigger>
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {userRoles.map(r => (
+                    <SelectItem key={r} value={r}>{r}</SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+
+            {(role !== 'Admin') && (
+              <>
+                <div className="grid md:grid-cols-2 gap-6">
                   <div className="space-y-2">
                     <Label htmlFor="direction">Direction *</Label>
                     <Select value={directionId} onValueChange={handleDirectionChange}>
-                      <SelectTrigger id="direction">
-                        <SelectValue placeholder="Sélectionner une direction" />
+                      <SelectTrigger>
+                        <SelectValue placeholder="Sélectionner..." />
                       </SelectTrigger>
                       <SelectContent>
-                        {operationalDirections.map(dir => (
-                          <SelectItem key={dir.id} value={dir.id}>{dir.name}</SelectItem>
+                        {directions.filter(d => d.id !== 'dir-admin').map(d => (
+                          <SelectItem key={d.id} value={d.id}>{d.abbreviation}</SelectItem>
                         ))}
                       </SelectContent>
                     </Select>
                   </div>
+
                   <div className="space-y-2">
-                    <Label htmlFor="division">Division</Label>
+                    <Label htmlFor="division">Division (Optionnel)</Label>
                     <Select value={divisionId} onValueChange={setDivisionId} disabled={!directionId}>
-                      <SelectTrigger id="division">
-                        <SelectValue placeholder="Sélectionner une division" />
+                      <SelectTrigger>
+                        <SelectValue placeholder="Sélectionner..." />
                       </SelectTrigger>
                       <SelectContent>
-                        {availableDivisions.map(div => (
-                          <SelectItem key={div.id} value={div.id}>{div.name}</SelectItem>
+                        {availableDivisions.map(d => (
+                          <SelectItem key={d.id} value={d.id}>{d.abbreviation}</SelectItem>
                         ))}
                       </SelectContent>
                     </Select>
                   </div>
-                </>
-              )}
-            </div>
-
-            {role !== 'Admin' && (
-              <div className="space-y-4 pt-4">
-                <Label>Accès aux projets</Label>
-                <div className="space-y-3">
-                  {operationalDirections.map(dir => {
-                    const isSelected = selectedDirectionIds.includes(dir.id);
-                    const directionDivisions = divisions.filter(d => d.directionId === dir.id);
-                    const hasAllDivisionsAccess = projectAccesses.some(pa => pa.directionId === dir.id && pa.divisionId === undefined);
-                    
-                    // Get selected divisions for this direction
-                    const selectedDivisionIds = projectAccesses
-                      .filter(pa => pa.directionId === dir.id && pa.divisionId !== undefined)
-                      .map(pa => pa.divisionId as string);
-                    
-                    return (
-                      <div key={dir.id} className="flex flex-col gap-2 p-3 border rounded-lg">
-                        <div className="flex items-center justify-between">
-                          <span className="font-medium">{dir.name}</span>
-                          <Button
-                            type="button"
-                            variant={isSelected ? "default" : "outline"}
-                            size="sm"
-                            onClick={() => handleDirectionSelect(dir.id, !isSelected)}
-                          >
-                            {isSelected ? 'Sélectionné' : 'Sélectionner'}
-                          </Button>
-                        </div>
-                        {isSelected && directionDivisions.length > 0 && (
-                          <div className="flex flex-wrap gap-2 pt-2">
-                            <Button
-                              type="button"
-                              variant={hasAllDivisionsAccess ? "default" : "outline"}
-                              size="sm"
-                              onClick={() => handleDivisionSelectByDirection(dir.id, undefined)}
-                            >
-                              Toutes les divisions
-                            </Button>
-                            {directionDivisions.map(division => {
-                              const isDivisionSelected = selectedDivisionIds.includes(division.id);
-                              return (
-                                <Button
-                                  key={division.id}
-                                  type="button"
-                                  variant={isDivisionSelected ? "default" : "outline"}
-                                  size="sm"
-                                  onClick={() => handleDivisionSelectByDirection(dir.id, division.id)}
-                                >
-                                  {division.name}
-                                </Button>
-                              );
-                            })}
-                          </div>
-                        )}
-                      </div>
-                    );
-                  })}
                 </div>
-              </div>
-            )}
 
-            <div className="flex justify-end gap-2 pt-4">
-              <Button
-                type="button"
-                variant="outline"
-                onClick={() => router.back()}
-                disabled={isLoading}
-              >
-                Annuler
-              </Button>
-              <Button type="submit" disabled={isLoading}>
-                {isLoading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-                {isEditMode ? 'Mettre à jour' : 'Créer'}
-              </Button>
-            </div>
-          </form>
-        </CardContent>
-      </Card>
+                {/* User Access Management Section */}
+                <div className="border rounded-lg p-4 space-y-4">
+                  <h3 className="text-lg font-medium">Gestion des Accès Utilisateur</h3>
+                  <p className="text-sm text-muted-foreground">
+                    Définissez les accès de l'utilisateur aux directions et divisions.
+                  </p>
+
+                  <div className="space-y-4">
+                    <div className="space-y-3">
+                      <Label>Directions et Divisions</Label>
+                      <div className="space-y-2 max-h-80 overflow-y-auto p-2 border rounded-md bg-muted/50">
+                        {directions.map(direction => {
+                          const isDirectionSelected = selectedDirectionIds.includes(direction.id);
+                          const directionDivisions = divisions.filter(d => d.directionId === direction.id);
+                          const directionAccesses = projectAccesses.filter(pa => pa.directionId === direction.id);
+
+                          // Check if "all divisions" is selected (divisionId: undefined)
+                          const hasAllDivisionsAccess = directionAccesses.some(pa => !pa.divisionId);
+
+                          // Get selected division IDs for this direction
+                          const selectedDivisionIds = directionAccesses
+                            .filter(pa => pa.divisionId !== undefined)
+                            .map(pa => pa.divisionId);
+
+                          return (
+                            <div key={direction.id} className="border rounded-md bg-background">
+                              <div className="flex items-center space-x-2 p-3">
+                                <input
+                                  type="checkbox"
+                                  id={`direction-${direction.id}`}
+                                  checked={isDirectionSelected}
+                                  onChange={(e) => handleDirectionSelect(direction.id, e.target.checked)}
+                                  className="h-4 w-4 rounded border-2 border-primary text-primary focus:ring-primary focus:ring-offset-1"
+                                />
+                                <label
+                                  htmlFor={`direction-${direction.id}`}
+                                  className="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70"
+                                >
+                                  {direction.abbreviation} - {direction.name}
+                                </label>
+                              </div>
+
+                              {isDirectionSelected && directionDivisions.length > 0 && (
+                                <div className="pl-8 pr-3 pb-3">
+                                  <div className="text-xs text-muted-foreground mb-2">
+                                    Sélectionnez les divisions (optionnel)
+                                  </div>
+                                  <div className="space-y-1">
+                                    <div className="flex items-center space-x-2">
+                                      <input
+                                        type="checkbox"
+                                        id={`division-all-${direction.id}`}
+                                        checked={hasAllDivisionsAccess}
+                                        onChange={() => handleDivisionSelectByDirection(direction.id, undefined)}
+                                        className="h-3.5 w-3.5 rounded border-2 border-primary text-primary focus:ring-primary focus:ring-offset-1"
+                                      />
+                                      <label
+                                        htmlFor={`division-all-${direction.id}`}
+                                        className="text-xs font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70"
+                                      >
+                                        Toutes les divisions
+                                      </label>
+                                    </div>
+
+                                    {directionDivisions.map(division => {
+                                      // Check if this division is selected for this direction
+                                      const isDivisionSelected = selectedDivisionIds.includes(division.id);
+                                      // Show as checked if "all divisions" is selected OR this specific division is selected
+                                      const isVisuallyChecked = hasAllDivisionsAccess || isDivisionSelected;
+
+                                      return (
+                                        <div key={division.id} className="flex items-center space-x-2 ml-4">
+                                          <input
+                                            type="checkbox"
+                                            id={`division-${division.id}`}
+                                            checked={isVisuallyChecked}
+                                            onChange={() => handleDivisionSelectByDirection(direction.id, division.id)}
+                                            className="h-3.5 w-3.5 rounded border-2 border-primary text-primary focus:ring-primary focus:ring-offset-1"
+                                          />
+                                          <label
+                                            htmlFor={`division-${division.id}`}
+                                            className="text-xs font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70"
+                                          >
+                                            {division.abbreviation} - {division.name}
+                                          </label>
+                                        </div>
+                                      );
+                                    })}
+                                  </div>
+                                </div>
+                              )}
+                            </div>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </>
+            )}
+          </CardContent>
+
+          <div className="flex justify-end gap-4 p-6">
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => router.push('/dashboard/admin/users')}
+              disabled={isLoading}
+            >
+              Annuler
+            </Button>
+            <Button type="submit" disabled={isLoading}>
+              {isLoading
+                ? (isEditMode ? 'Mise à jour en cours...' : 'Création en cours...')
+                : (isEditMode ? 'Mettre à jour' : 'Créer l\'utilisateur')}
+            </Button>
+          </div>
+        </Card>
+      </form>
     </div>
   );
 }
