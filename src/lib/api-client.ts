@@ -19,7 +19,7 @@ export async function fetchFromApiClient<T>(path: string, options: RequestInit =
     const API_URL = getApiBaseUrl();
     
     // Get token from localStorage
-    const token = localStorage.getItem('token') || localStorage.getItem('accessToken');
+    const token = localStorage.getItem('token');
     
     // Check if token has expired before making the request
     if (token && isTokenExpired(token)) {

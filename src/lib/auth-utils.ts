@@ -20,7 +20,7 @@ export const getAuthToken = (): string | undefined => {
   
   try {
     // First, try direct token storage
-    const directToken = localStorage.getItem('token') || localStorage.getItem('accessToken');
+    const directToken = localStorage.getItem('token');
     if (directToken && directToken.trim() !== '') {
       return directToken;
     }
@@ -223,8 +223,7 @@ export function redirectToLogin() {
 export function logoutAndRedirect() {
   if (typeof window !== 'undefined') {
     // Clear any stored authentication data
-    localStorage.removeItem('token');
-    localStorage.removeItem('accessToken');
+    localStorage.removeItem('token');    
     document.cookie = 'token=; path=/; expires=Thu, 01 Jan 1970 00:00:00 GMT';
     
     // Redirect to login

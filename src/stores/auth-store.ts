@@ -191,7 +191,6 @@ export const useAuthStore = create<AuthState>()(
           "token=; path=/; expires=Thu, 01 Jan 1970 00:00:00 GMT";
         // Clear localStorage for consistency
         localStorage.removeItem("token");
-        localStorage.removeItem("accessToken");
         // Clear all stores on logout
         useProjectStore.getState().reset();
         useProjectMasterStore.getState().reset();
