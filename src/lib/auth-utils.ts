@@ -1,8 +1,3 @@
-'use client';
-
-import { useAuthStore } from '@/stores/auth-store';
-import { useRouter } from 'next/navigation';
-
 /**
  * Authentication utilities for consistent token handling across the application
  */
@@ -189,22 +184,6 @@ export const createAuthHeaders = (): Record<string, string> => {
   const token = getAuthToken();
   return token ? { 'Authorization': `Bearer ${token}` } : {};
 };
-
-/**
- * Custom hook to handle user logout
- * Clears authentication data and redirects to login page
- */
-export function useLogout() {
-  const { logout } = useAuthStore();
-  const router = useRouter();
-
-  const handleLogout = () => {
-    logout();
-    router.push('/login');
-  };
-
-  return { handleLogout };
-}
 
 /**
  * Function to redirect to login page

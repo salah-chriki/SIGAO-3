@@ -3,6 +3,8 @@ import type { Notification } from "@/lib/types";
 import { getApiBaseUrl } from "@/lib/api-config";
 import { getNotifications } from "@/lib/data";
 import { useAuthStore } from "./auth-store";
+import { fetchFromApiClient } from "@/lib/api-client";
+import { fetchFromApi } from "@/lib/api";
 
 const API_URL = getApiBaseUrl();
 
@@ -37,7 +39,7 @@ export const useNotificationStore = create<NotificationState>((set, get) => ({
   addNotification: async (notificationData) => {
     try {
       const { token } = useAuthStore.getState();
-      const response = await fetch(`${API_URL}/notifications`, {
+      await fetchFromApiClient(`${API_URL}/notifications`, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
@@ -45,7 +47,6 @@ export const useNotificationStore = create<NotificationState>((set, get) => ({
         },
         body: JSON.stringify(notificationData),
       });
-      if (!response.ok) throw new Error("Failed to add notification");
     } catch (error) {
       console.error(error);
     }
@@ -53,7 +54,7 @@ export const useNotificationStore = create<NotificationState>((set, get) => ({
   markAsRead: async (notificationId) => {
     try {
       const { token } = useAuthStore.getState();
-      const response = await fetch(
+      await fetchFromApi(
         `${API_URL}/notifications/${notificationId}/mark-read`,
         {
           method: "PATCH",
@@ -64,7 +65,6 @@ export const useNotificationStore = create<NotificationState>((set, get) => ({
           body: JSON.stringify(notificationId),
         }
       );
-      if (!response.ok) throw new Error("Failed to mark notification as read");
       set((state) => {
         const newNotifications = state.notifications.map((n) =>
           n.id === notificationId ? { ...n, isRead: true } : n
@@ -88,7 +88,7 @@ export const useNotificationStore = create<NotificationState>((set, get) => ({
       const { token } = useAuthStore.getState();
       await Promise.all(
         unreadIds.map((id) =>
-          fetch(`${API_URL}/notifications/${id}`, {
+          fetchFromApi(`${API_URL}/notifications/${id}`, {
             method: "PATCH",
             headers: {
               "Content-Type": "application/json",

@@ -6,11 +6,9 @@ import { Avatar, AvatarImage, AvatarFallback } from '@/components/ui/avatar';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { LogOut, User as UserIcon, LifeBuoy, Settings } from 'lucide-react';
 import { Skeleton } from '../ui/skeleton';
-import { useLogout } from '@/lib/auth-utils';
 
 export function AccountMenu() {
-  const { user } = useAuthStore();
-  const { handleLogout } = useLogout();
+  const { user, logoutAction } = useAuthStore();
   const router = useRouter();
 
   if (!user) {
@@ -59,7 +57,7 @@ export function AccountMenu() {
                 <span>Support</span>
             </DropdownMenuItem>
             <DropdownMenuSeparator />
-            <DropdownMenuItem onClick={handleLogout} className="text-destructive focus:bg-destructive/10 focus:text-destructive cursor-pointer">
+            <DropdownMenuItem onClick={logoutAction} className="text-destructive focus:bg-destructive/10 focus:text-destructive cursor-pointer">
                 <LogOut className="mr-2 h-4 w-4" />
                 <span>Se déconnecter</span>
             </DropdownMenuItem>

@@ -39,28 +39,28 @@ export default function AuthErrorHandler({ children }: AuthErrorHandlerProps) {
     };
   }, [logout, router]);
 
-  useEffect(() => {
-    // Proactively check for token expiration
-    const checkTokenExpiration = () => {
-      if (isAuthenticated && token) {
-        if (isTokenExpired(token)) {
-          console.warn('Token has expired, logging out user');
-          logout();
-          router.push('/login');
-        }
-      }
-    };
+  // useEffect(() => {
+  //   // Proactively check for token expiration
+  //   const checkTokenExpiration = () => {
+  //     if (isAuthenticated && token) {
+  //       if (isTokenExpired(token)) {
+  //         console.warn('Token has expired, logging out user');
+  //         logout();
+  //         router.push('/login');
+  //       }
+  //     }
+  //   };
 
-    // Check immediately on mount
-    checkTokenExpiration();
+  //   // Check immediately on mount
+  //   checkTokenExpiration();
 
-    // Set up interval to check token expiration every minute
-    const interval = setInterval(checkTokenExpiration, 60 * 1000);
+  //   // Set up interval to check token expiration every minute
+  //   const interval = setInterval(checkTokenExpiration, 60 * 1000);
 
-    return () => {
-      clearInterval(interval);
-    };
-  }, [isAuthenticated, logout, router, token]);
+  //   return () => {
+  //     clearInterval(interval);
+  //   };
+  // }, [isAuthenticated, logout, router, token]);
 
   return <>{children}</>;
 }

@@ -2,30 +2,8 @@
 
 import { cookies } from "next/headers";
 import { getApiBaseUrl } from "./api-config";
-
-/**
- * Checks if a JWT token has expired
- * @param {string} token - The JWT token to check
- * @returns {boolean} True if token has expired, false otherwise
- */
-function isTokenExpired(token: string): boolean {
-  try {
-    const payload = JSON.parse(atob(token.split('.')[1]));
-    const exp = payload.exp;
-    
-    if (!exp) return true;
-    
-    // Convert expiration time to milliseconds and compare with current time
-    const expirationTime = exp * 1000;
-    const currentTime = Date.now();
-    
-    return currentTime >= expirationTime;
-  } catch (error) {
-    // If we can't parse the token, consider it expired
-    console.warn('Failed to parse token for expiration check:', error);
-    return true;
-  }
-}
+import { isTokenExpired } from "./auth-utils";
+import { redirect } from "next/navigation";
 
 /**
  * A centralized fetch wrapper to handle API requests, including authentication.
@@ -43,13 +21,7 @@ export async function fetchFromApi<T>(path: string, options: RequestInit = {}): 
 
     // Check if token has expired before making the request
     if (token && isTokenExpired(token)) {
-        // Dispatch auth error event for client-side handling
-        if (typeof window !== 'undefined') {
-            window.dispatchEvent(new CustomEvent('auth-error', { 
-                detail: { status: 401, path, message: 'Token expired' } 
-            }));
-        }
-        throw new Error(`Authentication required for ${path} (401) - Token expired`);
+        redirect('/session-expired');
     }
 
     const headers = new Headers(options.headers || {});
