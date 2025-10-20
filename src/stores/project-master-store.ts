@@ -62,13 +62,8 @@ export const useProjectMasterStore = create<ProjectMasterState>((set, get) => ({
   },
   updateProjectMaster: async (id, updates) => {
     try {
-      const { token } = useAuthStore.getState();
       await fetchFromApi(`projectMasters/${id}`, {
         method: 'PATCH',
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': `Bearer ${token}`,
-        },
         body: JSON.stringify({ ...updates, updatedAt: new Date() }),
       });
       set({ _hydrated: false }); // Force re-fetch on next access
@@ -79,12 +74,8 @@ export const useProjectMasterStore = create<ProjectMasterState>((set, get) => ({
   },
   deleteProjectMaster: async (id) => {
     try {
-      const { token } = useAuthStore.getState();
       await fetchFromApi(`projectMasters/${id}`, {
         method: 'DELETE',
-        headers: {
-          'Authorization': `Bearer ${token}`,
-        },
       });
       set(state => ({
         projectMasters: state.projectMasters.filter(pm => pm.id !== id)

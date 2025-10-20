@@ -1,7 +1,6 @@
 import { create } from "zustand";
 import type { Notification } from "@/lib/types";
 import { getNotifications } from "@/lib/data";
-import { useAuthStore } from "./auth-store";
 import { fetchFromApi } from "@/lib/api";
 
 interface NotificationState {
@@ -34,13 +33,8 @@ export const useNotificationStore = create<NotificationState>((set, get) => ({
   },
   addNotification: async (notificationData) => {
     try {
-      const { token } = useAuthStore.getState();
       await fetchFromApi("notifications", {
         method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${token}`,
-        },
         body: JSON.stringify(notificationData),
       });
     } catch (error) {
@@ -49,15 +43,10 @@ export const useNotificationStore = create<NotificationState>((set, get) => ({
   },
   markAsRead: async (notificationId) => {
     try {
-      const { token } = useAuthStore.getState();
       await fetchFromApi(
         `notifications/${notificationId}/mark-read`,
         {
           method: "PATCH",
-          headers: {
-            "Content-Type": "application/json",
-            Authorization: `Bearer ${token}`,
-          },
           body: JSON.stringify(notificationId),
         }
       );
@@ -81,15 +70,10 @@ export const useNotificationStore = create<NotificationState>((set, get) => ({
       .map((n) => n.id);
 
     try {
-      const { token } = useAuthStore.getState();
       await Promise.all(
         unreadIds.map((id) =>
           fetchFromApi(`notifications/${id}`, {
             method: "PATCH",
-            headers: {
-              "Content-Type": "application/json",
-              Authorization: `Bearer ${token}`,
-            },
             body: JSON.stringify({ isRead: true }),
           })
         )

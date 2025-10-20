@@ -138,13 +138,8 @@ export const useProjectStore = create<ProjectState>((set, get) => ({
   },
   updateProject: async (project) => {
     try {
-      const { token } = useAuthStore.getState();
       await fetchFromApi(`projects/${project.id}`, {
         method: 'PATCH',
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': `Bearer ${token}`,
-        },
         body: JSON.stringify(project),
       });
       set({_hydrated: false, _summaryHydrated: false, _recentHistoryHydrated: false, _projectsForKpisHydrated: false}); // force re-fetch for all datasets
@@ -156,13 +151,8 @@ export const useProjectStore = create<ProjectState>((set, get) => ({
   },
   addProject: async (project) => {
     try {
-      const { token } = useAuthStore.getState();
       const savedProject = await fetchFromApi<Project>(`projects`, {
         method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': `Bearer ${token}`,
-        },
         body: JSON.stringify(project),
       });
       set({_hydrated: false, _summaryHydrated: false, _recentHistoryHydrated: false, _projectsForKpisHydrated: false}); // force re-fetch for all datasets
