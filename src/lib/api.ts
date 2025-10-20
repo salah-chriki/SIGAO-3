@@ -1,8 +1,9 @@
-
 'use server';
 
 import { cookies } from "next/headers";
 import { getApiBaseUrl } from "./api-config";
+import { isTokenExpired } from "./auth-utils";
+import { redirect } from "next/navigation";
 
 /**
  * A centralized fetch wrapper to handle API requests, including authentication.
@@ -17,6 +18,11 @@ import { getApiBaseUrl } from "./api-config";
 export async function fetchFromApi<T>(path: string, options: RequestInit = {}): Promise<T> {
     const API_URL = getApiBaseUrl();
     const token = (await cookies()).get('token')?.value;
+
+    // Check if token has expired before making the request
+    if (token && isTokenExpired(token)) {
+        redirect('/session-expired');
+    }
 
     const headers = new Headers(options.headers || {});
     headers.set('Content-Type', 'application/json');

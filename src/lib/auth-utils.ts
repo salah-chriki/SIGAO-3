@@ -1,8 +1,3 @@
-'use client';
-
-import { useAuthStore } from '@/stores/auth-store';
-import { useRouter } from 'next/navigation';
-
 /**
  * Authentication utilities for consistent token handling across the application
  */
@@ -20,7 +15,7 @@ export const getAuthToken = (): string | undefined => {
   
   try {
     // First, try direct token storage
-    const directToken = localStorage.getItem('token') || localStorage.getItem('accessToken');
+    const directToken = localStorage.getItem('token');
     if (directToken && directToken.trim() !== '') {
       return directToken;
     }
@@ -191,22 +186,6 @@ export const createAuthHeaders = (): Record<string, string> => {
 };
 
 /**
- * Custom hook to handle user logout
- * Clears authentication data and redirects to login page
- */
-export function useLogout() {
-  const { logout } = useAuthStore();
-  const router = useRouter();
-
-  const handleLogout = () => {
-    logout();
-    router.push('/login');
-  };
-
-  return { handleLogout };
-}
-
-/**
  * Function to redirect to login page
  * Can be used in server components or other contexts
  */
@@ -223,11 +202,34 @@ export function redirectToLogin() {
 export function logoutAndRedirect() {
   if (typeof window !== 'undefined') {
     // Clear any stored authentication data
-    localStorage.removeItem('token');
-    localStorage.removeItem('accessToken');
+    localStorage.removeItem('token');    
     document.cookie = 'token=; path=/; expires=Thu, 01 Jan 1970 00:00:00 GMT';
     
     // Redirect to login
     window.location.href = '/login';
+  }
+}
+
+/**
+ * Checks if a JWT token has expired
+ * @param {string} token - The JWT token to check
+ * @returns {boolean} True if token has expired, false otherwise
+ */
+export function isTokenExpired(token: string): boolean {
+  try {
+    const payload = JSON.parse(atob(token.split('.')[1]));
+    const exp = payload.exp;
+    
+    if (!exp) return true;
+    
+    // Convert expiration time to milliseconds and compare with current time
+    const expirationTime = exp * 1000;
+    const currentTime = Date.now();
+    
+    return currentTime >= expirationTime;
+  } catch (error) {
+    // If we can't parse the token, consider it expired
+    console.warn('Failed to parse token for expiration check:', error);
+    return true;
   }
 }

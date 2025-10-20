@@ -14,6 +14,7 @@ import { fetchFromApi } from '@/lib/api';
 import { passwordApiService } from '@/lib/password-api-service';
 import { redirect } from 'next/navigation';
 import { useLoadingStore } from './loading-store';
+import { isTokenExpired } from '../lib/auth-utils';
 
 const API_URL = getApiBaseUrl();
 
@@ -190,7 +191,6 @@ export const useAuthStore = create<AuthState>()(
           "token=; path=/; expires=Thu, 01 Jan 1970 00:00:00 GMT";
         // Clear localStorage for consistency
         localStorage.removeItem("token");
-        localStorage.removeItem("accessToken");
         // Clear all stores on logout
         useProjectStore.getState().reset();
         useProjectMasterStore.getState().reset();
@@ -233,6 +233,13 @@ export const useAuthStore = create<AuthState>()(
       restoreSession: async () => {
         const { token } = get();
         if (!token) return false;
+
+        // Check if token has expired before attempting to validate
+        if (isTokenExpired(token)) {
+          console.warn("Session token has expired. Logging out.");
+          get().logout();
+          return false;
+        }
 
         try {
           // Use the validate endpoint which also returns user data

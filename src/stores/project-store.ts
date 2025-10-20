@@ -4,12 +4,12 @@ import { getApiBaseUrl } from '@/lib/api-config';
 import { getProjects, getProjectsSummary, getProjectsForKpis, getRecentHistory } from '@/lib/data';
 import { useAuthStore } from './auth-store';
 import { mapCategoriesToBackend } from '@/lib/document-category-mapping';
-import type { DocumentCategory, CreateProjectWithDocumentsRequest, CreateProjectWithDocumentsResponse } from '@/lib/types';
+import type { DocumentCategory } from '@/lib/types';
 import { retryWithBackoff, categorizeError, DEFAULT_RETRY_CONFIG } from '@/lib/error-handling';
 import { prepareFormData } from '@/lib/form-data-utils';
+import { fetchFromApi } from '@/lib/api';
 
 const API_URL = getApiBaseUrl();
-
 
 interface ProjectState {
   projects: Project[];
@@ -138,39 +138,23 @@ export const useProjectStore = create<ProjectState>((set, get) => ({
   },
   updateProject: async (project) => {
     try {
-      const { token } = useAuthStore.getState();
-      const response = await fetch(`${API_URL}/projects/${project.id}`, {
+      await fetchFromApi(`projects/${project.id}`, {
         method: 'PATCH',
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': `Bearer ${token}`,
-        },
         body: JSON.stringify(project),
       });
-      if (!response.ok) {
-        throw new Error('Failed to update project');
-      }
       set({_hydrated: false, _summaryHydrated: false, _recentHistoryHydrated: false, _projectsForKpisHydrated: false}); // force re-fetch for all datasets
       await get().fetchProjects();
     } catch (error) {
       console.error(error);
+      throw error;
     }
   },
   addProject: async (project) => {
     try {
-      const { token } = useAuthStore.getState();
-      const response = await fetch(`${API_URL}/projects`, {
+      const savedProject = await fetchFromApi<Project>(`projects`, {
         method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': `Bearer ${token}`,
-        },
         body: JSON.stringify(project),
       });
-      if (!response.ok) {
-        throw new Error('Failed to add project');
-      }
-      const savedProject = await response.json();
       set({_hydrated: false, _summaryHydrated: false, _recentHistoryHydrated: false, _projectsForKpisHydrated: false}); // force re-fetch for all datasets
       await get().fetchProjects();
       return savedProject;

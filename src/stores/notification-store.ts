@@ -1,10 +1,7 @@
 import { create } from "zustand";
 import type { Notification } from "@/lib/types";
-import { getApiBaseUrl } from "@/lib/api-config";
 import { getNotifications } from "@/lib/data";
-import { useAuthStore } from "./auth-store";
-
-const API_URL = getApiBaseUrl();
+import { fetchFromApi } from "@/lib/api";
 
 interface NotificationState {
   notifications: Notification[];
@@ -36,35 +33,23 @@ export const useNotificationStore = create<NotificationState>((set, get) => ({
   },
   addNotification: async (notificationData) => {
     try {
-      const { token } = useAuthStore.getState();
-      const response = await fetch(`${API_URL}/notifications`, {
+      await fetchFromApi("notifications", {
         method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${token}`,
-        },
         body: JSON.stringify(notificationData),
       });
-      if (!response.ok) throw new Error("Failed to add notification");
     } catch (error) {
       console.error(error);
     }
   },
   markAsRead: async (notificationId) => {
     try {
-      const { token } = useAuthStore.getState();
-      const response = await fetch(
-        `${API_URL}/notifications/${notificationId}/mark-read`,
+      await fetchFromApi(
+        `notifications/${notificationId}/mark-read`,
         {
           method: "PATCH",
-          headers: {
-            "Content-Type": "application/json",
-            Authorization: `Bearer ${token}`,
-          },
           body: JSON.stringify(notificationId),
         }
       );
-      if (!response.ok) throw new Error("Failed to mark notification as read");
       set((state) => {
         const newNotifications = state.notifications.map((n) =>
           n.id === notificationId ? { ...n, isRead: true } : n
@@ -85,15 +70,10 @@ export const useNotificationStore = create<NotificationState>((set, get) => ({
       .map((n) => n.id);
 
     try {
-      const { token } = useAuthStore.getState();
       await Promise.all(
         unreadIds.map((id) =>
-          fetch(`${API_URL}/notifications/${id}`, {
+          fetchFromApi(`notifications/${id}`, {
             method: "PATCH",
-            headers: {
-              "Content-Type": "application/json",
-              Authorization: `Bearer ${token}`,
-            },
             body: JSON.stringify({ isRead: true }),
           })
         )
