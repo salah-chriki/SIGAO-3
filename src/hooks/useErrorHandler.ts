@@ -4,6 +4,7 @@ import { useCallback } from 'react';
 import { toast } from '@/hooks/use-toast';
 import { ErrorDetails, categorizeError } from '@/lib/error-handling';
 import { isPermissionError } from '@/lib/error-handling';
+import { isRedirectError } from 'next/dist/client/components/redirect-error';
 
 /**
  * Centralized error handling hook with consistent French error messages
@@ -17,12 +18,13 @@ export function useErrorHandler() {
     const errorDetails = categorizeError(error);
     
     // Show toast notification with the error message
-    toast({
-      variant: 'destructive',
-      title: getTitleForErrorType(errorDetails),
-      description: errorDetails.userMessage,
-      duration: 5000,
-    });
+    if(!isRedirectError(error))
+      toast({
+        variant: 'destructive',
+        title: getTitleForErrorType(errorDetails),
+        description: errorDetails.userMessage,
+        duration: 5000,
+      });
     
     return errorDetails;
   }, []);

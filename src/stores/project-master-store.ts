@@ -1,11 +1,8 @@
 import { create } from 'zustand';
 import type { ProjectMaster } from '@/models/project-master';
-import { getApiBaseUrl } from '@/lib/api-config';
 import { getProjectMasters } from '@/lib/data';
 import { useAuthStore } from './auth-store';
 import { fetchFromApi } from '@/lib/api';
-
-const API_URL = getApiBaseUrl();
 
 interface ProjectMasterState {
   projectMasters: ProjectMaster[];
@@ -52,26 +49,21 @@ export const useProjectMasterStore = create<ProjectMasterState>((set, get) => ({
         createdAt: new Date(),
         updatedAt: new Date(),
       };
-      const { token } = useAuthStore.getState();
-      await fetchFromApi(`${API_URL}/projectMasters`, {
+      await fetchFromApi(`projectMasters`, {
         method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': `Bearer ${token}`,
-        },
         body: JSON.stringify(newProjectMaster),
       });
       set({ _hydrated: false }); // Force re-fetch on next access
       await get().fetchProjectMasters();
     } catch (error) {
       console.error(error);
-      return undefined;
+      throw error;
     }
   },
   updateProjectMaster: async (id, updates) => {
     try {
       const { token } = useAuthStore.getState();
-      await fetchFromApi(`${API_URL}/projectMasters/${id}`, {
+      await fetchFromApi(`projectMasters/${id}`, {
         method: 'PATCH',
         headers: {
           'Content-Type': 'application/json',
@@ -88,7 +80,7 @@ export const useProjectMasterStore = create<ProjectMasterState>((set, get) => ({
   deleteProjectMaster: async (id) => {
     try {
       const { token } = useAuthStore.getState();
-      await fetchFromApi(`${API_URL}/projectMasters/${id}`, {
+      await fetchFromApi(`projectMasters/${id}`, {
         method: 'DELETE',
         headers: {
           'Authorization': `Bearer ${token}`,

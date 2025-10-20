@@ -1,12 +1,8 @@
 import { create } from "zustand";
 import type { Notification } from "@/lib/types";
-import { getApiBaseUrl } from "@/lib/api-config";
 import { getNotifications } from "@/lib/data";
 import { useAuthStore } from "./auth-store";
-import { fetchFromApiClient } from "@/lib/api-client";
 import { fetchFromApi } from "@/lib/api";
-
-const API_URL = getApiBaseUrl();
 
 interface NotificationState {
   notifications: Notification[];
@@ -39,7 +35,7 @@ export const useNotificationStore = create<NotificationState>((set, get) => ({
   addNotification: async (notificationData) => {
     try {
       const { token } = useAuthStore.getState();
-      await fetchFromApiClient(`${API_URL}/notifications`, {
+      await fetchFromApi("notifications", {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
@@ -55,7 +51,7 @@ export const useNotificationStore = create<NotificationState>((set, get) => ({
     try {
       const { token } = useAuthStore.getState();
       await fetchFromApi(
-        `${API_URL}/notifications/${notificationId}/mark-read`,
+        `notifications/${notificationId}/mark-read`,
         {
           method: "PATCH",
           headers: {
@@ -88,7 +84,7 @@ export const useNotificationStore = create<NotificationState>((set, get) => ({
       const { token } = useAuthStore.getState();
       await Promise.all(
         unreadIds.map((id) =>
-          fetchFromApi(`${API_URL}/notifications/${id}`, {
+          fetchFromApi(`notifications/${id}`, {
             method: "PATCH",
             headers: {
               "Content-Type": "application/json",

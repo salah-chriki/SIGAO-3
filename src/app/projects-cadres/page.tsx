@@ -41,6 +41,7 @@ import { useAuthStore } from '@/stores/auth-store';
 import { FilterSkeleton } from '@/components/ui/loading-skeletons/filter-skeleton';
 import { Skeleton } from '@/components/ui/skeleton';
 import { formatDateTime } from '@/lib/formatDateTime';
+import { isRedirectError } from 'next/dist/client/components/redirect-error';
 
 const priorities: Priority[] = ['Faible', 'Moyenne', 'Élevée'];
 const natures: Nature[] = ["Fournitures", "Services", "Travaux"];
@@ -296,6 +297,7 @@ function ProjectsCadresPage() {
             }
         } catch (error) {
             console.error("Failed to save project:", error);
+            if(isRedirectError(error)) return;
             const errorDetails = handleApiError(error, editingProject ? 'mise à jour projet' : 'création projet');
             toast({
                 variant: 'destructive',
