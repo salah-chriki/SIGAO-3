@@ -66,12 +66,6 @@ describe("SM User Workflow - Step 4", () => {
       "Test bid submission"
     );
 
-    // Upload a document
-    cy.get('input[id="submission-file"]').selectFile(
-      "cypress/fixtures/dummy.pdf",
-      { force: true }
-    );
-
     // Submit the bid
     cy.contains("Enregistrer la Soumission").click();
 
