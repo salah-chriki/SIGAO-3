@@ -51,7 +51,7 @@ function ChangePasswordSkeleton() {
 export default function ChangePasswordPage() {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const { user, token, isAuthenticated } = useAuthStore();
+  const { user, token, isAuthenticated, logoutAction } = useAuthStore();
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState(false);
@@ -99,14 +99,12 @@ export default function ChangePasswordPage() {
         description: response.message || "Votre mot de passe a été mis à jour avec succès.",
       });
       
-      // Check if user came from profile page
-      const fromProfile = searchParams?.get('from') === 'profile';
-      
-      // Redirect to login page or profile page after a short delay
-      setTimeout(() => {
-        if (fromProfile) {
-          router.push('/profile');
-        } else {
+      // Always perform logout to clear all stores and redirect to login for security
+      setTimeout(async () => {
+        try {
+          await logoutAction();
+        } catch (error) {
+          // If logout fails, still redirect to login
           router.push('/login');
         }
       }, 2000);

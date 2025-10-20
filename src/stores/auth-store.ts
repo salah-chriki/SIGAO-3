@@ -207,7 +207,8 @@ export const useAuthStore = create<AuthState>()(
         startLoading();
         
         try {
-          this.logout();
+          // Call logout using the get() function to ensure proper context
+          get().logout();
           
           // Small delay to ensure all cleanup is done
           await new Promise(resolve => setTimeout(resolve, 100));

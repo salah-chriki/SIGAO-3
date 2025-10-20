@@ -10,6 +10,7 @@ import type { ResetPasswordWithTokenRequest } from '@/models/password';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Lock } from 'lucide-react';
+import { useAuthStore } from '@/stores/auth-store';
 
 // Loading skeleton component that follows UI/UX best practices
 function ResetPasswordSkeleton() {
@@ -45,6 +46,7 @@ function ResetPasswordSkeleton() {
 export default function ResetPasswordPage() {
   const router = useRouter();
   const searchParams = useSearchParams();
+  const { logoutAction } = useAuthStore();
   const token = searchParams.get('token');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -94,9 +96,14 @@ export default function ResetPasswordPage() {
       
       showSuccess("Succès", response.message || "Votre mot de passe a été réinitialisé avec succès.");
       
-      // Redirect to login page after a short delay
-      setTimeout(() => {
-        router.push('/login');
+      // Perform logout to clear all stores and redirect to login
+      setTimeout(async () => {
+        try {
+          await logoutAction();
+        } catch (error) {
+          // If logout fails, still redirect to login
+          router.push('/login');
+        }
       }, 2000);
     } catch (err: any) {
       console.error('Password reset error:', err);

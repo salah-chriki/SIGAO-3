@@ -23,12 +23,12 @@ const adminNavItems = [
 const stNavItems = [
     { href: '/dashboard', label: 'Tableau de Bord', icon: LayoutDashboard },
     { href: '/projects-cadres', label: 'Projets', icon: Library },
-    { href: '/daos', label: 'DAOs de la Direction', icon: List },
+    { href: '/daos', label: 'DAOs des Directions', icon: List },
 ];
 
 const smNavItems = [
     { href: '/dashboard', label: 'Tableau de Bord', icon: LayoutDashboard },
-    { href: '/daos', label: 'DAOs de la Direction', icon: List },
+    { href: '/daos', label: 'DAOs des Directions', icon: List },
     { href: '/dashboard/sm/overview', label: 'Suivi Processus', icon: Network }
 ];
 
