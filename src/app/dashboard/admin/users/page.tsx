@@ -245,6 +245,7 @@ function UsersPage() {
                   <TableHead>Nom</TableHead>
                   <TableHead>Rôle</TableHead>
                   <TableHead>Direction / Division</TableHead>
+                  <TableHead>Email</TableHead>
                   <TableHead className="text-right">Actions</TableHead>
                 </TableRow>
               </TableHeader>
@@ -261,6 +262,7 @@ function UsersPage() {
                         {directionAbbr}
                         {divisionAbbr && <span className="text-muted-foreground text-xs"> {'>'} {divisionAbbr}</span>}
                       </TableCell>
+                      <TableCell>{u.email}</TableCell>
                       {!isSelf && (
                         <TableCell className="text-right">
                           <div className="flex items-center justify-end gap-2">
