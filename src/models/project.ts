@@ -1,3 +1,4 @@
+import { formatDateTime } from "@/lib/formatDateTime";
 import type { UserRole, ProjectStage, DocumentCategory } from "@/lib/types";
 
 export interface HistoryEvent {
@@ -317,7 +318,7 @@ export function transformToProjectSummary(obj: any): ProjectSummary {
     dao: {
       ...obj.dao,
       expectedLaunchDate: obj.dao.expectedLaunchDate && typeof obj.dao.expectedLaunchDate === "string" 
-        ? new Date(obj.dao.expectedLaunchDate) 
+        ? formatDateTime(obj.dao.expectedLaunchDate) 
         : obj.dao.expectedLaunchDate,
     },
   };
