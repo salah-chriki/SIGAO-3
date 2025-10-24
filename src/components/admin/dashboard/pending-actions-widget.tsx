@@ -126,7 +126,7 @@ export function PendingActionsWidget() {
             </CardHeader>
             <CardContent>
                 {pendingActions.length > 0 ? (
-                    <ScrollArea className="h-[280px]">
+                    <ScrollArea className="h-[400px]" type="always">
                         <div className="space-y-4">
                             {pendingActions.map((action) => (
                                 <div key={`${action.projectId}-${action.actionText}`} className="flex items-start gap-4">
