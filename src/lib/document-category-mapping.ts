@@ -44,6 +44,13 @@ export function mapCategoryToBackend(frontendCategory: DocumentCategory | null |
  */
 export function mapCategoryToFrontend(backendCategory: string | null | undefined): DocumentCategory {
   if (!backendCategory) return 'Autre';
+  
+  // First check if it's already a valid frontend category
+  if (isValidFrontendCategory(backendCategory)) {
+    return backendCategory as DocumentCategory;
+  }
+  
+  // Otherwise, try to map from backend enum value
   return BACKEND_TO_FRONTEND_CATEGORY_MAPPING[backendCategory] || 'Autre';
 }
 
