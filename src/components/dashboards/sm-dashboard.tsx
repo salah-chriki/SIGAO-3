@@ -16,6 +16,7 @@ import { ScrollArea } from '@/components/ui/scroll-area';
 import { PROJECT_STAGES } from '@/lib/organization';
 import { Input } from '@/components/ui/input';
 import { Search } from 'lucide-react';
+import { SmDelayAlert } from './sm-delay-alert';
 
 interface SmDashboardProps {
   user: User;
@@ -122,6 +123,9 @@ export default function SmDashboard({ user }: SmDashboardProps) {
           </Button>
         </div>
       </div>
+
+      {/* Delay Alert for SM Users */}
+      <SmDelayAlert projects={filteredProjects} />
 
       {/* Search Input - Refactored for better UI/UX */}
       <div className="relative max-w-md">
