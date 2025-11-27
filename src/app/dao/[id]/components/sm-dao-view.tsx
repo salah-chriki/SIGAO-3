@@ -513,28 +513,27 @@ export default function SmDaoView({ project, user }: SmDaoViewProps) {
     }
 
     // Fallback: Show who has the current action
-    let responsibleUser: User | undefined;
+    let responsibleRole: UserRole | undefined;
     let actionDescription = "Le projet est en attente d'une action.";
     let plannedDate: Date | null = null;
-    let roleToFind: UserRole | undefined;
 
     switch (project.stage) {
       case 'ELABORATION':
-        roleToFind = 'ST';
+        responsibleRole = 'ST';
         actionDescription = `Le projet est en cours d'élaboration ou de révision par le Service Technique.`;
         break;
       case 'VALIDATION_CE':
-        roleToFind = 'CE';
+        responsibleRole = 'CE';
         actionDescription = `Le projet est en attente d'évaluation par la Commission d'Évaluation.`;
         break;
       case 'EXECUTION':
         if (project.execution?.status === 'En cours' || project.execution?.status === 'Suspendu') {
-          roleToFind = 'ST';
+          responsibleRole = 'ST';
           actionDescription = `Le projet est en cours d'exécution par le prestataire. Le ST doit demander la réception une fois le travail terminé.`;
         }
         break;
       case 'RECEPTION':
-        roleToFind = 'ST';
+        responsibleRole = 'ST';
         actionDescription = `Le projet est en attente des actions de réception par le Service Technique.`;
         break;
       case 'CLOSED':
@@ -542,13 +541,6 @@ export default function SmDaoView({ project, user }: SmDaoViewProps) {
         break;
       default:
         actionDescription = "Aucune action n'est requise de votre part pour le moment.";
-    }
-
-    if (roleToFind) {
-      responsibleUser = allUsers.find(u =>
-        u.role === roleToFind &&
-        (roleToFind === 'ST' ? u.id === project.initiatorId : u.directionId === project.directionId)
-      );
     }
 
     // Calculate planned date if applicable
@@ -566,8 +558,8 @@ export default function SmDaoView({ project, user }: SmDaoViewProps) {
         <AlertTitle>Action en Attente</AlertTitle>
         <AlertDescription>
           {actionDescription}
-          {responsibleUser && (
-            <p className="mt-2">Responsable: <span className="font-semibold">{responsibleUser.fullName} ({responsibleUser.role})</span></p>
+          {responsibleRole && (
+            <p className="mt-2">Responsable: <span className="font-semibold">{responsibleRole}</span></p>
           )}
           {plannedDate && (
             <p className="text-xs mt-1">Date prévisionnelle: <span className="font-semibold">{format(plannedDate, 'd MMMM yyyy', { locale: fr })}</span></p>

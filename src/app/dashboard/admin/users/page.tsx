@@ -96,10 +96,6 @@ function UsersPage() {
   const [selectedDivision, setSelectedDivision] = useState('all');
   const [isLoading, setIsLoading] = useState(true);
 
-  // Always calculate these values even if we might not use them
-  const directionMap = useMemo(() => new Map(directions.map(d => [d.id, d.abbreviation])), [directions]);
-  const divisionMap = useMemo(() => new Map(divisions.map(d => [d.id, d.abbreviation])), [divisions]);
-
   const uniqueRoles = useMemo(() => {
     const roles = new Set(allUsers.map(u => u.role));
     return Array.from(roles).sort();
@@ -250,17 +246,15 @@ function UsersPage() {
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {filteredUsers.map((u) => {
-                  const directionAbbr = directionMap.get(u.directionId || '') || u.directionId || 'N/A';
-                  const divisionAbbr = divisionMap.get(u.divisionId || '');
+                {filteredUsers.map((u) => {                
                   const isSelf = user && u.id === user.id;
                   return (
                     <TableRow key={u.id}>
                       <TableCell className="font-medium">{u.fullName}</TableCell>
                       <TableCell><Badge variant="secondary">{u.role}</Badge></TableCell>
                       <TableCell>
-                        {directionAbbr}
-                        {divisionAbbr && <span className="text-muted-foreground text-xs"> {'>'} {divisionAbbr}</span>}
+                        {u.directionAbbreviation}
+                        {u.divisionAbbreviation && <span className="text-muted-foreground text-xs"> {'>'} {u.divisionAbbreviation}</span>}
                       </TableCell>
                       <TableCell>{u.email}</TableCell>
                       {!isSelf && (
