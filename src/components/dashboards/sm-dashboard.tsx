@@ -107,6 +107,9 @@ export default function SmDashboard({ user }: SmDashboardProps) {
 
   return (
     <div className="space-y-4">
+      {/* Delay Alert for SM Users */}
+      <SmDelayAlert projects={filteredProjects} />
+      
       <div className="flex justify-between items-center">
         <div>
           <h2 className="text-3xl font-bold tracking-tight">Kanban des Projets ({allDirectionNames})</h2>
@@ -124,15 +127,12 @@ export default function SmDashboard({ user }: SmDashboardProps) {
         </div>
       </div>
 
-      {/* Delay Alert for SM Users */}
-      <SmDelayAlert projects={filteredProjects} />
-
       {/* Search Input - Refactored for better UI/UX */}
       <div className="relative max-w-md">
         <div className="relative">
           <Input
             placeholder="Rechercher par référence, titre ou nom de projet..."
-            className="pl-10 pr-4 py-2 w-full rounded-md border border-input bg-background text-sm ring-offset-background file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 transition-all duration-200"
+            className="pl-4 pr-4 py-2 w-full rounded-md border border-input bg-background text-sm ring-offset-background file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 transition-all duration-200"
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
             aria-label="Rechercher des projets"
@@ -194,8 +194,8 @@ export default function SmDashboard({ user }: SmDashboardProps) {
             })}
           </div>
         </div>
-        <div className="absolute top-0 bottom-0 left-0 w-8 bg-gradient-to-r from-background to-transparent pointer-events-none" />
-        <div className="absolute top-0 bottom-0 right-0 w-8 bg-gradient-to-l from-background to-transparent pointer-events-none" />
+        <div className="absolute top-0 bottom-0 left-0 w-3 bg-gradient-to-r from-background to-transparent pointer-events-none" />
+        <div className="absolute top-0 bottom-0 right-0 w-3 bg-gradient-to-l from-background to-transparent pointer-events-none" />
       </div>
     </div>
   )

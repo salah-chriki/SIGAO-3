@@ -174,7 +174,7 @@ export function SmDelayAlert({ projects }: SmDelayAlertProps) {
           : "Date d'approbation prévisionnelle proche"}
       </AlertTitle>
       <AlertDescription>
-        <p className="mb-4 text-sm">
+        <div className="mb-4 text-sm">
           {alertProjects.length === 1 ? (
             <>
               Le projet <span className="font-semibold">"{alertProjects[0].project.name}"</span> {alertProjects[0].project.dao?.reference && <span>(Réf: {alertProjects[0].project.dao.reference})</span>}{' '}
@@ -198,7 +198,7 @@ export function SmDelayAlert({ projects }: SmDelayAlertProps) {
               )}
             </>
           )}
-        </p>
+        </div>
         
         {alertProjects.length > 1 && (
           <ul className="mb-4 space-y-3">
