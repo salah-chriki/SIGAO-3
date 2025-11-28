@@ -1,16 +1,14 @@
 'use client';
 
-import type { Project, UserRole, User } from '@/lib/types';
+import type { UserRole, User } from '@/lib/types';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { useMemo } from 'react';
 import { TransitionLink } from '@/components/shared/transition-link';
-import { AlertTriangle, ListTodo, CheckCircle } from 'lucide-react';
+import { ListTodo, CheckCircle } from 'lucide-react';
 import { Badge, badgeVariants } from '@/components/ui/badge';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import type { VariantProps } from 'class-variance-authority';
-import { useAuthStore } from '@/stores/auth-store';
 import { useDirectionStore } from '@/stores/direction-store';
-import { cn } from '@/lib/utils';
 import { PROJECT_STAGES } from '@/lib/organization';
 import { useProjectStore } from '@/stores/project-store';
 
@@ -36,10 +34,8 @@ const roleVariantMap: Record<UserRole, VariantProps<typeof badgeVariants>['varia
 };
 
 export function PendingActionsWidget() {
-    const { allUsers } = useAuthStore();
     const { directions } = useDirectionStore();
     const directionMap = useMemo(() => new Map(directions.map(d => [d.id, d.abbreviation])), [directions]);
-    const userMap = useMemo(() => new Map(allUsers.map(u => [u.id, u])), [allUsers]);
     const { projects } = useProjectStore();
 
     const pendingActions = useMemo(() => {
@@ -54,48 +50,39 @@ export function PendingActionsWidget() {
                 case PROJECT_STAGES.VALIDATION_SM:
                     actionText = 'Valider le DAO';
                     waitingForRole = 'SM';
-                    responsibleUser = allUsers.find(u => u.role === 'SM' && u.directionId === project.directionId);
                     break;
                 case PROJECT_STAGES.VALIDATION_CE:
                     actionText = 'Évaluer le DAO';
                     waitingForRole = 'CE';
-                    responsibleUser = allUsers.find(u => u.role === 'CE' && u.directionId === project.directionId);
                     break;
                 case PROJECT_STAGES.CONTRACTING:
                     if (!project.contract?.signedByST) {
                         actionText = 'Signer le contrat (technique)';
                         waitingForRole = 'ST';
-                        responsibleUser = userMap.get(project.initiatorId);
                     } else if (!project.contract?.budgetApproved) {
                         actionText = 'Approuver le budget';
                         waitingForRole = 'SB';
-                        responsibleUser = allUsers.find(u => u.role === 'SB' && u.directionId === project.directionId);
                     }
                     break;
                 case PROJECT_STAGES.RECEPTION:
                      if (project.execution?.status === 'En attente de réception') {
                         actionText = 'Désigner la commission';
                         waitingForRole = 'ST';
-                        responsibleUser = userMap.get(project.initiatorId);
                     } else if (project.execution?.receptionCommission && !project.execution?.receptionReport) {
                         actionText = 'Valider la réception provisoire';
                         waitingForRole = 'ST';
-                        responsibleUser = userMap.get(project.initiatorId);
                     }
                     break;
                 case PROJECT_STAGES.LIQUIDATION:
                     if (project.execution?.invoice?.isCertified && project.payment?.status === 'À traiter') {
                         actionText = 'Initier le dossier de paiement';
                         waitingForRole = 'SM';
-                        responsibleUser = allUsers.find(u => u.role === 'SM' && u.directionId === project.directionId);
                     } else if (project.payment?.status === 'En examen SOR') {
                         actionText = 'Examiner le dossier de paiement';
                         waitingForRole = 'SOR';
-                        responsibleUser = allUsers.find(u => u.role === 'SOR' && u.directionId === project.directionId);
                     } else if (project.payment?.status === 'En examen TP') {
                         actionText = 'Approuver le paiement final';
                         waitingForRole = 'TP';
-                        responsibleUser = allUsers.find(u => u.role === 'TP' && u.directionId === project.directionId);
                     }
                     break;
             }
@@ -106,14 +93,13 @@ export function PendingActionsWidget() {
                     projectName: project.name,
                     actionText,
                     waitingForRole,
-                    waitingForUser: responsibleUser?.fullName,
-                    waitingForDirection: responsibleUser?.directionId ? directionMap.get(responsibleUser.directionId) : undefined,
-                    stage: project.stage
+                    stage: project.stage,
+                    waitingForDirection: directionMap.get(project.directionId),
                 });
             }
         }
         return actions;
-    }, [projects, allUsers, userMap, directionMap]);
+    }, [projects, directionMap]);
 
     return (
         <Card className="h-full">
@@ -135,10 +121,7 @@ export function PendingActionsWidget() {
                                         {action.waitingForDirection && <span className="text-xs text-muted-foreground mt-1">{action.waitingForDirection}</span>}
                                     </div>
                                     <div className="text-sm">
-                                        <p className="font-medium">{action.actionText}</p>
-                                         <p className="text-xs text-muted-foreground">
-                                            Attribué à: <span className="font-semibold">{action.waitingForUser || 'N/A'}</span>
-                                        </p>
+                                        <p className="font-medium">{action.actionText}</p>                                         
                                         <TransitionLink href={`/dao/${action.projectId}`} className="text-xs text-muted-foreground hover:underline">
                                             Projet: {action.projectName}
                                         </TransitionLink>

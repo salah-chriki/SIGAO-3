@@ -26,3 +26,4 @@ export const getProjectsSummary = (): Promise<ProjectSummary[]> =>
   });
 
 export const getRecentHistory = (): Promise<HistoryEvent[]> => fetchFromApi<HistoryEvent[]>('projects/recent-history');
+export const getProjectActors = (projectId: string): Promise<User[]> => fetchFromApi<User[]>(`projects/${projectId}/access`);

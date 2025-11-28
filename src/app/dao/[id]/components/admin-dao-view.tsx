@@ -5,15 +5,15 @@ import type { Project, User, UserRole } from '@/lib/types';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { HistoryLog } from '@/components/shared/history-log';
 import { useProjectMasterStore } from '@/stores/project-master-store';
-import { Trophy, UserCheck } from 'lucide-react';
+import { UserCheck } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
-import { Textarea } from '@/components/ui/textarea';
 import { Badge } from '@/components/ui/badge';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { cn } from '@/lib/utils';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { DaoDocumentList } from '@/components/shared/dao-document-list';
+import { AoActors } from './ao-actors';
 import { useDirectionStore } from '@/stores/direction-store';
 import { useDivisionStore } from '@/stores/division-store';
 import { useMemo } from 'react';
@@ -54,72 +54,60 @@ export default function AdminDaoView({ project }: AdminDaoViewProps) {
             };
         }
 
-        let responsibleUser: User | undefined;
+        let responsibleRole: UserRole | undefined;
         let actionDescription = "Le projet est en attente d'une action.";
         let roleToFind: UserRole | undefined;
 
         switch (project.stage) {
             case PROJECT_STAGES.ELABORATION:
-                roleToFind = 'ST';
+                responsibleRole = 'ST';
                 actionDescription = `Le projet est en cours d'élaboration ou de révision par le Service Technique.`;
-                responsibleUser = userMap.get(project.initiatorId);
                 break;
             case PROJECT_STAGES.VALIDATION_SM:
-                roleToFind = 'SM';
+                responsibleRole = 'SM';
                 actionDescription = `Le projet est en attente de validation par le Service Marché.`;
-                responsibleUser = allUsers.find(u => u.role === roleToFind && u.directionId === project.directionId);
                 break;
             case PROJECT_STAGES.VALIDATION_CE:
-                roleToFind = 'CE';
+                responsibleRole = 'CE';
                 actionDescription = `Le projet est en attente d'évaluation par la Commission d'Évaluation.`;
-                responsibleUser = allUsers.find(u => u.role === roleToFind && u.directionId === project.directionId);
                 break;
             case PROJECT_STAGES.READY_FOR_PUBLICATION:
             case PROJECT_STAGES.TENDERING:
             case PROJECT_STAGES.AWARDING:
-                roleToFind = 'SM';
+                responsibleRole = 'SM';
                 actionDescription = `Le projet est en attente d'une action du Service Marché.`;
-                responsibleUser = allUsers.find(u => u.role === roleToFind && u.directionId === project.directionId);
                 break;
             case PROJECT_STAGES.CONTRACTING:
                 if (!project.contract?.signedByST) {
-                    roleToFind = 'ST';
-                    responsibleUser = userMap.get(project.initiatorId);
+                    responsibleRole = 'ST';
                     actionDescription = `Le projet est en attente de signature technique.`;
                 } else if (!project.contract?.budgetApproved) {
-                    roleToFind = 'SB';
-                    responsibleUser = allUsers.find(u => u.role === roleToFind && u.directionId === project.directionId);
+                    responsibleRole = 'SB';
                     actionDescription = `Le projet est en attente d'approbation budgétaire.`;
                 } else {
-                    roleToFind = 'SM';
-                    responsibleUser = allUsers.find(u => u.role === roleToFind && u.directionId === project.directionId);
+                    responsibleRole = 'SM';
                     actionDescription = `Le projet est en attente des actions de contractualisation.`;
                 }
                 break;
             case PROJECT_STAGES.EXECUTION:
                 if(project.execution?.status === 'En cours' || project.execution?.status === 'Suspendu'){
-                  roleToFind = 'ST';
+                  responsibleRole = 'ST';
                   actionDescription = `Le projet est en cours d'exécution par le prestataire. Le ST doit demander la réception une fois le travail terminé.`;
-                  responsibleUser = userMap.get(project.initiatorId);
                 }
                 break;
             case PROJECT_STAGES.RECEPTION:
-                roleToFind = 'ST';
+                responsibleRole = 'ST';
                 actionDescription = `Le projet est en attente des actions de réception par le Service Technique.`;
-                responsibleUser = userMap.get(project.initiatorId);
                 break;
             case PROJECT_STAGES.LIQUIDATION:
                 if (project.payment?.status === 'En examen SOR') {
-                    roleToFind = 'SOR';
-                    responsibleUser = allUsers.find(u => u.role === roleToFind && u.directionId === project.directionId);
+                    responsibleRole = 'SOR';
                     actionDescription = `Le dossier de paiement est en attente d'examen.`;
                 } else if (project.payment?.status === 'En examen TP') {
-                    roleToFind = 'TP';
-                    responsibleUser = allUsers.find(u => u.role === roleToFind && u.directionId === project.directionId);
+                    responsibleRole = 'TP';
                     actionDescription = `Le dossier de paiement est en attente d'approbation finale.`;
                 } else {
-                    roleToFind = 'SM';
-                    responsibleUser = allUsers.find(u => u.role === roleToFind && u.directionId === project.directionId);
+                    responsibleRole = 'SM';
                      actionDescription = `Le projet est en attente des actions de liquidation.`;
                 }
                 break;
@@ -127,8 +115,8 @@ export default function AdminDaoView({ project }: AdminDaoViewProps) {
                 actionDescription = "Aucune action n'est requise pour le moment.";
         }
         
-        return { actionDescription, responsibleUser };
-    }, [project, allUsers, userMap]);
+        return { actionDescription, responsibleRole };
+    }, [project]);
 
 
     return (
@@ -137,7 +125,8 @@ export default function AdminDaoView({ project }: AdminDaoViewProps) {
                 <TabsTrigger value="details">Détails</TabsTrigger>
                 <TabsTrigger value="timeline">Échéancier</TabsTrigger>
                 <TabsTrigger value="bidders">Soumissionnaires</TabsTrigger>
-                <TabsTrigger value="contract">Contrat</TabsTrigger>
+                {/* <TabsTrigger value="contract">Contrat</TabsTrigger> */}
+                <TabsTrigger value="actors">Les acteurs</TabsTrigger>
                 <TabsTrigger value="history">Historique</TabsTrigger>
             </TabsList>
             <TabsContent value="details" className="mt-4">
@@ -236,8 +225,8 @@ export default function AdminDaoView({ project }: AdminDaoViewProps) {
                             <AlertTitle>Action en Attente</AlertTitle>
                             <AlertDescription>
                                 {pendingActionInfo.actionDescription}
-                                {pendingActionInfo.responsibleUser && (
-                                    <p className="mt-2">Responsable: <span className="font-semibold">{pendingActionInfo.responsibleUser.fullName} ({pendingActionInfo.responsibleUser.role})</span></p>
+                                {pendingActionInfo.responsibleRole && (
+                                    <p className="mt-2">Responsable: <span className="font-semibold">{pendingActionInfo.responsibleRole}</span></p>
                                 )}
                             </AlertDescription>
                         </Alert>
@@ -339,7 +328,7 @@ export default function AdminDaoView({ project }: AdminDaoViewProps) {
                     </CardContent>
                 </Card>
             </TabsContent>
-            <TabsContent value="contract" className="mt-4">
+            {/* <TabsContent value="contract" className="mt-4">
                 {project.contract && (
                     <Card>
                         <CardHeader>
@@ -395,6 +384,9 @@ export default function AdminDaoView({ project }: AdminDaoViewProps) {
                         </CardContent>
                     </Card>
                 )}
+            </TabsContent> */}
+            <TabsContent value="actors" className="mt-4">
+                <AoActors project={project} />
             </TabsContent>
             <TabsContent value="history" className="mt-4">
                 <HistoryLog history={project.history} />

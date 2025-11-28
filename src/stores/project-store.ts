@@ -1,10 +1,10 @@
 import { Project, ProjectSummary, transformAndValidateProjectSummaryArray, ProjectKpis, HistoryEvent } from '@/models/project';
 import { create } from 'zustand';
 import { getApiBaseUrl } from '@/lib/api-config';
-import { getProjects, getProjectsSummary, getProjectsForKpis, getRecentHistory } from '@/lib/data';
+import { getProjects, getProjectsSummary, getProjectsForKpis, getRecentHistory, getProjectActors } from '@/lib/data';
 import { useAuthStore } from './auth-store';
 import { mapCategoriesToBackend } from '@/lib/document-category-mapping';
-import type { DocumentCategory } from '@/lib/types';
+import type { DocumentCategory, User } from '@/lib/types';
 import { retryWithBackoff, categorizeError, DEFAULT_RETRY_CONFIG } from '@/lib/error-handling';
 import { prepareFormData } from '@/lib/form-data-utils';
 import { fetchFromApi } from '@/lib/api';
@@ -16,12 +16,19 @@ interface ProjectState {
   summaryProjects: ProjectSummary[];
   projectsForKpis: ProjectKpis[];
   recentHistory: HistoryEvent[];
+  projectActors: User[];
+  _projectActorsId: string | null; // Track which projectId actors are for
   fetchProjects: () => Promise<void>;
   fetchSummary: () => Promise<void>;
   fetchProjectsForKpis: () => Promise<void>;
   fetchRecentHistory: () => Promise<void>;
   updateProject: (project: Project) => Promise<void>;
   addProject: (project: Project) => Promise<Project | undefined>;
+  /**
+   * Fetch actors (users with access) for a given project
+   * Only fetches if projectId changed or not yet hydrated
+   */
+  fetchProjectActors: (projectId: string) => Promise<any[]>;
    
   /**
    * Creates a new project with document attachments
@@ -44,23 +51,44 @@ interface ProjectState {
   _summaryError: string | null;
   _recentHistoryHydrated: boolean;
   _projectsForKpisHydrated: boolean;
+  _projectActorsHydrated: boolean;
 }
 
-const initialState: Pick<ProjectState, 'projects' | 'projectsForKpis' | 'summaryProjects' | 'recentHistory' | '_hydrated' | '_summaryHydrated' | '_summaryLoading' | '_summaryError' | '_recentHistoryHydrated' | '_projectsForKpisHydrated'> = {
+const initialState: Pick<ProjectState, 'projects' | 'projectsForKpis' | 'summaryProjects' | 'recentHistory' | 'projectActors' | '_projectActorsId' | '_hydrated' | '_summaryHydrated' | '_summaryLoading' | '_summaryError' | '_recentHistoryHydrated' | '_projectsForKpisHydrated' | '_projectActorsHydrated'> = {
   projects: [] as Project[],
   summaryProjects: [] as ProjectSummary[],
   projectsForKpis: [],
   recentHistory: [],
+  projectActors: [],
+  _projectActorsId: null,
   _hydrated: false,
   _summaryHydrated: false,
   _summaryLoading: false,
   _summaryError: null,
   _recentHistoryHydrated: false,
   _projectsForKpisHydrated: false,
+  _projectActorsHydrated: false,
 };
 
 export const useProjectStore = create<ProjectState>((set, get) => ({
   ...initialState,
+  fetchProjectActors: async (projectId: string) => {
+    try {
+      const state = get();
+      // If already hydrated for the same projectId, return cached actors
+      if (state._projectActorsHydrated && state._projectActorsId === projectId) {
+        return state.projectActors;
+      }
+
+      // Otherwise fetch and update cache for this projectId
+      const actors = await getProjectActors(projectId);
+      set({ projectActors: actors || [], _projectActorsHydrated: true, _projectActorsId: projectId });
+      return actors || [];
+    } catch (error) {
+      console.error('Error fetching project actors:', error);
+      return [];
+    }
+  },
   fetchRecentHistory: async () => {
     if (get()._recentHistoryHydrated) return;
     try {
