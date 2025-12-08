@@ -55,13 +55,13 @@ function NewDaoPage() {
     const [actionDate, setActionDate] = useState<Date>(new Date());
     const [documents, setDocuments] = useState<Document[]>([]);
     const [documentErrors, setDocumentErrors] = useState<string[]>([]);
-    
+
     const [isLaunchDatePickerOpen, setIsLaunchDatePickerOpen] = useState(false);
     const [isActionDatePickerOpen, setIsActionDatePickerOpen] = useState(false);
-    
+
     // Upload progress state
     const [isUploading, setIsUploading] = useState(false);
-    
+
     // Ref to access DocumentUploader methods
     const documentUploaderRef = useRef<DocumentUploaderRef>(null);
 
@@ -92,7 +92,7 @@ function NewDaoPage() {
     const handleProjectMasterChange = (pmId: string) => {
         setProjectMasterId(pmId === 'none' ? undefined : pmId);
     };
-    
+
     const createProjectBaseData = (): Omit<Project, 'id' | 'createdAt' | 'updatedAt' | 'history'> | null => {
         if (!currentUser || !title || !budget || !launchDate || !projectMasterId || !directionId || !divisionId || !description) {
             const errorDetails = handleApiError(new Error("Veuillez remplir tous les champs obligatoires (*)."), 'validation de formulaire');
@@ -103,7 +103,7 @@ function NewDaoPage() {
             });
             return null;
         }
-        
+
         return {
             projectMasterId: projectMasterId,
             name: title,
@@ -121,7 +121,7 @@ function NewDaoPage() {
             },
         };
     }
-    
+
     const handleSaveDraft = async () => {
         const projectData = createProjectBaseData();
         if (!projectData || !currentUser) return;
@@ -134,10 +134,8 @@ function NewDaoPage() {
 
         try {
             const newProject: Project = {
-                id: `dao-${Date.now()}`,
                 ...projectData,
                 history: [{
-                    id: `hist-${Date.now()}`,
                     timestamp: new Date(),
                     userId: currentUser.id,
                     role: 'ST',
@@ -145,28 +143,23 @@ function NewDaoPage() {
                     stage: PROJECT_STAGES.ELABORATION,
                     actionDate: new Date()
                 }],
-                createdAt: new Date(),
-                updatedAt: new Date()
             };
-            
+
             let savedProject: Project | undefined;
-            
+
             if (files.length > 0) {
                 // Use the new method for projects with documents with progress tracking
                 setIsUploading(true);
-                savedProject = await addProjectWithDocuments(newProject, files, categories as any, (progress) => {
-                    // Progress is handled by DocumentUploader component
-                    // Additional UI feedback could be added here if needed
-                });
+                savedProject = await addProjectWithDocuments(newProject, files, categories as any);
             } else {
                 // Use the existing method for projects without documents
                 savedProject = await addProject(newProject);
             }
-            
+
             if (savedProject) {
                 // Clear any document upload errors on success
                 documentUploaderRef.current?.clearErrors();
-                
+
                 showSuccess('Brouillon Enregistré!', `Le DAO "${title}" a été sauvegardé. Vous pouvez continuer à le modifier.`);
                 router.push(`/dao/${savedProject.id}`);
             } else {
@@ -179,13 +172,13 @@ function NewDaoPage() {
             }
         } catch (error) {
             console.error('Error saving draft:', error);
-            
+
             // Preserve form state and documents on error
             // Form state is automatically preserved since we don't reset the form
-            
+
             // Use the error handling system to properly localize the error message
             const errorDetails = handleApiError(error, 'sauvegarde de brouillon');
-            
+
             toast({
                 variant: 'destructive',
                 title: 'Échec de la sauvegarde',
@@ -196,7 +189,7 @@ function NewDaoPage() {
                     </ToastAction>
                 ) : undefined
             });
-            
+
             // If it's a retryable error, suggest retry
             if (errorDetails.retryable) {
                 // Show additional toast with retry option
@@ -223,11 +216,11 @@ function NewDaoPage() {
         if (!currentUser || !projectData) return;
 
         setIsLoading(true);
-        
+
         // Check if there are documents to upload (moved outside try block for error handling)
         const files = documentUploaderRef.current?.getFileObjects() || [];
         const categories = documentUploaderRef.current?.getDocumentCategories() || [];
-        
+
         try {
             const newProject: Project = {
                 id: `dao-${Date.now()}`,
@@ -257,29 +250,26 @@ function NewDaoPage() {
                 createdAt: new Date(),
                 updatedAt: new Date()
             };
-            
+
             let savedProject: Project | undefined;
-            
+
             if (files.length > 0) {
                 // Use the new method for projects with documents with progress tracking
                 setIsUploading(true);
-                savedProject = await addProjectWithDocuments(newProject, files, categories as any, (progress) => {
-                    // Progress is handled by DocumentUploader component
-                    // Additional UI feedback could be added here if needed
-                });
+                savedProject = await addProjectWithDocuments(newProject, files, categories as any);
             } else {
                 // Use the existing method for projects without documents
                 savedProject = await addProject(newProject);
             }
-            
+
             if (savedProject) {
                 // Clear any document upload errors on success
                 documentUploaderRef.current?.clearErrors();
-                
+
                 await addNotification({
                     userRole: 'SM',
                     actorId: currentUser.id,
-                    projectId: savedProject.id,
+                    projectId: savedProject.id!,
                     message: `Le DAO "${savedProject.name}" vous a été soumis pour validation.`,
                 });
 
@@ -295,13 +285,13 @@ function NewDaoPage() {
             }
         } catch (error) {
             console.error('Error creating and submitting DAO:', error);
-            
+
             // Preserve form state and documents on error
             // Form state is automatically preserved since we don't reset the form
-            
+
             // Use the error handling system to properly localize the error message
             const errorDetails = handleApiError(error, 'soumission de DAO');
-            
+
             toast({
                 variant: 'destructive',
                 title: 'Échec de la soumission',
@@ -312,7 +302,7 @@ function NewDaoPage() {
                     </ToastAction>
                 ) : undefined
             });
-            
+
             // If it's a retryable error, suggest retry
             if (errorDetails.retryable) {
                 // Show additional toast with retry option
@@ -388,7 +378,7 @@ function NewDaoPage() {
                             </div>
 
                             <div className="grid md:grid-cols-2 gap-6">
-                                 <div className="space-y-2">
+                                <div className="space-y-2">
                                     <Label>Direction</Label>
                                     <Input value={directionAbbr} readOnly disabled />
                                 </div>
@@ -399,7 +389,7 @@ function NewDaoPage() {
                             </div>
 
                             <div className="grid md:grid-cols-2 gap-6">
-                                 <div className="space-y-2">
+                                <div className="space-y-2">
                                     <Label htmlFor="budget">Montant estimé (MAD) *</Label>
                                     <Input id="budget" type="number" placeholder="e.g., 1500000" value={budget} onChange={(e) => setBudget(e.target.value)} required />
                                 </div>
@@ -429,14 +419,14 @@ function NewDaoPage() {
 
                             <div className="space-y-2">
                                 <Label htmlFor="description">Description détaillée *</Label>
-                                <Textarea id="description" placeholder="Une brève description du projet et de ses objectifs." value={description} onChange={(e) => setDescription(e.target.value)} required/>
+                                <Textarea id="description" placeholder="Une brève description du projet et de ses objectifs." value={description} onChange={(e) => setDescription(e.target.value)} required />
                             </div>
-                           
+
                             <div className="space-y-2">
                                 <Label>Documents attachés</Label>
-                                <DocumentUploader 
+                                <DocumentUploader
                                     ref={documentUploaderRef}
-                                    documents={documents} 
+                                    documents={documents}
                                     setDocuments={setDocuments}
                                     onError={handleDocumentError}
                                     preserveStateOnError={true}
@@ -445,13 +435,13 @@ function NewDaoPage() {
                         </CardContent>
                         <CardFooter className="justify-end gap-4">
                             <Button variant="secondary" type="button" onClick={handleSaveDraft} loading={isFormDisabled} disabled={!isFormSubmittable || isFormDisabled}>
-                                <Save className="mr-2"/>
+                                <Save className="mr-2" />
                                 {isUploading ? 'Téléversement...' : 'Enregistrer en brouillon'}
                             </Button>
-                             <Dialog onOpenChange={(open) => { if (open) setActionDate(new Date()); }}>
+                            <Dialog onOpenChange={(open) => { if (open) setActionDate(new Date()); }}>
                                 <DialogTrigger asChild>
                                     <Button type="button" disabled={!isFormSubmittable || isFormDisabled} loading={isFormDisabled}>
-                                        <Send className="mr-2"/>
+                                        <Send className="mr-2" />
                                         {isUploading ? 'Téléversement...' : 'Soumettre pour Validation'}
                                     </Button>
                                 </DialogTrigger>

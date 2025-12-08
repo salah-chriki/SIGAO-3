@@ -2,7 +2,7 @@ import { formatDateTime } from "@/lib/formatDateTime";
 import type { UserRole, ProjectStage, DocumentCategory } from "@/lib/types";
 
 export interface HistoryEvent {
-  id: string;
+  id?: string;
   timestamp: Date | string;
   userName?: string;
   userId: string;
@@ -57,7 +57,7 @@ export interface DAO {
   description: string;
   estimatedBudget: number;
   documents: Document[];
-  revisions?: { userId: string,from: UserRole; comment: string; date: Date; treated?: boolean }[];
+  revisions?: { userId: string, from: UserRole; comment: string; date: Date; treated?: boolean }[];
   isPublished?: boolean;
   expectedLaunchDate?: Date | string;
   reference?: string;
@@ -80,12 +80,12 @@ export interface Contract {
 
 export interface Payment {
   status:
-    | "À traiter"
-    | "En examen SOR"
-    | "Rejeté par SOR"
-    | "En examen TP"
-    | "Rejeté par TP"
-    | "Payé";
+  | "À traiter"
+  | "En examen SOR"
+  | "Rejeté par SOR"
+  | "En examen TP"
+  | "Rejeté par TP"
+  | "Payé";
   sorRemarks?: string;
   tpRemarks?: string;
   paymentFileUrl?: string;
@@ -95,13 +95,13 @@ export interface Payment {
 
 export interface Execution {
   status:
-    | "En cours"
-    | "Suspendu"
-    | "Réception avec réserves"
-    | "En mise en demeure"
-    | "Résiliation demandée"
-    | "En attente de réception"
-    | "Terminé";
+  | "En cours"
+  | "Suspendu"
+  | "Réception avec réserves"
+  | "En mise en demeure"
+  | "Résiliation demandée"
+  | "En attente de réception"
+  | "Terminé";
   receptionCommission?: { members: string[]; date: Date };
   receptionReport?: {
     date: Date;
@@ -131,7 +131,7 @@ export interface Execution {
 }
 
 export interface Project {
-  id: string;
+  id?: string;
   projectMasterId?: string;
   name: string;
   initiatorId: string;
@@ -146,8 +146,8 @@ export interface Project {
   execution?: Execution;
   payment?: Payment;
   history: HistoryEvent[];
-  createdAt: Date;
-  updatedAt: Date;
+  createdAt?: Date;
+  updatedAt?: Date;
   delayNotificationsSent?: { [key: string]: boolean };
 }
 
@@ -189,13 +189,13 @@ export interface ProjectSummary {
   // Optional execution status
   execution?: {
     status:
-      | "En cours"
-      | "Suspendu"
-      | "Réception avec réserves"
-      | "En mise en demeure"
-      | "Résiliation demandée"
-      | "En attente de réception"
-      | "Terminé";
+    | "En cours"
+    | "Suspendu"
+    | "Réception avec réserves"
+    | "En mise en demeure"
+    | "Résiliation demandée"
+    | "En attente de réception"
+    | "Terminé";
   };
 
   // Project master reference
@@ -317,8 +317,8 @@ export function transformToProjectSummary(obj: any): ProjectSummary {
     updatedAt: typeof obj.updatedAt === "string" ? new Date(obj.updatedAt) : obj.updatedAt,
     dao: {
       ...obj.dao,
-      expectedLaunchDate: obj.dao.expectedLaunchDate && typeof obj.dao.expectedLaunchDate === "string" 
-        ? formatDateTime(obj.dao.expectedLaunchDate) 
+      expectedLaunchDate: obj.dao.expectedLaunchDate && typeof obj.dao.expectedLaunchDate === "string"
+        ? formatDateTime(obj.dao.expectedLaunchDate)
         : obj.dao.expectedLaunchDate,
     },
   };
@@ -338,7 +338,7 @@ export function transformAndValidateProjectSummaryArray(
   if (!Array.isArray(obj)) {
     throw new Error('Expected array but received: ' + typeof obj);
   }
-  
+
   const transformed = obj.map((item, index) => {
     if (!isProjectSummary(item)) {
       console.error(`Invalid ProjectSummary at index ${index}:`, item);
@@ -346,7 +346,7 @@ export function transformAndValidateProjectSummaryArray(
     }
     return transformToProjectSummary(item);
   });
-  
+
   return transformed;
 }
 export interface ProjectKpis {
