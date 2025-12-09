@@ -6,7 +6,7 @@ import { Badge } from '@/components/ui/badge';
 import type { Project, User, UserRole } from '@/lib/types';
 import { cn } from '@/lib/utils';
 import { LifecycleTracker } from './lifecycle-tracker';
-import { Banknote, Calendar, UserCheck } from 'lucide-react';
+import { Banknote, Calendar, UserCheck, Layers } from 'lucide-react';
 import { format } from 'date-fns';
 import { fr } from 'date-fns/locale';
 import React, { useMemo } from 'react';
@@ -36,39 +36,39 @@ export const ProjectCard = React.memo(function ProjectCard({ project, highlight 
   const responsibleRole = useMemo(() => {
     let responsibleRole: UserRole | undefined;
     switch (project.stage) {
-        case PROJECT_STAGES.VALIDATION_SM: responsibleRole = 'SM'; break;
-        case PROJECT_STAGES.VALIDATION_CE: responsibleRole = 'CE'; break;
-        case PROJECT_STAGES.CONTRACTING:
-            if (!project.contract?.signedByST) responsibleRole = 'ST';
-            else if (!project.contract?.budgetApproved) responsibleRole = 'SB';
-            else responsibleRole = 'SM';
-            break;
-        case PROJECT_STAGES.RECEPTION:
-             if (project.execution?.status === 'En attente de réception' || (project.execution?.receptionCommission && !project.execution?.receptionReport)) {
-                responsibleRole = 'ST';
-            }
-            break;
-        case PROJECT_STAGES.LIQUIDATION:
-            if (project.payment?.status === 'En examen SOR') responsibleRole = 'SOR';
-            else if (project.payment?.status === 'En examen TP') responsibleRole = 'TP';
-            else responsibleRole = 'SM';
-            break;
-        default: return null;
+      case PROJECT_STAGES.VALIDATION_SM: responsibleRole = 'SM'; break;
+      case PROJECT_STAGES.VALIDATION_CE: responsibleRole = 'CE'; break;
+      case PROJECT_STAGES.CONTRACTING:
+        if (!project.contract?.signedByST) responsibleRole = 'ST';
+        else if (!project.contract?.budgetApproved) responsibleRole = 'SB';
+        else responsibleRole = 'SM';
+        break;
+      case PROJECT_STAGES.RECEPTION:
+        if (project.execution?.status === 'En attente de réception' || (project.execution?.receptionCommission && !project.execution?.receptionReport)) {
+          responsibleRole = 'ST';
+        }
+        break;
+      case PROJECT_STAGES.LIQUIDATION:
+        if (project.payment?.status === 'En examen SOR') responsibleRole = 'SOR';
+        else if (project.payment?.status === 'En examen TP') responsibleRole = 'TP';
+        else responsibleRole = 'SM';
+        break;
+      default: return null;
     }
-    
+
     return responsibleRole;
   }, [project, allUsers, userMap]);
 
-  const variant = stageVariantMap[project.stage] || 'secondary';
+  const variant = stageVariantMap[project.stage!] || 'secondary';
   const borderColorClass = {
-        default: 'border-t-primary',
-        secondary: 'border-t-secondary',
-        destructive: 'border-t-destructive',
-        warning: 'border-t-warning',
-        success: 'border-t-green-500',
-        accent: 'border-t-accent',
-        outline: 'border-t-border'
-    }[variant];
+    default: 'border-t-primary',
+    secondary: 'border-t-secondary',
+    destructive: 'border-t-destructive',
+    warning: 'border-t-warning',
+    success: 'border-t-green-500',
+    accent: 'border-t-accent',
+    outline: 'border-t-border'
+  }[variant];
 
 
   return (
@@ -80,30 +80,38 @@ export const ProjectCard = React.memo(function ProjectCard({ project, highlight 
           <CardDescription className="break-words">Initié par : {project.initiatorName}</CardDescription>
         </CardHeader>
         <CardContent className="flex-grow flex flex-col justify-end min-h-0">
-            <div className="space-y-4">
-              <div className="space-y-2 text-sm">
-                <div className="flex items-center gap-2 text-muted-foreground">
-                  <Banknote className="h-4 w-4 shrink-0" />
-                  <span className="font-semibold text-foreground">{project.dao.estimatedBudget.toLocaleString('fr-FR')} MAD</span>
-                </div>
-                 {project.dao.expectedLaunchDate && (
-                    <div className="flex items-center gap-2 text-muted-foreground">
-                        <Calendar className="h-4 w-4 shrink-0" />
-                        <span className="font-semibold text-foreground">{formatDateTime(project.dao.expectedLaunchDate, 'd MMM yyyy')}</span>
-                    </div>
-                )}
+          <div className="space-y-4">
+            <div className="space-y-2 text-sm">
+              <div className="flex items-center gap-2 text-muted-foreground">
+                <Banknote className="h-4 w-4 shrink-0" />
+                <span className="font-semibold text-foreground">{project.dao.estimatedBudget?.toLocaleString('fr-FR')} MAD</span>
               </div>
-              <LifecycleTracker currentStage={project.stage} history={project.history} variant="compact" />
-              {responsibleRole && (
-                <div className="flex items-center gap-2 text-xs text-muted-foreground mt-1">
-                    <UserCheck className="h-3 w-3 shrink-0" />
-                    <span>Action requise de: <span className="font-semibold text-foreground">{responsibleRole}</span></span>
+              {project.dao.lots && project.dao.lots.length > 0 && (
+                <div className="flex items-center gap-2 text-muted-foreground">
+                  <Layers className="h-4 w-4 shrink-0" />
+                  <span className="font-semibold text-foreground">
+                    {project.dao.lots.length === 1 ? 'Lot unique' : `${project.dao.lots.length} Lots`}
+                  </span>
+                </div>
+              )}
+              {project.dao.expectedLaunchDate && (
+                <div className="flex items-center gap-2 text-muted-foreground">
+                  <Calendar className="h-4 w-4 shrink-0" />
+                  <span className="font-semibold text-foreground">{formatDateTime(project.dao.expectedLaunchDate, 'd MMM yyyy')}</span>
                 </div>
               )}
             </div>
+            <LifecycleTracker currentStage={project.stage!} history={project.history} variant="compact" />
+            {responsibleRole && (
+              <div className="flex items-center gap-2 text-xs text-muted-foreground mt-1">
+                <UserCheck className="h-3 w-3 shrink-0" />
+                <span>Action requise de: <span className="font-semibold text-foreground">{responsibleRole}</span></span>
+              </div>
+            )}
+          </div>
         </CardContent>
         <CardFooter>
-        <Badge variant="secondary">{directionAbbr} &gt; {divisionAbbr}</Badge>
+          <Badge variant="secondary">{directionAbbr} &gt; {divisionAbbr}</Badge>
         </CardFooter>
       </Card>
     </TransitionLink>

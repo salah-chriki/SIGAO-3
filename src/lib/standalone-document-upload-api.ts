@@ -1,5 +1,5 @@
 /**
- * Standalone document upload implementation for adding documents to existing DAOs
+ * Standalone document upload implementation for adding documents to existing AOs
  * This module provides a comprehensive API client for uploading documents to your backend
  * that matches the C# backend API contract.
  */

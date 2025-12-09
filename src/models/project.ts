@@ -52,10 +52,20 @@ export interface DocumentPermissions {
   isAdmin: boolean;
 }
 
-export interface DAO {
+export interface Lot {
+  id?: string; // Optional - backend assigns on creation
+  lotNumber: string;
   title: string;
   description: string;
   estimatedBudget: number;
+}
+
+export interface DAO {
+  title: string;
+  description: string;
+  estimatedBudget?: number; // Computed from sum of lots
+  stage?: ProjectStage;
+  lots: Lot[];
   documents: Document[];
   revisions?: { userId: string, from: UserRole; comment: string; date: Date; treated?: boolean }[];
   isPublished?: boolean;
@@ -133,12 +143,12 @@ export interface Execution {
 export interface Project {
   id?: string;
   projectMasterId?: string;
-  name: string;
+  name?: string;
   initiatorId: string;
-  initiatorName: string; // denormalized for convenience
+  initiatorName?: string; // denormalized for convenience
   divisionId: string;
   directionId: string;
-  stage: ProjectStage;
+  stage?: ProjectStage;
   dao: DAO;
   bids?: Bid[];
   awardedBidId?: string;
@@ -178,6 +188,7 @@ export interface ProjectSummary {
     estimatedBudget: number;
     expectedLaunchDate?: Date | string;
     documentsCount: number;
+    lotsCount: number;
   };
 
   // Optional awarded bid info

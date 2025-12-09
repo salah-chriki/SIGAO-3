@@ -293,7 +293,7 @@ function MilestoneDelayReportPage() {
              <div className="space-y-1">
                 <h1 className="text-3xl md:text-4xl font-bold font-headline">Rapport sur les Délais des Jalons</h1>
                 <p className="text-lg text-muted-foreground">
-                    Analyse des écarts entre les dates prévisionnelles et réelles pour les étapes clés du cycle de vie des DAOs.
+                    Analyse des écarts entre les dates prévisionnelles et réelles pour les étapes clés du cycle de vie des AOs.
                 </p>
             </div>
             
@@ -328,7 +328,7 @@ function MilestoneDelayReportPage() {
                                 <Select value={daoFilter} onValueChange={setDaoFilter} disabled={availableDaos.length <= 1}>
                                 <SelectTrigger id="dao-filter" className="w-[300px]"><SelectValue /></SelectTrigger>
                                 <SelectContent>
-                                    {availableDaos.map(pId => <SelectItem key={pId} value={pId}>{pId === 'all' ? 'Tous les DAOs' : daoMap.get(pId)}</SelectItem>)}
+                                    {availableDaos.map(pId => <SelectItem key={pId} value={pId}>{pId === 'all' ? 'Tous les AOs' : daoMap.get(pId)}</SelectItem>)}
                                 </SelectContent>
                                 </Select>
                             </div>

@@ -73,7 +73,7 @@ export default function StDashboard({ user }: StDashboardProps) {
       <div className="flex items-center justify-between">
         <div>
           <h2 className="text-3xl font-bold tracking-tight">Mon Tableau de Bord (Service Technique)</h2>
-          <p className="text-muted-foreground">Bonjour, {user.fullName}. Visualisez vos actions requises et gérez vos appels d'offres (DAOs).</p>
+          <p className="text-muted-foreground">Bonjour, {user.fullName}. Visualisez vos actions requises et gérez vos appels d'offres (AOs).</p>
         </div>
         {user.projectAccesses && user.projectAccesses.length > 0 && (
           <Button asChild>
@@ -89,7 +89,7 @@ export default function StDashboard({ user }: StDashboardProps) {
         </div>
         <Card>
             <CardHeader>
-                <CardTitle>DAOs nécessitant votre intervention</CardTitle>
+                <CardTitle>AOs nécessitant votre intervention</CardTitle>
                 <CardDescription>Ces projets sont en attente d'une action de votre part pour progresser.</CardDescription>
             </CardHeader>
             <CardContent>
@@ -116,8 +116,8 @@ export default function StDashboard({ user }: StDashboardProps) {
         </div>
          <Card>
             <CardHeader>
-                <CardTitle>Brouillons de DAOs</CardTitle>
-                <CardDescription>Ces DAOs sont en cours de création et n'ont pas encore été soumis pour validation.</CardDescription>
+                <CardTitle>Brouillons d'AOs</CardTitle>
+                <CardDescription>Ces AOs sont en cours de création et n'ont pas encore été soumis pour validation.</CardDescription>
             </CardHeader>
             <CardContent>
                 {brouillons.length > 0 ? (

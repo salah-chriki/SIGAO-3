@@ -1,7 +1,7 @@
 /**
  * Standalone Document Upload Service
  * 
- * This service provides functionality for uploading documents to existing DAOs
+ * This service provides functionality for uploading documents to existing AOs
  * using the C# backend's /documents/upload endpoint. It handles FormData preparation,
  * authentication, error handling, and integrates with the existing document category mapping.
  */
@@ -64,31 +64,31 @@ export type UploadProgressCallback = (completed: number, total: number, currentF
  */
 export async function uploadDocumentToDao(request: StandaloneUploadRequest): Promise<StandaloneUploadResponse> {
   const { file, name, category, daoId, description } = request;
-  
+
   // Validate inputs
   if (!file || !name || !category || !daoId) {
     throw new Error('Tous les champs requis doivent être fournis');
   }
-  
+
   if (file.size === 0) {
     throw new Error('Le fichier ne peut pas être vide');
   }
-  
+
   // Get API configuration
   const apiBaseUrl = getApiBaseUrl();
   const authHeaders = createAuthHeaders();
-  
+
   // Prepare FormData matching C# DTO structure
   const formData = new FormData();
   formData.append('File', file);
   formData.append('Name', name);
   formData.append('Category', mapCategoryToBackend(category));
   formData.append('DaoId', daoId);
-  
+
   if (description) {
     formData.append('Description', description);
   }
-  
+
   try {
     const response = await fetch(`${apiBaseUrl}/documents/upload`, {
       method: 'POST',
@@ -99,11 +99,11 @@ export async function uploadDocumentToDao(request: StandaloneUploadRequest): Pro
       },
       body: formData,
     });
-    
+
     if (!response.ok) {
       // Handle C# API error responses
       let errorMessage = `Échec du téléversement (${response.status})`;
-      
+
       try {
         const errorData: StandaloneUploadError = await response.json();
         if (errorData.error?.message) {
@@ -131,13 +131,13 @@ export async function uploadDocumentToDao(request: StandaloneUploadRequest): Pro
       } catch {
         // Use default error message if JSON parsing fails
       }
-      
+
       throw new Error(errorMessage);
     }
-    
+
     const result: StandaloneUploadResponse = await response.json();
     return result;
-    
+
   } catch (error) {
     if (error instanceof Error) {
       throw error;
@@ -159,32 +159,32 @@ export async function uploadMultipleDocumentsToDao(
 ): Promise<BatchUploadResult> {
   const successful: StandaloneUploadResponse[] = [];
   const failed: { request: StandaloneUploadRequest; error: Error }[] = [];
-  
+
   if (requests.length === 0) {
     return { successful, failed };
   }
-  
+
   for (let i = 0; i < requests.length; i++) {
     const request = requests[i];
-    
+
     try {
       // Update progress
       onProgress?.(i, requests.length, request.name);
-      
+
       const response = await uploadDocumentToDao(request);
       successful.push(response);
-      
+
     } catch (error) {
-      failed.push({ 
-        request, 
-        error: error instanceof Error ? error : new Error('Erreur inconnue') 
+      failed.push({
+        request,
+        error: error instanceof Error ? error : new Error('Erreur inconnue')
       });
     }
   }
-  
+
   // Final progress update
   onProgress?.(requests.length, requests.length, '');
-  
+
   return { successful, failed };
 }
 
@@ -206,10 +206,10 @@ export function shouldUseStandaloneUpload(daoId?: string | null): boolean {
  */
 export function validateFileForStandaloneUpload(file: File): string[] {
   const errors: string[] = [];
-  
+
   const MAX_SIZE_MB = 10;
   const MAX_SIZE_BYTES = MAX_SIZE_MB * 1024 * 1024;
-  
+
   const ACCEPTED_MIME_TYPES = [
     'application/pdf',
     'application/msword',
@@ -217,19 +217,19 @@ export function validateFileForStandaloneUpload(file: File): string[] {
     'application/vnd.ms-excel',
     'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
   ];
-  
+
   if (file.size === 0) {
     errors.push('Le fichier ne peut pas être vide');
   }
-  
+
   if (file.size > MAX_SIZE_BYTES) {
     errors.push(`Le fichier ne peut pas dépasser ${MAX_SIZE_MB}MB`);
   }
-  
+
   if (!ACCEPTED_MIME_TYPES.includes(file.type)) {
     errors.push('Type de fichier non supporté. Utilisez PDF, DOC, DOCX, XLS ou XLSX');
   }
-  
+
   return errors;
 }
 

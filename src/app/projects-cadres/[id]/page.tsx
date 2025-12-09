@@ -156,7 +156,7 @@ function ProjectCadreDetailPage() {
       <Card>
         <CardHeader>
           <CardTitle>Appels d'Offres Associés</CardTitle>
-          <CardDescription>Liste des DAOs lancés dans le cadre de ce projet.</CardDescription>
+          <CardDescription>Liste des AOs lancés dans le cadre de ce projet.</CardDescription>
         </CardHeader>
         <CardContent>
           {associatedProjects.length > 0 ? (

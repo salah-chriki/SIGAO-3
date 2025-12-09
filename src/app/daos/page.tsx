@@ -36,7 +36,7 @@ function AdminDaosTableSkeleton() {
     <Table
       role="status"
       aria-busy="true"
-      aria-label="Chargement des données des DAOs"
+      aria-label="Chargement des données des AOs"
     >
       {/* Table header skeleton */}
       <TableHeader className="bg-muted sticky top-0">
@@ -130,7 +130,7 @@ function AdminDaosPageSkeleton() {
           <div className="flex items-center gap-4">
             <FolderKanban className="w-8 h-8 text-primary" />
             <div>
-              <CardTitle>Supervision des DAOs</CardTitle>
+              <CardTitle>Supervision des AOs</CardTitle>
               <CardDescription>
                 Vue d'ensemble de tous les appels d'offres. Utilisez les filtres pour affiner votre recherche.
               </CardDescription>
@@ -185,7 +185,7 @@ function AdminDaosEmptyState() {
       <h3 className="text-lg font-semibold mb-2">Aucun DAO disponible</h3>
       <p className="text-muted-foreground max-w-md">
         Il n'y a actuellement aucun appel d'offres à afficher.
-        Les DAOs apparaîtront ici une fois qu'ils seront créés.
+        Les AOs apparaîtront ici une fois qu'ils seront créés.
       </p>
     </div>
   );
@@ -375,7 +375,7 @@ function AdminDaosPage() {
             <div className="flex items-center gap-4">
               <FolderKanban className="w-8 h-8 text-primary" />
               <div>
-                <CardTitle>Supervision des DAOs</CardTitle>
+                <CardTitle>Supervision des AOs</CardTitle>
                 <CardDescription>Une erreur est survenue lors du chargement</CardDescription>
               </div>
             </div>
@@ -399,7 +399,7 @@ function AdminDaosPage() {
             </Button>
             <div className="space-y-1">
               <h1 className="text-3xl md:text-4xl font-bold font-headline">Appels d'Offres</h1>
-              <p className="text-lg text-muted-foreground">Liste de tous les DAOs pour vos directions et divisions.</p>
+              <p className="text-lg text-muted-foreground">Liste de tous les AOs pour vos directions et divisions.</p>
             </div>
           </div>
           <Button asChild>
@@ -417,7 +417,7 @@ function AdminDaosPage() {
               <FolderKanban className="w-8 h-8 text-primary" />
               <div>
                 <CardTitle>
-                  Supervision des DAOs ({filteredProjects.length})
+                  Supervision des AOs ({filteredProjects.length})
                   {_summaryLoading && (
                     <RefreshCw className="inline-block ml-2 h-4 w-4 animate-spin" />
                   )}
@@ -427,8 +427,8 @@ function AdminDaosPage() {
             </div> : <div className="flex items-center gap-4">
               <List className="w-8 h-8 text-primary" />
               <div>
-                <CardTitle>DAOs de vos Directions et Divisions</CardTitle>
-                <CardDescription>Liste de tous les DAOs de vos directions et divisions, triés par date de création.</CardDescription>
+                <CardTitle>AOs de vos Directions et Divisions</CardTitle>
+                <CardDescription>Liste de tous les AOs de vos directions et divisions, triés par date de création.</CardDescription>
               </div>
             </div>
             }
@@ -446,16 +446,16 @@ function AdminDaosPage() {
               />
             </div>
             {user?.role !== 'ST' &&
-            <div className="grid gap-2 flex-1">
-              <Label htmlFor="direction-filter">Direction</Label>
-              <Select value={filters.directionId} onValueChange={(value) => setFilters(prev => ({ ...prev, directionId: value }))}>
-                <SelectTrigger id="direction-filter"><SelectValue /></SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="all">Toutes les directions</SelectItem>
-                  {availableDirections.map(d => <SelectItem key={d.id} value={d.id}>{d.name}</SelectItem>)}
-                </SelectContent>
-              </Select>
-            </div>}
+              <div className="grid gap-2 flex-1">
+                <Label htmlFor="direction-filter">Direction</Label>
+                <Select value={filters.directionId} onValueChange={(value) => setFilters(prev => ({ ...prev, directionId: value }))}>
+                  <SelectTrigger id="direction-filter"><SelectValue /></SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="all">Toutes les directions</SelectItem>
+                    {availableDirections.map(d => <SelectItem key={d.id} value={d.id}>{d.name}</SelectItem>)}
+                  </SelectContent>
+                </Select>
+              </div>}
             <div className="grid gap-2 flex-1">
               <Label htmlFor="stage-filter">Étape</Label>
               <Select value={filters.stage} onValueChange={(value) => setFilters(prev => ({ ...prev, stage: value }))}>
@@ -471,7 +471,7 @@ function AdminDaosPage() {
               <Select value={filters.projectMaster} onValueChange={(value) => setFilters(prev => ({ ...prev, projectMaster: value }))}>
                 <SelectTrigger id="pm-filter"><SelectValue /></SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="all">Tous les projets</SelectItem>                  
+                  <SelectItem value="all">Tous les projets</SelectItem>
                   {availableProjectMasters.map(pm => <SelectItem key={pm.id} value={pm.id}>{pm.title}</SelectItem>)}
                 </SelectContent>
               </Select>
@@ -501,7 +501,8 @@ function AdminDaosPage() {
                     <TableHead>Initiateur</TableHead>
                     <TableHead>Direction / Division</TableHead>
                     <TableHead>Étape Actuelle</TableHead>
-                    <TableHead>Date prévue pour le lancement</TableHead>                  
+                    <TableHead>Date prévue pour le lancement</TableHead>
+                    <TableHead>Lots</TableHead>
                     <TableHead>Documents</TableHead>
                     <TableHead className="text-right">Budget (MAD)</TableHead>
                     <TableHead>Créé le</TableHead>
@@ -530,10 +531,13 @@ function AdminDaosPage() {
                         </TableCell>
                         <TableCell className="text-xs">
                           {p.directionAbbreviation} &gt; {p.divisionAbbreviation}
-                        </TableCell>                        
+                        </TableCell>
                         <TableCell><Badge variant={stageVariantMap[p.stage] || 'secondary'}>{STAGE_DISPLAY_NAMES[p.stage]}</Badge></TableCell>
                         <TableCell className="whitespace-nowrap">
                           {p.dao.expectedLaunchDate ? formatDateTime(p.dao.expectedLaunchDate, 'dd/MM/yyyy') : '-'}
+                        </TableCell>
+                        <TableCell>
+                          <span className="font-medium">{p.dao.lotsCount || 1}</span>
                         </TableCell>
                         <TableCell>
                           {p.dao.documentsCount > 0 ? (
@@ -548,7 +552,7 @@ function AdminDaosPage() {
                         <TableCell className="text-right font-semibold whitespace-nowrap">{p.dao.estimatedBudget.toLocaleString('fr-FR')}</TableCell>
                         <TableCell className="whitespace-nowrap">
                           {p.createdAt ? formatDateTime(p.createdAt, 'dd/MM/yyyy') : '-'}
-                        </TableCell>                
+                        </TableCell>
                       </TableRow>
                     )
                   })}

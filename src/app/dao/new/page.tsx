@@ -8,7 +8,6 @@ import type { Project, Document } from '@/lib/types';
 import { useToast } from '@/hooks/use-toast';
 import { useErrorHandler } from '@/hooks/useErrorHandler';
 import { ToastAction } from '@/components/ui/toast';
-import { Header } from '@/components/layout/header';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
@@ -32,6 +31,7 @@ import { useAuthStore } from '@/stores/auth-store';
 import { useNotificationStore } from '@/stores/notification-store';
 import { withAuth } from '@/hooks/withAuth';
 import { formatDateTime } from '@/lib/formatDateTime';
+import { LotSection, areLotsValid as checkLotsValid, computeTotalBudget, type FormLot } from './components';
 
 function NewDaoPage() {
     const router = useRouter();
@@ -49,7 +49,11 @@ function NewDaoPage() {
     const [isLoading, setIsLoading] = useState(false);
     const [title, setTitle] = useState('');
     const [description, setDescription] = useState('');
-    const [budget, setBudget] = useState('');
+
+    // Multi-lot state
+    const [lots, setLots] = useState<FormLot[]>([{ lotNumber: '1', title: '', description: '', estimatedBudget: '' }]);
+    // Computed total budget from all lots
+    const totalBudget = useMemo(() => computeTotalBudget(lots), [lots]);
     const [projectMasterId, setProjectMasterId] = useState<string | undefined>();
     const [launchDate, setLaunchDate] = useState<Date>();
     const [actionDate, setActionDate] = useState<Date>(new Date());
@@ -93,9 +97,12 @@ function NewDaoPage() {
         setProjectMasterId(pmId === 'none' ? undefined : pmId);
     };
 
+    // Validate lots before submission
+    const lotsValid = useMemo(() => checkLotsValid(lots), [lots]);
+
     const createProjectBaseData = (): Omit<Project, 'id' | 'createdAt' | 'updatedAt' | 'history'> | null => {
-        if (!currentUser || !title || !budget || !launchDate || !projectMasterId || !directionId || !divisionId || !description) {
-            const errorDetails = handleApiError(new Error("Veuillez remplir tous les champs obligatoires (*)."), 'validation de formulaire');
+        if (!currentUser || !title || !launchDate || !projectMasterId || !directionId || !divisionId || !description || !lotsValid) {
+            const errorDetails = handleApiError(new Error("Veuillez remplir tous les champs obligatoires (*), y compris les informations de tous les lots."), 'validation de formulaire');
             toast({
                 variant: 'destructive',
                 title: 'Erreur',
@@ -106,16 +113,19 @@ function NewDaoPage() {
 
         return {
             projectMasterId: projectMasterId,
-            name: title,
             initiatorId: currentUser.id,
-            initiatorName: currentUser.fullName,
             divisionId,
             directionId,
-            stage: PROJECT_STAGES.ELABORATION, // Default stage
             dao: {
                 title: title,
                 description: description,
-                estimatedBudget: Number(budget),
+                stage: PROJECT_STAGES.ELABORATION, // Default stage
+                lots: lots.map(lot => ({
+                    lotNumber: lot.lotNumber,
+                    title: lot.title,
+                    description: lot.description,
+                    estimatedBudget: parseFloat(lot.estimatedBudget) || 0,
+                })),
                 expectedLaunchDate: launchDate,
                 documents: documents,
             },
@@ -223,12 +233,9 @@ function NewDaoPage() {
 
         try {
             const newProject: Project = {
-                id: `dao-${Date.now()}`,
                 ...projectData,
-                stage: PROJECT_STAGES.VALIDATION_SM, // Set stage to validation
                 history: [
                     {
-                        id: `hist-create-${Date.now()}`,
                         timestamp: new Date(),
                         userId: currentUser.id,
                         role: 'ST',
@@ -238,7 +245,6 @@ function NewDaoPage() {
                         endDate: submissionDate
                     },
                     {
-                        id: `hist-submit-${Date.now()}`,
                         timestamp: new Date(),
                         userId: currentUser.id,
                         role: 'ST',
@@ -247,9 +253,8 @@ function NewDaoPage() {
                         actionDate: submissionDate
                     }
                 ],
-                createdAt: new Date(),
-                updatedAt: new Date()
             };
+            newProject.dao.stage = PROJECT_STAGES.VALIDATION_SM;
 
             let savedProject: Project | undefined;
 
@@ -330,7 +335,7 @@ function NewDaoPage() {
         setDocumentErrors(errorMessages);
     };
 
-    const isFormSubmittable = !!projectMasterId && !!title && !!budget && !!launchDate && !!description;
+    const isFormSubmittable = !!projectMasterId && !!title && !!launchDate && !!description && lotsValid;
     const isFormDisabled = isLoading || isUploading;
 
     if (!currentUser) return null;
@@ -388,11 +393,14 @@ function NewDaoPage() {
                                 </div>
                             </div>
 
+                            {/* Lots Section */}
+                            <LotSection
+                                lots={lots}
+                                onLotsChange={setLots}
+                                disabled={isFormDisabled}
+                            />
+
                             <div className="grid md:grid-cols-2 gap-6">
-                                <div className="space-y-2">
-                                    <Label htmlFor="budget">Montant estimé (MAD) *</Label>
-                                    <Input id="budget" type="number" placeholder="e.g., 1500000" value={budget} onChange={(e) => setBudget(e.target.value)} required />
-                                </div>
                                 <div className="space-y-2">
                                     <Label>Date prévue pour le lancement *</Label>
                                     <Popover open={isLaunchDatePickerOpen} onOpenChange={setIsLaunchDatePickerOpen}>
@@ -415,11 +423,10 @@ function NewDaoPage() {
                                         </PopoverContent>
                                     </Popover>
                                 </div>
-                            </div>
-
-                            <div className="space-y-2">
-                                <Label htmlFor="description">Description détaillée *</Label>
-                                <Textarea id="description" placeholder="Une brève description du projet et de ses objectifs." value={description} onChange={(e) => setDescription(e.target.value)} required />
+                                <div className="space-y-2">
+                                    <Label htmlFor="description">Description détaillée *</Label>
+                                    <Textarea id="description" placeholder="Une brève description du projet et de ses objectifs." value={description} onChange={(e) => setDescription(e.target.value)} required />
+                                </div>
                             </div>
 
                             <div className="space-y-2">

@@ -22,7 +22,7 @@ export default function CeDashboard({ user }: CeDashboardProps) {
       </div>
 
       <section>
-        <h3 className="text-2xl font-semibold tracking-tight font-headline mb-4">DAOs pour Évaluation</h3>
+        <h3 className="text-2xl font-semibold tracking-tight font-headline mb-4">AOs pour Évaluation</h3>
         {projectsForEvaluation.length > 0 ? (
           <>
             <Alert className="mb-6">
