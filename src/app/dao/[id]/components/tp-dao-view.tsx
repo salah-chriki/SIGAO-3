@@ -102,7 +102,7 @@ export default function TpDaoView({ project, user }: TpDaoViewProps) {
                 ]
             };
             await updateProject(updatedProject);
-            
+
             await addNotification({
                 userRole: 'SM',
                 actorId: user.id,
@@ -184,7 +184,7 @@ export default function TpDaoView({ project, user }: TpDaoViewProps) {
                                                 </div>
                                                 <div className="space-y-1">
                                                     <p className="font-medium text-muted-foreground">Date prévue pour le lancement</p>
-                                                    <p>{formatDateTime(projectMaster.startDate, 'd MMMM yyyy')}</p>
+                                                    <p>{formatDateTime(projectMaster.expectedLaunchDate, 'd MMMM yyyy')}</p>
                                                 </div>
                                             </div>
                                         </div>

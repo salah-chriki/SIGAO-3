@@ -28,8 +28,8 @@ import { formatDateTime } from '@/lib/formatDateTime';
 
 
 interface CeDaoViewProps {
-  project: Project;
-  user: User;
+    project: Project;
+    user: User;
 }
 
 export default function CeDaoView({ project, user }: CeDaoViewProps) {
@@ -38,7 +38,7 @@ export default function CeDaoView({ project, user }: CeDaoViewProps) {
     const { projectMasters } = useProjectMasterStore();
     const { directions } = useDirectionStore();
     const { divisions } = useDivisionStore();
-    
+
     const directionAbbrMap = useMemo(() => new Map(directions.map(d => [d.id, d.abbreviation])), [directions]);
     const divisionAbbrMap = useMemo(() => new Map(divisions.map(d => [d.id, d.abbreviation])), [divisions]);
 
@@ -47,9 +47,9 @@ export default function CeDaoView({ project, user }: CeDaoViewProps) {
     const [isLoading, setIsLoading] = useState(false);
     const { toast } = useToast();
     const { handleApiError, showSuccess, showErrorWithoutTitle } = useErrorHandler();
-    
+
     const isValidationStage = project.stage === PROJECT_STAGES.VALIDATION_CE;
-    
+
     const lastActionDate = useMemo(() => {
         if (project.history.length === 0) return new Date();
         const dates = project.history
@@ -71,25 +71,25 @@ export default function CeDaoView({ project, user }: CeDaoViewProps) {
                     ...project.dao,
                 },
                 history: [
-                    { 
-                        id: `hist-${Date.now()}`, 
-                        timestamp: new Date(), 
-                        actionDate: submissionDate, 
-                        userId: user.id, 
-                        action: `${HISTORY_ACTIONS.DAO_VALIDATED_CE}`, 
+                    {
+                        id: `hist-${Date.now()}`,
+                        timestamp: new Date(),
+                        actionDate: submissionDate,
+                        userId: user.id,
+                        action: `${HISTORY_ACTIONS.DAO_VALIDATED_CE}`,
                         details: comments || undefined,
-                        stage: PROJECT_STAGES.READY_FOR_PUBLICATION 
+                        stage: PROJECT_STAGES.READY_FOR_PUBLICATION
                     },
                 ]
             };
             await updateProject(updatedProject);
-            
+
             await addNotification({
                 userRole: 'SM',
                 actorId: user.id,
-                projectId: project.id,                
+                projectId: project.id,
                 message: `Le DAO "${project.name}" a été validé et est prêt pour publication.`,
-            });        
+            });
 
             showSuccess('Validé!', "Le DAO a été validé et transmis au Service Marché pour publication.");
         } catch (error) {
@@ -112,7 +112,7 @@ export default function CeDaoView({ project, user }: CeDaoViewProps) {
                 stage: PROJECT_STAGES.VALIDATION_SM,
                 dao: {
                     ...project.dao,
-                    revisions: [...(project.dao.revisions || []), { userId:user.id ,from: user.role, comment:comments, date: new Date(), treated: false }]
+                    revisions: [...(project.dao.revisions || []), { userId: user.id, from: user.role, comment: comments, date: new Date(), treated: false }]
                 },
                 history: [
                     { id: `hist-${Date.now()}`, timestamp: new Date(), actionDate: submissionDate, userId: user.id, action: HISTORY_ACTIONS.DAO_REVISION_REQUEST_CE, details: comments, stage: PROJECT_STAGES.VALIDATION_SM },
@@ -134,7 +134,7 @@ export default function CeDaoView({ project, user }: CeDaoViewProps) {
             setIsLoading(false);
         }
     };
-    
+
     const projectDirectionName = directionAbbrMap.get(project.directionId) || project.directionId;
     const projectDivisionName = divisionAbbrMap.get(project.divisionId) || project.divisionId;
     const pmDirectionName = projectMaster ? directionAbbrMap.get(projectMaster.directionId) : '';
@@ -143,7 +143,7 @@ export default function CeDaoView({ project, user }: CeDaoViewProps) {
 
     if (!isValidationStage) {
         return (
-             <Card>
+            <Card>
                 <CardHeader><CardTitle>Accès non requis</CardTitle></CardHeader>
                 <CardContent>
                     <p className="text-muted-foreground">Votre intervention n'est pas requise à ce stade du projet.</p>
@@ -165,7 +165,7 @@ export default function CeDaoView({ project, user }: CeDaoViewProps) {
                     </div>
                 </CardHeader>
                 <CardContent className="space-y-6">
-                   <div className="grid md:grid-cols-2 gap-4 text-sm">
+                    <div className="grid md:grid-cols-2 gap-4 text-sm">
                         <div className="space-y-1">
                             <p className="font-medium text-muted-foreground">Projet Associé</p>
                             {projectMaster ? (
@@ -192,7 +192,7 @@ export default function CeDaoView({ project, user }: CeDaoViewProps) {
                                                     <p className="font-medium text-muted-foreground">Direction</p>
                                                     <p>{pmDirectionName}</p>
                                                 </div>
-                                                 <div className="space-y-1">
+                                                <div className="space-y-1">
                                                     <p className="font-medium text-muted-foreground">Division</p>
                                                     <p>{pmDivisionName}</p>
                                                 </div>
@@ -202,9 +202,9 @@ export default function CeDaoView({ project, user }: CeDaoViewProps) {
                                                     <p className="font-medium text-muted-foreground">Priorité</p>
                                                     <p><Badge variant="outline">{projectMaster.priority}</Badge></p>
                                                 </div>
-                                                 <div className="space-y-1">
+                                                <div className="space-y-1">
                                                     <p className="font-medium text-muted-foreground">Date prévue pour le lancement</p>
-                                                    <p>{formatDateTime(projectMaster.startDate, 'd MMMM yyyy')}</p>
+                                                    <p>{formatDateTime(projectMaster.expectedLaunchDate, 'd MMMM yyyy')}</p>
                                                 </div>
                                             </div>
                                         </div>
@@ -223,17 +223,17 @@ export default function CeDaoView({ project, user }: CeDaoViewProps) {
                             <p className="font-semibold">{project.dao.estimatedBudget.toLocaleString('fr-FR')} MAD</p>
                         </div>
                         {project.dao.expectedLaunchDate && (
-                        <div className="space-y-1">
-                            <p className="font-medium text-muted-foreground">Date de lancement prévue</p>
-                            <p className="font-semibold">{formatDateTime(project.dao.expectedLaunchDate, 'd MMMM yyyy')}</p>
-                        </div>
+                            <div className="space-y-1">
+                                <p className="font-medium text-muted-foreground">Date de lancement prévue</p>
+                                <p className="font-semibold">{formatDateTime(project.dao.expectedLaunchDate, 'd MMMM yyyy')}</p>
+                            </div>
                         )}
                     </div>
                     <div>
                         <h4 className="text-sm font-medium text-muted-foreground">Description</h4>
                         <p className="text-sm">{project.dao.description}</p>
                     </div>
-                    
+
                     {(() => {
                         const canEdit = isValidationStage; // CE can only view/download
                         return <EditableDaoDocuments project={project} user={user} canEdit={canEdit} title="Documents à examiner" />
@@ -249,8 +249,8 @@ export default function CeDaoView({ project, user }: CeDaoViewProps) {
                 <CardContent className="space-y-4">
                     <div className="space-y-2">
                         <Label htmlFor="comments">Commentaires/Remarques</Label>
-                        <Textarea 
-                            id="comments" 
+                        <Textarea
+                            id="comments"
                             placeholder="Laissez vos commentaires ici en cas de demande de révision... (obligatoire)"
                             value={comments}
                             onChange={e => setComments(e.target.value)}
@@ -293,4 +293,4 @@ export default function CeDaoView({ project, user }: CeDaoViewProps) {
     );
 }
 
-    
+

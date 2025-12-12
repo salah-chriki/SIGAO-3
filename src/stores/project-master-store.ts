@@ -25,33 +25,27 @@ export const useProjectMasterStore = create<ProjectMasterState>((set, get) => ({
   ...initialState,
   fetchProjectMasters: async () => {
     if(get()._hydrated) return;
-    
+
     set({ _loading: true });
-    
+
     try {
       const projectMasters = await getProjectMasters();
-      if(Array.isArray(projectMasters)) {
+      if (Array.isArray(projectMasters)) {
         set({ projectMasters, _hydrated: true, _loading: false });
       }
     } catch (error) {
       console.error("Error in fetchProjectMasters:", error);
-      
+
       set({
         _loading: false,
       });
     }
   },
   addProjectMaster: async (newProjectMasterData) => {
-     try {
-      const newProjectMaster = {
-        ...newProjectMasterData,
-        id: `pm-${Date.now()}`,
-        createdAt: new Date(),
-        updatedAt: new Date(),
-      };
+    try {
       await fetchFromApi(`projectMasters`, {
         method: 'POST',
-        body: JSON.stringify(newProjectMaster),
+        body: JSON.stringify(newProjectMasterData),
       });
       set({ _hydrated: false }); // Force re-fetch on next access
       await get().fetchProjectMasters();

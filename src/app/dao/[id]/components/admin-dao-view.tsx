@@ -23,8 +23,8 @@ import { useAuthStore } from '@/stores/auth-store';
 import { PROJECT_STAGES } from '@/lib/organization';
 
 interface AdminDaoViewProps {
-  project: Project;
-  user: User; // The admin user
+    project: Project;
+    user: User; // The admin user
 }
 
 export default function AdminDaoView({ project }: AdminDaoViewProps) {
@@ -39,13 +39,13 @@ export default function AdminDaoView({ project }: AdminDaoViewProps) {
 
     const projectMaster = projectMasters.find(pm => pm.id === project.projectMasterId);
     const awardedBid = project.bids?.find(b => b.id === project.awardedBidId);
-    
+
     const projectDirectionName = directionAbbrMap.get(project.directionId) || project.directionId;
     const projectDivisionName = divisionAbbrMap.get(project.divisionId) || project.divisionId;
 
     const pmDirectionName = projectMaster ? directionAbbrMap.get(projectMaster.directionId) : '';
     const pmDivisionName = projectMaster ? divisionAbbrMap.get(projectMaster.divisionId) : '';
-    
+
     const pendingActionInfo = useMemo(() => {
         if (project.stage === PROJECT_STAGES.CLOSED) {
             return {
@@ -90,9 +90,9 @@ export default function AdminDaoView({ project }: AdminDaoViewProps) {
                 }
                 break;
             case PROJECT_STAGES.EXECUTION:
-                if(project.execution?.status === 'En cours' || project.execution?.status === 'Suspendu'){
-                  responsibleRole = 'ST';
-                  actionDescription = `Le projet est en cours d'exécution par le prestataire. Le ST doit demander la réception une fois le travail terminé.`;
+                if (project.execution?.status === 'En cours' || project.execution?.status === 'Suspendu') {
+                    responsibleRole = 'ST';
+                    actionDescription = `Le projet est en cours d'exécution par le prestataire. Le ST doit demander la réception une fois le travail terminé.`;
                 }
                 break;
             case PROJECT_STAGES.RECEPTION:
@@ -108,13 +108,13 @@ export default function AdminDaoView({ project }: AdminDaoViewProps) {
                     actionDescription = `Le dossier de paiement est en attente d'approbation finale.`;
                 } else {
                     responsibleRole = 'SM';
-                     actionDescription = `Le projet est en attente des actions de liquidation.`;
+                    actionDescription = `Le projet est en attente des actions de liquidation.`;
                 }
                 break;
             default:
                 actionDescription = "Aucune action n'est requise pour le moment.";
         }
-        
+
         return { actionDescription, responsibleRole };
     }, [project]);
 
@@ -175,7 +175,7 @@ export default function AdminDaoView({ project }: AdminDaoViewProps) {
                                                     </div>
                                                     <div className="space-y-1">
                                                         <p className="font-medium text-muted-foreground">Date prévue pour le lancement</p>
-                                                        <p>{formatDateTime(projectMaster.startDate, 'd MMMM yyyy')}</p>
+                                                        <p>{formatDateTime(projectMaster.expectedLaunchDate, 'd MMMM yyyy')}</p>
                                                     </div>
                                                 </div>
                                                 <div className="grid grid-cols-2 gap-4">
@@ -208,10 +208,10 @@ export default function AdminDaoView({ project }: AdminDaoViewProps) {
                                 <p className="font-semibold">{project.dao.estimatedBudget.toLocaleString('fr-FR')} MAD</p>
                             </div>
                             {project.dao.expectedLaunchDate && (
-                            <div className="space-y-1">
-                                <p className="font-medium text-muted-foreground">Date de lancement prévue</p>
-                                <p className="font-semibold">{formatDateTime(project.dao.expectedLaunchDate, 'd MMMM yyyy')}</p>
-                            </div>
+                                <div className="space-y-1">
+                                    <p className="font-medium text-muted-foreground">Date de lancement prévue</p>
+                                    <p className="font-semibold">{formatDateTime(project.dao.expectedLaunchDate, 'd MMMM yyyy')}</p>
+                                </div>
                             )}
                         </div>
                         <div>
@@ -245,72 +245,72 @@ export default function AdminDaoView({ project }: AdminDaoViewProps) {
                     <CardContent>
                         {project.bids && project.bids.length > 0 ? (
                             <Table>
-                            <TableHeader>
-                              <TableRow>
-                                <TableHead>Prestataire</TableHead>
-                                <TableHead>Identifiant Fiscal</TableHead>
-                                <TableHead>Date de Soumission</TableHead>
-                                <TableHead>Montant de l'Offre</TableHead>
-                                <TableHead>Délai d'Exécution</TableHead>
-                                <TableHead>Observations</TableHead>
-                                {/* <TableHead className="text-right">Documents</TableHead> */}
-                              </TableRow>
-                            </TableHeader>
-                            <TableBody>
-                              {project.bids.map(bid => (
-                                <TableRow key={bid.id} className={cn(bid.id === awardedBid?.id && 'bg-success/10')}>
-                                  <TableCell className="font-medium">
-                                    <div className="flex items-center gap-2">
-                                      <Dialog>
-                                        <DialogTrigger asChild>
-                                          <Button variant="link" className="p-0 h-auto justify-start text-left text-sm font-normal leading-tight min-w-0 max-w-full" title={bid.companyName || 'N/A'}>
-                                            <span className="truncate block">{bid.companyName || 'N/A'}</span>
-                                          </Button>
-                                        </DialogTrigger>
-                                        <DialogContent>
-                                          <DialogHeader>
-                                            <DialogTitle>Détails du Soumissionnaire</DialogTitle>
-                                            <DialogDescription>{bid.companyName || 'N/A'}</DialogDescription>
-                                          </DialogHeader>
-                                          <div className="grid gap-4 py-4 text-sm">
-                                            <div className="grid grid-cols-2 gap-4">
-                                              <div className="space-y-1">
-                                                <p className="font-medium text-muted-foreground">Identifiant Fiscal</p>
-                                                <p>{bid.taxId || 'N/A'}</p>
-                                              </div>
-                                              <div className="space-y-1">
-                                                <p className="font-medium text-muted-foreground">Date de Soumission</p>
-                                                <p>{formatDateTime(bid.submissionDate, 'd MMMM yyyy, HH:mm')}</p>
-                                              </div>
-                                            </div>
-                                            <div className="grid grid-cols-2 gap-4">
-                                              <div className="space-y-1">
-                                                <p className="font-medium text-muted-foreground">Montant de l'Offre</p>
-                                                <p className="font-semibold">{typeof bid.amount === 'number' ? `${bid.amount.toLocaleString('fr-FR')} MAD` : 'N/A'}</p>
-                                              </div>
-                                              <div className="space-y-1">
-                                                <p className="font-medium text-muted-foreground">Délai d'Exécution</p>
-                                                <p>{bid.executionTimeframe || 'N/A'}</p>
-                                              </div>
-                                            </div>
-                                            {bid.observations && (
-                                              <div className="space-y-1">
-                                                <p className="font-medium text-muted-foreground">Observations</p>
-                                                <p className="text-muted-foreground">{bid.observations || 'N/A'}</p>
-                                              </div>
-                                            )}
-                                          </div>
-                                        </DialogContent>
-                                      </Dialog>
-                                      {bid.id === awardedBid?.id && <Badge variant="success">Attribué</Badge>}
-                                    </div>
-                                  </TableCell>
-                                  <TableCell>{bid.taxId || 'N/A'}</TableCell>
-                                  <TableCell>{formatDateTime(bid.submissionDate, 'd MMMM yyyy')}</TableCell>
-                                  <TableCell>{typeof bid.amount === 'number' ? `${bid.amount.toLocaleString('fr-FR')} MAD` : 'N/A'}</TableCell>
-                                  <TableCell>{bid.executionTimeframe || 'N/A'}</TableCell>
-                                  <TableCell>{bid.observations || 'N/A'}</TableCell>
-                                  {/* <TableCell className="text-right">
+                                <TableHeader>
+                                    <TableRow>
+                                        <TableHead>Prestataire</TableHead>
+                                        <TableHead>Identifiant Fiscal</TableHead>
+                                        <TableHead>Date de Soumission</TableHead>
+                                        <TableHead>Montant de l'Offre</TableHead>
+                                        <TableHead>Délai d'Exécution</TableHead>
+                                        <TableHead>Observations</TableHead>
+                                        {/* <TableHead className="text-right">Documents</TableHead> */}
+                                    </TableRow>
+                                </TableHeader>
+                                <TableBody>
+                                    {project.bids.map(bid => (
+                                        <TableRow key={bid.id} className={cn(bid.id === awardedBid?.id && 'bg-success/10')}>
+                                            <TableCell className="font-medium">
+                                                <div className="flex items-center gap-2">
+                                                    <Dialog>
+                                                        <DialogTrigger asChild>
+                                                            <Button variant="link" className="p-0 h-auto justify-start text-left text-sm font-normal leading-tight min-w-0 max-w-full" title={bid.companyName || 'N/A'}>
+                                                                <span className="truncate block">{bid.companyName || 'N/A'}</span>
+                                                            </Button>
+                                                        </DialogTrigger>
+                                                        <DialogContent>
+                                                            <DialogHeader>
+                                                                <DialogTitle>Détails du Soumissionnaire</DialogTitle>
+                                                                <DialogDescription>{bid.companyName || 'N/A'}</DialogDescription>
+                                                            </DialogHeader>
+                                                            <div className="grid gap-4 py-4 text-sm">
+                                                                <div className="grid grid-cols-2 gap-4">
+                                                                    <div className="space-y-1">
+                                                                        <p className="font-medium text-muted-foreground">Identifiant Fiscal</p>
+                                                                        <p>{bid.taxId || 'N/A'}</p>
+                                                                    </div>
+                                                                    <div className="space-y-1">
+                                                                        <p className="font-medium text-muted-foreground">Date de Soumission</p>
+                                                                        <p>{formatDateTime(bid.submissionDate, 'd MMMM yyyy, HH:mm')}</p>
+                                                                    </div>
+                                                                </div>
+                                                                <div className="grid grid-cols-2 gap-4">
+                                                                    <div className="space-y-1">
+                                                                        <p className="font-medium text-muted-foreground">Montant de l'Offre</p>
+                                                                        <p className="font-semibold">{typeof bid.amount === 'number' ? `${bid.amount.toLocaleString('fr-FR')} MAD` : 'N/A'}</p>
+                                                                    </div>
+                                                                    <div className="space-y-1">
+                                                                        <p className="font-medium text-muted-foreground">Délai d'Exécution</p>
+                                                                        <p>{bid.executionTimeframe || 'N/A'}</p>
+                                                                    </div>
+                                                                </div>
+                                                                {bid.observations && (
+                                                                    <div className="space-y-1">
+                                                                        <p className="font-medium text-muted-foreground">Observations</p>
+                                                                        <p className="text-muted-foreground">{bid.observations || 'N/A'}</p>
+                                                                    </div>
+                                                                )}
+                                                            </div>
+                                                        </DialogContent>
+                                                    </Dialog>
+                                                    {bid.id === awardedBid?.id && <Badge variant="success">Attribué</Badge>}
+                                                </div>
+                                            </TableCell>
+                                            <TableCell>{bid.taxId || 'N/A'}</TableCell>
+                                            <TableCell>{formatDateTime(bid.submissionDate, 'd MMMM yyyy')}</TableCell>
+                                            <TableCell>{typeof bid.amount === 'number' ? `${bid.amount.toLocaleString('fr-FR')} MAD` : 'N/A'}</TableCell>
+                                            <TableCell>{bid.executionTimeframe || 'N/A'}</TableCell>
+                                            <TableCell>{bid.observations || 'N/A'}</TableCell>
+                                            {/* <TableCell className="text-right">
                                     <Button variant="outline" size="sm" asChild>
                                       <a href={bid.documents?.[0]?.url || '#'} target="_blank" rel="noopener noreferrer">
                                         <Download className="mr-2 h-4 w-4" />
@@ -318,10 +318,10 @@ export default function AdminDaoView({ project }: AdminDaoViewProps) {
                                       </a>
                                     </Button>
                                   </TableCell> */}
-                                </TableRow>
-                              ))}
-                            </TableBody>
-                          </Table>
+                                        </TableRow>
+                                    ))}
+                                </TableBody>
+                            </Table>
                         ) : (
                             <p className="text-muted-foreground text-center py-4">Aucune soumission reçue.</p>
                         )}
@@ -395,4 +395,3 @@ export default function AdminDaoView({ project }: AdminDaoViewProps) {
     );
 }
 
-    

@@ -26,8 +26,8 @@ import { useAuthStore } from '@/stores/auth-store';
 import { formatDateTime } from '@/lib/formatDateTime';
 
 interface SorDaoViewProps {
-  project: Project;
-  user: User;
+    project: Project;
+    user: User;
 }
 
 export default function SorDaoView({ project, user }: SorDaoViewProps) {
@@ -47,9 +47,9 @@ export default function SorDaoView({ project, user }: SorDaoViewProps) {
     const [isLoading, setIsLoading] = useState(false);
     const { toast } = useToast();
     const { handleApiError, showSuccess } = useErrorHandler();
-    
+
     const isPaymentReviewStage = project.payment?.status === 'En examen SOR';
-    
+
     const lastActionDate = useMemo(() => {
         if (project.history.length === 0) return new Date();
         const dates = project.history
@@ -71,12 +71,12 @@ export default function SorDaoView({ project, user }: SorDaoViewProps) {
             await updateProject(updatedProject);
 
             await addNotification({
-                userRole: 'TP',                
+                userRole: 'TP',
                 actorId: user.id,
                 projectId: project.id,
                 message: `Le dossier de paiement pour "${project.name}" attend votre approbation finale.`,
             });
-            
+
             showSuccess('Validé!', "Le dossier de paiement a été validé et transmis au Trésorier Payeur.");
         } catch (error) {
             handleApiError(error, 'validation du dossier de paiement');
@@ -101,7 +101,7 @@ export default function SorDaoView({ project, user }: SorDaoViewProps) {
                 ]
             };
             await updateProject(updatedProject);
-            
+
             await addNotification({
                 userRole: 'SM',
                 actorId: user.id,
@@ -119,7 +119,7 @@ export default function SorDaoView({ project, user }: SorDaoViewProps) {
 
     if (!isPaymentReviewStage) {
         return (
-             <Card>
+            <Card>
                 <CardHeader><CardTitle>Accès non requis</CardTitle></CardHeader>
                 <CardContent>
                     <p className="text-muted-foreground">Votre intervention n'est pas requise à ce stade du projet.</p>
@@ -171,7 +171,7 @@ export default function SorDaoView({ project, user }: SorDaoViewProps) {
                                                     <p className="font-medium text-muted-foreground">Direction</p>
                                                     <p>{pmDirectionName}</p>
                                                 </div>
-                                                 <div className="space-y-1">
+                                                <div className="space-y-1">
                                                     <p className="font-medium text-muted-foreground">Division</p>
                                                     <p>{pmDivisionName}</p>
                                                 </div>
@@ -181,9 +181,9 @@ export default function SorDaoView({ project, user }: SorDaoViewProps) {
                                                     <p className="font-medium text-muted-foreground">Priorité</p>
                                                     <p><Badge variant="outline">{projectMaster.priority}</Badge></p>
                                                 </div>
-                                                 <div className="space-y-1">
+                                                <div className="space-y-1">
                                                     <p className="font-medium text-muted-foreground">Date de début</p>
-                                                    <p>{formatDateTime(projectMaster.startDate, 'd MMMM yyyy')}</p>
+                                                    <p>{formatDateTime(projectMaster.expectedLaunchDate, 'd MMMM yyyy')}</p>
                                                 </div>
                                             </div>
                                         </div>
@@ -206,7 +206,7 @@ export default function SorDaoView({ project, user }: SorDaoViewProps) {
                             <p className="font-semibold text-lg">{awardedBid?.amount.toLocaleString('fr-FR') ?? 'N/A'} MAD</p>
                         </div>
                     </div>
-                    
+
                     <div className="space-y-4">
                         <Button variant="outline" asChild>
                             <a href={project.payment?.paymentFileUrl} target="_blank">Voir le dossier de paiement</a>
@@ -227,8 +227,8 @@ export default function SorDaoView({ project, user }: SorDaoViewProps) {
                 <CardContent className="space-y-4">
                     <div className="space-y-2">
                         <Label htmlFor="comments">Commentaires/Remarques (en cas de rejet)</Label>
-                        <Textarea 
-                            id="comments" 
+                        <Textarea
+                            id="comments"
                             placeholder="Laissez vos commentaires ici en cas de rejet... (obligatoire)"
                             value={comments}
                             onChange={e => setComments(e.target.value)}
@@ -239,7 +239,7 @@ export default function SorDaoView({ project, user }: SorDaoViewProps) {
                 <CardFooter className="flex flex-col gap-2">
                     <ActionDialogWithDate
                         triggerButton={
-                             <Button className="w-full bg-green-600 hover:bg-green-700" loading={isLoading}>
+                            <Button className="w-full bg-green-600 hover:bg-green-700" loading={isLoading}>
                                 <Check className="mr-2 h-4 w-4" />
                                 Valider et Transmettre au TP
                             </Button>
@@ -272,4 +272,3 @@ export default function SorDaoView({ project, user }: SorDaoViewProps) {
     );
 }
 
-    

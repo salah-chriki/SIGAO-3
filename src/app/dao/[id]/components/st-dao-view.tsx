@@ -106,7 +106,7 @@ export default function StDaoView({ project: initialProject, user }: StDaoViewPr
             .sort((a, b) => b.getTime() - a.getTime());
         return dates[0];
     }, [project.history]);
-    
+
     // Get the latest revision safely
     const latestSmRevision = revisions.length > 0 ? revisions[revisions.length - 1] : null;
     const handleDialogOpen = (open: boolean) => {
@@ -230,7 +230,7 @@ export default function StDaoView({ project: initialProject, user }: StDaoViewPr
                     estimatedBudget: Number(budget),
                     expectedLaunchDate: launchDate,
                     documents,
-                    revisions: [...(project.dao.revisions || []), {userId:user.id ,from: user.role, comment:comments, date: new Date(), treated: true }]
+                    revisions: [...(project.dao.revisions || []), { userId: user.id, from: user.role, comment: comments, date: new Date(), treated: true }]
                 },
                 history: [{ id: `hist-${Date.now()}`, timestamp: new Date(), actionDate: submissionDate, userId: user.id, action: HISTORY_ACTIONS.DAO_SUBMITTED_SM, stage: PROJECT_STAGES.VALIDATION_SM }],
             };
@@ -692,7 +692,7 @@ export default function StDaoView({ project: initialProject, user }: StDaoViewPr
                                                     </Button>
                                                 </PopoverTrigger>
                                                 <PopoverContent className="w-auto p-0">
-                                                    <Calendar mode="single" selected={actionDate} onSelect={(d) => { if (d) setActionDate(d); setIsActionDatePickerOpen(false); }} initialFocus/>
+                                                    <Calendar mode="single" selected={actionDate} onSelect={(d) => { if (d) setActionDate(d); setIsActionDatePickerOpen(false); }} initialFocus />
                                                 </PopoverContent>
                                             </Popover>
                                         </div>
@@ -965,7 +965,7 @@ export default function StDaoView({ project: initialProject, user }: StDaoViewPr
                                                             </div>
                                                             <div className="space-y-1">
                                                                 <p className="font-medium text-muted-foreground">Date prévue pour le lancement</p>
-                                                                <p>{formatDateTime(selectedProjectMaster.startDate, 'd MMMM yyyy')}</p>
+                                                                <p>{formatDateTime(selectedProjectMaster.expectedLaunchDate, 'd MMMM yyyy')}</p>
                                                             </div>
                                                         </div>
                                                     </div>
@@ -1079,7 +1079,7 @@ export default function StDaoView({ project: initialProject, user }: StDaoViewPr
                                     // 2. In execution phase (but not closed)
                                     // 3. Has revisions that need to be addressed (returned to ST)
                                     // 4. In elaboration phase (always editable)
-                                    const stRevisions =revisions.filter(r => r.from === 'SM');
+                                    const stRevisions = revisions.filter(r => r.from === 'SM');
                                     const stRevision = stRevisions.length > 0 ? stRevisions[stRevisions.length - 1] : null;
                                     const stCanEdit = isElaboration ||
                                         !!isContracting ||

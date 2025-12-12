@@ -49,105 +49,105 @@ const passationModes: PassationMode[] = ["AO", "BC"];
 
 // Loading skeleton component for the table that matches the actual table structure
 function ProjectsCadresTableSkeleton() {
-  const tableRows = 5;
+    const tableRows = 5;
 
-  return (
-    <Table
-      role="status"
-      aria-busy="true"
-      aria-label="Chargement des données des projets"
-    >
-      <TableHeader className="bg-muted sticky top-0">
-        <TableRow>
-          <TableHead className="text-center">
-            <Skeleton className="h-4 w-16 rounded-full mx-auto" />
-          </TableHead>
-          <TableHead className="text-center">
-            <Skeleton className="h-4 w-20 rounded-full mx-auto" />
-          </TableHead>
-          <TableHead className="text-center">
-            <Skeleton className="h-4 w-24 rounded-full mx-auto" />
-          </TableHead>
-          <TableHead className="text-center">
-            <Skeleton className="h-4 w-16 rounded-full mx-auto" />
-          </TableHead>
-          <TableHead className="text-center">
-            <Skeleton className="h-4 w-24 rounded-full mx-auto" />
-          </TableHead>
-          <TableHead className="text-center">
-            <Skeleton className="h-4 w-20 rounded-full mx-auto" />
-          </TableHead>
-          <TableHead className="text-center">
-            <Skeleton className="h-4 w-20 rounded-full mx-auto" />
-          </TableHead>
-          <TableHead className="text-center">
-            <Skeleton className="h-4 w-16 rounded-full mx-auto" />
-          </TableHead>
-          <TableHead className="text-center">
-            <Skeleton className="h-4 w-16 rounded-full mx-auto" />
-          </TableHead>
-        </TableRow>
-      </TableHeader>
-      <TableBody>
-        {Array.from({ length: tableRows }).map((_, rowIndex) => (
-          <TableRow key={rowIndex} className="hover:bg-muted/50">
-            <TableCell className="text-center">
-              <Skeleton className="h-4 w-16 rounded-full mx-auto" />
-            </TableCell>
-            <TableCell className="text-center">
-              <Skeleton className="h-4 w-24 rounded-full mx-auto" />
-            </TableCell>
-            <TableCell className="text-center">
-              <Skeleton className="h-4 w-20 rounded-full mx-auto" />
-            </TableCell>
-            <TableCell className="text-center">
-              <Skeleton className="h-6 w-16 rounded-full mx-auto" />
-            </TableCell>
-            <TableCell className="text-center">
-              <Skeleton className="h-4 w-20 rounded-full mx-auto" />
-            </TableCell>
-            <TableCell className="text-center">
-              <Skeleton className="h-4 w-16 rounded-full mx-auto" />
-            </TableCell>
-            <TableCell className="text-center">
-              <Skeleton className="h-4 w-16 rounded-full mx-auto" />
-            </TableCell>
-            <TableCell className="text-center">
-              <Skeleton className="h-6 w-12 rounded-full mx-auto" />
-            </TableCell>
-            <TableCell className="text-center">
-              <Skeleton className="h-4 w-16 rounded-full mx-auto" />
-            </TableCell>
-          </TableRow>
-        ))}
-      </TableBody>
-    </Table>
-  );
+    return (
+        <Table
+            role="status"
+            aria-busy="true"
+            aria-label="Chargement des données des projets"
+        >
+            <TableHeader className="bg-muted sticky top-0">
+                <TableRow>
+                    <TableHead className="text-center">
+                        <Skeleton className="h-4 w-16 rounded-full mx-auto" />
+                    </TableHead>
+                    <TableHead className="text-center">
+                        <Skeleton className="h-4 w-20 rounded-full mx-auto" />
+                    </TableHead>
+                    <TableHead className="text-center">
+                        <Skeleton className="h-4 w-24 rounded-full mx-auto" />
+                    </TableHead>
+                    <TableHead className="text-center">
+                        <Skeleton className="h-4 w-16 rounded-full mx-auto" />
+                    </TableHead>
+                    <TableHead className="text-center">
+                        <Skeleton className="h-4 w-24 rounded-full mx-auto" />
+                    </TableHead>
+                    <TableHead className="text-center">
+                        <Skeleton className="h-4 w-20 rounded-full mx-auto" />
+                    </TableHead>
+                    <TableHead className="text-center">
+                        <Skeleton className="h-4 w-20 rounded-full mx-auto" />
+                    </TableHead>
+                    <TableHead className="text-center">
+                        <Skeleton className="h-4 w-16 rounded-full mx-auto" />
+                    </TableHead>
+                    <TableHead className="text-center">
+                        <Skeleton className="h-4 w-16 rounded-full mx-auto" />
+                    </TableHead>
+                </TableRow>
+            </TableHeader>
+            <TableBody>
+                {Array.from({ length: tableRows }).map((_, rowIndex) => (
+                    <TableRow key={rowIndex} className="hover:bg-muted/50">
+                        <TableCell className="text-center">
+                            <Skeleton className="h-4 w-16 rounded-full mx-auto" />
+                        </TableCell>
+                        <TableCell className="text-center">
+                            <Skeleton className="h-4 w-24 rounded-full mx-auto" />
+                        </TableCell>
+                        <TableCell className="text-center">
+                            <Skeleton className="h-4 w-20 rounded-full mx-auto" />
+                        </TableCell>
+                        <TableCell className="text-center">
+                            <Skeleton className="h-6 w-16 rounded-full mx-auto" />
+                        </TableCell>
+                        <TableCell className="text-center">
+                            <Skeleton className="h-4 w-20 rounded-full mx-auto" />
+                        </TableCell>
+                        <TableCell className="text-center">
+                            <Skeleton className="h-4 w-16 rounded-full mx-auto" />
+                        </TableCell>
+                        <TableCell className="text-center">
+                            <Skeleton className="h-4 w-16 rounded-full mx-auto" />
+                        </TableCell>
+                        <TableCell className="text-center">
+                            <Skeleton className="h-6 w-12 rounded-full mx-auto" />
+                        </TableCell>
+                        <TableCell className="text-center">
+                            <Skeleton className="h-4 w-16 rounded-full mx-auto" />
+                        </TableCell>
+                    </TableRow>
+                ))}
+            </TableBody>
+        </Table>
+    );
 }
 
 // Combined loading skeleton for the entire page
 function ProjectsCadresPageSkeleton() {
-  return (
-    <div className="space-y-6">
-      <Card>
-        <CardHeader>
-          <div className="flex items-center gap-4">
-            <Library className="w-8 h-8 text-primary" />
-            <div>
-              <CardTitle>Liste des projets</CardTitle>
-              <CardDescription>Chargement des données...</CardDescription>
-            </div>
-          </div>
-        </CardHeader>
-        <CardContent>
-          <FilterSkeleton filters={3} />
-          <div className="rounded-md border">
-            <ProjectsCadresTableSkeleton />
-          </div>
-        </CardContent>
-      </Card>
-    </div>
-  );
+    return (
+        <div className="space-y-6">
+            <Card>
+                <CardHeader>
+                    <div className="flex items-center gap-4">
+                        <Library className="w-8 h-8 text-primary" />
+                        <div>
+                            <CardTitle>Liste des projets</CardTitle>
+                            <CardDescription>Chargement des données...</CardDescription>
+                        </div>
+                    </div>
+                </CardHeader>
+                <CardContent>
+                    <FilterSkeleton filters={3} />
+                    <div className="rounded-md border">
+                        <ProjectsCadresTableSkeleton />
+                    </div>
+                </CardContent>
+            </Card>
+        </div>
+    );
 }
 
 function ProjectsCadresPage() {
@@ -171,7 +171,7 @@ function ProjectsCadresPage() {
     const [directionId, setDirectionId] = useState('');
     const [divisionId, setDivisionId] = useState('');
     const [priority, setPriority] = useState<Priority>('Moyenne');
-    const [startDate, setStartDate] = useState<Date>();
+    const [expectedLaunchDate, setExpectedLaunchDate] = useState<Date>();
     const [nature, setNature] = useState<Nature>('Services');
     const [passationMode, setPassationMode] = useState<PassationMode>('AO');
     const [isPpm, setIsPpm] = useState(true);
@@ -224,7 +224,7 @@ function ProjectsCadresPage() {
         setDirectionId('');
         setDivisionId('');
         setPriority('Moyenne');
-        setStartDate(undefined);
+        setExpectedLaunchDate(undefined);
         setNature('Services');
         setPassationMode('AO');
         setIsPpm(true);
@@ -240,7 +240,7 @@ function ProjectsCadresPage() {
             setDirectionId(project.directionId);
             setDivisionId(project.divisionId);
             setPriority(project.priority);
-            setStartDate(new Date(project.startDate));
+            setExpectedLaunchDate(new Date(project.expectedLaunchDate));
             setNature(project.nature);
             setPassationMode(project.passationMode);
             setIsPpm(project.isPpm);
@@ -261,7 +261,7 @@ function ProjectsCadresPage() {
     };
 
     const handleSave = async () => {
-        if (!title || !directionId || !divisionId || !startDate) {
+        if (!title || !directionId || !divisionId || !expectedLaunchDate) {
             const errorDetails = handleApiError(new Error('Veuillez remplir tous les champs obligatoires.'), 'validation de formulaire');
             toast({ variant: 'destructive', title: 'Erreur', description: errorDetails.userMessage });
             return;
@@ -281,7 +281,7 @@ function ProjectsCadresPage() {
             directionId,
             divisionId,
             priority,
-            startDate,
+            expectedLaunchDate,
             nature,
             passationMode,
             isPpm,
@@ -297,7 +297,7 @@ function ProjectsCadresPage() {
             }
         } catch (error) {
             console.error("Failed to save project:", error);
-            if(isRedirectError(error)) return;
+            if (isRedirectError(error)) return;
             const errorDetails = handleApiError(error, editingProject ? 'mise à jour projet' : 'création projet');
             toast({
                 variant: 'destructive',
@@ -312,7 +312,7 @@ function ProjectsCadresPage() {
 
     const handleDeleteConfirm = async () => {
         if (!deletingProject) return;
-        
+
         try {
             await deleteProjectMaster(deletingProject.id);
             showSuccess('Supprimé', 'Le projet a été supprimé.');
@@ -341,7 +341,7 @@ function ProjectsCadresPage() {
     const [isLoading, setIsLoading] = useState(false);
 
     if (isLoading) {
-      return <ProjectsCadresPageSkeleton />;
+        return <ProjectsCadresPageSkeleton />;
     }
 
     return (
@@ -419,13 +419,13 @@ function ProjectsCadresPage() {
                                                 <Label htmlFor="start-date">Date prévue pour le lancement *</Label>
                                                 <Popover open={isDatePickerOpen} onOpenChange={setIsDatePickerOpen}>
                                                     <PopoverTrigger asChild>
-                                                        <Button variant="outline" className={cn("w-full justify-start text-left font-normal", !startDate && "text-muted-foreground")}>
+                                                        <Button variant="outline" className={cn("w-full justify-start text-left font-normal", !expectedLaunchDate && "text-muted-foreground")}>
                                                             <CalendarIcon className="mr-2 h-4 w-4" />
-                                                            {startDate ? formatDateTime(startDate, 'd MMMM yyyy') : <span>Choisir une date</span>}
+                                                            {expectedLaunchDate ? formatDateTime(expectedLaunchDate, 'd MMMM yyyy') : <span>Choisir une date</span>}
                                                         </Button>
                                                     </PopoverTrigger>
                                                     <PopoverContent className="w-auto p-0">
-                                                        <Calendar mode="single" selected={startDate} onSelect={(date) => { if (date) { setStartDate(date) }; setIsDatePickerOpen(false); }} initialFocus />
+                                                        <Calendar mode="single" selected={expectedLaunchDate} onSelect={(date) => { if (date) { setExpectedLaunchDate(date) }; setIsDatePickerOpen(false); }} initialFocus />
                                                     </PopoverContent>
                                                 </Popover>
                                             </div>
@@ -453,7 +453,7 @@ function ProjectsCadresPage() {
                                     </div>
                                     <DialogFooter>
                                         <DialogClose asChild><Button variant="outline" onClick={() => setIsDialogOpen(false)}>Annuler</Button></DialogClose>
-                                        <Button onClick={handleSave} disabled={!title || !directionId || !divisionId || !startDate}>Sauvegarder</Button>
+                                        <Button onClick={handleSave} disabled={!title || !directionId || !divisionId || !expectedLaunchDate}>Sauvegarder</Button>
                                     </DialogFooter>
                                 </DialogContent>
                             </Dialog>
@@ -501,7 +501,7 @@ function ProjectsCadresPage() {
                                     <TableRow>
                                         <TableHead className="text-center">Identifiant</TableHead>
                                         <TableHead className="text-center">Titre</TableHead>
-                                        <TableHead className="text-center">Direction / Division</TableHead>            
+                                        <TableHead className="text-center">Direction / Division</TableHead>
                                         <TableHead className="text-center">Priorité</TableHead>
                                         <TableHead className="text-center">Date prévue pour le lancement</TableHead>
                                         <TableHead className="text-center">Nature des travaux</TableHead>
@@ -519,7 +519,7 @@ function ProjectsCadresPage() {
                                             </TableCell>
                                             <TableCell className="text-center">{directionMap.get(project.directionId) || project.directionId} &gt; {divisionMap.get(project.divisionId) || project.divisionId}</TableCell>
                                             <TableCell className="text-center"><Badge className={cn(priorityColor[project.priority as keyof typeof priorityColor])}>{project.priority}</Badge></TableCell>
-                                            <TableCell className="text-center">{project.startDate ? formatDateTime(project.startDate, 'dd/MM/yyyy') : ''}</TableCell>
+                                            <TableCell className="text-center">{project.expectedLaunchDate ? formatDateTime(project.expectedLaunchDate, 'dd/MM/yyyy') : ''}</TableCell>
                                             <TableCell className="text-center">{project.nature}</TableCell>
                                             <TableCell className="text-center">{project.passationMode}</TableCell>
                                             <TableCell className="text-center">
@@ -527,7 +527,7 @@ function ProjectsCadresPage() {
                                                     {project.isPpm ? 'Oui' : 'Non'}
                                                 </Badge>
                                             </TableCell>
-                                        <TableCell className="text-center">{project.createdAt ? formatDateTime(project.createdAt, 'dd/MM/yyyy') : ''}</TableCell>
+                                            <TableCell className="text-center">{project.createdAt ? formatDateTime(project.createdAt, 'dd/MM/yyyy') : ''}</TableCell>
                                         </TableRow>
                                     ))}
                                 </TableBody>
