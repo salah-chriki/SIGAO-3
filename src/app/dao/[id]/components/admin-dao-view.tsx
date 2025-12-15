@@ -14,6 +14,7 @@ import { cn } from '@/lib/utils';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { DaoDocumentList } from '@/components/shared/dao-document-list';
 import { AoActors } from './ao-actors';
+import { LotsList } from './lots-list';
 import { useDirectionStore } from '@/stores/direction-store';
 import { useDivisionStore } from '@/stores/division-store';
 import { useMemo } from 'react';
@@ -205,7 +206,7 @@ export default function AdminDaoView({ project }: AdminDaoViewProps) {
                             </div>
                             <div className="space-y-1">
                                 <p className="font-medium text-muted-foreground">Budget Estimé</p>
-                                <p className="font-semibold">{project.dao.estimatedBudget.toLocaleString('fr-FR')} MAD</p>
+                                <p className="font-semibold">{project.dao.estimatedBudget?.toLocaleString('fr-FR')} MAD</p>
                             </div>
                             {project.dao.expectedLaunchDate && (
                                 <div className="space-y-1">
@@ -214,6 +215,10 @@ export default function AdminDaoView({ project }: AdminDaoViewProps) {
                                 </div>
                             )}
                         </div>
+
+                        {/* Lots Section */}
+                        <LotsList lots={project.dao.lots} />
+
                         <div>
                             <h4 className="text-sm font-medium text-muted-foreground">Description</h4>
                             <p className="text-sm">{project.dao.description}</p>

@@ -19,6 +19,7 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, Di
 import { Badge } from '@/components/ui/badge';
 import { DaoDocumentList } from '@/components/shared/dao-document-list';
 import { EditableDaoDocuments } from '@/components/shared/editable-dao-documents';
+import { LotsList } from './lots-list';
 import { useDirectionStore } from '@/stores/direction-store';
 import { useDivisionStore } from '@/stores/division-store';
 import { HISTORY_ACTIONS, PROJECT_STAGES } from '@/lib/organization';
@@ -229,6 +230,10 @@ export default function CeDaoView({ project, user }: CeDaoViewProps) {
                             </div>
                         )}
                     </div>
+
+                    {/* Lots Section */}
+                    <LotsList lots={project.dao.lots} />
+
                     <div>
                         <h4 className="text-sm font-medium text-muted-foreground">Description</h4>
                         <p className="text-sm">{project.dao.description}</p>

@@ -30,6 +30,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { STAGE_DISPLAY_NAMES, stageVariantMap, PROJECT_STAGES, HISTORY_ACTIONS } from '@/lib/organization';
 import { HistoryLog } from '@/components/shared/history-log';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
+import { LotsList } from './lots-list';
 
 // Dynamic imports for action components
 const ValidationActions = dynamic(() => import('./sm-dao-actions/validation-actions').then(m => m.ValidationActions), { loading: () => <Skeleton className="h-24" /> });
@@ -50,7 +51,7 @@ export default function SmDaoView({ project, user }: SmDaoViewProps) {
   // Check password status
   usePasswordStatus();
 
-  const { updateProject } = useProjectStore((state) => ({ 
+  const { updateProject } = useProjectStore((state) => ({
     updateProject: state.updateProject,
   }));
   const { projectMasters } = useProjectMasterStore();
@@ -108,18 +109,15 @@ export default function SmDaoView({ project, user }: SmDaoViewProps) {
         };
       }
 
-      
-
       const updatedProject: Project = {
         ...project,
         dao: {
-                    ...updatedDao,
-                    revisions: [...(project.dao.revisions || []), {userId:user.id ,from: user.role, comment:comments, date: new Date(), treated: true }]
-                },
+          ...updatedDao,
+          revisions: [...(project.dao.revisions || []), { userId: user.id, from: user.role, comment: comments, date: new Date(), treated: true }]
+        },
         stage: PROJECT_STAGES.VALIDATION_CE,
         history: [
           {
-            id: `hist-${Date.now()}`,
             timestamp: new Date(),
             actionDate: actionDate,
             userId: user.id,
@@ -151,7 +149,7 @@ export default function SmDaoView({ project, user }: SmDaoViewProps) {
         ...project,
         dao: {
           ...project.dao,
-          revisions: [...(project.dao.revisions || []), {userId: user.id, from: user.role, comment: comments, date: new Date(), treated: false }]
+          revisions: [...(project.dao.revisions || []), { userId: user.id, from: user.role, comment: comments, date: new Date(), treated: false }]
         },
         stage: PROJECT_STAGES.ELABORATION,
         history: [
@@ -685,6 +683,10 @@ export default function SmDaoView({ project, user }: SmDaoViewProps) {
                 )}
               </div>
             </div>
+
+            {/* Lots Section */}
+            <LotsList lots={project.dao.lots} />
+
             <div>
               <h4 className="text-sm font-medium text-muted-foreground">Description</h4>
               <p className="text-sm">{project.dao.description}</p>

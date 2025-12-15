@@ -20,6 +20,7 @@ import { fr } from 'date-fns/locale';
 import { Badge } from '@/components/ui/badge';
 import { DaoDocumentList } from '@/components/shared/dao-document-list';
 import { EditableDaoDocuments } from '@/components/shared/editable-dao-documents';
+import { LotsList } from './lots-list';
 import { useDirectionStore } from '@/stores/direction-store';
 import { useDivisionStore } from '@/stores/division-store';
 import { ActionDialogWithDate } from '@/components/shared/action-dialog-with-date';
@@ -342,6 +343,9 @@ export default function SbDaoView({ project, user }: SbDaoViewProps) {
                             </div>
                         )}
                     </div>
+
+                    {/* Lots Section */}
+                    <LotsList lots={project.dao.lots} />
 
                     {project.bids && project.bids.length > 0 && (
                         <div>

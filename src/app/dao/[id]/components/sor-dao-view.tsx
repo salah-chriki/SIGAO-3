@@ -19,6 +19,7 @@ import { fr } from 'date-fns/locale';
 import { Badge } from '@/components/ui/badge';
 import { DaoDocumentList } from '@/components/shared/dao-document-list';
 import { EditableDaoDocuments } from '@/components/shared/editable-dao-documents';
+import { LotsList } from './lots-list';
 import { useDirectionStore } from '@/stores/direction-store';
 import { useDivisionStore } from '@/stores/division-store';
 import { ActionDialogWithDate } from '@/components/shared/action-dialog-with-date';
@@ -206,6 +207,9 @@ export default function SorDaoView({ project, user }: SorDaoViewProps) {
                             <p className="font-semibold text-lg">{awardedBid?.amount.toLocaleString('fr-FR') ?? 'N/A'} MAD</p>
                         </div>
                     </div>
+
+                    {/* Lots Section */}
+                    <LotsList lots={project.dao.lots} />
 
                     <div className="space-y-4">
                         <Button variant="outline" asChild>
