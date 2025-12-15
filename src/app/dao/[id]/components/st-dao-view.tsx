@@ -28,12 +28,15 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@/components/ui/alert-dialog';
 import { DaoDocumentList } from '@/components/shared/dao-document-list';
 import { EditableDaoDocuments } from '@/components/shared/editable-dao-documents';
+import { LotsList } from './lots-list';
 import { useDirectionStore } from '@/stores/direction-store';
 import { useDivisionStore } from '@/stores/division-store';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { HistoryLog } from '@/components/shared/history-log';
 import { PROJECT_STAGES, HISTORY_ACTIONS } from '@/lib/organization';
 import { formatDateTime } from '@/lib/formatDateTime';
+import { LotSection, areLotsValid, computeTotalBudget } from '@/app/dao/new/components/lot-section';
+import type { FormLot } from '@/app/dao/new/components/lot-card';
 
 
 interface StDaoViewProps {
@@ -73,6 +76,22 @@ export default function StDaoView({ project: initialProject, user }: StDaoViewPr
     );
     const [documents, setDocuments] = useState<Document[]>(project.dao.documents || []);
 
+    // Initialize lots from existing project data or create a default lot
+    const initializeLots = (): FormLot[] => {
+        if (project.dao.lots && project.dao.lots.length > 0) {
+            return project.dao.lots.map(lot => ({
+                id: lot.id,
+                lotNumber: lot.lotNumber,
+                title: lot.title,
+                description: lot.description || '',
+                estimatedBudget: String(lot.estimatedBudget || 0)
+            }));
+        }
+        // Default: single lot with current budget
+        return [{ lotNumber: '1', title: '', description: '', estimatedBudget: String(project.dao.estimatedBudget || '') }];
+    };
+    const [lots, setLots] = useState<FormLot[]>(initializeLots);
+
     const [comments, setComments] = useState('');
     const [receptionStatus, setReceptionStatus] = useState<'Validé' | 'Non validé'>('Validé');
     const [commissionMembers, setCommissionMembers] = useState<{ firstName: string; lastName: string }[]>([{ firstName: '', lastName: '' }]);
@@ -85,6 +104,7 @@ export default function StDaoView({ project: initialProject, user }: StDaoViewPr
         budget: String(project.dao.estimatedBudget),
         launchDate: project.dao.expectedLaunchDate ? new Date(project.dao.expectedLaunchDate) : undefined,
         documents: project.dao.documents || [],
+        lots: initializeLots(),
     });
     const [isDirty, setIsDirty] = useState(false);
     const [isLaunchDatePickerOpen, setIsLaunchDatePickerOpen] = useState(false);
@@ -127,9 +147,9 @@ export default function StDaoView({ project: initialProject, user }: StDaoViewPr
             if (
                 title !== initialState.title ||
                 description !== initialState.description ||
-                budget !== initialState.budget ||
                 !isLaunchDateSame ||
-                JSON.stringify(documents) !== JSON.stringify(initialState.documents)
+                JSON.stringify(documents) !== JSON.stringify(initialState.documents) ||
+                JSON.stringify(lots) !== JSON.stringify(initialState.lots)
             ) {
                 setIsDirty(true);
             } else {
@@ -137,7 +157,7 @@ export default function StDaoView({ project: initialProject, user }: StDaoViewPr
             }
         };
         checkDirty();
-    }, [title, description, budget, launchDate, documents, initialState]);
+    }, [title, description, launchDate, documents, lots, initialState]);
 
     useEffect(() => {
         const handleBeforeUnload = (e: BeforeUnloadEvent) => {
@@ -157,18 +177,21 @@ export default function StDaoView({ project: initialProject, user }: StDaoViewPr
 
     useEffect(() => {
         if (project) {
+            const newLots = initializeLots();
             const newInitialState = {
                 title: project.name,
                 description: project.dao.description,
                 budget: String(project.dao.estimatedBudget),
                 launchDate: project.dao.expectedLaunchDate ? new Date(formatDateTime(project.dao.expectedLaunchDate)) : undefined,
                 documents: project.dao.documents || [],
+                lots: newLots,
             };
             setTitle(newInitialState.title);
             setDescription(newInitialState.description);
             setBudget(newInitialState.budget);
             setLaunchDate(newInitialState.launchDate);
             setDocuments(newInitialState.documents);
+            setLots(newLots);
             setInitialState(newInitialState);
             setIsDirty(false);
         }
@@ -177,16 +200,24 @@ export default function StDaoView({ project: initialProject, user }: StDaoViewPr
     const handleSaveDraft = async () => {
         setIsLoading(true);
         try {
+            // Convert FormLots to model Lots
+            const modelLots = lots.map(lot => ({
+                id: lot.id,
+                lotNumber: lot.lotNumber,
+                title: lot.title,
+                description: lot.description,
+                estimatedBudget: parseFloat(lot.estimatedBudget) || 0
+            }));
+
             const updatedProjectData: Project = {
                 ...project,
-                name: title,
                 dao: {
                     ...project.dao,
-                    title: title,
+                    title: title!,
                     description,
-                    estimatedBudget: Number(budget),
                     expectedLaunchDate: launchDate,
                     documents,
+                    lots: modelLots,
                 },
                 history: [{ id: `hist-${Date.now()}`, timestamp: new Date(), actionDate: new Date(), userId: user.id, action: HISTORY_ACTIONS.DAO_DRAFT_SAVED, stage: project.stage }],
             };
@@ -197,8 +228,9 @@ export default function StDaoView({ project: initialProject, user }: StDaoViewPr
                 title: updatedProjectData.name,
                 description: updatedProjectData.dao.description,
                 budget: String(updatedProjectData.dao.estimatedBudget),
-                launchDate: project.dao.expectedLaunchDate ? new Date(project.dao.expectedLaunchDate) : undefined,
+                launchDate: updatedProjectData.dao.expectedLaunchDate ? new Date(updatedProjectData.dao.expectedLaunchDate) : undefined,
                 documents: updatedProjectData.dao.documents,
+                lots: lots,
             });
 
             showSuccess('Succès', 'Brouillon enregistré avec succès.');
@@ -210,7 +242,13 @@ export default function StDaoView({ project: initialProject, user }: StDaoViewPr
     };
 
     const handleSubmitForValidation = async (submissionDate: Date) => {
-        if (!title || !budget || !launchDate || !description) {
+        // Validate lots
+        if (!areLotsValid(lots)) {
+            const errorDetails = handleApiError(new Error('Veuillez remplir correctement tous les lots (titre et budget requis).'), 'validation de formulaire');
+            toast({ variant: 'destructive', title: 'Erreur', description: errorDetails.userMessage });
+            return;
+        }
+        if (!title || !launchDate || !description) {
             const errorDetails = handleApiError(new Error('Veuillez remplir tous les champs obligatoires (*).'), 'validation de formulaire');
             toast({ variant: 'destructive', title: 'Erreur', description: errorDetails.userMessage });
             return;
@@ -219,17 +257,25 @@ export default function StDaoView({ project: initialProject, user }: StDaoViewPr
         try {
             setIsDirty(false);
 
+            // Convert FormLots to model Lots
+            const modelLots = lots.map(lot => ({
+                id: lot.id,
+                lotNumber: lot.lotNumber,
+                title: lot.title,
+                description: lot.description,
+                estimatedBudget: parseFloat(lot.estimatedBudget) || 0
+            }));
+
             const updatedProject: Project = {
                 ...project,
-                name: title,
-                stage: PROJECT_STAGES.VALIDATION_SM,
                 dao: {
                     ...project.dao,
                     title: title,
+                    stage: PROJECT_STAGES.VALIDATION_SM,
                     description,
-                    estimatedBudget: Number(budget),
                     expectedLaunchDate: launchDate,
                     documents,
+                    lots: modelLots,
                     revisions: [...(project.dao.revisions || []), { userId: user.id, from: user.role, comment: comments, date: new Date(), treated: true }]
                 },
                 history: [{ id: `hist-${Date.now()}`, timestamp: new Date(), actionDate: submissionDate, userId: user.id, action: HISTORY_ACTIONS.DAO_SUBMITTED_SM, stage: PROJECT_STAGES.VALIDATION_SM }],
@@ -239,7 +285,7 @@ export default function StDaoView({ project: initialProject, user }: StDaoViewPr
             await addNotification({
                 userRole: 'SM',
                 actorId: user.id,
-                projectId: project.id,
+                projectId: project.id!,
                 message: `Le DAO "${project.name}" vous a été soumis pour validation.`,
             });
 
@@ -561,11 +607,14 @@ export default function StDaoView({ project: initialProject, user }: StDaoViewPr
                                     </div>
                                 </div>
 
+                                {/* Lots Section - replaces single budget input */}
+                                <LotSection
+                                    lots={lots}
+                                    onLotsChange={setLots}
+                                    disabled={isLoading}
+                                />
+
                                 <div className="grid md:grid-cols-2 gap-6">
-                                    <div className="space-y-2">
-                                        <Label htmlFor="budget">Montant estimé (MAD) *</Label>
-                                        <Input id="budget" type="number" placeholder="e.g., 1500000" value={budget} onChange={(e) => setBudget(e.target.value)} required disabled={isLoading} />
-                                    </div>
                                     <div className="space-y-2">
                                         <Label>Date prévue pour le lancement *</Label>
                                         <Popover open={isLaunchDatePickerOpen} onOpenChange={setIsLaunchDatePickerOpen}>
@@ -584,11 +633,10 @@ export default function StDaoView({ project: initialProject, user }: StDaoViewPr
                                             </PopoverContent>
                                         </Popover>
                                     </div>
-                                </div>
-
-                                <div className="space-y-2">
-                                    <Label htmlFor="description">Description détaillée *</Label>
-                                    <Textarea id="description" placeholder="Une brève description du projet et de ses objectifs." value={description} onChange={(e) => setDescription(e.target.value)} required disabled={isLoading} />
+                                    <div className="space-y-2">
+                                        <Label htmlFor="description">Description détaillée *</Label>
+                                        <Textarea id="description" placeholder="Une brève description du projet et de ses objectifs." value={description} onChange={(e) => setDescription(e.target.value)} required disabled={isLoading} />
+                                    </div>
                                 </div>
 
                                 <EditableDaoDocuments
@@ -1039,6 +1087,9 @@ export default function StDaoView({ project: initialProject, user }: StDaoViewPr
                                         )}
                                     </div>
                                 </div>
+
+                                {/* Lots Section */}
+                                <LotsList lots={project.dao.lots} />
 
                                 {project.bids && project.bids.length > 0 && (
                                     <div>
