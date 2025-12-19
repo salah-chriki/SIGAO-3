@@ -801,7 +801,6 @@ export function EditableDaoDocuments({
         history: [
           ...project.history,
           {
-            id: `hist-${Date.now()}`,
             timestamp: new Date(),
             actionDate: new Date(),
             userId: user.id,

@@ -58,6 +58,8 @@ export interface Lot {
   title: string;
   description: string;
   estimatedBudget: number;
+  bids?: Bid[];
+  awardedBidId?: string; // ID of the winning bid for this lot
 }
 
 export interface DAO {
@@ -86,6 +88,16 @@ export interface Contract {
   prestataireSigned?: boolean;
   finalGuaranteeUrl?: string;
   serviceOrderUrl?: string;
+}
+
+export interface Market {
+  id?: string;
+  reference: string;
+  stage: ProjectStage;
+  lotIds: string[]; // IDs of lots linked to this market
+  contract?: Contract;
+  execution?: Execution;
+  payment?: Payment;
 }
 
 export interface Payment {
@@ -150,11 +162,12 @@ export interface Project {
   directionId: string;
   stage?: ProjectStage;
   dao: DAO;
-  bids?: Bid[];
-  awardedBidId?: string;
-  contract?: Contract;
-  execution?: Execution;
-  payment?: Payment;
+  markets?: Market[]; // Markets created when lots are awarded
+  bids?: Bid[]; // @deprecated - use lots[].bids instead
+  awardedBidId?: string; // @deprecated - use lots[].awardedBidId instead
+  contract?: Contract; // @deprecated - use markets[].contract instead
+  execution?: Execution; // @deprecated - use markets[].execution instead
+  payment?: Payment; // @deprecated - use markets[].payment instead
   history: HistoryEvent[];
   createdAt?: Date;
   updatedAt?: Date;

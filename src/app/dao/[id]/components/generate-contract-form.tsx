@@ -1,7 +1,7 @@
 
 'use client';
 
-import { useState } from 'react';
+import { useState, useMemo } from 'react';
 import type { Project } from '@/lib/types';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
@@ -44,8 +44,15 @@ export function GenerateContractForm({ project }: GenerateContractFormProps) {
   const [generatedContract, setGeneratedContract] = useState(project.contract?.content || '');
   const { toast } = useToast();
   const { handleApiError, showSuccess } = useErrorHandler();
-  
-  const awardedBid = project.bids?.find(b => b.id === project.awardedBidId);
+
+  // Get awarded bids from lots (new architecture)
+  const awardedBids = useMemo(() => {
+    return project.dao.lots
+      .filter(lot => lot.awardedBidId)
+      .map(lot => lot.bids?.find(b => b.id === lot.awardedBidId))
+      .filter(Boolean);
+  }, [project.dao.lots]);
+  const awardedBid = awardedBids[0]; // For backwards compatibility
 
   const handleCopyToClipboard = () => {
     navigator.clipboard.writeText(generatedContract);
@@ -87,51 +94,51 @@ export function GenerateContractForm({ project }: GenerateContractFormProps) {
 
   if (!awardedBid) {
     return (
-        <Alert variant="destructive">
-            <AlertTitle>Action impossible</AlertTitle>
-            <AlertDescription>
-            Un attributaire doit être sélectionné à l'étape "Attribution" avant de pouvoir générer un contrat.
-            </AlertDescription>
-        </Alert>
+      <Alert variant="destructive">
+        <AlertTitle>Action impossible</AlertTitle>
+        <AlertDescription>
+          Un attributaire doit être sélectionné à l'étape "Attribution" avant de pouvoir générer un contrat.
+        </AlertDescription>
+      </Alert>
     );
   }
-  
+
   if (project.stage !== PROJECT_STAGES.CONTRACTING && project.stage !== PROJECT_STAGES.EXECUTION && project.stage !== PROJECT_STAGES.LIQUIDATION && project.stage !== PROJECT_STAGES.CLOSED) {
     return <Alert>
-        <AlertTitle>En attente</AlertTitle>
-        <AlertDescription>Le contrat pourra être généré lorsque le projet atteindra l'étape de "Contractualisation".</AlertDescription>
+      <AlertTitle>En attente</AlertTitle>
+      <AlertDescription>Le contrat pourra être généré lorsque le projet atteindra l'étape de "Contractualisation".</AlertDescription>
     </Alert>
   }
 
 
   return (
     <div className="space-y-6">
-        <div className="space-y-2">
-            <h3 className="text-lg font-semibold">Générer un Brouillon de Contrat avec l'IA</h3>
-            <p className="text-sm text-muted-foreground">
-                Utilisez l'IA pour générer un brouillon de contrat basé sur un modèle et les informations d'attribution du projet.
-            </p>
-        </div>
+      <div className="space-y-2">
+        <h3 className="text-lg font-semibold">Générer un Brouillon de Contrat avec l'IA</h3>
+        <p className="text-sm text-muted-foreground">
+          Utilisez l'IA pour générer un brouillon de contrat basé sur un modèle et les informations d'attribution du projet.
+        </p>
+      </div>
 
-        <Button onClick={handleGenerate} loading={isLoading}>
-            <Wand2 className="mr-2 h-4 w-4" />
-            {generatedContract ? 'Régénérer le Contrat' : 'Générer le Contrat'}
-        </Button>
-      
-        {generatedContract && (
-            <Card className="relative">
-                <Button variant="ghost" size="icon" className="absolute top-4 right-4" onClick={handleCopyToClipboard}>
-                    <Copy className="h-4 w-4" />
-                </Button>
-                <CardHeader>
-                    <CardTitle>Brouillon de Contrat Généré</CardTitle>
-                    <CardDescription>Révisez le brouillon ci-dessous. Vous pouvez le copier et le modifier au besoin.</CardDescription>
-                </CardHeader>
-                <CardContent>
-                    <Textarea value={generatedContract} readOnly rows={20} className="font-code bg-muted/50" />
-                </CardContent>
-            </Card>
-        )}
+      <Button onClick={handleGenerate} loading={isLoading}>
+        <Wand2 className="mr-2 h-4 w-4" />
+        {generatedContract ? 'Régénérer le Contrat' : 'Générer le Contrat'}
+      </Button>
+
+      {generatedContract && (
+        <Card className="relative">
+          <Button variant="ghost" size="icon" className="absolute top-4 right-4" onClick={handleCopyToClipboard}>
+            <Copy className="h-4 w-4" />
+          </Button>
+          <CardHeader>
+            <CardTitle>Brouillon de Contrat Généré</CardTitle>
+            <CardDescription>Révisez le brouillon ci-dessous. Vous pouvez le copier et le modifier au besoin.</CardDescription>
+          </CardHeader>
+          <CardContent>
+            <Textarea value={generatedContract} readOnly rows={20} className="font-code bg-muted/50" />
+          </CardContent>
+        </Card>
+      )}
     </div>
   );
 }

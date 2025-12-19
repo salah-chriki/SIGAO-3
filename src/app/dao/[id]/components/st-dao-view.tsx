@@ -13,7 +13,6 @@ import { useState, useEffect, useMemo } from 'react';
 import { useToast } from '@/hooks/use-toast';
 import { useErrorHandler } from '@/hooks/useErrorHandler';
 import { useProjectStore } from '@/stores/project-store';
-import { useAuthStore } from '@/stores/auth-store';
 import { useNotificationStore } from '@/stores/notification-store';
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle, DialogTrigger, DialogClose, DialogDescription } from '@/components/ui/dialog';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
@@ -26,7 +25,6 @@ import { fr } from 'date-fns/locale';
 import { Badge } from '@/components/ui/badge';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@/components/ui/alert-dialog';
-import { DaoDocumentList } from '@/components/shared/dao-document-list';
 import { EditableDaoDocuments } from '@/components/shared/editable-dao-documents';
 import { LotsList } from './lots-list';
 import { useDirectionStore } from '@/stores/direction-store';
@@ -35,7 +33,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { HistoryLog } from '@/components/shared/history-log';
 import { PROJECT_STAGES, HISTORY_ACTIONS } from '@/lib/organization';
 import { formatDateTime } from '@/lib/formatDateTime';
-import { LotSection, areLotsValid, computeTotalBudget } from '@/app/dao/new/components/lot-section';
+import { LotSection, areLotsValid } from '@/app/dao/new/components/lot-section';
 import type { FormLot } from '@/app/dao/new/components/lot-card';
 
 
@@ -62,7 +60,13 @@ export default function StDaoView({ project: initialProject, user }: StDaoViewPr
     const divisionAbbr = divisionAbbrMap.get(project.divisionId) || project.divisionId;
 
     const isElaboration = project.stage === PROJECT_STAGES.ELABORATION;
-    const isContracting = project.stage === PROJECT_STAGES.CONTRACTING && project.contract && !project.contract.signedByST;
+
+    // Get markets that need ST signature (CONTRACTING stage, not signed by ST)
+    const pendingSignatureMarkets = project.markets?.filter(
+        m => m.stage === PROJECT_STAGES.CONTRACTING && m.contract && !m.contract.signedByST
+    ) || [];
+    const isContracting = pendingSignatureMarkets.length > 0;
+
     const isExecutionPhase = [PROJECT_STAGES.EXECUTION, PROJECT_STAGES.RECEPTION, PROJECT_STAGES.LIQUIDATION, PROJECT_STAGES.CLOSED as ProjectStage].includes(project.stage);
     const isPaymentRejected = project.payment?.status === 'Rejeté par SOR' || project.payment?.status === 'Rejeté par TP';
 
@@ -96,7 +100,14 @@ export default function StDaoView({ project: initialProject, user }: StDaoViewPr
     const [receptionStatus, setReceptionStatus] = useState<'Validé' | 'Non validé'>('Validé');
     const [commissionMembers, setCommissionMembers] = useState<{ firstName: string; lastName: string }[]>([{ firstName: '', lastName: '' }]);
 
-    const awardedBid = project.bids?.find(b => b.id === project.awardedBidId);
+    // Get awarded bids from lots (new architecture)
+    const awardedBids = useMemo(() => {
+        return project.dao.lots
+            .filter(lot => lot.awardedBidId)
+            .map(lot => lot.bids?.find(b => b.id === lot.awardedBidId))
+            .filter(Boolean);
+    }, [project.dao.lots]);
+    const awardedBid = awardedBids[0]; // For backwards compatibility
 
     const [initialState, setInitialState] = useState({
         title: project.name,
@@ -127,8 +138,10 @@ export default function StDaoView({ project: initialProject, user }: StDaoViewPr
         return dates[0];
     }, [project.history]);
 
-    // Get the latest revision safely
-    const latestSmRevision = revisions.length > 0 ? revisions[revisions.length - 1] : null;
+    // Get the latest revision safely (sorted by date)
+    const latestSmRevision = revisions.length > 0
+        ? [...revisions].sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime())[0]
+        : null;
     const handleDialogOpen = (open: boolean) => {
         if (!open) {
             setIsActionDatePickerOpen(false);
@@ -219,7 +232,7 @@ export default function StDaoView({ project: initialProject, user }: StDaoViewPr
                     documents,
                     lots: modelLots,
                 },
-                history: [{ id: `hist-${Date.now()}`, timestamp: new Date(), actionDate: new Date(), userId: user.id, action: HISTORY_ACTIONS.DAO_DRAFT_SAVED, stage: project.stage }],
+                history: [{ timestamp: new Date(), actionDate: new Date(), userId: user.id, action: HISTORY_ACTIONS.DAO_DRAFT_SAVED, stage: project.stage }],
             };
             const updatedProject: Project = { ...project, ...updatedProjectData };
             await updateProject(updatedProject);
@@ -266,6 +279,17 @@ export default function StDaoView({ project: initialProject, user }: StDaoViewPr
                 estimatedBudget: parseFloat(lot.estimatedBudget) || 0
             }));
 
+            // Mark the latest untreated revision as treated (sorted by date)
+            let updatedRevisions = [...(project.dao.revisions || [])];
+            const sortedRevisions = [...updatedRevisions].sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
+            const latestUntreated = sortedRevisions.find(r => r.treated === false);
+            if (latestUntreated) {
+                const indexToUpdate = updatedRevisions.findIndex(r => r.date === latestUntreated.date && r.userId === latestUntreated.userId);
+                if (indexToUpdate >= 0) {
+                    updatedRevisions[indexToUpdate] = { ...updatedRevisions[indexToUpdate], treated: true };
+                }
+            }
+
             const updatedProject: Project = {
                 ...project,
                 dao: {
@@ -276,9 +300,9 @@ export default function StDaoView({ project: initialProject, user }: StDaoViewPr
                     expectedLaunchDate: launchDate,
                     documents,
                     lots: modelLots,
-                    revisions: [...(project.dao.revisions || []), { userId: user.id, from: user.role, comment: comments, date: new Date(), treated: true }]
+                    revisions: updatedRevisions,
                 },
-                history: [{ id: `hist-${Date.now()}`, timestamp: new Date(), actionDate: submissionDate, userId: user.id, action: HISTORY_ACTIONS.DAO_SUBMITTED_SM, stage: PROJECT_STAGES.VALIDATION_SM }],
+                history: [{ timestamp: new Date(), actionDate: submissionDate, userId: user.id, action: HISTORY_ACTIONS.DAO_SUBMITTED_SM, stage: PROJECT_STAGES.VALIDATION_SM }],
             };
             await updateProject(updatedProject);
 
@@ -297,14 +321,27 @@ export default function StDaoView({ project: initialProject, user }: StDaoViewPr
         }
     };
 
-    const handleSignContract = async (submissionDate: Date) => {
-        if (!project.contract) return;
+    const handleSignContract = async (submissionDate: Date, marketId: string) => {
+        const targetMarket = project.markets?.find(m => m.id === marketId || m.reference === marketId);
+        if (!targetMarket?.contract) return;
+
         setIsLoading(true);
         try {
+            // Update the specific market's contract
+            const updatedMarkets = project.markets!.map(m => {
+                if (m.id === marketId || m.reference === marketId) {
+                    return {
+                        ...m,
+                        contract: { ...m.contract!, signedByST: true }
+                    };
+                }
+                return m;
+            });
+
             const updatedProject: Project = {
                 ...project,
-                contract: { ...project.contract, signedByST: true },
-                history: [{ id: `hist-${Date.now()}`, timestamp: new Date(), actionDate: submissionDate, userId: user.id, action: HISTORY_ACTIONS.CONTRACT_SIGNED_ST, stage: project.stage }],
+                markets: updatedMarkets,
+                history: [{ timestamp: new Date(), actionDate: submissionDate, userId: user.id, action: `${HISTORY_ACTIONS.CONTRACT_SIGNED_ST} - ${targetMarket.reference}`, stage: targetMarket.stage }],
             };
             await updateProject(updatedProject);
 
@@ -312,9 +349,9 @@ export default function StDaoView({ project: initialProject, user }: StDaoViewPr
                 userRole: 'SB',
                 actorId: user.id,
                 projectId: project.id,
-                message: `Le contrat pour "${project.name}" attend l'engagement budgétaire.`,
+                message: `Le contrat pour le marché "${targetMarket.reference}" attend l'engagement budgétaire.`,
             });
-            showSuccess('Signé!', 'Signature technique appliquée. Le contrat est transmis pour engagement budgétaire.');
+            showSuccess('Signé!', `Signature technique appliquée pour ${targetMarket.reference}. Le contrat est transmis pour engagement budgétaire.`);
         } catch (error) {
             handleApiError(error, 'signature du contrat');
         } finally {
@@ -328,7 +365,7 @@ export default function StDaoView({ project: initialProject, user }: StDaoViewPr
             const updatedProject: Project = {
                 ...project,
                 execution: { ...project.execution!, stopOrder: { requestedBy: user.id, requestDate: new Date() } },
-                history: [{ id: `hist-${Date.now()}`, timestamp: new Date(), actionDate: new Date(), userId: user.id, action: HISTORY_ACTIONS.EXECUTION_SUSPENSION_REQUEST, stage: PROJECT_STAGES.EXECUTION }],
+                history: [{ timestamp: new Date(), actionDate: new Date(), userId: user.id, action: HISTORY_ACTIONS.EXECUTION_SUSPENSION_REQUEST, stage: PROJECT_STAGES.EXECUTION }],
             };
             await updateProject(updatedProject);
 
@@ -352,7 +389,7 @@ export default function StDaoView({ project: initialProject, user }: StDaoViewPr
             const updatedProject: Project = {
                 ...project,
                 execution: { ...project.execution!, status: 'Résiliation demandée', termination: { requestedBy: user.id, requestDate: new Date(), reason } },
-                history: [{ id: `hist-${Date.now()}`, timestamp: new Date(), actionDate: new Date(), userId: user.id, action: HISTORY_ACTIONS.EXECUTION_TERMINATION_REQUEST, details: reason, stage: PROJECT_STAGES.EXECUTION }],
+                history: [{ timestamp: new Date(), actionDate: new Date(), userId: user.id, action: HISTORY_ACTIONS.EXECUTION_TERMINATION_REQUEST, details: reason, stage: PROJECT_STAGES.EXECUTION }],
             };
             await updateProject(updatedProject);
             showSuccess("Résiliation demandée", "La demande a été transmise au Service Marché.");
@@ -371,7 +408,7 @@ export default function StDaoView({ project: initialProject, user }: StDaoViewPr
                 ...project,
                 stage: PROJECT_STAGES.RECEPTION,
                 execution: { ...project.execution!, status: 'En attente de réception' },
-                history: [{ id: `hist-${Date.now()}`, timestamp: new Date(), actionDate: actionDate, userId: user.id, action: HISTORY_ACTIONS.RECEPTION_REQUESTED, stage: PROJECT_STAGES.RECEPTION }],
+                history: [{ timestamp: new Date(), actionDate: actionDate, userId: user.id, action: HISTORY_ACTIONS.RECEPTION_REQUESTED, stage: PROJECT_STAGES.RECEPTION }],
             };
             await updateProject(updatedProject);
             showSuccess("Réception Demandée", "Le processus de réception a été initié.");
@@ -396,7 +433,7 @@ export default function StDaoView({ project: initialProject, user }: StDaoViewPr
             const updatedProject: Project = {
                 ...project,
                 execution: { ...project.execution!, receptionCommission: { members: members, date: new Date() } },
-                history: [{ id: `hist-${Date.now()}`, timestamp: new Date(), userId: user.id, action: HISTORY_ACTIONS.RECEPTION_COMMISSION_DESIGNATED, details: `Membres: ${membersString}`, stage: project.stage }],
+                history: [{ timestamp: new Date(), userId: user.id, action: HISTORY_ACTIONS.RECEPTION_COMMISSION_DESIGNATED, details: `Membres: ${membersString}`, stage: project.stage }],
             };
             await updateProject(updatedProject);
             showSuccess("Commission Désignée", "La commission de réception a été enregistrée.");
@@ -443,7 +480,7 @@ export default function StDaoView({ project: initialProject, user }: StDaoViewPr
                     receptionReport: { status: receptionStatus, remarks: comments, date: actionDate },
                     invoice: { ...(project.execution?.invoice || {}), date: new Date(), url: "#" } // Simulate invoice submission
                 },
-                history: [...newHistory, { id: `hist-${Date.now()}`, timestamp: new Date(), actionDate: actionDate, userId: user.id, action: historyAction, details: comments, stage: newStage }],
+                history: [...newHistory, { timestamp: new Date(), actionDate: actionDate, userId: user.id, action: historyAction, details: comments, stage: newStage }],
             };
 
             await updateProject(updatedProject);
@@ -462,7 +499,7 @@ export default function StDaoView({ project: initialProject, user }: StDaoViewPr
             const updatedProject: Project = {
                 ...project,
                 execution: { ...project.execution!, invoice: { ...project.execution!.invoice!, isCertified: true } },
-                history: [{ id: `hist-${Date.now()}`, timestamp: new Date(), userId: user.id, action: HISTORY_ACTIONS.INVOICE_CERTIFIED, stage: project.stage }],
+                history: [{ timestamp: new Date(), userId: user.id, action: HISTORY_ACTIONS.INVOICE_CERTIFIED, stage: project.stage }],
             };
             await updateProject(updatedProject);
 
@@ -489,7 +526,7 @@ export default function StDaoView({ project: initialProject, user }: StDaoViewPr
                 ...project,
                 stage: PROJECT_STAGES.CLOSED,
                 execution: { ...project.execution!, finalReceptionDate: actionDate },
-                history: [{ id: `hist-${Date.now()}`, timestamp: new Date(), actionDate: actionDate, userId: user.id, action: HISTORY_ACTIONS.DEFINITIVE_RECEPTION, stage: PROJECT_STAGES.CLOSED }],
+                history: [{ timestamp: new Date(), actionDate: actionDate, userId: user.id, action: HISTORY_ACTIONS.DEFINITIVE_RECEPTION, stage: PROJECT_STAGES.CLOSED }],
             };
             await updateProject(updatedProject);
 
@@ -507,7 +544,7 @@ export default function StDaoView({ project: initialProject, user }: StDaoViewPr
             const updatedProject: Project = {
                 ...project,
                 payment: { ...project.payment!, correctionsSubmitted: true },
-                history: [{ id: `hist-${Date.now()}`, timestamp: new Date(), userId: user.id, action: HISTORY_ACTIONS.PAYMENT_CORRECTIONS_SUBMITTED, stage: project.stage }],
+                history: [{ timestamp: new Date(), userId: user.id, action: HISTORY_ACTIONS.PAYMENT_CORRECTIONS_SUBMITTED, stage: project.stage }],
             };
             await updateProject(updatedProject);
 
@@ -703,59 +740,74 @@ export default function StDaoView({ project: initialProject, user }: StDaoViewPr
                     {isContracting && (
                         <Card>
                             <CardHeader>
-                                <CardTitle>Signature du Marché</CardTitle>
+                                <CardTitle>Signature des Marchés</CardTitle>
                                 <CardDescription>
-                                    Le contrat est prêt pour votre signature technique.
+                                    {pendingSignatureMarkets.length} marché(s) en attente de votre signature technique.
                                 </CardDescription>
                             </CardHeader>
-                            <CardContent>
-                                {/* <p className="mb-4">Veuillez examiner le document de contrat final avant d'appliquer votre signature.</p> */}
-                                {/* <Button variant="outline" onClick={() => {}} disabled={!project.contract?.content}>
-                                    <Download className="mr-2 h-4 w-4" />
-                                    Télécharger le Brouillon du Contrat
-                                </Button> */}
-                            </CardContent>
-                            <CardFooter>
-                                <Dialog onOpenChange={handleDialogOpen}>
-                                    <DialogTrigger asChild>
-                                        <Button className="w-full md:w-auto" disabled={isLoading}>
-                                            {isLoading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <FileSignature className="mr-2 h-4 w-4" />}
-                                            Appliquer la Signature Technique
-                                        </Button>
-                                    </DialogTrigger>
-                                    <DialogContent>
-                                        <DialogHeader>
-                                            <DialogTitle>Appliquer la signature technique ?</DialogTitle>
-                                            <DialogDescription>
-                                                Ceci constitue votre approbation technique du contrat. Le dossier sera ensuite transmis pour l'engagement budgétaire.
-                                            </DialogDescription>
-                                        </DialogHeader>
-                                        <div className="space-y-2 py-4">
-                                            <Label>Date de l'action</Label>
-                                            <Popover open={isActionDatePickerOpen} onOpenChange={setIsActionDatePickerOpen}>
-                                                <PopoverTrigger asChild>
-                                                    <Button variant={"outline"} className={cn("w-full justify-start text-left font-normal", !actionDate && "text-muted-foreground")}>
-                                                        <CalendarIcon className="mr-2 h-4 w-4" />
-                                                        {actionDate ? format(actionDate, 'd MMMM yyyy', { locale: fr }) : <span>Choisir une date</span>}
+                            <CardContent className="space-y-4">
+                                {pendingSignatureMarkets.map(market => {
+                                    // Get lots for this market
+                                    const marketLots = project.dao.lots.filter(lot => market.lotIds?.includes(lot.id!));
+                                    const awardedCompanies = marketLots.map(lot => {
+                                        const bid = lot.bids?.find(b => b.id === lot.awardedBidId);
+                                        return bid?.companyName || 'N/A';
+                                    }).join(', ');
+
+                                    return (
+                                        <div key={market.id || market.reference} className="flex items-center justify-between p-4 border rounded-lg">
+                                            <div>
+                                                <p className="font-medium">{market.reference}</p>
+                                                <p className="text-sm text-muted-foreground">
+                                                    {marketLots.map(l => l.title).join(', ')}
+                                                </p>
+                                                <p className="text-sm text-muted-foreground">
+                                                    Attributaire(s): {awardedCompanies}
+                                                </p>
+                                            </div>
+                                            <Dialog onOpenChange={handleDialogOpen}>
+                                                <DialogTrigger asChild>
+                                                    <Button size="sm" disabled={isLoading}>
+                                                        {isLoading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <FileSignature className="mr-2 h-4 w-4" />}
+                                                        Signer
                                                     </Button>
-                                                </PopoverTrigger>
-                                                <PopoverContent className="w-auto p-0">
-                                                    <Calendar mode="single" selected={actionDate} onSelect={(d) => { if (d) setActionDate(d); setIsActionDatePickerOpen(false); }} initialFocus />
-                                                </PopoverContent>
-                                            </Popover>
+                                                </DialogTrigger>
+                                                <DialogContent>
+                                                    <DialogHeader>
+                                                        <DialogTitle>Signer le marché {market.reference} ?</DialogTitle>
+                                                        <DialogDescription>
+                                                            Ceci constitue votre approbation technique du contrat pour ce marché. Le dossier sera ensuite transmis pour l'engagement budgétaire.
+                                                        </DialogDescription>
+                                                    </DialogHeader>
+                                                    <div className="space-y-2 py-4">
+                                                        <Label>Date de l'action</Label>
+                                                        <Popover open={isActionDatePickerOpen} onOpenChange={setIsActionDatePickerOpen}>
+                                                            <PopoverTrigger asChild>
+                                                                <Button variant={"outline"} className={cn("w-full justify-start text-left font-normal", !actionDate && "text-muted-foreground")}>
+                                                                    <CalendarIcon className="mr-2 h-4 w-4" />
+                                                                    {actionDate ? format(actionDate, 'd MMMM yyyy', { locale: fr }) : <span>Choisir une date</span>}
+                                                                </Button>
+                                                            </PopoverTrigger>
+                                                            <PopoverContent className="w-auto p-0">
+                                                                <Calendar mode="single" selected={actionDate} onSelect={(d) => { if (d) setActionDate(d); setIsActionDatePickerOpen(false); }} initialFocus />
+                                                            </PopoverContent>
+                                                        </Popover>
+                                                    </div>
+                                                    <DialogFooter>
+                                                        <DialogClose asChild><Button variant="outline">Annuler</Button></DialogClose>
+                                                        <DialogClose asChild>
+                                                            <Button onClick={() => handleSignContract(actionDate!, market.id || market.reference)} disabled={!actionDate || isLoading}>
+                                                                {isLoading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                                                                Signer
+                                                            </Button>
+                                                        </DialogClose>
+                                                    </DialogFooter>
+                                                </DialogContent>
+                                            </Dialog>
                                         </div>
-                                        <DialogFooter>
-                                            <DialogClose asChild><Button variant="outline">Annuler</Button></DialogClose>
-                                            <DialogClose asChild>
-                                                <Button onClick={() => handleSignContract(actionDate!)} disabled={!actionDate || isLoading}>
-                                                    {isLoading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-                                                    Signer
-                                                </Button>
-                                            </DialogClose>
-                                        </DialogFooter>
-                                    </DialogContent>
-                                </Dialog>
-                            </CardFooter>
+                                    );
+                                })}
+                            </CardContent>
                         </Card>
                     )}
 

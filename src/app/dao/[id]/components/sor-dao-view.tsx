@@ -43,7 +43,14 @@ export default function SorDaoView({ project, user }: SorDaoViewProps) {
     const divisionAbbrMap = useMemo(() => new Map(divisions.map(d => [d.id, d.abbreviation])), [divisions]);
 
     const projectMaster = projectMasters.find(pm => pm.id === project.projectMasterId);
-    const awardedBid = project.bids?.find(b => b.id === project.awardedBidId);
+    // Get awarded bids from lots (new architecture)
+    const awardedBids = useMemo(() => {
+        return project.dao.lots
+            .filter(lot => lot.awardedBidId)
+            .map(lot => lot.bids?.find(b => b.id === lot.awardedBidId))
+            .filter(Boolean);
+    }, [project.dao.lots]);
+    const awardedBid = awardedBids[0]; // For backwards compatibility
     const [comments, setComments] = useState('');
     const [isLoading, setIsLoading] = useState(false);
     const { toast } = useToast();
@@ -66,7 +73,7 @@ export default function SorDaoView({ project, user }: SorDaoViewProps) {
                 ...project,
                 payment: { ...project.payment!, status: "En examen TP", paymentOrderUrl: '#' },
                 history: [
-                    { id: `hist-${Date.now()}`, timestamp: new Date(), actionDate: submissionDate, userId: user.id, action: 'Dossier de paiement validé et transmis au TP', stage: project.stage },
+                    { timestamp: new Date(), actionDate: submissionDate, userId: user.id, action: 'Dossier de paiement validé et transmis au TP', stage: project.stage },
                 ]
             };
             await updateProject(updatedProject);
@@ -98,7 +105,7 @@ export default function SorDaoView({ project, user }: SorDaoViewProps) {
                 ...project,
                 payment: { ...project.payment!, status: 'Rejeté par SOR', sorRemarks: comments },
                 history: [
-                    { id: `hist-${Date.now()}`, timestamp: new Date(), actionDate: submissionDate, userId: user.id, action: 'Dossier de paiement rejeté', details: comments, stage: project.stage },
+                    { timestamp: new Date(), actionDate: submissionDate, userId: user.id, action: 'Dossier de paiement rejeté', details: comments, stage: project.stage },
                 ]
             };
             await updateProject(updatedProject);

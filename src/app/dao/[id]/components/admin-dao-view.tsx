@@ -39,7 +39,14 @@ export default function AdminDaoView({ project }: AdminDaoViewProps) {
     const divisionAbbrMap = useMemo(() => new Map(divisions.map(d => [d.id, d.abbreviation])), [divisions]);
 
     const projectMaster = projectMasters.find(pm => pm.id === project.projectMasterId);
-    const awardedBid = project.bids?.find(b => b.id === project.awardedBidId);
+    // Get awarded bids from lots (new architecture)
+    const awardedBids = useMemo(() => {
+        return project.dao.lots
+            .filter(lot => lot.awardedBidId)
+            .map(lot => lot.bids?.find(b => b.id === lot.awardedBidId))
+            .filter(Boolean);
+    }, [project.dao.lots]);
+    const awardedBid = awardedBids[0]; // For backwards compatibility
 
     const projectDirectionName = directionAbbrMap.get(project.directionId) || project.directionId;
     const projectDivisionName = divisionAbbrMap.get(project.divisionId) || project.divisionId;
@@ -79,12 +86,15 @@ export default function AdminDaoView({ project }: AdminDaoViewProps) {
                 actionDescription = `Le projet est en attente d'une action du Service Marché.`;
                 break;
             case PROJECT_STAGES.CONTRACTING:
-                if (!project.contract?.signedByST) {
+                // Check markets for pending actions
+                const pendingST = project.markets?.some(m => m.stage === PROJECT_STAGES.CONTRACTING && !m.contract?.signedByST);
+                const pendingSB = project.markets?.some(m => m.stage === PROJECT_STAGES.CONTRACTING && m.contract?.signedByST && !m.contract?.budgetApproved);
+                if (pendingST) {
                     responsibleRole = 'ST';
-                    actionDescription = `Le projet est en attente de signature technique.`;
-                } else if (!project.contract?.budgetApproved) {
+                    actionDescription = `Le projet est en attente de signature(s) technique(s).`;
+                } else if (pendingSB) {
                     responsibleRole = 'SB';
-                    actionDescription = `Le projet est en attente d'approbation budgétaire.`;
+                    actionDescription = `Le projet est en attente d'approbation(s) budgétaire(s).`;
                 } else {
                     responsibleRole = 'SM';
                     actionDescription = `Le projet est en attente des actions de contractualisation.`;

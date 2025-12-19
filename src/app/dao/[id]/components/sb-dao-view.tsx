@@ -51,7 +51,11 @@ export default function SbDaoView({ project, user }: SbDaoViewProps) {
     const directionAbbrMap = useMemo(() => new Map(directions.map(d => [d.id, d.abbreviation])), [directions]);
     const divisionAbbrMap = useMemo(() => new Map(divisions.map(d => [d.id, d.abbreviation])), [divisions]);
 
-    const isApprovalStage = project.stage === PROJECT_STAGES.CONTRACTING && project.contract?.signedByST && !project.contract.budgetApproved;
+    // Get markets that need SB budget approval (ST signed, not yet budget approved)
+    const pendingBudgetMarkets = project.markets?.filter(
+        m => m.stage === PROJECT_STAGES.CONTRACTING && m.contract?.signedByST && !m.contract.budgetApproved
+    ) || [];
+    const isApprovalStage = pendingBudgetMarkets.length > 0;
 
     const lastActionDate = useMemo(() => {
         if (project.history.length === 0) return new Date();
@@ -61,20 +65,28 @@ export default function SbDaoView({ project, user }: SbDaoViewProps) {
         return dates[0];
     }, [project.history]);
 
-    const handleApprove = async (submissionDate: Date) => {
+    const handleApprove = async (submissionDate: Date, marketId: string) => {
+        const targetMarket = project.markets?.find(m => m.id === marketId || m.reference === marketId);
+        if (!targetMarket?.contract) return;
+
         setIsLoading(true);
         try {
-
+            // Update the specific market's contract
+            const updatedMarkets = project.markets!.map(m => {
+                if (m.id === marketId || m.reference === marketId) {
+                    return {
+                        ...m,
+                        contract: { ...m.contract!, budgetApproved: true }
+                    };
+                }
+                return m;
+            });
 
             const updatedProject: Project = {
                 ...project,
-                dao: {
-                    ...project.dao,
-                    revisions: [...(project.dao.revisions || []), { userId: user.id, from: user.role, comment: comments, date: new Date(), treated: true }]
-                },
-                contract: { ...project.contract!, budgetApproved: true },
+                markets: updatedMarkets,
                 history: [
-                    { id: `hist-${Date.now()}`, timestamp: new Date(), actionDate: submissionDate, userId: user.id, action: 'Engagement budgétaire approuvé', stage: project.stage },
+                    { timestamp: new Date(), actionDate: submissionDate, userId: user.id, action: `Engagement budgétaire approuvé - ${targetMarket.reference}`, stage: targetMarket.stage },
                 ]
             };
             await updateProject(updatedProject);
@@ -83,10 +95,10 @@ export default function SbDaoView({ project, user }: SbDaoViewProps) {
                 userRole: 'SM',
                 actorId: user.id,
                 projectId: project.id,
-                message: `Le budget pour "${project.name}" a été approuvé.`,
+                message: `Le budget pour le marché "${targetMarket.reference}" a été approuvé.`,
             });
 
-            showSuccess('Approuvé!', "L'engagement budgétaire pour ce marché a été approuvé.");
+            showSuccess('Approuvé!', `L'engagement budgétaire pour ${targetMarket.reference} a été approuvé.`);
         } catch (error) {
             handleApiError(error, 'approbation de l\'engagement budgétaire');
         } finally {
@@ -94,32 +106,34 @@ export default function SbDaoView({ project, user }: SbDaoViewProps) {
         }
     };
 
-    const handleReject = async (submissionDate: Date) => {
+    const handleReject = async (submissionDate: Date, marketId: string) => {
         if (!comments) {
             const errorDetails = handleApiError(new Error('Les commentaires sont obligatoires pour un rejet.'), 'validation de formulaire');
             toast({ variant: 'destructive', title: 'Erreur', description: errorDetails.userMessage });
             return;
         }
+
+        const targetMarket = project.markets?.find(m => m.id === marketId || m.reference === marketId);
+        if (!targetMarket?.contract) return;
+
         setIsLoading(true);
         try {
-            // Create a new revision entry for SB rejection
-            const newRevision = {
-                userId: user.id,
-                from: 'SB' as const,
-                comment: comments,
-                date: new Date(),
-                treated: false
-            };
+            // Update the specific market's contract
+            const updatedMarkets = project.markets!.map(m => {
+                if (m.id === marketId || m.reference === marketId) {
+                    return {
+                        ...m,
+                        contract: { ...m.contract!, budgetApproved: false, budgetRejectionReason: comments }
+                    };
+                }
+                return m;
+            });
 
             const updatedProject: Project = {
                 ...project,
-                contract: { ...project.contract!, budgetApproved: false, budgetRejectionReason: comments },
-                dao: {
-                    ...project.dao,
-                    revisions: [...(project.dao.revisions || []), newRevision]
-                },
+                markets: updatedMarkets,
                 history: [
-                    { id: `hist-${Date.now()}`, timestamp: new Date(), actionDate: submissionDate, userId: user.id, action: 'Engagement budgétaire rejeté', details: comments, stage: project.stage },
+                    { timestamp: new Date(), actionDate: submissionDate, userId: user.id, action: `Engagement budgétaire rejeté - ${targetMarket.reference}`, details: comments, stage: targetMarket.stage },
                 ]
             };
             await updateProject(updatedProject);
@@ -128,10 +142,10 @@ export default function SbDaoView({ project, user }: SbDaoViewProps) {
                 userRole: 'SM',
                 actorId: user.id,
                 projectId: project.id,
-                message: `Le budget pour "${project.name}" a été rejeté.`,
+                message: `Le budget pour le marché "${targetMarket.reference}" a été rejeté.`,
             });
 
-            showSuccess('Rejeté', "L'engagement budgétaire a été rejeté et les raisons ont été enregistrées.");
+            showSuccess('Rejeté', `L'engagement budgétaire pour ${targetMarket.reference} a été rejeté.`);
         } catch (error) {
             handleApiError(error, 'rejet de l\'engagement budgétaire');
         } finally {
@@ -165,7 +179,6 @@ export default function SbDaoView({ project, user }: SbDaoViewProps) {
                 history: [
                     ...project.history,
                     {
-                        id: `hist-${Date.now()}`,
                         timestamp: new Date(),
                         actionDate: new Date(),
                         userId: user.id,
@@ -202,7 +215,14 @@ export default function SbDaoView({ project, user }: SbDaoViewProps) {
     const pmDirectionAbbr = projectMaster ? directionAbbrMap.get(projectMaster.directionId) : '';
     const pmDivisionAbbr = projectMaster ? divisionAbbrMap.get(projectMaster.divisionId) : '';
 
-    const awardedBid = project.bids?.find(b => b.id === project.awardedBidId);
+    // Get awarded bids from lots (new architecture)
+    const awardedBids = useMemo(() => {
+        return project.dao.lots
+            .filter(lot => lot.awardedBidId)
+            .map(lot => lot.bids?.find(b => b.id === lot.awardedBidId))
+            .filter(Boolean);
+    }, [project.dao.lots]);
+    const awardedBid = awardedBids[0]; // For backwards compatibility
 
     return (
         <div className="grid md:grid-cols-3 gap-6">
@@ -380,76 +400,73 @@ export default function SbDaoView({ project, user }: SbDaoViewProps) {
 
             <Card>
                 <CardHeader>
-                    <CardTitle>Votre Décision</CardTitle>
-                    <CardDescription>Approuvez l'engagement budgétaire ou rejetez-le.</CardDescription>
+                    <CardTitle>Marchés en Attente d'Approbation</CardTitle>
+                    <CardDescription>{pendingBudgetMarkets.length} marché(s) en attente de votre approbation budgétaire.</CardDescription>
                 </CardHeader>
                 <CardContent className="space-y-4">
                     <div className="space-y-2">
                         <Label htmlFor="comments">Commentaires/Remarques (en cas de rejet)</Label>
                         <Textarea
                             id="comments"
-                            placeholder="Raison du rejet... (obligatoire)"
+                            placeholder="Raison du rejet... (obligatoire pour rejeter)"
                             value={comments}
                             onChange={e => setComments(e.target.value)}
                             disabled={isLoading}
                         />
                     </div>
 
-                    {/* Additional comments section for SB users */}
-                    {/* <div className="space-y-2">
-                        <Label htmlFor="sb-comments">Commentaires supplémentaires (optionnel)</Label>
-                        <Textarea
-                            id="sb-comments"
-                            placeholder="Commentaires ou observations supplémentaires..."
-                            value={sbComments}
-                            onChange={(e) => setSbComments(e.target.value)}
-                            disabled={isLoading}
-                        />
-                        <div className="flex justify-end">
-                            <Button
-                                variant="outline"
-                                size="sm"
-                                onClick={handleAddSbComment}
-                                disabled={!sbComments.trim() || isLoading}
-                            >
-                                Ajouter un commentaire
-                            </Button>
-                        </div>
-                        <p className="text-xs text-muted-foreground">
-                            Vous pouvez ajouter des commentaires supplémentaires qui seront visibles par les autres acteurs du projet.
-                        </p>
-                    </div> */}
+                    {pendingBudgetMarkets.map(market => {
+                        const marketLots = project.dao.lots.filter(lot => market.lotIds?.includes(lot.id!));
+                        const awardedCompanies = marketLots.map(lot => {
+                            const bid = lot.bids?.find(b => b.id === lot.awardedBidId);
+                            return bid?.companyName || 'N/A';
+                        }).join(', ');
+
+                        return (
+                            <div key={market.id || market.reference} className="p-4 border rounded-lg space-y-3">
+                                <div>
+                                    <p className="font-medium">{market.reference}</p>
+                                    <p className="text-sm text-muted-foreground">
+                                        {marketLots.map(l => l.title).join(', ')}
+                                    </p>
+                                    <p className="text-sm text-muted-foreground">
+                                        Attributaire(s): {awardedCompanies}
+                                    </p>
+                                </div>
+                                <div className="flex gap-2">
+                                    <ActionDialogWithDate
+                                        triggerButton={
+                                            <Button size="sm" className="bg-green-600 hover:bg-green-700" loading={isLoading}>
+                                                <Check className="mr-2 h-4 w-4" />
+                                                Approuver
+                                            </Button>
+                                        }
+                                        title={`Approuver ${market.reference} ?`}
+                                        description="Vous êtes sur le point d'approuver l'engagement budgétaire pour ce marché."
+                                        onConfirm={(date) => handleApprove(date, market.id || market.reference)}
+                                        lastActionDate={lastActionDate}
+                                        isLoading={isLoading}
+                                    />
+                                    <ActionDialogWithDate
+                                        triggerButton={
+                                            <Button size="sm" variant="destructive" disabled={!comments} loading={isLoading}>
+                                                <X className="mr-2 h-4 w-4" />
+                                                Rejeter
+                                            </Button>
+                                        }
+                                        title={`Rejeter ${market.reference} ?`}
+                                        description="L'engagement budgétaire sera rejeté avec vos commentaires."
+                                        onConfirm={(date) => handleReject(date, market.id || market.reference)}
+                                        lastActionDate={lastActionDate}
+                                        isLoading={isLoading}
+                                        confirmButtonVariant="destructive"
+                                        confirmButtonText="Confirmer le Rejet"
+                                    />
+                                </div>
+                            </div>
+                        );
+                    })}
                 </CardContent>
-                <CardFooter className="flex flex-col gap-2">
-                    <ActionDialogWithDate
-                        triggerButton={
-                            <Button className="w-full bg-green-600 hover:bg-green-700" loading={isLoading}>
-                                <Check className="mr-2 h-4 w-4" />
-                                Approuver l'Engagement
-                            </Button>
-                        }
-                        title="Confirmer l'approbation ?"
-                        description="Vous êtes sur le point d'approuver l'engagement budgétaire pour ce marché. Cette action permettra de poursuivre le processus de contractualisation."
-                        onConfirm={handleApprove}
-                        lastActionDate={lastActionDate}
-                        isLoading={isLoading}
-                    />
-                    <ActionDialogWithDate
-                        triggerButton={
-                            <Button variant="destructive" className="w-full" disabled={!comments} loading={isLoading}>
-                                <X className="mr-2 h-4 w-4" />
-                                Rejeter
-                            </Button>
-                        }
-                        title="Confirmer le rejet ?"
-                        description="L'engagement budgétaire sera rejeté avec vos commentaires. Le projet sera bloqué à ce stade jusqu'à résolution."
-                        onConfirm={handleReject}
-                        lastActionDate={lastActionDate}
-                        isLoading={isLoading}
-                        confirmButtonVariant="destructive"
-                        confirmButtonText="Confirmer le Rejet"
-                    />
-                </CardFooter>
             </Card>
         </div>
     );

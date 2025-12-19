@@ -65,15 +65,26 @@ export default function CeDaoView({ project, user }: CeDaoViewProps) {
     const handleValidate = async (submissionDate: Date) => {
         setIsLoading(true);
         try {
+            // Mark the latest untreated revision as treated (sorted by date)
+            let updatedRevisions = [...(project.dao.revisions || [])];
+            const sortedRevisions = [...updatedRevisions].sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
+            const latestUntreated = sortedRevisions.find(r => r.treated === false);
+            if (latestUntreated) {
+                const indexToUpdate = updatedRevisions.findIndex(r => r.date === latestUntreated.date && r.userId === latestUntreated.userId);
+                if (indexToUpdate >= 0) {
+                    updatedRevisions[indexToUpdate] = { ...updatedRevisions[indexToUpdate], treated: true };
+                }
+            }
+
             const updatedProject: Project = {
                 ...project,
-                stage: PROJECT_STAGES.READY_FOR_PUBLICATION,
                 dao: {
                     ...project.dao,
+                    stage: PROJECT_STAGES.READY_FOR_PUBLICATION,
+                    revisions: updatedRevisions,
                 },
                 history: [
                     {
-                        id: `hist-${Date.now()}`,
                         timestamp: new Date(),
                         actionDate: submissionDate,
                         userId: user.id,
@@ -110,13 +121,13 @@ export default function CeDaoView({ project, user }: CeDaoViewProps) {
         try {
             const updatedProject: Project = {
                 ...project,
-                stage: PROJECT_STAGES.VALIDATION_SM,
                 dao: {
                     ...project.dao,
+                    stage: PROJECT_STAGES.VALIDATION_SM,
                     revisions: [...(project.dao.revisions || []), { userId: user.id, from: user.role, comment: comments, date: new Date(), treated: false }]
                 },
                 history: [
-                    { id: `hist-${Date.now()}`, timestamp: new Date(), actionDate: submissionDate, userId: user.id, action: HISTORY_ACTIONS.DAO_REVISION_REQUEST_CE, details: comments, stage: PROJECT_STAGES.VALIDATION_SM },
+                    { timestamp: new Date(), actionDate: submissionDate, userId: user.id, action: HISTORY_ACTIONS.DAO_REVISION_REQUEST_CE, details: comments, stage: PROJECT_STAGES.VALIDATION_SM },
                 ]
             };
             await updateProject(updatedProject);

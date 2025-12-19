@@ -48,7 +48,14 @@ export default function TpDaoView({ project, user }: TpDaoViewProps) {
     const divisionAbbrMap = useMemo(() => new Map(divisions.map(d => [d.id, d.abbreviation])), [divisions]);
 
     const isPaymentStage = project.payment?.status === 'En examen TP';
-    const awardedBid = project.bids?.find(b => b.id === project.awardedBidId);
+    // Get awarded bids from lots (new architecture)
+    const awardedBids = useMemo(() => {
+        return project.dao.lots
+            .filter(lot => lot.awardedBidId)
+            .map(lot => lot.bids?.find(b => b.id === lot.awardedBidId))
+            .filter(Boolean);
+    }, [project.dao.lots]);
+    const awardedBid = awardedBids[0]; // For backwards compatibility
 
     const lastActionDate = useMemo(() => {
         if (project.history.length === 0) return new Date();
@@ -66,7 +73,7 @@ export default function TpDaoView({ project, user }: TpDaoViewProps) {
                 ...project,
                 payment: { ...project.payment, status: 'Payé' },
                 history: [
-                    { id: `hist-${Date.now()}`, timestamp: new Date(), actionDate: submissionDate, userId: user.id, action: 'Paiement validé et signé', stage: project.stage },
+                    { timestamp: new Date(), actionDate: submissionDate, userId: user.id, action: 'Paiement validé et signé', stage: project.stage },
                 ]
             };
             await updateProject(updatedProject);
@@ -99,7 +106,7 @@ export default function TpDaoView({ project, user }: TpDaoViewProps) {
                 ...project,
                 payment: { ...project.payment, status: 'Rejeté par TP', tpRemarks: comments },
                 history: [
-                    { id: `hist-${Date.now()}`, timestamp: new Date(), actionDate: submissionDate, userId: user.id, action: 'Dossier de paiement rejeté', details: comments, stage: project.stage },
+                    { timestamp: new Date(), actionDate: submissionDate, userId: user.id, action: 'Dossier de paiement rejeté', details: comments, stage: project.stage },
                 ]
             };
             await updateProject(updatedProject);

@@ -39,8 +39,11 @@ export const ProjectCard = React.memo(function ProjectCard({ project, highlight 
       case PROJECT_STAGES.VALIDATION_SM: responsibleRole = 'SM'; break;
       case PROJECT_STAGES.VALIDATION_CE: responsibleRole = 'CE'; break;
       case PROJECT_STAGES.CONTRACTING:
-        if (!project.contract?.signedByST) responsibleRole = 'ST';
-        else if (!project.contract?.budgetApproved) responsibleRole = 'SB';
+        // Check markets for pending actions
+        const pendingST = project.markets?.some(m => m.stage === PROJECT_STAGES.CONTRACTING && !m.contract?.signedByST);
+        const pendingSB = project.markets?.some(m => m.stage === PROJECT_STAGES.CONTRACTING && m.contract?.signedByST && !m.contract?.budgetApproved);
+        if (pendingST) responsibleRole = 'ST';
+        else if (pendingSB) responsibleRole = 'SB';
         else responsibleRole = 'SM';
         break;
       case PROJECT_STAGES.RECEPTION:

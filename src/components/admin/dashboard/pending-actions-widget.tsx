@@ -14,13 +14,13 @@ import { useProjectStore } from '@/stores/project-store';
 
 
 interface PendingAction {
-  projectId: string;
-  projectName: string;
-  actionText: string;
-  waitingForRole: UserRole;
-  waitingForUser?: string;
-  waitingForDirection?: string;
-  stage: string;
+    projectId: string;
+    projectName: string;
+    actionText: string;
+    waitingForRole: UserRole;
+    waitingForUser?: string;
+    waitingForDirection?: string;
+    stage: string;
 }
 
 const roleVariantMap: Record<UserRole, VariantProps<typeof badgeVariants>['variant']> = {
@@ -56,16 +56,19 @@ export function PendingActionsWidget() {
                     waitingForRole = 'CE';
                     break;
                 case PROJECT_STAGES.CONTRACTING:
-                    if (!project.contract?.signedByST) {
-                        actionText = 'Signer le contrat (technique)';
+                    // Check markets for pending actions
+                    const pendingST = project.markets?.some(m => m.stage === PROJECT_STAGES.CONTRACTING && !m.contract?.signedByST);
+                    const pendingSB = project.markets?.some(m => m.stage === PROJECT_STAGES.CONTRACTING && m.contract?.signedByST && !m.contract?.budgetApproved);
+                    if (pendingST) {
+                        actionText = 'Signer le(s) contrat(s) (technique)';
                         waitingForRole = 'ST';
-                    } else if (!project.contract?.budgetApproved) {
-                        actionText = 'Approuver le budget';
+                    } else if (pendingSB) {
+                        actionText = 'Approuver le(s) budget(s)';
                         waitingForRole = 'SB';
                     }
                     break;
                 case PROJECT_STAGES.RECEPTION:
-                     if (project.execution?.status === 'En attente de réception') {
+                    if (project.execution?.status === 'En attente de réception') {
                         actionText = 'Désigner la commission';
                         waitingForRole = 'ST';
                     } else if (project.execution?.receptionCommission && !project.execution?.receptionReport) {
@@ -87,7 +90,7 @@ export function PendingActionsWidget() {
                     break;
             }
 
-            if(actionText && waitingForRole) {
+            if (actionText && waitingForRole) {
                 actions.push({
                     projectId: project.id,
                     projectName: project.name,
@@ -116,12 +119,12 @@ export function PendingActionsWidget() {
                         <div className="space-y-4">
                             {pendingActions.map((action) => (
                                 <div key={`${action.projectId}-${action.actionText}`} className="flex items-start gap-4">
-                                     <div className="flex flex-col items-center w-16 shrink-0 text-center">
+                                    <div className="flex flex-col items-center w-16 shrink-0 text-center">
                                         <Badge variant={roleVariantMap[action.waitingForRole] || 'secondary'} className="w-12 justify-center">{action.waitingForRole}</Badge>
                                         {action.waitingForDirection && <span className="text-xs text-muted-foreground mt-1">{action.waitingForDirection}</span>}
                                     </div>
                                     <div className="text-sm">
-                                        <p className="font-medium">{action.actionText}</p>                                         
+                                        <p className="font-medium">{action.actionText}</p>
                                         <TransitionLink href={`/dao/${action.projectId}`} className="text-xs text-muted-foreground hover:underline">
                                             Projet: {action.projectName}
                                         </TransitionLink>
