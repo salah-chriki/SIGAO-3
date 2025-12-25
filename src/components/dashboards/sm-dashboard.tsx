@@ -27,7 +27,7 @@ const columns: { title: string; stages: ProjectStage[] }[] = [
   { title: "Validation SM", stages: [PROJECT_STAGES.VALIDATION_SM] },
   { title: "Validation CE", stages: [PROJECT_STAGES.VALIDATION_CE] },
   { title: "Prêt pour Publication", stages: [PROJECT_STAGES.READY_FOR_PUBLICATION] },
-  { title: "Appel d'Offres", stages: [PROJECT_STAGES.TENDERING] },
+  // { title: "Appel d'Offres", stages: [PROJECT_STAGES.TENDERING] },
   { title: "Attribution", stages: [PROJECT_STAGES.AWARDING] },
   { title: "Contractualisation", stages: [PROJECT_STAGES.CONTRACTING] },
   { title: "Exécution & Réception", stages: [PROJECT_STAGES.EXECUTION, PROJECT_STAGES.RECEPTION] },
@@ -54,13 +54,13 @@ export default function SmDashboard({ user }: SmDashboardProps) {
   const [searchTerm, setSearchTerm] = useState('');
 
   const filteredProjects = allProjects.filter(p => p.directionId === user.directionId);
-  
+
   // Filter projects based on search term
   const searchFilteredProjects = useMemo(() => {
     if (!searchTerm) return filteredProjects;
-    
+
     const term = searchTerm.toLowerCase().trim();
-    return filteredProjects.filter(project => 
+    return filteredProjects.filter(project =>
       project.name?.toLowerCase().includes(term) ||
       project.dao?.reference?.toLowerCase().includes(term) ||
       project.dao?.title?.toLowerCase().includes(term)
@@ -68,7 +68,7 @@ export default function SmDashboard({ user }: SmDashboardProps) {
   }, [filteredProjects, searchTerm]);
 
   const directionAbbrMap = useMemo(() => new Map(directions.map(d => [d.id, d.abbreviation])), [directions]);
-  
+
   // Create a string with all direction names
   const allDirectionNames = useMemo(() => {
     return directions.map(dir => directionAbbrMap.get(dir.id) || dir.name).join(', ');
@@ -109,7 +109,7 @@ export default function SmDashboard({ user }: SmDashboardProps) {
     <div className="space-y-4">
       {/* Delay Alert for SM Users */}
       <SmDelayAlert projects={filteredProjects} />
-      
+
       <div className="flex justify-between items-center">
         <div>
           <h2 className="text-3xl font-bold tracking-tight">Kanban des Projets ({allDirectionNames})</h2>

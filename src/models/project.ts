@@ -79,6 +79,7 @@ export interface DAO {
 
 export interface Contract {
   content: string;
+  signedByHolder?: boolean;
   signedByST?: boolean;
   budgetApproved?: boolean;
   budgetRejectionReason?: string;
@@ -92,9 +93,9 @@ export interface Contract {
 
 export interface Market {
   id?: string;
-  reference: string;
+  reference?: string;
   stage: ProjectStage;
-  lotIds: string[]; // IDs of lots linked to this market
+  lots: Lot[]; // IDs of lots linked to this market
   contract?: Contract;
   execution?: Execution;
   payment?: Payment;

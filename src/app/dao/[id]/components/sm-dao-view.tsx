@@ -31,12 +31,14 @@ import { STAGE_DISPLAY_NAMES, stageVariantMap, PROJECT_STAGES, HISTORY_ACTIONS }
 import { HistoryLog } from '@/components/shared/history-log';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { LotsList } from './lots-list';
+import { MarketsList } from './markets-list';
 
 // Dynamic imports for action components
 const ValidationActions = dynamic(() => import('./sm-dao-actions/validation-actions').then(m => m.ValidationActions), { loading: () => <Skeleton className="h-24" /> });
 const PublicationActions = dynamic(() => import('./sm-dao-actions/publication-actions').then(m => m.PublicationActions), { loading: () => <Skeleton className="h-32" /> });
 const BiddingActions = dynamic(() => import('./sm-dao-actions/bidding-actions').then(m => m.BiddingActions), { loading: () => <Skeleton className="h-24" /> });
-const AwardActions = dynamic(() => import('./sm-dao-actions/award-actions').then(m => m.AwardActions), { loading: () => <Skeleton className="h-24" /> });
+// OLD: const AwardActions = dynamic(() => import('./sm-dao-actions/award-actions').then(m => m.AwardActions), { loading: () => <Skeleton className="h-24" /> });
+const NewAwardActions = dynamic(() => import('./sm-dao-actions/new-award-actions').then(m => m.NewAwardActions), { loading: () => <Skeleton className="h-24" /> });
 const ContractingActions = dynamic(() => import('./sm-dao-actions/contracting-actions').then(m => m.ContractingActions), { loading: () => <Skeleton className="h-48" /> });
 const ExecutionActions = dynamic(() => import('./sm-dao-actions/execution-actions').then(m => m.ExecutionActions), { loading: () => <Skeleton className="h-24" /> });
 const LiquidationActions = dynamic(() => import('./sm-dao-actions/liquidation-actions').then(m => m.LiquidationActions), { loading: () => <Skeleton className="h-24" /> });
@@ -212,18 +214,6 @@ export default function SmDaoView({ project, user }: SmDaoViewProps) {
     return `${paddedOrderNumber}/${year}`;
   };
 
-  const handleTransmitToCommission = async (actionDate: Date) => {
-    await runAction(async () => {
-      const updatedProject: Project = {
-        ...project,
-        dao: { ...project.dao, commissionTransmission: true, reference: project.dao.reference },
-        history: [{ timestamp: new Date(), actionDate: actionDate, userId: user.id, action: HISTORY_ACTIONS.DAO_TRANSMITTED_COMMISSION, stage: project.stage }]
-      };
-      await updateProject(updatedProject);
-      toast({ title: 'Transmis!', description: "Le DAO a été transmis à la commission d'appel d'offres." });
-    });
-  };
-
   const handleSignDao = async (actionDate: Date) => {
     await runAction(async () => {
       const updatedProject: Project = {
@@ -240,19 +230,31 @@ export default function SmDaoView({ project, user }: SmDaoViewProps) {
     await runAction(async () => {
       const updatedProject: Project = {
         ...project,
-        dao: { ...project.dao, isPublished: true, stage: PROJECT_STAGES.TENDERING },
+        dao: { ...project.dao, isPublished: true },
         history: [{ timestamp: new Date(), actionDate: actionDate, userId: user.id, action: HISTORY_ACTIONS.TENDER_PUBLISHED, stage: PROJECT_STAGES.TENDERING }]
       };
       await updateProject(updatedProject);
 
-      await addNotification({
-        userRole: 'ST',
-        actorId: user.id,
-        projectId: project.id,
-        message: `Votre DAO "${project.name}" a été publié et est maintenant en phase d'appel d'offres.`,
-      });
+      // await addNotification({
+      //   userRole: 'ST',
+      //   actorId: user.id,
+      //   projectId: project.id!,
+      //   message: `Votre DAO "${project.name}" a été publié et est maintenant en phase d'attribution.`,
+      // });
 
       toast({ title: 'Appel d\'Offres Publié!', description: "Le projet est maintenant visible publiquement." });
+    });
+  };
+
+  const handleTransmitToCommission = async (actionDate: Date) => {
+    await runAction(async () => {
+      const updatedProject: Project = {
+        ...project,
+        dao: { ...project.dao, commissionTransmission: true, stage: PROJECT_STAGES.AWARDING },
+        history: [{ timestamp: new Date(), actionDate: actionDate, userId: user.id, action: HISTORY_ACTIONS.DAO_TRANSMITTED_COMMISSION, stage: project.stage }]
+      };
+      await updateProject(updatedProject);
+      toast({ title: 'Transmis!', description: "Le DAO a été transmis à la commission d'appel d'offres." });
     });
   };
 
@@ -265,86 +267,6 @@ export default function SmDaoView({ project, user }: SmDaoViewProps) {
       };
       await updateProject(updatedProject);
       toast({ title: 'Étape suivante', description: "Le projet est maintenant en phase d'attribution." });
-    });
-  };
-
-  const handleDeclareUnsuccessful = async (actionDate: Date) => {
-    await runAction(async () => {
-      const updatedProject: Project = {
-        ...project,
-        dao: { ...project.dao, stage: PROJECT_STAGES.ELABORATION },
-        awardedBidId: undefined, // Clear any potential award
-        bids: project.bids, // Keep bids for historical record if needed
-        history: [{ timestamp: new Date(), actionDate: actionDate, userId: user.id, action: HISTORY_ACTIONS.TENDER_UNSUCCESSFUL, stage: PROJECT_STAGES.ELABORATION }]
-      };
-      await updateProject(updatedProject);
-
-      await addNotification({
-        userRole: 'ST',
-        actorId: user.id,
-        projectId: project.id,
-        message: `L'appel d'offres pour "${project.name}" a été déclaré infructueux.`,
-      });
-
-      toast({ variant: 'destructive', title: 'Déclaré Infructueux', description: "Le projet a été retourné à l'étape d'élaboration." });
-    });
-  };
-
-  const handleConfirmAward = async (actionDate: Date, awardedBidsByLot: Record<string, string>) => {
-    await runAction(async () => {
-      if (Object.keys(awardedBidsByLot).length === 0) {
-        throw new Error('Veuillez sélectionner un prestataire pour chaque lot.');
-      }
-
-      // Update lots with their awarded bid IDs
-      const updatedLots = project.dao.lots.map(lot => {
-        if (awardedBidsByLot[lot.id!]) {
-          return { ...lot, awardedBidId: awardedBidsByLot[lot.id!] };
-        }
-        return lot;
-      });
-
-      // Get awarded lots info for history and market creation
-      const awardedLots = updatedLots.filter(lot => lot.awardedBidId);
-      const awardedCompanies = awardedLots
-        .map(lot => {
-          const bid = lot.bids?.find(b => b.id === lot.awardedBidId);
-          return `${lot.title}: ${bid?.companyName || 'N/A'}`;
-        })
-        .join(', ');
-
-      // Generate market reference (format: MKT-YYYY-XXX)
-      const year = new Date().getFullYear();
-      const existingMarketsCount = project.markets?.length || 0;
-
-      // Create a market for each awarded lot
-      const newMarkets = awardedLots.map((lot, index) => ({
-        reference: `MKT-${year}-${String(existingMarketsCount + index + 1).padStart(3, '0')}`,
-        stage: PROJECT_STAGES.CONTRACTING as ProjectStage,
-        lotIds: [lot.id!],
-        contract: {
-          content: ''
-        }
-      }));
-
-      const updatedProject: Project = {
-        ...project,
-        dao: {
-          ...project.dao,
-          stage: PROJECT_STAGES.CONTRACTING,
-          lots: updatedLots
-        },
-        markets: [...(project.markets || []), ...newMarkets],
-        history: [
-          { timestamp: new Date(), actionDate: actionDate, userId: user.id, action: HISTORY_ACTIONS.DEFINITIVE_JUDGEMENT, stage: PROJECT_STAGES.AWARDING },
-          { timestamp: new Date(), actionDate: actionDate, userId: user.id, action: `${HISTORY_ACTIONS.AWARD_NOTIFICATION} : ${awardedCompanies}`, stage: PROJECT_STAGES.CONTRACTING },
-          { timestamp: new Date(), actionDate: actionDate, userId: user.id, action: HISTORY_ACTIONS.MARKET_ESTABLISHMENT, stage: PROJECT_STAGES.CONTRACTING }
-        ]
-      };
-      await updateProject(updatedProject);
-
-      toast({ title: 'Attribué!', description: `${newMarkets.length} marché(s) créé(s) avec succès.` });
-      setSelectedBidId(null);
     });
   };
 
@@ -609,7 +531,8 @@ export default function SmDaoView({ project, user }: SmDaoViewProps) {
       return <BiddingActions project={project} user={user} handleEndBidding={handleEndBidding} />;
     }
     if (isAwardStage) {
-      return <AwardActions project={project} selectedBidId={selectedBidId} setSelectedBidId={setSelectedBidId} handleDeclareUnsuccessful={handleDeclareUnsuccessful} handleConfirmAward={handleConfirmAward} />;
+      // OLD: return <AwardActions project={project} selectedBidId={selectedBidId} setSelectedBidId={setSelectedBidId} handleDeclareUnsuccessful={handleDeclareUnsuccessful} handleConfirmAward={handleConfirmAward} />;
+      return <NewAwardActions project={project}/>;
     }
     if (isContractingStage) {
       return <ContractingActions project={project} handleApproveMarket={handleApproveMarket} handleVisaMarket={handleVisaMarket} handleNotifyApproval={handleNotifyApproval} handleConfirmMarketHandover={handleConfirmMarketHandover} handleConfirmFinalGuarantee={handleConfirmFinalGuarantee} handleStartExecution={handleStartExecution} isLoading={isActionLoading} />;
@@ -681,12 +604,12 @@ export default function SmDaoView({ project, user }: SmDaoViewProps) {
 
   return (
     <Tabs defaultValue="actions" className="w-full">
-      <TabsList className="grid w-full grid-cols-2 md:grid-cols-6">
+      <TabsList className="grid w-full grid-cols-2 md:grid-cols-4">
         <TabsTrigger value="actions">Actions Contextuelles</TabsTrigger>
         <TabsTrigger value="dao">Détails du DAO</TabsTrigger>
         <TabsTrigger value="timeline">Échéancier</TabsTrigger>
-        <TabsTrigger value="bidders">Soumissionnaires</TabsTrigger>
-        <TabsTrigger value="contract">Contrat</TabsTrigger>
+        {/* <TabsTrigger value="bidders">Soumissionnaires</TabsTrigger> */}
+        {/* <TabsTrigger value="contract">Contrat</TabsTrigger> */}
         <TabsTrigger value="history">Historique</TabsTrigger>
       </TabsList>
       <TabsContent value="actions">
@@ -754,17 +677,13 @@ export default function SmDaoView({ project, user }: SmDaoViewProps) {
                 <p className="font-medium text-muted-foreground">Direction & Division</p>
                 <p>{projectDirectionName} &gt; {projectDivisionName}</p>
               </div>
-              <div className="space-y-1">
-                <p className="font-medium text-muted-foreground">Budget Estimé</p>
-                <p className="font-semibold">{project.dao.estimatedBudget.toLocaleString('fr-FR')} MAD</p>
-              </div>
               {project.dao.expectedLaunchDate && (
                 <div className="space-y-1">
                   <p className="font-medium text-muted-foreground">Date de lancement prévue</p>
                   <p className="font-semibold">{formatDateTime(project.dao.expectedLaunchDate, 'd MMMM yyyy')}</p>
                 </div>
               )}
-              <div className="space-y-1">
+              {/* <div className="space-y-1">
                 <p className="font-medium text-muted-foreground">Attributaire</p>
                 {awardedBid ? (
                   <Dialog>
@@ -812,16 +731,23 @@ export default function SmDaoView({ project, user }: SmDaoViewProps) {
                 ) : (
                   <p>N/A</p>
                 )}
+              </div> */}
+              <div>
+                <h4 className="text-sm font-medium text-muted-foreground">Description</h4>
+                <p className="text-sm">{project.dao.description}</p>
               </div>
             </div>
 
             {/* Lots Section */}
-            <LotsList lots={project.dao.lots} />
+            <LotsList
+              lots={project.dao.lots}
+              defaultCollapsed={project.stage === PROJECT_STAGES.CONTRACTING || project.stage === PROJECT_STAGES.EXECUTION || project.stage === PROJECT_STAGES.RECEPTION || project.stage === PROJECT_STAGES.LIQUIDATION || project.stage === PROJECT_STAGES.CLOSED}
+            />
 
-            <div>
-              <h4 className="text-sm font-medium text-muted-foreground">Description</h4>
-              <p className="text-sm">{project.dao.description}</p>
-            </div>
+            {/* Markets Section */}
+            {project.markets && project.markets.length > 0 && (
+              <MarketsList markets={project.markets} />
+            )}
             {(() => {
               const canEdit = isValidationSmStage || isReadyToPublish || isBiddingStage || isAwardStage || isContractingStage || isLiquidationStage;
               return <EditableDaoDocuments project={project} user={user} canEdit={canEdit} />;
@@ -832,7 +758,7 @@ export default function SmDaoView({ project, user }: SmDaoViewProps) {
       <TabsContent value="timeline">
         <ProvisionalTimeline project={project} />
       </TabsContent>
-      <TabsContent value="bidders">
+      {/* <TabsContent value="bidders">
         <Card>
           <CardHeader>
             <CardTitle>Soumissionnaires</CardTitle>
@@ -849,7 +775,7 @@ export default function SmDaoView({ project, user }: SmDaoViewProps) {
                     <TableHead>Montant de l'Offre</TableHead>
                     <TableHead>Délai d'Exécution</TableHead>
                     <TableHead>Observations</TableHead>
-                    {/* <TableHead className="text-right">Documents</TableHead> */}
+                    {/* <TableHead className="text-right">Documents</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
@@ -913,7 +839,7 @@ export default function SmDaoView({ project, user }: SmDaoViewProps) {
                             Voir l'offre
                           </a>
                         </Button>
-                      </TableCell> */}
+                      </TableCell>
                     </TableRow>
                   ))}
                 </TableBody>
@@ -928,7 +854,7 @@ export default function SmDaoView({ project, user }: SmDaoViewProps) {
       </TabsContent>
       <TabsContent value="contract">
         <div className="space-y-4">
-          {/* Per-Market Contracting Status */}
+          {/* Per-Market Contracting Status
           {project.markets && project.markets.length > 0 && (
             <Card>
               <CardHeader>
@@ -1006,7 +932,7 @@ export default function SmDaoView({ project, user }: SmDaoViewProps) {
             </Card>
           )}
 
-          {/* Contract Generation Form */}
+          {/* Contract Generation Form
           <Card>
             <CardHeader>
               <CardTitle>Génération & Gestion du Contrat</CardTitle>
@@ -1016,7 +942,7 @@ export default function SmDaoView({ project, user }: SmDaoViewProps) {
             </CardContent>
           </Card>
         </div>
-      </TabsContent>
+      </TabsContent> */}
       <TabsContent value="history">
         <HistoryLog history={project.history} />
       </TabsContent>

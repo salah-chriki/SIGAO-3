@@ -15,6 +15,7 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, Di
 import { DaoDocumentList } from '@/components/shared/dao-document-list';
 import { AoActors } from './ao-actors';
 import { LotsList } from './lots-list';
+import { MarketsList } from './markets-list';
 import { useDirectionStore } from '@/stores/direction-store';
 import { useDivisionStore } from '@/stores/division-store';
 import { useMemo } from 'react';
@@ -132,10 +133,10 @@ export default function AdminDaoView({ project }: AdminDaoViewProps) {
 
     return (
         <Tabs defaultValue="details" className="w-full">
-            <TabsList className="grid w-full grid-cols-5">
+            <TabsList className="grid w-full grid-cols-4">
                 <TabsTrigger value="details">Détails</TabsTrigger>
                 <TabsTrigger value="timeline">Échéancier</TabsTrigger>
-                <TabsTrigger value="bidders">Soumissionnaires</TabsTrigger>
+                {/* <TabsTrigger value="bidders">Soumissionnaires</TabsTrigger> */}
                 {/* <TabsTrigger value="contract">Contrat</TabsTrigger> */}
                 <TabsTrigger value="actors">Les acteurs</TabsTrigger>
                 <TabsTrigger value="history">Historique</TabsTrigger>
@@ -214,25 +215,33 @@ export default function AdminDaoView({ project }: AdminDaoViewProps) {
                                 <p className="font-medium text-muted-foreground">Direction & Division</p>
                                 <p>{projectDirectionName} &gt; {projectDivisionName}</p>
                             </div>
-                            <div className="space-y-1">
+                            {/* <div className="space-y-1">
                                 <p className="font-medium text-muted-foreground">Budget Estimé</p>
                                 <p className="font-semibold">{project.dao.estimatedBudget?.toLocaleString('fr-FR')} MAD</p>
-                            </div>
+                            </div> */}
                             {project.dao.expectedLaunchDate && (
                                 <div className="space-y-1">
                                     <p className="font-medium text-muted-foreground">Date de lancement prévue</p>
                                     <p className="font-semibold">{formatDateTime(project.dao.expectedLaunchDate, 'd MMMM yyyy')}</p>
                                 </div>
                             )}
+                            <div>
+                                <h4 className="text-sm font-medium text-muted-foreground">Description</h4>
+                                <p className="text-sm">{project.dao.description}</p>
+                            </div>
                         </div>
 
                         {/* Lots Section */}
-                        <LotsList lots={project.dao.lots} />
+                        <LotsList 
+                            lots={project.dao.lots} 
+                            defaultCollapsed={project.stage === PROJECT_STAGES.CONTRACTING || project.stage === PROJECT_STAGES.EXECUTION || project.stage === PROJECT_STAGES.RECEPTION || project.stage === PROJECT_STAGES.LIQUIDATION || project.stage === PROJECT_STAGES.CLOSED}
+                        />
 
-                        <div>
-                            <h4 className="text-sm font-medium text-muted-foreground">Description</h4>
-                            <p className="text-sm">{project.dao.description}</p>
-                        </div>
+                        {/* Markets Section - Show only if in contracting or later stages */}
+                        {project.markets && project.markets.length > 0 && (
+                            <MarketsList markets={project.markets} />
+                        )}
+
                         <DaoDocumentList title="Documents du DAO" />
 
                         <Alert variant="default" className="bg-primary/5 border-primary/20">
@@ -251,7 +260,7 @@ export default function AdminDaoView({ project }: AdminDaoViewProps) {
             <TabsContent value="timeline" className="mt-4">
                 <ProvisionalTimeline project={project} />
             </TabsContent>
-            <TabsContent value="bidders" className="mt-4">
+            {/* <TabsContent value="bidders" className="mt-4">
                 <Card>
                     <CardHeader>
                         <CardTitle>Soumissionnaires</CardTitle>
@@ -267,8 +276,7 @@ export default function AdminDaoView({ project }: AdminDaoViewProps) {
                                         <TableHead>Date de Soumission</TableHead>
                                         <TableHead>Montant de l'Offre</TableHead>
                                         <TableHead>Délai d'Exécution</TableHead>
-                                        <TableHead>Observations</TableHead>
-                                        {/* <TableHead className="text-right">Documents</TableHead> */}
+                                        <TableHead>Observations</TableHead>                                        
                                     </TableRow>
                                 </TableHeader>
                                 <TableBody>
@@ -324,15 +332,7 @@ export default function AdminDaoView({ project }: AdminDaoViewProps) {
                                             <TableCell>{formatDateTime(bid.submissionDate, 'd MMMM yyyy')}</TableCell>
                                             <TableCell>{typeof bid.amount === 'number' ? `${bid.amount.toLocaleString('fr-FR')} MAD` : 'N/A'}</TableCell>
                                             <TableCell>{bid.executionTimeframe || 'N/A'}</TableCell>
-                                            <TableCell>{bid.observations || 'N/A'}</TableCell>
-                                            {/* <TableCell className="text-right">
-                                    <Button variant="outline" size="sm" asChild>
-                                      <a href={bid.documents?.[0]?.url || '#'} target="_blank" rel="noopener noreferrer">
-                                        <Download className="mr-2 h-4 w-4" />
-                                        Voir l'offre
-                                      </a>
-                                    </Button>
-                                  </TableCell> */}
+                                            <TableCell>{bid.observations || 'N/A'}</TableCell>                                            
                                         </TableRow>
                                     ))}
                                 </TableBody>
@@ -342,7 +342,7 @@ export default function AdminDaoView({ project }: AdminDaoViewProps) {
                         )}
                     </CardContent>
                 </Card>
-            </TabsContent>
+            </TabsContent> */}
             {/* <TabsContent value="contract" className="mt-4">
                 {project.contract && (
                     <Card>

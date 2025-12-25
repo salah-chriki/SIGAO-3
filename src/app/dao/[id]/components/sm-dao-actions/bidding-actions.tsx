@@ -37,9 +37,9 @@ export function BiddingActions({ project, user, handleEndBidding }: BiddingActio
     const recentCeComment = useMemo(() => {
         // Look for the most recent CE validation with details
         const ceEvents = project.history
-        .filter(h => h.action.includes('DAO_VALIDATED_CE') && h.details)
-        .sort((a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime());
-        
+            .filter(h => h.action.includes('DAO_VALIDATED_CE') && h.details)
+            .sort((a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime());
+
         return ceEvents.length > 0 ? ceEvents[0] : null;
     }, [project.history]);
 
@@ -64,16 +64,16 @@ export function BiddingActions({ project, user, handleEndBidding }: BiddingActio
                     </AlertDescription>
                 </Alert>
             )} */}
-            
+
             <h4 className="font-semibold">Gestion de l'Appel d'Offres</h4>
             <div className="flex flex-wrap gap-4 items-start">
                 <Dialog onOpenChange={handleDialogOpen}>
                     <DialogTrigger asChild><Button><FileClock className="mr-2 h-4 w-4" />Clôturer et Passer à l'Attribution</Button></DialogTrigger>
                     <DialogContent>
                         <DialogHeader><DialogTitle>Clôturer l'appel d'offres ?</DialogTitle><DialogDescription>Cette action mettra fin à la période de soumission. Plus aucune offre ne pourra être reçue. Le projet passera à l'étape "Attribution".</DialogDescription></DialogHeader>
-                         <div className="space-y-2 py-4">
+                        <div className="space-y-2 py-4">
                             <Label>Date de l'action</Label>
-                            <Popover open={isDatePickerOpen} onOpenChange={setIsDatePickerOpen}><PopoverTrigger asChild><Button variant={"outline"} className={cn("w-full justify-start text-left font-normal", !actionDate && "text-muted-foreground")}><CalendarIcon className="mr-2 h-4 w-4" />{actionDate ? format(actionDate, 'd MMMM yyyy', { locale: fr }) : <span>Choisir une date</span>}</Button></PopoverTrigger><PopoverContent className="w-auto p-0"><Calendar mode="single" selected={actionDate} onSelect={(d) => {setActionDate(d); setIsDatePickerOpen(false);}} initialFocus/></PopoverContent></Popover>
+                            <Popover open={isDatePickerOpen} onOpenChange={setIsDatePickerOpen}><PopoverTrigger asChild><Button variant={"outline"} className={cn("w-full justify-start text-left font-normal", !actionDate && "text-muted-foreground")}><CalendarIcon className="mr-2 h-4 w-4" />{actionDate ? format(actionDate, 'd MMMM yyyy', { locale: fr }) : <span>Choisir une date</span>}</Button></PopoverTrigger><PopoverContent className="w-auto p-0"><Calendar mode="single" selected={actionDate} onSelect={(d) => { setActionDate(d); setIsDatePickerOpen(false); }} initialFocus /></PopoverContent></Popover>
                         </div>
                         <DialogFooter>
                             <DialogClose asChild><Button variant="outline">Annuler</Button></DialogClose>

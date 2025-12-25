@@ -27,6 +27,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@/components/ui/alert-dialog';
 import { EditableDaoDocuments } from '@/components/shared/editable-dao-documents';
 import { LotsList } from './lots-list';
+import { MarketsList } from './markets-list';
 import { useDirectionStore } from '@/stores/direction-store';
 import { useDivisionStore } from '@/stores/division-store';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
@@ -117,6 +118,8 @@ export default function StDaoView({ project: initialProject, user }: StDaoViewPr
         documents: project.dao.documents || [],
         lots: initializeLots(),
     });
+    const [marketReferenceDraft, setMarketReferenceDraft] = useState('');
+    const [activeMarketId, setActiveMarketId] = useState<string | null>(null);
     const [isDirty, setIsDirty] = useState(false);
     const [isLaunchDatePickerOpen, setIsLaunchDatePickerOpen] = useState(false);
     const [isActionDatePickerOpen, setIsActionDatePickerOpen] = useState(false);
@@ -321,9 +324,11 @@ export default function StDaoView({ project: initialProject, user }: StDaoViewPr
         }
     };
 
-    const handleSignContract = async (submissionDate: Date, marketId: string) => {
+    const handleSignContract = async (submissionDate: Date, marketId: string, providedReference?: string) => {
         const targetMarket = project.markets?.find(m => m.id === marketId || m.reference === marketId);
         if (!targetMarket?.contract) return;
+
+        const generatedReference = providedReference?.trim() || targetMarket.reference || `M-${Date.now()}`;
 
         setIsLoading(true);
         try {
@@ -332,6 +337,7 @@ export default function StDaoView({ project: initialProject, user }: StDaoViewPr
                 if (m.id === marketId || m.reference === marketId) {
                     return {
                         ...m,
+                        reference: generatedReference,
                         contract: { ...m.contract!, signedByST: true }
                     };
                 }
@@ -341,7 +347,7 @@ export default function StDaoView({ project: initialProject, user }: StDaoViewPr
             const updatedProject: Project = {
                 ...project,
                 markets: updatedMarkets,
-                history: [{ timestamp: new Date(), actionDate: submissionDate, userId: user.id, action: `${HISTORY_ACTIONS.CONTRACT_SIGNED_ST} - ${targetMarket.reference}`, stage: targetMarket.stage }],
+                history: [{ timestamp: new Date(), actionDate: submissionDate, userId: user.id, action: `${HISTORY_ACTIONS.CONTRACT_SIGNED_ST} - ${generatedReference}`, stage: targetMarket.stage }],
             };
             await updateProject(updatedProject);
 
@@ -349,9 +355,9 @@ export default function StDaoView({ project: initialProject, user }: StDaoViewPr
                 userRole: 'SB',
                 actorId: user.id,
                 projectId: project.id,
-                message: `Le contrat pour le marché "${targetMarket.reference}" attend l'engagement budgétaire.`,
+                message: `Le contrat pour le marché "${generatedReference}" attend l'engagement budgétaire.`,
             });
-            showSuccess('Signé!', `Signature technique appliquée pour ${targetMarket.reference}. Le contrat est transmis pour engagement budgétaire.`);
+            showSuccess('Signé!', `Signature technique appliquée pour ${generatedReference}. Le contrat est transmis pour engagement budgétaire.`);
         } catch (error) {
             handleApiError(error, 'signature du contrat');
         } finally {
@@ -747,25 +753,39 @@ export default function StDaoView({ project: initialProject, user }: StDaoViewPr
                             </CardHeader>
                             <CardContent className="space-y-4">
                                 {pendingSignatureMarkets.map(market => {
-                                    // Get lots for this market
-                                    const marketLots = project.dao.lots.filter(lot => market.lotIds?.includes(lot.id!));
-                                    const awardedCompanies = marketLots.map(lot => {
+                                    const marketLots = market.lots || [];
+                                    const totalAwarded = marketLots.reduce((sum, lot) => {
                                         const bid = lot.bids?.find(b => b.id === lot.awardedBidId);
-                                        return bid?.companyName || 'N/A';
-                                    }).join(', ');
+                                        return sum + (typeof bid?.amount === 'number' ? bid.amount : 0);
+                                    }, 0);
+                                    const lotTitles = marketLots.map(l => l.title).filter(Boolean).join(', ') || 'N/A';
+                                    const awardedLine = marketLots
+                                        .map(lot => {
+                                            const bid = lot.bids?.find(b => b.id === lot.awardedBidId);
+                                            const amount = typeof bid?.amount === 'number' ? `${bid.amount.toLocaleString('fr-FR')} MAD` : '-';
+                                            return `Lot ${lot.lotNumber}: ${bid?.companyName || '-'}${amount !== '-' ? ` (${amount})` : ''}`;
+                                        })
+                                        .join(' • ') || '-';
 
                                     return (
                                         <div key={market.id || market.reference} className="flex items-center justify-between p-4 border rounded-lg">
-                                            <div>
-                                                <p className="font-medium">{market.reference}</p>
-                                                <p className="text-sm text-muted-foreground">
-                                                    {marketLots.map(l => l.title).join(', ')}
-                                                </p>
-                                                <p className="text-sm text-muted-foreground">
-                                                    Attributaire(s): {awardedCompanies}
-                                                </p>
+                                            <div className="space-y-1">
+                                                <p className="font-medium">{market.reference || '-'}</p>
+                                                <p className="text-sm text-muted-foreground">Lots: {lotTitles}</p>
+                                                <p className="text-sm text-muted-foreground">Attributaires: {awardedLine}</p>
+                                                <p className="text-sm font-semibold">Montant attribué: {totalAwarded > 0 ? `${totalAwarded.toLocaleString('fr-FR')} MAD` : '-'}</p>
                                             </div>
-                                            <Dialog onOpenChange={handleDialogOpen}>
+                                            <Dialog onOpenChange={(open) => {
+                                                if (open) {
+                                                    setActiveMarketId(market.id || market.reference || null);
+                                                    setMarketReferenceDraft(market.reference || '');
+                                                    handleDialogOpen(true);
+                                                } else {
+                                                    handleDialogOpen(false);
+                                                    setActiveMarketId(null);
+                                                    setMarketReferenceDraft('');
+                                                }
+                                            }}>
                                                 <DialogTrigger asChild>
                                                     <Button size="sm" disabled={isLoading}>
                                                         {isLoading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <FileSignature className="mr-2 h-4 w-4" />}
@@ -774,29 +794,49 @@ export default function StDaoView({ project: initialProject, user }: StDaoViewPr
                                                 </DialogTrigger>
                                                 <DialogContent>
                                                     <DialogHeader>
-                                                        <DialogTitle>Signer le marché {market.reference} ?</DialogTitle>
+                                                        <DialogTitle>Signer le marché {market.reference || 'Nouveau marché'} ?</DialogTitle>
                                                         <DialogDescription>
-                                                            Ceci constitue votre approbation technique du contrat pour ce marché. Le dossier sera ensuite transmis pour l'engagement budgétaire.
+                                                            Vérifiez la référence et la date avant de signer. Laisser la référence vide pour en générer une automatiquement.
                                                         </DialogDescription>
                                                     </DialogHeader>
-                                                    <div className="space-y-2 py-4">
-                                                        <Label>Date de l'action</Label>
-                                                        <Popover open={isActionDatePickerOpen} onOpenChange={setIsActionDatePickerOpen}>
-                                                            <PopoverTrigger asChild>
-                                                                <Button variant={"outline"} className={cn("w-full justify-start text-left font-normal", !actionDate && "text-muted-foreground")}>
-                                                                    <CalendarIcon className="mr-2 h-4 w-4" />
-                                                                    {actionDate ? format(actionDate, 'd MMMM yyyy', { locale: fr }) : <span>Choisir une date</span>}
-                                                                </Button>
-                                                            </PopoverTrigger>
-                                                            <PopoverContent className="w-auto p-0">
-                                                                <Calendar mode="single" selected={actionDate} onSelect={(d) => { if (d) setActionDate(d); setIsActionDatePickerOpen(false); }} initialFocus />
-                                                            </PopoverContent>
-                                                        </Popover>
+                                                    <div className="space-y-4 py-4">
+                                                        <div className="space-y-1">
+                                                            <Label htmlFor={`market-ref-${market.id || market.reference}`}>Référence du marché (optionnelle)</Label>
+                                                            <Input
+                                                                id={`market-ref-${market.id || market.reference}`}
+                                                                placeholder="Laisser vide pour auto-générer"
+                                                                value={activeMarketId === (market.id || market.reference || null) ? marketReferenceDraft : market.reference || ''}
+                                                                onChange={(e) => setMarketReferenceDraft(e.target.value)}
+                                                            />
+                                                            <p className="text-xs text-muted-foreground">Si vide, une référence unique sera générée automatiquement.</p>
+                                                        </div>
+
+                                                        <div className="space-y-1">
+                                                            <Label>Date de l'action</Label>
+                                                            <Popover open={isActionDatePickerOpen} onOpenChange={setIsActionDatePickerOpen}>
+                                                                <PopoverTrigger asChild>
+                                                                    <Button variant={"outline"} className={cn("w-full justify-start text-left font-normal", !actionDate && "text-muted-foreground")}>
+                                                                        <CalendarIcon className="mr-2 h-4 w-4" />
+                                                                        {actionDate ? format(actionDate, 'd MMMM yyyy', { locale: fr }) : <span>Choisir une date</span>}
+                                                                    </Button>
+                                                                </PopoverTrigger>
+                                                                <PopoverContent className="w-auto p-0">
+                                                                    <Calendar mode="single" selected={actionDate} onSelect={(d) => { if (d) setActionDate(d); setIsActionDatePickerOpen(false); }} initialFocus />
+                                                                </PopoverContent>
+                                                            </Popover>
+                                                        </div>
+
+                                                        <div className="space-y-1 text-sm text-muted-foreground bg-muted/40 rounded-md p-3">
+                                                            <p className="font-medium text-foreground">Récapitulatif</p>
+                                                            <p>Lots: {lotTitles}</p>
+                                                            <p>Attributaires: {awardedLine}</p>
+                                                            <p>Montant attribué: {totalAwarded > 0 ? `${totalAwarded.toLocaleString('fr-FR')} MAD` : '-'}</p>
+                                                        </div>
                                                     </div>
                                                     <DialogFooter>
                                                         <DialogClose asChild><Button variant="outline">Annuler</Button></DialogClose>
                                                         <DialogClose asChild>
-                                                            <Button onClick={() => handleSignContract(actionDate!, market.id || market.reference)} disabled={!actionDate || isLoading}>
+                                                            <Button onClick={() => handleSignContract(actionDate!, market.id || market.reference, marketReferenceDraft)} disabled={!actionDate || isLoading}>
                                                                 {isLoading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
                                                                 Signer
                                                             </Button>
@@ -1026,7 +1066,7 @@ export default function StDaoView({ project: initialProject, user }: StDaoViewPr
                                 <CardDescription>Vue d'ensemble des informations du projet.</CardDescription>
                             </CardHeader>
                             <CardContent className="space-y-6">
-                                <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-4 text-sm">
+                                <div className="grid md:grid-cols-2 lg:grid-cols-2 gap-4 text-sm">
                                     <div className="space-y-1">
                                         <p className="font-medium text-muted-foreground">Projet Associé</p>
                                         {selectedProjectMaster ? (
@@ -1079,17 +1119,13 @@ export default function StDaoView({ project: initialProject, user }: StDaoViewPr
                                         <p className="font-medium text-muted-foreground">Direction & Division</p>
                                         <p>{directionAbbr} &gt; {divisionAbbr}</p>
                                     </div>
-                                    <div className="space-y-1">
-                                        <p className="font-medium text-muted-foreground">Budget Estimé</p>
-                                        <p className="font-semibold">{project.dao.estimatedBudget.toLocaleString('fr-FR')} MAD</p>
-                                    </div>
                                     {project.dao.expectedLaunchDate && (
                                         <div className="space-y-1">
                                             <p className="font-medium text-muted-foreground">Date de lancement prévue</p>
                                             <p className="font-semibold">{formatDateTime(project.dao.expectedLaunchDate, 'd MMMM yyyy')}</p>
                                         </div>
                                     )}
-                                    <div className="space-y-1">
+                                    {/* <div className="space-y-1">
                                         <p className="font-medium text-muted-foreground">Attributaire</p>
                                         {awardedBid ? (
                                             <Dialog>
@@ -1137,11 +1173,23 @@ export default function StDaoView({ project: initialProject, user }: StDaoViewPr
                                         ) : (
                                             <p>N/A</p>
                                         )}
+                                    </div> */}
+                                    <div>
+                                        <h4 className="text-sm font-medium text-muted-foreground">Description</h4>
+                                        <p className="text-sm">{project.dao.description}</p>
                                     </div>
                                 </div>
 
                                 {/* Lots Section */}
-                                <LotsList lots={project.dao.lots} />
+                                <LotsList
+                                    lots={project.dao.lots}
+                                    defaultCollapsed={project.stage === PROJECT_STAGES.CONTRACTING || project.stage === PROJECT_STAGES.EXECUTION || project.stage === PROJECT_STAGES.RECEPTION || project.stage === PROJECT_STAGES.LIQUIDATION || project.stage === PROJECT_STAGES.CLOSED}
+                                />
+
+                                {/* Markets Section - mirror admin view */}
+                                {project.markets && project.markets.length > 0 && (
+                                    <MarketsList markets={project.markets} />
+                                )}
 
                                 {project.bids && project.bids.length > 0 && (
                                     <div>
