@@ -15,6 +15,7 @@ import { formatDateTime } from "@/lib/formatDateTime";
 
 interface ContractingActionsProps {
   project: Project;
+  handleHolderSignature: (actionDate: Date, marketId: string) => void;
   handleApproveMarket: (actionDate: Date, marketId: string) => void;
   handleVisaMarket: (actionDate: Date, marketId: string) => void;
   handleNotifyApproval: (actionDate: Date, marketId: string) => void;
@@ -26,6 +27,7 @@ interface ContractingActionsProps {
 
 export function ContractingActions({
   project,
+  handleHolderSignature,
   handleApproveMarket,
   handleVisaMarket,
   handleNotifyApproval,
@@ -46,7 +48,8 @@ export function ContractingActions({
       .sort((a, b) => b.getTime() - a.getTime());
     return dates[0];
   }, [project.history]);
-
+  console.log(project.markets);
+  
   // Find the most recent CE comment from history
   const recentCeComment = useMemo(() => {
     // Look for the most recent CE validation with details
@@ -199,7 +202,7 @@ export function ContractingActions({
                               triggerButton={<Button size="sm" loading={isLoading}><FileSignature className="mr-1 h-3 w-3" />Signature Titulaire</Button>}
                               title={`Signature du Titulaire ${market.reference} ?`}
                               description="Vous êtes sur le point de valider la signature du titulaire."
-                              onConfirm={(date) => handleApproveMarket(date, marketId)}
+                              onConfirm={(date) => handleHolderSignature(date, marketId)}
                               lastActionDate={lastActionDate}
                               isLoading={isLoading}
                             />

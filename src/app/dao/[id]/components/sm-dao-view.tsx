@@ -270,6 +270,27 @@ export default function SmDaoView({ project, user }: SmDaoViewProps) {
     });
   };
 
+  const handleHolderSignature = async (actionDate: Date, marketId: string) => {
+    const targetMarket = project.markets?.find(m => m.id === marketId || m.reference === marketId);
+    if (!targetMarket) return;
+
+    await runAction(async () => {
+      const updatedMarkets = project.markets!.map(m => {
+        if (m.id === marketId || m.reference === marketId) {
+          return { ...m, contract: { ...m.contract!, signedByHolder: true } };
+        }
+        return m;
+      });
+      const updatedProject: Project = {
+        ...project,
+        markets: updatedMarkets,
+        history: [{ timestamp: new Date(), actionDate: actionDate, userId: user.id, action: `${HISTORY_ACTIONS.MARKET_SIGNED_HOLDER} - ${targetMarket.reference}`, stage: PROJECT_STAGES.CONTRACTING }]
+      };
+      await updateProject(updatedProject);
+      toast({ title: "Signature Titulaire", description: `Le titulaire a signé le marché ${targetMarket.reference}.` });
+    });
+  };
+
   const handleApproveMarket = async (actionDate: Date, marketId: string) => {
     const targetMarket = project.markets?.find(m => m.id === marketId || m.reference === marketId);
     if (!targetMarket) return;
@@ -535,7 +556,7 @@ export default function SmDaoView({ project, user }: SmDaoViewProps) {
       return <NewAwardActions project={project}/>;
     }
     if (isContractingStage) {
-      return <ContractingActions project={project} handleApproveMarket={handleApproveMarket} handleVisaMarket={handleVisaMarket} handleNotifyApproval={handleNotifyApproval} handleConfirmMarketHandover={handleConfirmMarketHandover} handleConfirmFinalGuarantee={handleConfirmFinalGuarantee} handleStartExecution={handleStartExecution} isLoading={isActionLoading} />;
+      return <ContractingActions project={project} handleHolderSignature={handleHolderSignature} handleApproveMarket={handleApproveMarket} handleVisaMarket={handleVisaMarket} handleNotifyApproval={handleNotifyApproval} handleConfirmMarketHandover={handleConfirmMarketHandover} handleConfirmFinalGuarantee={handleConfirmFinalGuarantee} handleStartExecution={handleStartExecution} isLoading={isActionLoading} />;
     }
     if (isExecutionPhase) {
       return <ExecutionActions project={project} comments={comments} setComments={setComments} handleStopOrder={handleStopOrder} handleResumeOrder={handleResumeOrder} handleMiseEnDemeure={handleMiseEnDemeure} />;
