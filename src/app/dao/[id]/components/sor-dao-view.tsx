@@ -25,6 +25,8 @@ import { useDivisionStore } from '@/stores/division-store';
 import { ActionDialogWithDate } from '@/components/shared/action-dialog-with-date';
 import { useAuthStore } from '@/stores/auth-store';
 import { formatDateTime } from '@/lib/formatDateTime';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { HistoryLog } from '@/components/shared/history-log';
 
 interface SorDaoViewProps {
     project: Project;
@@ -125,161 +127,169 @@ export default function SorDaoView({ project, user }: SorDaoViewProps) {
         }
     };
 
-    if (!isPaymentReviewStage) {
-        return (
-            <Card>
-                <CardHeader><CardTitle>Accès non requis</CardTitle></CardHeader>
-                <CardContent>
-                    <p className="text-muted-foreground">Votre intervention n'est pas requise à ce stade du projet.</p>
-                </CardContent>
-            </Card>
-        );
-    }
-
-    const pmDirectionName = projectMaster ? directionAbbrMap.get(projectMaster.directionId) : '';
-    const pmDivisionName = projectMaster ? divisionAbbrMap.get(projectMaster.divisionId) : '';
-
     return (
-        <div className="grid md:grid-cols-3 gap-6">
-            <Card className="md:col-span-2">
-                <CardHeader>
-                    <div className="flex items-center gap-4">
-                        <FileText className="w-8 h-8 text-primary" />
-                        <div>
-                            <CardTitle>Dossier de Paiement à Examiner</CardTitle>
-                            <CardDescription>{project.name}</CardDescription>
-                        </div>
-                    </div>
-                </CardHeader>
-                <CardContent className="space-y-4">
-                    <div className="grid md:grid-cols-2 gap-4 text-sm">
-                        <div className="space-y-1">
-                            <p className="font-medium text-muted-foreground">Projet Associé</p>
-                            {projectMaster ? (
-                                <Dialog>
-                                    <DialogTrigger asChild>
-                                        <Button variant="link" className="p-0 h-auto justify-start text-left text-sm font-normal leading-tight min-w-0 max-w-full" title={projectMaster.title}>
-                                            <span className="truncate block">{projectMaster.title}</span>
+        <Tabs defaultValue="action" className="w-full">
+            <TabsList className="grid w-full grid-cols-2">
+                <TabsTrigger value="action">Action & Détails</TabsTrigger>
+                <TabsTrigger value="history">Historique</TabsTrigger>
+            </TabsList>
+
+            <TabsContent value="action">
+                {!isPaymentReviewStage ? (
+                    <Card>
+                        <CardHeader><CardTitle>Accès non requis</CardTitle></CardHeader>
+                        <CardContent>
+                            <p className="text-muted-foreground">Votre intervention n'est pas requise à ce stade du projet.</p>
+                        </CardContent>
+                    </Card>
+                ) : (
+                    <div className="grid md:grid-cols-3 gap-6">
+                        <Card className="md:col-span-2">
+                            <CardHeader>
+                                <div className="flex items-center gap-4">
+                                    <FileText className="w-8 h-8 text-primary" />
+                                    <div>
+                                        <CardTitle>Dossier de Paiement à Examiner</CardTitle>
+                                        <CardDescription>{project.name}</CardDescription>
+                                    </div>
+                                </div>
+                            </CardHeader>
+                            <CardContent className="space-y-4">
+                                <div className="grid md:grid-cols-2 gap-4 text-sm">
+                                    <div className="space-y-1">
+                                        <p className="font-medium text-muted-foreground">Projet Associé</p>
+                                        {projectMaster ? (
+                                            <Dialog>
+                                                <DialogTrigger asChild>
+                                                    <Button variant="link" className="p-0 h-auto justify-start text-left text-sm font-normal leading-tight min-w-0 max-w-full" title={projectMaster.title}>
+                                                        <span className="truncate block">{projectMaster.title}</span>
+                                                    </Button>
+                                                </DialogTrigger>
+                                                <DialogContent className="sm:max-w-xl">
+                                                    <DialogHeader>
+                                                        <DialogTitle>{projectMaster.title}</DialogTitle>
+                                                        <DialogDescription>
+                                                            Détails du projet : {projectMaster.identifier}
+                                                        </DialogDescription>
+                                                    </DialogHeader>
+                                                    <div className="grid gap-4 py-4 text-sm">
+                                                        <div className="space-y-1">
+                                                            <p className="font-medium text-muted-foreground">Description</p>
+                                                            <p className="text-muted-foreground">{projectMaster.description}</p>
+                                                        </div>
+                                                        <div className="grid grid-cols-2 gap-4">
+                                                            <div className="space-y-1">
+                                                                <p className="font-medium text-muted-foreground">Direction</p>
+                                                                <p>{pmDirectionName}</p>
+                                                            </div>
+                                                            <div className="space-y-1">
+                                                                <p className="font-medium text-muted-foreground">Division</p>
+                                                                <p>{pmDivisionName}</p>
+                                                            </div>
+                                                        </div>
+                                                        <div className="grid grid-cols-2 gap-4">
+                                                            <div className="space-y-1">
+                                                                <p className="font-medium text-muted-foreground">Priorité</p>
+                                                                <p><Badge variant="outline">{projectMaster.priority}</Badge></p>
+                                                            </div>
+                                                            <div className="space-y-1">
+                                                                <p className="font-medium text-muted-foreground">Date de début</p>
+                                                                <p>{formatDateTime(projectMaster.expectedLaunchDate, 'd MMMM yyyy')}</p>
+                                                            </div>
+                                                        </div>
+                                                    </div>
+                                                </DialogContent>
+                                            </Dialog>
+                                        ) : (
+                                            <p>N/A</p>
+                                        )}
+                                    </div>
+                                    <div className="space-y-1">
+                                        <p className="font-medium text-muted-foreground">Direction & Division</p>
+                                        <p>{directionAbbrMap.get(project.directionId) || project.directionId} &gt; {divisionAbbrMap.get(project.divisionId) || project.divisionId}</p>
+                                    </div>
+                                    <div className="space-y-1">
+                                        <p className="font-medium text-muted-foreground">Attributaire</p>
+                                        <p className="font-semibold">{awardedBid?.companyName || 'N/A'}</p>
+                                    </div>
+                                    <div className="space-y-1">
+                                        <p className="font-medium text-muted-foreground">Montant à payer</p>
+                                        <p className="font-semibold text-lg">{awardedBid?.amount.toLocaleString('fr-FR') ?? 'N/A'} MAD</p>
+                                    </div>
+                                </div>
+
+                                {/* Lots Section */}
+                                <LotsList lots={project.dao.lots} />
+
+                                <div className="space-y-4">
+                                    <Button variant="outline" asChild>
+                                        <a href={project.payment?.paymentFileUrl} target="_blank">Voir le dossier de paiement</a>
+                                    </Button>
+                                    {(() => {
+                                        const canEdit = isPaymentReviewStage; // SOR review stage: view only
+                                        return <EditableDaoDocuments project={project} user={user} canEdit={canEdit} title="Documents de référence du DAO" />
+                                    })()}
+                                </div>
+                            </CardContent>
+                        </Card>
+
+                        <Card>
+                            <CardHeader>
+                                <CardTitle>Votre Décision</CardTitle>
+                                <CardDescription>Validez le dossier ou demandez des corrections.</CardDescription>
+                            </CardHeader>
+                            <CardContent className="space-y-4">
+                                <div className="space-y-2">
+                                    <Label htmlFor="comments">Commentaires/Remarques (en cas de rejet)</Label>
+                                    <Textarea
+                                        id="comments"
+                                        placeholder="Laissez vos commentaires ici en cas de rejet... (obligatoire)"
+                                        value={comments}
+                                        onChange={e => setComments(e.target.value)}
+                                        disabled={isLoading}
+                                    />
+                                </div>
+                            </CardContent>
+                            <CardFooter className="flex flex-col gap-2">
+                                <ActionDialogWithDate
+                                    triggerButton={
+                                        <Button className="w-full bg-green-600 hover:bg-green-700" loading={isLoading}>
+                                            <Check className="mr-2 h-4 w-4" />
+                                            Valider et Transmettre au TP
                                         </Button>
-                                    </DialogTrigger>
-                                    <DialogContent className="sm:max-w-xl">
-                                        <DialogHeader>
-                                            <DialogTitle>{projectMaster.title}</DialogTitle>
-                                            <DialogDescription>
-                                                Détails du projet : {projectMaster.identifier}
-                                            </DialogDescription>
-                                        </DialogHeader>
-                                        <div className="grid gap-4 py-4 text-sm">
-                                            <div className="space-y-1">
-                                                <p className="font-medium text-muted-foreground">Description</p>
-                                                <p className="text-muted-foreground">{projectMaster.description}</p>
-                                            </div>
-                                            <div className="grid grid-cols-2 gap-4">
-                                                <div className="space-y-1">
-                                                    <p className="font-medium text-muted-foreground">Direction</p>
-                                                    <p>{pmDirectionName}</p>
-                                                </div>
-                                                <div className="space-y-1">
-                                                    <p className="font-medium text-muted-foreground">Division</p>
-                                                    <p>{pmDivisionName}</p>
-                                                </div>
-                                            </div>
-                                            <div className="grid grid-cols-2 gap-4">
-                                                <div className="space-y-1">
-                                                    <p className="font-medium text-muted-foreground">Priorité</p>
-                                                    <p><Badge variant="outline">{projectMaster.priority}</Badge></p>
-                                                </div>
-                                                <div className="space-y-1">
-                                                    <p className="font-medium text-muted-foreground">Date de début</p>
-                                                    <p>{formatDateTime(projectMaster.expectedLaunchDate, 'd MMMM yyyy')}</p>
-                                                </div>
-                                            </div>
-                                        </div>
-                                    </DialogContent>
-                                </Dialog>
-                            ) : (
-                                <p>N/A</p>
-                            )}
-                        </div>
-                        <div className="space-y-1">
-                            <p className="font-medium text-muted-foreground">Direction & Division</p>
-                            <p>{directionAbbrMap.get(project.directionId) || project.directionId} &gt; {divisionAbbrMap.get(project.divisionId) || project.divisionId}</p>
-                        </div>
-                        <div className="space-y-1">
-                            <p className="font-medium text-muted-foreground">Attributaire</p>
-                            <p className="font-semibold">{awardedBid?.companyName || 'N/A'}</p>
-                        </div>
-                        <div className="space-y-1">
-                            <p className="font-medium text-muted-foreground">Montant à payer</p>
-                            <p className="font-semibold text-lg">{awardedBid?.amount.toLocaleString('fr-FR') ?? 'N/A'} MAD</p>
-                        </div>
+                                    }
+                                    title="Confirmer la validation ?"
+                                    description="Le dossier de paiement sera transmis au Trésorier Payeur pour approbation finale. Cette action est irréversible."
+                                    onConfirm={handleValidate}
+                                    lastActionDate={lastActionDate}
+                                    isLoading={isLoading}
+                                    confirmButtonText="Valider et Transmettre"
+                                />
+
+                                <ActionDialogWithDate
+                                    triggerButton={
+                                        <Button variant="destructive" className="w-full" disabled={!comments} loading={isLoading}>
+                                            <X className="mr-2 h-4 w-4" />
+                                            Rejeter le Dossier
+                                        </Button>
+                                    }
+                                    title="Confirmer le rejet ?"
+                                    description="Le dossier de paiement sera retourné au Service Marché avec vos commentaires pour correction."
+                                    onConfirm={handleReject}
+                                    lastActionDate={lastActionDate}
+                                    isLoading={isLoading}
+                                    confirmButtonVariant="destructive"
+                                    confirmButtonText="Confirmer le Rejet"
+                                />
+                            </CardFooter>
+                        </Card>
                     </div>
+                )}
+            </TabsContent>
 
-                    {/* Lots Section */}
-                    <LotsList lots={project.dao.lots} />
-
-                    <div className="space-y-4">
-                        <Button variant="outline" asChild>
-                            <a href={project.payment?.paymentFileUrl} target="_blank">Voir le dossier de paiement</a>
-                        </Button>
-                        {(() => {
-                            const canEdit = isPaymentReviewStage; // SOR review stage: view only
-                            return <EditableDaoDocuments project={project} user={user} canEdit={canEdit} title="Documents de référence du DAO" />
-                        })()}
-                    </div>
-                </CardContent>
-            </Card>
-
-            <Card>
-                <CardHeader>
-                    <CardTitle>Votre Décision</CardTitle>
-                    <CardDescription>Validez le dossier ou demandez des corrections.</CardDescription>
-                </CardHeader>
-                <CardContent className="space-y-4">
-                    <div className="space-y-2">
-                        <Label htmlFor="comments">Commentaires/Remarques (en cas de rejet)</Label>
-                        <Textarea
-                            id="comments"
-                            placeholder="Laissez vos commentaires ici en cas de rejet... (obligatoire)"
-                            value={comments}
-                            onChange={e => setComments(e.target.value)}
-                            disabled={isLoading}
-                        />
-                    </div>
-                </CardContent>
-                <CardFooter className="flex flex-col gap-2">
-                    <ActionDialogWithDate
-                        triggerButton={
-                            <Button className="w-full bg-green-600 hover:bg-green-700" loading={isLoading}>
-                                <Check className="mr-2 h-4 w-4" />
-                                Valider et Transmettre au TP
-                            </Button>
-                        }
-                        title="Confirmer la validation ?"
-                        description="Le dossier de paiement sera transmis au Trésorier Payeur pour approbation finale. Cette action est irréversible."
-                        onConfirm={handleValidate}
-                        lastActionDate={lastActionDate}
-                        isLoading={isLoading}
-                    />
-
-                    <ActionDialogWithDate
-                        triggerButton={
-                            <Button variant="destructive" className="w-full" disabled={!comments} loading={isLoading}>
-                                <X className="mr-2 h-4 w-4" />
-                                Rejeter le Dossier
-                            </Button>
-                        }
-                        title="Confirmer le rejet ?"
-                        description="Le dossier de paiement sera retourné au Service Marché avec vos commentaires pour correction."
-                        onConfirm={handleReject}
-                        lastActionDate={lastActionDate}
-                        isLoading={isLoading}
-                        confirmButtonVariant="destructive"
-                        confirmButtonText="Confirmer le Rejet"
-                    />
-                </CardFooter>
-            </Card>
-        </div>
+            <TabsContent value="history">
+                <HistoryLog history={project.history} />
+            </TabsContent>
+        </Tabs>
     );
 }
-
