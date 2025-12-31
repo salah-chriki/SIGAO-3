@@ -6,7 +6,7 @@ import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle }
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import { Label } from '@/components/ui/label';
-import { Check, FileText, Landmark, X } from 'lucide-react';
+import { Check, FileText, Landmark, X, MessageSquare, AlertCircle } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { useToast } from '@/hooks/use-toast';
 import { useErrorHandler } from '@/hooks/useErrorHandler';
@@ -85,7 +85,7 @@ export default function TpDaoView({ project, user }: TpDaoViewProps) {
             await addNotification({
                 userRole: 'SM',
                 actorId: user.id,
-                projectId: project.id,
+                projectId: project.id!,
                 message: `Le paiement pour "${project.name}" a été effectué.`,
             });
 
@@ -118,7 +118,7 @@ export default function TpDaoView({ project, user }: TpDaoViewProps) {
             await addNotification({
                 userRole: 'SM',
                 actorId: user.id,
-                projectId: project.id,
+                projectId: project.id!,
                 message: `Le dossier de paiement pour "${project.name}" a été rejeté par le Trésorier Payeur.`,
             });
 
@@ -190,29 +190,48 @@ export default function TpDaoView({ project, user }: TpDaoViewProps) {
                             </CardContent>
                         </Card>
 
-                        <Card>
-                            <CardHeader>
-                                <CardTitle>Votre Décision</CardTitle>
-                                <CardDescription>Approuvez le paiement ou rejetez le dossier.</CardDescription>
+                        <Card className="overflow-hidden shadow-lg bg-card/50 backdrop-blur-sm">
+                            <CardHeader className="pb-4">
+                                <div className="flex items-center gap-3">
+                                    <div className="p-2 bg-primary/10 rounded-lg">
+                                        <MessageSquare className="h-5 w-5 text-primary" />
+                                    </div>
+                                    <div className="space-y-1">
+                                        <CardTitle className="text-xl font-bold">Votre Décision</CardTitle>
+                                        <CardDescription>Approuvez le paiement ou rejetez le dossier.</CardDescription>
+                                    </div>
+                                </div>
                             </CardHeader>
                             <CardContent className="space-y-4">
                                 <div className="space-y-2">
-                                    <Label htmlFor="comments">Raison du Rejet (si applicable)</Label>
+                                    <Label htmlFor="comments" className="text-sm font-semibold flex items-center justify-between">
+                                        <span>Raison du Rejet (si applicable)</span>
+                                        <span className="text-[10px] uppercase tracking-wider text-muted-foreground font-bold bg-muted px-1.5 py-0.5 rounded">
+                                            Obligatoire pour le rejet
+                                        </span>
+                                    </Label>
                                     <Textarea
                                         id="comments"
-                                        placeholder="Expliquez la raison du rejet... (obligatoire)"
+                                        placeholder="Expliquez la raison du rejet... Vos remarques seront transmises au Service Marché."
+                                        className="min-h-[120px] resize-none transition-all focus:ring-4 focus:ring-primary/10 border-muted-foreground/20"
                                         value={comments}
                                         onChange={(e) => setComments(e.target.value)}
                                         disabled={isLoading}
                                     />
+                                    {!comments && (
+                                        <div className="flex items-center gap-1.5 text-xs text-amber-600 font-medium">
+                                            <AlertCircle className="h-3.5 w-3.5" />
+                                            <span>Saisissez un commentaire pour rejeter le dossier</span>
+                                        </div>
+                                    )}
                                 </div>
                             </CardContent>
-                            <CardFooter className="flex flex-col gap-2">
+                            <CardFooter className="flex flex-row gap-4 pt-6 bg-secondary/5 border-t">
                                 <ActionDialogWithDate
                                     triggerButton={
-                                        <Button className="w-full bg-green-600 hover:bg-green-700" loading={isLoading}>
-                                            <Check className="mr-2 h-4 w-4" />
-                                            Valider et Signer le Paiement
+                                        <Button className="flex-1 h-11 font-bold shadow-sm" variant="success" loading={isLoading}>
+                                            <Check className="mr-2 h-5 w-5" />
+                                            Valider et Signer
                                         </Button>
                                     }
                                     title="Confirmer le paiement ?"
@@ -224,8 +243,8 @@ export default function TpDaoView({ project, user }: TpDaoViewProps) {
                                 />
                                 <ActionDialogWithDate
                                     triggerButton={
-                                        <Button variant="destructive" className="w-full" disabled={!comments} loading={isLoading}>
-                                            <X className="mr-2 h-4 w-4" />
+                                        <Button variant="destructive" className="flex-1 h-11 font-bold shadow-sm" disabled={!comments} loading={isLoading}>
+                                            <X className="mr-2 h-5 w-5" />
                                             Rejeter le Dossier
                                         </Button>
                                     }
