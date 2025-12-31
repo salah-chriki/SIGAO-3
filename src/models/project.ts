@@ -14,6 +14,7 @@ export interface HistoryEvent {
   endDate?: Date | string;
   projectId?: string;
   projectName?: string;
+  marketId?: string;
 }
 
 export interface Bid {
