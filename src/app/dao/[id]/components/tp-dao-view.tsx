@@ -271,7 +271,7 @@ export default function TpDaoView({ project, user }: TpDaoViewProps) {
             </TabsContent>
 
             <TabsContent value="history">
-                <HistoryLog history={project.history} />
+                <HistoryLog history={project.history} markets={project.markets} />
             </TabsContent>
         </Tabs>
     );

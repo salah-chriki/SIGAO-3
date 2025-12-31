@@ -1,17 +1,19 @@
 
 'use client';
 
-import type { HistoryEvent, Project } from '@/lib/types';
+import type { HistoryEvent, Project, Market } from '@/lib/types';
 import { useMemo } from 'react';
 import { addDays, format, differenceInDays } from 'date-fns';
 import { fr } from 'date-fns/locale';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
-import { CalendarClock } from 'lucide-react';
+import { CalendarClock, Package } from 'lucide-react';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Badge } from '@/components/ui/badge';
 import { HISTORY_ACTIONS } from '@/lib/organization';
 import { formatDateTime } from '@/lib/formatDateTime';
+import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
+import { cn } from '@/lib/utils';
 
 interface ProvisionalTimelineProps {
   project: Project;
@@ -28,9 +30,9 @@ const MILESTONE_ACTION_MAP: Record<Milestone, string | null> = {
   "Date de commencement des travaux": HISTORY_ACTIONS.SERVICE_ORDER_ISSUED
 };
 
-function findEventDate(history: HistoryEvent[], actionString: string | null): Date | null {
+function findEventDate(history: HistoryEvent[], actionString: string | null, marketId: string): Date | null {
   if (!actionString) return null;
-  const event = history.find(h => h.action.includes(actionString));
+  const event = history.find(h => h.action.includes(actionString) && h.marketId === marketId);
   return event ? new Date(formatDateTime(event.actionDate ?? event.timestamp)) : null;
 }
 
@@ -55,162 +57,201 @@ const getDelayBadge = (delay: number | null, plannedDate: Date | null, actualDat
 }
 
 export function ProvisionalTimeline({ project }: ProvisionalTimelineProps) {
-  const timeline = useMemo(() => {
-    const launchDate = project.dao.expectedLaunchDate ? new Date(formatDateTime(project.dao.expectedLaunchDate)) : null;
-    if (!launchDate) return null;
+  // Filter out closed markets
+  const markets = (project.markets || []).filter(m => m.stage !== 'CLOSED');
 
-    const budget = project.dao.estimatedBudget || 0;
-    const nbrJoursOuverture = budget < 2000000 ? 21 : 40;
-    const visaRequired = budget >= 1000000;
+  // Build timeline for each market
+  const marketTimelines = useMemo(() => {
+    return markets.map(market => {
+      const marketId = market.id || '';
+      
+      // Find the base date: when the market was established (definitive judgement with this marketId)
+      // Or fall back to finding any first market history event
+      const marketHistory = project.history.filter(h => h.marketId === marketId);
+      const firstMarketEvent = marketHistory[0];
+      const baseDate = firstMarketEvent ? new Date(formatDateTime(firstMarketEvent.actionDate ?? firstMarketEvent.timestamp)) : null;
 
-    // Define the sequence of steps with their standard durations
-    const steps: { label: Milestone; duration: number; actionKey: string | null; required?: boolean }[] = [
-      {
-        label: "Date d'ouverture",
-        duration: nbrJoursOuverture,
-        actionKey: MILESTONE_ACTION_MAP["Date d'ouverture"],
-        required: true
-      },
-      {
-        label: "Date d'achèvement",
-        duration: 15, // 15 days after opening
-        actionKey: MILESTONE_ACTION_MAP["Date d'achèvement"],
-        required: true
-      },
-      {
-        label: "Date d'approbation",
-        duration: 45, // 60 days after opening - 15 days for achevement = 45 days remaining
-        actionKey: MILESTONE_ACTION_MAP["Date d'approbation"],
-        required: true
-      },
-      {
-        label: "Date de visa",
-        duration: 20,
-        actionKey: MILESTONE_ACTION_MAP["Date de visa"],
-        required: visaRequired
-      },
-      {
-        label: "Date de notification d'approbation",
-        duration: 0, // Same day ideally
-        actionKey: MILESTONE_ACTION_MAP["Date de notification d'approbation"],
-        required: true
-      },
-      {
-        label: "Date de commencement des travaux",
-        duration: 20,
-        actionKey: MILESTONE_ACTION_MAP["Date de commencement des travaux"],
-        required: true
-      }
-    ];
-
-    const timelineData: { label: string; plannedDate: Date | null; originalDate: Date | null; actualDate: Date | null }[] = [];
-    let currentBaseline = launchDate;
-    let theoreticalBaseline = launchDate;
-
-    for (const step of steps) {
-      if (!step.required) {
-        timelineData.push({ label: step.label, plannedDate: null, originalDate: null, actualDate: null });
-        continue;
+      if (!baseDate) {
+        return { market, timeline: null };
       }
 
-      // Calculate adjusted planned date using the dynamic currentBaseline
-      const plannedDate = addDays(currentBaseline, step.duration);
+      // Calculate visa requirement based on total awarded lots budget for this market
+      const totalAwarded = market.lots.reduce((sum, lot) => sum + (lot.estimatedBudget || 0), 0);
+      const visaRequired = totalAwarded >= 1000000;
+      const nbrJoursOuverture = totalAwarded < 2000000 ? 21 : 40;
 
-      // Calculate original theoretical date using the static theoreticalBaseline
-      const originalDate = addDays(theoreticalBaseline, step.duration);
+      // Define the sequence of steps with their standard durations
+      const steps: { label: Milestone; duration: number; actionKey: string | null; required: boolean }[] = [
+        {
+          label: "Date d'ouverture",
+          duration: nbrJoursOuverture,
+          actionKey: MILESTONE_ACTION_MAP["Date d'ouverture"],
+          required: true
+        },
+        {
+          label: "Date d'achèvement",
+          duration: 15, // 15 days after opening
+          actionKey: MILESTONE_ACTION_MAP["Date d'achèvement"],
+          required: true
+        },
+        {
+          label: "Date d'approbation",
+          duration: 45, // 60 days after opening - 15 days for achevement = 45 days remaining
+          actionKey: MILESTONE_ACTION_MAP["Date d'approbation"],
+          required: true
+        },
+        {
+          label: "Date de visa",
+          duration: 20,
+          actionKey: MILESTONE_ACTION_MAP["Date de visa"],
+          required: visaRequired
+        },
+        {
+          label: "Date de notification d'approbation",
+          duration: 0, // Same day ideally
+          actionKey: MILESTONE_ACTION_MAP["Date de notification d'approbation"],
+          required: true
+        },
+        {
+          label: "Date de commencement des travaux",
+          duration: 20,
+          actionKey: MILESTONE_ACTION_MAP["Date de commencement des travaux"],
+          required: true
+        }
+      ];
 
-      const actualDate = findEventDate(project.history, step.actionKey);
+      const timelineData: { label: string; plannedDate: Date | null; originalDate: Date | null; actualDate: Date | null }[] = [];
+      let currentBaseline = baseDate;
+      let theoreticalBaseline = baseDate;
 
-      timelineData.push({ label: step.label, plannedDate, originalDate, actualDate });
+      for (const step of steps) {
+        if (!step.required) {
+          timelineData.push({ label: step.label, plannedDate: null, originalDate: null, actualDate: null });
+          continue;
+        }
 
-      // Update baselines for the NEXT step
+        const plannedDate = addDays(currentBaseline, step.duration);
+        const originalDate = addDays(theoreticalBaseline, step.duration);
+        const actualDate = findEventDate(project.history, step.actionKey, marketId);
 
-      // 1. Adjusted Logic: If this step is completed, the next step starts from ACTUAL.
-      // Else it starts from the ADJUSTED PLANNED.
-      if (actualDate) {
-        currentBaseline = actualDate;
-      } else {
-        currentBaseline = plannedDate;
+        timelineData.push({ label: step.label, plannedDate, originalDate, actualDate });
+
+        if (actualDate) {
+          currentBaseline = actualDate;
+        } else {
+          currentBaseline = plannedDate;
+        }
+        theoreticalBaseline = originalDate;
       }
 
-      // 2. Original Logic: Always assumes the previous step finished on its PLANNED date.
-      theoreticalBaseline = originalDate;
+      return { market, timeline: timelineData };
+    });
+  }, [project, markets]);
+
+  // Helper to get market reference
+  const getMarketReference = (market: Market, index: number) => {
+    if (market.reference) {
+      return market.reference;
     }
+    return `Marché ${index + 1} (référence non renseignée)`;
+  };
 
-    return timelineData;
-  }, [project]);
+  // Render timeline table for a market
+  const renderTimelineTable = (timeline: { label: string; plannedDate: Date | null; originalDate: Date | null; actualDate: Date | null }[]) => (
+    <Table>
+      <TableHeader>
+        <TableRow className="hover:bg-transparent">
+          <TableHead className="font-semibold">Étape Jalon</TableHead>
+          <TableHead className="font-semibold">Date Estimée</TableHead>
+          <TableHead className="font-semibold">Date Réelle</TableHead>
+          <TableHead className="font-semibold text-right">Écart</TableHead>
+        </TableRow>
+      </TableHeader>
+      <TableBody>
+        {timeline.map((item, idx) => {
+          const delay = item.actualDate && item.plannedDate ? differenceInDays(item.actualDate, item.plannedDate) : null;
+          return (
+            <TableRow key={item.label} className={cn(idx % 2 === 0 ? 'bg-background' : 'bg-muted/30', 'hover:bg-muted/50 transition-colors')}>
+              <TableCell className="font-medium text-sm">{item.label}</TableCell>
+              <TableCell>
+                {item.plannedDate ? (
+                  <div className="flex flex-col">
+                    <span className="text-sm">{format(item.plannedDate, "d MMMM yyyy", { locale: fr })}</span>
+                    {item.originalDate && item.plannedDate.getTime() !== item.originalDate.getTime() && (
+                      <span className="text-xs text-muted-foreground line-through">
+                        {format(item.originalDate, "d MMM", { locale: fr })}
+                      </span>
+                    )}
+                  </div>
+                ) : <Badge variant="outline">Non Requis</Badge>}
+              </TableCell>
+              <TableCell className="text-sm">
+                {item.actualDate ? format(item.actualDate, "d MMMM yyyy", { locale: fr }) : <span className="text-muted-foreground">—</span>}
+              </TableCell>
+              <TableCell className="text-right">
+                {getDelayBadge(delay, item.plannedDate, item.actualDate)}
+              </TableCell>
+            </TableRow>
+          )
+        })}
+      </TableBody>
+    </Table>
+  );
 
-  if (!project.dao.expectedLaunchDate) {
+  // No markets available
+  if (markets.length === 0) {
     return (
       <Card>
         <CardHeader>
           <CardTitle>Échéancier Prévisionnel</CardTitle>
           <CardDescription>
-            Calcul des dates clés estimées pour le déroulement du projet.
+            Suivi des dates clés estimées pour chaque marché.
           </CardDescription>
         </CardHeader>
         <CardContent>
-          <Alert>
-            <CalendarClock className="h-4 w-4" />
-            <AlertTitle>En attente de date</AlertTitle>
-            <AlertDescription>
-              L'échéancier sera calculé une fois que la "Date prévue pour le lancement" sera définie lors de la création du DAO.
-            </AlertDescription>
-          </Alert>
+          <div className="text-center py-12 border-2 border-dashed rounded-lg">
+            <Package className="h-10 w-10 mx-auto text-muted-foreground/50 mb-3" />
+            <p className="text-muted-foreground">Aucun marché disponible.</p>
+            <p className="text-muted-foreground text-sm mt-1">L'échéancier sera disponible après l'attribution des lots.</p>
+          </div>
         </CardContent>
       </Card>
     );
   }
-
-  if (!timeline) return null;
 
   return (
     <Card>
       <CardHeader>
         <CardTitle>Échéancier Prévisionnel vs. Réel</CardTitle>
         <CardDescription>
-          Comparaison des dates clés estimées et des dates réelles du projet, basé sur la date de lancement prévue du {formatDateTime(project.dao.expectedLaunchDate, "d MMMM yyyy")}.
+          Comparaison des dates clés estimées et des dates réelles pour chaque marché.
         </CardDescription>
       </CardHeader>
       <CardContent>
-        <Table>
-          <TableHeader>
-            <TableRow>
-              <TableHead>Étape Jalon</TableHead>
-              <TableHead>Date Estimée</TableHead>
-              <TableHead>Date Réelle</TableHead>
-              <TableHead className="text-right">Écart</TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {timeline.map((item) => {
-              const delay = item.actualDate && item.plannedDate ? differenceInDays(item.actualDate, item.plannedDate) : null;
-              return (
-                <TableRow key={item.label}>
-                  <TableCell className="font-medium">{item.label}</TableCell>
-                  <TableCell>
-                    {item.plannedDate ? (
-                      <div className="flex flex-col">
-                        <span>{format(item.plannedDate, "d MMMM yyyy", { locale: fr })}</span>
-                        {item.originalDate && item.plannedDate.getTime() !== item.originalDate.getTime() && (
-                          <span className="text-xs text-muted-foreground line-through">
-                            {format(item.originalDate, "d MMM", { locale: fr })}
-                          </span>
-                        )}
-                      </div>
-                    ) : <Badge variant="outline">Non Requis</Badge>}
-                  </TableCell>
-                  <TableCell>
-                    {item.actualDate ? format(item.actualDate, "d MMMM yyyy", { locale: fr }) : '-'}
-                  </TableCell>
-                  <TableCell className="text-right">
-                    {getDelayBadge(delay, item.plannedDate, item.actualDate)}
-                  </TableCell>
-                </TableRow>
-              )
-            })}
-          </TableBody>
-        </Table>
+        <Accordion type="multiple" defaultValue={markets.filter(m => m.id).map(m => m.id!)} className="space-y-3">
+          {marketTimelines.map(({ market, timeline }, index) => (
+            <AccordionItem key={market.id || index} value={market.id || `market-${index}`} className="border rounded-lg px-4">
+              <AccordionTrigger className="hover:no-underline py-3">
+                <div className="flex items-center gap-2">
+                  <Package className="h-4 w-4 text-primary" />
+                  <span className="font-semibold text-sm text-primary">{getMarketReference(market, index)}</span>
+                </div>
+              </AccordionTrigger>
+              <AccordionContent>
+                {timeline ? (
+                  <div className="border rounded-lg shadow-sm mb-2">
+                    {renderTimelineTable(timeline)}
+                  </div>
+                ) : (
+                  <div className="text-center py-8 border-2 border-dashed rounded-lg mb-2">
+                    <CalendarClock className="h-8 w-8 mx-auto text-muted-foreground/50 mb-2" />
+                    <p className="text-muted-foreground text-sm">L'échéancier sera disponible après le démarrage du processus de contractualisation.</p>
+                  </div>
+                )}
+              </AccordionContent>
+            </AccordionItem>
+          ))}
+        </Accordion>
       </CardContent>
     </Card>
   );

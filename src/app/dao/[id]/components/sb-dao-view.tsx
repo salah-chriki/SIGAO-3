@@ -307,7 +307,7 @@ export default function SbDaoView({ project, user }: SbDaoViewProps) {
 
 
             <TabsContent value="history">
-                <HistoryLog history={project.history} />
+                <HistoryLog history={project.history} markets={project.markets} />
             </TabsContent>
         </Tabs >
     );

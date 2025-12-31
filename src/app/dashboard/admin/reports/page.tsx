@@ -5,12 +5,12 @@ import { useMemo, useState, useEffect } from 'react';
 import { useProjectStore } from '@/stores/project-store';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import React from 'react';
-import { ArrowUpDown, Clock, ListChecks, Percent, Printer } from 'lucide-react';
+import { ArrowUpDown, Clock, FileText, ListChecks, Package, Percent, Printer } from 'lucide-react';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Badge } from '@/components/ui/badge';
 import { addDays, differenceInDays, format } from 'date-fns';
 import { fr } from 'date-fns/locale';
-import type { Project, HistoryEvent } from '@/lib/types';
+import type { Project, HistoryEvent, Market } from '@/lib/types';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Label } from '@/components/ui/label';
 import { cn } from '@/lib/utils';
@@ -20,12 +20,15 @@ import { HISTORY_ACTIONS } from '@/lib/organization';
 import { TransitionLink } from '@/components/shared/transition-link';
 import { withAuth } from '@/hooks/withAuth';
 import { formatDateTime } from '@/lib/formatDateTime';
+import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
 
 type Milestone = "Date d'ouverture" | "Date d'achèvement" | "Date d'approbation" | "Date de visa" | "Date de notification d'approbation" | "Date de commencement des travaux";
 
 type MilestoneDelayInfo = {
   projectId: string;
   projectName: string;
+  marketId: string;
+  marketReference: string;
   milestone: Milestone;
   plannedDate: Date | null;
   actualDate: Date | null;
@@ -66,9 +69,9 @@ const MILESTONE_ORDER: Milestone[] = [
   "Date de commencement des travaux"
 ];
 
-function findEventDate(history: HistoryEvent[], actionString: string | null): Date | null {
+function findEventDate(history: HistoryEvent[], actionString: string | null, marketId: string): Date | null {
     if (!actionString) return null;
-    const event = history.find(h => h.action.includes(actionString));
+    const event = history.find(h => h.action.includes(actionString) && h.marketId === marketId);
     return event ? new Date(formatDateTime(event.actionDate ?? event.timestamp)) : null;
 }
 
@@ -108,53 +111,69 @@ function MilestoneDelayReportPage() {
 
         projectsWithLaunchDate.forEach(project => {
             if (!project.dao.expectedLaunchDate) return;
-            const launchDate = new Date(formatDateTime(project.dao.expectedLaunchDate));
-            const budget = project.dao.estimatedBudget;
             
-            const nbrJoursOuverture = budget < 2000000 ? 21 : 40;
-            const dateOuverture = addDays(launchDate, nbrJoursOuverture);
-            const dateAchevement = addDays(dateOuverture, 15);
-            const dateApprobation = addDays(dateOuverture, 60);
-    
-            const visaRequired = budget >= 1000000;
-            const dateVisa = visaRequired ? addDays(dateApprobation, 20) : null;
+            // Filter out closed markets
+            const markets = (project.markets || []).filter(m => m.stage !== 'CLOSED');
             
-            const dateNotification = dateVisa ?? dateApprobation;
-            const dateEnregistrement = addDays(dateNotification, 10);
-            const dateCommencement = addDays(dateEnregistrement, 10);
-
-            const actualDates: Record<Milestone, Date | null> = {
-              "Date d'ouverture": findEventDate(project.history, MILESTONE_ACTION_MAP["Date d'ouverture"]),
-              "Date d'achèvement": findEventDate(project.history, MILESTONE_ACTION_MAP["Date d'achèvement"]),
-              "Date d'approbation": findEventDate(project.history, MILESTONE_ACTION_MAP["Date d'approbation"]),
-              "Date de visa": findEventDate(project.history, MILESTONE_ACTION_MAP["Date de visa"]),
-              "Date de notification d'approbation": findEventDate(project.history, MILESTONE_ACTION_MAP["Date de notification d'approbation"]),
-            //   "Date d'enregistrement du marché": findEventDate(project.history, MILESTONE_ACTION_MAP["Date d'enregistrement du marché"]),
-              "Date de commencement des travaux": findEventDate(project.history, MILESTONE_ACTION_MAP["Date de commencement des travaux"]),
-            }
-            
-            const plannedDates: Record<Milestone, Date | null> = {
-                "Date d'ouverture": dateOuverture,
-                "Date d'achèvement": dateAchevement,
-                "Date d'approbation": dateApprobation,
-                "Date de visa": dateVisa,
-                "Date de notification d'approbation": dateNotification,
-                // "Date d'enregistrement du marché": dateEnregistrement,
-                "Date de commencement des travaux": dateCommencement,
-            }
-
-            Object.keys(plannedDates).forEach(milestoneKey => {
-                const milestone = milestoneKey as Milestone;
-                const plannedDate = plannedDates[milestone];
-                const actualDate = actualDates[milestone];
+            markets.forEach((market, marketIndex) => {
+                const marketId = market.id || '';
+                const marketReference = market.reference || `Marché ${marketIndex + 1}`;
                 
-                allMilestones.push({
-                  projectId: project.id,
-                  projectName: project.name,
-                  milestone,
-                  plannedDate,
-                  actualDate,
-                  delay: actualDate && plannedDate ? differenceInDays(actualDate, plannedDate) : null
+                // Calculate budget based on market lots
+                const budget = market.lots.reduce((sum, lot) => sum + (lot.estimatedBudget || 0), 0);
+                
+                // Find base date from first market history event
+                const marketHistory = project.history.filter(h => h.marketId === marketId);
+                const firstMarketEvent = marketHistory[0];
+                const baseDate = firstMarketEvent ? new Date(formatDateTime(firstMarketEvent.actionDate ?? firstMarketEvent.timestamp)) : null;
+                
+                if (!baseDate) return;
+                
+                const nbrJoursOuverture = budget < 2000000 ? 21 : 40;
+                const dateOuverture = addDays(baseDate, nbrJoursOuverture);
+                const dateAchevement = addDays(dateOuverture, 15);
+                const dateApprobation = addDays(dateOuverture, 60);
+        
+                const visaRequired = budget >= 1000000;
+                const dateVisa = visaRequired ? addDays(dateApprobation, 20) : null;
+                
+                const dateNotification = dateVisa ?? dateApprobation;
+                const dateEnregistrement = addDays(dateNotification, 10);
+                const dateCommencement = addDays(dateEnregistrement, 10);
+
+                const actualDates: Record<Milestone, Date | null> = {
+                  "Date d'ouverture": findEventDate(project.history, MILESTONE_ACTION_MAP["Date d'ouverture"], marketId),
+                  "Date d'achèvement": findEventDate(project.history, MILESTONE_ACTION_MAP["Date d'achèvement"], marketId),
+                  "Date d'approbation": findEventDate(project.history, MILESTONE_ACTION_MAP["Date d'approbation"], marketId),
+                  "Date de visa": findEventDate(project.history, MILESTONE_ACTION_MAP["Date de visa"], marketId),
+                  "Date de notification d'approbation": findEventDate(project.history, MILESTONE_ACTION_MAP["Date de notification d'approbation"], marketId),
+                  "Date de commencement des travaux": findEventDate(project.history, MILESTONE_ACTION_MAP["Date de commencement des travaux"], marketId),
+                }
+                
+                const plannedDates: Record<Milestone, Date | null> = {
+                    "Date d'ouverture": dateOuverture,
+                    "Date d'achèvement": dateAchevement,
+                    "Date d'approbation": dateApprobation,
+                    "Date de visa": dateVisa,
+                    "Date de notification d'approbation": dateNotification,
+                    "Date de commencement des travaux": dateCommencement,
+                }
+
+                Object.keys(plannedDates).forEach(milestoneKey => {
+                    const milestone = milestoneKey as Milestone;
+                    const plannedDate = plannedDates[milestone];
+                    const actualDate = actualDates[milestone];
+                    
+                    allMilestones.push({
+                      projectId: project.id || '',
+                      projectName: project.name || '',
+                      marketId,
+                      marketReference,
+                      milestone,
+                      plannedDate,
+                      actualDate,
+                      delay: actualDate && plannedDate ? differenceInDays(actualDate, plannedDate) : null
+                    });
                 });
             });
           });
@@ -196,25 +215,34 @@ function MilestoneDelayReportPage() {
     }, [filteredDelayData]);
 
     const groupedAndSortedData = useMemo(() => {
-        const groupedByDao: Record<string, { project: Project; milestones: MilestoneDelayInfo[] }> = filteredDelayData.reduce((acc, item) => {
+        // Group by market (projectId + marketId combo)
+        const groupedByMarket: Record<string, { project: Project; marketId: string; marketReference: string; milestones: MilestoneDelayInfo[] }> = filteredDelayData.reduce((acc, item) => {
           const project = projectsWithLaunchDate.find(p => p.id === item.projectId);
           if (!project) return acc;
-          if (!acc[item.projectId]) {
-            acc[item.projectId] = { project, milestones: [] };
+          const groupKey = `${item.projectId}-${item.marketId}`;
+          if (!acc[groupKey]) {
+            acc[groupKey] = { project, marketId: item.marketId, marketReference: item.marketReference, milestones: [] };
           }
-          acc[item.projectId].milestones.push(item);
+          acc[groupKey].milestones.push(item);
           return acc;
-        }, {} as Record<string, { project: Project, milestones: MilestoneDelayInfo[] }>);
+        }, {} as Record<string, { project: Project; marketId: string; marketReference: string; milestones: MilestoneDelayInfo[] }>);
         
-        let daoGroups = Object.values(groupedByDao).map(group => {
+        let marketGroups = Object.values(groupedByMarket).map(group => {
             // Build milestones in fixed order
             const milestonesInOrder = MILESTONE_ORDER
               .map(milestoneType => group.milestones.find(m => m.milestone === milestoneType))
               .filter(Boolean) as MilestoneDelayInfo[];
+            
+            // Calculate budget from market lots
+            const market = group.project.markets?.find(m => m.id === group.marketId);
+            const estimation = market ? market.lots.reduce((sum, lot) => sum + (lot.estimatedBudget || 0), 0) : 0;
+            
             return {
                 projectId: group.project.id,
                 projectName: group.project.name,
-                estimation: group.project.dao.estimatedBudget,
+                marketId: group.marketId,
+                marketReference: group.marketReference,
+                estimation,
                 launchDate: group.project.dao.expectedLaunchDate,
                 direction: directionMap.get(group.project.directionId) || group.project.directionId,
                 milestones: milestonesInOrder,
@@ -223,13 +251,13 @@ function MilestoneDelayReportPage() {
         });
         
         if (sortConfig.key) {
-            daoGroups.sort((a, b) => {
+            marketGroups.sort((a, b) => {
                 let aValue: string | number;
                 let bValue: string | number;
 
                 if (sortConfig.key === 'projectName') {
-                    aValue = a.projectName;
-                    bValue = b.projectName;
+                    aValue = a.projectName || '';
+                    bValue = b.projectName || '';
                 } else if (sortConfig.key === 'delay') {
                     const delayA = a.maxDelay === -Infinity ? -1e9 : a.maxDelay;
                     const delayB = b.maxDelay === -Infinity ? -1e9 : b.maxDelay;
@@ -237,8 +265,8 @@ function MilestoneDelayReportPage() {
                     bValue = delayB;
                 }
                 else {
-                    aValue = a.projectName;
-                    bValue = b.projectName;
+                    aValue = a.projectName || '';
+                    bValue = b.projectName || '';
                 }
 
                 if (aValue < bValue) return sortConfig.direction === 'asc' ? -1 : 1;
@@ -246,7 +274,7 @@ function MilestoneDelayReportPage() {
                 return 0;
             });
         }
-        return daoGroups;
+        return marketGroups;
     }, [filteredDelayData, projectsWithLaunchDate, sortConfig, directionMap]);
   
     const requestSort = (key: string) => {
@@ -305,9 +333,9 @@ function MilestoneDelayReportPage() {
 
             <Card>
                 <CardHeader>
-                    <CardTitle>Analyse Détaillée par DAO</CardTitle>
+                    <CardTitle>Analyse Détaillée par Marché</CardTitle>
                      <CardDescription>
-                        Filtrez et triez les données pour identifier les goulots d'étranglement et les performances par DAO.
+                        Filtrez et triez les données pour identifier les goulots d'étranglement et les performances par marché.
                     </CardDescription>
                 </CardHeader>
                 <CardContent className="pt-6">
@@ -328,7 +356,7 @@ function MilestoneDelayReportPage() {
                                 <Select value={daoFilter} onValueChange={setDaoFilter} disabled={availableDaos.length <= 1}>
                                 <SelectTrigger id="dao-filter" className="w-[300px]"><SelectValue /></SelectTrigger>
                                 <SelectContent>
-                                    {availableDaos.map(pId => <SelectItem key={pId} value={pId}>{pId === 'all' ? 'Tous les AOs' : daoMap.get(pId)}</SelectItem>)}
+                                    {availableDaos.map(pId => <SelectItem key={pId} value={pId || ''}>{pId === 'all' ? 'Tous les AOs' : daoMap.get(pId || '')}</SelectItem>)}
                                 </SelectContent>
                                 </Select>
                             </div>
@@ -352,62 +380,63 @@ function MilestoneDelayReportPage() {
                         </Button>
                     </div>
 
-                    <div className="border rounded-lg">
-                        <Table>
-                            <TableHeader>
-                                <TableRow>
-                                    <SortableHeader sortKey="projectName" className="w-[25%]">DAO</SortableHeader>
-                                    <TableHead>Estimation</TableHead>
-                                    <TableHead>Lancement Prévu</TableHead>
-                                    <TableHead>Direction</TableHead>
-                                    <TableHead className="w-[20%]">Étape Jalon</TableHead>
-                                    <TableHead>Date Prévue</TableHead>
-                                    <TableHead>Date Réelle</TableHead>
-                                    <SortableHeader sortKey="delay">Écart</SortableHeader>
-                                </TableRow>
-                            </TableHeader>
-                            <TableBody>
-                                {groupedAndSortedData.length > 0 ? (
-                                    groupedAndSortedData.map((group) => (
-                                    <React.Fragment key={group.projectId}>
-                                        {group.milestones.map((item, milestoneIndex) => (
-                                        <TableRow key={`${item.projectId}-${item.milestone}`}>
-                                            {milestoneIndex === 0 && (
-                                                <>
-                                                <TableCell rowSpan={group.milestones.length} className="font-medium align-top bg-muted/50 border-b">
-                                                    <TransitionLink href={`/dao/${group.projectId}`} className="hover:underline">{group.projectName}</TransitionLink>
-                                                </TableCell>
-                                                <TableCell rowSpan={group.milestones.length} className="align-top bg-muted/50 border-b whitespace-nowrap">
-                                                    {group.estimation.toLocaleString('fr-FR')} MAD
-                                                </TableCell>
-                                                <TableCell rowSpan={group.milestones.length} className="align-top bg-muted/50 border-b whitespace-nowrap">
-                                                    {group.launchDate ? formatDateTime(group.launchDate, 'dd/MM/yyyy') : '-'}
-                                                </TableCell>
-                                                <TableCell rowSpan={group.milestones.length} className="align-top bg-muted/50 border-b">
-                                                    {group.direction}
-                                                </TableCell>
-                                                </>
+                    <Accordion type="multiple" defaultValue={groupedAndSortedData.slice(0, 5).map(g => `${g.projectId}-${g.marketId}`)} className="space-y-3">
+                        {groupedAndSortedData.length > 0 ? (
+                            groupedAndSortedData.map((group) => (
+                            <AccordionItem key={`${group.projectId}-${group.marketId}`} value={`${group.projectId}-${group.marketId}`} className="border rounded-lg px-4">
+                                <AccordionTrigger className="hover:no-underline py-3">
+                                    <div className="flex items-center justify-between w-full pr-4">
+                                        <div className="flex items-center gap-3">
+                                            <Package className="h-4 w-4 text-primary" />
+                                            <div className="flex flex-col items-start">
+                                                <span className="font-semibold text-sm text-primary">{group.marketReference}</span>
+                                                <TransitionLink href={`/dao/${group.projectId}`} className="text-xs text-muted-foreground hover:underline">{group.projectName}</TransitionLink>
+                                            </div>
+                                        </div>
+                                        <div className="flex items-center gap-4 text-xs text-muted-foreground">
+                                            <span>{group.direction}</span>
+                                            <span className="font-medium">{group.estimation.toLocaleString('fr-FR')} MAD</span>
+                                            {group.maxDelay !== -Infinity && group.maxDelay > 0 && (
+                                                <Badge variant="destructive" className="text-xs">{group.maxDelay}j retard max</Badge>
                                             )}
-                                            <TableCell>{item.milestone}</TableCell>
-                                            <TableCell>
-                                                {item.plannedDate ? format(item.plannedDate, 'dd/MM/yyyy', { locale: fr }) : <Badge variant="outline">Non Requis</Badge>}
-                                            </TableCell>
-                                            <TableCell>{item.actualDate ? format(item.actualDate, 'dd/MM/yyyy', { locale: fr }) : '-'}</TableCell>
-                                            <TableCell>{getDelayBadge(item.delay, item.plannedDate, item.actualDate)}</TableCell>
-                                        </TableRow>
-                                        ))}
-                                    </React.Fragment>
-                                    ))
-                                ) : (
-                                    <TableRow>
-                                    <TableCell colSpan={8} className="h-24 text-center">
-                                        Aucun DAO ne correspond aux filtres sélectionnés.
-                                    </TableCell>
-                                    </TableRow>
-                                )}
-                            </TableBody>
-                        </Table>
-                    </div>
+                                        </div>
+                                    </div>
+                                </AccordionTrigger>
+                                <AccordionContent>
+                                    <div className="border rounded-lg shadow-sm mb-2">
+                                        <Table>
+                                            <TableHeader>
+                                                <TableRow className="hover:bg-transparent">
+                                                    <TableHead className="font-semibold w-[30%]">Étape Jalon</TableHead>
+                                                    <TableHead className="font-semibold">Date Prévue</TableHead>
+                                                    <TableHead className="font-semibold">Date Réelle</TableHead>
+                                                    <TableHead className="font-semibold text-right">Écart</TableHead>
+                                                </TableRow>
+                                            </TableHeader>
+                                            <TableBody>
+                                                {group.milestones.map((item, idx) => (
+                                                    <TableRow key={`${item.projectId}-${item.marketId}-${item.milestone}`} className={cn(idx % 2 === 0 ? 'bg-background' : 'bg-muted/30', 'hover:bg-muted/50 transition-colors')}>
+                                                        <TableCell className="font-medium text-sm">{item.milestone}</TableCell>
+                                                        <TableCell>
+                                                            {item.plannedDate ? format(item.plannedDate, 'd MMMM yyyy', { locale: fr }) : <Badge variant="outline">Non Requis</Badge>}
+                                                        </TableCell>
+                                                        <TableCell className="text-sm">{item.actualDate ? format(item.actualDate, 'd MMMM yyyy', { locale: fr }) : <span className="text-muted-foreground">—</span>}</TableCell>
+                                                        <TableCell className="text-right">{getDelayBadge(item.delay, item.plannedDate, item.actualDate)}</TableCell>
+                                                    </TableRow>
+                                                ))}
+                                            </TableBody>
+                                        </Table>
+                                    </div>
+                                </AccordionContent>
+                            </AccordionItem>
+                            ))
+                        ) : (
+                            <div className="text-center py-12 border-2 border-dashed rounded-lg">
+                                <Package className="h-10 w-10 mx-auto text-muted-foreground/50 mb-3" />
+                                <p className="text-muted-foreground">Aucun marché ne correspond aux filtres sélectionnés.</p>
+                            </div>
+                        )}
+                    </Accordion>
                 </CardContent>
             </Card>
         </div>

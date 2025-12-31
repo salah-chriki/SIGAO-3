@@ -404,7 +404,7 @@ export default function AdminDaoView({ project }: AdminDaoViewProps) {
                 <AoActors project={project} />
             </TabsContent>
             <TabsContent value="history" className="mt-4">
-                <HistoryLog history={project.history} />
+                <HistoryLog history={project.history} markets={project.markets} />
             </TabsContent>
         </Tabs>
     );

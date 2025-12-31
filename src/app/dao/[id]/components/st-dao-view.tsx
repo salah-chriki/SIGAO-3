@@ -1083,7 +1083,7 @@ export default function StDaoView({ project: initialProject, user }: StDaoViewPr
                 <ProvisionalTimeline project={project} />
             </TabsContent>
             <TabsContent value="history" className="mt-4">
-                <HistoryLog history={project.history} />
+                <HistoryLog history={project.history} markets={project.markets} />
             </TabsContent>
         </Tabs>
     );

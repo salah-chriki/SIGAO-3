@@ -417,7 +417,7 @@ export default function SmDaoView({ project, user }: SmDaoViewProps) {
       const updatedProject: Project = {
         ...project,
         markets: updatedMarkets,
-        history: [{ timestamp: new Date(), actionDate: actionDate, userId: user.id, action: `${HISTORY_ACTIONS.SERVICE_ORDER_ISSUED} - ${targetMarket.reference}`, stage: PROJECT_STAGES.EXECUTION, marketId: targetMarket.id }]
+        history: [{ timestamp: new Date(), actionDate: actionDate, userId: user.id, action: `${HISTORY_ACTIONS.SERVICE_ORDER_ISSUED}`, stage: PROJECT_STAGES.EXECUTION, marketId: targetMarket.id }]
       };
       await updateProject(updatedProject);
 
@@ -859,7 +859,7 @@ export default function SmDaoView({ project, user }: SmDaoViewProps) {
         </div>
       </TabsContent> */}
       <TabsContent value="history">
-        <HistoryLog history={project.history} />
+        <HistoryLog history={project.history} markets={project.markets} />
       </TabsContent>
     </Tabs>
   );

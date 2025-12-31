@@ -257,7 +257,7 @@ export default function SorDaoView({ project, user }: SorDaoViewProps) {
             </TabsContent>
 
             <TabsContent value="history">
-                <HistoryLog history={project.history} />
+                <HistoryLog history={project.history} markets={project.markets} />
             </TabsContent>
         </Tabs>
     );
