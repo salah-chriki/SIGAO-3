@@ -49,7 +49,7 @@ export function ContractingActions({
     return dates[0];
   }, [project.history]);
   console.log(project.markets);
-  
+
   // Find the most recent CE comment from history
   const recentCeComment = useMemo(() => {
     // Look for the most recent CE validation with details
@@ -85,7 +85,7 @@ export function ContractingActions({
   ].filter(Boolean) as { label: string; completed: boolean; rejected?: boolean }[];
 
   console.log(project.contract);
-  
+
   return (
     <div className="space-y-4">
       {/* {recentCeComment && (
@@ -133,12 +133,14 @@ export function ContractingActions({
               <div className="mt-2 space-y-4">
                 {activeMarkets.map(market => {
                   console.log(market);
-                  
+
                   const marketLots = market.lots || [];
-                  const awardedCompanies = marketLots.map(lot => {
-                    const bid = lot.bids?.find(b => b.id === lot.awardedBidId);
-                    return bid?.companyName || 'N/A';
-                  }).join(', ');
+                  const awardedCompanies = Array.from(new Set(
+                    marketLots.map(lot => {
+                      const bid = lot.bids?.find(b => b.id === lot.awardedBidId);
+                      return bid?.companyName || 'N/A';
+                    })
+                  )).join(', ');
 
                   const marketSteps = [
                     { label: "Signature du Titulaire (SM)", completed: !!market.contract?.signedByHolder },

@@ -241,10 +241,12 @@ export default function SbDaoView({ project, user }: SbDaoViewProps) {
                             {pendingBudgetMarkets.map(market => {
                                 // Fallback to using market.lots if lotIds is not present
                                 const marketLots = market.lots || project.dao.lots.filter(lot => (market as any).lotIds?.includes(lot.id!));
-                                const awardedCompanies = marketLots.map(lot => {
-                                    const bid = lot.bids?.find(b => b.id === lot.awardedBidId);
-                                    return bid?.companyName || 'N/A';
-                                }).join(', ');
+                                const awardedCompanies = Array.from(new Set(
+                                    marketLots.map(lot => {
+                                        const bid = lot.bids?.find(b => b.id === lot.awardedBidId);
+                                        return bid?.companyName || 'N/A';
+                                    })
+                                )).join(', ');
 
                                 return (
                                     <div key={market.id || market.reference} className="p-4 border rounded-lg space-y-3">

@@ -32,6 +32,7 @@ import { HistoryLog } from '@/components/shared/history-log';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { LotsList } from './lots-list';
 import { MarketsList } from './markets-list';
+import { DaoDetails } from './dao-details';
 
 // Dynamic imports for action components
 const ValidationActions = dynamic(() => import('./sm-dao-actions/validation-actions').then(m => m.ValidationActions), { loading: () => <Skeleton className="h-24" /> });
@@ -790,10 +791,12 @@ export default function SmDaoView({ project, user }: SmDaoViewProps) {
                   <TableBody>
                     {project.markets.map(market => {
                       const marketLots = project.dao.lots.filter(lot => market.lotIds?.includes(lot.id!));
-                      const awardedCompanies = marketLots.map(lot => {
-                        const bid = lot.bids?.find(b => b.id === lot.awardedBidId);
-                        return bid?.companyName || 'N/A';
-                      }).join(', ');
+                      const awardedCompanies = Array.from(new Set(
+                        marketLots.map(lot => {
+                          const bid = lot.bids?.find(b => b.id === lot.awardedBidId);
+                          return bid?.companyName || 'N/A';
+                        })
+                      )).join(', ');
 
                       return (
                         <TableRow key={market.id || market.reference}>
