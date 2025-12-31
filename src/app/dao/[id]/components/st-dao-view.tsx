@@ -31,7 +31,9 @@ import { MarketsList } from './markets-list';
 import { useDirectionStore } from '@/stores/direction-store';
 import { useDivisionStore } from '@/stores/division-store';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { DaoDetails } from './dao-details';
 import { HistoryLog } from '@/components/shared/history-log';
+import { ProvisionalTimeline } from './provisional-timeline';
 import { PROJECT_STAGES, HISTORY_ACTIONS } from '@/lib/organization';
 import { formatDateTime } from '@/lib/formatDateTime';
 import { LotSection, areLotsValid } from '@/app/dao/new/components/lot-section';
@@ -595,8 +597,10 @@ export default function StDaoView({ project: initialProject, user }: StDaoViewPr
 
     return (
         <Tabs defaultValue="actions" className="w-full">
-            <TabsList className="grid w-full grid-cols-2">
-                <TabsTrigger value="actions">Actions & Détails</TabsTrigger>
+            <TabsList className="grid w-full grid-cols-2 md:grid-cols-4">
+                <TabsTrigger value="actions">Actions Contextuelles</TabsTrigger>
+                <TabsTrigger value="dao">Détails du DAO</TabsTrigger>
+                <TabsTrigger value="timeline">Échéancier</TabsTrigger>
                 <TabsTrigger value="history">Historique</TabsTrigger>
             </TabsList>
             <TabsContent value="actions" className="mt-4">
@@ -1059,196 +1063,24 @@ export default function StDaoView({ project: initialProject, user }: StDaoViewPr
                         </Card>
                     )}
 
-                    {!isElaboration && (
-                        <Card>
-                            <CardHeader>
-                                <CardTitle>Récapitulatif du DAO</CardTitle>
-                                <CardDescription>Vue d'ensemble des informations du projet.</CardDescription>
-                            </CardHeader>
-                            <CardContent className="space-y-6">
-                                <div className="grid md:grid-cols-2 lg:grid-cols-2 gap-4 text-sm">
-                                    <div className="space-y-1">
-                                        <p className="font-medium text-muted-foreground">Projet Associé</p>
-                                        {selectedProjectMaster ? (
-                                            <Dialog>
-                                                <DialogTrigger asChild>
-                                                    <Button variant="link" className="p-0 h-auto justify-start text-left text-sm font-normal leading-tight min-w-0 max-w-full">
-                                                        <span className="truncate block">{selectedProjectMaster.title}</span>
-                                                    </Button>
-                                                </DialogTrigger>
-                                                <DialogContent className="sm:max-w-xl">
-                                                    <DialogHeader>
-                                                        <DialogTitle>{selectedProjectMaster.title}</DialogTitle>
-                                                        <DialogDescription>
-                                                            Détails du projet : {selectedProjectMaster.identifier}
-                                                        </DialogDescription>
-                                                    </DialogHeader>
-                                                    <div className="grid gap-4 py-4 text-sm">
-                                                        <div className="space-y-1">
-                                                            <p className="font-medium text-muted-foreground">Description</p>
-                                                            <p className="text-muted-foreground">{selectedProjectMaster.description}</p>
-                                                        </div>
-                                                        <div className="grid grid-cols-2 gap-4">
-                                                            <div className="space-y-1">
-                                                                <p className="font-medium text-muted-foreground">Direction</p>
-                                                                <p>{pmDirectionAbbr}</p>
-                                                            </div>
-                                                            <div className="space-y-1">
-                                                                <p className="font-medium text-muted-foreground">Division</p>
-                                                                <p>{pmDivisionAbbr}</p>
-                                                            </div>
-                                                        </div>
-                                                        <div className="grid grid-cols-2 gap-4">
-                                                            <div className="space-y-1">
-                                                                <p className="font-medium text-muted-foreground">Priorité</p>
-                                                                <p><Badge variant="outline">{selectedProjectMaster.priority}</Badge></p>
-                                                            </div>
-                                                            <div className="space-y-1">
-                                                                <p className="font-medium text-muted-foreground">Date prévue pour le lancement</p>
-                                                                <p>{formatDateTime(selectedProjectMaster.expectedLaunchDate, 'd MMMM yyyy')}</p>
-                                                            </div>
-                                                        </div>
-                                                    </div>
-                                                </DialogContent>
-                                            </Dialog>
-                                        ) : (
-                                            <p>N/A</p>
-                                        )}
-                                    </div>
-                                    <div className="space-y-1">
-                                        <p className="font-medium text-muted-foreground">Direction & Division</p>
-                                        <p>{directionAbbr} &gt; {divisionAbbr}</p>
-                                    </div>
-                                    {project.dao.expectedLaunchDate && (
-                                        <div className="space-y-1">
-                                            <p className="font-medium text-muted-foreground">Date de lancement prévue</p>
-                                            <p className="font-semibold">{formatDateTime(project.dao.expectedLaunchDate, 'd MMMM yyyy')}</p>
-                                        </div>
-                                    )}
-                                    {/* <div className="space-y-1">
-                                        <p className="font-medium text-muted-foreground">Attributaire</p>
-                                        {awardedBid ? (
-                                            <Dialog>
-                                                <DialogTrigger asChild>
-                                                    <Button variant="link" className="p-0 h-auto justify-start text-left text-sm font-normal leading-tight min-w-0 max-w-full">
-                                                        <Trophy className="w-4 h-4 text-yellow-500 mr-2 flex-shrink-0" />
-                                                        <span className="font-semibold truncate block">{awardedBid.companyName || 'N/A'}</span>
-                                                    </Button>
-                                                </DialogTrigger>
-                                                <DialogContent>
-                                                    <DialogHeader>
-                                                        <DialogTitle>Détails de l'Attributaire</DialogTitle>
-                                                        <DialogDescription>{awardedBid.companyName || 'N/A'}</DialogDescription>
-                                                    </DialogHeader>
-                                                    <div className="grid gap-4 py-4 text-sm">
-                                                        <div className="grid grid-cols-2 gap-4">
-                                                            <div className="space-y-1">
-                                                                <p className="font-medium text-muted-foreground">Identifiant Fiscal</p>
-                                                                <p>{awardedBid.taxId || 'N/A'}</p>
-                                                            </div>
-                                                            <div className="space-y-1">
-                                                                <p className="font-medium text-muted-foreground">Date de Soumission</p>
-                                                                <p>{formatDateTime(awardedBid.submissionDate, 'd MMMM yyyy')}</p>
-                                                            </div>
-                                                        </div>
-                                                        <div className="grid grid-cols-2 gap-4">
-                                                            <div className="space-y-1">
-                                                                <p className="font-medium text-muted-foreground">Montant de l'Offre</p>
-                                                                <p className="font-semibold">{typeof awardedBid.amount === 'number' ? `${awardedBid.amount.toLocaleString('fr-FR')} MAD` : 'N/A'}</p>
-                                                            </div>
-                                                            <div className="space-y-1">
-                                                                <p className="font-medium text-muted-foreground">Délai d'Exécution</p>
-                                                                <p>{awardedBid.executionTimeframe || 'N/A'}</p>
-                                                            </div>
-                                                        </div>
-                                                        {awardedBid.observations && (
-                                                            <div className="space-y-1">
-                                                                <p className="font-medium text-muted-foreground">Observations</p>
-                                                                <p className="text-muted-foreground">{awardedBid.observations || 'N/A'}</p>
-                                                            </div>
-                                                        )}
-                                                    </div>
-                                                </DialogContent>
-                                            </Dialog>
-                                        ) : (
-                                            <p>N/A</p>
-                                        )}
-                                    </div> */}
-                                    <div>
-                                        <h4 className="text-sm font-medium text-muted-foreground">Description</h4>
-                                        <p className="text-sm">{project.dao.description}</p>
-                                    </div>
+                    {!isElaboration && !isContracting && !isExecutionPhase && (
+                        <div className="text-center py-8">
+                            <div className="flex flex-col items-center justify-center space-y-2">
+                                <div className="h-12 w-12 rounded-full bg-muted flex items-center justify-center">
+                                    <Check className="h-6 w-6 text-muted-foreground" />
                                 </div>
-
-                                {/* Lots Section */}
-                                <LotsList
-                                    lots={project.dao.lots}
-                                    defaultCollapsed={project.stage === PROJECT_STAGES.CONTRACTING || project.stage === PROJECT_STAGES.EXECUTION || project.stage === PROJECT_STAGES.RECEPTION || project.stage === PROJECT_STAGES.LIQUIDATION || project.stage === PROJECT_STAGES.CLOSED}
-                                />
-
-                                {/* Markets Section - mirror admin view */}
-                                {project.markets && project.markets.length > 0 && (
-                                    <MarketsList markets={project.markets} />
-                                )}
-
-                                {project.bids && project.bids.length > 0 && (
-                                    <div>
-                                        <h4 className="text-sm font-medium text-muted-foreground mb-2">Soumissionnaires</h4>
-                                        <div className="border rounded-lg">
-                                            <Table>
-                                                <TableHeader>
-                                                    <TableRow>
-                                                        <TableHead>Prestataire</TableHead>
-                                                        {/* <TableHead className="text-right">Offre</TableHead> */}
-                                                    </TableRow>
-                                                </TableHeader>
-                                                <TableBody>
-                                                    {project.bids.map(bid => (
-                                                        <TableRow key={bid.id}>
-                                                            <TableCell className="font-medium flex items-center gap-2">
-                                                                {bid.id === awardedBid?.id && <Badge variant="success">Attribué</Badge>}
-                                                                {bid.companyName || 'N/A'}
-                                                            </TableCell>
-                                                            {/* <TableCell className="text-right">
-                                                                <Button variant="ghost" size="sm" asChild>
-                                                                    <a href={bid.documents?.[0]?.url || '#'} target="_blank" rel="noopener noreferrer">
-                                                                        <Download className="mr-2 h-4 w-4" />
-                                                                        <span className="sr-only">Voir l'offre</span>
-                                                                    </a>
-                                                                </Button>
-                                                            </TableCell> */}
-                                                        </TableRow>
-                                                    ))}
-                                                </TableBody>
-                                            </Table>
-                                        </div>
-                                    </div>
-                                )}
-                                {(() => {
-                                    // ST can edit when:
-                                    // 1. In contracting phase
-                                    // 2. In execution phase (but not closed)
-                                    // 3. Has revisions that need to be addressed (returned to ST)
-                                    // 4. In elaboration phase (always editable)
-                                    const stRevisions = revisions.filter(r => r.from === 'SM');
-                                    const stRevision = stRevisions.length > 0 ? stRevisions[stRevisions.length - 1] : null;
-                                    const stCanEdit = isElaboration ||
-                                        !!isContracting ||
-                                        (!!isExecutionPhase && project.stage !== PROJECT_STAGES.CLOSED) ||
-                                        (stRevision as any)?.treated;
-                                    return (
-                                        <EditableDaoDocuments
-                                            project={project}
-                                            user={user}
-                                            canEdit={!!stCanEdit}
-                                            title="Documents du DAO"
-                                        />
-                                    );
-                                })()}
-                            </CardContent>
-                        </Card>
+                                <p className="text-lg font-medium">Aucune action requise</p>
+                                <p className="text-muted-foreground">Votre intervention n'est pas requise à ce stade du projet.</p>
+                            </div>
+                        </div>
                     )}
                 </div>
+            </TabsContent>
+            <TabsContent value="dao" className="mt-4">
+                <DaoDetails project={project} user={user} />
+            </TabsContent>
+            <TabsContent value="timeline" className="mt-4">
+                <ProvisionalTimeline project={project} />
             </TabsContent>
             <TabsContent value="history" className="mt-4">
                 <HistoryLog history={project.history} />

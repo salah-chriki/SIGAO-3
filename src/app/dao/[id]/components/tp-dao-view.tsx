@@ -27,6 +27,8 @@ import { useAuthStore } from '@/stores/auth-store';
 import { formatDateTime } from '@/lib/formatDateTime';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { HistoryLog } from '@/components/shared/history-log';
+import { DaoDetails } from './dao-details';
+import { ProvisionalTimeline } from './provisional-timeline';
 
 interface TpDaoViewProps {
     project: Project;
@@ -132,13 +134,15 @@ export default function TpDaoView({ project, user }: TpDaoViewProps) {
     const pmDivisionAbbr = projectMaster ? divisionAbbrMap.get(projectMaster.divisionId) : '';
 
     return (
-        <Tabs defaultValue="action" className="w-full">
-            <TabsList className="grid w-full grid-cols-2">
-                <TabsTrigger value="action">Action & Détails</TabsTrigger>
+        <Tabs defaultValue="actions" className="w-full">
+            <TabsList className="grid w-full grid-cols-2 md:grid-cols-4">
+                <TabsTrigger value="actions">Actions Contextuelles</TabsTrigger>
+                <TabsTrigger value="dao">Détails du DAO</TabsTrigger>
+                <TabsTrigger value="timeline">Échéancier</TabsTrigger>
                 <TabsTrigger value="history">Historique</TabsTrigger>
             </TabsList>
 
-            <TabsContent value="action">
+            <TabsContent value="actions">
                 {!isPaymentStage ? (
                     <Card>
                         <CardHeader><CardTitle>Accès non requis</CardTitle></CardHeader>
@@ -147,97 +151,41 @@ export default function TpDaoView({ project, user }: TpDaoViewProps) {
                         </CardContent>
                     </Card>
                 ) : (
-                    <div className="grid md:grid-cols-3 gap-6">
-                        <Card className="md:col-span-2">
+                    <div className="grid md:grid-cols-2 gap-6">
+                        <Card>
                             <CardHeader>
-                                <div className="flex items-center gap-4">
-                                    <Landmark className="w-8 h-8 text-primary" />
-                                    <div>
-                                        <CardTitle>Dossier de Paiement à Examiner</CardTitle>
-                                        <CardDescription>{project.name}</CardDescription>
-                                    </div>
-                                </div>
+                                <CardTitle>Dossier de Paiement</CardTitle>
+                                <CardDescription>Détails du paiement à valider.</CardDescription>
                             </CardHeader>
-                            <CardContent className="space-y-6">
-                                <div className="grid md:grid-cols-2 gap-4 text-sm">
-                                    <div className="p-4 border rounded-lg bg-muted/50">
-                                        <p className="text-xs font-semibold text-muted-foreground">Projet</p>
-                                        {projectMaster ? (
-                                            <Dialog>
-                                                <DialogTrigger asChild>
-                                                    <Button variant="link" className="p-0 h-auto justify-start text-left text-sm font-bold leading-tight min-w-0 max-w-full" title={projectMaster.title}>
-                                                        <span className="truncate block">{projectMaster.title}</span>
-                                                    </Button>
-                                                </DialogTrigger>
-                                                <DialogContent className="sm:max-w-xl">
-                                                    <DialogHeader>
-                                                        <DialogTitle>{projectMaster.title}</DialogTitle>
-                                                        <DialogDescription>
-                                                            Détails du projet : {projectMaster.identifier}
-                                                        </DialogDescription>
-                                                    </DialogHeader>
-                                                    <div className="grid gap-4 py-4 text-sm">
-                                                        <div className="space-y-1">
-                                                            <p className="font-medium text-muted-foreground">Description</p>
-                                                            <p className="text-muted-foreground">{projectMaster.description}</p>
-                                                        </div>
-                                                        <div className="grid grid-cols-2 gap-4">
-                                                            <div className="space-y-1">
-                                                                <p className="font-medium text-muted-foreground">Direction</p>
-                                                                <p>{pmDirectionAbbr}</p>
-                                                            </div>
-                                                            <div className="space-y-1">
-                                                                <p className="font-medium text-muted-foreground">Division</p>
-                                                                <p>{pmDivisionAbbr}</p>
-                                                            </div>
-                                                        </div>
-                                                        <div className="grid grid-cols-2 gap-4">
-                                                            <div className="space-y-1">
-                                                                <p className="font-medium text-muted-foreground">Priorité</p>
-                                                                <p><Badge variant="outline">{projectMaster.priority}</Badge></p>
-                                                            </div>
-                                                            <div className="space-y-1">
-                                                                <p className="font-medium text-muted-foreground">Date prévue pour le lancement</p>
-                                                                <p>{formatDateTime(projectMaster.expectedLaunchDate, 'd MMMM yyyy')}</p>
-                                                            </div>
-                                                        </div>
-                                                    </div>
-                                                </DialogContent>
-                                            </Dialog>
-                                        ) : (
-                                            <p className="font-bold">N/A</p>
-                                        )}
+                            <CardContent className="space-y-4">
+                                <div className="space-y-2">
+                                    <div className="space-y-1">
+                                        <p className="font-medium text-muted-foreground">Projet</p>
+                                        <p className="font-semibold">{project.name}</p>
                                     </div>
-                                    <div className="p-4 border rounded-lg bg-muted/50">
-                                        <p className="text-xs font-semibold text-muted-foreground">Direction &amp; Division</p>
-                                        <p className="font-bold">{directionAbbrMap.get(project.directionId) || project.directionId} &gt; {divisionAbbrMap.get(project.divisionId) || project.divisionId}</p>
+                                    <div className="space-y-1">
+                                        <p className="font-medium text-muted-foreground">Attributaire</p>
+                                        <p className="font-semibold">{awardedBid?.companyName || 'N/A'}</p>
                                     </div>
-                                    <div className="p-4 border rounded-lg bg-muted/50">
-                                        <p className="text-xs font-semibold text-muted-foreground">Attributaire</p>
-                                        <p className="font-bold">{awardedBid?.companyName || 'N/A'}</p>
+                                    <div className="space-y-1">
+                                        <p className="font-medium text-muted-foreground">Montant à payer</p>
+                                        <p className="font-semibold text-lg">{awardedBid?.amount?.toLocaleString('fr-FR') ?? 'N/A'} MAD</p>
                                     </div>
-                                    <div className="p-4 border rounded-lg bg-muted/50">
-                                        <p className="text-xs font-semibold text-muted-foreground">Montant à Payer</p>
-                                        <p className="font-bold text-accent">{awardedBid?.amount?.toLocaleString('fr-FR') ?? 'N/A'} MAD</p>
-                                    </div>
-                                </div>
 
-                                {/* Lots Section */}
-                                <LotsList lots={project.dao.lots} />
-
-                                <div className="space-y-4">
-                                    <div className="flex flex-wrap gap-4">
-                                        <Button variant="outline" asChild>
-                                            <a href={project.payment?.paymentFileUrl} target="_blank"><FileText className="mr-2 h-4 w-4" />Voir le dossier de paiement</a>
+                                    <div className="flex flex-col gap-2 pt-2">
+                                        <Button variant="outline" className="w-full justify-start" asChild>
+                                            <a href={project.payment?.paymentFileUrl} target="_blank" rel="noopener noreferrer">
+                                                <FileText className="mr-2 h-4 w-4" />
+                                                Voir le dossier de paiement
+                                            </a>
                                         </Button>
-                                        <Button variant="outline" asChild>
-                                            <a href={project.payment?.paymentOrderUrl} target="_blank"><FileText className="mr-2 h-4 w-4" />Voir le ordre de paiement</a>
+                                        <Button variant="outline" className="w-full justify-start" asChild>
+                                            <a href={project.payment?.paymentOrderUrl} target="_blank" rel="noopener noreferrer">
+                                                <FileText className="mr-2 h-4 w-4" />
+                                                Voir l'ordre de paiement
+                                            </a>
                                         </Button>
                                     </div>
-                                    {(() => {
-                                        const canEdit = isPaymentStage; // TP: download only
-                                        return <EditableDaoDocuments project={project} user={user} canEdit={canEdit} title="Documents de référence du DAO" />
-                                    })()}
                                 </div>
                             </CardContent>
                         </Card>
@@ -293,6 +241,14 @@ export default function TpDaoView({ project, user }: TpDaoViewProps) {
                         </Card>
                     </div>
                 )}
+            </TabsContent>
+
+            <TabsContent value="dao">
+                <DaoDetails project={project} user={user} />
+            </TabsContent>
+
+            <TabsContent value="timeline">
+                <ProvisionalTimeline project={project} />
             </TabsContent>
 
             <TabsContent value="history">
