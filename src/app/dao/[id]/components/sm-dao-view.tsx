@@ -284,7 +284,7 @@ export default function SmDaoView({ project, user }: SmDaoViewProps) {
       const updatedProject: Project = {
         ...project,
         markets: updatedMarkets,
-        history: [{ timestamp: new Date(), actionDate: actionDate, userId: user.id, action: `${HISTORY_ACTIONS.MARKET_SIGNED_HOLDER} - ${targetMarket.reference}`, stage: PROJECT_STAGES.CONTRACTING }]
+        history: [{ timestamp: new Date(), actionDate: actionDate, userId: user.id, action: `${HISTORY_ACTIONS.MARKET_SIGNED_HOLDER}`, stage: PROJECT_STAGES.CONTRACTING, marketId: targetMarket.id }]
       };
       await updateProject(updatedProject);
       toast({ title: "Signature Titulaire", description: `Le titulaire a signé le marché ${targetMarket.reference}.` });
@@ -305,7 +305,7 @@ export default function SmDaoView({ project, user }: SmDaoViewProps) {
       const updatedProject: Project = {
         ...project,
         markets: updatedMarkets,
-        history: [{ timestamp: new Date(), actionDate: actionDate, userId: user.id, action: `${HISTORY_ACTIONS.MARKET_APPROVED_SM} - ${targetMarket.reference}`, stage: PROJECT_STAGES.CONTRACTING }]
+        history: [{ timestamp: new Date(), actionDate: actionDate, userId: user.id, action: `${HISTORY_ACTIONS.MARKET_APPROVED_SM}`, stage: PROJECT_STAGES.CONTRACTING, marketId: targetMarket.id }]
       };
       await updateProject(updatedProject);
       toast({ title: "Marché Approuvé", description: `${targetMarket.reference} est prêt pour la suite.` });
@@ -326,7 +326,7 @@ export default function SmDaoView({ project, user }: SmDaoViewProps) {
       const updatedProject: Project = {
         ...project,
         markets: updatedMarkets,
-        history: [{ timestamp: new Date(), actionDate: actionDate, userId: user.id, action: `${HISTORY_ACTIONS.MARKET_VISA_SM} - ${targetMarket.reference}`, stage: PROJECT_STAGES.CONTRACTING }]
+        history: [{ timestamp: new Date(), actionDate: actionDate, userId: user.id, action: `${HISTORY_ACTIONS.MARKET_VISA_SM}`, stage: PROJECT_STAGES.CONTRACTING, marketId: targetMarket.id }]
       };
       await updateProject(updatedProject);
       toast({ title: "Marché Visé", description: `${targetMarket.reference} est prêt pour la notification.` });
@@ -347,7 +347,7 @@ export default function SmDaoView({ project, user }: SmDaoViewProps) {
       const updatedProject: Project = {
         ...project,
         markets: updatedMarkets,
-        history: [{ timestamp: new Date(), actionDate: actionDate, userId: user.id, action: `${HISTORY_ACTIONS.APPROVAL_NOTIFIED_PROVIDER} - ${targetMarket.reference}`, stage: PROJECT_STAGES.CONTRACTING }]
+        history: [{ timestamp: new Date(), actionDate: actionDate, userId: user.id, action: `${HISTORY_ACTIONS.APPROVAL_NOTIFIED_PROVIDER}`, stage: PROJECT_STAGES.CONTRACTING, marketId: targetMarket.id }]
       };
       await updateProject(updatedProject);
       toast({ title: "Approbation Notifiée", description: `Le prestataire de ${targetMarket.reference} a été notifié.` });
@@ -368,7 +368,7 @@ export default function SmDaoView({ project, user }: SmDaoViewProps) {
       const updatedProject: Project = {
         ...project,
         markets: updatedMarkets,
-        history: [{ timestamp: new Date(), actionDate: actionDate, userId: user.id, action: `${HISTORY_ACTIONS.MARKET_HANDOVER_CONFIRMED} - ${targetMarket.reference}`, stage: PROJECT_STAGES.CONTRACTING }]
+        history: [{ timestamp: new Date(), actionDate: actionDate, userId: user.id, action: `${HISTORY_ACTIONS.MARKET_HANDOVER_CONFIRMED}`, stage: PROJECT_STAGES.CONTRACTING, marketId: targetMarket.id }]
       };
       await updateProject(updatedProject);
       toast({ title: "Remise confirmée", description: `La remise de ${targetMarket.reference} au prestataire a été enregistrée.` });
@@ -389,7 +389,7 @@ export default function SmDaoView({ project, user }: SmDaoViewProps) {
       const updatedProject: Project = {
         ...project,
         markets: updatedMarkets,
-        history: [{ timestamp: new Date(), actionDate: actionDate, userId: user.id, action: `${HISTORY_ACTIONS.FINAL_GUARANTEE_CONFIRMED} - ${targetMarket.reference}`, stage: PROJECT_STAGES.CONTRACTING }]
+        history: [{ timestamp: new Date(), actionDate: actionDate, userId: user.id, action: `${HISTORY_ACTIONS.FINAL_GUARANTEE_CONFIRMED}`, stage: PROJECT_STAGES.CONTRACTING, marketId: targetMarket.id }]
       };
       await updateProject(updatedProject);
       toast({ title: "Caution confirmée", description: `Le dépôt de la caution pour ${targetMarket.reference} a été enregistré.` });
@@ -416,7 +416,7 @@ export default function SmDaoView({ project, user }: SmDaoViewProps) {
       const updatedProject: Project = {
         ...project,
         markets: updatedMarkets,
-        history: [{ timestamp: new Date(), actionDate: actionDate, userId: user.id, action: `${HISTORY_ACTIONS.SERVICE_ORDER_ISSUED} - ${targetMarket.reference}`, stage: PROJECT_STAGES.EXECUTION }]
+        history: [{ timestamp: new Date(), actionDate: actionDate, userId: user.id, action: `${HISTORY_ACTIONS.SERVICE_ORDER_ISSUED} - ${targetMarket.reference}`, stage: PROJECT_STAGES.EXECUTION, marketId: targetMarket.id }]
       };
       await updateProject(updatedProject);
 

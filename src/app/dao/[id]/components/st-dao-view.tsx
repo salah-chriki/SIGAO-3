@@ -349,7 +349,7 @@ export default function StDaoView({ project: initialProject, user }: StDaoViewPr
             const updatedProject: Project = {
                 ...project,
                 markets: updatedMarkets,
-                history: [{ timestamp: new Date(), actionDate: submissionDate, userId: user.id, action: `${HISTORY_ACTIONS.CONTRACT_SIGNED_ST} - ${generatedReference}`, stage: targetMarket.stage }],
+                history: [{ timestamp: new Date(), actionDate: submissionDate, userId: user.id, action: `${HISTORY_ACTIONS.CONTRACT_SIGNED_ST}`, stage: targetMarket.stage, marketId: targetMarket.id }],
             };
             await updateProject(updatedProject);
 

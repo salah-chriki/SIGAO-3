@@ -90,7 +90,7 @@ export default function SbDaoView({ project, user }: SbDaoViewProps) {
                 ...project,
                 markets: updatedMarkets,
                 history: [
-                    { timestamp: new Date(), actionDate: submissionDate, userId: user.id, action: `Engagement budgétaire approuvé - ${targetMarket.reference}`, stage: targetMarket.stage },
+                    { timestamp: new Date(), actionDate: submissionDate, userId: user.id, action: `Engagement budgétaire approuvé`, stage: targetMarket.stage, marketId: targetMarket.id },
                 ]
             };
             await updateProject(updatedProject);
@@ -137,7 +137,7 @@ export default function SbDaoView({ project, user }: SbDaoViewProps) {
                 ...project,
                 markets: updatedMarkets,
                 history: [
-                    { timestamp: new Date(), actionDate: submissionDate, userId: user.id, action: `Engagement budgétaire rejeté - ${targetMarket.reference}`, details: comments, stage: targetMarket.stage },
+                    { timestamp: new Date(), actionDate: submissionDate, userId: user.id, action: `Engagement budgétaire rejeté`, details: comments, stage: targetMarket.stage, marketId: targetMarket.id },
                 ]
             };
             await updateProject(updatedProject);

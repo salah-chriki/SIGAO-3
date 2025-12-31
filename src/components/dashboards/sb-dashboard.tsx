@@ -13,12 +13,15 @@ interface SbDashboardProps {
 
 export default function SbDashboard({ user }: SbDashboardProps) {
   const allProjects = useProjectStore((state) => state.projects);
-  // Projects in Contractualisation, signed by ST, but not yet approved by budget.
+  // Projects with markets that have: holder signed, ST signed, market approved, but budget not yet approved
   const projectsForBudgetApproval = allProjects.filter(p => 
-    p.stage === PROJECT_STAGES.CONTRACTING && 
-    p.directionId === user.directionId &&
-    p.contract?.signedByST && 
-    !p.contract?.budgetApproved
+    p.stage === PROJECT_STAGES.CONTRACTING &&
+    p.markets?.some(m =>
+      m.contract?.signedByHolder &&
+      m.contract?.signedByST &&
+      m.contract?.marketApproved &&
+      !m.contract?.budgetApproved
+    )
   );
 
   return (
