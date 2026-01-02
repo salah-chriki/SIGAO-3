@@ -82,9 +82,9 @@ export function BiddingActions({ project, user, handleEndBidding }: BiddingActio
                     </DialogContent>
                 </Dialog>
 
-                <AddSubmissionDialog project={project} user={user} />
+                {/* <AddSubmissionDialog project={project} user={user} /> */}
             </div>
-            <p className="text-sm text-muted-foreground">Mettez fin à la période de soumission pour évaluer les offres, ou ajoutez manuellement les offres reçues.</p>
+            <p className="text-sm text-muted-foreground">Mettez fin à la période de soumission pour évaluer les offres.</p>
         </div>
     );
 }

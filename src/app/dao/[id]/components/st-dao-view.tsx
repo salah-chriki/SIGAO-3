@@ -1064,15 +1064,19 @@ export default function StDaoView({ project: initialProject, user }: StDaoViewPr
                     )}
 
                     {!isElaboration && !isContracting && !isExecutionPhase && (
-                        <div className="text-center py-8">
-                            <div className="flex flex-col items-center justify-center space-y-2">
-                                <div className="h-12 w-12 rounded-full bg-muted flex items-center justify-center">
-                                    <Check className="h-6 w-6 text-muted-foreground" />
+                        <Card>
+                            <CardContent className="pt-6">
+                                <div className="text-center py-8">
+                                    <div className="flex flex-col items-center justify-center space-y-2">
+                                        <div className="h-12 w-12 rounded-full bg-muted flex items-center justify-center">
+                                            <Check className="h-6 w-6 text-muted-foreground" />
+                                        </div>
+                                        <p className="text-lg font-medium">Aucune action requise</p>
+                                        <p className="text-muted-foreground">Votre intervention n'est pas requise à ce stade du projet.</p>
+                                    </div>
                                 </div>
-                                <p className="text-lg font-medium">Aucune action requise</p>
-                                <p className="text-muted-foreground">Votre intervention n'est pas requise à ce stade du projet.</p>
-                            </div>
-                        </div>
+                            </CardContent>
+                        </Card>
                     )}
                 </div>
             </TabsContent>

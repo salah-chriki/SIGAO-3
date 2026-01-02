@@ -282,21 +282,28 @@ export function NewAwardActions({ project }: NewAwardActionsProps) {
             }));            
 
             const updatedProject: Project = {
-                ...project,
-                dao: {
-                    ...project.dao,
-                    stage: PROJECT_STAGES.CONTRACTING,
+              ...project,
+              dao: {
+                ...project.dao,
+                stage: PROJECT_STAGES.CONTRACTING,
+              },
+              markets: [...(project.markets || []), ...newMarkets],
+              history: [
+                {
+                  timestamp: new Date(),
+                  actionDate: actionDate,
+                  userId: user?.id!,
+                  action: HISTORY_ACTIONS.DEFINITIVE_JUDGEMENT,
+                  stage: PROJECT_STAGES.AWARDING,
                 },
-                markets: [...(project.markets || []), ...newMarkets],
-                history: [
-                    {
-                        timestamp: new Date(),
-                        actionDate: contractDate,
-                        userId: user?.id!,
-                        action: `Passage à la contractualisation. ${newMarkets.length} marché(s) créé(s).`,
-                        stage: PROJECT_STAGES.CONTRACTING,
-                    },
-                ],
+                {
+                  timestamp: new Date(),
+                  actionDate: contractDate,
+                  userId: user?.id!,
+                  action: `Passage à la contractualisation. ${newMarkets.length} marché(s) créé(s).`,
+                  stage: PROJECT_STAGES.CONTRACTING,
+                },
+              ],
             };
 
             await updateProject(updatedProject);

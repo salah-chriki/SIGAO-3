@@ -212,10 +212,10 @@ export default function CeDaoView({ project, user }: CeDaoViewProps) {
                                 )}
                             </div>
                         </CardContent>
-                        <CardFooter className="flex flex-row gap-4 pt-6 bg-secondary/5 border-t">
+                        <CardFooter className="flex flex-row justify-end gap-4 pt-6 bg-secondary/5 border-t">
                             <ActionDialogWithDate
                                 triggerButton={
-                                    <Button className="flex-1 h-11 font-bold shadow-sm" variant="success" loading={isLoading}>
+                                    <Button className="h-11 font-bold shadow-sm" variant="success" loading={isLoading}>
                                         <Check className="mr-2 h-5 w-5" />
                                         Valider le DAO
                                     </Button>
@@ -229,7 +229,7 @@ export default function CeDaoView({ project, user }: CeDaoViewProps) {
 
                             <ActionDialogWithDate
                                 triggerButton={
-                                    <Button variant="destructive" className="flex-1 h-11 font-bold shadow-sm" disabled={!comments} loading={isLoading}>
+                                    <Button variant="destructive" className="h-11 font-bold shadow-sm" disabled={!comments} loading={isLoading}>
                                         <X className="mr-2 h-5 w-5" />
                                         Demander des Révisions
                                     </Button>

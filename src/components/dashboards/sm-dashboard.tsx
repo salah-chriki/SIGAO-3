@@ -27,7 +27,7 @@ const columns: { title: string; stages: ProjectStage[] }[] = [
   { title: "Validation SM", stages: [PROJECT_STAGES.VALIDATION_SM] },
   { title: "Validation CE", stages: [PROJECT_STAGES.VALIDATION_CE] },
   { title: "Prêt pour Publication", stages: [PROJECT_STAGES.READY_FOR_PUBLICATION] },
-  // { title: "Appel d'Offres", stages: [PROJECT_STAGES.TENDERING] },
+  { title: "Appel d'Offres", stages: [PROJECT_STAGES.TENDERING] },
   { title: "Attribution", stages: [PROJECT_STAGES.AWARDING] },
   { title: "Contractualisation", stages: [PROJECT_STAGES.CONTRACTING] },
   { title: "Exécution & Réception", stages: [PROJECT_STAGES.EXECUTION, PROJECT_STAGES.RECEPTION] },
@@ -108,7 +108,7 @@ export default function SmDashboard({ user }: SmDashboardProps) {
   return (
     <div className="space-y-4">
       {/* Delay Alert for SM Users */}
-      <SmDelayAlert projects={filteredProjects} />
+      {/* <SmDelayAlert projects={filteredProjects} /> */}
 
       <div className="flex justify-between items-center">
         <div>

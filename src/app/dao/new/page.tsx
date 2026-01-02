@@ -349,7 +349,7 @@ function NewDaoPage() {
                         <span className="sr-only">Retour</span>
                     </Button>
                     <div className="space-y-1">
-                        <h1 className="text-3xl md:text-4xl font-bold font-headline">Créer un Nouvel Appel d'Offres (DAO)</h1>
+                        <h1 className="text-3xl md:text-4xl font-bold font-headline">Créer un nouveau Dossier d’Appel d’Offres (DAO)</h1>
                         <p className="text-lg text-muted-foreground">Remplissez les détails ci-dessous pour lancer un nouveau DAO.</p>
                     </div>
                 </div>

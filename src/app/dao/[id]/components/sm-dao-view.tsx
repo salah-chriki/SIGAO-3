@@ -251,7 +251,7 @@ export default function SmDaoView({ project, user }: SmDaoViewProps) {
     await runAction(async () => {
       const updatedProject: Project = {
         ...project,
-        dao: { ...project.dao, commissionTransmission: true, stage: PROJECT_STAGES.AWARDING },
+        dao: { ...project.dao, commissionTransmission: true, stage: PROJECT_STAGES.TENDERING },
         history: [{ timestamp: new Date(), actionDate: actionDate, userId: user.id, action: HISTORY_ACTIONS.DAO_TRANSMITTED_COMMISSION, stage: project.stage }]
       };
       await updateProject(updatedProject);
