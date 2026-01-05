@@ -66,7 +66,7 @@ export default function StDaoView({ project: initialProject, user }: StDaoViewPr
 
     // Get markets that need ST signature (CONTRACTING stage, not signed by ST)
     const pendingSignatureMarkets = project.markets?.filter(
-        m => m.stage === PROJECT_STAGES.CONTRACTING && m.contract && !m.contract.signedByST
+        m => m.stage === PROJECT_STAGES.CONTRACTING && m.contract?.signedByHolder && !m.contract?.signedByST
     ) || [];
     const isContracting = pendingSignatureMarkets.length > 0;
 
@@ -327,10 +327,10 @@ export default function StDaoView({ project: initialProject, user }: StDaoViewPr
     };
 
     const handleSignContract = async (submissionDate: Date, marketId: string, providedReference?: string) => {
-        const targetMarket = project.markets?.find(m => m.id === marketId || m.reference === marketId);
+        const targetMarket = project.markets?.find(m => m.id === marketId);
         if (!targetMarket?.contract) return;
 
-        const generatedReference = providedReference?.trim() || targetMarket.reference || `M-${Date.now()}`;
+        const generatedReference = providedReference?.trim() || 'AUTO_GENERATE';
 
         setIsLoading(true);
         try {

@@ -35,13 +35,9 @@ export function LotSection({ lots, onLotsChange, disabled }: LotSectionProps) {
     };
 
     return (
-        <div className="space-y-4">
-            <div className="flex items-center justify-between">
+        <div className="space-y-3">
+            <div className="flex items-center">
                 <Label>Lots *</Label>
-                <Button type="button" variant="outline" size="sm" onClick={handleAddLot} disabled={disabled}>
-                    <Plus className="mr-2 h-4 w-4" />
-                    Ajouter un lot
-                </Button>
             </div>
 
             <div className="space-y-4">
@@ -57,6 +53,13 @@ export function LotSection({ lots, onLotsChange, disabled }: LotSectionProps) {
                         onChange={handleLotChange}
                     />
                 ))}
+            </div>
+            
+            <div className="flex justify-center">
+                <Button type="button" variant="outline" size="sm" onClick={handleAddLot} disabled={disabled}>
+                    <Plus className="mr-2 h-4 w-4" />
+                    Ajouter un lot
+                </Button>
             </div>
 
             {/* Total Budget Display */}

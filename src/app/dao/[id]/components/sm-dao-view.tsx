@@ -117,7 +117,7 @@ export default function SmDaoView({ project, user }: SmDaoViewProps) {
       // Use provided reference or generate one if not already assigned
       let updatedDao = { ...project.dao };
       if (!updatedDao.reference) {
-        const referenceToUse = reference || generateReference();
+        const referenceToUse = reference || 'AUTO_GENERATE';
         updatedDao = {
           ...updatedDao,
           reference: referenceToUse
@@ -288,6 +288,12 @@ export default function SmDaoView({ project, user }: SmDaoViewProps) {
         history: [{ timestamp: new Date(), actionDate: actionDate, userId: user.id, action: `${HISTORY_ACTIONS.MARKET_SIGNED_HOLDER}`, stage: PROJECT_STAGES.CONTRACTING, marketId: targetMarket.id }]
       };
       await updateProject(updatedProject);
+      await addNotification({
+        userRole: 'ST',
+        actorId: user.id,
+        projectId: project.id!,
+        message: `Le marché ${targetMarket.reference} a été signé par le titulaire.`,
+      });
       toast({ title: "Signature Titulaire", description: `Le titulaire a signé le marché ${targetMarket.reference}.` });
     });
   };
