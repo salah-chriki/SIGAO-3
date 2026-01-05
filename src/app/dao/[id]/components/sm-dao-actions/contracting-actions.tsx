@@ -201,7 +201,7 @@ export function ContractingActions({
                         <div className="flex flex-wrap gap-2 pt-2">
                           {needsHolderSignature && (
                             <ActionDialogWithDate
-                              triggerButton={<Button size="sm" loading={isLoading}><FileSignature className="mr-1 h-3 w-3" />Signature Titulaire</Button>}
+                              triggerButton={<Button size="sm" loading={isLoading}><FileSignature className="mr-1 h-3 w-3" />Signer par le Titulaire</Button>}
                               title={`Signature du Titulaire ${market.reference} ?`}
                               description="Vous êtes sur le point de valider la signature du titulaire."
                               onConfirm={(date) => handleHolderSignature(date, marketId)}
@@ -212,7 +212,7 @@ export function ContractingActions({
 
                           {needsApproval && (
                             <ActionDialogWithDate
-                              triggerButton={<Button size="sm" loading={isLoading}><Check className="mr-1 h-3 w-3" />Approuver Marché</Button>}
+                              triggerButton={<Button size="sm" loading={isLoading}><Check className="mr-1 h-3 w-3" />Approuver le Marché</Button>}
                               title={`Approuver ${market.reference} ?`}
                               description="Vous êtes sur le point d'approuver ce marché."
                               onConfirm={(date) => handleApproveMarket(date, marketId)}
@@ -223,7 +223,7 @@ export function ContractingActions({
 
                           {needsVisa && (
                             <ActionDialogWithDate
-                              triggerButton={<Button size="sm" loading={isLoading}><CheckSquare className="mr-1 h-3 w-3" />Appliquer Visa</Button>}
+                              triggerButton={<Button size="sm" loading={isLoading}><CheckSquare className="mr-1 h-3 w-3" />Viser le Marché</Button>}
                               title={`Viser ${market.reference} ?`}
                               description="Vous êtes sur le point d'appliquer un visa."
                               onConfirm={(date) => handleVisaMarket(date, marketId)}
@@ -234,7 +234,7 @@ export function ContractingActions({
 
                           {needsNotification && (
                             <ActionDialogWithDate
-                              triggerButton={<Button size="sm" loading={isLoading}><Send className="mr-1 h-3 w-3" />Notifier Prestataire</Button>}
+                              triggerButton={<Button size="sm" loading={isLoading}><Send className="mr-1 h-3 w-3" />Notifier l'Approbation</Button>}
                               title={`Notifier ${market.reference} ?`}
                               description="Une notification sera envoyée au titulaire."
                               onConfirm={(date) => handleNotifyApproval(date, marketId)}
@@ -245,7 +245,7 @@ export function ContractingActions({
 
                           {needsHandover && (
                             <ActionDialogWithDate
-                              triggerButton={<Button size="sm" loading={isLoading}><FileSignature className="mr-1 h-3 w-3" />Confirmer Remise</Button>}
+                              triggerButton={<Button size="sm" loading={isLoading}><FileSignature className="mr-1 h-3 w-3" />Confirmer Remise Marché</Button>}
                               title={`Confirmer remise ${market.reference} ?`}
                               description="Vous confirmez que le marché a été remis au prestataire."
                               onConfirm={(date) => handleConfirmMarketHandover(date, marketId)}
@@ -256,7 +256,7 @@ export function ContractingActions({
 
                           {needsGuarantee && (
                             <ActionDialogWithDate
-                              triggerButton={<Button size="sm" loading={isLoading}><ShieldCheck className="mr-1 h-3 w-3" />Déposer Caution</Button>}
+                              triggerButton={<Button size="sm" loading={isLoading}><ShieldCheck className="mr-1 h-3 w-3" />Confirmer Dépôt Caution</Button>}
                               title={`Confirmer caution ${market.reference} ?`}
                               description="Vous confirmez le dépôt de la caution définitive."
                               onConfirm={(date) => handleConfirmFinalGuarantee(date, marketId)}
