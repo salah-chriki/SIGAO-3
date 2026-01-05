@@ -3,8 +3,7 @@
 
 import type { HistoryEvent, Project, Market } from '@/lib/types';
 import { useMemo } from 'react';
-import { addDays, format, differenceInDays } from 'date-fns';
-import { fr } from 'date-fns/locale';
+import { addDays, differenceInDays } from 'date-fns';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { CalendarClock, FileText, Package } from 'lucide-react';
@@ -80,7 +79,7 @@ export function ProvisionalTimeline({ project }: ProvisionalTimelineProps) {
 
   // Build AO-level timeline (first two steps)
   const aoTimeline = useMemo(() => {
-    const launchDate = project.dao.expectedLaunchDate ? new Date(project.dao.expectedLaunchDate) : null;
+    const launchDate = project.dao.expectedLaunchDate ? new Date(formatDateTime(project.dao.expectedLaunchDate)) : null;
 
     if (!launchDate) return null;
 
@@ -212,17 +211,17 @@ export function ProvisionalTimeline({ project }: ProvisionalTimelineProps) {
               <TableCell>
                 {item.plannedDate ? (
                   <div className="flex flex-col">
-                    <span className="text-sm">{format(item.plannedDate, "d MMMM yyyy", { locale: fr })}</span>
+                    <span className="text-sm">{formatDateTime(item.plannedDate, "d MMMM yyyy")}</span>
                     {item.originalDate && item.plannedDate.getTime() !== item.originalDate.getTime() && (
                       <span className="text-xs text-muted-foreground line-through">
-                        {format(item.originalDate, "d MMM", { locale: fr })}
+                        {formatDateTime(item.originalDate, "d MMM")}
                       </span>
                     )}
                   </div>
                 ) : <Badge variant="outline">Non Requis</Badge>}
               </TableCell>
               <TableCell className="text-sm">
-                {item.actualDate ? format(item.actualDate, "d MMMM yyyy", { locale: fr }) : <span className="text-muted-foreground">—</span>}
+                {item.actualDate ? formatDateTime(item.actualDate, "d MMMM yyyy") : <span className="text-muted-foreground">—</span>}
               </TableCell>
               <TableCell className="text-right">
                 {getDelayBadge(delay, item.plannedDate, item.actualDate)}
