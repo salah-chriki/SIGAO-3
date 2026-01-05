@@ -23,7 +23,7 @@ interface ProvisionalTimelineProps {
 type AoMilestone = "Date d'ouverture" | "Date d'achèvement";
 
 // Market-level milestones (per market)
-type MarketMilestone = "Date d'approbation" | "Date de visa" | "Date de notification d'approbation" | "Date de commencement des travaux";
+type MarketMilestone = "Date d'approbation" | "Date de visa" | "Date de notification d'approbation" | "Date d'enregistrement du marché" | "Date de commencement des travaux";
 
 const AO_MILESTONE_ACTION_MAP: Record<AoMilestone, string | null> = {
   "Date d'ouverture": HISTORY_ACTIONS.BIDDING_CLOSED_OPENING_PLIS,
@@ -34,6 +34,7 @@ const MARKET_MILESTONE_ACTION_MAP: Record<MarketMilestone, string | null> = {
   "Date d'approbation": HISTORY_ACTIONS.MARKET_APPROVED_SM,
   "Date de visa": HISTORY_ACTIONS.MARKET_VISA_SM,
   "Date de notification d'approbation": HISTORY_ACTIONS.APPROVAL_NOTIFIED_PROVIDER,
+  "Date d'enregistrement du marché": HISTORY_ACTIONS.MARKET_HANDOVER_CONFIRMED,
   "Date de commencement des travaux": HISTORY_ACTIONS.SERVICE_ORDER_ISSUED
 };
 
@@ -80,7 +81,7 @@ export function ProvisionalTimeline({ project }: ProvisionalTimelineProps) {
   // Build AO-level timeline (first two steps)
   const aoTimeline = useMemo(() => {
     const launchDate = project.dao.expectedLaunchDate ? new Date(project.dao.expectedLaunchDate) : null;
-    
+
     if (!launchDate) return null;
 
     const steps: { label: AoMilestone; duration: number; actionKey: string | null }[] = [
@@ -122,71 +123,62 @@ export function ProvisionalTimeline({ project }: ProvisionalTimelineProps) {
   const marketTimelines = useMemo(() => {
     return markets.map(market => {
       const marketId = market.id || '';
-      
-      // Find the base date for market: the definitive judgement date or first market event
-      const marketHistory = project.history.filter(h => h.marketId === marketId);
-      const firstMarketEvent = marketHistory[0];
-      const baseDate = firstMarketEvent ? new Date(formatDateTime(firstMarketEvent.actionDate ?? firstMarketEvent.timestamp)) : null;
 
-      if (!baseDate) {
+      // Find the base date for market: the definitive judgement date (Achèvement)
+      // If no market events exist yet, we use the AO's completion date as the baseline
+      const achevementStep = aoTimeline.find(s => s.label === "Date d'achèvement");
+      const marketBaseDate = achevementStep?.actualDate || achevementStep?.plannedDate;
+      const theoreticalBaseDate = achevementStep?.originalDate;
+
+      if (!marketBaseDate || !theoreticalBaseDate) {
         return { market, timeline: null };
       }
 
-      // Calculate visa requirement based on total awarded lots budget for this market
-      const totalAwarded = market.lots.reduce((sum, lot) => sum + (lot.estimatedBudget || 0), 0);
-      const visaRequired = totalAwarded >= 1000000;
+      // Calculate visa requirement based on total lots budget for this market (estimation)
+      const totalEstimation = market.lots.reduce((sum, lot) => sum + (lot.estimatedBudget || 0), 0);
+      const visaRequired = totalEstimation >= 1000000;
 
-      // Define the sequence of market-level steps
-      const steps: { label: MarketMilestone; duration: number; actionKey: string | null; required: boolean }[] = [
-        {
-          label: "Date d'approbation",
-          duration: 45, // 60 days after opening - 15 days for achevement = 45 days remaining
-          actionKey: MARKET_MILESTONE_ACTION_MAP["Date d'approbation"],
-          required: true
-        },
-        {
-          label: "Date de visa",
-          duration: 20,
-          actionKey: MARKET_MILESTONE_ACTION_MAP["Date de visa"],
-          required: visaRequired
-        },
-        {
-          label: "Date de notification d'approbation",
-          duration: 0, // Same day ideally
-          actionKey: MARKET_MILESTONE_ACTION_MAP["Date de notification d'approbation"],
-          required: true
-        },
-        {
-          label: "Date de commencement des travaux",
-          duration: 20,
-          actionKey: MARKET_MILESTONE_ACTION_MAP["Date de commencement des travaux"],
-          required: true
-        }
-      ];
-
+      // Logic for market-level steps (follows specific formulas provided)
       const timelineData: { label: string; plannedDate: Date | null; originalDate: Date | null; actualDate: Date | null }[] = [];
-      let currentBaseline = baseDate;
-      let theoreticalBaseline = baseDate;
 
-      for (const step of steps) {
-        if (!step.required) {
-          timelineData.push({ label: step.label, plannedDate: null, originalDate: null, actualDate: null });
-          continue;
-        }
+      // 1. Approbation (Always ouverture + 60 = achèvement + 45)
+      const approbationOriginal = addDays(theoreticalBaseDate, 45);
+      const approbationPlanned = addDays(marketBaseDate, 45);
+      const approbationActual = findEventDateForMarket(project.history, MARKET_MILESTONE_ACTION_MAP["Date d'approbation"], marketId);
+      timelineData.push({ label: "Date d'approbation", plannedDate: approbationPlanned, originalDate: approbationOriginal, actualDate: approbationActual });
 
-        const plannedDate = addDays(currentBaseline, step.duration);
-        const originalDate = addDays(theoreticalBaseline, step.duration);
-        const actualDate = findEventDateForMarket(project.history, step.actionKey, marketId);
-
-        timelineData.push({ label: step.label, plannedDate, originalDate, actualDate });
-
-        if (actualDate) {
-          currentBaseline = actualDate;
-        } else {
-          currentBaseline = plannedDate;
-        }
-        theoreticalBaseline = originalDate;
+      // 2. Visa (Achèvement + 20 if >= 1M)
+      let visaPlanned: Date | null = null;
+      let visaOriginal: Date | null = null;
+      let visaActual: Date | null = null;
+      if (visaRequired) {
+        visaOriginal = addDays(theoreticalBaseDate, 20);
+        visaPlanned = addDays(marketBaseDate, 20);
+        visaActual = findEventDateForMarket(project.history, MARKET_MILESTONE_ACTION_MAP["Date de visa"], marketId);
       }
+      timelineData.push({ label: "Date de visa", plannedDate: visaPlanned, originalDate: visaOriginal, actualDate: visaActual });
+
+      // 3. Notification (Approbation if < 1M, Visa if >= 1M)
+      const notificationOriginal = visaRequired ? visaOriginal : approbationOriginal;
+      // Rolling baseline for notification
+      const notificationBaseline = (visaRequired ? (visaActual || visaPlanned) : (approbationActual || approbationPlanned))!;
+      const notificationPlanned = notificationBaseline;
+      const notificationActual = findEventDateForMarket(project.history, MARKET_MILESTONE_ACTION_MAP["Date de notification d'approbation"], marketId);
+      timelineData.push({ label: "Date de notification d'approbation", plannedDate: notificationPlanned, originalDate: notificationOriginal, actualDate: notificationActual });
+
+      // 4. Enregistrement (Notification + 10)
+      const enregistrementBaseline = notificationActual || notificationPlanned;
+      const enregistrementOriginal = addDays(notificationOriginal!, 10);
+      const enregistrementPlanned = addDays(enregistrementBaseline, 10);
+      const enregistrementActual = findEventDateForMarket(project.history, MARKET_MILESTONE_ACTION_MAP["Date d'enregistrement du marché"], marketId);
+      timelineData.push({ label: "Date d'enregistrement du marché", plannedDate: enregistrementPlanned, originalDate: enregistrementOriginal, actualDate: enregistrementActual });
+
+      // 5. Commencement (Enregistrement + 20 = Old Notification + 30, which is Old Commencement + 10)
+      const commencementBaseline = enregistrementActual || enregistrementPlanned;
+      const commencementOriginal = addDays(enregistrementOriginal, 20);
+      const commencementPlanned = addDays(commencementBaseline, 20);
+      const commencementActual = findEventDateForMarket(project.history, MARKET_MILESTONE_ACTION_MAP["Date de commencement des travaux"], marketId);
+      timelineData.push({ label: "Date de commencement des travaux", plannedDate: commencementPlanned, originalDate: commencementOriginal, actualDate: commencementActual });
 
       return { market, timeline: timelineData };
     });
