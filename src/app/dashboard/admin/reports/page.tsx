@@ -5,10 +5,10 @@ import { useMemo, useState, useEffect } from 'react';
 import { useProjectStore } from '@/stores/project-store';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import React from 'react';
-import { ArrowUpDown, Clock, FileText, ListChecks, Package, Percent, Printer } from 'lucide-react';
+import { ArrowUpDown, Clock, ListChecks, Package, Percent, Printer } from 'lucide-react';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Badge } from '@/components/ui/badge';
-import { addDays, differenceInDays, format } from 'date-fns';
+import { differenceInDays, format } from 'date-fns';
 import { fr } from 'date-fns/locale';
 import type { Project, HistoryEvent, Market } from '@/lib/types';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
@@ -21,6 +21,8 @@ import { TransitionLink } from '@/components/shared/transition-link';
 import { withAuth } from '@/hooks/withAuth';
 import { formatDateTime } from '@/lib/formatDateTime';
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
+import { TimelineTable } from '@/components/shared/timeline-table';
+import { calculateTimelineDates, getDelayInfo } from '@/lib/timeline-logic';
 
 type Milestone = "Date d'ouverture" | "Date d'achèvement" | "Date d'approbation" | "Date de visa" | "Date de notification d'approbation" | "Date d'enregistrement du marché" | "Date de commencement des travaux";
 
@@ -110,70 +112,40 @@ function MilestoneDelayReportPage() {
         const allMilestones: MilestoneDelayInfo[] = [];
 
         projectsWithLaunchDate.forEach(project => {
-            if (!project.dao.expectedLaunchDate) return;
+            const launchDate = project.dao.expectedLaunchDate ? new Date(formatDateTime(project.dao.expectedLaunchDate)) : null;
+            if (!launchDate) return;
 
-            // Filter out closed markets
             const markets = (project.markets || []).filter(m => m.stage !== 'CLOSED');
+            const totalBudget = project.dao.lots.reduce((sum, lot) => sum + (lot.estimatedBudget || 0), 0);
 
             markets.forEach((market, marketIndex) => {
                 const marketId = market.id || '';
                 const marketReference = market.reference || `Marché ${marketIndex + 1}`;
+                const marketEstimation = market.lots.reduce((sum, lot) => sum + (lot.estimatedBudget || 0), 0);
 
-                const marketLotsBudget = project.dao.lots.reduce((sum, lot) => sum + (lot.estimatedBudget || 0), 0);
-                const nbrJoursOuverture = marketLotsBudget < 2000000 ? 21 : 40;
+                const dates = calculateTimelineDates(launchDate, totalBudget, marketEstimation);
 
-                // Use project's expectedLaunchDate as the primary baseline for AO-level and then rolling for market-level
-                const launchDate = new Date(project.dao.expectedLaunchDate!);
+                const milestoneConfig: { label: Milestone; plannedDate: Date | null }[] = [
+                    { label: "Date d'ouverture", plannedDate: dates.dateOuverture },
+                    { label: "Date d'achèvement", plannedDate: dates.dateAchevement },
+                    { label: "Date d'approbation", plannedDate: dates.dateApprobation },
+                    { label: "Date de visa", plannedDate: dates.dateVisa },
+                    { label: "Date de notification d'approbation", plannedDate: dates.dateNotification },
+                    { label: "Date d'enregistrement du marché", plannedDate: dates.dateEnregistrement },
+                    { label: "Date de commencement des travaux", plannedDate: dates.dateCommencement },
+                ];
 
-                // AO Steps
-                const dateOuverture = addDays(launchDate, nbrJoursOuverture);
-                const dateAchevement = addDays(dateOuverture, 15);
-
-                // Market Steps (projections based on new business rules)
-                const dateApprobation = addDays(dateOuverture, 60);
-
-                const estimation = market.lots.reduce((sum, lot) => sum + (lot.estimatedBudget || 0), 0);
-                const visaRequired = estimation >= 1000000;
-
-                const dateVisa = visaRequired ? addDays(dateAchevement, 20) : null;
-                const dateNotification = visaRequired ? dateVisa : dateApprobation;
-                const dateEnregistrement = addDays(dateNotification!, 10);
-                const dateCommencement = addDays(dateEnregistrement, 20);
-
-                const actualDates: Record<Milestone, Date | null> = {
-                    "Date d'ouverture": findEventDate(project.history, MILESTONE_ACTION_MAP["Date d'ouverture"], marketId),
-                    "Date d'achèvement": findEventDate(project.history, MILESTONE_ACTION_MAP["Date d'achèvement"], marketId),
-                    "Date d'approbation": findEventDate(project.history, MILESTONE_ACTION_MAP["Date d'approbation"], marketId),
-                    "Date de visa": findEventDate(project.history, MILESTONE_ACTION_MAP["Date de visa"], marketId),
-                    "Date de notification d'approbation": findEventDate(project.history, MILESTONE_ACTION_MAP["Date de notification d'approbation"], marketId),
-                    "Date d'enregistrement du marché": findEventDate(project.history, MILESTONE_ACTION_MAP["Date d'enregistrement du marché"], marketId),
-                    "Date de commencement des travaux": findEventDate(project.history, MILESTONE_ACTION_MAP["Date de commencement des travaux"], marketId),
-                }
-
-                const plannedDates: Record<Milestone, Date | null> = {
-                    "Date d'ouverture": dateOuverture,
-                    "Date d'achèvement": dateAchevement,
-                    "Date d'approbation": dateApprobation,
-                    "Date de visa": dateVisa,
-                    "Date de notification d'approbation": dateNotification,
-                    "Date d'enregistrement du marché": dateEnregistrement,
-                    "Date de commencement des travaux": dateCommencement,
-                }
-
-                Object.keys(plannedDates).forEach(milestoneKey => {
-                    const milestone = milestoneKey as Milestone;
-                    const plannedDate = plannedDates[milestone];
-                    const actualDate = actualDates[milestone];
-
+                milestoneConfig.forEach(cfg => {
+                    const actualDate = findEventDate(project.history, MILESTONE_ACTION_MAP[cfg.label], marketId);
                     allMilestones.push({
                         projectId: project.id || '',
                         projectName: project.name || '',
                         marketId,
                         marketReference,
-                        milestone,
-                        plannedDate,
+                        milestone: cfg.label,
+                        plannedDate: cfg.plannedDate,
                         actualDate,
-                        delay: actualDate && plannedDate ? differenceInDays(actualDate, plannedDate) : null
+                        delay: actualDate && cfg.plannedDate ? differenceInDays(actualDate, cfg.plannedDate) : null
                     });
                 });
             });
@@ -284,28 +256,23 @@ function MilestoneDelayReportPage() {
         setSortConfig({ key, direction });
     };
 
-    const getDelayBadge = (delay: number | null, plannedDate: Date | null, actualDate: Date | null) => {
-        if (plannedDate === null) return <Badge variant="outline">Non Requis</Badge>;
+    const getDelayBadge = (plannedDate: Date | null, actualDate: Date | null) => {
+        const { type, delay } = getDelayInfo(plannedDate, actualDate);
 
-        if (actualDate) { // Milestone is completed
-            if (delay === null) return <Badge variant="secondary">Terminé</Badge>; // Should not happen if actualDate is set, but for safety
-            if (delay < 0) return <Badge className="bg-chart-2/20 text-chart-2 border-chart-2/40">{`${Math.abs(delay)}j en avance`}</Badge>;
-            if (delay === 0) return <Badge className="bg-chart-2/20 text-chart-2 border-chart-2/40">À temps</Badge>;
-            if (delay > 0 && delay <= 7) return <Badge className="bg-chart-5/20 text-chart-5 border-chart-5/40">{`${delay}j de retard`}</Badge>;
-            return <Badge variant="destructive">{`${delay}j de retard`}</Badge>;
+        switch (type) {
+            case 'non_requis':
+                return <Badge variant="outline">Non Requis</Badge>;
+            case 'completed':
+                if (delay === null) return <Badge variant="secondary">Terminé</Badge>;
+                if (delay < 0) return <Badge className="bg-chart-2/20 text-chart-2 border-chart-2/40">{`${Math.abs(delay)}j en avance`}</Badge>;
+                if (delay === 0) return <Badge className="bg-chart-2/20 text-chart-2 border-chart-2/40">À temps</Badge>;
+                if (delay > 0 && delay <= 7) return <Badge className="bg-chart-5/20 text-chart-5 border-chart-5/40">{`${delay}j de retard`}</Badge>;
+                return <Badge variant="destructive">{`${delay}j de retard`}</Badge>;
+            case 'overdue':
+                return <Badge variant="destructive">{`En retard de ${delay} j`}</Badge>;
+            case 'pending':
+                return <Badge variant="outline">{`Dans ${delay} j`}</Badge>;
         }
-
-        // Milestone is pending
-        const today = new Date();
-        const diff = differenceInDays(plannedDate, today);
-
-        if (diff < 0) {
-            return <Badge variant="destructive">{`En retard de ${Math.abs(diff)} j`}</Badge>;
-        }
-        if (diff === 0) {
-            return <Badge variant="warning">Aujourd'hui</Badge>;
-        }
-        return <Badge variant="outline">{`Dans ${diff} j`}</Badge>;
     }
 
     const SortableHeader = ({ sortKey, children, className }: { sortKey: string; children: React.ReactNode; className?: string }) => (
@@ -405,28 +372,7 @@ function MilestoneDelayReportPage() {
                                     </AccordionTrigger>
                                     <AccordionContent>
                                         <div className="border rounded-lg shadow-sm mb-2">
-                                            <Table>
-                                                <TableHeader>
-                                                    <TableRow className="hover:bg-transparent">
-                                                        <TableHead className="font-semibold w-[30%]">Étape Jalon</TableHead>
-                                                        <TableHead className="font-semibold">Date Prévue</TableHead>
-                                                        <TableHead className="font-semibold">Date Réelle</TableHead>
-                                                        <TableHead className="font-semibold text-right">Écart</TableHead>
-                                                    </TableRow>
-                                                </TableHeader>
-                                                <TableBody>
-                                                    {group.milestones.map((item, idx) => (
-                                                        <TableRow key={`${item.projectId}-${item.marketId}-${item.milestone}`} className={cn(idx % 2 === 0 ? 'bg-background' : 'bg-muted/30', 'hover:bg-muted/50 transition-colors')}>
-                                                            <TableCell className="font-medium text-sm">{item.milestone}</TableCell>
-                                                            <TableCell>
-                                                                {item.plannedDate ? format(item.plannedDate, 'd MMMM yyyy', { locale: fr }) : <Badge variant="outline">Non Requis</Badge>}
-                                                            </TableCell>
-                                                            <TableCell className="text-sm">{item.actualDate ? format(item.actualDate, 'd MMMM yyyy', { locale: fr }) : <span className="text-muted-foreground">—</span>}</TableCell>
-                                                            <TableCell className="text-right">{getDelayBadge(item.delay, item.plannedDate, item.actualDate)}</TableCell>
-                                                        </TableRow>
-                                                    ))}
-                                                </TableBody>
-                                            </Table>
+                                            <TimelineTable items={group.milestones.map(m => ({ label: m.milestone, plannedDate: m.plannedDate, actualDate: m.actualDate }))} />
                                         </div>
                                     </AccordionContent>
                                 </AccordionItem>

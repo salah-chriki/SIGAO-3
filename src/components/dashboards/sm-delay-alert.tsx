@@ -9,6 +9,7 @@ import { useRouter } from 'next/navigation';
 import type { Project } from '@/lib/types';
 import { HISTORY_ACTIONS } from '@/lib/organization';
 import { formatDateTime } from '@/lib/formatDateTime';
+import { calculateTimelineDates } from '@/lib/timeline-logic';
 import {
   Tooltip,
   TooltipContent,
@@ -57,26 +58,26 @@ export function SmDelayAlert({ projects }: SmDelayAlertProps) {
         const openingDate = findEventDate(project.history, HISTORY_ACTIONS.BIDDING_CLOSED_OPENING_PLIS);
         if (!openingDate) return false;
 
-        // Calculate the provisional approval notification date using the same formula as in provisional-timeline.tsx
-        const budget = project.dao.estimatedBudget;
-        const nbrJoursOuverture = budget < 2000000 ? 21 : 40;
-        const dateOuverture = addDays(launchDate, nbrJoursOuverture);
-        const dateApprobation = addDays(dateOuverture, 60);
-        const visaRequired = budget >= 1000000;
-        const dateVisa = visaRequired ? addDays(dateApprobation, 20) : null;
-        const provisionalApprovalNotificationDate = dateVisa ?? dateApprobation;
+        // Calculate the provisional approval notification date using the central logic
+        const totalBudget = project.dao.lots?.reduce((sum, lot) => sum + (lot.estimatedBudget || 0), 0) || project.dao.estimatedBudget || 0;
+        const marketEstimation = project.markets?.filter(m => m.stage !== 'CLOSED').reduce((sum, m) => {
+          return sum + (m.lots?.reduce((s, l) => s + (l.estimatedBudget || 0), 0) || 0);
+        }, 0) || project.dao.estimatedBudget || 0;
+
+        const dates = calculateTimelineDates(launchDate, totalBudget, marketEstimation);
+        const provisionalApprovalNotificationDate = dates.dateNotification;
 
         // Calculate delay in days between actual opening date and provisional approval notification date
         const delayDays = differenceInDays(provisionalApprovalNotificationDate, openingDate);
-        
+
         // Check if it's overdue (60+ days)
         const isOverdue = delayDays >= 60;
-        
+
         // Check if approaching deadline
         const today = new Date();
         const daysUntilApproval = differenceInDays(provisionalApprovalNotificationDate, today);
         const isApproaching = daysUntilApproval <= 7 && daysUntilApproval > 0;
-        
+
         // Alert if either condition is met
         return isOverdue || isApproaching;
       })
@@ -84,7 +85,7 @@ export function SmDelayAlert({ projects }: SmDelayAlertProps) {
         // Calculate the delay for each project
         const launchDate = project.dao.expectedLaunchDate ? new Date(formatDateTime(project.dao.expectedLaunchDate)) : null;
         const openingDate = findEventDate(project.history, HISTORY_ACTIONS.BIDDING_CLOSED_OPENING_PLIS);
-        
+
         if (!launchDate || !openingDate) {
           return {
             project,
@@ -93,24 +94,24 @@ export function SmDelayAlert({ projects }: SmDelayAlertProps) {
             daysUntilApproval: undefined
           };
         }
-        
-        // Calculate the provisional approval notification date using the same formula as in provisional-timeline.tsx
-        const budget = project.dao.estimatedBudget;
-        const nbrJoursOuverture = budget < 2000000 ? 21 : 40;
-        const dateOuverture = addDays(launchDate, nbrJoursOuverture);
-        const dateApprobation = addDays(dateOuverture, 60);
-        const visaRequired = budget >= 1000000;
-        const dateVisa = visaRequired ? addDays(dateApprobation, 20) : null;
-        const provisionalApprovalNotificationDate = dateVisa ?? dateApprobation;
 
-        const delayDays = openingDate && provisionalApprovalNotificationDate 
-          ? differenceInDays(provisionalApprovalNotificationDate, openingDate) 
+        // Calculate the provisional approval notification date using the central logic
+        const totalBudget = project.dao.lots?.reduce((sum, lot) => sum + (lot.estimatedBudget || 0), 0) || project.dao.estimatedBudget || 0;
+        const marketEstimation = project.markets?.filter(m => m.stage !== 'CLOSED').reduce((sum, m) => {
+          return sum + (m.lots?.reduce((s, l) => s + (l.estimatedBudget || 0), 0) || 0);
+        }, 0) || project.dao.estimatedBudget || 0;
+
+        const dates = calculateTimelineDates(launchDate, totalBudget, marketEstimation);
+        const provisionalApprovalNotificationDate = dates.dateNotification;
+
+        const delayDays = openingDate && provisionalApprovalNotificationDate
+          ? differenceInDays(provisionalApprovalNotificationDate, openingDate)
           : 0;
-          
+
         // Determine alert type
         const today = new Date();
         const daysUntilApproval = differenceInDays(provisionalApprovalNotificationDate, today);
-        
+
         let alertType: AlertType = 'overdue';
         if (delayDays >= 60) {
           alertType = 'overdue';
@@ -119,7 +120,7 @@ export function SmDelayAlert({ projects }: SmDelayAlertProps) {
         } else if (daysUntilApproval <= 7 && daysUntilApproval > 0) {
           alertType = 'approaching'; // Within 7 days
         }
-          
+
         return {
           project,
           delayDays,
@@ -153,24 +154,24 @@ export function SmDelayAlert({ projects }: SmDelayAlertProps) {
   // Determine overall alert variant based on highest priority alert
   const highestPriorityAlert = alertProjects[0]?.alertType || 'overdue';
   const alertVariant = highestPriorityAlert === 'overdue' ? 'destructive' : 'warning';
-  
+
   // Determine which icon to use based on highest priority alert
   const AlertIcon = highestPriorityAlert === 'overdue' ? CircleAlert : AlertTriangle;
 
   return (
     <Alert variant={alertVariant} className="mb-6 relative">
-      <button 
+      <button
         onClick={() => setIsVisible(false)}
         className="absolute top-2 right-2 p-1 rounded-full hover:bg-warning/20 focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 transition-colors"
         aria-label="Fermer l'alerte"
       >
         <X className="h-4 w-4" />
       </button>
-      
+
       <AlertIcon className="h-5 w-5" />
       <AlertTitle className="text-base">
-        {highestPriorityAlert === 'overdue' 
-          ? "Délai d'approbation dépassé" 
+        {highestPriorityAlert === 'overdue'
+          ? "Délai d'approbation dépassé"
           : "Date d'approbation prévisionnelle proche"}
       </AlertTitle>
       <AlertDescription>
@@ -199,12 +200,12 @@ export function SmDelayAlert({ projects }: SmDelayAlertProps) {
             </>
           )}
         </div>
-        
+
         {alertProjects.length > 1 && (
           <ul className="mb-4 space-y-3">
             {projectsToShow.map((projectWithInfo) => (
-              <li 
-                key={projectWithInfo.project.id} 
+              <li
+                key={projectWithInfo.project.id}
                 className="flex flex-col sm:flex-row justify-between items-start sm:items-center p-4 rounded-lg border bg-background hover:bg-muted/50 transition-colors gap-3"
               >
                 <div className="flex-1 min-w-0 w-full">
@@ -252,9 +253,9 @@ export function SmDelayAlert({ projects }: SmDelayAlertProps) {
                       {projectWithInfo.alertType === 'overdue' ? 'de retard' : 'restants'}
                     </div>
                   </div>
-                  <Button 
-                    variant="outline" 
-                    size="sm" 
+                  <Button
+                    variant="outline"
+                    size="sm"
                     onClick={() => router.push(`/dao/${projectWithInfo.project.id}`)}
                     className="h-8 px-3 whitespace-nowrap text-xs"
                   >
@@ -265,9 +266,9 @@ export function SmDelayAlert({ projects }: SmDelayAlertProps) {
             ))}
             {alertProjects.length > 5 && !showAllProjects && (
               <li className="text-center pt-2">
-                <Button 
-                  variant="ghost" 
-                  size="sm" 
+                <Button
+                  variant="ghost"
+                  size="sm"
                   onClick={() => setShowAllProjects(true)}
                   className="h-8 px-3 text-sm font-medium"
                 >
@@ -277,9 +278,9 @@ export function SmDelayAlert({ projects }: SmDelayAlertProps) {
             )}
             {showAllProjects && alertProjects.length > 5 && (
               <li className="text-center pt-2">
-                <Button 
-                  variant="ghost" 
-                  size="sm" 
+                <Button
+                  variant="ghost"
+                  size="sm"
                   onClick={() => setShowAllProjects(false)}
                   className="h-8 px-3 text-sm font-medium"
                 >
@@ -289,12 +290,12 @@ export function SmDelayAlert({ projects }: SmDelayAlertProps) {
             )}
           </ul>
         )}
-        
+
         {alertProjects.length === 1 && (
           <div className="flex flex-wrap gap-2">
-            <Button 
-              variant="outline" 
-              size="sm" 
+            <Button
+              variant="outline"
+              size="sm"
               onClick={() => router.push(`/dao/${alertProjects[0].project.id}`)}
             >
               Voir le projet

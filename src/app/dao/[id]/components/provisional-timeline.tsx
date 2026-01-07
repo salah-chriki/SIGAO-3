@@ -3,16 +3,11 @@
 
 import type { HistoryEvent, Project, Market } from '@/lib/types';
 import { useMemo } from 'react';
-import { addDays, differenceInDays } from 'date-fns';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { CalendarClock, FileText, Package } from 'lucide-react';
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
-import { Badge } from '@/components/ui/badge';
 import { HISTORY_ACTIONS } from '@/lib/organization';
 import { formatDateTime } from '@/lib/formatDateTime';
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
-import { cn } from '@/lib/utils';
 
 interface ProvisionalTimelineProps {
   project: Project;
@@ -69,119 +64,86 @@ const getDelayBadge = (delay: number | null, plannedDate: Date | null, actualDat
   return <Badge variant="outline">{`Attendu`}</Badge>;
 }
 
+import { TimelineTable, type TimelineItem } from '@/components/shared/timeline-table';
+import { calculateTimelineDates, type TimelineDates } from '@/lib/timeline-logic';
+import { Badge } from '@/components/ui/badge';
+import { differenceInDays } from 'date-fns';
+
 export function ProvisionalTimeline({ project }: ProvisionalTimelineProps) {
   // Filter out closed markets
   const markets = (project.markets || []).filter(m => m.stage !== 'CLOSED');
 
   // Calculate total budget for AO-level calculations
   const totalBudget = project.dao.lots.reduce((sum, lot) => sum + (lot.estimatedBudget || 0), 0);
-  const nbrJoursOuverture = totalBudget < 2000000 ? 21 : 40;
 
   // Build AO-level timeline (first two steps)
   const aoTimeline = useMemo(() => {
     const launchDate = project.dao.expectedLaunchDate ? new Date(formatDateTime(project.dao.expectedLaunchDate)) : null;
-
     if (!launchDate) return null;
 
-    const steps: { label: AoMilestone; duration: number; actionKey: string | null }[] = [
+    // We use a dummy estimation of 0 for AO steps since they don't depend on market-specific visa rules
+    const dates = calculateTimelineDates(launchDate, totalBudget, 0);
+
+    const timelineData: TimelineItem[] = [
       {
         label: "Date d'ouverture",
-        duration: nbrJoursOuverture,
-        actionKey: AO_MILESTONE_ACTION_MAP["Date d'ouverture"],
+        plannedDate: dates.dateOuverture,
+        actualDate: findEventDateForAo(project.history, AO_MILESTONE_ACTION_MAP["Date d'ouverture"]),
       },
       {
         label: "Date d'achèvement",
-        duration: 15,
-        actionKey: AO_MILESTONE_ACTION_MAP["Date d'achèvement"],
+        plannedDate: dates.dateAchevement,
+        actualDate: findEventDateForAo(project.history, AO_MILESTONE_ACTION_MAP["Date d'achèvement"]),
       },
     ];
 
-    const timelineData: { label: string; plannedDate: Date | null; originalDate: Date | null; actualDate: Date | null }[] = [];
-    let currentBaseline = launchDate;
-    let theoreticalBaseline = launchDate;
-
-    for (const step of steps) {
-      const plannedDate = addDays(currentBaseline, step.duration);
-      const originalDate = addDays(theoreticalBaseline, step.duration);
-      const actualDate = findEventDateForAo(project.history, step.actionKey);
-
-      timelineData.push({ label: step.label, plannedDate, originalDate, actualDate });
-
-      if (actualDate) {
-        currentBaseline = actualDate;
-      } else {
-        currentBaseline = plannedDate;
-      }
-      theoreticalBaseline = originalDate;
-    }
-
     return timelineData;
-  }, [project, nbrJoursOuverture]);
+  }, [project, totalBudget]);
 
   // Build timeline for each market (remaining steps)
   const marketTimelines = useMemo(() => {
     return markets.map(market => {
       const marketId = market.id || '';
+      const launchDate = project.dao.expectedLaunchDate ? new Date(formatDateTime(project.dao.expectedLaunchDate)) : null;
 
-      // Find the base date for market: the definitive judgement date (Achèvement)
-      // If no market events exist yet, we use the AO's completion date as the baseline
-      const achevementStep = aoTimeline.find(s => s.label === "Date d'achèvement");
-      const marketBaseDate = achevementStep?.actualDate || achevementStep?.plannedDate;
-      const theoreticalBaseDate = achevementStep?.originalDate;
+      if (!launchDate) return { market, timeline: null };
 
-      if (!marketBaseDate || !theoreticalBaseDate) {
-        return { market, timeline: null };
-      }
+      // Calculate estimation for this specific market
+      const marketEstimation = market.lots.reduce((sum, lot) => sum + (lot.estimatedBudget || 0), 0);
 
-      // Calculate visa requirement based on total lots budget for this market (estimation)
-      const totalEstimation = market.lots.reduce((sum, lot) => sum + (lot.estimatedBudget || 0), 0);
-      const visaRequired = totalEstimation >= 1000000;
+      const dates = calculateTimelineDates(launchDate, totalBudget, marketEstimation);
 
-      // Logic for market-level steps (follows specific formulas provided)
-      const timelineData: { label: string; plannedDate: Date | null; originalDate: Date | null; actualDate: Date | null }[] = [];
-
-      // 1. Approbation (Always ouverture + 60 = achèvement + 45)
-      const approbationOriginal = addDays(theoreticalBaseDate, 45);
-      const approbationPlanned = addDays(marketBaseDate, 45);
-      const approbationActual = findEventDateForMarket(project.history, MARKET_MILESTONE_ACTION_MAP["Date d'approbation"], marketId);
-      timelineData.push({ label: "Date d'approbation", plannedDate: approbationPlanned, originalDate: approbationOriginal, actualDate: approbationActual });
-
-      // 2. Visa (Achèvement + 20 if >= 1M)
-      let visaPlanned: Date | null = null;
-      let visaOriginal: Date | null = null;
-      let visaActual: Date | null = null;
-      if (visaRequired) {
-        visaOriginal = addDays(theoreticalBaseDate, 20);
-        visaPlanned = addDays(marketBaseDate, 20);
-        visaActual = findEventDateForMarket(project.history, MARKET_MILESTONE_ACTION_MAP["Date de visa"], marketId);
-      }
-      timelineData.push({ label: "Date de visa", plannedDate: visaPlanned, originalDate: visaOriginal, actualDate: visaActual });
-
-      // 3. Notification (Approbation if < 1M, Visa if >= 1M)
-      const notificationOriginal = visaRequired ? visaOriginal : approbationOriginal;
-      // Rolling baseline for notification
-      const notificationBaseline = (visaRequired ? (visaActual || visaPlanned) : (approbationActual || approbationPlanned))!;
-      const notificationPlanned = notificationBaseline;
-      const notificationActual = findEventDateForMarket(project.history, MARKET_MILESTONE_ACTION_MAP["Date de notification d'approbation"], marketId);
-      timelineData.push({ label: "Date de notification d'approbation", plannedDate: notificationPlanned, originalDate: notificationOriginal, actualDate: notificationActual });
-
-      // 4. Enregistrement (Notification + 10)
-      const enregistrementBaseline = notificationActual || notificationPlanned;
-      const enregistrementOriginal = addDays(notificationOriginal!, 10);
-      const enregistrementPlanned = addDays(enregistrementBaseline, 10);
-      const enregistrementActual = findEventDateForMarket(project.history, MARKET_MILESTONE_ACTION_MAP["Date d'enregistrement du marché"], marketId);
-      timelineData.push({ label: "Date d'enregistrement du marché", plannedDate: enregistrementPlanned, originalDate: enregistrementOriginal, actualDate: enregistrementActual });
-
-      // 5. Commencement (Enregistrement + 20 = Old Notification + 30, which is Old Commencement + 10)
-      const commencementBaseline = enregistrementActual || enregistrementPlanned;
-      const commencementOriginal = addDays(enregistrementOriginal, 20);
-      const commencementPlanned = addDays(commencementBaseline, 20);
-      const commencementActual = findEventDateForMarket(project.history, MARKET_MILESTONE_ACTION_MAP["Date de commencement des travaux"], marketId);
-      timelineData.push({ label: "Date de commencement des travaux", plannedDate: commencementPlanned, originalDate: commencementOriginal, actualDate: commencementActual });
+      const timelineData: TimelineItem[] = [
+        {
+          label: "Date d'approbation",
+          plannedDate: dates.dateApprobation,
+          actualDate: findEventDateForMarket(project.history, MARKET_MILESTONE_ACTION_MAP["Date d'approbation"], marketId)
+        },
+        {
+          label: "Date de visa",
+          plannedDate: dates.dateVisa,
+          actualDate: findEventDateForMarket(project.history, MARKET_MILESTONE_ACTION_MAP["Date de visa"], marketId)
+        },
+        {
+          label: "Date de notification d'approbation",
+          plannedDate: dates.dateNotification,
+          actualDate: findEventDateForMarket(project.history, MARKET_MILESTONE_ACTION_MAP["Date de notification d'approbation"], marketId)
+        },
+        {
+          label: "Date d'enregistrement du marché",
+          plannedDate: dates.dateEnregistrement,
+          actualDate: findEventDateForMarket(project.history, MARKET_MILESTONE_ACTION_MAP["Date d'enregistrement du marché"], marketId)
+        },
+        {
+          label: "Date de commencement des travaux",
+          plannedDate: dates.dateCommencement,
+          actualDate: findEventDateForMarket(project.history, MARKET_MILESTONE_ACTION_MAP["Date de commencement des travaux"], marketId)
+        },
+      ];
 
       return { market, timeline: timelineData };
     });
-  }, [project, markets]);
+  }, [project, markets, totalBudget]);
 
   // Helper to get market reference
   const getMarketReference = (market: Market, index: number) => {
@@ -190,48 +152,6 @@ export function ProvisionalTimeline({ project }: ProvisionalTimelineProps) {
     }
     return `Marché ${index + 1} (référence non renseignée)`;
   };
-
-  // Render timeline table
-  const renderTimelineTable = (timeline: { label: string; plannedDate: Date | null; originalDate: Date | null; actualDate: Date | null }[]) => (
-    <Table>
-      <TableHeader>
-        <TableRow className="hover:bg-transparent">
-          <TableHead className="font-semibold">Étape Jalon</TableHead>
-          <TableHead className="font-semibold">Date Estimée</TableHead>
-          <TableHead className="font-semibold">Date Réelle</TableHead>
-          <TableHead className="font-semibold text-right">Écart</TableHead>
-        </TableRow>
-      </TableHeader>
-      <TableBody>
-        {timeline.map((item, idx) => {
-          const delay = item.actualDate && item.plannedDate ? differenceInDays(item.actualDate, item.plannedDate) : null;
-          return (
-            <TableRow key={item.label} className={cn(idx % 2 === 0 ? 'bg-background' : 'bg-muted/30', 'hover:bg-muted/50 transition-colors')}>
-              <TableCell className="font-medium text-sm">{item.label}</TableCell>
-              <TableCell>
-                {item.plannedDate ? (
-                  <div className="flex flex-col">
-                    <span className="text-sm">{formatDateTime(item.plannedDate, "d MMMM yyyy")}</span>
-                    {item.originalDate && item.plannedDate.getTime() !== item.originalDate.getTime() && (
-                      <span className="text-xs text-muted-foreground line-through">
-                        {formatDateTime(item.originalDate, "d MMM")}
-                      </span>
-                    )}
-                  </div>
-                ) : <Badge variant="outline">Non Requis</Badge>}
-              </TableCell>
-              <TableCell className="text-sm">
-                {item.actualDate ? formatDateTime(item.actualDate, "d MMMM yyyy") : <span className="text-muted-foreground">—</span>}
-              </TableCell>
-              <TableCell className="text-right">
-                {getDelayBadge(delay, item.plannedDate, item.actualDate)}
-              </TableCell>
-            </TableRow>
-          )
-        })}
-      </TableBody>
-    </Table>
-  );
 
   // No launch date available
   if (!aoTimeline) {
@@ -282,7 +202,7 @@ export function ProvisionalTimeline({ project }: ProvisionalTimelineProps) {
             </AccordionTrigger>
             <AccordionContent>
               <div className="border rounded-lg shadow-sm mb-2">
-                {renderTimelineTable(aoTimeline)}
+                <TimelineTable items={aoTimeline} />
               </div>
             </AccordionContent>
           </AccordionItem>
@@ -300,7 +220,7 @@ export function ProvisionalTimeline({ project }: ProvisionalTimelineProps) {
                 <AccordionContent>
                   {timeline ? (
                     <div className="border rounded-lg shadow-sm mb-2">
-                      {renderTimelineTable(timeline)}
+                      <TimelineTable items={timeline} />
                     </div>
                   ) : (
                     <div className="text-center py-8 border-2 border-dashed rounded-lg mb-2">
