@@ -8,6 +8,7 @@ import { CalendarClock, FileText, Package } from 'lucide-react';
 import { HISTORY_ACTIONS } from '@/lib/organization';
 import { formatDateTime } from '@/lib/formatDateTime';
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
+import { addDays, differenceInDays } from 'date-fns'; // Added imports
 
 interface ProvisionalTimelineProps {
   project: Project;
@@ -44,30 +45,11 @@ function findEventDateForMarket(history: HistoryEvent[], actionString: string | 
   return event ? new Date(formatDateTime(event.actionDate ?? event.timestamp)) : null;
 }
 
-const getDelayBadge = (delay: number | null, plannedDate: Date | null, actualDate: Date | null) => {
-  if (plannedDate === null) return <Badge variant="outline">Non Requis</Badge>;
 
-  if (actualDate) {
-    if (delay === null) return <Badge variant="secondary">Terminé</Badge>;
-    if (delay < 0) return <Badge className="bg-chart-2/20 text-chart-2 border-chart-2/40">{`${Math.abs(delay)}j en avance`}</Badge>;
-    if (delay === 0) return <Badge className="bg-chart-2/20 text-chart-2 border-chart-2/40">À temps</Badge>;
-    if (delay > 0 && delay <= 7) return <Badge className="bg-chart-5/20 text-chart-5 border-chart-5/40">{`${delay}j de retard`}</Badge>;
-    return <Badge variant="destructive">{`${delay}j de retard`}</Badge>;
-  }
-
-  const today = new Date();
-  const diff = differenceInDays(plannedDate, today);
-
-  if (diff < 0) {
-    return <Badge variant="destructive">{`En retard de ${Math.abs(diff)} j`}</Badge>;
-  }
-  return <Badge variant="outline">{`Attendu`}</Badge>;
-}
 
 import { TimelineTable, type TimelineItem } from '@/components/shared/timeline-table';
 import { calculateTimelineDates, type TimelineDates } from '@/lib/timeline-logic';
-import { Badge } from '@/components/ui/badge';
-import { differenceInDays } from 'date-fns';
+
 
 export function ProvisionalTimeline({ project }: ProvisionalTimelineProps) {
   // Filter out closed markets
@@ -76,15 +58,61 @@ export function ProvisionalTimeline({ project }: ProvisionalTimelineProps) {
   // Calculate total budget for AO-level calculations
   const totalBudget = project.dao.lots.reduce((sum, lot) => sum + (lot.estimatedBudget || 0), 0);
 
-  // Build AO-level timeline (first two steps)
-  const aoTimeline = useMemo(() => {
-    const launchDate = project.dao.expectedLaunchDate ? new Date(formatDateTime(project.dao.expectedLaunchDate)) : null;
-    if (!launchDate) return null;
+  // Helper to process steps and shift dates
+  const processTimelineSteps = (steps: TimelineItem[], initialDelay: number = 0) => {
+    let currentDelay = initialDelay;
 
-    // We use a dummy estimation of 0 for AO steps since they don't depend on market-specific visa rules
+    const processedSteps = steps.map(step => {
+      // If we have a planned date, shift it by the accumulated delay
+      const adjustedPlannedDate = step.plannedDate
+        ? addDays(step.plannedDate, currentDelay)
+        : null;
+
+      // If we have an actual date, recalculate the delay for future steps
+      // New Delay = Actual Date - (Original Planned Date + Any Previous Delay)
+      // Which simplifies to: New Delay = Actual Date - Adjusted Planned Date
+      // Wait, actually:
+      // If a step is delayed by X days from its *original* plan, future steps should be shifted by X.
+      // If we have an actual date, that becomes the new anchor.
+      // The shift for the *next* step should be: (Actual Date - Adjusted Planned Date) + Current Delay
+      // NO, simpler:
+      // The shift for the next step is just (Actual Date - Original Date).
+      // BUT, original dates are relative to each other.
+      // Let's think:
+      // AdjustedPlanned = OriginalPlanned + CurrentDelay.
+      // If Actual exists:
+      //   NextDelay = Actual - OriginalPlanned?
+      //   Example: Planned 10th. Delay +2. Adjusted 12th.
+      //   Actual is 15th.
+      //   This clear means we are 5 days late relative to Original Plan.
+      //   So NextDelay should be 5.
+      //   Calculation: Actual (15) - OriginalPlanned (10) = 5. Correct.
+      //   Calculation: (Actual (15) - Adjusted (12)) + CurrentDelay (2) = 3 + 2 = 5. Correct.
+
+      if (step.actualDate && step.plannedDate) {
+        const diffFromOriginal = differenceInDays(step.actualDate, step.plannedDate);
+        // Only update delay if it increases? Or always update?
+        // "apply this same time shift" implies we just take the latest deviation.
+        currentDelay = diffFromOriginal;
+      }
+
+      return {
+        ...step,
+        plannedDate: adjustedPlannedDate
+      };
+    });
+
+    return { items: processedSteps, finalDelay: currentDelay };
+  };
+
+  // Build AO-level timeline (first two steps)
+  const { items: aoItems, finalDelay: aoDelay } = useMemo(() => {
+    const launchDate = project.dao.expectedLaunchDate ? new Date(formatDateTime(project.dao.expectedLaunchDate)) : null;
+    if (!launchDate) return { items: null, finalDelay: 0 };
+
     const dates = calculateTimelineDates(launchDate, totalBudget, 0);
 
-    const timelineData: TimelineItem[] = [
+    const initialSteps: TimelineItem[] = [
       {
         label: "Date d'ouverture",
         plannedDate: dates.dateOuverture,
@@ -97,11 +125,13 @@ export function ProvisionalTimeline({ project }: ProvisionalTimelineProps) {
       },
     ];
 
-    return timelineData;
+    return processTimelineSteps(initialSteps, 0);
   }, [project, totalBudget]);
 
   // Build timeline for each market (remaining steps)
   const marketTimelines = useMemo(() => {
+    if (!aoItems) return []; // Don't process markets if AO timeline isn't ready
+
     return markets.map(market => {
       const marketId = market.id || '';
       const launchDate = project.dao.expectedLaunchDate ? new Date(formatDateTime(project.dao.expectedLaunchDate)) : null;
@@ -113,7 +143,7 @@ export function ProvisionalTimeline({ project }: ProvisionalTimelineProps) {
 
       const dates = calculateTimelineDates(launchDate, totalBudget, marketEstimation);
 
-      const timelineData: TimelineItem[] = [
+      const initialSteps: TimelineItem[] = [
         {
           label: "Date d'approbation",
           plannedDate: dates.dateApprobation,
@@ -141,9 +171,12 @@ export function ProvisionalTimeline({ project }: ProvisionalTimelineProps) {
         },
       ];
 
-      return { market, timeline: timelineData };
+      // Pass the final delay from the AO phase as the initial delay for the market phase
+      const { items: processedMarketSteps } = processTimelineSteps(initialSteps, aoDelay);
+
+      return { market, timeline: processedMarketSteps };
     });
-  }, [project, markets, totalBudget]);
+  }, [project, markets, totalBudget, aoItems, aoDelay]);
 
   // Helper to get market reference
   const getMarketReference = (market: Market, index: number) => {
@@ -154,7 +187,7 @@ export function ProvisionalTimeline({ project }: ProvisionalTimelineProps) {
   };
 
   // No launch date available
-  if (!aoTimeline) {
+  if (!aoItems) {
     return (
       <Card>
         <CardHeader>
@@ -203,7 +236,7 @@ export function ProvisionalTimeline({ project }: ProvisionalTimelineProps) {
             <AccordionContent className="space-y-4">
               {/* AO milestones table */}
               <div className="border rounded-lg shadow-sm">
-                {renderTimelineTable(aoTimeline)}
+                <TimelineTable items={aoItems} />
               </div>
 
               {/* Market-level timelines nested inside AO */}
@@ -220,7 +253,7 @@ export function ProvisionalTimeline({ project }: ProvisionalTimelineProps) {
                       <AccordionContent>
                         {timeline ? (
                           <div className="border rounded-lg shadow-sm mb-2 bg-background">
-                            {renderTimelineTable(timeline)}
+                            <TimelineTable items={timeline} />
                           </div>
                         ) : (
                           <div className="text-center py-8 border-2 border-dashed rounded-lg mb-2 bg-background">
