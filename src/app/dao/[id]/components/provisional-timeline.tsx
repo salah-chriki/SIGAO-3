@@ -192,7 +192,7 @@ export function ProvisionalTimeline({ project }: ProvisionalTimelineProps) {
       </CardHeader>
       <CardContent className="space-y-4">
         <Accordion type="multiple" defaultValue={['ao', ...markets.filter(m => m.id).map(m => m.id!)]} className="space-y-3">
-          {/* AO-level timeline */}
+          {/* AO-level timeline with nested markets */}
           <AccordionItem value="ao" className="border rounded-lg px-4">
             <AccordionTrigger className="hover:no-underline py-3">
               <div className="flex items-center gap-2">
@@ -200,43 +200,46 @@ export function ProvisionalTimeline({ project }: ProvisionalTimelineProps) {
                 <span className="font-semibold text-sm text-primary">Appel d'Offres</span>
               </div>
             </AccordionTrigger>
-            <AccordionContent>
-              <div className="border rounded-lg shadow-sm mb-2">
-                <TimelineTable items={aoTimeline} />
+            <AccordionContent className="space-y-4">
+              {/* AO milestones table */}
+              <div className="border rounded-lg shadow-sm">
+                {renderTimelineTable(aoTimeline)}
               </div>
+
+              {/* Market-level timelines nested inside AO */}
+              {markets.length > 0 ? (
+                <Accordion type="multiple" defaultValue={markets.filter(m => m.id).map(m => m.id!)} className="space-y-3">
+                  {marketTimelines.map(({ market, timeline }, index) => (
+                    <AccordionItem key={market.id || index} value={market.id || `market-${index}`} className="border rounded-lg px-4 bg-muted/20">
+                      <AccordionTrigger className="hover:no-underline py-3">
+                        <div className="flex items-center gap-2">
+                          <Package className="h-4 w-4 text-primary" />
+                          <span className="font-semibold text-sm text-primary">{getMarketReference(market, index)}</span>
+                        </div>
+                      </AccordionTrigger>
+                      <AccordionContent>
+                        {timeline ? (
+                          <div className="border rounded-lg shadow-sm mb-2 bg-background">
+                            {renderTimelineTable(timeline)}
+                          </div>
+                        ) : (
+                          <div className="text-center py-8 border-2 border-dashed rounded-lg mb-2 bg-background">
+                            <CalendarClock className="h-8 w-8 mx-auto text-muted-foreground/50 mb-2" />
+                            <p className="text-muted-foreground text-sm">L'échéancier sera disponible après le démarrage du processus de contractualisation.</p>
+                          </div>
+                        )}
+                      </AccordionContent>
+                    </AccordionItem>
+                  ))}
+                </Accordion>
+              ) : (
+                <div className="text-center py-8 border-2 border-dashed rounded-lg">
+                  <Package className="h-8 w-8 mx-auto text-muted-foreground/50 mb-2" />
+                  <p className="text-muted-foreground text-sm">Les marchés seront affichés après l'attribution des lots.</p>
+                </div>
+              )}
             </AccordionContent>
           </AccordionItem>
-
-          {/* Market-level timelines */}
-          {markets.length > 0 ? (
-            marketTimelines.map(({ market, timeline }, index) => (
-              <AccordionItem key={market.id || index} value={market.id || `market-${index}`} className="border rounded-lg px-4">
-                <AccordionTrigger className="hover:no-underline py-3">
-                  <div className="flex items-center gap-2">
-                    <Package className="h-4 w-4 text-primary" />
-                    <span className="font-semibold text-sm text-primary">{getMarketReference(market, index)}</span>
-                  </div>
-                </AccordionTrigger>
-                <AccordionContent>
-                  {timeline ? (
-                    <div className="border rounded-lg shadow-sm mb-2">
-                      <TimelineTable items={timeline} />
-                    </div>
-                  ) : (
-                    <div className="text-center py-8 border-2 border-dashed rounded-lg mb-2">
-                      <CalendarClock className="h-8 w-8 mx-auto text-muted-foreground/50 mb-2" />
-                      <p className="text-muted-foreground text-sm">L'échéancier sera disponible après le démarrage du processus de contractualisation.</p>
-                    </div>
-                  )}
-                </AccordionContent>
-              </AccordionItem>
-            ))
-          ) : (
-            <div className="text-center py-8 border-2 border-dashed rounded-lg">
-              <Package className="h-8 w-8 mx-auto text-muted-foreground/50 mb-2" />
-              <p className="text-muted-foreground text-sm">Les marchés seront affichés après l'attribution des lots.</p>
-            </div>
-          )}
         </Accordion>
       </CardContent>
     </Card>
