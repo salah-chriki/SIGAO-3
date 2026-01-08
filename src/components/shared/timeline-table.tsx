@@ -57,11 +57,11 @@ export function TimelineTable({ items }: TimelineTableProps) {
                             {item.plannedDate ? (
                                 <div className="flex flex-col">
                                     <span className="text-sm">{formatDateTime(item.plannedDate, "d MMMM yyyy")}</span>
-                                    {item.originalDate && item.plannedDate.getTime() !== item.originalDate.getTime() && (
+                                    {/* {item.originalDate && item.plannedDate.getTime() !== item.originalDate.getTime() && (
                                         <span className="text-xs text-muted-foreground line-through">
                                             {formatDateTime(item.originalDate, "d MMM")}
                                         </span>
-                                    )}
+                                    )} */}
                                 </div>
                             ) : <Badge variant="outline">Non Requis</Badge>}
                         </TableCell>

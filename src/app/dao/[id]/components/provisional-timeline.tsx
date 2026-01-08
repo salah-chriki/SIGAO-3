@@ -1,55 +1,26 @@
 
 'use client';
 
-import type { HistoryEvent, Project, Market } from '@/lib/types';
+import type { Project, Market } from '@/lib/types';
 import { useMemo } from 'react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { CalendarClock, FileText, Package } from 'lucide-react';
-import { HISTORY_ACTIONS } from '@/lib/organization';
 import { formatDateTime } from '@/lib/formatDateTime';
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
-import { addDays, differenceInDays } from 'date-fns'; // Added imports
+import { TimelineTable, type TimelineItem } from '@/components/shared/timeline-table';
+import { calculateTimelineDates } from '@/lib/timeline-logic';
+import {
+  AO_MILESTONE_ACTION_MAP,
+  MARKET_MILESTONE_ACTION_MAP,
+  findEventDateForAo,
+  findEventDateForMarket,
+  processTimelineSteps,
+  getMarketBudget
+} from '@/lib/milestone-utils';
 
 interface ProvisionalTimelineProps {
   project: Project;
 }
-
-// AO-level milestones (before market creation)
-type AoMilestone = "Date d'ouverture" | "Date d'achèvement";
-
-// Market-level milestones (per market)
-type MarketMilestone = "Date d'approbation" | "Date de visa" | "Date de notification d'approbation" | "Date d'enregistrement du marché" | "Date de commencement des travaux";
-
-const AO_MILESTONE_ACTION_MAP: Record<AoMilestone, string | null> = {
-  "Date d'ouverture": HISTORY_ACTIONS.BIDDING_CLOSED_OPENING_PLIS,
-  "Date d'achèvement": HISTORY_ACTIONS.DEFINITIVE_JUDGEMENT,
-};
-
-const MARKET_MILESTONE_ACTION_MAP: Record<MarketMilestone, string | null> = {
-  "Date d'approbation": HISTORY_ACTIONS.MARKET_APPROVED_SM,
-  "Date de visa": HISTORY_ACTIONS.MARKET_VISA_SM,
-  "Date de notification d'approbation": HISTORY_ACTIONS.APPROVAL_NOTIFIED_PROVIDER,
-  "Date d'enregistrement du marché": HISTORY_ACTIONS.MARKET_HANDOVER_CONFIRMED,
-  "Date de commencement des travaux": HISTORY_ACTIONS.SERVICE_ORDER_ISSUED
-};
-
-function findEventDateForAo(history: HistoryEvent[], actionString: string | null): Date | null {
-  if (!actionString) return null;
-  const event = history.find(h => h.action.includes(actionString));
-  return event ? new Date(formatDateTime(event.actionDate ?? event.timestamp)) : null;
-}
-
-function findEventDateForMarket(history: HistoryEvent[], actionString: string | null, marketId: string): Date | null {
-  if (!actionString) return null;
-  const event = history.find(h => h.action.includes(actionString) && h.marketId === marketId);
-  return event ? new Date(formatDateTime(event.actionDate ?? event.timestamp)) : null;
-}
-
-
-
-import { TimelineTable, type TimelineItem } from '@/components/shared/timeline-table';
-import { calculateTimelineDates, type TimelineDates } from '@/lib/timeline-logic';
-
 
 export function ProvisionalTimeline({ project }: ProvisionalTimelineProps) {
   // Filter out closed markets
@@ -57,53 +28,6 @@ export function ProvisionalTimeline({ project }: ProvisionalTimelineProps) {
 
   // Calculate total budget for AO-level calculations
   const totalBudget = project.dao.lots.reduce((sum, lot) => sum + (lot.estimatedBudget || 0), 0);
-
-  // Helper to process steps and shift dates
-  const processTimelineSteps = (steps: TimelineItem[], initialDelay: number = 0) => {
-    let currentDelay = initialDelay;
-
-    const processedSteps = steps.map(step => {
-      // If we have a planned date, shift it by the accumulated delay
-      const adjustedPlannedDate = step.plannedDate
-        ? addDays(step.plannedDate, currentDelay)
-        : null;
-
-      // If we have an actual date, recalculate the delay for future steps
-      // New Delay = Actual Date - (Original Planned Date + Any Previous Delay)
-      // Which simplifies to: New Delay = Actual Date - Adjusted Planned Date
-      // Wait, actually:
-      // If a step is delayed by X days from its *original* plan, future steps should be shifted by X.
-      // If we have an actual date, that becomes the new anchor.
-      // The shift for the *next* step should be: (Actual Date - Adjusted Planned Date) + Current Delay
-      // NO, simpler:
-      // The shift for the next step is just (Actual Date - Original Date).
-      // BUT, original dates are relative to each other.
-      // Let's think:
-      // AdjustedPlanned = OriginalPlanned + CurrentDelay.
-      // If Actual exists:
-      //   NextDelay = Actual - OriginalPlanned?
-      //   Example: Planned 10th. Delay +2. Adjusted 12th.
-      //   Actual is 15th.
-      //   This clear means we are 5 days late relative to Original Plan.
-      //   So NextDelay should be 5.
-      //   Calculation: Actual (15) - OriginalPlanned (10) = 5. Correct.
-      //   Calculation: (Actual (15) - Adjusted (12)) + CurrentDelay (2) = 3 + 2 = 5. Correct.
-
-      if (step.actualDate && step.plannedDate) {
-        const diffFromOriginal = differenceInDays(step.actualDate, step.plannedDate);
-        // Only update delay if it increases? Or always update?
-        // "apply this same time shift" implies we just take the latest deviation.
-        currentDelay = diffFromOriginal;
-      }
-
-      return {
-        ...step,
-        plannedDate: adjustedPlannedDate
-      };
-    });
-
-    return { items: processedSteps, finalDelay: currentDelay };
-  };
 
   // Build AO-level timeline (first two steps)
   const { items: aoItems, finalDelay: aoDelay } = useMemo(() => {
@@ -138,10 +62,10 @@ export function ProvisionalTimeline({ project }: ProvisionalTimelineProps) {
 
       if (!launchDate) return { market, timeline: null };
 
-      // Calculate estimation for this specific market
-      const marketEstimation = market.lots.reduce((sum, lot) => sum + (lot.estimatedBudget || 0), 0);
+      // Calculate budget for this specific market (awarded bid if available, else estimation)
+      const marketBudget = getMarketBudget(market.lots);
 
-      const dates = calculateTimelineDates(launchDate, totalBudget, marketEstimation);
+      const dates = calculateTimelineDates(launchDate, totalBudget, marketBudget);
 
       const initialSteps: TimelineItem[] = [
         {

@@ -48,7 +48,6 @@ export function ContractingActions({
       .sort((a, b) => b.getTime() - a.getTime());
     return dates[0];
   }, [project.history]);
-  console.log(project.markets);
 
   // Find the most recent CE comment from history
   const recentCeComment = useMemo(() => {
@@ -132,8 +131,6 @@ export function ContractingActions({
             {activeMarkets.length > 0 ? (
               <div className="mt-2 space-y-4">
                 {activeMarkets.map(market => {
-                  console.log(market);
-
                   const marketLots = market.lots || [];
                   const awardedCompanies = Array.from(new Set(
                     marketLots.map(lot => {

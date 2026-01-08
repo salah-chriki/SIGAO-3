@@ -5,36 +5,57 @@ import { useMemo, useState, useEffect } from 'react';
 import { useProjectStore } from '@/stores/project-store';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import React from 'react';
-import { ArrowUpDown, Clock, ListChecks, Package, Percent, Printer } from 'lucide-react';
+import { ArrowUpDown, Clock, FileText, ListChecks, Package, Percent, Printer } from 'lucide-react';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Badge } from '@/components/ui/badge';
-import { differenceInDays, format } from 'date-fns';
-import { fr } from 'date-fns/locale';
-import type { Project, HistoryEvent, Market } from '@/lib/types';
+import { differenceInDays } from 'date-fns';
+import type { Project, Market } from '@/lib/types';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Label } from '@/components/ui/label';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
 import { useDirectionStore } from '@/stores/direction-store';
-import { HISTORY_ACTIONS } from '@/lib/organization';
+import { useDivisionStore } from '@/stores/division-store';
 import { TransitionLink } from '@/components/shared/transition-link';
 import { withAuth } from '@/hooks/withAuth';
 import { formatDateTime } from '@/lib/formatDateTime';
-import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
-import { TimelineTable } from '@/components/shared/timeline-table';
-import { calculateTimelineDates, getDelayInfo } from '@/lib/timeline-logic';
+import { calculateTimelineDates } from '@/lib/timeline-logic';
+import {
+    AO_MILESTONE_ACTION_MAP,
+    MARKET_MILESTONE_ACTION_MAP,
+    findEventDateForAo,
+    findEventDateForMarket,
+    processTimelineSteps,
+    getMarketAwardedAmount,
+    type AoMilestone,
+    type MarketMilestone,
+    type TimelineMilestone
+} from '@/lib/milestone-utils';
 
-type Milestone = "Date d'ouverture" | "Date d'achèvement" | "Date d'approbation" | "Date de visa" | "Date de notification d'approbation" | "Date d'enregistrement du marché" | "Date de commencement des travaux";
-
-type MilestoneDelayInfo = {
-    projectId: string;
-    projectName: string;
-    marketId: string;
-    marketReference: string;
-    milestone: Milestone;
+type MilestoneItem = {
+    label: string;
     plannedDate: Date | null;
+    originalDate?: Date | null;
     actualDate: Date | null;
     delay: number | null;
+};
+
+type MarketTimeline = {
+    market: Market;
+    reference: string;
+    amount: number;
+    milestones: MilestoneItem[];
+    maxDelay: number;
+};
+
+type DaoReport = {
+    project: Project;
+    direction: string;
+    division: string;
+    aoMilestones: MilestoneItem[];
+    aoDelay: number;
+    marketTimelines: MarketTimeline[];
+    maxDelay: number;
 };
 
 const KpiCard = ({ title, value, icon: Icon, description }: { title: string; value: string | number; icon: React.ElementType; description?: string }) => (
@@ -50,38 +71,12 @@ const KpiCard = ({ title, value, icon: Icon, description }: { title: string; val
     </Card>
 );
 
-
-const MILESTONE_ACTION_MAP: Record<Milestone, string | null> = {
-    "Date d'ouverture": HISTORY_ACTIONS.BIDDING_CLOSED_OPENING_PLIS,
-    "Date d'achèvement": HISTORY_ACTIONS.DEFINITIVE_JUDGEMENT,
-    "Date d'approbation": HISTORY_ACTIONS.MARKET_APPROVED_SM,
-    "Date de visa": HISTORY_ACTIONS.MARKET_VISA_SM,
-    "Date de notification d'approbation": HISTORY_ACTIONS.APPROVAL_NOTIFIED_PROVIDER,
-    "Date d'enregistrement du marché": HISTORY_ACTIONS.MARKET_HANDOVER_CONFIRMED,
-    "Date de commencement des travaux": HISTORY_ACTIONS.SERVICE_ORDER_ISSUED
-};
-
-const MILESTONE_ORDER: Milestone[] = [
-    "Date d'ouverture",
-    "Date d'achèvement",
-    "Date d'approbation",
-    "Date de visa",
-    "Date de notification d'approbation",
-    "Date d'enregistrement du marché",
-    "Date de commencement des travaux"
-];
-
-function findEventDate(history: HistoryEvent[], actionString: string | null, marketId: string): Date | null {
-    if (!actionString) return null;
-    const event = history.find(h => h.action.includes(actionString) && h.marketId === marketId);
-    return event ? new Date(formatDateTime(event.actionDate ?? event.timestamp)) : null;
-}
-
 function MilestoneDelayReportPage() {
     const { projects } = useProjectStore();
     const { directions: allDirections } = useDirectionStore();
+    const { divisions: allDivisions } = useDivisionStore();
     const directionMap = useMemo(() => new Map(allDirections.map(d => [d.id, d.abbreviation])), [allDirections]);
-
+    const divisionMap = useMemo(() => new Map(allDivisions.map(d => [d.id, d.abbreviation])), [allDivisions]);
 
     const [sortConfig, setSortConfig] = useState<{ key: string; direction: 'asc' | 'desc' }>({ key: 'delay', direction: 'desc' });
     const [directionFilter, setDirectionFilter] = useState<string>('all');
@@ -99,7 +94,8 @@ function MilestoneDelayReportPage() {
         const filtered = directionFilter === 'all'
             ? projectsWithLaunchDate
             : projectsWithLaunchDate.filter(p => p.directionId === directionFilter);
-        return ['all', ...Array.from(new Set(filtered.map(p => p.id)))];
+        const ids = Array.from(new Set(filtered.map(p => p.id).filter((id): id is string => !!id)));
+        return ['all', ...ids];
     }, [projectsWithLaunchDate, directionFilter]);
 
     const daoMap = useMemo(() => new Map(projectsWithLaunchDate.map(p => [p.id, p.name])), [projectsWithLaunchDate]);
@@ -108,138 +104,160 @@ function MilestoneDelayReportPage() {
         setDaoFilter('all');
     }, [directionFilter]);
 
-    const delayData: MilestoneDelayInfo[] = useMemo(() => {
-        const allMilestones: MilestoneDelayInfo[] = [];
+    // Build structured report data with AO + Market separation
+    const daoReports: DaoReport[] = useMemo(() => {
+        return projectsWithLaunchDate.map(project => {
+            if (!project.dao.expectedLaunchDate) return null;
 
-        projectsWithLaunchDate.forEach(project => {
-            const launchDate = project.dao.expectedLaunchDate ? new Date(formatDateTime(project.dao.expectedLaunchDate)) : null;
-            if (!launchDate) return;
-
-            const markets = (project.markets || []).filter(m => m.stage !== 'CLOSED');
+            const launchDate = new Date(formatDateTime(project.dao.expectedLaunchDate));
             const totalBudget = project.dao.lots.reduce((sum, lot) => sum + (lot.estimatedBudget || 0), 0);
+            const dates = calculateTimelineDates(launchDate, totalBudget, 0);
 
-            markets.forEach((market, marketIndex) => {
+            // AO-level milestones - use processTimelineSteps for delay cascading
+            const aoInitialSteps: TimelineMilestone[] = [
+                {
+                    label: "Date d'ouverture",
+                    plannedDate: dates.dateOuverture,
+                    actualDate: findEventDateForAo(project.history, AO_MILESTONE_ACTION_MAP["Date d'ouverture"]),
+                },
+                {
+                    label: "Date d'achèvement",
+                    plannedDate: dates.dateAchevement,
+                    actualDate: findEventDateForAo(project.history, AO_MILESTONE_ACTION_MAP["Date d'achèvement"]),
+                }
+            ];
+
+            // Process AO milestones with delay cascading
+            const { items: processedAoMilestones, finalDelay: aoDelay } = processTimelineSteps(aoInitialSteps, 0);
+            const aoMilestones: MilestoneItem[] = processedAoMilestones.map(m => ({
+                label: m.label,
+                plannedDate: m.plannedDate,
+                originalDate: m.originalDate,
+                actualDate: m.actualDate,
+                delay: m.delay ?? null
+            }));
+
+            // Market-level timelines
+            const markets = (project.markets || []).filter(m => m.stage !== 'CLOSED');
+            const marketTimelines: MarketTimeline[] = markets.map((market, idx) => {
                 const marketId = market.id || '';
-                const marketReference = market.reference || `Marché ${marketIndex + 1}`;
-                const marketEstimation = market.lots.reduce((sum, lot) => sum + (lot.estimatedBudget || 0), 0);
+                // Get awarded bid amount for each lot in the market (for display and visa calculation)
+                const marketAmount = getMarketAwardedAmount(market.lots);
+                // Use awarded amount for timeline calculation (visa requirement based on actual contract value)
+                const marketDates = calculateTimelineDates(launchDate, totalBudget, marketAmount);
 
-                const dates = calculateTimelineDates(launchDate, totalBudget, marketEstimation);
-
-                const milestoneConfig: { label: Milestone; plannedDate: Date | null }[] = [
-                    { label: "Date d'ouverture", plannedDate: dates.dateOuverture },
-                    { label: "Date d'achèvement", plannedDate: dates.dateAchevement },
-                    { label: "Date d'approbation", plannedDate: dates.dateApprobation },
-                    { label: "Date de visa", plannedDate: dates.dateVisa },
-                    { label: "Date de notification d'approbation", plannedDate: dates.dateNotification },
-                    { label: "Date d'enregistrement du marché", plannedDate: dates.dateEnregistrement },
-                    { label: "Date de commencement des travaux", plannedDate: dates.dateCommencement },
+                const marketInitialSteps: TimelineMilestone[] = [
+                    {
+                        label: "Date d'approbation",
+                        plannedDate: marketDates.dateApprobation,
+                        actualDate: findEventDateForMarket(project.history, MARKET_MILESTONE_ACTION_MAP["Date d'approbation"], marketId),
+                    },
+                    // Only include visa if required
+                    ...(marketDates.dateVisa ? [{
+                        label: "Date de visa",
+                        plannedDate: marketDates.dateVisa,
+                        actualDate: findEventDateForMarket(project.history, MARKET_MILESTONE_ACTION_MAP["Date de visa"], marketId),
+                    }] : []),
+                    {
+                        label: "Date de notification d'approbation",
+                        plannedDate: marketDates.dateNotification,
+                        actualDate: findEventDateForMarket(project.history, MARKET_MILESTONE_ACTION_MAP["Date de notification d'approbation"], marketId),
+                    },
+                    {
+                        label: "Date d'enregistrement du marché",
+                        plannedDate: marketDates.dateEnregistrement,
+                        actualDate: findEventDateForMarket(project.history, MARKET_MILESTONE_ACTION_MAP["Date d'enregistrement du marché"], marketId),
+                    },
+                    {
+                        label: "Date de commencement des travaux",
+                        plannedDate: marketDates.dateCommencement,
+                        actualDate: findEventDateForMarket(project.history, MARKET_MILESTONE_ACTION_MAP["Date de commencement des travaux"], marketId),
+                    }
                 ];
 
-                milestoneConfig.forEach(cfg => {
-                    const actualDate = findEventDate(project.history, MILESTONE_ACTION_MAP[cfg.label], marketId);
-                    allMilestones.push({
-                        projectId: project.id || '',
-                        projectName: project.name || '',
-                        marketId,
-                        marketReference,
-                        milestone: cfg.label,
-                        plannedDate: cfg.plannedDate,
-                        actualDate,
-                        delay: actualDate && cfg.plannedDate ? differenceInDays(actualDate, cfg.plannedDate) : null
-                    });
-                });
+                // Process market milestones with delay cascading - start with AO's final delay
+                const { items: processedMarketMilestones } = processTimelineSteps(marketInitialSteps, aoDelay);
+                const milestones: MilestoneItem[] = processedMarketMilestones.map(m => ({
+                    label: m.label,
+                    plannedDate: m.plannedDate,
+                    originalDate: m.originalDate,
+                    actualDate: m.actualDate,
+                    delay: m.delay ?? null
+                }));
+
+                const delays = milestones.map(m => m.delay).filter((d): d is number => d !== null);
+                const maxDelay = delays.length > 0 ? Math.max(...delays) : -Infinity;
+
+                return {
+                    market,
+                    reference: market.reference || `Marché ${idx + 1}`,
+                    amount: marketAmount,
+                    milestones,
+                    maxDelay
+                };
             });
-        });
-        return allMilestones;
-    }, [projectsWithLaunchDate]);
 
-    const filteredDelayData = useMemo(() => {
-        return delayData.filter(item => {
-            const project = projectsWithLaunchDate.find(p => p.id === item.projectId);
-            if (!project) return false;
+            // Calculate max delay across all milestones
+            const allDelays = [
+                ...aoMilestones.map(m => m.delay),
+                ...marketTimelines.flatMap(mt => mt.milestones.map(m => m.delay))
+            ].filter((d): d is number => d !== null);
+            const maxDelay = allDelays.length > 0 ? Math.max(...allDelays) : -Infinity;
 
-            if (directionFilter !== 'all' && project.directionId !== directionFilter) return false;
-            if (daoFilter !== 'all' && item.projectId !== daoFilter) return false;
+            return {
+                project,
+                direction: directionMap.get(project.directionId) || project.directionId,
+                division: divisionMap.get(project.divisionId || '') || '',
+                aoMilestones,
+                aoDelay,
+                marketTimelines,
+                maxDelay
+            };
+        }).filter((r): r is DaoReport => r !== null);
+    }, [projectsWithLaunchDate, directionMap, divisionMap]);
 
-            if (statusFilter === 'retard' && (item.delay === null || item.delay <= 0)) return false;
-            if (statusFilter === 'avance' && (item.delay === null || item.delay >= 0)) return false;
-            if (statusFilter === 'attente' && item.actualDate !== null) return false;
-            if (statusFilter === 'non_requis' && item.plannedDate !== null) return false;
+    // Filter and sort the reports
+    const filteredReports = useMemo(() => {
+        let filtered = daoReports.filter(report => {
+            if (directionFilter !== 'all' && report.project.directionId !== directionFilter) return false;
+            if (daoFilter !== 'all' && report.project.id !== daoFilter) return false;
+
+            // Status filter applies to all milestones
+            if (statusFilter !== 'all') {
+                const allMilestones = [
+                    ...report.aoMilestones,
+                    ...report.marketTimelines.flatMap(mt => mt.milestones)
+                ];
+
+                const hasMatchingMilestone = allMilestones.some(m => {
+                    if (statusFilter === 'retard') return m.delay !== null && m.delay > 0;
+                    if (statusFilter === 'avance') return m.delay !== null && m.delay < 0;
+                    if (statusFilter === 'attente') return m.actualDate === null && m.plannedDate !== null;
+                    if (statusFilter === 'non_requis') return m.plannedDate === null;
+                    return true;
+                });
+
+                if (!hasMatchingMilestone) return false;
+            }
 
             return true;
         });
-    }, [delayData, projectsWithLaunchDate, directionFilter, daoFilter, statusFilter]);
 
-    const kpiData = useMemo(() => {
-        const completedMilestones = filteredDelayData.filter(item => item.actualDate !== null);
-        const delayedMilestones = completedMilestones.filter(item => item.delay! > 0);
-
-        const totalDelay = delayedMilestones.reduce((acc, item) => acc + item.delay!, 0);
-        const averageDelay = delayedMilestones.length > 0 ? (totalDelay / delayedMilestones.length).toFixed(1) : '0';
-
-        const onTimeCount = completedMilestones.filter(item => item.delay! <= 0).length;
-        const onTimeRate = completedMilestones.length > 0 ? ((onTimeCount / completedMilestones.length) * 100).toFixed(0) : '100';
-
-        return {
-            totalAnalyzed: completedMilestones.length,
-            averageDelay: `${averageDelay} jours`,
-            onTimeRate: `${onTimeRate}%`,
-        };
-    }, [filteredDelayData]);
-
-    const groupedAndSortedData = useMemo(() => {
-        // Group by market (projectId + marketId combo)
-        const groupedByMarket: Record<string, { project: Project; marketId: string; marketReference: string; milestones: MilestoneDelayInfo[] }> = filteredDelayData.reduce((acc, item) => {
-            const project = projectsWithLaunchDate.find(p => p.id === item.projectId);
-            if (!project) return acc;
-            const groupKey = `${item.projectId}-${item.marketId}`;
-            if (!acc[groupKey]) {
-                acc[groupKey] = { project, marketId: item.marketId, marketReference: item.marketReference, milestones: [] };
-            }
-            acc[groupKey].milestones.push(item);
-            return acc;
-        }, {} as Record<string, { project: Project; marketId: string; marketReference: string; milestones: MilestoneDelayInfo[] }>);
-
-        let marketGroups = Object.values(groupedByMarket).map(group => {
-            // Build milestones in fixed order
-            const milestonesInOrder = MILESTONE_ORDER
-                .map(milestoneType => group.milestones.find(m => m.milestone === milestoneType))
-                .filter(Boolean) as MilestoneDelayInfo[];
-
-            // Calculate budget from market lots
-            const market = group.project.markets?.find(m => m.id === group.marketId);
-            const estimation = market ? market.lots.reduce((sum, lot) => sum + (lot.estimatedBudget || 0), 0) : 0;
-
-            return {
-                projectId: group.project.id,
-                projectName: group.project.name,
-                marketId: group.marketId,
-                marketReference: group.marketReference,
-                estimation,
-                launchDate: group.project.dao.expectedLaunchDate,
-                direction: directionMap.get(group.project.directionId) || group.project.directionId,
-                milestones: milestonesInOrder,
-                maxDelay: Math.max(...milestonesInOrder.map(m => m.delay ?? -Infinity)),
-            };
-        });
-
+        // Sort
         if (sortConfig.key) {
-            marketGroups.sort((a, b) => {
+            filtered.sort((a, b) => {
                 let aValue: string | number;
                 let bValue: string | number;
 
                 if (sortConfig.key === 'projectName') {
-                    aValue = a.projectName || '';
-                    bValue = b.projectName || '';
+                    aValue = a.project.name || '';
+                    bValue = b.project.name || '';
                 } else if (sortConfig.key === 'delay') {
-                    const delayA = a.maxDelay === -Infinity ? -1e9 : a.maxDelay;
-                    const delayB = b.maxDelay === -Infinity ? -1e9 : b.maxDelay;
-                    aValue = delayA;
-                    bValue = delayB;
-                }
-                else {
-                    aValue = a.projectName || '';
-                    bValue = b.projectName || '';
+                    aValue = a.maxDelay === -Infinity ? -1e9 : a.maxDelay;
+                    bValue = b.maxDelay === -Infinity ? -1e9 : b.maxDelay;
+                } else {
+                    aValue = a.project.name || '';
+                    bValue = b.project.name || '';
                 }
 
                 if (aValue < bValue) return sortConfig.direction === 'asc' ? -1 : 1;
@@ -247,8 +265,32 @@ function MilestoneDelayReportPage() {
                 return 0;
             });
         }
-        return marketGroups;
-    }, [filteredDelayData, projectsWithLaunchDate, sortConfig, directionMap]);
+
+        return filtered;
+    }, [daoReports, directionFilter, daoFilter, statusFilter, sortConfig]);
+
+    // KPI calculations
+    const kpiData = useMemo(() => {
+        const allMilestones = filteredReports.flatMap(r => [
+            ...r.aoMilestones,
+            ...r.marketTimelines.flatMap(mt => mt.milestones)
+        ]);
+
+        const completedMilestones = allMilestones.filter(m => m.actualDate !== null);
+        const delayedMilestones = completedMilestones.filter(m => m.delay !== null && m.delay > 0);
+
+        const totalDelay = delayedMilestones.reduce((acc, m) => acc + (m.delay || 0), 0);
+        const averageDelay = delayedMilestones.length > 0 ? (totalDelay / delayedMilestones.length).toFixed(1) : '0';
+
+        const onTimeCount = completedMilestones.filter(m => m.delay !== null && m.delay <= 0).length;
+        const onTimeRate = completedMilestones.length > 0 ? ((onTimeCount / completedMilestones.length) * 100).toFixed(0) : '100';
+
+        return {
+            totalAnalyzed: completedMilestones.length,
+            averageDelay: `${averageDelay} jours`,
+            onTimeRate: `${onTimeRate}%`,
+        };
+    }, [filteredReports]);
 
     const requestSort = (key: string) => {
         let direction: 'asc' | 'desc' = 'asc';
@@ -256,23 +298,28 @@ function MilestoneDelayReportPage() {
         setSortConfig({ key, direction });
     };
 
-    const getDelayBadge = (plannedDate: Date | null, actualDate: Date | null) => {
-        const { type, delay } = getDelayInfo(plannedDate, actualDate);
+    const getDelayBadge = (delay: number | null, plannedDate: Date | null, actualDate: Date | null) => {
+        if (plannedDate === null) return <Badge variant="outline">Non Requis</Badge>;
 
-        switch (type) {
-            case 'non_requis':
-                return <Badge variant="outline">Non Requis</Badge>;
-            case 'completed':
-                if (delay === null) return <Badge variant="secondary">Terminé</Badge>;
-                if (delay < 0) return <Badge className="bg-chart-2/20 text-chart-2 border-chart-2/40">{`${Math.abs(delay)}j en avance`}</Badge>;
-                if (delay === 0) return <Badge className="bg-chart-2/20 text-chart-2 border-chart-2/40">À temps</Badge>;
-                if (delay > 0 && delay <= 7) return <Badge className="bg-chart-5/20 text-chart-5 border-chart-5/40">{`${delay}j de retard`}</Badge>;
-                return <Badge variant="destructive">{`${delay}j de retard`}</Badge>;
-            case 'overdue':
-                return <Badge variant="destructive">{`En retard de ${delay} j`}</Badge>;
-            case 'pending':
-                return <Badge variant="outline">{`Dans ${delay} j`}</Badge>;
+        if (actualDate) { // Milestone is completed
+            if (delay === null) return <Badge variant="secondary">Terminé</Badge>; // Should not happen if actualDate is set, but for safety
+            if (delay < 0) return <Badge className="bg-chart-2/20 text-chart-2 border-chart-2/40">{`${Math.abs(delay)}j en avance`}</Badge>;
+            if (delay === 0) return <Badge className="bg-chart-2/20 text-chart-2 border-chart-2/40">À temps</Badge>;
+            if (delay > 0 && delay <= 7) return <Badge className="bg-chart-5/20 text-chart-5 border-chart-5/40">{`${delay}j de retard`}</Badge>;
+            return <Badge variant="destructive">{`${delay}j de retard`}</Badge>;
         }
+
+        // Milestone is pending
+        const today = new Date();
+        const diff = differenceInDays(plannedDate, today);
+
+        if (diff < 0) {
+            return <Badge variant="destructive">{`En retard de ${Math.abs(diff)} j`}</Badge>;
+        }
+        if (diff === 0) {
+            return <Badge variant="warning">Aujourd'hui</Badge>;
+        }
+        return <Badge variant="outline">{`Dans ${diff} j`}</Badge>;
     }
 
     const SortableHeader = ({ sortKey, children, className }: { sortKey: string; children: React.ReactNode; className?: string }) => (
@@ -301,9 +348,9 @@ function MilestoneDelayReportPage() {
 
             <Card>
                 <CardHeader>
-                    <CardTitle>Analyse Détaillée par Marché</CardTitle>
+                    <CardTitle>Analyse Détaillée par DAO</CardTitle>
                     <CardDescription>
-                        Filtrez et triez les données pour identifier les goulots d'étranglement et les performances par marché.
+                        Filtrez et triez les données pour identifier les goulots d'étranglement et les performances par DAO.
                     </CardDescription>
                 </CardHeader>
                 <CardContent className="pt-6">
@@ -324,7 +371,7 @@ function MilestoneDelayReportPage() {
                                 <Select value={daoFilter} onValueChange={setDaoFilter} disabled={availableDaos.length <= 1}>
                                     <SelectTrigger id="dao-filter" className="w-[300px]"><SelectValue /></SelectTrigger>
                                     <SelectContent>
-                                        {availableDaos.map(pId => <SelectItem key={pId} value={pId || ''}>{pId === 'all' ? 'Tous les AOs' : daoMap.get(pId || '')}</SelectItem>)}
+                                        {availableDaos.map(pId => <SelectItem key={pId} value={pId}>{pId === 'all' ? 'Tous les AOs' : (daoMap.get(pId) || pId)}</SelectItem>)}
                                     </SelectContent>
                                 </Select>
                             </div>
@@ -348,42 +395,170 @@ function MilestoneDelayReportPage() {
                         </Button>
                     </div>
 
-                    <Accordion type="multiple" defaultValue={groupedAndSortedData.slice(0, 5).map(g => `${g.projectId}-${g.marketId}`)} className="space-y-3">
-                        {groupedAndSortedData.length > 0 ? (
-                            groupedAndSortedData.map((group) => (
-                                <AccordionItem key={`${group.projectId}-${group.marketId}`} value={`${group.projectId}-${group.marketId}`} className="border rounded-lg px-4">
-                                    <AccordionTrigger className="hover:no-underline py-3">
-                                        <div className="flex items-center justify-between w-full pr-4">
-                                            <div className="flex items-center gap-3">
-                                                <Package className="h-4 w-4 text-primary" />
-                                                <div className="flex flex-col items-start">
-                                                    <span className="font-semibold text-sm text-primary">{group.marketReference}</span>
-                                                    <TransitionLink href={`/dao/${group.projectId}`} className="text-xs text-muted-foreground hover:underline">{group.projectName}</TransitionLink>
-                                                </div>
+                    {/* Flat Report Table with Hierarchical Structure */}
+                    <div className="border rounded-lg overflow-hidden">
+                        <Table>
+                            <TableHeader>
+                                <TableRow className="bg-muted/50">
+                                    <TableHead className="font-semibold w-[22%]">DAO</TableHead>
+                                    <TableHead className="font-semibold w-[18%]">Section</TableHead>
+                                    <TableHead className="font-semibold w-[22%]">Étape Jalon</TableHead>
+                                    <TableHead className="font-semibold w-[12%]">Date Prévue</TableHead>
+                                    <TableHead className="font-semibold w-[12%]">Date Réelle</TableHead>
+                                    <TableHead className="font-semibold text-right">Écart</TableHead>
+                                </TableRow>
+                            </TableHeader>
+                            <TableBody>
+                                {filteredReports.length > 0 ? (
+                                    filteredReports.map((report, reportIdx) => {
+                                        // Calculate total rows for this DAO (AO + all markets)
+                                        const totalMilestones = report.aoMilestones.length + 
+                                            report.marketTimelines.reduce((sum, mt) => sum + mt.milestones.length, 0);
+                                        
+                                        // Build all rows for this DAO
+                                        const rows: React.ReactNode[] = [];
+                                        let rowIndex = 0;
+
+                                        // AO milestones
+                                        report.aoMilestones.forEach((m, mIdx) => {
+                                            const isFirstOfDao = rowIndex === 0;
+                                            const isFirstOfSection = mIdx === 0;
+                                            
+                                            rows.push(
+                                                <TableRow 
+                                                    key={`${report.project.id}-ao-${m.label}`}
+                                                    className={cn(
+                                                        reportIdx % 2 === 0 ? 'bg-background' : 'bg-muted/20',
+                                                        'hover:bg-muted/40 transition-colors'
+                                                    )}
+                                                >
+                                                    {isFirstOfDao && (
+                                                        <TableCell rowSpan={totalMilestones} className="align-top border-r font-medium">
+                                                            <div className="space-y-1.5">
+                                                                <TransitionLink href={`/dao/${report.project.id}`} className="text-primary hover:underline font-semibold">
+                                                                    {report.project.name}
+                                                                </TransitionLink>
+                                                                <div className="text-xs text-muted-foreground space-y-0.5">
+                                                                    <p className="font-medium text-foreground">
+                                                                        {report.project.dao.estimatedBudget?.toLocaleString('fr-FR')} MAD
+                                                                    </p>
+                                                                    <p>{report.direction}{report.division ? `/${report.division}` : ''} • {report.project.dao.lots?.length || 0} lot(s)</p>
+                                                                    <p>Lancement: {formatDateTime(report.project.dao.expectedLaunchDate!, 'd MMMM yyyy')}</p>
+                                                                    {report.marketTimelines.length > 0 && (
+                                                                        <p>{report.marketTimelines.length} marché(s) actif(s)</p>
+                                                                    )}
+                                                                </div>
+                                                            </div>
+                                                        </TableCell>
+                                                    )}
+                                                    {isFirstOfSection && (
+                                                        <TableCell rowSpan={report.aoMilestones.length} className="align-top border-r">
+                                                            <div className="flex items-center gap-1.5">
+                                                                <FileText className="h-3.5 w-3.5 text-primary" />
+                                                                <span className="font-medium text-sm">Appel d'Offres</span>
+                                                            </div>
+                                                        </TableCell>
+                                                    )}
+                                                    <TableCell className="text-sm">{m.label}</TableCell>
+                                                    <TableCell className="text-sm">
+                                                        {m.plannedDate ? (
+                                                            <div className="flex flex-col">
+                                                                <span className="whitespace-nowrap">{formatDateTime(m.plannedDate, 'd MMMM yyyy')}</span>
+                                                                {/* {m.originalDate && m.plannedDate.getTime() !== m.originalDate.getTime() && (
+                                                                    <span className="text-xs text-muted-foreground line-through">
+                                                                        {formatDateTime(m.originalDate, 'd MMM')}
+                                                                    </span>
+                                                                )} */}
+                                                            </div>
+                                                        ) : <Badge variant="outline">Non Requis</Badge>}
+                                                    </TableCell>
+                                                    <TableCell className="text-sm whitespace-nowrap">
+                                                        {m.actualDate ? formatDateTime(m.actualDate, 'd MMMM yyyy') : <span className="text-muted-foreground">—</span>}
+                                                    </TableCell>
+                                                    <TableCell className="text-right">
+                                                        {getDelayBadge(m.delay, m.plannedDate, m.actualDate)}
+                                                    </TableCell>
+                                                </TableRow>
+                                            );
+                                            rowIndex++;
+                                        });
+
+                                        // Market milestones
+                                        report.marketTimelines.forEach((mt, mtIdx) => {
+                                            mt.milestones.forEach((m, mIdx) => {
+                                                const isFirstOfSection = mIdx === 0;
+                                                
+                                                rows.push(
+                                                    <TableRow 
+                                                        key={`${report.project.id}-market-${mtIdx}-${m.label}`}
+                                                        className={cn(
+                                                            reportIdx % 2 === 0 ? 'bg-background' : 'bg-muted/20',
+                                                            isFirstOfSection && 'border-t-2 border-t-primary/20',
+                                                            'hover:bg-muted/40 transition-colors'
+                                                        )}
+                                                    >
+                                                        {isFirstOfSection && (
+                                                            <TableCell rowSpan={mt.milestones.length} className="align-top border-r">
+                                                                <div className="space-y-0.5">
+                                                                    <div className="flex items-center gap-1.5">
+                                                                        <Package className="h-3.5 w-3.5 text-chart-4" />
+                                                                        <span className="font-medium text-sm">{mt.reference}</span>
+                                                                    </div>
+                                                                    <p className="text-xs text-muted-foreground">
+                                                                        {mt.amount.toLocaleString('fr-FR')} MAD
+                                                                    </p>
+                                                                </div>
+                                                            </TableCell>
+                                                        )}
+                                                        <TableCell className="text-sm">{m.label}</TableCell>
+                                                        <TableCell className="text-sm">
+                                                            {m.plannedDate ? (
+                                                                <div className="flex flex-col">
+                                                                    <span className="whitespace-nowrap">{formatDateTime(m.plannedDate, 'd MMMM yyyy')}</span>
+                                                                    {/* {m.originalDate && m.plannedDate.getTime() !== m.originalDate.getTime() && (
+                                                                        <span className="text-xs text-muted-foreground line-through">
+                                                                            {formatDateTime(m.originalDate, 'd MMM')}
+                                                                        </span>
+                                                                    )} */}
+                                                                </div>
+                                                            ) : <Badge variant="outline">Non Requis</Badge>}
+                                                        </TableCell>
+                                                        <TableCell className="text-sm whitespace-nowrap">
+                                                            {m.actualDate ? formatDateTime(m.actualDate, 'd MMMM yyyy') : <span className="text-muted-foreground">—</span>}
+                                                        </TableCell>
+                                                        <TableCell className="text-right">
+                                                            {getDelayBadge(m.delay, m.plannedDate, m.actualDate)}
+                                                        </TableCell>
+                                                    </TableRow>
+                                                );
+                                                rowIndex++;
+                                            });
+                                        });
+
+                                        // Add separator row between DAOs (except for last one)
+                                        if (reportIdx < filteredReports.length - 1) {
+                                            rows.push(
+                                                <TableRow key={`separator-${report.project.id}`} className="h-2 bg-muted/60 hover:bg-muted/60">
+                                                    <TableCell colSpan={6} className="p-0"></TableCell>
+                                                </TableRow>
+                                            );
+                                        }
+
+                                        return rows;
+                                    })
+                                ) : (
+                                    <TableRow>
+                                        <TableCell colSpan={6} className="h-24 text-center">
+                                            <div className="flex flex-col items-center gap-2">
+                                                <FileText className="h-8 w-8 text-muted-foreground/50" />
+                                                <p className="text-muted-foreground">Aucun DAO ne correspond aux filtres sélectionnés.</p>
                                             </div>
-                                            <div className="flex items-center gap-4 text-xs text-muted-foreground">
-                                                <span>{group.direction}</span>
-                                                <span className="font-medium">{group.estimation.toLocaleString('fr-FR')} MAD</span>
-                                                {group.maxDelay !== -Infinity && group.maxDelay > 0 && (
-                                                    <Badge variant="destructive" className="text-xs">{group.maxDelay}j retard max</Badge>
-                                                )}
-                                            </div>
-                                        </div>
-                                    </AccordionTrigger>
-                                    <AccordionContent>
-                                        <div className="border rounded-lg shadow-sm mb-2">
-                                            <TimelineTable items={group.milestones.map(m => ({ label: m.milestone, plannedDate: m.plannedDate, actualDate: m.actualDate }))} />
-                                        </div>
-                                    </AccordionContent>
-                                </AccordionItem>
-                            ))
-                        ) : (
-                            <div className="text-center py-12 border-2 border-dashed rounded-lg">
-                                <Package className="h-10 w-10 mx-auto text-muted-foreground/50 mb-3" />
-                                <p className="text-muted-foreground">Aucun marché ne correspond aux filtres sélectionnés.</p>
-                            </div>
-                        )}
-                    </Accordion>
+                                        </TableCell>
+                                    </TableRow>
+                                )}
+                            </TableBody>
+                        </Table>
+                    </div>
                 </CardContent>
             </Card>
         </div>
