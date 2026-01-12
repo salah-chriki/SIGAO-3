@@ -44,6 +44,7 @@ export default function TpDaoView({ project, user }: TpDaoViewProps) {
 
     const projectMaster = projectMasters.find(pm => pm.id === project.projectMasterId);
     const [comments, setComments] = useState('');
+    const [activeTab, setActiveTab] = useState("actions");
     const [isLoading, setIsLoading] = useState(false);
     const { toast } = useToast();
     const { handleApiError, showSuccess } = useErrorHandler();
@@ -134,7 +135,7 @@ export default function TpDaoView({ project, user }: TpDaoViewProps) {
     const pmDivisionAbbr = projectMaster ? divisionAbbrMap.get(projectMaster.divisionId) : '';
 
     return (
-        <Tabs defaultValue="actions" className="w-full">
+        <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
             <TabsList className="grid w-full grid-cols-2 md:grid-cols-4">
                 <TabsTrigger value="actions">Actions Contextuelles</TabsTrigger>
                 <TabsTrigger value="dao">Détails du DAO</TabsTrigger>
@@ -190,80 +191,99 @@ export default function TpDaoView({ project, user }: TpDaoViewProps) {
                             </CardContent>
                         </Card>
 
-                        <Card className="overflow-hidden shadow-lg bg-card/50 backdrop-blur-sm">
-                            <CardHeader className="pb-4">
-                                <div className="flex items-center gap-3">
-                                    <div className="p-2 bg-primary/10 rounded-lg">
-                                        <MessageSquare className="h-5 w-5 text-primary" />
-                                    </div>
-                                    <div className="space-y-1">
-                                        <CardTitle className="text-xl font-bold">Votre Décision</CardTitle>
-                                        <CardDescription>Approuvez le paiement ou rejetez le dossier.</CardDescription>
-                                    </div>
-                                </div>
-                            </CardHeader>
-                            <CardContent className="space-y-4">
-                                <div className="space-y-2">
-                                    <Label htmlFor="comments" className="text-sm font-semibold flex items-center justify-between">
-                                        <span>Raison du Rejet (si applicable)</span>
-                                        <span className="text-[10px] uppercase tracking-wider text-muted-foreground font-bold bg-muted px-1.5 py-0.5 rounded">
-                                            Obligatoire pour le rejet
-                                        </span>
-                                    </Label>
-                                    <Textarea
-                                        id="comments"
-                                        placeholder="Expliquez la raison du rejet... Vos remarques seront transmises au Service Marché."
-                                        className="min-h-[120px] resize-none transition-all focus:ring-4 focus:ring-primary/10 border-muted-foreground/20"
-                                        value={comments}
-                                        onChange={(e) => setComments(e.target.value)}
-                                        disabled={isLoading}
-                                    />
-                                    {!comments && (
-                                        <div className="flex items-center gap-1.5 text-xs text-amber-600 font-medium">
-                                            <AlertCircle className="h-3.5 w-3.5" />
-                                            <span>Saisissez un commentaire pour rejeter le dossier</span>
+                        <div className="space-y-6">
+                            <Card className="border-blue-200 bg-blue-50/50">
+                                <CardContent className="pt-6">
+                                    <div className="flex items-start gap-4">
+                                        <div className="p-2 bg-blue-100 rounded-full">
+                                            <FileText className="h-5 w-5 text-blue-600" />
                                         </div>
-                                    )}
-                                </div>
-                            </CardContent>
-                            <CardFooter className="flex flex-row gap-4 pt-6 bg-secondary/5 border-t">
-                                <ActionDialogWithDate
-                                    triggerButton={
-                                        <Button className="flex-1 h-11 font-bold shadow-sm" variant="success" loading={isLoading}>
-                                            <Check className="mr-2 h-5 w-5" />
-                                            Valider et Signer
+                                        <div className="flex-1">
+                                            <h4 className="font-semibold text-blue-900">Gestion des Documents</h4>
+                                            <p className="text-sm text-blue-700 mt-1">Vous pouvez consulter ou ajouter des documents (preuve de paiement, etc.).</p>
+                                        </div>
+                                        <Button variant="outline" className="border-blue-300 text-blue-700 hover:bg-blue-100 hover:text-blue-800" onClick={() => setActiveTab('dao')}>
+                                            Gérer les documents
                                         </Button>
-                                    }
-                                    title="Confirmer le paiement ?"
-                                    description="Cette action est finale. Le paiement sera effectué et le projet sera considéré comme payé. Les fonds seront transférés au prestataire."
-                                    onConfirm={handleApprovePayment}
-                                    lastActionDate={lastActionDate}
-                                    isLoading={isLoading}
-                                    confirmButtonText="Valider et Payer"
-                                />
-                                <ActionDialogWithDate
-                                    triggerButton={
-                                        <Button variant="destructive" className="flex-1 h-11 font-bold shadow-sm" disabled={!comments} loading={isLoading}>
-                                            <X className="mr-2 h-5 w-5" />
-                                            Rejeter le Dossier
-                                        </Button>
-                                    }
-                                    title="Confirmer le rejet ?"
-                                    description="Le dossier de paiement sera retourné avec vos commentaires. Le processus de paiement sera interrompu jusqu'à ce que les corrections soient apportées."
-                                    onConfirm={handleRejectPayment}
-                                    lastActionDate={lastActionDate}
-                                    isLoading={isLoading}
-                                    confirmButtonVariant="destructive"
-                                    confirmButtonText="Confirmer le Rejet"
-                                />
-                            </CardFooter>
-                        </Card>
+                                    </div>
+                                </CardContent>
+                            </Card>
+
+                            <Card className="overflow-hidden shadow-lg bg-card/50 backdrop-blur-sm">
+                                <CardHeader className="pb-4">
+                                    <div className="flex items-center gap-3">
+                                        <div className="p-2 bg-primary/10 rounded-lg">
+                                            <MessageSquare className="h-5 w-5 text-primary" />
+                                        </div>
+                                        <div className="space-y-1">
+                                            <CardTitle className="text-xl font-bold">Votre Décision</CardTitle>
+                                            <CardDescription>Approuvez le paiement ou rejetez le dossier.</CardDescription>
+                                        </div>
+                                    </div>
+                                </CardHeader>
+                                <CardContent className="space-y-4">
+                                    <div className="space-y-2">
+                                        <Label htmlFor="comments" className="text-sm font-semibold flex items-center justify-between">
+                                            <span>Raison du Rejet (si applicable)</span>
+                                            <span className="text-[10px] uppercase tracking-wider text-muted-foreground font-bold bg-muted px-1.5 py-0.5 rounded">
+                                                Obligatoire pour le rejet
+                                            </span>
+                                        </Label>
+                                        <Textarea
+                                            id="comments"
+                                            placeholder="Expliquez la raison du rejet... Vos remarques seront transmises au Service Marché."
+                                            className="min-h-[120px] resize-none transition-all focus:ring-4 focus:ring-primary/10 border-muted-foreground/20"
+                                            value={comments}
+                                            onChange={(e) => setComments(e.target.value)}
+                                            disabled={isLoading}
+                                        />
+                                        {!comments && (
+                                            <div className="flex items-center gap-1.5 text-xs text-amber-600 font-medium">
+                                                <AlertCircle className="h-3.5 w-3.5" />
+                                                <span>Saisissez un commentaire pour rejeter le dossier</span>
+                                            </div>
+                                        )}
+                                    </div>
+                                </CardContent>
+                                <CardFooter className="flex flex-row gap-4 pt-6 bg-secondary/5 border-t">
+                                    <ActionDialogWithDate
+                                        triggerButton={
+                                            <Button className="flex-1 h-11 font-bold shadow-sm" variant="success" loading={isLoading}>
+                                                <Check className="mr-2 h-5 w-5" />
+                                                Valider et Signer
+                                            </Button>
+                                        }
+                                        title="Confirmer le paiement ?"
+                                        description="Cette action est finale. Le paiement sera effectué et le projet sera considéré comme payé. Les fonds seront transférés au prestataire."
+                                        onConfirm={handleApprovePayment}
+                                        lastActionDate={lastActionDate}
+                                        isLoading={isLoading}
+                                        confirmButtonText="Valider et Payer"
+                                    />
+                                    <ActionDialogWithDate
+                                        triggerButton={
+                                            <Button variant="destructive" className="flex-1 h-11 font-bold shadow-sm" disabled={!comments} loading={isLoading}>
+                                                <X className="mr-2 h-5 w-5" />
+                                                Rejeter le Dossier
+                                            </Button>
+                                        }
+                                        title="Confirmer le rejet ?"
+                                        description="Le dossier de paiement sera retourné avec vos commentaires. Le processus de paiement sera interrompu jusqu'à ce que les corrections soient apportées."
+                                        onConfirm={handleRejectPayment}
+                                        lastActionDate={lastActionDate}
+                                        isLoading={isLoading}
+                                        confirmButtonVariant="destructive"
+                                        confirmButtonText="Confirmer le Rejet"
+                                    />
+                                </CardFooter>
+                            </Card>
+                        </div>
                     </div>
                 )}
             </TabsContent>
 
             <TabsContent value="dao">
-                <DaoDetails project={project} user={user} />
+                <DaoDetails project={project} user={user} canEditDocuments={isPaymentStage} />
             </TabsContent>
 
             <TabsContent value="timeline">
@@ -273,7 +293,7 @@ export default function TpDaoView({ project, user }: TpDaoViewProps) {
             <TabsContent value="history">
                 <HistoryLog history={project.history} markets={project.markets} />
             </TabsContent>
-        </Tabs>
+        </Tabs >
     );
 }
 

@@ -98,6 +98,7 @@ export default function StDaoView({ project: initialProject, user }: StDaoViewPr
         return [{ lotNumber: '1', title: '', description: '', estimatedBudget: String(project.dao.estimatedBudget || '') }];
     };
     const [lots, setLots] = useState<FormLot[]>(initializeLots);
+    const [activeTab, setActiveTab] = useState("actions");
 
     const [comments, setComments] = useState('');
     const [receptionStatus, setReceptionStatus] = useState<'Validé' | 'Non validé'>('Validé');
@@ -596,7 +597,7 @@ export default function StDaoView({ project: initialProject, user }: StDaoViewPr
     };
 
     return (
-        <Tabs defaultValue="actions" className="w-full">
+        <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
             <TabsList className="grid w-full grid-cols-2 md:grid-cols-4">
                 <TabsTrigger value="actions">Actions Contextuelles</TabsTrigger>
                 <TabsTrigger value="dao">Détails du DAO</TabsTrigger>
@@ -756,6 +757,18 @@ export default function StDaoView({ project: initialProject, user }: StDaoViewPr
                                 </CardDescription>
                             </CardHeader>
                             <CardContent className="space-y-4">
+                                <div className="bg-blue-50/50 border border-blue-200 rounded-lg p-4 flex items-start gap-4 mb-4">
+                                    <div className="p-2 bg-blue-100 rounded-full flex-shrink-0">
+                                        <FileText className="h-5 w-5 text-blue-600" />
+                                    </div>
+                                    <div className="flex-1">
+                                        <h4 className="font-semibold text-blue-900 text-sm">Gestion des Documents</h4>
+                                        <p className="text-xs text-blue-700 mt-1">Vous pouvez consulter ou ajouter des documents avant de signer.</p>
+                                    </div>
+                                    <Button size="sm" variant="outline" className="border-blue-300 text-blue-700 hover:bg-blue-100 hover:text-blue-800" onClick={() => setActiveTab('dao')}>
+                                        Gérer les documents
+                                    </Button>
+                                </div>
                                 {pendingSignatureMarkets.map(market => {
                                     const marketLots = market.lots || [];
                                     const totalAwarded = marketLots.reduce((sum, lot) => {
@@ -862,6 +875,18 @@ export default function StDaoView({ project: initialProject, user }: StDaoViewPr
                                 <CardDescription>Actions relatives à la phase d'exécution et de paiement du projet.</CardDescription>
                             </CardHeader>
                             <CardContent className="space-y-4">
+                                <div className="bg-blue-50/50 border border-blue-200 rounded-lg p-4 flex items-start gap-4 mb-4">
+                                    <div className="p-2 bg-blue-100 rounded-full flex-shrink-0">
+                                        <FileText className="h-5 w-5 text-blue-600" />
+                                    </div>
+                                    <div className="flex-1">
+                                        <h4 className="font-semibold text-blue-900 text-sm">Gestion des Documents</h4>
+                                        <p className="text-xs text-blue-700 mt-1">Vous pouvez consulter ou ajouter des documents relatifs à l'exécution.</p>
+                                    </div>
+                                    <Button size="sm" variant="outline" className="border-blue-300 text-blue-700 hover:bg-blue-100 hover:text-blue-800" onClick={() => setActiveTab('dao')}>
+                                        Gérer les documents
+                                    </Button>
+                                </div>
                                 {isPaymentRejected && !project.payment?.correctionsSubmitted && (
                                     <Alert variant="destructive">
                                         <AlertTriangle className="h-4 w-4" />
@@ -1081,7 +1106,7 @@ export default function StDaoView({ project: initialProject, user }: StDaoViewPr
                 </div>
             </TabsContent>
             <TabsContent value="dao" className="mt-4">
-                <DaoDetails project={project} user={user} />
+                <DaoDetails project={project} user={user} canEditDocuments={isElaboration || isContracting || isExecutionPhase} />
             </TabsContent>
             <TabsContent value="timeline" className="mt-4">
                 <ProvisionalTimeline project={project} />

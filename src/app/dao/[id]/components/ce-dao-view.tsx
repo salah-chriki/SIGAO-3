@@ -50,6 +50,7 @@ export default function CeDaoView({ project, user }: CeDaoViewProps) {
     const projectMaster = projectMasters.find(pm => pm.id === project.projectMasterId);
     const [comments, setComments] = useState('');
     const [isLoading, setIsLoading] = useState(false);
+    const [activeTab, setActiveTab] = useState("actions");
     const { toast } = useToast();
     const { handleApiError, showSuccess, showErrorWithoutTitle } = useErrorHandler();
 
@@ -158,7 +159,7 @@ export default function CeDaoView({ project, user }: CeDaoViewProps) {
 
 
     return (
-        <Tabs defaultValue="actions" className="w-full">
+        <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
             <TabsList className="grid w-full grid-cols-2 md:grid-cols-4">
                 <TabsTrigger value="actions">Actions Contextuelles</TabsTrigger>
                 <TabsTrigger value="dao">Détails du DAO</TabsTrigger>
@@ -189,6 +190,19 @@ export default function CeDaoView({ project, user }: CeDaoViewProps) {
                             </div>
                         </CardHeader>
                         <CardContent className="space-y-4">
+                            <div className="bg-blue-50/50 border border-blue-200 rounded-lg p-4 flex items-start gap-4 mb-4">
+                                <div className="p-2 bg-blue-100 rounded-full flex-shrink-0">
+                                    <FileText className="h-5 w-5 text-blue-600" />
+                                </div>
+                                <div className="flex-1">
+                                    <h4 className="font-semibold text-blue-900 text-sm">Gestion des Documents</h4>
+                                    <p className="text-xs text-blue-700 mt-1">Vous pouvez consulter ou ajouter des documents avant de valider.</p>
+                                </div>
+                                <Button size="sm" variant="outline" className="border-blue-300 text-blue-700 hover:bg-blue-100 hover:text-blue-800" onClick={() => setActiveTab('dao')}>
+                                    Gérer les documents
+                                </Button>
+                            </div>
+
                             <div className="space-y-2">
                                 <Label htmlFor="comments" className="text-sm font-semibold flex items-center justify-between">
                                     <span>Commentaires / Remarques</span>
@@ -248,7 +262,7 @@ export default function CeDaoView({ project, user }: CeDaoViewProps) {
             </TabsContent >
 
             <TabsContent value="dao">
-                <DaoDetails project={project} user={user} />
+                <DaoDetails project={project} user={user} canEditDocuments={isValidationStage} />
             </TabsContent>
 
             <TabsContent value="timeline">

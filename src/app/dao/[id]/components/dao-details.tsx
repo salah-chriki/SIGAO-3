@@ -16,9 +16,10 @@ import { PROJECT_STAGES } from '@/lib/organization';
 interface DaoDetailsProps {
     project: Project;
     user: User;
+    canEditDocuments?: boolean;
 }
 
-export function DaoDetails({ project, user }: DaoDetailsProps) {
+export function DaoDetails({ project, user, canEditDocuments = false }: DaoDetailsProps) {
     const { projectMasters } = useProjectMasterStore();
     const { directions } = useDirectionStore();
     const { divisions } = useDivisionStore();
@@ -29,31 +30,6 @@ export function DaoDetails({ project, user }: DaoDetailsProps) {
 
     const projectDirectionName = projectDirection?.abbreviation || project.directionId;
     const projectDivisionName = projectDivision?.abbreviation || project.divisionId;
-
-    // Determine if documents can be edited based on user role and stage
-    // Logic extracted from sm-dao-view.tsx and generalized
-    const isValidationSmStage = project.stage === PROJECT_STAGES.VALIDATION_SM && user.role === 'SM';
-    const isReadyToPublish = project.stage === PROJECT_STAGES.READY_FOR_PUBLICATION && user.role === 'SM';
-    const isBiddingStage = project.stage === PROJECT_STAGES.TENDERING && user.role === 'SM';
-    const isAwardStage = project.stage === PROJECT_STAGES.AWARDING && user.role === 'SM';
-    // Correcting stage checks to be generic or tailored. 
-    // In SM view: 
-    // const canEdit = isValidationSmStage || isReadyToPublish || isBiddingStage || isAwardStage || isContractingStage || isLiquidationStage;
-
-    // For now, we'll keep the logic simple or let the specific views handle "canEdit" if we want to pass it as prop? 
-    // But maximizing reuse means encapsulating it.
-    // However, permission logic differs by actor.
-    // SM can edit in many stages. ST can edit in Elaboration. CE/SB/SOR/TP usually cannot edit documents in this Details tab.
-    // So `DaoDetails` might need a `canEditDocuments` prop?
-    // Looking at `sm-dao-view.tsx`: 
-    // <EditableDaoDocuments ... canEdit={canEdit} />
-
-    // Let's defer document editing permission to the `EditableDaoDocuments` internal logic or pass it.
-    // For now I'll pass `canEdit={false}` by default or add a prop.
-    // But `sm-dao-view` passed `canEdit` calculated from state.
-
-    // Actually, `sm-dao-view` passed `canEdit`. 
-    // I should add `canEditDocuments` to props.
 
     return (
         <Card>
@@ -145,7 +121,7 @@ export function DaoDetails({ project, user }: DaoDetailsProps) {
                 <EditableDaoDocuments
                     project={project}
                     user={user}
-                    canEdit={false} // Default to false in the "Details" tab unless override logic is added or passed prop
+                    canEdit={canEditDocuments}
                     title="Documents du DAO"
                 />
             </CardContent>

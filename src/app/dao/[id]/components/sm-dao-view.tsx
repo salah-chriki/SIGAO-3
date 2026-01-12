@@ -11,7 +11,7 @@ import type { Project, User, Bid, ProjectStage, UserRole } from '@/lib/types';
 import { useProjectStore } from '@/stores/project-store';
 import { useNotificationStore } from '@/stores/notification-store';
 import { Button } from '@/components/ui/button';
-import { Trophy, Download, UserCheck, Hash, AlertTriangle } from 'lucide-react';
+import { Trophy, Download, UserCheck, Hash, AlertTriangle, FileText } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { useErrorHandler } from '@/hooks/useErrorHandler';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
@@ -77,6 +77,7 @@ export default function SmDaoView({ project, user }: SmDaoViewProps) {
   const { handleApiError, showSuccess } = useErrorHandler();
   const [selectedBidId, setSelectedBidId] = useState<string | null>(null);
   const [isActionLoading, setIsActionLoading] = useState(false);
+  const [activeTab, setActiveTab] = useState("actions");
 
   // Get awarded bids from lots (new architecture)
   const awardedBids = useMemo(() => {
@@ -603,35 +604,50 @@ export default function SmDaoView({ project, user }: SmDaoViewProps) {
         actionDescription = "Aucune action n'est requise de votre part pour le moment.";
     }
 
-    // Calculate planned date if applicable
-    if (project.stage === 'VALIDATION_CE' && project.dao.expectedLaunchDate) {
-      const openPlisEvent = project.history.find(h => h.action === HISTORY_ACTIONS.DAO_SENT_TO_CE);
-      if (openPlisEvent?.actionDate) {
-        // This logic might need refinement based on business rules for CE validation timeframe
-      }
-    }
-
+    // Calculate canEdit for current action context
+    const canEditDocuments = isValidationSmStage || isReadyToPublish || isBiddingStage || isAwardStage || isContractingStage || isLiquidationStage;
 
     return (
-      <Alert>
-        <UserCheck className="h-4 w-4" />
-        <AlertTitle>Action en Attente</AlertTitle>
-        <AlertDescription>
-          {actionDescription}
-          {responsibleRole && (
-            <p className="mt-2">Responsable: <span className="font-semibold">{responsibleRole}</span></p>
-          )}
-          {plannedDate && (
-            <p className="text-xs mt-1">Date prévisionnelle: <span className="font-semibold">{format(plannedDate, 'd MMMM yyyy', { locale: fr })}</span></p>
-          )}
-        </AlertDescription>
-      </Alert>
+      <div className="space-y-4">
+        {canEditDocuments && (
+          <Card className="border-blue-200 bg-blue-50/50">
+            <CardContent className="pt-6">
+              <div className="flex items-start gap-4">
+                <div className="p-2 bg-blue-100 rounded-full">
+                  <FileText className="h-5 w-5 text-blue-600" />
+                </div>
+                <div className="flex-1">
+                  <h4 className="font-semibold text-blue-900">Gestion des Documents</h4>
+                  <p className="text-sm text-blue-700 mt-1">Vous pouvez modifier les documents du DAO avant de procéder à l'action requise.</p>
+                </div>
+                <Button variant="outline" className="border-blue-300 text-blue-700 hover:bg-blue-100 hover:text-blue-800" onClick={() => setActiveTab('dao')}>
+                  Gérer les documents
+                </Button>
+              </div>
+            </CardContent>
+          </Card>
+        )}
+
+        <Alert>
+          <UserCheck className="h-4 w-4" />
+          <AlertTitle>Action en Attente</AlertTitle>
+          <AlertDescription>
+            {actionDescription}
+            {responsibleRole && (
+              <p className="mt-2">Responsable: <span className="font-semibold">{responsibleRole}</span></p>
+            )}
+            {plannedDate && (
+              <p className="text-xs mt-1">Date prévisionnelle: <span className="font-semibold">{format(plannedDate, 'd MMMM yyyy', { locale: fr })}</span></p>
+            )}
+          </AlertDescription>
+        </Alert>
+      </div>
     );
   }
 
 
   return (
-    <Tabs defaultValue="actions" className="w-full">
+    <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
       <TabsList className="grid w-full grid-cols-2 md:grid-cols-4">
         <TabsTrigger value="actions">Actions Contextuelles</TabsTrigger>
         <TabsTrigger value="dao">Détails du DAO</TabsTrigger>
@@ -672,7 +688,11 @@ export default function SmDaoView({ project, user }: SmDaoViewProps) {
         </Card>
       </TabsContent>
       <TabsContent value="dao">
-        <DaoDetails project={project} user={user} />
+        <DaoDetails
+          project={project}
+          user={user}
+          canEditDocuments={isValidationSmStage || isReadyToPublish || isBiddingStage || isAwardStage || isContractingStage || isLiquidationStage}
+        />
       </TabsContent>
       <TabsContent value="timeline">
         <ProvisionalTimeline project={project} />
