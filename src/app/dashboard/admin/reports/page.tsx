@@ -5,7 +5,7 @@ import { useMemo, useState, useEffect } from 'react';
 import { useProjectStore } from '@/stores/project-store';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import React from 'react';
-import { ArrowUpDown, Clock, Coins, FileText, Hash, ListChecks, Package, Percent, Printer } from 'lucide-react';
+import { Clock, Coins, FileText, Hash, ListChecks, Package, Percent, Printer } from 'lucide-react';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Badge } from '@/components/ui/badge';
 import { differenceInDays } from 'date-fns';
@@ -45,7 +45,6 @@ type MarketTimeline = {
     reference: string;
     amount: number;
     milestones: MilestoneItem[];
-    maxDelay: number;
 };
 
 type DaoReport = {
@@ -55,7 +54,6 @@ type DaoReport = {
     aoMilestones: MilestoneItem[];
     aoDelay: number;
     marketTimelines: MarketTimeline[];
-    maxDelay: number;
 };
 
 const KpiCard = ({ title, value, icon: Icon, description }: { title: string; value: string | number; icon: React.ElementType; description?: string }) => (
@@ -78,7 +76,6 @@ function MilestoneDelayReportPage() {
     const directionMap = useMemo(() => new Map(allDirections.map(d => [d.id, d.abbreviation])), [allDirections]);
     const divisionMap = useMemo(() => new Map(allDivisions.map(d => [d.id, d.abbreviation])), [allDivisions]);
 
-    const [sortConfig, setSortConfig] = useState<{ key: string; direction: 'asc' | 'desc' }>({ key: 'delay', direction: 'desc' });
     const [directionFilter, setDirectionFilter] = useState<string>('all');
     const [daoFilter, setDaoFilter] = useState<string>('all');
     const [statusFilter, setStatusFilter] = useState<string>('all');
@@ -185,24 +182,13 @@ function MilestoneDelayReportPage() {
                     delay: m.delay ?? null
                 }));
 
-                const delays = milestones.map(m => m.delay).filter((d): d is number => d !== null);
-                const maxDelay = delays.length > 0 ? Math.max(...delays) : -Infinity;
-
                 return {
                     market,
                     reference: market.reference || `Marché ${idx + 1}`,
                     amount: marketAmount,
-                    milestones,
-                    maxDelay
+                    milestones
                 };
             });
-
-            // Calculate max delay across all milestones
-            const allDelays = [
-                ...aoMilestones.map(m => m.delay),
-                ...marketTimelines.flatMap(mt => mt.milestones.map(m => m.delay))
-            ].filter((d): d is number => d !== null);
-            const maxDelay = allDelays.length > 0 ? Math.max(...allDelays) : -Infinity;
 
             return {
                 project,
@@ -210,8 +196,7 @@ function MilestoneDelayReportPage() {
                 division: divisionMap.get(project.divisionId || '') || '',
                 aoMilestones,
                 aoDelay,
-                marketTimelines,
-                maxDelay
+                marketTimelines
             };
         }).filter((r): r is DaoReport => r !== null);
     }, [projectsWithLaunchDate, directionMap, divisionMap]);
@@ -242,32 +227,10 @@ function MilestoneDelayReportPage() {
 
             return true;
         });
-
-        // Sort
-        if (sortConfig.key) {
-            filtered.sort((a, b) => {
-                let aValue: string | number;
-                let bValue: string | number;
-
-                if (sortConfig.key === 'projectName') {
-                    aValue = a.project.name || '';
-                    bValue = b.project.name || '';
-                } else if (sortConfig.key === 'delay') {
-                    aValue = a.maxDelay === -Infinity ? -1e9 : a.maxDelay;
-                    bValue = b.maxDelay === -Infinity ? -1e9 : b.maxDelay;
-                } else {
-                    aValue = a.project.name || '';
-                    bValue = b.project.name || '';
-                }
-
-                if (aValue < bValue) return sortConfig.direction === 'asc' ? -1 : 1;
-                if (aValue > bValue) return sortConfig.direction === 'asc' ? 1 : -1;
-                return 0;
-            });
-        }
+        console.log(filtered);
 
         return filtered;
-    }, [daoReports, directionFilter, daoFilter, statusFilter, sortConfig]);
+    }, [daoReports, directionFilter, daoFilter, statusFilter]);
 
     // KPI calculations
     const kpiData = useMemo(() => {
@@ -280,7 +243,9 @@ function MilestoneDelayReportPage() {
         const delayedMilestones = completedMilestones.filter(m => m.delay !== null && m.delay > 0);
 
         const totalDelay = delayedMilestones.reduce((acc, m) => acc + (m.delay || 0), 0);
-        const averageDelay = delayedMilestones.length > 0 ? (totalDelay / delayedMilestones.length).toFixed(1) : '0';
+        const averageDelay = delayedMilestones.length > 0 
+            ? (totalDelay / delayedMilestones.length).toFixed(1).replace(/\.0$/, '')
+            : '0';
 
         const onTimeCount = completedMilestones.filter(m => m.delay !== null && m.delay <= 0).length;
         const onTimeRate = completedMilestones.length > 0 ? ((onTimeCount / completedMilestones.length) * 100).toFixed(0) : '100';
@@ -292,18 +257,12 @@ function MilestoneDelayReportPage() {
         };
     }, [filteredReports]);
 
-    const requestSort = (key: string) => {
-        let direction: 'asc' | 'desc' = 'asc';
-        if (sortConfig.key === key && sortConfig.direction === 'asc') direction = 'desc';
-        setSortConfig({ key, direction });
-    };
-
     const getDelayBadge = (delay: number | null, plannedDate: Date | null, actualDate: Date | null) => {
         if (plannedDate === null) return <Badge variant="outline">Non Requis</Badge>;
 
         if (actualDate) { // Milestone is completed
             if (delay === null) return <Badge variant="secondary">Terminé</Badge>; // Should not happen if actualDate is set, but for safety
-            if (delay < 0) return <Badge className="bg-chart-2/20 text-chart-2 border-chart-2/40">{`${Math.abs(delay)}j en avance`}</Badge>;
+            if (delay < 0) return <Badge className="bg-chart-2/20 text-chart-S2 border-chart-2/40">{`${Math.abs(delay)}j en avance`}</Badge>;
             if (delay === 0) return <Badge className="bg-chart-2/20 text-chart-2 border-chart-2/40">À temps</Badge>;
             if (delay > 0 && delay <= 7) return <Badge className="bg-chart-5/20 text-chart-5 border-chart-5/40">{`${delay}j de retard`}</Badge>;
             return <Badge variant="destructive">{`${delay}j de retard`}</Badge>;
@@ -321,15 +280,6 @@ function MilestoneDelayReportPage() {
         }
         return <Badge variant="outline">{`Dans ${diff} j`}</Badge>;
     }
-
-    const SortableHeader = ({ sortKey, children, className }: { sortKey: string; children: React.ReactNode; className?: string }) => (
-        <TableHead className={cn("cursor-pointer whitespace-nowrap", className)} onClick={() => requestSort(sortKey)}>
-            <div className="flex items-center gap-2">
-                {children}
-                {sortConfig.key === sortKey && <ArrowUpDown className="h-4 w-4" />}
-            </div>
-        </TableHead>
-    );
 
     return (
         <div className="space-y-6">
