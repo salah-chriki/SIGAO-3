@@ -34,8 +34,8 @@ export function DaoDetails({ project, user, canEditDocuments = false }: DaoDetai
     return (
         <Card>
             <CardHeader>
-                <CardTitle>DAO: {project.name}</CardTitle>
-                <CardDescription>Récapitulatif des informations du DAO.</CardDescription>
+                <CardTitle>{project.name}</CardTitle>
+                <CardDescription>Récapitulatif des informations de l'appel d'offres.</CardDescription>
             </CardHeader>
             <CardContent className="space-y-6">
                 <div className="grid md:grid-cols-2 gap-4 text-sm">
@@ -122,7 +122,7 @@ export function DaoDetails({ project, user, canEditDocuments = false }: DaoDetai
                     project={project}
                     user={user}
                     canEdit={canEditDocuments}
-                    title="Documents du DAO"
+                    title="Documents de l'appel d'offres"
                 />
             </CardContent>
         </Card>

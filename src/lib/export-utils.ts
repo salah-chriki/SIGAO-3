@@ -65,7 +65,7 @@ export function exportToExcel(data: any[], filename: string): void {
 export function formatProjectDataForExport(projects: ProjectSummary[]): any[] {
   return projects.map(project => ({
     'Référence': project.dao.reference || '-',
-    'Titre du DAO': project.name,
+    'Titre de l\'appel d\'offres': project.name,
     'Projet': project.projectMaster?.title || '-',
     'Initiateur': project.initiator.name,
     'Rôle de l\'initiateur': project.initiator.role || '-',

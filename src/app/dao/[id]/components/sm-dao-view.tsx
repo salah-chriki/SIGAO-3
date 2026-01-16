@@ -159,10 +159,10 @@ export default function SmDaoView({ project, user }: SmDaoViewProps) {
         userRole: 'CE',
         actorId: user.id,
         projectId: project.id,
-        message: `Le DAO "${project.name}" vous a été soumis pour évaluation.`,
+        message: `L'appel d'offres "${project.name}" vous a été soumis pour évaluation.`,
       });
 
-      showSuccess('Transmis!', "Le DAO a été envoyé à la Commission d'Évaluation.");
+      showSuccess('Transmis!', "L'appel d'offres a été envoyé au Contoleur d'état pour l'évaluation.");
     });
   };
 
@@ -199,7 +199,7 @@ export default function SmDaoView({ project, user }: SmDaoViewProps) {
         message: `Votre DAO "${project.name}" a été retourné pour corrections.`,
       });
 
-      showSuccess('Retourné', 'Le projet a été retourné au ST pour corrections.');
+      showSuccess('Retourné', 'DAO a été retourné au ST pour corrections.');
     });
   };
 
@@ -224,7 +224,7 @@ export default function SmDaoView({ project, user }: SmDaoViewProps) {
         history: [{ timestamp: new Date(), actionDate: actionDate, userId: user.id, action: HISTORY_ACTIONS.DAO_SIGNED_SM, stage: project.stage }]
       };
       await updateProject(updatedProject);
-      toast({ title: 'Signé!', description: "Le DAO a été signé par le Service Marché." });
+      toast({ title: 'Signé!', description: "L'appel d'offres a été signé par le Service Marché." });
     });
   };
 
@@ -256,7 +256,7 @@ export default function SmDaoView({ project, user }: SmDaoViewProps) {
         history: [{ timestamp: new Date(), actionDate: actionDate, userId: user.id, action: HISTORY_ACTIONS.DAO_TRANSMITTED_COMMISSION, stage: project.stage }]
       };
       await updateProject(updatedProject);
-      toast({ title: 'Transmis!', description: "Le DAO a été transmis à la commission d'appel d'offres." });
+      toast({ title: 'Transmis!', description: "L'appel d'offres a été transmis à la commission." });
     });
   };
 
@@ -618,7 +618,7 @@ export default function SmDaoView({ project, user }: SmDaoViewProps) {
                 </div>
                 <div className="flex-1">
                   <h4 className="font-semibold text-blue-900">Gestion des Documents</h4>
-                  <p className="text-sm text-blue-700 mt-1">Vous pouvez modifier les documents du DAO avant de procéder à l'action requise.</p>
+                  <p className="text-sm text-blue-700 mt-1">Vous pouvez modifier les documents de l'appel d'offres avant de procéder à l'action requise.</p>
                 </div>
                 <Button variant="outline" className="border-blue-300 text-blue-700 hover:bg-blue-100 hover:text-blue-800" onClick={() => setActiveTab('dao')}>
                   Gérer les documents
@@ -650,7 +650,7 @@ export default function SmDaoView({ project, user }: SmDaoViewProps) {
     <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
       <TabsList className="grid w-full grid-cols-2 md:grid-cols-4">
         <TabsTrigger value="actions">Actions Contextuelles</TabsTrigger>
-        <TabsTrigger value="dao">Détails du DAO</TabsTrigger>
+        <TabsTrigger value="dao">Détails de l'Appel d'Offres</TabsTrigger>
         <TabsTrigger value="timeline">Échéancier</TabsTrigger>
         {/* <TabsTrigger value="bidders">Soumissionnaires</TabsTrigger> */}
         {/* <TabsTrigger value="contract">Contrat</TabsTrigger> */}
@@ -676,7 +676,7 @@ export default function SmDaoView({ project, user }: SmDaoViewProps) {
                       <p className="font-medium">Remarques de la Commission d'Évaluation :</p>
                       <p className="mt-1 italic bg-white p-3 rounded border">"{latestCeRevision.comment}"</p>
                       <p className="mt-2 text-sm">
-                        Le DAO n'a pas été validé par la CE. Veuillez apporter les corrections demandées avant de soumettre à nouveau pour validation.
+                        L'appel d'offres n'a pas été validé par la CE. Veuillez apporter les corrections demandées avant de soumettre à nouveau pour validation.
                       </p>
                     </AlertDescription>
                   </div>

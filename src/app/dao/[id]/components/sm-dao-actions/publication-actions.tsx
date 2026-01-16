@@ -72,17 +72,17 @@ export function PublicationActions({ project, handleTransmitToCommission, handle
         <AlertTitle>Prêt pour Publication</AlertTitle>
         <AlertDescription>
           {!project.dao.daoSigned
-            ? "Le DAO a été validé. Veuillez maintenant signer le dossier."
+            ? "L'appel d'offres a été validé. Veuillez maintenant signer le dossier."
             : !project.dao.isPublished
-              ? "DAO signé. Vous pouvez maintenant publier l'appel d'offres."
-              : "DAO publié. Transmettez-le à la commission d'appel d'offres."
+              ? "Appel d'offres signé. Vous pouvez maintenant publier l'appel d'offres."
+              : "Appel d'offres publié. Transmettez-le à la commission d'appel d'offres."
           }
         </AlertDescription>
       </Alert>
 
       {!project.dao.daoSigned && (
         <Dialog onOpenChange={handleDialogOpen}>
-            <DialogTrigger asChild><Button><FileSignature className="mr-2 h-4 w-4" />Signer le DAO</Button></DialogTrigger>
+            <DialogTrigger asChild><Button><FileSignature className="mr-2 h-4 w-4" />Signer l'Appel d'Offres</Button></DialogTrigger>
             <DialogContent>
                 <DialogHeader><DialogTitle>Confirmer la signature ?</DialogTitle><DialogDescription>Cette action enregistrera votre signature sur le Dossier d'Appel d'Offres.</DialogDescription></DialogHeader>
                 <div className="space-y-2 py-4">
@@ -118,7 +118,7 @@ export function PublicationActions({ project, handleTransmitToCommission, handle
         <Dialog onOpenChange={handleDialogOpen}>
             <DialogTrigger asChild><Button><Send className="mr-2 h-4 w-4" />Transmettre à la commission</Button></DialogTrigger>
             <DialogContent>
-                <DialogHeader><DialogTitle>Confirmer la transmission ?</DialogTitle><DialogDescription>Cette action enregistrera la transmission du DAO à la commission d'appel d'offres.</DialogDescription></DialogHeader>
+                <DialogHeader><DialogTitle>Confirmer la transmission ?</DialogTitle><DialogDescription>Cette action enregistrera la transmission de l'appel d'offres à la commission.</DialogDescription></DialogHeader>
                 <div className="space-y-2 py-4">
                   <Label>Date de l'action</Label>
                   <Popover open={isDatePickerOpen} onOpenChange={setIsDatePickerOpen}><PopoverTrigger asChild><Button variant={"outline"} className={cn("w-full justify-start text-left font-normal", !actionDate && "text-muted-foreground")}><CalendarIcon className="mr-2 h-4 w-4" />{actionDate ? format(actionDate, 'd MMMM yyyy', { locale: fr }) : <span>Choisir une date</span>}</Button></PopoverTrigger><PopoverContent className="w-auto p-0"><Calendar mode="single" selected={actionDate} onSelect={(d) => {setActionDate(d); setIsDatePickerOpen(false);}} initialFocus/></PopoverContent></Popover>

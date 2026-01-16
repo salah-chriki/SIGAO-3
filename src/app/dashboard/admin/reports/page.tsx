@@ -5,7 +5,7 @@ import { useMemo, useState, useEffect } from 'react';
 import { useProjectStore } from '@/stores/project-store';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import React from 'react';
-import { ArrowUpDown, Clock, FileText, ListChecks, Package, Percent, Printer } from 'lucide-react';
+import { ArrowUpDown, Clock, Coins, FileText, Hash, ListChecks, Package, Percent, Printer } from 'lucide-react';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Badge } from '@/components/ui/badge';
 import { differenceInDays } from 'date-fns';
@@ -336,7 +336,7 @@ function MilestoneDelayReportPage() {
             <div className="space-y-1">
                 <h1 className="text-3xl md:text-4xl font-bold font-headline">Rapport sur les Délais des Jalons</h1>
                 <p className="text-lg text-muted-foreground">
-                    Analyse des écarts entre les dates prévisionnelles et réelles pour les étapes clés du cycle de vie des AOs.
+                    Analyse du respect des délais entre les dates prévisionnelles et réelles des étapes clés du cycle de vie des appels d’offres.
                 </p>
             </div>
 
@@ -348,9 +348,9 @@ function MilestoneDelayReportPage() {
 
             <Card>
                 <CardHeader>
-                    <CardTitle>Analyse Détaillée par DAO</CardTitle>
+                    <CardTitle>Analyse Détaillée par appel d'offres</CardTitle>
                     <CardDescription>
-                        Filtrez et triez les données pour identifier les goulots d'étranglement et les performances par DAO.
+                        Filtrez et triez les données pour identifier les goulots d'étranglement et les performances par appel d'offres.
                     </CardDescription>
                 </CardHeader>
                 <CardContent className="pt-6">
@@ -367,16 +367,16 @@ function MilestoneDelayReportPage() {
                                 </Select>
                             </div>
                             <div className="flex items-center gap-2">
-                                <Label htmlFor="dao-filter">DAO</Label>
+                                <Label htmlFor="dao-filter">Appel d'offres</Label>
                                 <Select value={daoFilter} onValueChange={setDaoFilter} disabled={availableDaos.length <= 1}>
                                     <SelectTrigger id="dao-filter" className="w-[300px]"><SelectValue /></SelectTrigger>
                                     <SelectContent>
-                                        {availableDaos.map(pId => <SelectItem key={pId} value={pId}>{pId === 'all' ? 'Tous les AOs' : (daoMap.get(pId) || pId)}</SelectItem>)}
+                                        {availableDaos.map(pId => <SelectItem key={pId} value={pId}>{pId === 'all' ? 'Tous les appels d’offres' : (daoMap.get(pId) || pId)}</SelectItem>)}
                                     </SelectContent>
                                 </Select>
                             </div>
                             <div className="flex items-center gap-2">
-                                <Label htmlFor="status-filter">Statut Écart</Label>
+                                <Label htmlFor="status-filter">Statut respect du délai</Label>
                                 <Select value={statusFilter} onValueChange={setStatusFilter}>
                                     <SelectTrigger id="status-filter" className="w-[150px]"><SelectValue /></SelectTrigger>
                                     <SelectContent>
@@ -400,12 +400,12 @@ function MilestoneDelayReportPage() {
                         <Table>
                             <TableHeader>
                                 <TableRow className="bg-muted/50">
-                                    <TableHead className="font-semibold w-[22%]">DAO</TableHead>
+                                    <TableHead className="font-semibold w-[22%]">Appel d'offres</TableHead>
                                     <TableHead className="font-semibold w-[18%]">Section</TableHead>
                                     <TableHead className="font-semibold w-[22%]">Étape Jalon</TableHead>
                                     <TableHead className="font-semibold w-[12%]">Date Prévue</TableHead>
                                     <TableHead className="font-semibold w-[12%]">Date Réelle</TableHead>
-                                    <TableHead className="font-semibold text-right">Écart</TableHead>
+                                    <TableHead className="font-semibold text-right">Respect du délai</TableHead>
                                 </TableRow>
                             </TableHeader>
                             <TableBody>
@@ -439,8 +439,13 @@ function MilestoneDelayReportPage() {
                                                                     {report.project.name}
                                                                 </TransitionLink>
                                                                 <div className="text-xs text-muted-foreground space-y-0.5">
-                                                                    <p className="font-medium text-foreground">
-                                                                        {report.project.dao.estimatedBudget?.toLocaleString('fr-FR')} MAD
+                                                                    <p className="flex items-center gap-1.5 font-medium text-foreground">
+                                                                        <Hash className="h-4 w-4 text-muted-foreground" />
+                                                                        <span>{report.project.dao.reference || 'Référence non définie'}</span>
+                                                                    </p>
+                                                                    <p className="flex items-center gap-1.5 font-medium text-foreground">
+                                                                        <Coins className="h-4 w-4 text-muted-foreground" />
+                                                                        <span>{report.project.dao.estimatedBudget?.toLocaleString('fr-FR')} MAD</span>
                                                                     </p>
                                                                     <p>{report.direction}{report.division ? `/${report.division}` : ''} • {report.project.dao.lots?.length || 0} lot(s)</p>
                                                                     <p>Lancement: {formatDateTime(report.project.dao.expectedLaunchDate!, 'd MMMM yyyy')}</p>
@@ -551,7 +556,7 @@ function MilestoneDelayReportPage() {
                                         <TableCell colSpan={6} className="h-24 text-center">
                                             <div className="flex flex-col items-center gap-2">
                                                 <FileText className="h-8 w-8 text-muted-foreground/50" />
-                                                <p className="text-muted-foreground">Aucun DAO ne correspond aux filtres sélectionnés.</p>
+                                                <p className="text-muted-foreground">Aucun appel d'offres ne correspond aux filtres sélectionnés.</p>
                                             </div>
                                         </TableCell>
                                     </TableRow>

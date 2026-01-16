@@ -208,7 +208,7 @@ export default function SbDaoView({ project, user }: SbDaoViewProps) {
         <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
             <TabsList className="grid w-full grid-cols-2 md:grid-cols-4">
                 <TabsTrigger value="actions">Actions Contextuelles</TabsTrigger>
-                <TabsTrigger value="dao">Détails du DAO</TabsTrigger>
+                <TabsTrigger value="dao">Détails de l'appel d'offres</TabsTrigger>
                 <TabsTrigger value="timeline">Échéancier</TabsTrigger>
                 <TabsTrigger value="history">Historique</TabsTrigger>
             </TabsList>

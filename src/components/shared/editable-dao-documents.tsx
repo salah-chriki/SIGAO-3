@@ -47,7 +47,7 @@ export function EditableDaoDocuments({
   project, 
   user, 
   canEdit, 
-  title = 'Documents du DAO' 
+  title = "Documents de l’appel d’offres",
 }: EditableDaoDocumentsProps) {
   const { toast } = useToast();
   const { handleApiError, handleNetworkError, handleAuthError, handlePermissionError, handleGenericError } = useErrorHandler();
@@ -804,7 +804,7 @@ export function EditableDaoDocuments({
             timestamp: new Date(),
             actionDate: new Date(),
             userId: user.id,
-            action: 'Documents du DAO mis à jour',
+            action: 'Documents de l’appel d’offres mis à jour',
             stage: project.stage,
           },
         ],
@@ -1050,7 +1050,7 @@ export function EditableDaoDocuments({
                       id="upload-section-heading"
                       className="text-lg font-semibold text-gray-900"
                     >
-                      Ajouter des documents au DAO
+                      Ajouter des documents à l'appel d'offres
                     </h2>
                     <div className="flex items-start gap-3 text-sm text-blue-700 bg-blue-50 p-4 rounded-lg border border-blue-100">
                       <Settings className="h-5 w-5 flex-shrink-0 mt-0.5" aria-hidden="true" />
@@ -1388,7 +1388,7 @@ export function EditableDaoDocuments({
                     <SelectItem value="CPS">CPS</SelectItem>
                     <SelectItem value="RC">RC</SelectItem>
                     <SelectItem value="Note de présentation">Note de présentation</SelectItem>
-                    <SelectItem value="Avis de l'appel d'offre">Avis de l'appel d'offre</SelectItem>
+                    <SelectItem value="Avis de l'appel d'offres">Avis de l'appel d'offres</SelectItem>
                     <SelectItem value="Marché">Marché</SelectItem>
                     <SelectItem value="OS">OS</SelectItem>
                     <SelectItem value="Autre">Autre</SelectItem>

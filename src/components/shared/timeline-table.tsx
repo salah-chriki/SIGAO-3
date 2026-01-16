@@ -46,7 +46,7 @@ export function TimelineTable({ items }: TimelineTableProps) {
                     <TableHead className="font-semibold">Étape Jalon</TableHead>
                     <TableHead className="font-semibold">Date Estimée</TableHead>
                     <TableHead className="font-semibold">Date Réelle</TableHead>
-                    <TableHead className="font-semibold text-right">Écart</TableHead>
+                    <TableHead className="font-semibold text-right">Respect du délai</TableHead>
                 </TableRow>
             </TableHeader>
             <TableBody>
