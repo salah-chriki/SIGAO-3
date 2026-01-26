@@ -42,13 +42,13 @@ function DaoDetailsPage() {
   const params = useParams();
   const id = params.id as string;
   const router = useRouter();
-  
+
   const { user } = useAuthStore();
-  const {projects, fetchProjects, _hydrated} = useProjectStore();
-  
+  const { projects, fetchProjects, _hydrated } = useProjectStore();
+
   useEffect(() => {
     if (user) {
-        fetchProjects();
+      fetchProjects();
     }
   }, [fetchProjects, user]);
 
@@ -58,68 +58,69 @@ function DaoDetailsPage() {
 
   if (isLoading) {
     return (
-        <main className="flex-1 space-y-8 p-4 md:p-8">
-            <DaoLoadingSkeleton />
-        </main>
+      <main className="flex-1 space-y-8 p-4 md:p-8">
+        <DaoLoadingSkeleton />
+      </main>
     );
   }
-  
+
   if (!project) {
     return (
-        <main className="flex-1 space-y-8 p-4 md:p-8">
-            <Alert variant="destructive">
-                <AlertTriangle className="h-4 w-4" />
-                <AlertTitle>Erreur</AlertTitle>
-                <AlertDescription>DAO avec l'ID '{id}' non trouvé.</AlertDescription>
-            </Alert>
-        </main>
+      <main className="flex-1 space-y-8 p-4 md:p-8">
+        <Alert variant="destructive">
+          <AlertTriangle className="h-4 w-4" />
+          <AlertTitle>Erreur</AlertTitle>
+          <AlertDescription>DAO avec l'ID '{id}' non trouvé.</AlertDescription>
+        </Alert>
+      </main>
     );
   }
 
   const renderView = () => {
     if (!user) return <DaoLoadingSkeleton />;
     switch (user.role) {
-        case 'Admin':
-            return <AdminDaoView project={project} user={user} />;
-        case 'ST':
-            return <StDaoView project={project} user={user} />;
-        case 'SM':
-            return <SmDaoView project={project} user={user} />;
-        case 'CE':
-            return <CeDaoView project={project} user={user} />;
-        case 'SB':
-            return <SbDaoView project={project} user={user} />;
-        case 'SOR':
-            return <SorDaoView project={project} user={user} />;
-        case 'TP':
-            return <TpDaoView project={project} user={user} />;
-        default:
-            return <div>Aucune vue disponible pour votre rôle.</div>;
+      case 'Admin':
+      case 'Auditor':
+        return <AdminDaoView project={project} user={user} />;
+      case 'ST':
+        return <StDaoView project={project} user={user} />;
+      case 'SM':
+        return <SmDaoView project={project} user={user} />;
+      case 'CE':
+        return <CeDaoView project={project} user={user} />;
+      case 'SB':
+        return <SbDaoView project={project} user={user} />;
+      case 'SOR':
+        return <SorDaoView project={project} user={user} />;
+      case 'TP':
+        return <TpDaoView project={project} user={user} />;
+      default:
+        return <div>Aucune vue disponible pour votre rôle.</div>;
     }
   }
 
   return (
-      <main className="flex-1 space-y-8 p-4 md:p-8">
+    <main className="flex-1 space-y-8 p-4 md:p-8">
+      <div className="flex items-center gap-4">
+        <Button variant="outline" size="icon" className="h-10 w-10 shrink-0" onClick={() => router.back()}>
+          <ArrowLeft className="h-5 w-5" />
+          <span className="sr-only">Retour</span>
+        </Button>
+        <div className="space-y-1">
           <div className="flex items-center gap-4">
-            <Button variant="outline" size="icon" className="h-10 w-10 shrink-0" onClick={() => router.back()}>
-                <ArrowLeft className="h-5 w-5" />
-                <span className="sr-only">Retour</span>
-            </Button>
-            <div className="space-y-1">
-                <div className="flex items-center gap-4">
-                    <h1 className="text-3xl md:text-4xl font-bold font-headline">{project.name}</h1>
-                    {project.dao.reference && <Badge variant="outline" className="text-base font-mono">{project.dao.reference}</Badge>}
-                </div>
-                <p className="text-lg text-muted-foreground">{project.dao.title}</p>
-            </div>
+            <h1 className="text-3xl md:text-4xl font-bold font-headline">{project.name}</h1>
+            {project.dao.reference && <Badge variant="outline" className="text-base font-mono">{project.dao.reference}</Badge>}
           </div>
-          <Card className="shadow-lg">
-              <CardContent className="p-4 md:p-6">
-                <LifecycleTracker currentStage={project.stage} history={project.history} variant="full" />
-              </CardContent>
-          </Card>
-          {renderView()}
-      </main>
+          <p className="text-lg text-muted-foreground">{project.dao.title}</p>
+        </div>
+      </div>
+      <Card className="shadow-lg">
+        <CardContent className="p-4 md:p-6">
+          <LifecycleTracker currentStage={project.stage} history={project.history} variant="full" />
+        </CardContent>
+      </Card>
+      {renderView()}
+    </main>
   )
 }
 

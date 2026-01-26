@@ -3,6 +3,8 @@
 import { useMemo, useState } from 'react';
 import type { ProjectStage } from '@/lib/types';
 import { useProjectStore } from '@/stores/project-store';
+import { useAuthStore } from '@/stores/auth-store';
+import { hasDirectionalAccess, isUserAuditor } from '@/lib/role-permissions';
 import { STAGES, STAGE_DISPLAY_NAMES } from '@/lib/organization';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
@@ -43,10 +45,22 @@ const getCountBadge = (count: number) => {
 };
 
 export function ProcessOverviewTable() {
+    const { user } = useAuthStore();
     const { projects } = useProjectStore();
-    const { directions } = useDirectionStore();
-    const { divisions } = useDivisionStore();
+    const { directions: allDirections } = useDirectionStore();
+    const { divisions: allDivisions } = useDivisionStore();
     const { toast } = useToast();
+
+    // Filter directions and divisions if user is Auditor
+    const directions = useMemo(() => {
+        if (!isUserAuditor(user)) return allDirections;
+        return allDirections.filter(d => hasDirectionalAccess(user, d.id));
+    }, [allDirections, user]);
+
+    const divisions = useMemo(() => {
+        if (!isUserAuditor(user)) return allDivisions;
+        return allDivisions.filter(d => hasDirectionalAccess(user, d.directionId, d.id));
+    }, [allDivisions, user]);
 
     const directionMap = useMemo(() => new Map(directions.map(d => [d.id, d.abbreviation])), [directions]);
     const divisionMap = useMemo(() => new Map(divisions.map(d => [d.id, d.abbreviation])), [divisions]);
@@ -64,8 +78,8 @@ export function ProcessOverviewTable() {
                 const initialCounts = STAGES.reduce((acc, stage) => ({ ...acc, [stage]: 0 }), {} as { [key in ProjectStage]: number });
                 data[dir.id][div.id] = initialCounts;
             });
-        });        
-        
+        });
+
         // Populate with project counts
         projects.forEach(p => {
             if (p.directionId && p.divisionId && data[p.directionId] && data[p.directionId][p.divisionId]) {
@@ -74,7 +88,7 @@ export function ProcessOverviewTable() {
                 }
             }
         });
-        
+
         // Group data for rendering
         let groupedData: DirectionGroup[] = Object.entries(data)
             .filter(([dirId]) => selectedDirection === 'all' || selectedDirection === dirId)
@@ -115,14 +129,14 @@ export function ProcessOverviewTable() {
                 return 0;
             });
         }
-        
-        return groupedData;
+
+        return groupedData.filter(group => group.divisions.length > 0 || group.totalProjects > 0);
     }, [projects, selectedDirection, sortConfig, directions, divisions, directionMap, divisionMap]);
 
     // Format data for export
     const exportData = useMemo(() => {
         const data: any[] = [];
-        
+
         processedData.forEach(group => {
             group.divisions.forEach(division => {
                 const row: any = {
@@ -130,15 +144,15 @@ export function ProcessOverviewTable() {
                     'Division': division.name,
                     'Total Projets': division.totalProjects
                 };
-                
+
                 STAGES.forEach(stage => {
                     row[STAGE_DISPLAY_NAMES[stage]] = division.stageCounts[stage] || 0;
                 });
-                
+
                 data.push(row);
             });
         });
-        
+
         return data;
     }, [processedData]); // Only depend on processedData
 

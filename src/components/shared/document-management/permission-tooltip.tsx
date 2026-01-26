@@ -5,10 +5,11 @@ import type { DocumentPermissions } from '@/lib/types';
 /**
  * Permission scenario types for different tooltip messages
  */
-export type PermissionScenario = 
+export type PermissionScenario =
   | 'ownership_required'
   | 'admin_override'
   | 'authentication_required'
+  | 'read_only_mode'
   | 'general_permission_denied'
   | 'custom';
 
@@ -20,37 +21,37 @@ export interface PermissionTooltipProps {
    * The child element that will trigger the tooltip on hover
    */
   children: React.ReactNode;
-  
+
   /**
    * The permission scenario to determine the tooltip message
    */
   scenario: PermissionScenario;
-  
+
   /**
    * Custom message to display (used when scenario is 'custom')
    */
   customMessage?: string;
-  
+
   /**
    * Document permissions object for context-aware messages
    */
   permissions?: DocumentPermissions;
-  
+
   /**
    * Whether to show the tooltip (defaults to true)
    */
   show?: boolean;
-  
+
   /**
    * Additional CSS classes for the tooltip content
    */
   className?: string;
-  
+
   /**
    * Tooltip placement side
    */
   side?: 'top' | 'right' | 'bottom' | 'left';
-  
+
   /**
    * Tooltip alignment
    */
@@ -61,26 +62,29 @@ export interface PermissionTooltipProps {
  * Get the appropriate tooltip message based on the permission scenario
  */
 function getTooltipMessage(
-  scenario: PermissionScenario, 
-  customMessage?: string, 
+  scenario: PermissionScenario,
+  customMessage?: string,
   permissions?: DocumentPermissions
 ): string {
   switch (scenario) {
     case 'ownership_required':
       return 'Vous ne pouvez modifier que les documents que vous avez téléchargés';
-    
+
     case 'admin_override':
       return 'Action d\'administrateur - Document appartenant à un autre utilisateur';
-    
+
     case 'authentication_required':
       return 'Vous devez être connecté pour effectuer cette action';
-    
+
+    case 'read_only_mode':
+      return 'Action désactivée en mode lecture seule (rôle Auditeur)';
+
     case 'general_permission_denied':
       return 'Vous n\'avez pas les permissions nécessaires pour cette action';
-    
+
     case 'custom':
       return customMessage || 'Action non autorisée';
-    
+
     default:
       return 'Action non autorisée';
   }
@@ -134,8 +138,8 @@ export function PermissionTooltip({
             {children}
           </span>
         </TooltipTrigger>
-        <TooltipContent 
-          side={side} 
+        <TooltipContent
+          side={side}
           align={align}
           className={className}
         >
@@ -162,6 +166,11 @@ export function usePermissionScenario(
   // If no permissions object is available
   if (!permissions) {
     return 'general_permission_denied';
+  }
+
+  // If user is in read-only mode (Auditor)
+  if (permissions.isAuditor) {
+    return 'read_only_mode';
   }
 
   // If user is admin but not owner (admin override scenario)
@@ -196,7 +205,7 @@ export function createPermissionTooltip(
   customProps?: Partial<PermissionTooltipProps>
 ) {
   const scenario = usePermissionScenario(permissions, isAuthenticated, actionType);
-  
+
   return function PermissionTooltipWrapper({ children }: { children: React.ReactNode }) {
     return (
       <PermissionTooltip

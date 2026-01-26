@@ -38,6 +38,7 @@ import { useDivisionStore } from '@/stores/division-store';
 import { Switch } from '@/components/ui/switch';
 import { withAuth } from '@/hooks/withAuth';
 import { useAuthStore } from '@/stores/auth-store';
+import { hasDirectionalAccess, isUserAuditor } from '@/lib/role-permissions';
 import { FilterSkeleton } from '@/components/ui/loading-skeletons/filter-skeleton';
 import { Skeleton } from '@/components/ui/skeleton';
 import { formatDateTime } from '@/lib/formatDateTime';
@@ -207,9 +208,12 @@ function ProjectsCadresPage() {
             const directionMatch = filters.direction === 'all' || pm.directionId === filters.direction;
             const priorityMatch = filters.priority === 'all' || pm.priority === filters.priority;
 
-            return textMatch && directionMatch && priorityMatch;
+            // Apply directional access for Auditors
+            const accessMatch = !isUserAuditor(currentUser) || hasDirectionalAccess(currentUser, pm.directionId, pm.divisionId);
+
+            return textMatch && directionMatch && priorityMatch && accessMatch;
         });
-    }, [projectMasters, filters]);
+    }, [projectMasters, filters, currentUser]);
 
 
     const handleDirectionChange = (newDirectionId: string) => {
@@ -471,14 +475,17 @@ function ProjectsCadresPage() {
                                 onChange={(e) => setFilters(prev => ({ ...prev, search: e.target.value }))}
                             />
                         </div>
-                        {currentUser?.role === 'Admin' && (
+                        {(currentUser?.role === 'Admin' || currentUser?.role === 'Auditor') && (
                             <div className="grid gap-2 flex-1">
                                 <Label htmlFor="direction-filter">Direction</Label>
                                 <Select value={filters.direction} onValueChange={(value) => setFilters(prev => ({ ...prev, direction: value }))}>
                                     <SelectTrigger id="direction-filter"><SelectValue /></SelectTrigger>
                                     <SelectContent>
                                         <SelectItem value="all">Toutes les directions</SelectItem>
-                                        {operationalDirections.map(d => <SelectItem key={d.id} value={d.id}>{d.name}</SelectItem>)}
+                                        {operationalDirections
+                                            .filter(d => !isUserAuditor(currentUser) || hasDirectionalAccess(currentUser, d.id))
+                                            .map(d => <SelectItem key={d.id} value={d.id}>{d.name}</SelectItem>)
+                                        }
                                     </SelectContent>
                                 </Select>
                             </div>
@@ -545,4 +552,4 @@ function ProjectsCadresPage() {
     );
 }
 
-export default withAuth(ProjectsCadresPage, ['Admin', 'ST']);
+export default withAuth(ProjectsCadresPage, ['Admin', 'ST', 'Auditor']);

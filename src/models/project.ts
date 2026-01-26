@@ -51,6 +51,7 @@ export interface DocumentPermissions {
   canView: boolean;
   isOwner: boolean;
   isAdmin: boolean;
+  isAuditor: boolean;
 }
 
 export interface Lot {

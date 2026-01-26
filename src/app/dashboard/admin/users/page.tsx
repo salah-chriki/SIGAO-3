@@ -19,6 +19,7 @@ import { ScrollArea } from '@/components/ui/scroll-area';
 import { useDirectionStore } from '@/stores/direction-store';
 import { useDivisionStore } from '@/stores/division-store';
 import { withAuth } from '@/hooks/withAuth';
+import { hasDirectionalAccess, isUserAuditor } from '@/lib/role-permissions';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useHasHydrated } from '@/hooks/use-has-hydrated';
 
@@ -84,10 +85,26 @@ function UsersPageSkeleton() {
 function UsersPage() {
   const { toast } = useToast();
   const { handleApiError, showSuccess } = useErrorHandler();
-  const { user, allUsers, fetchUsers } = useAuthStore();
-  const { directions } = useDirectionStore();
-  const { divisions } = useDivisionStore();
+  const { user, allUsers: rawUsers, fetchUsers } = useAuthStore();
+  const { directions: rawDirections } = useDirectionStore();
+  const { divisions: rawDivisions } = useDivisionStore();
   const hasHydrated = useHasHydrated();
+
+  // Scoped data for Auditors
+  const allUsers = useMemo(() => {
+    if (!isUserAuditor(user)) return rawUsers;
+    return rawUsers.filter(u => hasDirectionalAccess(user, u.directionId, u.divisionId));
+  }, [rawUsers, user]);
+
+  const directions = useMemo(() => {
+    if (!isUserAuditor(user)) return rawDirections;
+    return rawDirections.filter(d => hasDirectionalAccess(user, d.id));
+  }, [rawDirections, user]);
+
+  const divisions = useMemo(() => {
+    if (!isUserAuditor(user)) return rawDivisions;
+    return rawDivisions.filter(d => hasDirectionalAccess(user, d.directionId, d.id));
+  }, [rawDivisions, user]);
 
   const [deletingUser, setDeletingUser] = useState<User | null>(null);
   const [searchTerm, setSearchTerm] = useState('');
@@ -130,7 +147,7 @@ function UsersPage() {
 
   const handleDeleteConfirm = async () => {
     if (!deletingUser) return;
-    
+
     try {
       const { deleteUser } = useAuthStore.getState();
       await deleteUser(deletingUser.id);
@@ -166,18 +183,20 @@ function UsersPage() {
                 <CardDescription>Liste de tous les utilisateurs du système. Utilisez les filtres pour affiner votre recherche.</CardDescription>
               </div>
             </div>
-            <div className="flex gap-2">
-              <Button asChild variant="outline">
-                <Link href="/dashboard/admin/users/reset-password">
-                  <KeyRound className="mr-2 h-4 w-4" /> Réinitialiser un mot de passe
-                </Link>
-              </Button>
-              <Button asChild>
-                <Link href="/dashboard/admin/users/manage">
-                  <PlusCircle className="mr-2 h-4 w-4" /> Créer un utilisateur
-                </Link>
-              </Button>
-            </div>
+            {user?.role !== 'Auditor' && (
+              <div className="flex gap-2">
+                <Button asChild variant="outline">
+                  <Link href="/dashboard/admin/users/reset-password">
+                    <KeyRound className="mr-2 h-4 w-4" /> Réinitialiser un mot de passe
+                  </Link>
+                </Button>
+                <Button asChild>
+                  <Link href="/dashboard/admin/users/manage">
+                    <PlusCircle className="mr-2 h-4 w-4" /> Créer un utilisateur
+                  </Link>
+                </Button>
+              </div>
+            )}
           </div>
         </CardHeader>
         <CardContent>
@@ -246,7 +265,7 @@ function UsersPage() {
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {filteredUsers.map((u) => {                
+                {filteredUsers.map((u) => {
                   const isSelf = user && u.id === user.id;
                   return (
                     <TableRow key={u.id}>
@@ -257,7 +276,7 @@ function UsersPage() {
                         {u.divisionAbbreviation && <span className="text-muted-foreground text-xs"> {'>'} {u.divisionAbbreviation}</span>}
                       </TableCell>
                       <TableCell>{u.email}</TableCell>
-                      {!isSelf && (
+                      {!isSelf && user?.role !== 'Auditor' && (
                         <TableCell className="text-right">
                           <div className="flex items-center justify-end gap-2">
                             <Button variant="ghost" size="icon" asChild>
@@ -287,14 +306,18 @@ function UsersPage() {
                           </div>
                         </TableCell>
                       )}
-                      {isSelf && (
+                      {(isSelf || user?.role === 'Auditor') && (
                         <TableCell className="text-right">
-                          <Button variant="ghost" size="icon" disabled>
-                            <Edit className="h-4 w-4" /><span className="sr-only">Modifier</span>
-                          </Button>
-                          <Button variant="ghost" size="icon" disabled>
-                            <Trash2 className="h-4 w-4" /><span className="sr-only">Supprimer</span>
-                          </Button>
+                          {isSelf && (
+                            <>
+                              <Button variant="ghost" size="icon" disabled>
+                                <Edit className="h-4 w-4" /><span className="sr-only">Modifier</span>
+                              </Button>
+                              <Button variant="ghost" size="icon" disabled>
+                                <Trash2 className="h-4 w-4" /><span className="sr-only">Supprimer</span>
+                              </Button>
+                            </>
+                          )}
                         </TableCell>
                       )}
                     </TableRow>
@@ -309,4 +332,4 @@ function UsersPage() {
   );
 }
 
-export default withAuth(UsersPage, ['Admin']);
+export default withAuth(UsersPage, ['Admin', 'Auditor']);

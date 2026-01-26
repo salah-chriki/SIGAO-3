@@ -4,6 +4,7 @@ import type { User } from '@/lib/types';
 import { useProjectStore } from '@/stores/project-store';
 import { useDirectionStore } from '@/stores/direction-store';
 import { useEffect, useMemo, useState } from 'react';
+import { hasDirectionalAccess, isUserAuditor } from '@/lib/role-permissions';
 import dynamic from 'next/dynamic';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -56,11 +57,40 @@ export default function AdminDashboard({ user }: AdminDashboardProps) {
   }, [fetchProjectsForKpis, fetchRecentHistory]);
 
   const filteredProjects = useMemo(() => {
-    if (directionFilter === 'all') {
-      return projectsForKpis;
+    let baseProjects = projectsForKpis;
+
+    // If Auditor, limit base projects to those they have access to
+    if (isUserAuditor(user)) {
+      baseProjects = projectsForKpis.filter(p =>
+        hasDirectionalAccess(user, p.directionId)
+      );
     }
-    return projectsForKpis.filter(p => p.directionId === directionFilter);
-  }, [projectsForKpis, directionFilter]);
+
+    if (directionFilter === 'all') {
+      return baseProjects;
+    }
+    return baseProjects.filter(p => p.directionId === directionFilter);
+  }, [projectsForKpis, directionFilter, user]);
+
+  const accessibleDirections = useMemo(() => {
+    if (!isUserAuditor(user)) return directions.filter(d => d.id !== 'dir-admin');
+
+    return directions.filter(d =>
+      d.id !== 'dir-admin' && hasDirectionalAccess(user, d.id)
+    );
+  }, [directions, user]);
+
+  const filteredHistory = useMemo(() => {
+    if (!isUserAuditor(user)) return recentHistory;
+
+    // Get IDs of accessible projects to filter history
+    const accessibleProjectIds = new Set(projectsForKpis
+      .filter(p => hasDirectionalAccess(user, p.directionId))
+      .map(p => p.id)
+    );
+
+    return recentHistory.filter(h => h.projectId && accessibleProjectIds.has(h.projectId));
+  }, [recentHistory, projectsForKpis, user]);
 
   if (isLoading) {
     return <KpisSkeleton />;
@@ -80,7 +110,7 @@ export default function AdminDashboard({ user }: AdminDashboardProps) {
               <SelectTrigger id="direction-filter" className="w-[200px]"><SelectValue /></SelectTrigger>
               <SelectContent>
                 <SelectItem value="all">Toutes</SelectItem>
-                {directions.filter(d => d.id !== 'dir-admin').map(d => <SelectItem key={d.id} value={d.id}>{d.name}</SelectItem>)}
+                {accessibleDirections.map(d => <SelectItem key={d.id} value={d.id}>{d.name}</SelectItem>)}
               </SelectContent>
             </Select>
           </div>
@@ -94,12 +124,12 @@ export default function AdminDashboard({ user }: AdminDashboardProps) {
           <ProjectsByStageChart projects={filteredProjects} />
         </div>
         <div className="lg:col-span-2">
-            <ProjectsByDirectionChart projects={filteredProjects} />
+          <ProjectsByDirectionChart projects={filteredProjects} />
         </div>
       </div>
 
       <div className="grid gap-6 md:grid-cols-2">
-        <RecentActivity history={recentHistory} />
+        <RecentActivity history={filteredHistory} />
         <PendingActionsWidget />
       </div>
     </div>
