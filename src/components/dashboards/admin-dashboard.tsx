@@ -128,10 +128,16 @@ export default function AdminDashboard({ user }: AdminDashboardProps) {
         </div>
       </div>
 
-      <div className="grid gap-6 md:grid-cols-2">
-        <RecentActivity history={filteredHistory} />
-        <PendingActionsWidget />
-      </div>
+      {!isUserAuditor(user) ? (
+        <div className="grid gap-6 md:grid-cols-2">
+          <RecentActivity history={filteredHistory} />
+          <PendingActionsWidget />
+        </div>
+      ) : (
+        <div className="grid gap-6">
+          <PendingActionsWidget />
+        </div>
+      )}
     </div>
   );
 }
