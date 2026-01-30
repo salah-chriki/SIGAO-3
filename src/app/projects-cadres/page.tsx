@@ -188,17 +188,17 @@ function ProjectsCadresPage() {
         return divisions.filter(d => d.directionId === directionId);
     }, [directionId, divisions]);
 
-    const projectMastersForUser = useMemo(() => {
-        if (!currentUser) return [];
-        if (currentUser.role === 'Admin') {
-            return projectMasters;
-        }
-        return projectMasters.filter(pm => pm.directionId === currentUser.directionId);
-    }, [projectMasters, currentUser]);
+    // const projectMastersForUser = useMemo(() => {
+    //     if (!currentUser) return [];
+    //     if (currentUser.role === 'Admin') {
+    //         return projectMasters;
+    //     }
+    //     return projectMasters.filter(pm => pm.directionId === currentUser.directionId);
+    // }, [projectMasters, currentUser]);
 
 
     const filteredProjectMasters = useMemo(() => {
-        return projectMastersForUser.filter((pm: ProjectMaster) => {
+        return projectMasters.filter((pm: ProjectMaster) => {
             const searchLower = filters.search.toLowerCase();
             const textMatch = filters.search === '' ||
                 pm.title.toLowerCase().includes(searchLower) ||
@@ -209,7 +209,7 @@ function ProjectsCadresPage() {
 
             return textMatch && directionMatch && priorityMatch;
         });
-    }, [projectMastersForUser, filters]);
+    }, [projectMasters, filters]);
 
 
     const handleDirectionChange = (newDirectionId: string) => {

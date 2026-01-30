@@ -87,12 +87,6 @@ function NewDaoPage() {
         return divisions.find(d => d.id === divisionId)?.abbreviation || '';
     }, [divisionId, divisions]);
 
-    const projectMastersForUser = useMemo(() => {
-        if (!currentUser) return [];
-        if (currentUser.role === 'Admin') return projectMasters;
-        return projectMasters.filter(pm => pm.directionId === currentUser.directionId);
-    }, [projectMasters, currentUser]);
-
     const handleProjectMasterChange = (pmId: string) => {
         setProjectMasterId(pmId === 'none' ? undefined : pmId);
     };
@@ -372,7 +366,7 @@ function NewDaoPage() {
                                             <SelectValue placeholder="Sélectionner un projet ..." />
                                         </SelectTrigger>
                                         <SelectContent>
-                                            {projectMastersForUser.map(pm => (
+                                            {projectMasters.map(pm => (
                                                 <SelectItem key={pm.id} value={pm.id}>
                                                     {pm.title}
                                                 </SelectItem>
