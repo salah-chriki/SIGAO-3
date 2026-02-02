@@ -3,6 +3,7 @@
 
 import { useMemo, useState, useEffect } from 'react';
 import { useProjectStore } from '@/stores/project-store';
+import { useAuthStore } from '@/stores/auth-store';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import React from 'react';
 import { Clock, Coins, FileText, Hash, ListChecks, Package, Percent, Printer } from 'lucide-react';
@@ -18,6 +19,7 @@ import { useDirectionStore } from '@/stores/direction-store';
 import { useDivisionStore } from '@/stores/division-store';
 import { TransitionLink } from '@/components/shared/transition-link';
 import { withAuth } from '@/hooks/withAuth';
+import { hasDirectionalAccess, isUserAuditor } from '@/lib/role-permissions';
 import { formatDateTime } from '@/lib/formatDateTime';
 import { calculateTimelineDates } from '@/lib/timeline-logic';
 import {
@@ -70,6 +72,7 @@ const KpiCard = ({ title, value, icon: Icon, description }: { title: string; val
 );
 
 function MilestoneDelayReportPage() {
+    const { user } = useAuthStore();
     const { projects } = useProjectStore();
     const { directions: allDirections } = useDirectionStore();
     const { divisions: allDivisions } = useDivisionStore();
@@ -80,7 +83,15 @@ function MilestoneDelayReportPage() {
     const [daoFilter, setDaoFilter] = useState<string>('all');
     const [statusFilter, setStatusFilter] = useState<string>('all');
 
-    const projectsWithLaunchDate = useMemo(() => projects.filter(p => p.dao.expectedLaunchDate), [projects]);
+    const projectsWithLaunchDate = useMemo(() => {
+        const filtered = projects.filter(p => p.dao.expectedLaunchDate);
+
+        if (isUserAuditor(user)) {
+            return filtered.filter(p => hasDirectionalAccess(user, p.directionId, p.divisionId));
+        }
+
+        return filtered;
+    }, [projects, user]);
 
     const directionsForFilter = useMemo(() => {
         const usedDirectionIds = new Set(projectsWithLaunchDate.map(p => p.directionId));
@@ -362,9 +373,9 @@ function MilestoneDelayReportPage() {
                                 {filteredReports.length > 0 ? (
                                     filteredReports.map((report, reportIdx) => {
                                         // Calculate total rows for this DAO (AO + all markets)
-                                        const totalMilestones = report.aoMilestones.length + 
+                                        const totalMilestones = report.aoMilestones.length +
                                             report.marketTimelines.reduce((sum, mt) => sum + mt.milestones.length, 0);
-                                        
+
                                         // Build all rows for this DAO
                                         const rows: React.ReactNode[] = [];
                                         let rowIndex = 0;
@@ -373,9 +384,9 @@ function MilestoneDelayReportPage() {
                                         report.aoMilestones.forEach((m, mIdx) => {
                                             const isFirstOfDao = rowIndex === 0;
                                             const isFirstOfSection = mIdx === 0;
-                                            
+
                                             rows.push(
-                                                <TableRow 
+                                                <TableRow
                                                     key={`${report.project.id}-ao-${m.label}`}
                                                     className={cn(
                                                         reportIdx % 2 === 0 ? 'bg-background' : 'bg-muted/20',
@@ -442,9 +453,9 @@ function MilestoneDelayReportPage() {
                                         report.marketTimelines.forEach((mt, mtIdx) => {
                                             mt.milestones.forEach((m, mIdx) => {
                                                 const isFirstOfSection = mIdx === 0;
-                                                
+
                                                 rows.push(
-                                                    <TableRow 
+                                                    <TableRow
                                                         key={`${report.project.id}-market-${mtIdx}-${m.label}`}
                                                         className={cn(
                                                             reportIdx % 2 === 0 ? 'bg-background' : 'bg-muted/20',
@@ -520,4 +531,4 @@ function MilestoneDelayReportPage() {
     );
 }
 
-export default withAuth(MilestoneDelayReportPage, ['Admin']);
+export default withAuth(MilestoneDelayReportPage, ['Admin', 'Auditor']);

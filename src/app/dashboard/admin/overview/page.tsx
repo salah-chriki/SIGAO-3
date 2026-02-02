@@ -29,4 +29,4 @@ function ProcessOverviewPage() {
     );
 }
 
-export default withAuth(ProcessOverviewPage, ['Admin','SM']);
+export default withAuth(ProcessOverviewPage, ['Admin', 'SM', 'Auditor']);

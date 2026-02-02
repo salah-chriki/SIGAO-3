@@ -11,6 +11,8 @@ interface DocumentOwnershipContextType {
   currentUser: User | null;
   calculatePermissions: (document: Document) => DocumentPermissions;
   isAdmin: boolean;
+  isAuditor: boolean;
+  isReadOnly: boolean;
 }
 
 /**
@@ -40,18 +42,21 @@ function calculatePermissions(document: Document, currentUser: User | null): Doc
       canDelete: false,
       isOwner: false,
       isAdmin: false,
+      isAuditor: false,
     };
   }
 
   const isOwner = document.uploadedBy === currentUser.id;
   const isAdmin = currentUser.role === 'Admin';
+  const isAuditor = currentUser.role === 'Auditor';
 
   return {
     canView: true, // Project-based read access is handled by API
-    canEdit: isOwner || isAdmin,
-    canDelete: isOwner || isAdmin,
+    canEdit: (isOwner || isAdmin) && !isAuditor,
+    canDelete: (isOwner || isAdmin) && !isAuditor,
     isOwner,
     isAdmin,
+    isAuditor,
   };
 }
 
@@ -61,13 +66,17 @@ function calculatePermissions(document: Document, currentUser: User | null): Doc
  */
 export function DocumentOwnershipProvider({ children }: DocumentOwnershipProviderProps) {
   const { user: currentUser } = useAuthStore();
-  
+
   const isAdmin = currentUser?.role === 'Admin';
+  const isAuditor = currentUser?.role === 'Auditor';
+  const isReadOnly = isAuditor;
 
   const contextValue: DocumentOwnershipContextType = {
     currentUser,
     calculatePermissions: (document: Document) => calculatePermissions(document, currentUser),
     isAdmin,
+    isAuditor,
+    isReadOnly,
   };
 
   return (
@@ -84,11 +93,11 @@ export function DocumentOwnershipProvider({ children }: DocumentOwnershipProvide
  */
 export function useDocumentOwnership(): DocumentOwnershipContextType {
   const context = useContext(DocumentOwnershipContext);
-  
+
   if (context === undefined) {
     throw new Error('useDocumentOwnership must be used within a DocumentOwnershipProvider');
   }
-  
+
   return context;
 }
 
@@ -108,6 +117,24 @@ export function useCurrentUser(): User | null {
 export function useIsAdmin(): boolean {
   const { isAdmin } = useDocumentOwnership();
   return isAdmin;
+}
+
+/**
+ * Hook to check if current user is an auditor
+ * @returns Boolean indicating if current user has auditor role
+ */
+export function useIsAuditor(): boolean {
+  const { isAuditor } = useDocumentOwnership();
+  return isAuditor;
+}
+
+/**
+ * Hook to check if current user is in read-only mode
+ * @returns Boolean indicating if current user is read-only (Auditor)
+ */
+export function useIsReadOnly(): boolean {
+  const { isReadOnly } = useDocumentOwnership();
+  return isReadOnly;
 }
 
 /**

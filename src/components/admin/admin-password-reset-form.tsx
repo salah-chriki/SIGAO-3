@@ -14,7 +14,7 @@ import type { ResetPasswordRequest, AdminResetFormProps } from '@/models/passwor
 import type { User } from '@/lib/types';
 import { AlertCircle, CheckCircle, KeyRound } from 'lucide-react';
 
-export function AdminPasswordResetForm({ onSubmit, loading, error, success, users }: AdminResetFormProps) {
+export function AdminPasswordResetForm({ onSubmit, loading, error, success, users, disabled }: AdminResetFormProps) {
   const { toast } = useToast();
   const { handleApiError, showSuccess, showErrorWithoutTitle } = useErrorHandler();
   const [selectedUserId, setSelectedUserId] = useState<string>('');
@@ -117,7 +117,7 @@ export function AdminPasswordResetForm({ onSubmit, loading, error, success, user
 
           <div className="space-y-2">
             <Label htmlFor="user">Utilisateur *</Label>
-            <Select value={selectedUserId} onValueChange={setSelectedUserId} disabled={loading}>
+            <Select value={selectedUserId} onValueChange={setSelectedUserId} disabled={loading || disabled}>
               <SelectTrigger id="user">
                 <SelectValue placeholder="Sélectionner un utilisateur" />
               </SelectTrigger>
@@ -142,7 +142,7 @@ export function AdminPasswordResetForm({ onSubmit, loading, error, success, user
                 value={newPassword}
                 onChange={(e) => setNewPassword(e.target.value)}
                 required
-                disabled={loading}
+                disabled={loading || disabled}
                 className="pr-10"
                 minLength={8}
               />
@@ -152,7 +152,7 @@ export function AdminPasswordResetForm({ onSubmit, loading, error, success, user
                 size="icon"
                 className="absolute inset-y-0 right-0 h-full px-3 text-muted-foreground hover:bg-transparent"
                 onClick={() => setShowPassword(!showPassword)}
-                disabled={loading}
+                disabled={loading || disabled}
                 aria-label={showPassword ? "Cacher le mot de passe" : "Afficher le mot de passe"}
               >
                 {showPassword ? <KeyRound className="text-foreground" /> : <KeyRound className="text-foreground" />}
@@ -172,7 +172,7 @@ export function AdminPasswordResetForm({ onSubmit, loading, error, success, user
                 value={confirmPassword}
                 onChange={(e) => setConfirmPassword(e.target.value)}
                 required
-                disabled={loading}
+                disabled={loading || disabled}
                 className="pr-10"
                 minLength={8}
               />
@@ -182,7 +182,7 @@ export function AdminPasswordResetForm({ onSubmit, loading, error, success, user
                 size="icon"
                 className="absolute inset-y-0 right-0 h-full px-3 text-muted-foreground hover:bg-transparent"
                 onClick={() => setShowConfirmPassword(!showConfirmPassword)}
-                disabled={loading}
+                disabled={loading || disabled}
                 aria-label={showConfirmPassword ? "Cacher le mot de passe" : "Afficher le mot de passe"}
               >
                 {showConfirmPassword ? <KeyRound className="text-foreground" /> : <KeyRound className="text-foreground" />}
@@ -190,14 +190,16 @@ export function AdminPasswordResetForm({ onSubmit, loading, error, success, user
             </div>
           </div>
 
-          <Button
-            type="submit"
-            className="w-full"
-            loading={loading}
-            disabled={loading || !selectedUserId || !newPassword || !confirmPassword}
-          >
-            Réinitialiser le mot de passe
-          </Button>
+          {!disabled && (
+            <Button
+              type="submit"
+              className="w-full"
+              loading={loading}
+              disabled={loading || !selectedUserId || !newPassword || !confirmPassword}
+            >
+              Réinitialiser le mot de passe
+            </Button>
+          )}
         </form>
       </CardContent>
     </Card>

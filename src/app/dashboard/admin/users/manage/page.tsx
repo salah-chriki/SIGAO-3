@@ -16,14 +16,14 @@ import { useDirectionStore } from '@/stores/direction-store';
 import { useDivisionStore } from '@/stores/division-store';
 import { ArrowLeft, Eye, EyeOff } from 'lucide-react';
 
-const userRoles: UserRole[] = ["Admin", "ST", "SM", "CE", "SB", "SOR", "TP"];
+const userRoles: UserRole[] = ["Admin", "Auditor", "ST", "SM", "CE", "SB", "SOR", "TP"];
 
 function UserManagementPage() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const { toast } = useToast();
   const { handleApiError, showSuccess } = useErrorHandler();
-  const { allUsers: users, addUser, updateUser, fetchUsers } = useAuthStore();
+  const { user, allUsers: users, addUser, updateUser, fetchUsers } = useAuthStore();
   const { directions } = useDirectionStore();
   const { divisions } = useDivisionStore();
 
@@ -131,23 +131,23 @@ function UserManagementPage() {
       } else {
         // Specific division clicked
         const hasAllDivisionsAccess = prev.some(pa => pa.directionId === directionId && pa.divisionId === undefined);
-        
+
         if (hasAllDivisionsAccess) {
           // If "all divisions" is currently selected, clicking a specific division should:
           // 1. Remove the "all divisions" access
           // 2. Add individual access for all OTHER divisions (not the clicked one)
           let newAccesses = prev.filter(pa => !(pa.directionId === directionId && pa.divisionId === undefined));
-          
+
           // Get all divisions for this direction
           const directionDivisions = divisions.filter(d => d.directionId === directionId);
-          
+
           // Add access for all divisions except the clicked one
           directionDivisions.forEach(division => {
             if (division.id !== divisionId) {
               newAccesses.push({ directionId, divisionId: division.id });
             }
           });
-          
+
           return newAccesses;
         } else {
           // Normal toggle behavior when "all divisions" is not selected
@@ -161,12 +161,12 @@ function UserManagementPage() {
 
           // Get all divisions for this direction
           const directionDivisions = divisions.filter(d => d.directionId === directionId);
-          
+
           // Get currently selected divisions for this direction (before making changes)
           const currentlySelectedDivisionIds = newAccesses
             .filter(pa => pa.directionId === directionId && pa.divisionId !== undefined)
             .map(pa => pa.divisionId);
-          
+
           let finalAccesses;
           if (existingIndex !== -1) {
             // Trying to remove a division - check if it's the last one
@@ -181,19 +181,19 @@ function UserManagementPage() {
             // Add new entry for this direction+division combination
             finalAccesses = [...newAccesses, { directionId, divisionId }];
           }
-          
+
           // Check if all divisions for this direction are now selected
           // Get currently selected divisions for this direction (after making changes)
           const selectedDivisionIds = finalAccesses
             .filter(pa => pa.directionId === directionId && pa.divisionId !== undefined)
             .map(pa => pa.divisionId);
-            
+
           // Check if all divisions are selected
           const allDivisionsSelected = directionDivisions.length > 0 &&
             directionDivisions.every(division =>
               selectedDivisionIds.includes(division.id)
             );
-          
+
           // If all divisions are selected, replace individual selections with "all divisions"
           if (allDivisionsSelected) {
             // Remove individual division selections for this direction
@@ -204,7 +204,7 @@ function UserManagementPage() {
             filteredAccesses.push({ directionId, divisionId: undefined });
             return filteredAccesses;
           }
-          
+
           return finalAccesses;
         }
       }
@@ -275,7 +275,7 @@ function UserManagementPage() {
           projectAccesses,
           isActive: true
         };
-        
+
         await updateUser(userId, userData); // Use updateUser from useUserStore
         showSuccess('Succès', 'Utilisateur mis à jour avec succès.');
       } else {
@@ -372,6 +372,7 @@ function UserManagementPage() {
                   value={fullName}
                   onChange={(e) => setFullName(e.target.value)}
                   required
+                  disabled={user?.role === 'Auditor'}
                 />
               </div>
 
@@ -382,7 +383,8 @@ function UserManagementPage() {
                   type="email"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
-                  required />
+                  required
+                  disabled={user?.role === 'Auditor'} />
               </div>
             </div>
 
@@ -400,6 +402,7 @@ function UserManagementPage() {
                         required
                         autoComplete="new-password"
                         className="pr-10"
+                        disabled={user?.role === 'Auditor'}
                       />
                       <Button
                         type="button"
@@ -408,6 +411,7 @@ function UserManagementPage() {
                         className="absolute inset-y-0 right-0 h-full px-3 text-muted-foreground hover:bg-transparent"
                         onClick={() => setShowPassword(!showPassword)}
                         aria-label={showPassword ? "Cacher le mot de passe" : "Afficher le mot de passe"}
+                        disabled={user?.role === 'Auditor'}
                       >
                         {showPassword ? <EyeOff className="h-4 w-4 text-foreground" /> : <Eye className="h-4 w-4 text-foreground" />}
                       </Button>
@@ -424,6 +428,7 @@ function UserManagementPage() {
                         onChange={(e) => setConfirmPassword(e.target.value)}
                         required
                         className="pr-10"
+                        disabled={user?.role === 'Auditor'}
                       />
                       <Button
                         type="button"
@@ -432,6 +437,7 @@ function UserManagementPage() {
                         className="absolute inset-y-0 right-0 h-full px-3 text-muted-foreground hover:bg-transparent"
                         onClick={() => setShowConfirmPassword(!showConfirmPassword)}
                         aria-label={showConfirmPassword ? "Cacher le mot de passe" : "Afficher le mot de passe"}
+                        disabled={user?.role === 'Auditor'}
                       >
                         {showConfirmPassword ? <EyeOff className="h-4 w-4 text-foreground" /> : <Eye className="h-4 w-4 text-foreground" />}
                       </Button>
@@ -443,7 +449,7 @@ function UserManagementPage() {
 
             <div className="space-y-2">
               <Label htmlFor="role">Rôle *</Label>
-              <Select value={role} onValueChange={(v) => setRole(v as UserRole)}>
+              <Select value={role} onValueChange={(v) => setRole(v as UserRole)} disabled={user?.role === 'Auditor'}>
                 <SelectTrigger>
                   <SelectValue />
                 </SelectTrigger>
@@ -460,7 +466,7 @@ function UserManagementPage() {
                 <div className="grid md:grid-cols-2 gap-6">
                   <div className="space-y-2">
                     <Label htmlFor="direction">Direction *</Label>
-                    <Select value={directionId} onValueChange={handleDirectionChange}>
+                    <Select value={directionId} onValueChange={handleDirectionChange} disabled={user?.role === 'Auditor'}>
                       <SelectTrigger>
                         <SelectValue placeholder="Sélectionner..." />
                       </SelectTrigger>
@@ -474,7 +480,7 @@ function UserManagementPage() {
 
                   <div className="space-y-2">
                     <Label htmlFor="division">Division (Optionnel)</Label>
-                    <Select value={divisionId} onValueChange={setDivisionId} disabled={!directionId}>
+                    <Select value={divisionId} onValueChange={setDivisionId} disabled={!directionId || user?.role === 'Auditor'}>
                       <SelectTrigger>
                         <SelectValue placeholder="Sélectionner..." />
                       </SelectTrigger>
@@ -520,6 +526,7 @@ function UserManagementPage() {
                                   checked={isDirectionSelected}
                                   onChange={(e) => handleDirectionSelect(direction.id, e.target.checked)}
                                   className="h-4 w-4 rounded border-2 border-primary text-primary focus:ring-primary focus:ring-offset-1"
+                                  disabled={user?.role === 'Auditor'}
                                 />
                                 <label
                                   htmlFor={`direction-${direction.id}`}
@@ -542,6 +549,7 @@ function UserManagementPage() {
                                         checked={hasAllDivisionsAccess}
                                         onChange={() => handleDivisionSelectByDirection(direction.id, undefined)}
                                         className="h-3.5 w-3.5 rounded border-2 border-primary text-primary focus:ring-primary focus:ring-offset-1"
+                                        disabled={user?.role === 'Auditor'}
                                       />
                                       <label
                                         htmlFor={`division-all-${direction.id}`}
@@ -565,6 +573,7 @@ function UserManagementPage() {
                                             checked={isVisuallyChecked}
                                             onChange={() => handleDivisionSelectByDirection(direction.id, division.id)}
                                             className="h-3.5 w-3.5 rounded border-2 border-primary text-primary focus:ring-primary focus:ring-offset-1"
+                                            disabled={user?.role === 'Auditor'}
                                           />
                                           <label
                                             htmlFor={`division-${division.id}`}
@@ -598,11 +607,13 @@ function UserManagementPage() {
             >
               Annuler
             </Button>
-            <Button type="submit" disabled={isLoading}>
-              {isLoading
-                ? (isEditMode ? 'Mise à jour en cours...' : 'Création en cours...')
-                : (isEditMode ? 'Mettre à jour' : 'Créer l\'utilisateur')}
-            </Button>
+            {user?.role !== 'Auditor' && (
+              <Button type="submit" disabled={isLoading}>
+                {isLoading
+                  ? (isEditMode ? 'Mise à jour en cours...' : 'Création en cours...')
+                  : (isEditMode ? 'Mettre à jour' : 'Créer l\'utilisateur')}
+              </Button>
+            )}
           </div>
         </Card>
       </form>
@@ -610,4 +621,4 @@ function UserManagementPage() {
   );
 }
 
-export default withAuth(UserManagementPage, ['Admin']);
+export default withAuth(UserManagementPage, ['Admin', 'Auditor']);

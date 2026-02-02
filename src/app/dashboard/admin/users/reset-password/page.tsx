@@ -88,22 +88,22 @@ function AdminPasswordResetPage() {
   const handleSubmit = async (data: { userId: string; newPassword: string }) => {
     setLoading(true);
     setError(null);
-    
+
     try {
       if (!token) {
         throw new Error("Token d'authentification manquant");
       }
-      
+
       const response = await passwordApiService.resetUserPassword(data, token);
-      
+
       setSuccess(true);
-      
+
       showSuccess("Succès", response.message || "Le mot de passe a été réinitialisé avec succès.");
     } catch (err: any) {
       console.error('Admin password reset error:', err);
       const errorDetails = handleApiError(err, 'réinitialisation de mot de passe');
       setError(errorDetails.userMessage);
-      
+
       toast({
         variant: "destructive",
         title: "Erreur",
@@ -120,16 +120,17 @@ function AdminPasswordResetPage() {
   return (
     <div className="flex min-h-screen flex-col items-center justify-center bg-background p-4">
       <div className="w-full max-w-md">
-        <AdminPasswordResetForm 
+        <AdminPasswordResetForm
           onSubmit={handleSubmit}
           loading={loading}
           error={error}
           success={success}
           users={nonAdminUsers}
+          disabled={user?.role === 'Auditor'}
         />
       </div>
       <div className="mt-4">
-        <Button 
+        <Button
           variant="outline"
           onClick={() => router.push('/dashboard/admin/users')}
           className="flex items-center gap-2"
@@ -142,4 +143,4 @@ function AdminPasswordResetPage() {
   );
 }
 
-export default withAuth(AdminPasswordResetPage, ['Admin']);
+export default withAuth(AdminPasswordResetPage, ['Admin', 'Auditor']);

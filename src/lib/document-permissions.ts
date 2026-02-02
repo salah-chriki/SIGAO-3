@@ -16,18 +16,20 @@ import type { User } from '@/models/user';
  * @returns DocumentPermissions object with calculated permissions
  */
 export function calculatePermissions(
-  document: Document, 
+  document: Document,
   currentUser: User | null
 ): DocumentPermissions {
   const isOwner = isDocumentOwner(document, currentUser);
   const isAdmin = isUserAdmin(currentUser);
-  
+  const isAuditor = currentUser?.role === 'Auditor';
+
   return {
     canView: true, // Project-based read access is handled by API
-    canEdit: isOwner || isAdmin,
-    canDelete: isOwner || isAdmin,
+    canEdit: (isOwner || isAdmin) && !isAuditor,
+    canDelete: (isOwner || isAdmin) && !isAuditor,
     isOwner,
-    isAdmin
+    isAdmin,
+    isAuditor: isAuditor ?? false
   };
 }
 
@@ -39,13 +41,13 @@ export function calculatePermissions(
  * @returns true if the user owns the document, false otherwise
  */
 export function isDocumentOwner(
-  document: Document, 
+  document: Document,
   currentUser: User | null
 ): boolean {
   if (!currentUser || !document.uploadedBy) {
     return false;
   }
-  
+
   return document.uploadedBy === currentUser.id;
 }
 
@@ -59,7 +61,7 @@ export function isUserAdmin(currentUser: User | null): boolean {
   if (!currentUser) {
     return false;
   }
-  
+
   return currentUser.role === 'Admin';
 }
 
@@ -81,21 +83,21 @@ export function hasDocumentOwner(document: Document): boolean {
  * @returns Display string for the owner ("You", user name, or "No Owner")
  */
 export function getOwnerDisplayName(
-  document: Document, 
+  document: Document,
   currentUser: User | null
 ): string {
   if (!hasDocumentOwner(document)) {
     return 'No Owner';
   }
-  
+
   if (isDocumentOwner(document, currentUser)) {
     return 'Votre';
   }
-  
+
   if (document.uploadedByUser?.name) {
     return document.uploadedByUser.name;
   }
-  
+
   return 'Unknown User';
 }
 
@@ -107,17 +109,17 @@ export function getOwnerDisplayName(
  * @returns Map of document ID to DocumentPermissions
  */
 export function calculateBulkPermissions(
-  documents: Document[], 
+  documents: Document[],
   currentUser: User | null
 ): Map<string, DocumentPermissions> {
   const permissionsMap = new Map<string, DocumentPermissions>();
-  
+
   documents.forEach(document => {
     if (document.id) {
       permissionsMap.set(document.id, calculatePermissions(document, currentUser));
     }
   });
-  
+
   return permissionsMap;
 }
 
@@ -129,7 +131,7 @@ export function calculateBulkPermissions(
  * @returns Array of documents the user can modify
  */
 export function filterModifiableDocuments(
-  documents: Document[], 
+  documents: Document[],
   currentUser: User | null
 ): Document[] {
   return documents.filter(document => {
@@ -146,7 +148,7 @@ export function filterModifiableDocuments(
  * @returns Array of documents owned by the user
  */
 export function filterOwnedDocuments(
-  documents: Document[], 
+  documents: Document[],
   currentUser: User | null
 ): Document[] {
   return documents.filter(document => isDocumentOwner(document, currentUser));
@@ -160,11 +162,11 @@ export function filterOwnedDocuments(
  * @returns Object with total and owned document counts
  */
 export function getDocumentCounts(
-  documents: Document[], 
+  documents: Document[],
   currentUser: User | null
 ): { total: number; owned: number } {
   const total = documents.length;
   const owned = filterOwnedDocuments(documents, currentUser).length;
-  
+
   return { total, owned };
 }
