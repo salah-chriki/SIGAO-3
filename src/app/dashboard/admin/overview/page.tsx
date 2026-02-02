@@ -16,7 +16,7 @@ function ProcessOverviewPage() {
                         <div>
                             <CardTitle>Suivi des Processus</CardTitle>
                             <CardDescription>
-                                Vue d'ensemble en temps réel de tous les AOs à travers les différentes étapes du cycle de vie, regroupés par direction et division.
+                                Vue d'ensemble en temps réel de tous les appels d’offres à travers les différentes étapes du cycle de vie, regroupés par direction et division.
                             </CardDescription>
                         </div>
                     </div>

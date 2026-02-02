@@ -76,7 +76,7 @@ export function useDocumentUtils() {
       case 'add':
         return {
           title: 'Ajouter des documents',
-          description: 'Téléversez de nouveaux documents pour votre DAO',
+          description: 'Téléversez de nouveaux documents pour votre appel d\'offres',
           icon: Plus,
           color: 'text-blue-600',
           bgColor: 'bg-blue-50',

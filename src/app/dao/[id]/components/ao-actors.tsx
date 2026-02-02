@@ -82,7 +82,7 @@ export function AoActors({ project }: AoActorsProps) {
             </TableBody>
           </Table>
         ) : (
-          <p className="text-muted-foreground text-center py-4">Aucun acteur identifié pour ce DAO.</p>
+          <p className="text-muted-foreground text-center py-4">Aucun acteur identifié pour cet appel d'offres.</p>
         )}
       </CardContent>
     </Card>

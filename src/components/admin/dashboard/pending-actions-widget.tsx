@@ -52,7 +52,7 @@ export function PendingActionsWidget() {
                     waitingForRole = 'SM';
                     break;
                 case PROJECT_STAGES.VALIDATION_CE:
-                    actionText = 'Évaluer le DAO';
+                    actionText = 'Évaluer l\'appel d\'offres';
                     waitingForRole = 'CE';
                     break;
                 case PROJECT_STAGES.CONTRACTING:

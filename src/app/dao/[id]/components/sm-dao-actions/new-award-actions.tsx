@@ -819,7 +819,7 @@ export function NewAwardActions({ project }: NewAwardActionsProps) {
                             className="w-full sm:w-auto"
                         >
                             <OctagonX className="mr-2 h-4 w-4" />
-                            Marquer l'AO comme infructueux
+                            Marquer l'appel d'offres comme infructueux
                         </Button>
                     </DialogTrigger>
                     <DialogContent>

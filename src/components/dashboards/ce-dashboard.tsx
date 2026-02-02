@@ -22,14 +22,14 @@ export default function CeDashboard({ user }: CeDashboardProps) {
       </div>
 
       <section>
-        <h3 className="text-2xl font-semibold tracking-tight font-headline mb-4">AOs pour Évaluation</h3>
+        <h3 className="text-2xl font-semibold tracking-tight font-headline mb-4">Les appels d’Offres pour Évaluation</h3>
         {projectsForEvaluation.length > 0 ? (
           <>
             <Alert className="mb-6">
               <ListChecks className="h-4 w-4" />
               <AlertTitle>Évaluations en Attente</AlertTitle>
               <AlertDescription>
-                Vous avez {projectsForEvaluation.length} DAO en attente de votre évaluation. Veuillez cliquer sur un projet pour voir les détails et donner votre avis.
+                Vous avez {projectsForEvaluation.length} appels d'offres en attente de votre évaluation. Veuillez cliquer sur un projet pour voir les détails et donner votre avis.
               </AlertDescription>
             </Alert>
             <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">

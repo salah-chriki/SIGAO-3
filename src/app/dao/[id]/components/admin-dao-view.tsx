@@ -144,8 +144,8 @@ export default function AdminDaoView({ project }: AdminDaoViewProps) {
             <TabsContent value="details" className="mt-4">
                 <Card>
                     <CardHeader>
-                        <CardTitle>Détails du DAO</CardTitle>
-                        <CardDescription>Récapitulatif des informations du Dossier d'Appel d'Offres.</CardDescription>
+                        <CardTitle>Détails de l'appel d'offres</CardTitle>
+                        <CardDescription>Récapitulatif des informations de l'appel d'offres.</CardDescription>
                     </CardHeader>
                     <CardContent className="space-y-6">
                         <div className="grid md:grid-cols-2 gap-4 text-sm">
@@ -242,7 +242,7 @@ export default function AdminDaoView({ project }: AdminDaoViewProps) {
                             <MarketsList markets={project.markets} />
                         )}
 
-                        <DaoDocumentList title="Documents du DAO" />
+                        <DaoDocumentList title="Documents de l'appel d'offres" />
 
                         <Alert variant="default" className="bg-primary/5 border-primary/20">
                             <UserCheck className="h-4 w-4" />

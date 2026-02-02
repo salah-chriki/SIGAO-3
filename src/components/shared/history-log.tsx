@@ -147,7 +147,7 @@ export const HistoryLog = React.memo(function HistoryLog({ history, markets }: {
           <TabsList className="mb-4 w-full grid grid-cols-2">
             <TabsTrigger value="project" className="gap-2">
               <FileText className="h-4 w-4" />
-              AO
+              Appel d’offre
             </TabsTrigger>
             <TabsTrigger value="markets" className="gap-2">
               <Package className="h-4 w-4" />

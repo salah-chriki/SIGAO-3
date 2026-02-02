@@ -105,12 +105,12 @@ export default function CeDaoView({ project, user }: CeDaoViewProps) {
                 userRole: 'SM',
                 actorId: user.id,
                 projectId: project.id,
-                message: `Le DAO "${project.name}" a été validé et est prêt pour publication.`,
+                message: `L'appel d'offres "${project.name}" a été validé et est prêt pour publication.`,
             });
 
-            showSuccess('Validé!', "Le DAO a été validé et transmis au Service Marché pour publication.");
+            showSuccess('Validé!', "L'appel d'offres a été validé et transmis au Service Marché pour publication.");
         } catch (error) {
-            handleApiError(error, 'validation du DAO');
+            handleApiError(error, 'validation de l\'appel d\'offres');
         } finally {
             setIsLoading(false);
         }
@@ -141,12 +141,12 @@ export default function CeDaoView({ project, user }: CeDaoViewProps) {
                 userRole: 'SM',
                 actorId: user.id,
                 projectId: project.id,
-                message: `La CE demande des révisions pour le DAO "${project.name}".`,
+                message: `La CE demande des révisions pour l'appel d'offres "${project.name}".`,
             });
 
             showSuccess('Révisions Demandées', "Le projet a été retourné au Service Marché pour traitement.");
         } catch (error) {
-            handleApiError(error, 'demande de révisions pour le DAO');
+            handleApiError(error, 'demande de révisions pour l\'appel d\'offres');
         } finally {
             setIsLoading(false);
         }
@@ -162,7 +162,7 @@ export default function CeDaoView({ project, user }: CeDaoViewProps) {
         <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
             <TabsList className="grid w-full grid-cols-2 md:grid-cols-4">
                 <TabsTrigger value="actions">Actions Contextuelles</TabsTrigger>
-                <TabsTrigger value="dao">Détails du DAO</TabsTrigger>
+                <TabsTrigger value="dao">Détails de l'appel d'offres</TabsTrigger>
                 <TabsTrigger value="timeline">Échéancier</TabsTrigger>
                 <TabsTrigger value="history">Historique</TabsTrigger>
             </TabsList>
@@ -185,7 +185,7 @@ export default function CeDaoView({ project, user }: CeDaoViewProps) {
                                 </div>
                                 <div className="space-y-1">
                                     <CardTitle className="text-xl font-bold">Votre Décision</CardTitle>
-                                    <CardDescription>Validez le DAO ou demandez des révisions.</CardDescription>
+                                    <CardDescription>Validez l'appel d'offres ou demandez des révisions.</CardDescription>
                                 </div>
                             </div>
                         </CardHeader>
@@ -231,11 +231,11 @@ export default function CeDaoView({ project, user }: CeDaoViewProps) {
                                 triggerButton={
                                     <Button className="h-11 font-bold shadow-sm" variant="success" loading={isLoading}>
                                         <Check className="mr-2 h-5 w-5" />
-                                        Valider le DAO
+                                        Valider l'Appel d'Offres
                                     </Button>
                                 }
                                 title="Confirmer la validation ?"
-                                description="Le DAO sera officiellement validé et transmis au Service Marché pour publication. Une référence unique lui sera assignée. Cette action est irréversible."
+                                description="L'appel d'offres sera officiellement validé et transmis au Service Marché pour publication. Une référence unique lui sera assignée. Cette action est irréversible."
                                 onConfirm={handleValidate}
                                 lastActionDate={lastActionDate}
                                 isLoading={isLoading}

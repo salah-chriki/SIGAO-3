@@ -70,7 +70,7 @@ function DaoDetailsPage() {
         <Alert variant="destructive">
           <AlertTriangle className="h-4 w-4" />
           <AlertTitle>Erreur</AlertTitle>
-          <AlertDescription>DAO avec l'ID '{id}' non trouvé.</AlertDescription>
+          <AlertDescription>Appel d'offres avec l'ID '{id}' non trouvé.</AlertDescription>
         </Alert>
       </main>
     );

@@ -37,7 +37,7 @@ function AdminDaosTableSkeleton() {
     <Table
       role="status"
       aria-busy="true"
-      aria-label="Chargement des données des AOs"
+      aria-label="Chargement des données des appels d'offres"
     >
       {/* Table header skeleton */}
       <TableHeader className="bg-muted sticky top-0">
@@ -131,7 +131,7 @@ function AdminDaosPageSkeleton() {
           <div className="flex items-center gap-4">
             <FolderKanban className="w-8 h-8 text-primary" />
             <div>
-              <CardTitle>Supervision des AOs</CardTitle>
+              <CardTitle>Supervision des appels d'offres</CardTitle>
               <CardDescription>
                 Vue d'ensemble de tous les appels d'offres. Utilisez les filtres pour affiner votre recherche.
               </CardDescription>
@@ -183,10 +183,10 @@ function AdminDaosEmptyState() {
   return (
     <div className="flex flex-col items-center justify-center py-12 text-center">
       <Database className="h-12 w-12 text-muted-foreground mb-4" />
-      <h3 className="text-lg font-semibold mb-2">Aucun DAO disponible</h3>
+      <h3 className="text-lg font-semibold mb-2">Aucun appel d'offres disponible</h3>
       <p className="text-muted-foreground max-w-md">
         Il n'y a actuellement aucun appel d'offres à afficher.
-        Les AOs apparaîtront ici une fois qu'ils seront créés.
+        Les appels d'offres apparaîtront ici une fois qu'ils seront créés.
       </p>
     </div>
   );
@@ -387,7 +387,7 @@ function AdminDaosPage() {
             <div className="flex items-center gap-4">
               <FolderKanban className="w-8 h-8 text-primary" />
               <div>
-                <CardTitle>Supervision des AOs</CardTitle>
+                <CardTitle>Supervision des appels d’offres</CardTitle>
                 <CardDescription>Une erreur est survenue lors du chargement</CardDescription>
               </div>
             </div>
@@ -411,7 +411,7 @@ function AdminDaosPage() {
             </Button>
             <div className="space-y-1">
               <h1 className="text-3xl md:text-4xl font-bold font-headline">Appels d'Offres</h1>
-              <p className="text-lg text-muted-foreground">Liste de tous les AOs pour vos directions et divisions.</p>
+              <p className="text-lg text-muted-foreground">Liste de tous les appels d’offres pour vos directions et divisions.</p>
             </div>
           </div>
           <Button asChild>
@@ -429,7 +429,7 @@ function AdminDaosPage() {
               <FolderKanban className="w-8 h-8 text-primary" />
               <div>
                 <CardTitle>
-                  Supervision des AOs ({filteredProjects.length})
+                  Supervision des appels d’offres ({filteredProjects.length})
                   {_summaryLoading && (
                     <RefreshCw className="inline-block ml-2 h-4 w-4 animate-spin" />
                   )}
@@ -439,8 +439,8 @@ function AdminDaosPage() {
             </div> : <div className="flex items-center gap-4">
               <List className="w-8 h-8 text-primary" />
               <div>
-                <CardTitle>AOs de vos Directions et Divisions</CardTitle>
-                <CardDescription>Liste de tous les AOs de vos directions et divisions, triés par date de création.</CardDescription>
+                <CardTitle>Appels d’offres de vos Directions et Divisions</CardTitle>
+                <CardDescription>Liste de tous les appels d’offres de vos directions et divisions, triés par date de création.</CardDescription>
               </div>
             </div>
             }
@@ -508,7 +508,7 @@ function AdminDaosPage() {
                 <TableHeader>
                   <TableRow>
                     <TableHead>Référence</TableHead>
-                    <TableHead>Titre du DAO</TableHead>
+                    <TableHead>Titre de l'appel d'offres</TableHead>
                     <TableHead>Projet</TableHead>
                     <TableHead>Initiateur</TableHead>
                     <TableHead>Direction / Division</TableHead>
