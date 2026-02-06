@@ -53,19 +53,17 @@ export default function SmDashboard({ user }: SmDashboardProps) {
   const [canScrollNext, setCanScrollNext] = useState(false);
   const [searchTerm, setSearchTerm] = useState('');
 
-  const filteredProjects = allProjects.filter(p => p.directionId === user.directionId);
-
   // Filter projects based on search term
   const searchFilteredProjects = useMemo(() => {
-    if (!searchTerm) return filteredProjects;
+    if (!searchTerm) return allProjects;
 
     const term = searchTerm.toLowerCase().trim();
-    return filteredProjects.filter(project =>
+    return allProjects.filter(project =>
       project.name?.toLowerCase().includes(term) ||
       project.dao?.reference?.toLowerCase().includes(term) ||
       project.dao?.title?.toLowerCase().includes(term)
     );
-  }, [filteredProjects, searchTerm]);
+  }, [allProjects, searchTerm]);
 
   const directionAbbrMap = useMemo(() => new Map(directions.map(d => [d.id, d.abbreviation])), [directions]);
 

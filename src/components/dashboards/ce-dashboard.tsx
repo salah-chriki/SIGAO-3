@@ -12,7 +12,7 @@ interface CeDashboardProps {
 
 export default function CeDashboard({ user }: CeDashboardProps) {
   const allProjects = useProjectStore((state) => state.projects);
-  const projectsForEvaluation = allProjects.filter(p => p.stage === PROJECT_STAGES.VALIDATION_CE && p.directionId === user.directionId);
+  const projectsForEvaluation = allProjects.filter(p => p.stage === PROJECT_STAGES.VALIDATION_CE);
 
   return (
     <div className="space-y-8">

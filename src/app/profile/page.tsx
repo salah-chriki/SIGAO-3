@@ -158,9 +158,6 @@ export default function ProfilePage() {
     );
   }
 
-  const direction = user.directionId ? directionMap.get(user.directionId) : null;
-  const division = user.divisionId ? divisionMap.get(user.divisionId) : null;
-
   return (
     <div className="container py-8 flex items-center justify-center min-h-[calc(100vh-200px)]">
       <div className="flex flex-col md:flex-row gap-6 w-full max-w-7xl">
@@ -181,19 +178,13 @@ export default function ProfilePage() {
               <div className="flex items-center gap-2 text-sm text-muted-foreground">
                 <Mail className="h-4 w-4" />
                 <span>{user.email}</span>
-              </div>
+              </div>              
 
-              {direction && (
+              {user.directionAbbreviation && (
                 <div className="flex items-center gap-2 text-sm text-muted-foreground">
                   <MapPin className="h-4 w-4" />
-                  <span>{direction.name} ({direction.abbreviation})</span>
-                </div>
-              )}
-
-              {division && (
-                <div className="flex items-center gap-2 text-sm text-muted-foreground">
-                  <MapPin className="h-4 w-4" />
-                  <span>{division.name} ({division.abbreviation})</span>
+                  {user.directionAbbreviation}
+                  {user.divisionAbbreviation ? ` > ${user.divisionAbbreviation}` : ''}
                 </div>
               )}
 
@@ -246,17 +237,17 @@ export default function ProfilePage() {
                   <Badge variant="secondary">{user.role}</Badge>
                 </div>
 
-                {direction && (
+                {user.directionAbbreviation && (
                   <div className="space-y-1 text-sm">
                     <p className="text-muted-foreground">Direction</p>
-                    <p>{direction.name} ({direction.abbreviation})</p>
+                    <p>{user.directionAbbreviation}</p>
                   </div>
                 )}
 
-                {division && (
+                {user.divisionAbbreviation && (
                   <div className="space-y-1 text-sm">
                     <p className="text-muted-foreground">Division</p>
-                    <p>{division.name} ({division.abbreviation})</p>
+                    <p>{user.divisionAbbreviation} </p>
                   </div>
                 )}
               </div>
