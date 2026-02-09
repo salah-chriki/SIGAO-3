@@ -116,13 +116,15 @@ export default function SmDaoView({ project, user }: SmDaoViewProps) {
 
   const handleSendToCE = async (actionDate: Date, reference?: string) => {
     await runAction(async () => {
-      // Use provided reference or generate one if not already assigned
+      // Require reference to be provided manually (AUTO_GENERATE temporarily disabled)
       let updatedDao = { ...project.dao };
       if (!updatedDao.reference) {
-        const referenceToUse = reference || 'AUTO_GENERATE';
+        if (!reference?.trim()) {
+          throw new Error('La référence du DAO est obligatoire.');
+        }
         updatedDao = {
           ...updatedDao,
-          reference: referenceToUse
+          reference: reference.trim()
         };
       }
 
@@ -282,6 +284,10 @@ export default function SmDaoView({ project, user }: SmDaoViewProps) {
     if (!targetMarket) return;
 
     await runAction(async () => {
+      // Require reference to be provided manually (AUTO_GENERATE temporarily disabled)
+      if (!providedReference?.trim() && !targetMarket?.reference) {
+        throw new Error('La référence du marché est obligatoire.');
+      }
       const generatedReference = providedReference?.trim() || targetMarket?.reference || 'AUTO_GENERATE';
       
       const updatedMarkets = (project.markets || []).map(m => {
@@ -300,7 +306,7 @@ export default function SmDaoView({ project, user }: SmDaoViewProps) {
       const updatedProject: Project = {
         ...project,
         markets: updatedMarkets,
-        history: [{ timestamp: new Date(), actionDate: actionDate, userId: user.id, action: `${HISTORY_ACTIONS.MARKET_SIGNED_HOLDER}`, stage: PROJECT_STAGES.CONTRACTING, marketId: targetMarket.id }]
+        history: [{ timestamp: new Date(), actionDate: actionDate, userId: user.id, action: `${HISTORY_ACTIONS.MARKET_SIGNED_HOLDER}`, stage: PROJECT_STAGES.CONTRACTING, marketId: targetMarket?.id }]
       };
       await updateProject(updatedProject);
       targetMarket = project.markets?.find(m => m.id === marketId);

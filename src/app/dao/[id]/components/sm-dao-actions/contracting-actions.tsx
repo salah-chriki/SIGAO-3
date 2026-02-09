@@ -232,14 +232,15 @@ export function ContractingActions({
                                 </DialogHeader>
                                 <div className="space-y-4">
                                   <div className="space-y-1">
-                                    <Label htmlFor="market-reference">Référence du marché (optionnelle)</Label>
+                                    <Label htmlFor="market-reference">Référence du marché <span className="text-destructive">*</span></Label>
                                     <Input
                                       id="market-reference"
-                                      placeholder="Laisser vide pour auto-générer"
+                                      placeholder="Entrez la référence du marché"
                                       value={holderSignatureReference}
                                       onChange={(e) => setHolderSignatureReference(e.target.value)}
+                                      required
                                     />
-                                    <p className="text-xs text-muted-foreground">Si vide, une référence unique sera générée automatiquement.</p>
+                                    <p className="text-xs text-muted-foreground">La référence du marché est obligatoire.</p>
                                   </div>
                                   <div className="space-y-1">
                                     <Label>Date de l'action</Label>
@@ -260,9 +261,9 @@ export function ContractingActions({
                                   <DialogClose asChild><Button variant="outline">Annuler</Button></DialogClose>
                                   <DialogClose asChild>
                                     <Button 
-                                      disabled={!holderSignatureDate || isLoading}
+                                      disabled={!holderSignatureDate || !holderSignatureReference.trim() || isLoading}
                                       onClick={() => {
-                                        if (holderSignatureDate) {
+                                        if (holderSignatureDate && holderSignatureReference.trim()) {
                                           handleHolderSignature(holderSignatureDate, marketId, holderSignatureReference);
                                         }
                                       }}
