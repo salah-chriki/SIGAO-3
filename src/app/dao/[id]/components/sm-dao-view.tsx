@@ -278,11 +278,11 @@ export default function SmDaoView({ project, user }: SmDaoViewProps) {
   };
 
   const handleHolderSignature = async (actionDate: Date, marketId: string, providedReference?: string) => {
-    const targetMarket = project.markets?.find(m => m.id === marketId);
+    let targetMarket = project.markets?.find(m => m.id === marketId);
     if (!targetMarket) return;
 
     await runAction(async () => {
-      const generatedReference = providedReference?.trim() || targetMarket.reference || 'AUTO_GENERATE';
+      const generatedReference = providedReference?.trim() || targetMarket?.reference || 'AUTO_GENERATE';
       
       const updatedMarkets = (project.markets || []).map(m => {
         if (m.id === marketId) {
@@ -303,15 +303,16 @@ export default function SmDaoView({ project, user }: SmDaoViewProps) {
         history: [{ timestamp: new Date(), actionDate: actionDate, userId: user.id, action: `${HISTORY_ACTIONS.MARKET_SIGNED_HOLDER}`, stage: PROJECT_STAGES.CONTRACTING, marketId: targetMarket.id }]
       };
       await updateProject(updatedProject);
+      targetMarket = project.markets?.find(m => m.id === marketId);
       if (project.id) {
         await addNotification({
           userRole: 'ST',
           actorId: user.id,
           projectId: project.id,
-          message: `Le marché ${generatedReference} a été signé par le titulaire.`,
+          message: `Le marché ${targetMarket?.reference} a été signé par le titulaire.`,
         });
       }
-      toast({ title: "Signature Titulaire", description: `Le titulaire a signé le marché ${generatedReference}.` });
+      toast({ title: "Signature Titulaire", description: `Le titulaire a signé le marché ${targetMarket?.reference}.` });
     });
   };
 
