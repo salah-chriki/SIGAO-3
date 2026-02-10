@@ -91,6 +91,8 @@ export interface Contract {
   prestataireSigned?: boolean;
   finalGuaranteeUrl?: string;
   serviceOrderUrl?: string;
+  osNotificationDate?: Date | string; // Date de notification OS
+  osEffectiveDate?: Date | string; // Date de commencement des travaux (effet de service)
 }
 
 export interface Market {

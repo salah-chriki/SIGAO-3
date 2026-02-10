@@ -404,7 +404,7 @@ export default function SmDaoView({ project, user }: SmDaoViewProps) {
     });
   };
 
-  const handleStartExecution = async (actionDate: Date, marketId: string) => {
+  const handleStartExecution = async (osNotificationDate: Date, osEffectiveDate: Date, marketId: string) => {
     const targetMarket = project.markets?.find(m => m.id === marketId || m.reference === marketId);
     if (!targetMarket) return;
 
@@ -414,7 +414,12 @@ export default function SmDaoView({ project, user }: SmDaoViewProps) {
           return {
             ...m,
             stage: PROJECT_STAGES.EXECUTION as ProjectStage,
-            contract: { ...m.contract!, serviceOrderUrl: '#' },
+            contract: {
+              ...m.contract!,
+              serviceOrderUrl: '#',
+              osNotificationDate: osNotificationDate,
+              osEffectiveDate: osEffectiveDate
+            },
             execution: { status: 'En cours' as const }
           };
         }
@@ -424,7 +429,7 @@ export default function SmDaoView({ project, user }: SmDaoViewProps) {
       const updatedProject: Project = {
         ...project,
         markets: updatedMarkets,
-        history: [{ timestamp: new Date(), actionDate: actionDate, userId: user.id, action: `${HISTORY_ACTIONS.SERVICE_ORDER_ISSUED}`, stage: PROJECT_STAGES.EXECUTION, marketId: targetMarket.id }]
+        history: [{ timestamp: new Date(), actionDate: osNotificationDate, userId: user.id, action: `${HISTORY_ACTIONS.SERVICE_ORDER_ISSUED}`, stage: PROJECT_STAGES.EXECUTION, marketId: targetMarket.id }]
       };
       await updateProject(updatedProject);
 

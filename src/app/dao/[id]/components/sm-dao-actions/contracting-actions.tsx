@@ -1,17 +1,20 @@
-
 'use client';
 
 import { Button } from "@/components/ui/button";
-import { Check, Send, CheckSquare, ShieldCheck, CheckCheck, FileSignature, AlertTriangle } from "lucide-react";
+import { Check, Send, CheckSquare, ShieldCheck, CheckCheck, FileSignature, AlertTriangle, CalendarIcon } from "lucide-react";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { cn } from "@/lib/utils";
 import type { Project } from "@/lib/types";
 import { PROJECT_STAGES } from "@/lib/organization";
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import { ActionDialogWithDate } from "@/components/shared/action-dialog-with-date";
 import { format } from "date-fns";
 import { fr } from "date-fns/locale";
 import { formatDateTime } from "@/lib/formatDateTime";
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger, DialogClose } from "@/components/ui/dialog";
+import { Label } from "@/components/ui/label";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { Calendar } from "@/components/ui/calendar";
 
 interface ContractingActionsProps {
   project: Project;
@@ -21,8 +24,120 @@ interface ContractingActionsProps {
   handleNotifyApproval: (actionDate: Date, marketId: string) => void;
   handleConfirmMarketHandover: (actionDate: Date, marketId: string) => void;
   handleConfirmFinalGuarantee: (actionDate: Date, marketId: string) => void;
-  handleStartExecution: (actionDate: Date, marketId: string) => void;
+  handleStartExecution: (osNotificationDate: Date, osEffectiveDate: Date, marketId: string) => void;
   isLoading: boolean;
+}
+
+// Internal component for OS action with two date pickers
+interface OsActionDialogProps {
+  marketReference: string;
+  marketId: string;
+  handleStartExecution: (osNotificationDate: Date, osEffectiveDate: Date, marketId: string) => void;
+  lastActionDate: Date;
+  isLoading: boolean;
+}
+
+function OsActionDialog({ marketReference, marketId, handleStartExecution, lastActionDate, isLoading }: OsActionDialogProps) {
+  const [isDialogOpen, setIsDialogOpen] = useState(false);
+  const [osNotificationDate, setOsNotificationDate] = useState<Date | undefined>();
+  const [osEffectiveDate, setOsEffectiveDate] = useState<Date | undefined>();
+  const [isNotificationDatePickerOpen, setIsNotificationDatePickerOpen] = useState(false);
+  const [isEffectiveDatePickerOpen, setIsEffectiveDatePickerOpen] = useState(false);
+
+  const handleDialogOpen = (open: boolean) => {
+    if (open) {
+      const today = new Date();
+      const defaultDate = lastActionDate > today ? lastActionDate : today;
+      setOsNotificationDate(defaultDate);
+      setOsEffectiveDate(defaultDate);
+    }
+    setIsDialogOpen(open);
+  };
+
+  const handleConfirm = () => {
+    if (osNotificationDate && osEffectiveDate) {
+      handleStartExecution(osNotificationDate, osEffectiveDate, marketId);
+      setIsDialogOpen(false);
+    }
+  };
+
+  return (
+    <Dialog open={isDialogOpen} onOpenChange={handleDialogOpen}>
+      <DialogTrigger asChild>
+        <Button size="sm" variant="success" loading={isLoading}>
+          <CheckCheck className="mr-1 h-3 w-3" />Émettre Ordre Service
+        </Button>
+      </DialogTrigger>
+      <DialogContent>
+        <DialogHeader>
+          <DialogTitle>Démarrer exécution {marketReference} ?</DialogTitle>
+          <DialogDescription>Un ordre de service sera émis pour ce marché. Veuillez renseigner les dates.</DialogDescription>
+        </DialogHeader>
+        <div className="space-y-4 py-4">
+          <div className="space-y-2">
+            <Label>Date de notification OS</Label>
+            <Popover open={isNotificationDatePickerOpen} onOpenChange={setIsNotificationDatePickerOpen}>
+              <PopoverTrigger asChild>
+                <Button
+                  variant={"outline"}
+                  className={cn("w-full justify-start text-left font-normal", !osNotificationDate && "text-muted-foreground")}
+                  disabled={isLoading}
+                >
+                  <CalendarIcon className="mr-2 h-4 w-4" />
+                  {osNotificationDate ? format(osNotificationDate, 'd MMMM yyyy', { locale: fr }) : <span>Choisir une date</span>}
+                </Button>
+              </PopoverTrigger>
+              <PopoverContent className="w-auto p-0">
+                <Calendar
+                  mode="single"
+                  selected={osNotificationDate}
+                  onSelect={(d) => {
+                    if (d) setOsNotificationDate(d);
+                    setIsNotificationDatePickerOpen(false);
+                  }}
+                  initialFocus
+                />
+              </PopoverContent>
+            </Popover>
+          </div>
+          <div className="space-y-2">
+            <Label>Date de commencement des travaux (effet de service)</Label>
+            <Popover open={isEffectiveDatePickerOpen} onOpenChange={setIsEffectiveDatePickerOpen}>
+              <PopoverTrigger asChild>
+                <Button
+                  variant={"outline"}
+                  className={cn("w-full justify-start text-left font-normal", !osEffectiveDate && "text-muted-foreground")}
+                  disabled={isLoading}
+                >
+                  <CalendarIcon className="mr-2 h-4 w-4" />
+                  {osEffectiveDate ? format(osEffectiveDate, 'd MMMM yyyy', { locale: fr }) : <span>Choisir une date</span>}
+                </Button>
+              </PopoverTrigger>
+              <PopoverContent className="w-auto p-0">
+                <Calendar
+                  mode="single"
+                  selected={osEffectiveDate}
+                  onSelect={(d) => {
+                    if (d) setOsEffectiveDate(d);
+                    setIsEffectiveDatePickerOpen(false);
+                  }}
+                  initialFocus
+                />
+              </PopoverContent>
+            </Popover>
+          </div>
+        </div>
+        <DialogFooter>
+          <DialogClose asChild>
+            <Button variant="outline" disabled={isLoading}>Annuler</Button>
+          </DialogClose>
+          <Button onClick={handleConfirm} variant="success" loading={isLoading} disabled={!osNotificationDate || !osEffectiveDate || isLoading}>
+            Confirmer
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
 }
 
 export function ContractingActions({
@@ -263,11 +378,10 @@ export function ContractingActions({
                           )}
 
                           {needsServiceOrder && (
-                            <ActionDialogWithDate
-                              triggerButton={<Button size="sm" variant="success" loading={isLoading}><CheckCheck className="mr-1 h-3 w-3" />Émettre Ordre Service</Button>}
-                              title={`Démarrer exécution ${market.reference} ?`}
-                              description="Un ordre de service sera émis pour ce marché."
-                              onConfirm={(date) => handleStartExecution(date, marketId)}
+                            <OsActionDialog
+                              marketReference={market.reference || ''}
+                              marketId={marketId}
+                              handleStartExecution={handleStartExecution}
                               lastActionDate={lastActionDate}
                               isLoading={isLoading}
                             />

@@ -6,6 +6,7 @@ import { Badge } from '@/components/ui/badge';
 import type { Market } from '@/models/project';
 import { ChevronDown, ChevronUp } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { formatDateTime } from '@/lib/formatDateTime';
 
 interface MarketsListProps {
     markets: Market[];
@@ -25,7 +26,7 @@ export function MarketsList({ markets, title, defaultCollapsed = false }: Market
     }
 
     const displayTitle = title || (markets.length === 1 ? 'Marché unique' : `${markets.length} Marchés`);
-    
+
     // Calculate total based on awarded bid amounts
     const totalBudget = markets.reduce((sum, market) => {
         // Get awarded bid for this market's lots
@@ -63,18 +64,18 @@ export function MarketsList({ markets, title, defaultCollapsed = false }: Market
             .filter(lot => lot.awardedBidId && lot.bids)
             .map(lot => lot.bids?.find(b => b.id === lot.awardedBidId))
             .filter(Boolean);
-        
+
         if (awardedBids.length === 0) return null;
-        
+
         // If single bid, return it directly
         if (awardedBids.length === 1) {
             return awardedBids[0];
         }
-        
+
         // If multiple bids (multiple lots), combine info
         const totalAmount = awardedBids.reduce((sum, bid) => sum + (bid?.amount || 0), 0);
         const companies = [...new Set(awardedBids.map(bid => bid?.companyName).filter(Boolean))];
-        
+
         return {
             companyName: companies.length === 1 ? companies[0] : `${companies.length} prestataires`,
             amount: totalAmount
@@ -110,6 +111,8 @@ export function MarketsList({ markets, title, defaultCollapsed = false }: Market
                                     <TableHead>Attributaire</TableHead>
                                     <TableHead>Stade</TableHead>
                                     <TableHead>Statut du contrat</TableHead>
+                                    <TableHead>Date notification OS</TableHead>
+                                    <TableHead>Date commencement travaux</TableHead>
                                     <TableHead className="text-right">Montant attribué (MAD)</TableHead>
                                 </TableRow>
                             </TableHeader>
@@ -133,6 +136,16 @@ export function MarketsList({ markets, title, defaultCollapsed = false }: Market
                                                 <Badge variant="secondary">{getStageLabel(market.stage)}</Badge>
                                             </TableCell>
                                             <TableCell>{getContractStatus(market)}</TableCell>
+                                            <TableCell>
+                                                {market.contract?.osNotificationDate
+                                                    ? formatDateTime(market.contract.osNotificationDate, 'd MMM yyyy')
+                                                    : '-'}
+                                            </TableCell>
+                                            <TableCell>
+                                                {market.contract?.osEffectiveDate
+                                                    ? formatDateTime(market.contract.osEffectiveDate, 'd MMM yyyy')
+                                                    : '-'}
+                                            </TableCell>
                                             <TableCell className="text-right font-semibold">
                                                 {awardedBidInfo ? awardedBidInfo.amount.toLocaleString('fr-FR') : '-'}
                                             </TableCell>
