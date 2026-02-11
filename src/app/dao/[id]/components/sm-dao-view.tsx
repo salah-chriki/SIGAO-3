@@ -429,7 +429,15 @@ export default function SmDaoView({ project, user }: SmDaoViewProps) {
       const updatedProject: Project = {
         ...project,
         markets: updatedMarkets,
-        history: [{ timestamp: new Date(), actionDate: osNotificationDate, userId: user.id, action: `${HISTORY_ACTIONS.SERVICE_ORDER_ISSUED}`, stage: PROJECT_STAGES.EXECUTION, marketId: targetMarket.id }]
+        history: [{
+          timestamp: new Date(),
+          actionDate: osNotificationDate,
+          userId: user.id,
+          action: `${HISTORY_ACTIONS.SERVICE_ORDER_ISSUED}`,
+          stage: PROJECT_STAGES.EXECUTION,
+          marketId: targetMarket.id,
+          details: `Date de notification OS: ${format(osNotificationDate, 'dd/MM/yyyy', { locale: fr })}, Date de commencement des travaux (effet de service): ${format(osEffectiveDate, 'dd/MM/yyyy', { locale: fr })}`
+        }]
       };
       await updateProject(updatedProject);
 
