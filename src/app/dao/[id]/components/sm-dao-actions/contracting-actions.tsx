@@ -2,20 +2,25 @@
 'use client';
 
 import { Button } from "@/components/ui/button";
-import { Check, Send, CheckSquare, ShieldCheck, CheckCheck, FileSignature, AlertTriangle } from "lucide-react";
+import { Check, Send, CheckSquare, ShieldCheck, CheckCheck, FileSignature, AlertTriangle, CalendarIcon } from "lucide-react";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { cn } from "@/lib/utils";
 import type { Project } from "@/lib/types";
 import { PROJECT_STAGES } from "@/lib/organization";
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import { ActionDialogWithDate } from "@/components/shared/action-dialog-with-date";
 import { format } from "date-fns";
 import { fr } from "date-fns/locale";
 import { formatDateTime } from "@/lib/formatDateTime";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger, DialogFooter, DialogClose } from "@/components/ui/dialog";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Calendar } from "@/components/ui/calendar";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 
 interface ContractingActionsProps {
   project: Project;
-  handleHolderSignature: (actionDate: Date, marketId: string) => void;
+  handleHolderSignature: (actionDate: Date, marketId: string, reference?: string) => void;
   handleApproveMarket: (actionDate: Date, marketId: string) => void;
   handleVisaMarket: (actionDate: Date, marketId: string) => void;
   handleNotifyApproval: (actionDate: Date, marketId: string) => void;
@@ -36,6 +41,13 @@ export function ContractingActions({
   handleStartExecution,
   isLoading
 }: ContractingActionsProps) {
+  // State for holder signature dialog
+  const [holderSignatureDialogOpen, setHolderSignatureDialogOpen] = useState(false);
+  const [holderSignatureMarketId, setHolderSignatureMarketId] = useState<string | null>(null);
+  const [holderSignatureDate, setHolderSignatureDate] = useState<Date | null>(null);
+  const [holderSignatureReference, setHolderSignatureReference] = useState('');
+  const [isDatePickerOpen, setIsDatePickerOpen] = useState(false);
+
   const activeMarkets = useMemo(
     () => project.markets?.filter(m => m.stage !== PROJECT_STAGES.CLOSED) || [],
     [project.markets]
@@ -197,14 +209,70 @@ export function ContractingActions({
                       {hasAction && (
                         <div className="flex flex-wrap gap-2 pt-2">
                           {needsHolderSignature && (
-                            <ActionDialogWithDate
-                              triggerButton={<Button size="sm" loading={isLoading}><FileSignature className="mr-1 h-3 w-3" />Signer par le Titulaire</Button>}
-                              title={`Signature du Titulaire ${market.reference} ?`}
-                              description="Vous êtes sur le point de valider la signature du titulaire."
-                              onConfirm={(date) => handleHolderSignature(date, marketId)}
-                              lastActionDate={lastActionDate}
-                              isLoading={isLoading}
-                            />
+                            <Dialog open={holderSignatureDialogOpen && holderSignatureMarketId === marketId} onOpenChange={(open) => {
+                              setHolderSignatureDialogOpen(open);
+                              if (!open) {
+                                setHolderSignatureDate(null);
+                                setHolderSignatureReference('');
+                                setIsDatePickerOpen(false);
+                              }
+                            }}>
+                              <DialogTrigger asChild>
+                                <Button size="sm" loading={isLoading} onClick={() => {
+                                  setHolderSignatureMarketId(marketId);
+                                  setHolderSignatureDialogOpen(true);
+                                }}>
+                                  <FileSignature className="mr-1 h-3 w-3" />Signer par le Titulaire
+                                </Button>
+                              </DialogTrigger>
+                              <DialogContent>
+                                <DialogHeader>
+                                  <DialogTitle>Signature du Titulaire {market.reference}</DialogTitle>
+                                  <DialogDescription>Vous êtes sur le point de valider la signature du titulaire et d'assigner la référence de marché.</DialogDescription>
+                                </DialogHeader>
+                                <div className="space-y-4">
+                                  <div className="space-y-1">
+                                    <Label htmlFor="market-reference">Référence du marché (optionnelle)</Label>
+                                    <Input
+                                      id="market-reference"
+                                      placeholder="Laisser vide pour auto-générer"
+                                      value={holderSignatureReference}
+                                      onChange={(e) => setHolderSignatureReference(e.target.value)}
+                                    />
+                                    <p className="text-xs text-muted-foreground">Si vide, une référence unique sera générée automatiquement.</p>
+                                  </div>
+                                  <div className="space-y-1">
+                                    <Label>Date de l'action</Label>
+                                    <Popover open={isDatePickerOpen} onOpenChange={setIsDatePickerOpen}>
+                                      <PopoverTrigger asChild>
+                                        <Button variant="outline" className={cn("w-full justify-start text-left font-normal", !holderSignatureDate && "text-muted-foreground")}>
+                                          <CalendarIcon className="mr-2 h-4 w-4" />
+                                          {holderSignatureDate ? format(holderSignatureDate, 'd MMMM yyyy', { locale: fr }) : <span>Choisir une date</span>}
+                                        </Button>
+                                      </PopoverTrigger>
+                                      <PopoverContent className="w-auto p-0">
+                                        <Calendar mode="single" selected={holderSignatureDate || undefined} onSelect={(d) => { if (d) setHolderSignatureDate(d); setIsDatePickerOpen(false); }} initialFocus />
+                                      </PopoverContent>
+                                    </Popover>
+                                  </div>
+                                </div>
+                                <DialogFooter>
+                                  <DialogClose asChild><Button variant="outline">Annuler</Button></DialogClose>
+                                  <DialogClose asChild>
+                                    <Button 
+                                      disabled={!holderSignatureDate || isLoading}
+                                      onClick={() => {
+                                        if (holderSignatureDate) {
+                                          handleHolderSignature(holderSignatureDate, marketId, holderSignatureReference);
+                                        }
+                                      }}
+                                    >
+                                      Confirmer la Signature
+                                    </Button>
+                                  </DialogClose>
+                                </DialogFooter>
+                              </DialogContent>
+                            </Dialog>
                           )}
 
                           {needsApproval && (
