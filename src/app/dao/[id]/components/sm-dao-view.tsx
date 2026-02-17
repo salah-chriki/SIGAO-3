@@ -289,16 +289,16 @@ export default function SmDaoView({ project, user }: SmDaoViewProps) {
         throw new Error('La référence du marché est obligatoire.');
       }
       const generatedReference = providedReference?.trim() || targetMarket?.reference || 'AUTO_GENERATE';
-      
+
       const updatedMarkets = (project.markets || []).map(m => {
         if (m.id === marketId) {
           if (!m.contract) {
             return { ...m, reference: generatedReference };
           }
-          return { 
-            ...m, 
+          return {
+            ...m,
             reference: generatedReference,
-            contract: { ...m.contract, signedByHolder: true } 
+            contract: { ...m.contract, signedByHolder: true }
           };
         }
         return m;
@@ -442,7 +442,7 @@ export default function SmDaoView({ project, user }: SmDaoViewProps) {
     });
   };
 
-  const handleStartExecution = async (actionDate: Date, marketId: string) => {
+  const handleStartExecution = async (osNotificationDate: Date, osEffectiveDate: Date, marketId: string) => {
     const targetMarket = project.markets?.find(m => m.id === marketId || m.reference === marketId);
     if (!targetMarket) return;
 
@@ -455,7 +455,12 @@ export default function SmDaoView({ project, user }: SmDaoViewProps) {
           return {
             ...m,
             stage: PROJECT_STAGES.EXECUTION as ProjectStage,
-            contract: { ...m.contract, serviceOrderUrl: '#' },
+            contract: {
+              ...m.contract!,
+              serviceOrderUrl: '#',
+              osNotificationDate: osNotificationDate,
+              osEffectiveDate: osEffectiveDate
+            },
             execution: { status: 'En cours' as const }
           };
         }
@@ -465,7 +470,15 @@ export default function SmDaoView({ project, user }: SmDaoViewProps) {
       const updatedProject: Project = {
         ...project,
         markets: updatedMarkets,
-        history: [{ timestamp: new Date(), actionDate: actionDate, userId: user.id, action: `${HISTORY_ACTIONS.SERVICE_ORDER_ISSUED}`, stage: PROJECT_STAGES.EXECUTION, marketId: targetMarket.id }]
+        history: [{
+          timestamp: new Date(),
+          actionDate: osNotificationDate,
+          userId: user.id,
+          action: `${HISTORY_ACTIONS.SERVICE_ORDER_ISSUED}`,
+          stage: PROJECT_STAGES.EXECUTION,
+          marketId: targetMarket.id,
+          details: `Date de notification OS: ${format(osNotificationDate, 'dd/MM/yyyy', { locale: fr })}, Date de commencement des travaux (effet de service): ${format(osEffectiveDate, 'dd/MM/yyyy', { locale: fr })}`
+        }]
       };
       await updateProject(updatedProject);
 
