@@ -7,7 +7,7 @@ import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import { Label } from '@/components/ui/label';
 import { Input } from '@/components/ui/input';
-import { FileSignature, Send, Save, Check, Users, FileCheck2, ShieldCheck, AlertTriangle, CalendarIcon, X, Download, Trophy, FileText, Slash, Plus, Trash2, Loader2 } from 'lucide-react';
+import { FileSignature, Send, Save, Check, Users, FileCheck2, ShieldCheck, AlertTriangle, CalendarIcon, FileText, Plus, Trash2, Loader2 } from 'lucide-react';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { useState, useEffect, useMemo } from 'react';
 import { useToast } from '@/hooks/use-toast';
@@ -22,12 +22,8 @@ import { Calendar } from '@/components/ui/calendar';
 import { cn, completePreviousStage } from '@/lib/utils';
 import { format } from 'date-fns';
 import { fr } from 'date-fns/locale';
-import { Badge } from '@/components/ui/badge';
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@/components/ui/alert-dialog';
 import { EditableDaoDocuments } from '@/components/shared/editable-dao-documents';
-import { LotsList } from './lots-list';
-import { MarketsList } from './markets-list';
 import { useDirectionStore } from '@/stores/direction-store';
 import { useDivisionStore } from '@/stores/division-store';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
@@ -70,7 +66,7 @@ export default function StDaoView({ project: initialProject, user }: StDaoViewPr
     ) || [];
     const isContracting = pendingSignatureMarkets.length > 0;
 
-    const isExecutionPhase = [PROJECT_STAGES.EXECUTION, PROJECT_STAGES.RECEPTION, PROJECT_STAGES.LIQUIDATION, PROJECT_STAGES.CLOSED as ProjectStage].includes(project.stage);
+    const isExecutionPhase = project.stage ? [PROJECT_STAGES.EXECUTION, PROJECT_STAGES.RECEPTION, PROJECT_STAGES.LIQUIDATION, PROJECT_STAGES.CLOSED as ProjectStage].includes(project.stage) : false;
     const isPaymentRejected = project.payment?.status === 'Rejeté par SOR' || project.payment?.status === 'Rejeté par TP';
 
     const revisions = project.dao.revisions?.filter(r => r.from === 'SM') || [];
@@ -111,7 +107,6 @@ export default function StDaoView({ project: initialProject, user }: StDaoViewPr
             .map(lot => lot.bids?.find(b => b.id === lot.awardedBidId))
             .filter(Boolean);
     }, [project.dao.lots]);
-    const awardedBid = awardedBids[0]; // For backwards compatibility
 
     const [initialState, setInitialState] = useState({
         title: project.name,
@@ -121,20 +116,10 @@ export default function StDaoView({ project: initialProject, user }: StDaoViewPr
         documents: project.dao.documents || [],
         lots: initializeLots(),
     });
-    const [marketReferenceDraft, setMarketReferenceDraft] = useState('');
-    const [activeMarketId, setActiveMarketId] = useState<string | null>(null);
     const [isDirty, setIsDirty] = useState(false);
     const [isLaunchDatePickerOpen, setIsLaunchDatePickerOpen] = useState(false);
     const [isActionDatePickerOpen, setIsActionDatePickerOpen] = useState(false);
     const [actionDate, setActionDate] = useState<Date | undefined>();
-
-    const creationDate = useMemo(() => {
-        if (project.history && project.history.length > 0) {
-            const creationEvent = project.history[0]; // Assuming first event is creation
-            return new Date(creationEvent.actionDate ?? creationEvent.timestamp);
-        }
-        return new Date(project.createdAt); // Fallback to createdAt
-    }, [project.history, project.createdAt]);
 
     const lastActionDate = useMemo(() => {
         if (project.history.length === 0) return new Date();
@@ -232,7 +217,7 @@ export default function StDaoView({ project: initialProject, user }: StDaoViewPr
                 ...project,
                 dao: {
                     ...project.dao,
-                    title: title!,
+                    title: title || '',
                     description,
                     expectedLaunchDate: launchDate,
                     documents,
@@ -312,12 +297,14 @@ export default function StDaoView({ project: initialProject, user }: StDaoViewPr
             };
             await updateProject(updatedProject);
 
-            await addNotification({
-                userRole: 'SM',
-                actorId: user.id,
-                projectId: project.id!,
-                message: `Le DAO "${project.name}" vous a été soumis pour validation.`,
-            });
+            if (project.id) {
+                await addNotification({
+                    userRole: 'SM',
+                    actorId: user.id,
+                    projectId: project.id,
+                    message: `Le DAO "${project.name}" vous a été soumis pour validation.`,
+                });
+            }
 
             showSuccess('Soumis!', 'Le projet a été envoyé au Service Marché pour validation.');
         } catch (error) {
@@ -327,21 +314,18 @@ export default function StDaoView({ project: initialProject, user }: StDaoViewPr
         }
     };
 
-    const handleSignContract = async (submissionDate: Date, marketId: string, providedReference?: string) => {
+    const handleSignContract = async (submissionDate: Date, marketId?: string) => {
         const targetMarket = project.markets?.find(m => m.id === marketId);
         if (!targetMarket?.contract) return;
 
-        const generatedReference = providedReference?.trim() || 'AUTO_GENERATE';
-
         setIsLoading(true);
         try {
-            // Update the specific market's contract
-            const updatedMarkets = project.markets!.map(m => {
-                if (m.id === marketId || m.reference === marketId) {
+            // Update the specific market's contract (reference is assigned in SM's handleHolderSignature)
+            const updatedMarkets = (project.markets || []).map(m => {
+                if (m.id === marketId) {
                     return {
                         ...m,
-                        reference: generatedReference,
-                        contract: { ...m.contract!, signedByST: true }
+                        contract: m.contract ? { ...m.contract, signedByST: true } : undefined
                     };
                 }
                 return m;
@@ -354,13 +338,15 @@ export default function StDaoView({ project: initialProject, user }: StDaoViewPr
             };
             await updateProject(updatedProject);
 
-            await addNotification({
-                userRole: 'SB',
-                actorId: user.id,
-                projectId: project.id,
-                message: `Le contrat pour le marché "${generatedReference}" attend l'engagement budgétaire.`,
-            });
-            showSuccess('Signé!', `Signature technique appliquée pour ${generatedReference}. Le contrat est transmis pour engagement budgétaire.`);
+            if (project.id) {
+                await addNotification({
+                    userRole: 'SB',
+                    actorId: user.id,
+                    projectId: project.id,
+                    message: `Le contrat pour le marché "${targetMarket.reference}" attend l'engagement budgétaire.`,
+                });
+            }
+            showSuccess('Signé!', `Signature technique appliquée pour ${targetMarket.reference}. Le contrat est transmis pour engagement budgétaire.`);
         } catch (error) {
             handleApiError(error, 'signature du contrat');
         } finally {
@@ -373,17 +359,19 @@ export default function StDaoView({ project: initialProject, user }: StDaoViewPr
         try {
             const updatedProject: Project = {
                 ...project,
-                execution: { ...project.execution!, stopOrder: { requestedBy: user.id, requestDate: new Date() } },
+                execution: project.execution ? { ...project.execution, stopOrder: { requestedBy: user.id, requestDate: new Date() } } : undefined,
                 history: [{ timestamp: new Date(), actionDate: new Date(), userId: user.id, action: HISTORY_ACTIONS.EXECUTION_SUSPENSION_REQUEST, stage: PROJECT_STAGES.EXECUTION }],
             };
             await updateProject(updatedProject);
 
-            await addNotification({
-                userRole: 'SM',
-                actorId: user.id,
-                projectId: project.id,
-                message: `Une demande de suspension a été émise pour "${project.name}".`,
-            });
+            if (project.id) {
+                await addNotification({
+                    userRole: 'SM',
+                    actorId: user.id,
+                    projectId: project.id,
+                    message: `Une demande de suspension a été émise pour "${project.name}".`,
+                });
+            }
             showSuccess("Suspension demandée", "La demande a été transmise au Service Marché.");
         } catch (error) {
             handleApiError(error, 'demande de suspension');
@@ -397,7 +385,7 @@ export default function StDaoView({ project: initialProject, user }: StDaoViewPr
         try {
             const updatedProject: Project = {
                 ...project,
-                execution: { ...project.execution!, status: 'Résiliation demandée', termination: { requestedBy: user.id, requestDate: new Date(), reason } },
+                execution: project.execution ? { ...project.execution, status: 'Résiliation demandée', termination: { requestedBy: user.id, requestDate: new Date(), reason } } : undefined,
                 history: [{ timestamp: new Date(), actionDate: new Date(), userId: user.id, action: HISTORY_ACTIONS.EXECUTION_TERMINATION_REQUEST, details: reason, stage: PROJECT_STAGES.EXECUTION }],
             };
             await updateProject(updatedProject);
@@ -465,7 +453,7 @@ export default function StDaoView({ project: initialProject, user }: StDaoViewPr
         setIsLoading(true);
         try {
             const actionDate = new Date();
-            let newStage: ProjectStage = project.stage;
+            let newStage: ProjectStage = project.stage || PROJECT_STAGES.RECEPTION;
             let executionStatus: NonNullable<Project['execution']>['status'] = project.execution?.status || 'Terminé';
             let historyAction = '';
             let newHistory = project.history;
@@ -483,12 +471,12 @@ export default function StDaoView({ project: initialProject, user }: StDaoViewPr
             const updatedProject: Project = {
                 ...project,
                 stage: newStage,
-                execution: {
-                    ...project.execution!,
+                execution: project.execution ? {
+                    ...project.execution,
                     status: executionStatus,
                     receptionReport: { status: receptionStatus, remarks: comments, date: actionDate },
                     invoice: { ...(project.execution?.invoice || {}), date: new Date(), url: "#" } // Simulate invoice submission
-                },
+                } : undefined,
                 history: [...newHistory, { timestamp: new Date(), actionDate: actionDate, userId: user.id, action: historyAction, details: comments, stage: newStage }],
             };
 
@@ -507,17 +495,19 @@ export default function StDaoView({ project: initialProject, user }: StDaoViewPr
         try {
             const updatedProject: Project = {
                 ...project,
-                execution: { ...project.execution!, invoice: { ...project.execution!.invoice!, isCertified: true } },
+                execution: project.execution?.invoice ? { ...project.execution, invoice: { ...project.execution.invoice, isCertified: true } } : project.execution,
                 history: [{ timestamp: new Date(), userId: user.id, action: HISTORY_ACTIONS.INVOICE_CERTIFIED, stage: project.stage }],
             };
             await updateProject(updatedProject);
 
-            await addNotification({
-                userRole: 'SM',
-                actorId: user.id,
-                projectId: project.id,
-                message: `La facture pour "${project.name}" a été certifiée et est prête pour le paiement.`,
-            });
+            if (project.id) {
+                await addNotification({
+                    userRole: 'SM',
+                    actorId: user.id,
+                    projectId: project.id,
+                    message: `La facture pour "${project.name}" a été certifiée et est prête pour le paiement.`,
+                });
+            }
 
             showSuccess("Facture Certifiée", "La facture est prête pour le processus de paiement.");
         } catch (error) {
@@ -534,7 +524,7 @@ export default function StDaoView({ project: initialProject, user }: StDaoViewPr
             const updatedProject: Project = {
                 ...project,
                 stage: PROJECT_STAGES.CLOSED,
-                execution: { ...project.execution!, finalReceptionDate: actionDate },
+                execution: project.execution ? { ...project.execution, finalReceptionDate: actionDate } : undefined,
                 history: [{ timestamp: new Date(), actionDate: actionDate, userId: user.id, action: HISTORY_ACTIONS.DEFINITIVE_RECEPTION, stage: PROJECT_STAGES.CLOSED }],
             };
             await updateProject(updatedProject);
@@ -552,17 +542,19 @@ export default function StDaoView({ project: initialProject, user }: StDaoViewPr
         try {
             const updatedProject: Project = {
                 ...project,
-                payment: { ...project.payment!, correctionsSubmitted: true },
+                payment: project.payment ? { ...project.payment, correctionsSubmitted: true } : undefined,
                 history: [{ timestamp: new Date(), userId: user.id, action: HISTORY_ACTIONS.PAYMENT_CORRECTIONS_SUBMITTED, stage: project.stage }],
             };
             await updateProject(updatedProject);
 
-            await addNotification({
-                userRole: 'SM',
-                actorId: user.id,
-                projectId: project.id,
-                message: `Les corrections du dossier de paiement pour "${project.name}" ont été effectuées.`,
-            });
+            if (project.id) {
+                await addNotification({
+                    userRole: 'SM',
+                    actorId: user.id,
+                    projectId: project.id,
+                    message: `Les corrections du dossier de paiement pour "${project.name}" ont été effectuées.`,
+                });
+            }
 
             showSuccess("Corrections Soumises", "Les corrections ont été transmises au Service Marché pour resoumission.");
         } catch (error) {
@@ -736,7 +728,7 @@ export default function StDaoView({ project: initialProject, user }: StDaoViewPr
                                         <DialogFooter>
                                             <DialogClose asChild><Button variant="outline">Annuler</Button></DialogClose>
                                             <DialogClose asChild>
-                                                <Button onClick={() => handleSubmitForValidation(actionDate!)} disabled={isLoading}>
+                                                <Button onClick={() => actionDate && handleSubmitForValidation(actionDate)} disabled={!actionDate || isLoading}>
                                                     {isLoading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
                                                     Confirmer la Soumission
                                                 </Button>
@@ -792,17 +784,7 @@ export default function StDaoView({ project: initialProject, user }: StDaoViewPr
                                                 <p className="text-sm text-muted-foreground">Attributaires: {awardedLine}</p>
                                                 <p className="text-sm font-semibold">Montant attribué: {totalAwarded > 0 ? `${totalAwarded.toLocaleString('fr-FR')} MAD` : '-'}</p>
                                             </div>
-                                            <Dialog onOpenChange={(open) => {
-                                                if (open) {
-                                                    setActiveMarketId(market.id || market.reference || null);
-                                                    setMarketReferenceDraft(market.reference || '');
-                                                    handleDialogOpen(true);
-                                                } else {
-                                                    handleDialogOpen(false);
-                                                    setActiveMarketId(null);
-                                                    setMarketReferenceDraft('');
-                                                }
-                                            }}>
+                                            <Dialog onOpenChange={(open) => handleDialogOpen(open)}>
                                                 <DialogTrigger asChild>
                                                     <Button size="sm" disabled={isLoading}>
                                                         {isLoading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <FileSignature className="mr-2 h-4 w-4" />}
@@ -813,21 +795,10 @@ export default function StDaoView({ project: initialProject, user }: StDaoViewPr
                                                     <DialogHeader>
                                                         <DialogTitle>Signer le marché {market.reference || 'Nouveau marché'} ?</DialogTitle>
                                                         <DialogDescription>
-                                                            Vérifiez la référence et la date avant de signer. Laisser la référence vide pour en générer une automatiquement.
+                                                            Vérifiez la date avant de signer.
                                                         </DialogDescription>
                                                     </DialogHeader>
                                                     <div className="space-y-4 py-4">
-                                                        <div className="space-y-1">
-                                                            <Label htmlFor={`market-ref-${market.id || market.reference}`}>Référence du marché (optionnelle)</Label>
-                                                            <Input
-                                                                id={`market-ref-${market.id || market.reference}`}
-                                                                placeholder="Laisser vide pour auto-générer"
-                                                                value={activeMarketId === (market.id || market.reference || null) ? marketReferenceDraft : market.reference || ''}
-                                                                onChange={(e) => setMarketReferenceDraft(e.target.value)}
-                                                            />
-                                                            <p className="text-xs text-muted-foreground">Si vide, une référence unique sera générée automatiquement.</p>
-                                                        </div>
-
                                                         <div className="space-y-1">
                                                             <Label>Date de l'action</Label>
                                                             <Popover open={isActionDatePickerOpen} onOpenChange={setIsActionDatePickerOpen}>
@@ -853,7 +824,7 @@ export default function StDaoView({ project: initialProject, user }: StDaoViewPr
                                                     <DialogFooter>
                                                         <DialogClose asChild><Button variant="outline">Annuler</Button></DialogClose>
                                                         <DialogClose asChild>
-                                                            <Button onClick={() => handleSignContract(actionDate!, market.id || market.reference, marketReferenceDraft)} disabled={!actionDate || isLoading}>
+                                                            <Button onClick={() => actionDate && handleSignContract(actionDate, market.id)} disabled={!actionDate || isLoading}>
                                                                 {isLoading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
                                                                 Signer
                                                             </Button>
