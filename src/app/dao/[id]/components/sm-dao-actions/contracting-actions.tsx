@@ -154,7 +154,7 @@ export function ContractingActions({
   // State for holder signature dialog
   const [holderSignatureDialogOpen, setHolderSignatureDialogOpen] = useState(false);
   const [holderSignatureMarketId, setHolderSignatureMarketId] = useState<string | null>(null);
-  const [holderSignatureDate, setHolderSignatureDate] = useState<Date | null>(null);
+  const [holderSignatureDate, setHolderSignatureDate] = useState<Date | null>(new Date());
   const [holderSignatureReference, setHolderSignatureReference] = useState('');
   const [isDatePickerOpen, setIsDatePickerOpen] = useState(false);
 
@@ -321,8 +321,11 @@ export function ContractingActions({
                           {needsHolderSignature && (
                             <Dialog open={holderSignatureDialogOpen && holderSignatureMarketId === marketId} onOpenChange={(open) => {
                               setHolderSignatureDialogOpen(open);
+                              if (open) {
+                                setHolderSignatureDate(new Date());
+                              }
                               if (!open) {
-                                setHolderSignatureDate(null);
+                                setHolderSignatureDate(new Date());
                                 setHolderSignatureReference('');
                                 setIsDatePickerOpen(false);
                               }
