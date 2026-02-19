@@ -21,7 +21,7 @@ export function calculatePermissions(
 ): DocumentPermissions {
   const isOwner = isDocumentOwner(document, currentUser);
   const isAdmin = isUserAdmin(currentUser);
-  const isAuditor = currentUser?.role === 'Auditor';
+  const isAuditor = currentUser?.role === 'Consultant';
 
   return {
     canView: true, // Project-based read access is handled by API

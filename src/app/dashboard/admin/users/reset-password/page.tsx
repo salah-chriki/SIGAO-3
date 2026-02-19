@@ -126,7 +126,7 @@ function AdminPasswordResetPage() {
           error={error}
           success={success}
           users={nonAdminUsers}
-          disabled={user?.role === 'Auditor'}
+          disabled={user?.role === 'Consultant'}
         />
       </div>
       <div className="mt-4">
@@ -143,4 +143,4 @@ function AdminPasswordResetPage() {
   );
 }
 
-export default withAuth(AdminPasswordResetPage, ['Admin', 'Auditor']);
+export default withAuth(AdminPasswordResetPage, ['Admin', 'Consultant']);

@@ -254,7 +254,7 @@ function MilestoneDelayReportPage() {
         const delayedMilestones = completedMilestones.filter(m => m.delay !== null && m.delay > 0);
 
         const totalDelay = delayedMilestones.reduce((acc, m) => acc + (m.delay || 0), 0);
-        const averageDelay = delayedMilestones.length > 0 
+        const averageDelay = delayedMilestones.length > 0
             ? (totalDelay / delayedMilestones.length).toFixed(1).replace(/\.0$/, '')
             : '0';
 
@@ -531,4 +531,4 @@ function MilestoneDelayReportPage() {
     );
 }
 
-export default withAuth(MilestoneDelayReportPage, ['Admin', 'Auditor']);
+export default withAuth(MilestoneDelayReportPage, ['Admin', 'Consultant']);

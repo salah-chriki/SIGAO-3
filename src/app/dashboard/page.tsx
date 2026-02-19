@@ -19,7 +19,7 @@ export default function DashboardPage() {
 
   switch (user.role) {
     case 'Admin':
-    case 'Auditor':
+    case 'Consultant':
       return <AdminDashboard user={user} />;
     case 'ST':
       return <StDashboard user={user} />;

@@ -224,4 +224,4 @@ function ProjectCadreDetailPage() {
   );
 }
 
-export default withAuth(ProjectCadreDetailPage, ['Admin', 'ST', 'Auditor']);
+export default withAuth(ProjectCadreDetailPage, ['Admin', 'ST', 'Consultant']);

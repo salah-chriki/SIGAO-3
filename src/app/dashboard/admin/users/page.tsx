@@ -90,7 +90,7 @@ function UsersPage() {
   const { divisions: rawDivisions } = useDivisionStore();
   const hasHydrated = useHasHydrated();
 
-  // Scoped data for Auditors
+  // Scoped data for Consultants
   const allUsers = useMemo(() => {
     if (!isUserAuditor(user)) return rawUsers;
     return rawUsers.filter(u => hasDirectionalAccess(user, u.directionId, u.divisionId));
@@ -183,7 +183,7 @@ function UsersPage() {
                 <CardDescription>Liste de tous les utilisateurs du système. Utilisez les filtres pour affiner votre recherche.</CardDescription>
               </div>
             </div>
-            {user?.role !== 'Auditor' && (
+            {user?.role !== 'Consultant' && (
               <div className="flex gap-2">
                 <Button asChild variant="outline">
                   <Link href="/dashboard/admin/users/reset-password">
@@ -276,7 +276,7 @@ function UsersPage() {
                         {u.divisionAbbreviation && <span className="text-muted-foreground text-xs"> {'>'} {u.divisionAbbreviation}</span>}
                       </TableCell>
                       <TableCell>{u.email}</TableCell>
-                      {!isSelf && user?.role !== 'Auditor' && (
+                      {!isSelf && user?.role !== 'Consultant' && (
                         <TableCell className="text-right">
                           <div className="flex items-center justify-end gap-2">
                             <Button variant="ghost" size="icon" asChild>
@@ -306,7 +306,7 @@ function UsersPage() {
                           </div>
                         </TableCell>
                       )}
-                      {(isSelf || user?.role === 'Auditor') && (
+                      {(isSelf || user?.role === 'Consultant') && (
                         <TableCell className="text-right">
                           {isSelf && (
                             <>
@@ -332,4 +332,4 @@ function UsersPage() {
   );
 }
 
-export default withAuth(UsersPage, ['Admin', 'Auditor']);
+export default withAuth(UsersPage, ['Admin', 'Consultant']);

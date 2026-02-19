@@ -48,7 +48,7 @@ function calculatePermissions(document: Document, currentUser: User | null): Doc
 
   const isOwner = document.uploadedBy === currentUser.id;
   const isAdmin = currentUser.role === 'Admin';
-  const isAuditor = currentUser.role === 'Auditor';
+  const isAuditor = currentUser.role === 'Consultant';
 
   return {
     canView: true, // Project-based read access is handled by API
@@ -68,7 +68,7 @@ export function DocumentOwnershipProvider({ children }: DocumentOwnershipProvide
   const { user: currentUser } = useAuthStore();
 
   const isAdmin = currentUser?.role === 'Admin';
-  const isAuditor = currentUser?.role === 'Auditor';
+  const isAuditor = currentUser?.role === 'Consultant';
   const isReadOnly = isAuditor;
 
   const contextValue: DocumentOwnershipContextType = {

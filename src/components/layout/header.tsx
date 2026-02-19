@@ -59,7 +59,7 @@ export function Header() {
 
   const navItemsByRole: Record<string, typeof adminNavItems> = {
     'Admin': adminNavItems,
-    'Auditor': auditorNavItems,
+    'Consultant': auditorNavItems,
     'ST': stNavItems,
     'SM': smNavItems,
   };

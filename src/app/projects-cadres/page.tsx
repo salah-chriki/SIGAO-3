@@ -208,7 +208,7 @@ function ProjectsCadresPage() {
             const directionMatch = filters.direction === 'all' || pm.directionId === filters.direction;
             const priorityMatch = filters.priority === 'all' || pm.priority === filters.priority;
 
-            // Apply directional access for Auditors
+            // Apply directional access for Consultants
             const accessMatch = !isUserAuditor(currentUser) || hasDirectionalAccess(currentUser, pm.directionId, pm.divisionId);
 
             return textMatch && directionMatch && priorityMatch && accessMatch;
@@ -475,7 +475,7 @@ function ProjectsCadresPage() {
                                 onChange={(e) => setFilters(prev => ({ ...prev, search: e.target.value }))}
                             />
                         </div>
-                        {(currentUser?.role === 'Admin' || currentUser?.role === 'Auditor') && (
+                        {(currentUser?.role === 'Admin' || currentUser?.role === 'Consultant') && (
                             <div className="grid gap-2 flex-1">
                                 <Label htmlFor="direction-filter">Direction</Label>
                                 <Select value={filters.direction} onValueChange={(value) => setFilters(prev => ({ ...prev, direction: value }))}>
@@ -552,4 +552,4 @@ function ProjectsCadresPage() {
     );
 }
 
-export default withAuth(ProjectsCadresPage, ['Admin', 'ST', 'Auditor']);
+export default withAuth(ProjectsCadresPage, ['Admin', 'ST', 'Consultant']);

@@ -1,7 +1,7 @@
 /**
  * Role-based permission utilities for the SIGAO application
  * 
- * Auditor Role: Scoped read-only access
+ * Consultant Role: Scoped read-only access
  * - Visibility limited to assigned directions/divisions (via projectAccesses)
  * - No write permissions under any circumstances
  */
@@ -13,22 +13,22 @@ export function isUserAdmin(user: User | null): boolean {
     return user?.role === 'Admin';
 }
 
-/** Check if user is an Auditor */
+/** Check if user is a Consultant */
 export function isUserAuditor(user: User | null): boolean {
-    return user?.role === 'Auditor';
+    return user?.role === 'Consultant';
 }
 
-/** Check if user has full system visibility (Admin only, NOT Auditor) */
+/** Check if user has full system visibility (Admin only, NOT Consultant) */
 export function hasFullVisibility(user: User | null): boolean {
     return isUserAdmin(user);
 }
 
-/** Check if user is in read-only mode (Auditor role) */
+/** Check if user is in read-only mode (Consultant role) */
 export function isReadOnlyUser(user: User | null): boolean {
     return isUserAuditor(user);
 }
 
-/** Check if user can perform write actions (NOT Auditor) */
+/** Check if user can perform write actions (NOT Consultant) */
 export function canPerformWriteActions(user: User | null): boolean {
     return user !== null && !isUserAuditor(user);
 }
@@ -45,7 +45,7 @@ export function getReadOnlyLabel(user: User | null): string | null {
 export function getRoleDisplayName(role: string): string {
     const roleNames: Record<string, string> = {
         'Admin': 'Administrateur',
-        'Auditor': 'Auditeur',
+        'Consultant': 'Consultant',
         'ST': 'Service Technique',
         'SM': 'Service Marchés',
         'CE': 'Contrôleur Engagement',
@@ -69,7 +69,9 @@ export function hasDirectionalAccess(
     if (user.projectAccesses && user.projectAccesses.length > 0) {
         return user.projectAccesses.some(access => {
             const directionMatch = access.directionId === directionId;
-            const divisionMatch = !access.divisionId || access.divisionId === divisionId;
+            // If no divisionId provided, we're checking direction-level access only
+            // If divisionId is provided, check exact match (with fallback for unscoped access entries)
+            const divisionMatch = !divisionId || !access.divisionId || access.divisionId === divisionId;
             return directionMatch && divisionMatch;
         });
     }

@@ -16,7 +16,7 @@ import { useDirectionStore } from '@/stores/direction-store';
 import { useDivisionStore } from '@/stores/division-store';
 import { ArrowLeft, Eye, EyeOff } from 'lucide-react';
 
-const userRoles: UserRole[] = ["Admin", "Auditor", "ST", "SM", "CE", "SB", "SOR", "TP"];
+const userRoles: UserRole[] = ["Admin", "Consultant", "ST", "SM", "CE", "SB", "SOR", "TP"];
 
 function UserManagementPage() {
   const router = useRouter();
@@ -372,7 +372,7 @@ function UserManagementPage() {
                   value={fullName}
                   onChange={(e) => setFullName(e.target.value)}
                   required
-                  disabled={user?.role === 'Auditor'}
+                  disabled={user?.role === 'Consultant'}
                 />
               </div>
 
@@ -384,7 +384,7 @@ function UserManagementPage() {
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   required
-                  disabled={user?.role === 'Auditor'} />
+                  disabled={user?.role === 'Consultant'} />
               </div>
             </div>
 
@@ -402,7 +402,7 @@ function UserManagementPage() {
                         required
                         autoComplete="new-password"
                         className="pr-10"
-                        disabled={user?.role === 'Auditor'}
+                        disabled={user?.role === 'Consultant'}
                       />
                       <Button
                         type="button"
@@ -411,7 +411,7 @@ function UserManagementPage() {
                         className="absolute inset-y-0 right-0 h-full px-3 text-muted-foreground hover:bg-transparent"
                         onClick={() => setShowPassword(!showPassword)}
                         aria-label={showPassword ? "Cacher le mot de passe" : "Afficher le mot de passe"}
-                        disabled={user?.role === 'Auditor'}
+                        disabled={user?.role === 'Consultant'}
                       >
                         {showPassword ? <EyeOff className="h-4 w-4 text-foreground" /> : <Eye className="h-4 w-4 text-foreground" />}
                       </Button>
@@ -428,7 +428,7 @@ function UserManagementPage() {
                         onChange={(e) => setConfirmPassword(e.target.value)}
                         required
                         className="pr-10"
-                        disabled={user?.role === 'Auditor'}
+                        disabled={user?.role === 'Consultant'}
                       />
                       <Button
                         type="button"
@@ -437,7 +437,7 @@ function UserManagementPage() {
                         className="absolute inset-y-0 right-0 h-full px-3 text-muted-foreground hover:bg-transparent"
                         onClick={() => setShowConfirmPassword(!showConfirmPassword)}
                         aria-label={showConfirmPassword ? "Cacher le mot de passe" : "Afficher le mot de passe"}
-                        disabled={user?.role === 'Auditor'}
+                        disabled={user?.role === 'Consultant'}
                       >
                         {showConfirmPassword ? <EyeOff className="h-4 w-4 text-foreground" /> : <Eye className="h-4 w-4 text-foreground" />}
                       </Button>
@@ -449,7 +449,7 @@ function UserManagementPage() {
 
             <div className="space-y-2">
               <Label htmlFor="role">Rôle *</Label>
-              <Select value={role} onValueChange={(v) => setRole(v as UserRole)} disabled={user?.role === 'Auditor'}>
+              <Select value={role} onValueChange={(v) => setRole(v as UserRole)} disabled={user?.role === 'Consultant'}>
                 <SelectTrigger>
                   <SelectValue />
                 </SelectTrigger>
@@ -466,7 +466,7 @@ function UserManagementPage() {
                 <div className="grid md:grid-cols-2 gap-6">
                   <div className="space-y-2">
                     <Label htmlFor="direction">Direction *</Label>
-                    <Select value={directionId} onValueChange={handleDirectionChange} disabled={user?.role === 'Auditor'}>
+                    <Select value={directionId} onValueChange={handleDirectionChange} disabled={user?.role === 'Consultant'}>
                       <SelectTrigger>
                         <SelectValue placeholder="Sélectionner..." />
                       </SelectTrigger>
@@ -480,7 +480,7 @@ function UserManagementPage() {
 
                   <div className="space-y-2">
                     <Label htmlFor="division">Division (Optionnel)</Label>
-                    <Select value={divisionId} onValueChange={setDivisionId} disabled={!directionId || user?.role === 'Auditor'}>
+                    <Select value={divisionId} onValueChange={setDivisionId} disabled={!directionId || user?.role === 'Consultant'}>
                       <SelectTrigger>
                         <SelectValue placeholder="Sélectionner..." />
                       </SelectTrigger>
@@ -526,7 +526,7 @@ function UserManagementPage() {
                                   checked={isDirectionSelected}
                                   onChange={(e) => handleDirectionSelect(direction.id, e.target.checked)}
                                   className="h-4 w-4 rounded border-2 border-primary text-primary focus:ring-primary focus:ring-offset-1"
-                                  disabled={user?.role === 'Auditor'}
+                                  disabled={user?.role === 'Consultant'}
                                 />
                                 <label
                                   htmlFor={`direction-${direction.id}`}
@@ -549,7 +549,7 @@ function UserManagementPage() {
                                         checked={hasAllDivisionsAccess}
                                         onChange={() => handleDivisionSelectByDirection(direction.id, undefined)}
                                         className="h-3.5 w-3.5 rounded border-2 border-primary text-primary focus:ring-primary focus:ring-offset-1"
-                                        disabled={user?.role === 'Auditor'}
+                                        disabled={user?.role === 'Consultant'}
                                       />
                                       <label
                                         htmlFor={`division-all-${direction.id}`}
@@ -573,7 +573,7 @@ function UserManagementPage() {
                                             checked={isVisuallyChecked}
                                             onChange={() => handleDivisionSelectByDirection(direction.id, division.id)}
                                             className="h-3.5 w-3.5 rounded border-2 border-primary text-primary focus:ring-primary focus:ring-offset-1"
-                                            disabled={user?.role === 'Auditor'}
+                                            disabled={user?.role === 'Consultant'}
                                           />
                                           <label
                                             htmlFor={`division-${division.id}`}
@@ -607,7 +607,7 @@ function UserManagementPage() {
             >
               Annuler
             </Button>
-            {user?.role !== 'Auditor' && (
+            {user?.role !== 'Consultant' && (
               <Button type="submit" disabled={isLoading}>
                 {isLoading
                   ? (isEditMode ? 'Mise à jour en cours...' : 'Création en cours...')
@@ -621,4 +621,4 @@ function UserManagementPage() {
   );
 }
 
-export default withAuth(UserManagementPage, ['Admin', 'Auditor']);
+export default withAuth(UserManagementPage, ['Admin', 'Consultant']);

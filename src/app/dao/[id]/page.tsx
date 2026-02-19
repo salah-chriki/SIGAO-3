@@ -80,7 +80,7 @@ function DaoDetailsPage() {
     if (!user) return <DaoLoadingSkeleton />;
     switch (user.role) {
       case 'Admin':
-      case 'Auditor':
+      case 'Consultant':
         return <AdminDaoView project={project} user={user} />;
       case 'ST':
         return <StDaoView project={project} user={user} />;

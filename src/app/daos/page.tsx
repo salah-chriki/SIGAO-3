@@ -332,7 +332,7 @@ function AdminDaosPage() {
       return true;
     }).filter(p => {
       if (isUserAuditor(user)) {
-        return hasDirectionalAccess(user, p.directionId);
+        return hasDirectionalAccess(user, p.directionId, p.divisionId);
       }
       return true;
     }).sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
@@ -583,4 +583,4 @@ function AdminDaosPage() {
   );
 }
 
-export default withAuth(AdminDaosPage, ['Admin', 'ST', 'SM', 'Auditor']);
+export default withAuth(AdminDaosPage, ['Admin', 'ST', 'SM', 'Consultant']);
