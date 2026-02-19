@@ -20,12 +20,8 @@ interface StDashboardProps {
 export default function StDashboard({ user }: StDashboardProps) {
   const hasHydrated = useHasHydrated();
   const allProjects = useProjectStore((state) => state.projects);
-  
-  const myProjects = useMemo(() => 
-    allProjects.filter(p => p.initiatorId === user.id), 
-  [allProjects, user.id]);
 
-  const actionsRequis = useMemo(() => myProjects.filter(p => {
+  const actionsRequis = useMemo(() => allProjects.filter(p => {
     // Case 1: Returned for revision
     if (p.stage === PROJECT_STAGES.ELABORATION && p.dao.revisions && p.dao.revisions.length > 0) return true;
     
@@ -48,21 +44,21 @@ export default function StDashboard({ user }: StDashboardProps) {
     if (p.stage === PROJECT_STAGES.LIQUIDATION && p.payment?.status === 'Payé' && !p.execution?.finalReceptionDate) return true;
 
     return false;
-  }), [myProjects]);
+  }), [allProjects]);
   
   const brouillons = useMemo(() => 
-    myProjects.filter(p => 
+    allProjects.filter(p => 
       p.stage === PROJECT_STAGES.ELABORATION && 
       (!p.dao.revisions || p.dao.revisions.length === 0)
-    ), [myProjects]);
+    ), [allProjects]);
 
   const enCours = useMemo(() => {
     const handledIds = new Set([
         ...actionsRequis.map(p => p.id),
         ...brouillons.map(p => p.id)
     ]);
-    return myProjects.filter(p => p.stage !== PROJECT_STAGES.CLOSED && !handledIds.has(p.id));
-  }, [myProjects, actionsRequis, brouillons]);
+    return allProjects.filter(p => p.stage !== PROJECT_STAGES.CLOSED && !handledIds.has(p.id));
+  }, [allProjects, actionsRequis, brouillons]);
 
   if (!hasHydrated) {
     return <DashboardSkeleton sections={3} />;
