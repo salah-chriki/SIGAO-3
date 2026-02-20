@@ -13,11 +13,11 @@ import { ScrollArea } from '@/components/ui/scroll-area';
 
 const adminNavItems = [
   { href: '/dashboard', label: 'Vue d\'ensemble', icon: LayoutDashboard },
-  { href: '/dashboard/admin/users', label: 'Utilisateurs', icon: Users },
+  { href: '/users', label: 'Utilisateurs', icon: Users },
   { href: '/projects-cadres', label: 'Projets', icon: Library },
   { href: '/daos', label: 'Supervision des appels d’offres', icon: FolderKanban },
-  { href: '/dashboard/admin/overview', label: 'Suivi Processus', icon: Network },
-  { href: '/dashboard/admin/reports', label: 'Rapports', icon: AreaChart },
+  { href: '/overview', label: 'Suivi Processus', icon: Network },
+  { href: '/reports', label: 'Rapports', icon: AreaChart },
 ];
 
 const stNavItems = [
@@ -29,16 +29,15 @@ const stNavItems = [
 const smNavItems = [
   { href: '/dashboard', label: 'Tableau de Bord', icon: LayoutDashboard },
   { href: '/daos', label: 'Appels d’offres des Directions', icon: List },
-  { href: '/dashboard/sm/overview', label: 'Suivi Processus', icon: Network }
+  { href: '/overview', label: 'Suivi Processus', icon: Network }
 ];
 
-const auditorNavItems = [
+const consultantNavItems = [
   { href: '/dashboard', label: 'Vue d\'ensemble', icon: LayoutDashboard },
-  { href: '/dashboard/admin/users', label: 'Utilisateurs', icon: Users },
   { href: '/projects-cadres', label: 'Projets', icon: Library },
   { href: '/daos', label: 'Supervision AOs', icon: FolderKanban },
-  { href: '/dashboard/admin/overview', label: 'Suivi Processus', icon: Network },
-  { href: '/dashboard/admin/reports', label: 'Rapports', icon: AreaChart },
+  { href: '/overview', label: 'Suivi Processus', icon: Network },
+  { href: '/reports', label: 'Rapports', icon: AreaChart },
 ];
 
 export function Header() {
@@ -59,7 +58,7 @@ export function Header() {
 
   const navItemsByRole: Record<string, typeof adminNavItems> = {
     'Admin': adminNavItems,
-    'Consultant': auditorNavItems,
+    'Consultant': consultantNavItems,
     'ST': stNavItems,
     'SM': smNavItems,
   };

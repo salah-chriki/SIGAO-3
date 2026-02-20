@@ -19,7 +19,6 @@ import { useDirectionStore } from '@/stores/direction-store';
 import { useDivisionStore } from '@/stores/division-store';
 import { TransitionLink } from '@/components/shared/transition-link';
 import { withAuth } from '@/hooks/withAuth';
-import { hasDirectionalAccess, isUserAuditor } from '@/lib/role-permissions';
 import { formatDateTime } from '@/lib/formatDateTime';
 import { calculateTimelineDates } from '@/lib/timeline-logic';
 import {
@@ -85,11 +84,6 @@ function MilestoneDelayReportPage() {
 
     const projectsWithLaunchDate = useMemo(() => {
         const filtered = projects.filter(p => p.dao.expectedLaunchDate);
-
-        if (isUserAuditor(user)) {
-            return filtered.filter(p => hasDirectionalAccess(user, p.directionId, p.divisionId));
-        }
-
         return filtered;
     }, [projects, user]);
 

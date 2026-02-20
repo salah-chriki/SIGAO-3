@@ -19,7 +19,6 @@ import { ScrollArea } from '@/components/ui/scroll-area';
 import { useDirectionStore } from '@/stores/direction-store';
 import { useDivisionStore } from '@/stores/division-store';
 import { withAuth } from '@/hooks/withAuth';
-import { hasDirectionalAccess, isUserAuditor } from '@/lib/role-permissions';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useHasHydrated } from '@/hooks/use-has-hydrated';
 
@@ -92,18 +91,15 @@ function UsersPage() {
 
   // Scoped data for Consultants
   const allUsers = useMemo(() => {
-    if (!isUserAuditor(user)) return rawUsers;
-    return rawUsers.filter(u => hasDirectionalAccess(user, u.directionId, u.divisionId));
+    return rawUsers;
   }, [rawUsers, user]);
 
   const directions = useMemo(() => {
-    if (!isUserAuditor(user)) return rawDirections;
-    return rawDirections.filter(d => hasDirectionalAccess(user, d.id));
+    return rawDirections;
   }, [rawDirections, user]);
 
   const divisions = useMemo(() => {
-    if (!isUserAuditor(user)) return rawDivisions;
-    return rawDivisions.filter(d => hasDirectionalAccess(user, d.directionId, d.id));
+    return rawDivisions;
   }, [rawDivisions, user]);
 
   const [deletingUser, setDeletingUser] = useState<User | null>(null);
@@ -186,12 +182,12 @@ function UsersPage() {
             {user?.role !== 'Consultant' && (
               <div className="flex gap-2">
                 <Button asChild variant="outline">
-                  <Link href="/dashboard/admin/users/reset-password">
+                  <Link href="/users/reset-password">
                     <KeyRound className="mr-2 h-4 w-4" /> Réinitialiser un mot de passe
                   </Link>
                 </Button>
                 <Button asChild>
-                  <Link href="/dashboard/admin/users/manage">
+                  <Link href="/users/manage">
                     <PlusCircle className="mr-2 h-4 w-4" /> Créer un utilisateur
                   </Link>
                 </Button>
@@ -280,7 +276,7 @@ function UsersPage() {
                         <TableCell className="text-right">
                           <div className="flex items-center justify-end gap-2">
                             <Button variant="ghost" size="icon" asChild>
-                              <Link href={`/dashboard/admin/users/manage?id=${u.id}`}>
+                              <Link href={`/users/manage?id=${u.id}`}>
                                 <Edit className="h-4 w-4" /><span className="sr-only">Modifier</span>
                               </Link>
                             </Button>
@@ -332,4 +328,4 @@ function UsersPage() {
   );
 }
 
-export default withAuth(UsersPage, ['Admin', 'Consultant']);
+export default withAuth(UsersPage, ['Admin']);

@@ -295,7 +295,7 @@ function UserManagementPage() {
         resetForm();
       }
 
-      router.push('/dashboard/admin/users');
+      router.push('/users');
     } catch (error) {
       console.error('User management error:', error);
       const errorDetails = handleApiError(error, isEditMode ? 'mise à jour utilisateur' : 'création utilisateur');
@@ -310,7 +310,7 @@ function UserManagementPage() {
     return (
       <div className="space-y-6">
         <div className="flex items-center gap-4">
-          <Button variant="outline" size="icon" className="h-10 w-10 shrink-0" onClick={() => router.push('/dashboard/admin/users')}>
+          <Button variant="outline" size="icon" className="h-10 w-10 shrink-0" onClick={() => router.push('/users')}>
             <ArrowLeft className="h-5 w-5" />
             <span className="sr-only">Retour</span>
           </Button>
@@ -337,7 +337,7 @@ function UserManagementPage() {
   return (
     <div className="space-y-6">
       <div className="flex items-center gap-4">
-        <Button variant="outline" size="icon" className="h-10 w-10 shrink-0" onClick={() => router.push('/dashboard/admin/users')}>
+        <Button variant="outline" size="icon" className="h-10 w-10 shrink-0" onClick={() => router.push('/users')}>
           <ArrowLeft className="h-5 w-5" />
           <span className="sr-only">Retour</span>
         </Button>
@@ -602,7 +602,7 @@ function UserManagementPage() {
             <Button
               type="button"
               variant="outline"
-              onClick={() => router.push('/dashboard/admin/users')}
+              onClick={() => router.push('/users')}
               disabled={isLoading}
             >
               Annuler

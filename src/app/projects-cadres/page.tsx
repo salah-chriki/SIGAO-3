@@ -38,7 +38,6 @@ import { useDivisionStore } from '@/stores/division-store';
 import { Switch } from '@/components/ui/switch';
 import { withAuth } from '@/hooks/withAuth';
 import { useAuthStore } from '@/stores/auth-store';
-import { hasDirectionalAccess, isUserAuditor } from '@/lib/role-permissions';
 import { FilterSkeleton } from '@/components/ui/loading-skeletons/filter-skeleton';
 import { Skeleton } from '@/components/ui/skeleton';
 import { formatDateTime } from '@/lib/formatDateTime';
@@ -208,10 +207,7 @@ function ProjectsCadresPage() {
             const directionMatch = filters.direction === 'all' || pm.directionId === filters.direction;
             const priorityMatch = filters.priority === 'all' || pm.priority === filters.priority;
 
-            // Apply directional access for Consultants
-            const accessMatch = !isUserAuditor(currentUser) || hasDirectionalAccess(currentUser, pm.directionId, pm.divisionId);
-
-            return textMatch && directionMatch && priorityMatch && accessMatch;
+            return textMatch && directionMatch && priorityMatch;
         });
     }, [projectMasters, filters, currentUser]);
 
@@ -482,10 +478,7 @@ function ProjectsCadresPage() {
                                     <SelectTrigger id="direction-filter"><SelectValue /></SelectTrigger>
                                     <SelectContent>
                                         <SelectItem value="all">Toutes les directions</SelectItem>
-                                        {operationalDirections
-                                            .filter(d => !isUserAuditor(currentUser) || hasDirectionalAccess(currentUser, d.id))
-                                            .map(d => <SelectItem key={d.id} value={d.id}>{d.name}</SelectItem>)
-                                        }
+                                        {operationalDirections.map(d => <SelectItem key={d.id} value={d.id}>{d.name}</SelectItem>)}
                                     </SelectContent>
                                 </Select>
                             </div>

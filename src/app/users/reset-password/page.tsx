@@ -132,7 +132,7 @@ function AdminPasswordResetPage() {
       <div className="mt-4">
         <Button
           variant="outline"
-          onClick={() => router.push('/dashboard/admin/users')}
+          onClick={() => router.push('/users')}
           className="flex items-center gap-2"
         >
           <ArrowLeft className="h-4 w-4" />

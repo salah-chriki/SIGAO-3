@@ -21,7 +21,6 @@ import { STAGES, stageVariantMap, STAGE_DISPLAY_NAMES } from '@/lib/organization
 import { useDirectionStore } from '@/stores/direction-store';
 import { useDivisionStore } from '@/stores/division-store';
 import { withAuth } from '@/hooks/withAuth';
-import { hasDirectionalAccess, isUserAuditor } from '@/lib/role-permissions';
 import { useToast } from '@/hooks/use-toast';
 import { useRouter } from 'next/navigation';
 import { FilterSkeleton } from '@/components/ui/loading-skeletons/filter-skeleton';
@@ -278,10 +277,6 @@ function AdminDaosPage() {
     const usedDirectionIds = new Set(summaryProjects.map(p => p.directionId));
     let baseDirections = directions.filter(d => d.id !== 'dir-admin' && usedDirectionIds.has(d.id));
 
-    if (isUserAuditor(user)) {
-      baseDirections = baseDirections.filter(d => hasDirectionalAccess(user, d.id));
-    }
-
     return baseDirections;
   }, [summaryProjects, directions, user]);
 
@@ -329,11 +324,6 @@ function AdminDaosPage() {
         }
       }
 
-      return true;
-    }).filter(p => {
-      if (isUserAuditor(user)) {
-        return hasDirectionalAccess(user, p.directionId, p.divisionId);
-      }
       return true;
     }).sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
   }, [summaryProjects, filters.search, filters.directionId, filters.stage, filters.projectMaster, user]);

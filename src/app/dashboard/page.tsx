@@ -1,13 +1,13 @@
 'use client';
 
 import { redirect } from 'next/navigation';
-import StDashboard from '@/components/dashboards/st-dashboard';
-import SmDashboard from '@/components/dashboards/sm-dashboard';
-import CeDashboard from '@/components/dashboards/ce-dashboard';
-import SbDashboard from '@/components/dashboards/sb-dashboard';
-import TpDashboard from '@/components/dashboards/tp-dashboard';
-import SorDashboard from '@/components/dashboards/sor-dashboard';
-import AdminDashboard from '@/components/dashboards/admin-dashboard';
+import StDashboard from '@/app/dashboard/components/st-dashboard';
+import SmDashboard from '@/app/dashboard/components/sm-dashboard';
+import CeDashboard from '@/app/dashboard/components/ce-dashboard';
+import SbDashboard from '@/app/dashboard/components/sb-dashboard';
+import TpDashboard from '@/app/dashboard/components/tp-dashboard';
+import SorDashboard from '@/app/dashboard/components/sor-dashboard';
+import Dashboard from '@/app/dashboard/components/dashboard';
 import { useAuthStore } from '@/stores/auth-store';
 
 export default function DashboardPage() {
@@ -20,7 +20,7 @@ export default function DashboardPage() {
   switch (user.role) {
     case 'Admin':
     case 'Consultant':
-      return <AdminDashboard user={user} />;
+      return <Dashboard user={user} />;
     case 'ST':
       return <StDashboard user={user} />;
     case 'SM':
