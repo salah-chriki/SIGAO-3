@@ -21,6 +21,7 @@ import { FileText, Package } from 'lucide-react';
 
 const roleVariantMap: Record<UserRole, VariantProps<typeof badgeVariants>['variant']> = {
     "Admin": "destructive",
+    "Consultant": "outline",
     "ST": "default",
     "SM": "success",
     "CE": "warning",

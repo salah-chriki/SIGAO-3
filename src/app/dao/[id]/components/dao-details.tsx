@@ -2,7 +2,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
-import { Project, User } from '@/lib/organization';
+import { Project, User } from '@/lib/types';
 import { useProjectStore } from '@/stores/project-store';
 import { useProjectMasterStore } from '@/stores/project-master-store';
 import { useDirectionStore } from '@/stores/direction-store';
