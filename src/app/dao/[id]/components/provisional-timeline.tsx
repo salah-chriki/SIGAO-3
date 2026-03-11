@@ -6,6 +6,7 @@ import { useMemo } from 'react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { CalendarClock, FileText, Package } from 'lucide-react';
 import { formatDateTime } from '@/lib/formatDateTime';
+import { getProjectLaunchDateInfo } from '@/lib/launch-date';
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
 import { TimelineTable, type TimelineItem } from '@/components/shared/timeline-table';
 import { calculateTimelineDates } from '@/lib/timeline-logic';
@@ -26,12 +27,16 @@ export function ProvisionalTimeline({ project }: ProvisionalTimelineProps) {
   // Filter out closed markets
   const markets = (project.markets || []).filter(m => m.stage !== 'CLOSED');
 
+  const { launchDate, fromCeValidation } = useMemo(
+    () => getProjectLaunchDateInfo(project),
+    [project.history, project.dao.expectedLaunchDate]
+  );
+
   // Calculate total budget for AO-level calculations
   const totalBudget = project.dao.lots.reduce((sum, lot) => sum + (lot.estimatedBudget || 0), 0);
 
   // Build AO-level timeline (first two steps)
   const { items: aoItems, finalDelay: aoDelay } = useMemo(() => {
-    const launchDate = project.dao.expectedLaunchDate ? new Date(formatDateTime(project.dao.expectedLaunchDate)) : null;
     if (!launchDate) return { items: null, finalDelay: 0 };
 
     const dates = calculateTimelineDates(launchDate, totalBudget, 0);
@@ -50,7 +55,7 @@ export function ProvisionalTimeline({ project }: ProvisionalTimelineProps) {
     ];
 
     return processTimelineSteps(initialSteps, 0);
-  }, [project, totalBudget]);
+  }, [project, totalBudget, launchDate]);
 
   // Build timeline for each market (remaining steps)
   const marketTimelines = useMemo(() => {
@@ -58,7 +63,6 @@ export function ProvisionalTimeline({ project }: ProvisionalTimelineProps) {
 
     return markets.map(market => {
       const marketId = market.id || '';
-      const launchDate = project.dao.expectedLaunchDate ? new Date(formatDateTime(project.dao.expectedLaunchDate)) : null;
 
       if (!launchDate) return { market, timeline: null };
 
@@ -100,7 +104,7 @@ export function ProvisionalTimeline({ project }: ProvisionalTimelineProps) {
 
       return { market, timeline: processedMarketSteps };
     });
-  }, [project, markets, totalBudget, aoItems, aoDelay]);
+  }, [project, markets, totalBudget, aoItems, aoDelay, launchDate]);
 
   // Helper to get market reference
   const getMarketReference = (market: Market, index: number) => {
@@ -142,8 +146,10 @@ export function ProvisionalTimeline({ project }: ProvisionalTimelineProps) {
             </CardDescription>
           </div>
           <div className="text-right">
-            <p className="text-xs text-muted-foreground">Date de lancement prévue</p>
-            <p className="text-sm font-medium">{formatDateTime(project.dao.expectedLaunchDate!, "d MMMM yyyy")}</p>
+            <p className="text-xs text-muted-foreground">
+              {fromCeValidation ? 'Date de validation CE' : 'Date de lancement prévue'}
+            </p>
+            <p className="text-sm font-medium">{launchDate ? formatDateTime(launchDate, "d MMMM yyyy") : '-'}</p>
           </div>
         </div>
       </CardHeader>

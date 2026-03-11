@@ -1,4 +1,4 @@
-import { addDays, differenceInDays } from 'date-fns';
+import { addDays, differenceInCalendarDays } from 'date-fns';
 
 export interface TimelineDates {
     dateOuverture: Date;
@@ -24,20 +24,20 @@ export function calculateTimelineDates(
     marketEstimation: number
 ): TimelineDates {
     // 1. AO Level Rules
-    const nbrJoursOuverture = totalBudget < 2000000 ? 21 : 40;
+    const nbrJoursOuverture = totalBudget < 8700000 ? 21 : 40;
     const dateOuverture = addDays(launchDate, nbrJoursOuverture);
-    const dateAchevement = addDays(dateOuverture, 15);
+    const dateAchevement = addDays(dateOuverture, 20);
 
     // 2. Market Level Rules
-    // Approbation is always Ouverture + 60
-    const dateApprobation = addDays(dateOuverture, 60);
+    // Approbation is always added 15 days after Achevement
+    const dateApprobation = addDays(dateAchevement, 15);
 
-    // Visa: 20 days after Approbation if estimation >= 1M
-    const visaRequired = marketEstimation >= 1000000;
-    const dateVisa = visaRequired ? addDays(dateApprobation, 20) : null;
+    // Visa: 15 days after Approbation if estimation >= 2.5M, otherwise not required
+    const visaRequired = marketEstimation >= 2500000;
+    const dateVisa = visaRequired ? addDays(dateApprobation, 15) : null;
 
     // Notification: 
-    // - If visa required: Math.max(Approbation, Visa) -> effectively Visa since Visa = Approbation + 20
+    // - If visa required: Math.max(Approbation, Visa) -> effectively Visa since Visa = Approbation + 15
     // - If no visa: Approbation
     const dateNotification = visaRequired ? dateVisa! : dateApprobation;
 
@@ -65,12 +65,12 @@ export function getDelayInfo(plannedDate: Date | null, actualDate: Date | null) 
     if (plannedDate === null) return { type: 'non_requis' as const, delay: null };
 
     if (actualDate) {
-        const delay = differenceInDays(actualDate, plannedDate);
+        const delay = differenceInCalendarDays(actualDate, plannedDate);
         return { type: 'completed' as const, delay };
     }
 
     const today = new Date();
-    const diff = differenceInDays(plannedDate, today);
+    const diff = differenceInCalendarDays(plannedDate, today);
 
     if (diff < 0) {
         return { type: 'overdue' as const, delay: Math.abs(diff) };

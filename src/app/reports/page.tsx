@@ -20,6 +20,7 @@ import { useDivisionStore } from '@/stores/division-store';
 import { TransitionLink } from '@/components/shared/transition-link';
 import { withAuth } from '@/hooks/withAuth';
 import { formatDateTime } from '@/lib/formatDateTime';
+import { getProjectLaunchDateInfo } from '@/lib/launch-date';
 import { calculateTimelineDates } from '@/lib/timeline-logic';
 import {
     AO_MILESTONE_ACTION_MAP,
@@ -52,6 +53,8 @@ type DaoReport = {
     project: Project;
     direction: string;
     division: string;
+    launchDate: Date;
+    fromCeValidation: boolean;
     aoMilestones: MilestoneItem[];
     aoDelay: number;
     marketTimelines: MarketTimeline[];
@@ -83,7 +86,7 @@ function MilestoneDelayReportPage() {
     const [statusFilter, setStatusFilter] = useState<string>('all');
 
     const projectsWithLaunchDate = useMemo(() => {
-        const filtered = projects.filter(p => p.dao.expectedLaunchDate);
+        const filtered = projects.filter(p => !!getProjectLaunchDateInfo(p).launchDate);
         return filtered;
     }, [projects, user]);
 
@@ -109,9 +112,8 @@ function MilestoneDelayReportPage() {
     // Build structured report data with AO + Market separation
     const daoReports: DaoReport[] = useMemo(() => {
         return projectsWithLaunchDate.map(project => {
-            if (!project.dao.expectedLaunchDate) return null;
-
-            const launchDate = new Date(formatDateTime(project.dao.expectedLaunchDate));
+            const { launchDate, fromCeValidation } = getProjectLaunchDateInfo(project);
+            if (!launchDate) return null;
             const totalBudget = project.dao.lots.reduce((sum, lot) => sum + (lot.estimatedBudget || 0), 0);
             const dates = calculateTimelineDates(launchDate, totalBudget, 0);
 
@@ -199,6 +201,8 @@ function MilestoneDelayReportPage() {
                 project,
                 direction: directionMap.get(project.directionId) || project.directionId,
                 division: divisionMap.get(project.divisionId || '') || '',
+                launchDate,
+                fromCeValidation,
                 aoMilestones,
                 aoDelay,
                 marketTimelines
@@ -403,7 +407,16 @@ function MilestoneDelayReportPage() {
                                                                         <span>{report.project.dao.estimatedBudget?.toLocaleString('fr-FR')} MAD</span>
                                                                     </p>
                                                                     <p>{report.direction}{report.division ? `/${report.division}` : ''} • {report.project.dao.lots?.length || 0} lot(s)</p>
-                                                                    <p>Lancement: {formatDateTime(report.project.dao.expectedLaunchDate!, 'd MMMM yyyy')}</p>
+                                                                    {report.project.dao.expectedLaunchDate && (
+                                                                        <p>
+                                                                            Date prévue pour lancement: {formatDateTime(report.project.dao.expectedLaunchDate, 'd MMMM yyyy')}
+                                                                        </p>
+                                                                    )}
+                                                                    {report.fromCeValidation && (
+                                                                        <p>
+                                                                            Validation CE: {formatDateTime(report.launchDate, 'd MMMM yyyy')}
+                                                                        </p>
+                                                                    )}                                                                    
                                                                     {report.marketTimelines.length > 0 && (
                                                                         <p>{report.marketTimelines.length} marché(s) actif(s)</p>
                                                                     )}
