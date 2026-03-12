@@ -1,9 +1,9 @@
 'use client';
 
+import Image from 'next/image';
 import { cn } from '@/lib/utils';
 import { Card, CardContent, CardHeader } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
-import { FileCode2 } from 'lucide-react';
 
 interface GeneralSkeletonProps {
   variant?: 'page' | 'section' | 'card' | 'list';
@@ -19,8 +19,14 @@ export function GeneralSkeleton({ variant = 'page', className }: GeneralSkeleton
             <CardContent className="p-8">
               <div className="flex flex-col items-center space-y-6">
                 <div className="relative">
-                  <div className="absolute inset-0 bg-primary/20 rounded-full blur-md animate-pulse"></div>
-                  <FileCode2 className="relative h-16 w-16 text-primary mx-auto" />
+                  <Image
+                    src="/images/onssa.png"
+                    alt="ONSSA"
+                    width={150}
+                    height={150}
+                    className="relative mx-auto object-contain"
+                    priority
+                  />
                 </div>
                 
                 <div className="text-center space-y-2">
