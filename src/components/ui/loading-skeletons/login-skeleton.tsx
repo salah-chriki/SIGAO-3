@@ -1,16 +1,22 @@
 'use client';
 
-import { Card, CardContent, CardDescription, CardFooter, CardHeader } from '@/components/ui/card';
+import Image from 'next/image';
+import { Card, CardContent, CardFooter, CardHeader } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
-import { FileCode2 } from 'lucide-react';
 
 export function LoginSkeleton() {
   return (
     <Card className="shadow-xl border-primary/20 w-full max-w-md">
       <CardHeader className="text-center pb-6">
         <div className="relative mx-auto mb-4">
-          <div className="absolute inset-0 bg-primary/20 rounded-full blur-md animate-pulse"></div>
-          <FileCode2 className="relative h-12 w-12 text-primary mx-auto" />
+          <Image
+            src="/images/onssa.png"
+            alt="ONSSA"
+            width={150}
+            height={150}
+            className="relative mx-auto object-contain"
+            priority
+          />
         </div>
         <div className="space-y-2">
           <Skeleton className="h-6 w-24 mx-auto" />

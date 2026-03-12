@@ -1,12 +1,13 @@
 'use client';
 
 import { useRouter, useSearchParams } from 'next/navigation';
+import Image from 'next/image';
 import { useAuthStore } from '@/stores/auth-store';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
 import { Label } from '@/components/ui/label';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
-import { FileCode2, LogIn, AlertCircle, Eye, EyeOff } from 'lucide-react';
+import { LogIn, AlertCircle, Eye, EyeOff } from 'lucide-react';
 import { useState, useTransition } from 'react';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { useToast } from '@/hooks/use-toast';
@@ -14,7 +15,6 @@ import { useErrorHandler } from '@/hooks/useErrorHandler';
 import { ToastAction } from '@/components/ui/toast';
 import Link from 'next/link';
 import { GeneralSkeleton } from '@/components/ui/loading-skeletons/general-skeleton';
-import { DashboardSkeleton } from '@/components/ui/loading-skeletons/dashboard-skeleton';
 
 interface LoginFormProps {
   from?: string | null;
@@ -101,46 +101,8 @@ export default function LoginForm({ from }: LoginFormProps) {
     // Show dashboard skeleton while transitioning
     if (showDashboardSkeleton) {
         return (
-            <div className="flex min-h-screen w-full">
-                {userRole ? (
-                    <div className="w-full">
-                        <div className="p-4 border-b">
-                            <div className="flex items-center gap-3">
-                                <div className="h-10 w-10 rounded-full bg-primary/10 flex items-center justify-center">
-                                    <FileCode2 className="h-6 w-6 text-primary" />
-                                </div>
-                                <div>
-                                    <h1 className="text-xl font-semibold">SIGAO</h1>
-                                    <p className="text-sm text-muted-foreground">Système de Gestion d'Appels d'Offres</p>
-                                </div>
-                            </div>
-                        </div>
-                        <div className="p-4">
-                            {(() => {
-                                switch (userRole) {
-                                    case 'Admin':
-                                        return <DashboardSkeleton sections={4} />;
-                                    case 'ST':
-                                        return <DashboardSkeleton sections={3} />;
-                                    case 'SM':
-                                        return <DashboardSkeleton sections={3} />;
-                                    case 'CE':
-                                        return <DashboardSkeleton sections={2} />;
-                                    case 'SB':
-                                        return <DashboardSkeleton sections={2} />;
-                                    case 'SOR':
-                                        return <DashboardSkeleton sections={2} />;
-                                    case 'TP':
-                                        return <DashboardSkeleton sections={2} />;
-                                    default:
-                                        return <DashboardSkeleton sections={3} />;
-                                }
-                            })()}
-                        </div>
-                    </div>
-                ) : (
-                    <GeneralSkeleton variant="page" />
-                )}
+            <div className="flex min-h-screen w-full">                
+                <GeneralSkeleton variant="page" />
             </div>
         );
     }
@@ -148,11 +110,17 @@ export default function LoginForm({ from }: LoginFormProps) {
     return (
         <Card className="shadow-2xl border-primary/20">
             <CardHeader className="text-center">
-                <FileCode2 className="mx-auto h-12 w-12 text-primary" />
-                <CardTitle className="font-headline text-3xl mt-4 text-primary">SIGAO</CardTitle>
-                <CardDescription>Système Informatique de Gestion d'Appels d'Offres</CardDescription>
+                <Image
+                    src="/images/onssa.png"
+                    alt="Logo ONSSA"
+                    width={150}
+                    height={150}
+                    className="mx-auto object-contain"
+                    priority
+                />
+                <CardDescription className="pt-3">Système Informatique de Gestion des Appels d’Offres</CardDescription>
             </CardHeader>
-            <CardContent className="pt-6">
+            <CardContent className="pt-3">
                 <form onSubmit={handleLogin} className="space-y-6">
                     {error && (
                         <Alert variant="destructive" className="animate-in fade-in-50">

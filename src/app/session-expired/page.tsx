@@ -1,10 +1,10 @@
 'use client';
 
 import { useEffect } from 'react';
+import Image from 'next/image';
 import { useAuthStore } from '@/stores/auth-store';
 import { Card, CardContent } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
-import { FileCode2 } from 'lucide-react';
 
 export default function SessionExpiredPage() {
   const { logoutAction } = useAuthStore();
@@ -21,8 +21,14 @@ export default function SessionExpiredPage() {
         <CardContent className="p-8">
           <div className="flex flex-col items-center space-y-6">
             <div className="relative">
-              <div className="absolute inset-0 bg-primary/20 rounded-full blur-md animate-pulse"></div>
-              <FileCode2 className="relative h-16 w-16 text-primary mx-auto" />
+              <Image
+                src="/images/onssa.png"
+                alt="ONSSA"
+                width={120}
+                height={120}
+                className="relative mx-auto object-contain"
+                priority
+              />
             </div>
             <div className="text-center space-y-2">
               <div className="text-2xl font-semibold text-primary">Session expirée</div>
