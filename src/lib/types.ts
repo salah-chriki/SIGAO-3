@@ -19,7 +19,9 @@ export * from '@/types/project-store';
 // Document ownership context
 export * from '@/lib/document-ownership-context';
 
-export type UserRole = "Admin" | "Consultant" | "ST" | "SM" | "CE" | "SOR" | "TP" | "SB";
+export type UserRole = "Admin" | "FunctionalAdmin" | "Consultant" | "ST" | "SM" | "CE" | "SOR" | "TP" | "SB";
+
+export type UserPermission = 'ManageUsers' | 'AccessAOHistory';
 
 export const PROJECT_STAGES = {
   ELABORATION: "ELABORATION",

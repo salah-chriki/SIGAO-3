@@ -11,6 +11,7 @@ import { useAuthStore } from '@/stores/auth-store';
 import { useState, useEffect } from 'react';
 import { Button } from '@/components/ui/button';
 import { ScrollArea } from '@/components/ui/scroll-area';
+import { hasUserPermission } from '@/lib/user-permissions';
 
 const adminNavItems = [
   { href: '/dashboard', label: 'Vue d\'ensemble', icon: LayoutDashboard },
@@ -41,6 +42,10 @@ const consultantNavItems = [
   { href: '/reports', label: 'Rapports', icon: AreaChart },
 ];
 
+const functionalAdminNavItems = [
+  { href: '/users', label: 'Utilisateurs', icon: Users },
+];
+
 export function Header() {
   const pathname = usePathname();
   const { user } = useAuthStore();
@@ -59,12 +64,34 @@ export function Header() {
 
   const navItemsByRole: Record<string, typeof adminNavItems> = {
     'Admin': adminNavItems,
+    'FunctionalAdmin': functionalAdminNavItems,
     'Consultant': consultantNavItems,
     'ST': stNavItems,
     'SM': smNavItems,
   };
 
-  const currentNavItems = navItemsByRole[user?.role] || [];
+  const baseNavItems = navItemsByRole[user?.role] || [];
+  const permissionAwareItems = [...baseNavItems];
+
+  if (hasUserPermission(user, 'ManageUsers') && !permissionAwareItems.some((item) => item.href === '/users')) {
+    permissionAwareItems.push({ href: '/users', label: 'Utilisateurs', icon: Users });
+  }
+
+  if (hasUserPermission(user, 'AccessAOHistory') && !permissionAwareItems.some((item) => item.href === '/overview')) {
+    permissionAwareItems.push({ href: '/overview', label: 'Suivi Processus', icon: Network });
+  }
+
+  const currentNavItems = permissionAwareItems.filter((item) => {
+    if (item.href === '/users') {
+      return hasUserPermission(user, 'ManageUsers');
+    }
+
+    if (item.href === '/overview') {
+      return hasUserPermission(user, 'AccessAOHistory');
+    }
+
+    return true;
+  });
 
   const NavContent = () => currentNavItems.map(item => (
     <TransitionLink

@@ -21,6 +21,8 @@ export default function DashboardPage() {
     case 'Admin':
     case 'Consultant':
       return <Dashboard user={user} />;
+    case 'FunctionalAdmin':
+      redirect('/users');
     case 'ST':
       return <StDashboard user={user} />;
     case 'SM':
