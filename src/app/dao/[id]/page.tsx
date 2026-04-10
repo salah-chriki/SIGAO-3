@@ -8,6 +8,7 @@ import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { AlertTriangle, ArrowLeft } from 'lucide-react';
 import { Card, CardContent } from '@/components/ui/card';
 import { useParams, useRouter } from 'next/navigation';
+import { hasUserPermission } from '@/lib/user-permissions';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import dynamic from 'next/dynamic';
@@ -114,11 +115,13 @@ function DaoDetailsPage() {
           <p className="text-lg text-muted-foreground">{project.dao.title}</p>
         </div>
       </div>
-      <Card className="shadow-lg">
-        <CardContent className="p-4 md:p-6">
-          <LifecycleTracker currentStage={project.stage} history={project.history} variant="full" />
-        </CardContent>
-      </Card>
+      {project.stage && (
+        <Card className="shadow-lg">
+          <CardContent className="p-4 md:p-6">
+            <LifecycleTracker currentStage={project.stage} history={project.history} variant="full" />
+          </CardContent>
+        </Card>
+      )}
       {renderView()}
     </main>
   )

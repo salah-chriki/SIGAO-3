@@ -34,6 +34,7 @@ import { PROJECT_STAGES, HISTORY_ACTIONS } from '@/lib/organization';
 import { formatDateTime } from '@/lib/formatDateTime';
 import { LotSection, areLotsValid } from '@/app/dao/new/components/lot-section';
 import type { FormLot } from '@/app/dao/new/components/lot-card';
+import { hasUserPermission } from '@/lib/user-permissions';
 
 
 interface StDaoViewProps {
@@ -95,6 +96,7 @@ export default function StDaoView({ project: initialProject, user }: StDaoViewPr
     };
     const [lots, setLots] = useState<FormLot[]>(initializeLots);
     const [activeTab, setActiveTab] = useState("actions");
+    const canViewHistory = user.role === 'Admin' || hasUserPermission(user, 'AccessAOHistory');
 
     const [comments, setComments] = useState('');
     const [receptionStatus, setReceptionStatus] = useState<'Validé' | 'Non validé'>('Validé');
@@ -590,11 +592,11 @@ export default function StDaoView({ project: initialProject, user }: StDaoViewPr
 
     return (
         <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
-            <TabsList className="grid w-full grid-cols-2 md:grid-cols-4">
+            <TabsList className={`grid w-full grid-cols-2 ${canViewHistory ? 'md:grid-cols-4' : 'md:grid-cols-3'}`}>
                 <TabsTrigger value="actions">Actions Contextuelles</TabsTrigger>
                 <TabsTrigger value="dao">Détails du DAO</TabsTrigger>
                 <TabsTrigger value="timeline">Échéancier</TabsTrigger>
-                <TabsTrigger value="history">Historique</TabsTrigger>
+                {canViewHistory && <TabsTrigger value="history">Historique</TabsTrigger>}
             </TabsList>
             <TabsContent value="actions" className="mt-4">
                 <div className="space-y-6">
@@ -1082,9 +1084,11 @@ export default function StDaoView({ project: initialProject, user }: StDaoViewPr
             <TabsContent value="timeline" className="mt-4">
                 <ProvisionalTimeline project={project} />
             </TabsContent>
-            <TabsContent value="history" className="mt-4">
-                <HistoryLog history={project.history} markets={project.markets} />
-            </TabsContent>
+            {canViewHistory && (
+                <TabsContent value="history" className="mt-4">
+                    <HistoryLog history={project.history} markets={project.markets} />
+                </TabsContent>
+            )}
         </Tabs>
     );
 }

@@ -2,6 +2,7 @@
 
 import { useState, useMemo, useEffect } from 'react';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import { useAuthStore } from '@/stores/auth-store';
 import { useToast } from '@/hooks/use-toast';
 import { useErrorHandler } from '@/hooks/useErrorHandler';
@@ -21,6 +22,8 @@ import { useDivisionStore } from '@/stores/division-store';
 import { withAuth } from '@/hooks/withAuth';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useHasHydrated } from '@/hooks/use-has-hydrated';
+import { ALL_USER_ROLES, hasUserPermission } from '@/lib/user-permissions';
+import { getRoleLabel } from '@/lib/role-labels';
 
 // Loading skeleton component that follows UI/UX best practices
 function UsersPageSkeleton() {
@@ -82,12 +85,14 @@ function UsersPageSkeleton() {
 }
 
 function UsersPage() {
+  const router = useRouter();
   const { toast } = useToast();
   const { handleApiError, showSuccess } = useErrorHandler();
   const { user, allUsers: rawUsers, fetchUsers } = useAuthStore();
   const { directions: rawDirections } = useDirectionStore();
   const { divisions: rawDivisions } = useDivisionStore();
   const hasHydrated = useHasHydrated();
+  const canManageUsers = hasUserPermission(user, 'ManageUsers');
 
   // Scoped data for Consultants
   const allUsers = useMemo(() => {
@@ -126,6 +131,11 @@ function UsersPage() {
 
   // Fetch users when component mounts
   useEffect(() => {
+    if (hasHydrated && user && !canManageUsers) {
+      router.replace('/unauthorized');
+      return;
+    }
+
     const loadUsers = async () => {
       try {
         await fetchUsers();
@@ -139,7 +149,7 @@ function UsersPage() {
     if (hasHydrated) {
       loadUsers();
     }
-  }, [fetchUsers, hasHydrated]);
+  }, [fetchUsers, hasHydrated, user, canManageUsers, router]);
 
   const handleDeleteConfirm = async () => {
     if (!deletingUser) return;
@@ -179,7 +189,7 @@ function UsersPage() {
                 <CardDescription>Liste de tous les utilisateurs du système. Utilisez les filtres pour affiner votre recherche.</CardDescription>
               </div>
             </div>
-            {user?.role !== 'Consultant' && (
+            {canManageUsers && (
               <div className="flex gap-2">
                 <Button asChild variant="outline">
                   <Link href="/users/reset-password">
@@ -215,7 +225,7 @@ function UsersPage() {
                 <SelectContent>
                   <SelectItem value="all">Tous les rôles</SelectItem>
                   {uniqueRoles.map(role => (
-                    <SelectItem key={role} value={role}>{role}</SelectItem>
+                    <SelectItem key={role} value={role}>{getRoleLabel(role)}</SelectItem>
                   ))}
                 </SelectContent>
               </Select>
@@ -266,13 +276,13 @@ function UsersPage() {
                   return (
                     <TableRow key={u.id}>
                       <TableCell className="font-medium">{u.fullName}</TableCell>
-                      <TableCell><Badge variant="secondary">{u.role}</Badge></TableCell>
+                      <TableCell><Badge variant="secondary">{getRoleLabel(u.role)}</Badge></TableCell>
                       <TableCell>
                         {u.directionAbbreviation}
                         {u.divisionAbbreviation && <span className="text-muted-foreground text-xs"> {'>'} {u.divisionAbbreviation}</span>}
                       </TableCell>
                       <TableCell>{u.email}</TableCell>
-                      {!isSelf && user?.role !== 'Consultant' && (
+                      {!isSelf && canManageUsers && (
                         <TableCell className="text-right">
                           <div className="flex items-center justify-end gap-2">
                             <Button variant="ghost" size="icon" asChild>
@@ -302,7 +312,7 @@ function UsersPage() {
                           </div>
                         </TableCell>
                       )}
-                      {(isSelf || user?.role === 'Consultant') && (
+                      {(isSelf || !canManageUsers) && (
                         <TableCell className="text-right">
                           {isSelf && (
                             <>
@@ -328,4 +338,4 @@ function UsersPage() {
   );
 }
 
-export default withAuth(UsersPage, ['Admin']);
+export default withAuth(UsersPage, ALL_USER_ROLES);

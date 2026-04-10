@@ -23,13 +23,14 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { ProvisionalTimeline } from './provisional-timeline';
 import { useAuthStore } from '@/stores/auth-store';
 import { PROJECT_STAGES } from '@/lib/organization';
+import { hasUserPermission } from '@/lib/user-permissions';
 
 interface AdminDaoViewProps {
     project: Project;
     user: User; // The admin user
 }
 
-export default function AdminDaoView({ project }: AdminDaoViewProps) {
+export default function AdminDaoView({ project, user }: AdminDaoViewProps) {
     const { projectMasters } = useProjectMasterStore();
     const { directions } = useDirectionStore();
     const { divisions } = useDivisionStore();
@@ -130,16 +131,18 @@ export default function AdminDaoView({ project }: AdminDaoViewProps) {
         return { actionDescription, responsibleRole };
     }, [project]);
 
+    const canViewHistory = user.role === 'Admin' || hasUserPermission(user, 'AccessAOHistory');
+
 
     return (
         <Tabs defaultValue="details" className="w-full">
-            <TabsList className="grid w-full grid-cols-4">
+            <TabsList className={`grid w-full ${canViewHistory ? 'grid-cols-4' : 'grid-cols-3'}`}>
                 <TabsTrigger value="details">Détails</TabsTrigger>
                 <TabsTrigger value="timeline">Échéancier</TabsTrigger>
                 {/* <TabsTrigger value="bidders">Soumissionnaires</TabsTrigger> */}
                 {/* <TabsTrigger value="contract">Contrat</TabsTrigger> */}
                 <TabsTrigger value="actors">Les acteurs</TabsTrigger>
-                <TabsTrigger value="history">Historique</TabsTrigger>
+                {canViewHistory && <TabsTrigger value="history">Historique</TabsTrigger>}
             </TabsList>
             <TabsContent value="details" className="mt-4">
                 <Card>
@@ -403,9 +406,11 @@ export default function AdminDaoView({ project }: AdminDaoViewProps) {
             <TabsContent value="actors" className="mt-4">
                 <AoActors project={project} />
             </TabsContent>
-            <TabsContent value="history" className="mt-4">
-                <HistoryLog history={project.history} markets={project.markets} />
-            </TabsContent>
+            {canViewHistory && (
+                <TabsContent value="history" className="mt-4">
+                    <HistoryLog history={project.history} markets={project.markets} />
+                </TabsContent>
+            )}
         </Tabs>
     );
 }
