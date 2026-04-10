@@ -7,7 +7,6 @@ import { useEffect, useMemo, useState } from 'react';
 import dynamic from 'next/dynamic';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Skeleton } from '@/components/ui/skeleton';
-import { hasUserPermission } from '@/lib/user-permissions';
 
 const KpisSkeleton = () => (
   <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
@@ -37,7 +36,6 @@ export default function Dashboard({ user }: AdminDashboardProps) {
   const { directions } = useDirectionStore();
   const [directionFilter, setDirectionFilter] = useState('all');
   const [isLoading, setIsLoading] = useState(true);
-  const canAccessAOHistory = hasUserPermission(user, 'AccessAOHistory');
 
   useEffect(() => {
     const loadData = async () => {
@@ -45,7 +43,7 @@ export default function Dashboard({ user }: AdminDashboardProps) {
         setIsLoading(true);
         await Promise.all([
           fetchProjectsForKpis(),
-          ...(canAccessAOHistory ? [fetchRecentHistory()] : []),
+          fetchRecentHistory(),
         ]);
       } catch (error) {
         console.error('Failed to fetch dashboard data:', error);
@@ -55,7 +53,7 @@ export default function Dashboard({ user }: AdminDashboardProps) {
     };
 
     loadData();
-  }, [fetchProjectsForKpis, fetchRecentHistory, canAccessAOHistory]);
+  }, [fetchProjectsForKpis, fetchRecentHistory]);
 
   const filteredProjects = useMemo(() => {
     let baseProjects = projectsForKpis;
@@ -103,7 +101,7 @@ export default function Dashboard({ user }: AdminDashboardProps) {
       </div>
 
       <div className="grid gap-6 md:grid-cols-2">
-        {canAccessAOHistory && <RecentActivity history={recentHistory} />}
+        <RecentActivity history={recentHistory} />
         <PendingActionsWidget />
       </div>
     </div>

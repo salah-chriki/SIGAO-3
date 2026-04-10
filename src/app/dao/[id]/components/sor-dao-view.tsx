@@ -29,6 +29,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { HistoryLog } from '@/components/shared/history-log';
 import { DaoDetails } from './dao-details';
 import { ProvisionalTimeline } from './provisional-timeline';
+import { hasUserPermission } from '@/lib/user-permissions';
 
 interface SorDaoViewProps {
     project: Project;
@@ -57,6 +58,7 @@ export default function SorDaoView({ project, user }: SorDaoViewProps) {
     const awardedBid = awardedBids[0]; // For backwards compatibility
     const [comments, setComments] = useState('');
     const [activeTab, setActiveTab] = useState("actions");
+    const canViewHistory = user.role === 'Admin' || hasUserPermission(user, 'AccessAOHistory');
     const [isLoading, setIsLoading] = useState(false);
     const { toast } = useToast();
     const { handleApiError, showSuccess } = useErrorHandler();
@@ -132,11 +134,11 @@ export default function SorDaoView({ project, user }: SorDaoViewProps) {
 
     return (
         <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
-            <TabsList className="grid w-full grid-cols-2 md:grid-cols-4">
+            <TabsList className={`grid w-full grid-cols-2 ${canViewHistory ? 'md:grid-cols-4' : 'md:grid-cols-3'}`}>
                 <TabsTrigger value="actions">Actions Contextuelles</TabsTrigger>
                 <TabsTrigger value="dao">Détails de l'Appel d'Offres</TabsTrigger>
                 <TabsTrigger value="timeline">Échéancier</TabsTrigger>
-                <TabsTrigger value="history">Historique</TabsTrigger>
+                {canViewHistory && <TabsTrigger value="history">Historique</TabsTrigger>}
             </TabsList>
 
             <TabsContent value="actions">
@@ -278,9 +280,11 @@ export default function SorDaoView({ project, user }: SorDaoViewProps) {
                 <ProvisionalTimeline project={project} />
             </TabsContent>
 
-            <TabsContent value="history">
-                <HistoryLog history={project.history} markets={project.markets} />
-            </TabsContent>
+            {canViewHistory && (
+                <TabsContent value="history">
+                    <HistoryLog history={project.history} markets={project.markets} />
+                </TabsContent>
+            )}
         </Tabs >
     );
 }

@@ -77,17 +77,9 @@ export function Header() {
     permissionAwareItems.push({ href: '/users', label: 'Utilisateurs', icon: Users });
   }
 
-  if (hasUserPermission(user, 'AccessAOHistory') && !permissionAwareItems.some((item) => item.href === '/overview')) {
-    permissionAwareItems.push({ href: '/overview', label: 'Suivi Processus', icon: Network });
-  }
-
   const currentNavItems = permissionAwareItems.filter((item) => {
     if (item.href === '/users') {
       return hasUserPermission(user, 'ManageUsers');
-    }
-
-    if (item.href === '/overview') {
-      return hasUserPermission(user, 'AccessAOHistory');
     }
 
     return true;

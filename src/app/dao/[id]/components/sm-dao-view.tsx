@@ -33,6 +33,7 @@ import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { LotsList } from './lots-list';
 import { MarketsList } from './markets-list';
 import { DaoDetails } from './dao-details';
+import { hasUserPermission } from '@/lib/user-permissions';
 
 // Dynamic imports for action components
 const ValidationActions = dynamic(() => import('./sm-dao-actions/validation-actions').then(m => m.ValidationActions), { loading: () => <Skeleton className="h-24" /> });
@@ -78,6 +79,7 @@ export default function SmDaoView({ project, user }: SmDaoViewProps) {
   const [selectedBidId, setSelectedBidId] = useState<string | null>(null);
   const [isActionLoading, setIsActionLoading] = useState(false);
   const [activeTab, setActiveTab] = useState("actions");
+  const canViewHistory = user.role === 'Admin' || hasUserPermission(user, 'AccessAOHistory');
 
   // Get awarded bids from lots (new architecture)
   const awardedBids = useMemo(() => {
@@ -718,13 +720,13 @@ export default function SmDaoView({ project, user }: SmDaoViewProps) {
 
   return (
     <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
-      <TabsList className="grid w-full grid-cols-2 md:grid-cols-4">
+      <TabsList className={`grid w-full grid-cols-2 ${canViewHistory ? 'md:grid-cols-4' : 'md:grid-cols-3'}`}>
         <TabsTrigger value="actions">Actions Contextuelles</TabsTrigger>
         <TabsTrigger value="dao">Détails de l'Appel d'Offres</TabsTrigger>
         <TabsTrigger value="timeline">Échéancier</TabsTrigger>
         {/* <TabsTrigger value="bidders">Soumissionnaires</TabsTrigger> */}
         {/* <TabsTrigger value="contract">Contrat</TabsTrigger> */}
-        <TabsTrigger value="history">Historique</TabsTrigger>
+        {canViewHistory && <TabsTrigger value="history">Historique</TabsTrigger>}
       </TabsList>
       <TabsContent value="actions">
         <Card>
@@ -954,9 +956,11 @@ export default function SmDaoView({ project, user }: SmDaoViewProps) {
           </Card>
         </div>
       </TabsContent> */}
-      <TabsContent value="history">
-        <HistoryLog history={project.history} markets={project.markets} />
-      </TabsContent>
+      {canViewHistory && (
+        <TabsContent value="history">
+          <HistoryLog history={project.history} markets={project.markets} />
+        </TabsContent>
+      )}
     </Tabs>
   );
 }
