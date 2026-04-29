@@ -2,7 +2,8 @@
 "use client";
 import { TransitionLink } from '@/components/shared/transition-link';
 import { AccountMenu } from '@/components/layout/account-menu';
-import { FileCode2, Users, FolderKanban, AreaChart, LayoutDashboard, Library, Network, List, Menu, X, Eye } from 'lucide-react';
+import Image from 'next/image';
+import { Users, FolderKanban, AreaChart, LayoutDashboard, Library, Network, List, Menu, X } from 'lucide-react';
 import { usePathname } from 'next/navigation';
 import { cn } from '@/lib/utils';
 import { NotificationsPopover } from './notifications-popover';
@@ -10,6 +11,7 @@ import { useAuthStore } from '@/stores/auth-store';
 import { useState, useEffect } from 'react';
 import { Button } from '@/components/ui/button';
 import { ScrollArea } from '@/components/ui/scroll-area';
+import { hasUserPermission } from '@/lib/user-permissions';
 
 const adminNavItems = [
   { href: '/dashboard', label: 'Vue d\'ensemble', icon: LayoutDashboard },
@@ -40,6 +42,10 @@ const consultantNavItems = [
   { href: '/reports', label: 'Rapports', icon: AreaChart },
 ];
 
+const functionalAdminNavItems = [
+  { href: '/users', label: 'Utilisateurs', icon: Users },
+];
+
 export function Header() {
   const pathname = usePathname();
   const { user } = useAuthStore();
@@ -58,12 +64,26 @@ export function Header() {
 
   const navItemsByRole: Record<string, typeof adminNavItems> = {
     'Admin': adminNavItems,
+    'FunctionalAdmin': functionalAdminNavItems,
     'Consultant': consultantNavItems,
     'ST': stNavItems,
     'SM': smNavItems,
   };
 
-  const currentNavItems = navItemsByRole[user?.role] || [];
+  const baseNavItems = navItemsByRole[user?.role] || [];
+  const permissionAwareItems = [...baseNavItems];
+
+  if (hasUserPermission(user, 'ManageUsers') && !permissionAwareItems.some((item) => item.href === '/users')) {
+    permissionAwareItems.push({ href: '/users', label: 'Utilisateurs', icon: Users });
+  }
+
+  const currentNavItems = permissionAwareItems.filter((item) => {
+    if (item.href === '/users') {
+      return hasUserPermission(user, 'ManageUsers');
+    }
+
+    return true;
+  });
 
   const NavContent = () => currentNavItems.map(item => (
     <TransitionLink
@@ -83,13 +103,19 @@ export function Header() {
     <header className="sticky top-0 z-40 border-b bg-card/95 backdrop-blur supports-[backdrop-filter]:bg-card/60 no-print">
       <div className="flex h-16 items-center gap-4 px-4 sm:px-6">
         <TransitionLink href="/dashboard" className="flex items-center gap-2 transition-opacity hover:opacity-80">
-          <FileCode2 className="h-6 w-6 text-primary" />
-          <h1 className="text-xl font-bold font-headline text-primary hidden sm:inline">SIGAO</h1>
+          <Image
+            src="/images/onssa.png"
+            alt="ONSSA"
+            width={110}
+            height={110}
+            className="object-contain"
+            priority
+          />
         </TransitionLink>
 
         {/* Main Navigation */}
         {currentNavItems.length > 0 && (
-          <nav className="hidden md:flex items-center ml-8 overflow-x-auto">
+          <nav className="hidden md:flex items-center overflow-x-auto">
             <ScrollArea className="max-w-[calc(100vw-350px)] whitespace-nowrap">
               <div className="flex items-center space-x-1">
                 <NavContent />

@@ -18,9 +18,12 @@ import { formatDateTime } from '@/lib/formatDateTime';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
 import { FileText, Package } from 'lucide-react';
+import { useAuthStore } from '@/stores/auth-store';
+import { hasUserPermission } from '@/lib/user-permissions';
 
 const roleVariantMap: Record<UserRole, VariantProps<typeof badgeVariants>['variant']> = {
     "Admin": "destructive",
+    "FunctionalAdmin": "outline",
     "Consultant": "outline",
     "ST": "default",
     "SM": "success",
@@ -59,6 +62,8 @@ function HistoryLogSkeleton() {
 
 export const HistoryLog = React.memo(function HistoryLog({ history, markets }: { history: HistoryEvent[], markets?: Market[] }) {
   const hasHydrated = useHasHydrated();
+  const { user } = useAuthStore();
+  const canAccessHistory = hasUserPermission(user, 'AccessAOHistory');
 
   const getActionDisplay = (action: string) => {
     const [first, ...rest] = action.split(' ');    
@@ -135,6 +140,10 @@ export const HistoryLog = React.memo(function HistoryLog({ history, markets }: {
 
   if (!hasHydrated) {
     return <HistoryLogSkeleton />;
+  }
+
+  if (!canAccessHistory) {
+    return null;
   }
 
   return (

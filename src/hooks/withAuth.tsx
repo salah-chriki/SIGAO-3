@@ -34,15 +34,19 @@ export function withAuth<P extends object>(
             // This check needs to be inside the async function after user is confirmed.
             if (allowedRoles && useAuthStore.getState().user && !allowedRoles.includes(useAuthStore.getState().user!.role)) {
                 router.replace('/unauthorized');
+              return;
             }
         };
 
         if (!isAuthenticated) {
            checkAuth();
-        } else if (allowedRoles && user && !allowedRoles.includes(user.role)) {
-            router.replace('/unauthorized');
+          } else if (user) {
+            if (allowedRoles && !allowedRoles.includes(user.role)) {
+              router.replace('/unauthorized');
+              return;
+            }
         }
-    }, [user, isAuthenticated, router, restoreSession, token, allowedRoles]);
+        }, [user, isAuthenticated, router, restoreSession, token, allowedRoles]);
 
     if (!isAuthenticated || !user) {
       return <DashboardPageSkeleton />;

@@ -1,4 +1,4 @@
-import { addDays, differenceInDays } from 'date-fns';
+import { addDays, differenceInCalendarDays, differenceInDays } from 'date-fns';
 import type { HistoryEvent } from '@/lib/types';
 import { HISTORY_ACTIONS } from '@/lib/organization';
 import { formatDateTime } from '@/lib/formatDateTime';
@@ -77,13 +77,13 @@ export function processTimelineSteps(
 
     // If we have an actual date, recalculate the delay for future steps
     if (step.actualDate && step.plannedDate) {
-      const diffFromOriginal = differenceInDays(step.actualDate, step.plannedDate);
+      const diffFromOriginal = differenceInCalendarDays(step.actualDate, step.plannedDate);
       currentDelay = diffFromOriginal;
     }
 
     // Calculate delay for display
     const delay = step.actualDate && adjustedPlannedDate 
-      ? differenceInDays(step.actualDate, adjustedPlannedDate) 
+      ? differenceInCalendarDays(step.actualDate, adjustedPlannedDate) 
       : null;
 
     return {

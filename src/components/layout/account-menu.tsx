@@ -6,6 +6,7 @@ import { Avatar, AvatarImage, AvatarFallback } from '@/components/ui/avatar';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { LogOut, User as UserIcon, LifeBuoy, Settings } from 'lucide-react';
 import { Skeleton } from '../ui/skeleton';
+import { getRoleLabel } from '@/lib/role-labels';
 
 export function AccountMenu() {
   const { user, logoutAction } = useAuthStore();
@@ -27,7 +28,7 @@ export function AccountMenu() {
                 <div className="text-right hidden sm:block">
                     <p className="font-semibold text-sm">{user.fullName}</p>
                     <p className="text-xs text-muted-foreground">
-                      {user.role}                    
+                      {getRoleLabel(user.role)}
                       {user.directionAbbreviation ? ` - ${user.directionAbbreviation}` : ''}
                       {user.divisionAbbreviation ? ` > ${user.divisionAbbreviation}` : ''}
                     </p>

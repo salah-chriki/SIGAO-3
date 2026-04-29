@@ -15,15 +15,26 @@ import { withAuth } from '@/hooks/withAuth';
 import { useDirectionStore } from '@/stores/direction-store';
 import { useDivisionStore } from '@/stores/division-store';
 import { ArrowLeft, Eye, EyeOff } from 'lucide-react';
+import {
+  ALL_USER_ROLES,
+  buildPermissionPayload,
+  getPermissionGrantsForRole,
+  hasUserPermission,
+} from '@/lib/user-permissions';
+import { getRoleLabel } from '@/lib/role-labels';
 
-const userRoles: UserRole[] = ["Admin", "Consultant", "ST", "SM", "CE", "SB", "SOR", "TP"];
+const userRoles: UserRole[] = ["FunctionalAdmin", "Consultant", "ST", "SM", "CE", "SB", "SOR", "TP"];
 
 function UserManagementPage() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const { toast } = useToast();
   const { handleApiError, showSuccess } = useErrorHandler();
-  const { user, allUsers: users, addUser, updateUser, fetchUsers } = useAuthStore();
+  const { user, allUsers: users, addUser, updateUser } = useAuthStore();
+  const canManageUsers = hasUserPermission(user, 'ManageUsers');
+  const canAssignFunctionalAdmin = user?.role === 'Admin';
+  const isReadOnly = !canManageUsers;
+
   const { directions } = useDirectionStore();
   const { divisions } = useDivisionStore();
 
@@ -39,6 +50,7 @@ function UserManagementPage() {
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [role, setRole] = useState<UserRole>('ST');
+  const [permissionGrants, setPermissionGrants] = useState(() => getPermissionGrantsForRole('ST'));
   const [directionId, setDirectionId] = useState('');
   const [divisionId, setDivisionId] = useState('');
   const [selectedDirectionIds, setSelectedDirectionIds] = useState<string[]>([]);
@@ -47,6 +59,13 @@ function UserManagementPage() {
   const [availableDivisions, setAvailableDivisions] = useState(divisions);
   const [isLoading, setIsLoading] = useState(false);
   const [isDataLoading, setIsDataLoading] = useState(true);
+  const isFunctionalAdminRole = role === 'FunctionalAdmin';
+  const assignableRoles: UserRole[] = canAssignFunctionalAdmin
+    ? userRoles
+    : userRoles.filter((r) => r !== 'FunctionalAdmin');
+  const normalizedPermissionGrants = isFunctionalAdminRole
+    ? { ...permissionGrants, ManageUsers: true, AccessAOHistory: false }
+    : permissionGrants;
 
   // Ensure stores are loaded when component mounts
   useEffect(() => {
@@ -69,6 +88,11 @@ function UserManagementPage() {
 
   // Load user data for edit mode
   useEffect(() => {
+    if (user && !canManageUsers) {
+      router.replace('/unauthorized');
+      return;
+    }
+
     if (isEditMode && userId && users.length > 0) { // Changed allUsers to users
       const userToEdit = users.find(u => u.id === userId); // Changed allUsers to users
       if (userToEdit) {
@@ -76,6 +100,7 @@ function UserManagementPage() {
         setFullName(userToEdit.fullName || '');
         setEmail(userToEdit.email || '');
         setRole(userToEdit.role || 'ST');
+        setPermissionGrants(getPermissionGrantsForRole(userToEdit.role || 'ST', userToEdit));
         const userDirection = userToEdit.directionId || '';
         setDirectionId(userDirection);
         if (userDirection && divisions.length > 0) {
@@ -101,7 +126,12 @@ function UserManagementPage() {
         console.warn('User not found in users array:', userId); // Debug log
       }
     }
-  }, [isEditMode, userId, users, divisions]); // Changed allUsers to users
+  }, [isEditMode, userId, users, divisions, user, canManageUsers, router]); // Changed allUsers to users
+
+  const handleRoleChange = (newRole: UserRole) => {
+    setRole(newRole);
+    setPermissionGrants(getPermissionGrantsForRole(newRole));
+  };
 
   const handleDirectionChange = (newDirectionId: string) => {
     setDirectionId(newDirectionId);
@@ -219,6 +249,7 @@ function UserManagementPage() {
     setShowPassword(false);
     setShowConfirmPassword(false);
     setRole('ST');
+    setPermissionGrants(getPermissionGrantsForRole('ST'));
     setDirectionId('');
     setDivisionId('');
     setAvailableDivisions([]);
@@ -233,6 +264,13 @@ function UserManagementPage() {
     // Validation
     if (!fullName || !email || !role) {
       const errorDetails = handleApiError(new Error('Le nom, l\'email et le rôle sont obligatoires.'), 'validation de formulaire');
+      toast({ variant: 'destructive', title: 'Erreur', description: errorDetails.userMessage });
+      setIsLoading(false);
+      return;
+    }
+
+    if (!canAssignFunctionalAdmin && role === 'FunctionalAdmin') {
+      const errorDetails = handleApiError(new Error('Vous n\'avez pas le droit d\'attribuer le rôle Administrateur fonctionnel.'), 'validation de formulaire');
       toast({ variant: 'destructive', title: 'Erreur', description: errorDetails.userMessage });
       setIsLoading(false);
       return;
@@ -273,6 +311,7 @@ function UserManagementPage() {
           directionId: isDirectionalRole ? directionId : undefined,
           divisionId: isDirectionalRole && divisionId ? divisionId : undefined,
           projectAccesses,
+          ...buildPermissionPayload(role, normalizedPermissionGrants),
           isActive: true
         };
 
@@ -288,6 +327,7 @@ function UserManagementPage() {
           directionId: isDirectionalRole ? directionId : undefined,
           divisionId: isDirectionalRole && divisionId ? divisionId : undefined,
           projectAccesses,
+          ...buildPermissionPayload(role, normalizedPermissionGrants),
           isActive: true
         };
         await addUser(userData); // Use addUser from useUserStore
@@ -372,7 +412,7 @@ function UserManagementPage() {
                   value={fullName}
                   onChange={(e) => setFullName(e.target.value)}
                   required
-                  disabled={user?.role === 'Consultant'}
+                  disabled={isReadOnly}
                 />
               </div>
 
@@ -384,7 +424,7 @@ function UserManagementPage() {
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   required
-                  disabled={user?.role === 'Consultant'} />
+                  disabled={isReadOnly} />
               </div>
             </div>
 
@@ -402,7 +442,7 @@ function UserManagementPage() {
                         required
                         autoComplete="new-password"
                         className="pr-10"
-                        disabled={user?.role === 'Consultant'}
+                        disabled={isReadOnly}
                       />
                       <Button
                         type="button"
@@ -411,7 +451,7 @@ function UserManagementPage() {
                         className="absolute inset-y-0 right-0 h-full px-3 text-muted-foreground hover:bg-transparent"
                         onClick={() => setShowPassword(!showPassword)}
                         aria-label={showPassword ? "Cacher le mot de passe" : "Afficher le mot de passe"}
-                        disabled={user?.role === 'Consultant'}
+                        disabled={isReadOnly}
                       >
                         {showPassword ? <EyeOff className="h-4 w-4 text-foreground" /> : <Eye className="h-4 w-4 text-foreground" />}
                       </Button>
@@ -428,7 +468,7 @@ function UserManagementPage() {
                         onChange={(e) => setConfirmPassword(e.target.value)}
                         required
                         className="pr-10"
-                        disabled={user?.role === 'Consultant'}
+                        disabled={isReadOnly}
                       />
                       <Button
                         type="button"
@@ -437,7 +477,7 @@ function UserManagementPage() {
                         className="absolute inset-y-0 right-0 h-full px-3 text-muted-foreground hover:bg-transparent"
                         onClick={() => setShowConfirmPassword(!showConfirmPassword)}
                         aria-label={showConfirmPassword ? "Cacher le mot de passe" : "Afficher le mot de passe"}
-                        disabled={user?.role === 'Consultant'}
+                        disabled={isReadOnly}
                       >
                         {showConfirmPassword ? <EyeOff className="h-4 w-4 text-foreground" /> : <Eye className="h-4 w-4 text-foreground" />}
                       </Button>
@@ -449,13 +489,13 @@ function UserManagementPage() {
 
             <div className="space-y-2">
               <Label htmlFor="role">Rôle *</Label>
-              <Select value={role} onValueChange={(v) => setRole(v as UserRole)} disabled={user?.role === 'Consultant'}>
+              <Select value={role} onValueChange={(v) => handleRoleChange(v as UserRole)} disabled={isReadOnly}>
                 <SelectTrigger>
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  {userRoles.map(r => (
-                    <SelectItem key={r} value={r}>{r}</SelectItem>
+                  {assignableRoles.map(r => (
+                    <SelectItem key={r} value={r}>{getRoleLabel(r)}</SelectItem>
                   ))}
                 </SelectContent>
               </Select>
@@ -466,7 +506,7 @@ function UserManagementPage() {
                 <div className="grid md:grid-cols-2 gap-6">
                   <div className="space-y-2">
                     <Label htmlFor="direction">Direction *</Label>
-                    <Select value={directionId} onValueChange={handleDirectionChange} disabled={user?.role === 'Consultant'}>
+                    <Select value={directionId} onValueChange={handleDirectionChange} disabled={isReadOnly}>
                       <SelectTrigger>
                         <SelectValue placeholder="Sélectionner..." />
                       </SelectTrigger>
@@ -480,7 +520,7 @@ function UserManagementPage() {
 
                   <div className="space-y-2">
                     <Label htmlFor="division">Division (Optionnel)</Label>
-                    <Select value={divisionId} onValueChange={setDivisionId} disabled={!directionId || user?.role === 'Consultant'}>
+                    <Select value={divisionId} onValueChange={setDivisionId} disabled={!directionId || isReadOnly}>
                       <SelectTrigger>
                         <SelectValue placeholder="Sélectionner..." />
                       </SelectTrigger>
@@ -526,7 +566,7 @@ function UserManagementPage() {
                                   checked={isDirectionSelected}
                                   onChange={(e) => handleDirectionSelect(direction.id, e.target.checked)}
                                   className="h-4 w-4 rounded border-2 border-primary text-primary focus:ring-primary focus:ring-offset-1"
-                                  disabled={user?.role === 'Consultant'}
+                                  disabled={isReadOnly}
                                 />
                                 <label
                                   htmlFor={`direction-${direction.id}`}
@@ -549,7 +589,7 @@ function UserManagementPage() {
                                         checked={hasAllDivisionsAccess}
                                         onChange={() => handleDivisionSelectByDirection(direction.id, undefined)}
                                         className="h-3.5 w-3.5 rounded border-2 border-primary text-primary focus:ring-primary focus:ring-offset-1"
-                                        disabled={user?.role === 'Consultant'}
+                                        disabled={isReadOnly}
                                       />
                                       <label
                                         htmlFor={`division-all-${direction.id}`}
@@ -573,7 +613,7 @@ function UserManagementPage() {
                                             checked={isVisuallyChecked}
                                             onChange={() => handleDivisionSelectByDirection(direction.id, division.id)}
                                             className="h-3.5 w-3.5 rounded border-2 border-primary text-primary focus:ring-primary focus:ring-offset-1"
-                                            disabled={user?.role === 'Consultant'}
+                                            disabled={isReadOnly}
                                           />
                                           <label
                                             htmlFor={`division-${division.id}`}
@@ -596,6 +636,34 @@ function UserManagementPage() {
                 </div>
               </>
             )}
+
+            {!isFunctionalAdminRole && (
+              <div className="space-y-2">
+                <Label>Permissions</Label>
+                <div className="grid md:grid-cols-2 gap-3 rounded-md border p-3">
+                  <label className="flex items-center gap-2 text-sm">
+                    <input
+                      type="checkbox"
+                      checked={permissionGrants.ManageUsers}
+                      onChange={(e) => setPermissionGrants((prev) => ({ ...prev, ManageUsers: e.target.checked }))}
+                      disabled={isReadOnly}
+                      className="h-4 w-4 rounded border-2 border-primary text-primary focus:ring-primary focus:ring-offset-1"
+                    />
+                    <span>ManageUsers</span>
+                  </label>
+                  <label className="flex items-center gap-2 text-sm">
+                    <input
+                      type="checkbox"
+                      checked={permissionGrants.AccessAOHistory}
+                      onChange={(e) => setPermissionGrants((prev) => ({ ...prev, AccessAOHistory: e.target.checked }))}
+                      disabled={isReadOnly}
+                      className="h-4 w-4 rounded border-2 border-primary text-primary focus:ring-primary focus:ring-offset-1"
+                    />
+                    <span>AccessAOHistory</span>
+                  </label>
+                </div>
+              </div>
+            )}
           </CardContent>
 
           <div className="flex justify-end gap-4 p-6">
@@ -607,7 +675,7 @@ function UserManagementPage() {
             >
               Annuler
             </Button>
-            {user?.role !== 'Consultant' && (
+            {canManageUsers && (
               <Button type="submit" disabled={isLoading}>
                 {isLoading
                   ? (isEditMode ? 'Mise à jour en cours...' : 'Création en cours...')
@@ -621,4 +689,4 @@ function UserManagementPage() {
   );
 }
 
-export default withAuth(UserManagementPage, ['Admin', 'Consultant']);
+export default withAuth(UserManagementPage, ALL_USER_ROLES);
