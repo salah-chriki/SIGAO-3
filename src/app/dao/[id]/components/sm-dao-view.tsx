@@ -6,7 +6,6 @@ import { useState, useMemo } from 'react';
 import dynamic from 'next/dynamic';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { GenerateContractForm } from './generate-contract-form';
 import type { Project, User, Bid, ProjectStage, UserRole } from '@/lib/types';
 import { useProjectStore } from '@/stores/project-store';
 import { useNotificationStore } from '@/stores/notification-store';
@@ -724,8 +723,6 @@ export default function SmDaoView({ project, user }: SmDaoViewProps) {
         <TabsTrigger value="actions">Actions Contextuelles</TabsTrigger>
         <TabsTrigger value="dao">Détails de l'Appel d'Offres</TabsTrigger>
         <TabsTrigger value="timeline">Échéancier</TabsTrigger>
-        {/* <TabsTrigger value="bidders">Soumissionnaires</TabsTrigger> */}
-        {/* <TabsTrigger value="contract">Contrat</TabsTrigger> */}
         {canViewHistory && <TabsTrigger value="history">Historique</TabsTrigger>}
       </TabsList>
       <TabsContent value="actions">
@@ -769,194 +766,7 @@ export default function SmDaoView({ project, user }: SmDaoViewProps) {
       <TabsContent value="timeline">
         <ProvisionalTimeline project={project} />
       </TabsContent>
-      {/* <TabsContent value="bidders">
-        <Card>
-          <CardHeader>
-            <CardTitle>Soumissionnaires</CardTitle>
-            <CardDescription>Liste des prestataires ayant soumis une offre pour ce projet.</CardDescription>
-          </CardHeader>
-          <CardContent>
-            {project.bids && project.bids.length > 0 ? (
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead>Prestataire</TableHead>
-                    <TableHead>Identifiant Fiscal</TableHead>
-                    <TableHead>Date de Soumission</TableHead>
-                    <TableHead>Montant de l'Offre</TableHead>
-                    <TableHead>Délai d'Exécution</TableHead>
-                    <TableHead>Observations</TableHead>
-                    {/* <TableHead className="text-right">Documents</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {project.bids.map(bid => (
-                    <TableRow key={bid.id} className={cn(bid.id === awardedBid?.id && 'bg-success/10')}>
-                      <TableCell className="font-medium">
-                        <div className="flex items-center gap-2">
-                          <Dialog>
-                            <DialogTrigger asChild>
-                              <Button variant="link" className="p-0 h-auto justify-start text-left font-normal leading-tight min-w-0 max-w-full" title={bid.companyName || 'N/A'}>
-                                <span className="truncate block">{bid.companyName || 'N/A'}</span>
-                              </Button>
-                            </DialogTrigger>
-                            <DialogContent>
-                              <DialogHeader>
-                                <DialogTitle>Détails du Soumissionnaire</DialogTitle>
-                                <DialogDescription>{bid.companyName || 'N/A'}</DialogDescription>
-                              </DialogHeader>
-                              <div className="grid gap-4 py-4 text-sm">
-                                <div className="grid grid-cols-2 gap-4">
-                                  <div className="space-y-1">
-                                    <p className="font-medium text-muted-foreground">Identifiant Fiscal</p>
-                                    <p>{bid.taxId || 'N/A'}</p>
-                                  </div>
-                                  <div className="space-y-1">
-                                    <p className="font-medium text-muted-foreground">Date de Soumission</p>
-                                    <p>{formatDateTime(bid.submissionDate, 'd MMMM yyyy, HH:mm')}</p>
-                                  </div>
-                                </div>
-                                <div className="grid grid-cols-2 gap-4">
-                                  <div className="space-y-1">
-                                    <p className="font-medium text-muted-foreground">Montant de l'Offre</p>
-                                    <p className="font-semibold">{typeof bid.amount === 'number' ? `${bid.amount.toLocaleString('fr-FR')} MAD` : 'N/A'}</p>
-                                  </div>
-                                  <div className="space-y-1">
-                                    <p className="font-medium text-muted-foreground">Délai d'Exécution</p>
-                                    <p>{bid.executionTimeframe || 'N/A'}</p>
-                                  </div>
-                                </div>
-                                {bid.observations && (
-                                  <div className="space-y-1">
-                                    <p className="font-medium text-muted-foreground">Observations</p>
-                                    <p className="text-muted-foreground">{bid.observations || 'N/A'}</p>
-                                  </div>
-                                )}
-                              </div>
-                            </DialogContent>
-                          </Dialog>
-                          {bid.id === awardedBid?.id && <Badge variant="success">Attribué</Badge>}
-                        </div>
-                      </TableCell>
-                      <TableCell>{bid.taxId || 'N/A'}</TableCell>
-                      <TableCell>{formatDateTime(bid.submissionDate, 'dd MMMM yyyy')}</TableCell>
-                      <TableCell>{typeof bid.amount === 'number' ? `${bid.amount.toLocaleString('fr-FR')} MAD` : 'N/A'}</TableCell>
-                      <TableCell>{bid.executionTimeframe || 'N/A'}</TableCell>
-                      <TableCell>{bid.observations || 'N/A'}</TableCell>
-                      {/* <TableCell className="text-right">
-                        <Button variant="outline" size="sm" asChild>
-                          <a href={bid.documents?.[0]?.url || '#'} target="_blank" rel="noopener noreferrer">
-                            <Download className="mr-2 h-4 w-4" />
-                            Voir l'offre
-                          </a>
-                        </Button>
-                      </TableCell>
-                    </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
-            ) : (
-              <div className="text-center py-8 border-2 border-dashed rounded-lg">
-                <p className="text-muted-foreground">Aucune soumission reçue pour le moment.</p>
-              </div>
-            )}
-          </CardContent>
-        </Card>
-      </TabsContent>
-      <TabsContent value="contract">
-        <div className="space-y-4">
-          {/* Per-Market Contracting Status
-          {project.markets && project.markets.length > 0 && (
-            <Card>
-              <CardHeader>
-                <CardTitle>Suivi de la Contractualisation</CardTitle>
-                <CardDescription>État d'avancement de chaque marché.</CardDescription>
-              </CardHeader>
-              <CardContent>
-                <Table>
-                  <TableHeader>
-                    <TableRow>
-                      <TableHead>Marché</TableHead>
-                      <TableHead>Lot(s)</TableHead>
-                      <TableHead>Attributaire</TableHead>
-                      <TableHead>Signature ST</TableHead>
-                      <TableHead>Engagement SB</TableHead>
-                      <TableHead>Approbation SM</TableHead>
-                      <TableHead>Visa SM</TableHead>
-                      <TableHead>Étape</TableHead>
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {project.markets.map(market => {
-                      const marketLots = project.dao.lots.filter(lot => market.lotIds?.includes(lot.id || ''));
-                      const awardedCompanies = Array.from(new Set(
-                        marketLots.map(lot => {
-                          const bid = lot.bids?.find(b => b.id === lot.awardedBidId);
-                          return bid?.companyName || 'N/A';
-                        })
-                      )).join(', ');
-
-                      return (
-                        <TableRow key={market.id || market.reference}>
-                          <TableCell className="font-medium">{market.reference}</TableCell>
-                          <TableCell className="text-sm">{marketLots.map(l => l.title).join(', ')}</TableCell>
-                          <TableCell className="text-sm">{awardedCompanies}</TableCell>
-                          <TableCell>
-                            {market.contract?.signedByST ? (
-                              <Badge variant="success">✓ Signée</Badge>
-                            ) : (
-                              <Badge variant="outline">En attente</Badge>
-                            )}
-                          </TableCell>
-                          <TableCell>
-                            {market.contract?.budgetApproved ? (
-                              <Badge variant="success">✓ Approuvé</Badge>
-                            ) : market.contract?.budgetRejectionReason ? (
-                              <Badge variant="destructive">Rejeté</Badge>
-                            ) : (
-                              <Badge variant="outline">En attente</Badge>
-                            )}
-                          </TableCell>
-                          <TableCell>
-                            {market.contract?.marketApproved ? (
-                              <Badge variant="success">✓ Approuvé</Badge>
-                            ) : (
-                              <Badge variant="outline">En attente</Badge>
-                            )}
-                          </TableCell>
-                          <TableCell>
-                            {market.contract?.marketVisa ? (
-                              <Badge variant="success">✓ Visé</Badge>
-                            ) : (
-                              <Badge variant="outline">En attente</Badge>
-                            )}
-                          </TableCell>
-                          <TableCell>
-                            <Badge variant={stageVariantMap[market.stage] || 'secondary'}>
-                              {STAGE_DISPLAY_NAMES[market.stage] || market.stage}
-                            </Badge>
-                          </TableCell>
-                        </TableRow>
-                      );
-                    })}
-                  </TableBody>
-                </Table>
-              </CardContent>
-            </Card>
-          )}
-
-          {/* Contract Generation Form
-          <Card>
-            <CardHeader>
-              <CardTitle>Génération & Gestion du Contrat</CardTitle>
-            </CardHeader>
-            <CardContent>
-              <GenerateContractForm project={project} />
-            </CardContent>
-          </Card>
-        </div>
-      </TabsContent> */}
-      {canViewHistory && (
+            {canViewHistory && (
         <TabsContent value="history">
           <HistoryLog history={project.history} markets={project.markets} />
         </TabsContent>
