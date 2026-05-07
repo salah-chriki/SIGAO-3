@@ -52,3 +52,6 @@ certificates
 
 *.md
 !README.md
+
+sonar-project.properties
+docker-compose_2.yml
