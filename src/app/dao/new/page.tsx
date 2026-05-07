@@ -4,7 +4,7 @@
 import { useState, useMemo, useRef } from 'react';
 import { useRouter } from 'next/navigation';
 import { useProjectStore } from '@/stores/project-store';
-import type { Project, Document } from '@/lib/types';
+import type { Project, Document, Priority, Nature, PassationMode } from '@/lib/types';
 import { useToast } from '@/hooks/use-toast';
 import { useErrorHandler } from '@/hooks/useErrorHandler';
 import { ToastAction } from '@/components/ui/toast';
@@ -56,6 +56,9 @@ function NewDaoPage() {
     const totalBudget = useMemo(() => computeTotalBudget(lots), [lots]);
     const [projectMasterId, setProjectMasterId] = useState<string | undefined>();
     const [launchDate, setLaunchDate] = useState<Date>();
+    const [priority, setPriority] = useState<Priority>('Moyenne');
+    const [nature, setNature] = useState<Nature>('Services');
+    const [passationMode, setPassationMode] = useState<PassationMode>('AO');
     const [actionDate, setActionDate] = useState<Date>(new Date());
     const [documents, setDocuments] = useState<Document[]>([]);
     const [documentErrors, setDocumentErrors] = useState<string[]>([]);
@@ -89,13 +92,24 @@ function NewDaoPage() {
 
     const handleProjectMasterChange = (pmId: string) => {
         setProjectMasterId(pmId === 'none' ? undefined : pmId);
+        if (pmId !== 'none') {
+            const pm = projectMasters.find(p => p.id === pmId);
+            if (pm) {
+                if (pm.priority) setPriority(pm.priority as Priority);
+                if (pm.nature) setNature(pm.nature as Nature);
+                if (pm.passationMode) setPassationMode(pm.passationMode as PassationMode);
+                if (pm.expectedLaunchDate) {
+                    setLaunchDate(new Date(pm.expectedLaunchDate));
+                }
+            }
+        }
     };
 
     // Validate lots before submission
     const lotsValid = useMemo(() => checkLotsValid(lots), [lots]);
 
     const createProjectBaseData = (): Omit<Project, 'id' | 'createdAt' | 'updatedAt' | 'history'> | null => {
-        if (!currentUser || !title || !launchDate || !projectMasterId || !directionId || !divisionId || !description || !lotsValid) {
+        if (!currentUser || !title || !launchDate || !projectMasterId || !directionId || !divisionId || !lotsValid) {
             const errorDetails = handleApiError(new Error("Veuillez remplir tous les champs obligatoires (*), y compris les informations de tous les lots."), 'validation de formulaire');
             toast({
                 variant: 'destructive',
@@ -114,6 +128,9 @@ function NewDaoPage() {
                 title: title,
                 description: description,
                 stage: PROJECT_STAGES.ELABORATION, // Default stage
+                priority: priority,
+                nature: nature,
+                passationMode: passationMode,
                 lots: lots.map(lot => ({
                     lotNumber: lot.lotNumber,
                     title: lot.title,
@@ -329,7 +346,7 @@ function NewDaoPage() {
         setDocumentErrors(errorMessages);
     };
 
-    const isFormSubmittable = !!projectMasterId && !!title && !!launchDate && !!description && lotsValid;
+    const isFormSubmittable = !!projectMasterId && !!title && !!launchDate && lotsValid;
     const isFormDisabled = isLoading || isUploading;
 
     if (!currentUser) return null;
@@ -396,6 +413,19 @@ function NewDaoPage() {
 
                             <div className="grid md:grid-cols-2 gap-6">
                                 <div className="space-y-2">
+                                    <Label>Priorité</Label>
+                                    <Select value={priority} onValueChange={(v) => setPriority(v as Priority)}>
+                                        <SelectTrigger>
+                                            <SelectValue placeholder="Priorité" />
+                                        </SelectTrigger>
+                                        <SelectContent>
+                                            <SelectItem value="Faible">Faible</SelectItem>
+                                            <SelectItem value="Moyenne">Moyenne</SelectItem>
+                                            <SelectItem value="Élevée">Élevée</SelectItem>
+                                        </SelectContent>
+                                    </Select>
+                                </div>
+                                <div className="space-y-2">
                                     <Label>Date prévue pour le lancement *</Label>
                                     <Popover open={isLaunchDatePickerOpen} onOpenChange={setIsLaunchDatePickerOpen}>
                                         <PopoverTrigger asChild>
@@ -417,12 +447,40 @@ function NewDaoPage() {
                                         </PopoverContent>
                                     </Popover>
                                 </div>
+                            </div>
+                            
+                            <div className="grid md:grid-cols-2 gap-6">
                                 <div className="space-y-2">
-                                    <Label htmlFor="description">Description détaillée *</Label>
-                                    <Textarea id="description" placeholder="Une brève description du projet et de ses objectifs." value={description} onChange={(e) => setDescription(e.target.value)} required />
+                                    <Label>Nature des travaux</Label>
+                                    <Select value={nature} onValueChange={(v) => setNature(v as Nature)}>
+                                        <SelectTrigger>
+                                            <SelectValue placeholder="Nature" />
+                                        </SelectTrigger>
+                                        <SelectContent>
+                                            <SelectItem value="Services">Services</SelectItem>
+                                            <SelectItem value="Travaux">Travaux</SelectItem>
+                                            <SelectItem value="Fournitures">Fournitures</SelectItem>
+                                        </SelectContent>
+                                    </Select>
+                                </div>
+                                <div className="space-y-2">
+                                    <Label>Mode passation</Label>
+                                    <Select value={passationMode} onValueChange={(v) => setPassationMode(v as PassationMode)}>
+                                        <SelectTrigger>
+                                            <SelectValue placeholder="Mode" />
+                                        </SelectTrigger>
+                                        <SelectContent>
+                                            <SelectItem value="AO">AO</SelectItem>
+                                            <SelectItem value="BC">BC</SelectItem>
+                                        </SelectContent>
+                                    </Select>
                                 </div>
                             </div>
-
+                            
+                            <div className="space-y-2">
+                                <Label htmlFor="description">Description détaillée</Label>
+                                <Textarea id="description" placeholder="Une brève description du projet et de ses objectifs." value={description} onChange={(e) => setDescription(e.target.value)} />
+                            </div>
                             <div className="space-y-2">
                                 <Label>Documents attachés</Label>
                                 <DocumentUploader

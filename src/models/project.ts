@@ -69,6 +69,9 @@ export interface DAO {
   description: string;
   estimatedBudget?: number; // Computed from sum of lots
   stage?: ProjectStage;
+  priority?: string;
+  nature?: string;
+  passationMode?: string;
   lots: Lot[];
   documents: Document[];
   revisions?: { userId: string, from: UserRole; comment: string; date: Date; treated?: boolean }[];

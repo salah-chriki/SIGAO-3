@@ -1,7 +1,7 @@
 
 'use client';
 
-import type { Project, User, Document, ProjectStage } from '@/lib/types';
+import type { Project, User, Document, ProjectStage, Priority, Nature, PassationMode } from '@/lib/types';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
@@ -17,6 +17,7 @@ import { useNotificationStore } from '@/stores/notification-store';
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle, DialogTrigger, DialogClose, DialogDescription } from '@/components/ui/dialog';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { useProjectMasterStore } from '@/stores/project-master-store';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Calendar } from '@/components/ui/calendar';
 import { cn, completePreviousStage } from '@/lib/utils';
@@ -78,6 +79,11 @@ export default function StDaoView({ project: initialProject, user }: StDaoViewPr
     const [launchDate, setLaunchDate] = useState<Date | undefined>(
         project.dao.expectedLaunchDate ? new Date(project.dao.expectedLaunchDate) : undefined
     );
+    const [priority, setPriority] = useState<Priority>((project.dao.priority as Priority) || 'Moyenne');
+    const [nature, setNature] = useState<Nature>((project.dao.nature as Nature) || 'Services');
+    const [passationMode, setPassationMode] = useState<PassationMode>(
+        ['AO', 'BC'].includes(project.dao.passationMode || '') ? (project.dao.passationMode as PassationMode) : 'AO'
+    );
     const [documents, setDocuments] = useState<Document[]>(project.dao.documents || []);
 
     // Initialize lots from existing project data or create a default lot
@@ -115,6 +121,9 @@ export default function StDaoView({ project: initialProject, user }: StDaoViewPr
         description: project.dao.description,
         budget: String(project.dao.estimatedBudget),
         launchDate: project.dao.expectedLaunchDate ? new Date(project.dao.expectedLaunchDate) : undefined,
+        priority: project.dao.priority || 'Moyenne',
+        nature: project.dao.nature || 'Services',
+        passationMode: project.dao.passationMode || 'AO',
         documents: project.dao.documents || [],
         lots: initializeLots(),
     });
@@ -154,6 +163,9 @@ export default function StDaoView({ project: initialProject, user }: StDaoViewPr
                 title !== initialState.title ||
                 description !== initialState.description ||
                 !isLaunchDateSame ||
+                priority !== initialState.priority ||
+                nature !== initialState.nature ||
+                passationMode !== initialState.passationMode ||
                 JSON.stringify(documents) !== JSON.stringify(initialState.documents) ||
                 JSON.stringify(lots) !== JSON.stringify(initialState.lots)
             ) {
@@ -189,6 +201,9 @@ export default function StDaoView({ project: initialProject, user }: StDaoViewPr
                 description: project.dao.description,
                 budget: String(project.dao.estimatedBudget),
                 launchDate: project.dao.expectedLaunchDate ? new Date(formatDateTime(project.dao.expectedLaunchDate)) : undefined,
+                priority: project.dao.priority || 'Moyenne',
+                nature: project.dao.nature || 'Services',
+                passationMode: project.dao.passationMode || 'AO',
                 documents: project.dao.documents || [],
                 lots: newLots,
             };
@@ -196,6 +211,9 @@ export default function StDaoView({ project: initialProject, user }: StDaoViewPr
             setDescription(newInitialState.description);
             setBudget(newInitialState.budget);
             setLaunchDate(newInitialState.launchDate);
+            setPriority(newInitialState.priority as Priority);
+            setNature(newInitialState.nature as Nature);
+            setPassationMode(newInitialState.passationMode as PassationMode);
             setDocuments(newInitialState.documents);
             setLots(newLots);
             setInitialState(newInitialState);
@@ -221,6 +239,9 @@ export default function StDaoView({ project: initialProject, user }: StDaoViewPr
                     ...project.dao,
                     title: title || '',
                     description,
+                    priority,
+                    nature,
+                    passationMode,
                     expectedLaunchDate: launchDate,
                     documents,
                     lots: modelLots,
@@ -235,6 +256,9 @@ export default function StDaoView({ project: initialProject, user }: StDaoViewPr
                 description: updatedProjectData.dao.description,
                 budget: String(updatedProjectData.dao.estimatedBudget),
                 launchDate: updatedProjectData.dao.expectedLaunchDate ? new Date(updatedProjectData.dao.expectedLaunchDate) : undefined,
+                priority: updatedProjectData.dao.priority || 'Moyenne',
+                nature: updatedProjectData.dao.nature || 'Services',
+                passationMode: updatedProjectData.dao.passationMode || 'AO',
                 documents: updatedProjectData.dao.documents,
                 lots: lots,
             });
@@ -254,7 +278,7 @@ export default function StDaoView({ project: initialProject, user }: StDaoViewPr
             toast({ variant: 'destructive', title: 'Erreur', description: errorDetails.userMessage });
             return;
         }
-        if (!title || !launchDate || !description) {
+        if (!title || !launchDate) {
             const errorDetails = handleApiError(new Error('Veuillez remplir tous les champs obligatoires (*).'), 'validation de formulaire');
             toast({ variant: 'destructive', title: 'Erreur', description: errorDetails.userMessage });
             return;
@@ -290,6 +314,9 @@ export default function StDaoView({ project: initialProject, user }: StDaoViewPr
                     title: title,
                     stage: PROJECT_STAGES.VALIDATION_SM,
                     description,
+                    priority,
+                    nature,
+                    passationMode,
                     expectedLaunchDate: launchDate,
                     documents,
                     lots: modelLots,
@@ -571,7 +598,7 @@ export default function StDaoView({ project: initialProject, user }: StDaoViewPr
     const pmDirectionAbbr = selectedProjectMaster ? directionAbbrMap.get(selectedProjectMaster.directionId) : '';
     const pmDivisionAbbr = selectedProjectMaster ? divisionAbbrMap.get(selectedProjectMaster.divisionId) : '';
 
-    const isFormSubmittable = !!title && !!budget && !!launchDate && !!description;
+    const isFormSubmittable = !!title && !!budget && !!launchDate;
 
     const handleMemberChange = (index: number, field: 'firstName' | 'lastName', value: string) => {
         const newMembers = [...commissionMembers];
@@ -658,6 +685,19 @@ export default function StDaoView({ project: initialProject, user }: StDaoViewPr
 
                                 <div className="grid md:grid-cols-2 gap-6">
                                     <div className="space-y-2">
+                                        <Label>Priorité</Label>
+                                        <Select value={priority} onValueChange={(v) => setPriority(v as Priority)} disabled={isLoading}>
+                                            <SelectTrigger>
+                                                <SelectValue placeholder="Priorité" />
+                                            </SelectTrigger>
+                                            <SelectContent>
+                                                <SelectItem value="Faible">Faible</SelectItem>
+                                                <SelectItem value="Moyenne">Moyenne</SelectItem>
+                                                <SelectItem value="Élevée">Élevée</SelectItem>
+                                            </SelectContent>
+                                        </Select>
+                                    </div>
+                                    <div className="space-y-2">
                                         <Label>Date prévue pour le lancement *</Label>
                                         <Popover open={isLaunchDatePickerOpen} onOpenChange={setIsLaunchDatePickerOpen}>
                                             <PopoverTrigger asChild>
@@ -675,10 +715,39 @@ export default function StDaoView({ project: initialProject, user }: StDaoViewPr
                                             </PopoverContent>
                                         </Popover>
                                     </div>
+                                </div>
+                                
+                                <div className="grid md:grid-cols-2 gap-6">
                                     <div className="space-y-2">
-                                        <Label htmlFor="description">Description détaillée *</Label>
-                                        <Textarea id="description" placeholder="Une brève description du projet et de ses objectifs." value={description} onChange={(e) => setDescription(e.target.value)} required disabled={isLoading} />
+                                        <Label>Nature des travaux</Label>
+                                        <Select value={nature} onValueChange={(v) => setNature(v as Nature)} disabled={isLoading}>
+                                            <SelectTrigger>
+                                                <SelectValue placeholder="Nature" />
+                                            </SelectTrigger>
+                                            <SelectContent>
+                                                <SelectItem value="Services">Services</SelectItem>
+                                                <SelectItem value="Travaux">Travaux</SelectItem>
+                                                <SelectItem value="Fournitures">Fournitures</SelectItem>
+                                            </SelectContent>
+                                        </Select>
                                     </div>
+                                    <div className="space-y-2">
+                                        <Label>Mode passation</Label>
+                                        <Select value={passationMode} onValueChange={(v) => setPassationMode(v as PassationMode)} disabled={isLoading}>
+                                            <SelectTrigger>
+                                                <SelectValue placeholder="Mode" />
+                                            </SelectTrigger>
+                                            <SelectContent>
+                                                <SelectItem value="AO">AO</SelectItem>
+                                                <SelectItem value="BC">BC</SelectItem>
+                                            </SelectContent>
+                                        </Select>
+                                    </div>
+                                </div>
+
+                                <div className="space-y-2">
+                                    <Label htmlFor="description">Description détaillée</Label>
+                                    <Textarea id="description" placeholder="Une brève description du projet et de ses objectifs." value={description} onChange={(e) => setDescription(e.target.value)} disabled={isLoading} />
                                 </div>
 
                                 <EditableDaoDocuments
