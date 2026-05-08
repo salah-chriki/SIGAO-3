@@ -17,9 +17,10 @@ interface DaoDetailsProps {
     project: Project;
     user: User;
     canEditDocuments?: boolean;
+    children?: React.ReactNode;
 }
 
-export function DaoDetails({ project, user, canEditDocuments = false }: DaoDetailsProps) {
+export function DaoDetails({ project, user, canEditDocuments = false, children }: DaoDetailsProps) {
     const { projectMasters } = useProjectMasterStore();
     const { directions } = useDirectionStore();
     const { divisions } = useDivisionStore();
@@ -162,6 +163,8 @@ export function DaoDetails({ project, user, canEditDocuments = false }: DaoDetai
                     canEdit={canEditDocuments}
                     title="Documents de l'appel d'offres"
                 />
+
+                {children}
             </CardContent>
         </Card>
     );
