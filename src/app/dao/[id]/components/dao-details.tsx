@@ -17,9 +17,10 @@ interface DaoDetailsProps {
     project: Project;
     user: User;
     canEditDocuments?: boolean;
+    children?: React.ReactNode;
 }
 
-export function DaoDetails({ project, user, canEditDocuments = false }: DaoDetailsProps) {
+export function DaoDetails({ project, user, canEditDocuments = false, children }: DaoDetailsProps) {
     const { projectMasters } = useProjectMasterStore();
     const { directions } = useDirectionStore();
     const { divisions } = useDivisionStore();
@@ -80,6 +81,26 @@ export function DaoDetails({ project, user, canEditDocuments = false }: DaoDetai
                                                 <p>{formatDateTime(projectMaster.expectedLaunchDate, 'd MMMM yyyy')}</p>
                                             </div>
                                         </div>
+                                        <div className="grid grid-cols-2 gap-4">
+                                            <div className="space-y-1">
+                                                <p className="font-medium text-muted-foreground">Nature des travaux</p>
+                                                <p>{projectMaster.nature || 'Non défini'}</p>
+                                            </div>
+                                            <div className="space-y-1">
+                                                <p className="font-medium text-muted-foreground">Mode passation</p>
+                                                <p>{projectMaster.passationMode || 'Non défini'}</p>
+                                            </div>
+                                        </div>
+                                        <div className="grid grid-cols-2 gap-4">
+                                            <div className="space-y-1">
+                                                <p className="font-medium text-muted-foreground">Projet PPM</p>
+                                                <p>
+                                                    <Badge className={projectMaster.isPpm ? 'bg-green-100 text-green-800 border-green-200' : 'bg-gray-100 text-gray-800 border-gray-200'}>
+                                                        {projectMaster.isPpm ? 'Oui' : 'Non'}
+                                                    </Badge>
+                                                </p>
+                                            </div>
+                                        </div>
                                     </div>
                                 </DialogContent>
                             </Dialog>
@@ -99,6 +120,24 @@ export function DaoDetails({ project, user, canEditDocuments = false }: DaoDetai
                         <div className="space-y-1">
                             <p className="font-medium text-muted-foreground">Date de lancement prévue</p>
                             <p className="font-semibold">{formatDateTime(project.dao.expectedLaunchDate, 'd MMMM yyyy')}</p>
+                        </div>
+                    )}
+                    {project.dao.priority && (
+                        <div className="space-y-1">
+                            <p className="font-medium text-muted-foreground">Priorité</p>
+                            <p className="font-semibold"><Badge variant="outline">{project.dao.priority}</Badge></p>
+                        </div>
+                    )}
+                    {project.dao.nature && (
+                        <div className="space-y-1">
+                            <p className="font-medium text-muted-foreground">Nature des travaux</p>
+                            <p className="font-semibold">{project.dao.nature}</p>
+                        </div>
+                    )}
+                    {project.dao.passationMode && (
+                        <div className="space-y-1">
+                            <p className="font-medium text-muted-foreground">Mode passation</p>
+                            <p className="font-semibold">{project.dao.passationMode}</p>
                         </div>
                     )}
                     <div>
@@ -124,6 +163,8 @@ export function DaoDetails({ project, user, canEditDocuments = false }: DaoDetai
                     canEdit={canEditDocuments}
                     title="Documents de l'appel d'offres"
                 />
+
+                {children}
             </CardContent>
         </Card>
     );
