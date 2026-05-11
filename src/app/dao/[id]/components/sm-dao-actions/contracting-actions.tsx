@@ -5,7 +5,7 @@ import { Check, Send, CheckSquare, ShieldCheck, CheckCheck, FileSignature, Alert
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { cn } from "@/lib/utils";
 import type { Project } from "@/lib/types";
-import { PROJECT_STAGES } from "@/lib/organization";
+import { PROJECT_STAGES, HISTORY_ACTIONS } from "@/lib/organization";
 import { useMemo, useState } from "react";
 import { ActionDialogWithDate } from "@/components/shared/action-dialog-with-date";
 import { format } from "date-fns";
@@ -191,21 +191,56 @@ export function ContractingActions({
     return totalAwarded >= 1000000;
   };
 
+  const getActionDate = (action: string, marketId?: string) => {
+    const event = project.history
+      .filter(h => h.action === action && (!marketId || h.marketId === marketId))
+      .sort((a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime())[0];
+    return event?.actionDate || event?.timestamp;
+  };
+
+  const ContractStepsList = ({ steps, listClassName = "list-disc pl-5 space-y-0.5 text-xs" }: { steps: any[], listClassName?: string }) => (
+    <ul className={listClassName}>
+      {steps.map(step => (
+        <li
+          key={step.label}
+          className={cn(
+            step.completed && 'text-success font-medium',
+            step.rejected && 'text-destructive font-semibold'
+          )}
+        >
+          <div className="flex items-center gap-2">
+            {step.completed ? <Check className="h-3 w-3" /> : <div className="h-3 w-3 border rounded-full" />}
+            <span>{step.label}</span>
+            {step.completed && step.date && (
+              <span className="text-muted-foreground font-normal ml-2 italic">
+                (le {formatDateTime(step.date, 'dd/MM/yyyy')})
+              </span>
+            )}
+          </div>
+          {step.rejected && (
+            <span className="ml-5 text-xs bg-destructive/10 text-destructive px-1.5 py-0.5 rounded">
+              Rejeté
+            </span>
+          )}
+        </li>
+      ))}
+    </ul>
+  );
+
   const contractSteps = [
-    { label: "Signature Technique (ST)", completed: !!project.contract?.signedByST },
+    { label: "Signature Technique (ST)", completed: !!project.contract?.signedByST, date: getActionDate(HISTORY_ACTIONS.CONTRACT_SIGNED_ST) },
     {
       label: "Engagement Budgétaire (SB)",
       completed: !!project.contract?.budgetApproved,
-      rejected: project.contract?.budgetApproved === false
+      rejected: project.contract?.budgetApproved === false,
+      date: getActionDate(HISTORY_ACTIONS.BUDGET_APPROVED) || getActionDate('Engagement budgétaire approuvé')
     },
-    { label: "Approbation Marché (SM)", completed: !!project.contract?.marketApproved },
-    { label: "Notification au Prestataire (SM)", completed: !!project.contract?.approvalNotified },
-    { label: "Remise du Marché (SM)", completed: !!project.contract?.prestataireSigned },
-    { label: "Dépôt Caution Définitive (SM)", completed: !!project.contract?.finalGuaranteeUrl },
-    { label: "Ordre de Service (SM)", completed: !!project.contract?.serviceOrderUrl },
-  ].filter(Boolean) as { label: string; completed: boolean; rejected?: boolean }[];
-
-  console.log(project.contract);
+    { label: "Approbation Marché (SM)", completed: !!project.contract?.marketApproved, date: getActionDate(HISTORY_ACTIONS.MARKET_APPROVED_SM) },
+    { label: "Notification au Prestataire (SM)", completed: !!project.contract?.approvalNotified, date: getActionDate(HISTORY_ACTIONS.APPROVAL_NOTIFIED_PROVIDER) },
+    { label: "Remise du Marché (SM)", completed: !!project.contract?.prestataireSigned, date: getActionDate(HISTORY_ACTIONS.MARKET_HANDOVER_CONFIRMED) },
+    { label: "Dépôt Caution Définitive (SM)", completed: !!project.contract?.finalGuaranteeUrl, date: getActionDate(HISTORY_ACTIONS.FINAL_GUARANTEE_CONFIRMED) },
+    { label: "Ordre de Service (SM)", completed: !!project.contract?.serviceOrderUrl, date: getActionDate(HISTORY_ACTIONS.SERVICE_ORDER_ISSUED) },
+  ].filter(Boolean) as { label: string; completed: boolean; rejected?: boolean; date?: Date | string }[];
 
   return (
     <div className="space-y-4">
@@ -261,24 +296,28 @@ export function ContractingActions({
                     })
                   )).join(', ');
 
+
+
+                  const marketId = market.id || market.reference || '';
+
                   const marketSteps = [
-                    { label: "Signature du Titulaire (SM)", completed: !!market.contract?.signedByHolder },
-                    { label: "Signature Technique (ST)", completed: !!market.contract?.signedByST },
-                    { label: "Approbation Marché (SM)", completed: !!market.contract?.marketApproved },
+                    { label: "Signature du Titulaire (SM)", completed: !!market.contract?.signedByHolder, date: getActionDate(HISTORY_ACTIONS.MARKET_SIGNED_HOLDER, market.id) },
+                    { label: "Signature Technique (ST)", completed: !!market.contract?.signedByST, date: getActionDate(HISTORY_ACTIONS.CONTRACT_SIGNED_ST, market.id) },
+                    { label: "Approbation Marché (SM)", completed: !!market.contract?.marketApproved, date: getActionDate(HISTORY_ACTIONS.MARKET_APPROVED_SM, market.id) },
                     {
                       label: "Engagement Budgétaire (SB)",
                       completed: !!market.contract?.budgetApproved,
-                      rejected: market.contract?.budgetApproved === false && !!market.contract?.budgetRejectionReason
+                      rejected: market.contract?.budgetApproved === false && !!market.contract?.budgetRejectionReason,
+                      date: getActionDate(HISTORY_ACTIONS.BUDGET_APPROVED, market.id) || getActionDate('Engagement budgétaire approuvé', market.id)
                     },
-                    getVisaRequired(market) ? { label: "Visa Marché (SM)", completed: !!market.contract?.marketVisa } : null,
-                    { label: "Notification au Prestataire (SM)", completed: !!market.contract?.approvalNotified },
-                    { label: "Remise du Marché (SM)", completed: !!market.contract?.prestataireSigned },
-                    { label: "Dépôt Caution Définitive (SM)", completed: !!market.contract?.finalGuaranteeUrl },
-                    { label: "Ordre de Service (SM)", completed: !!market.contract?.serviceOrderUrl },
-                  ].filter(Boolean) as { label: string; completed: boolean; rejected?: boolean }[];
+                    getVisaRequired(market) ? { label: "Visa Marché (SM)", completed: !!market.contract?.marketVisa, date: getActionDate(HISTORY_ACTIONS.MARKET_VISA_SM, market.id) } : null,
+                    { label: "Notification au Prestataire (SM)", completed: !!market.contract?.approvalNotified, date: getActionDate(HISTORY_ACTIONS.APPROVAL_NOTIFIED_PROVIDER, market.id) },
+                    { label: "Remise du Marché (SM)", completed: !!market.contract?.prestataireSigned, date: getActionDate(HISTORY_ACTIONS.MARKET_HANDOVER_CONFIRMED, market.id) },
+                    { label: "Dépôt Caution Définitive (SM)", completed: !!market.contract?.finalGuaranteeUrl, date: getActionDate(HISTORY_ACTIONS.FINAL_GUARANTEE_CONFIRMED, market.id) },
+                    { label: "Ordre de Service (SM)", completed: !!market.contract?.serviceOrderUrl, date: getActionDate(HISTORY_ACTIONS.SERVICE_ORDER_ISSUED, market.id) },
+                  ].filter(Boolean) as { label: string; completed: boolean; rejected?: boolean; date?: Date | string }[];
 
                   // Determine which action is next for this market
-                  const marketId = market.id || market.reference || '';
                   const contract = market.contract;
                   const needsHolderSignature = !contract?.signedByHolder;
                   const needsApproval = contract?.signedByHolder && contract?.signedByST && !contract?.marketApproved;
@@ -298,24 +337,7 @@ export function ContractingActions({
                         <p className="font-medium text-sm">{market.reference}</p>
                         <p className="text-xs text-muted-foreground">{awardedCompanies}</p>
                       </div>
-                      <ul className="list-disc pl-5 space-y-0.5 text-xs">
-                        {marketSteps.map(step => (
-                          <li
-                            key={step.label}
-                            className={cn(
-                              step.completed && 'text-success line-through',
-                              step.rejected && 'text-destructive font-semibold'
-                            )}
-                          >
-                            {step.label}
-                            {step.rejected && (
-                              <span className="ml-2 text-xs bg-destructive/10 text-destructive px-1.5 py-0.5 rounded">
-                                Rejeté
-                              </span>
-                            )}
-                          </li>
-                        ))}
-                      </ul>
+                      <ContractStepsList steps={marketSteps} />
                       {hasAction && (
                         <div className="flex flex-wrap gap-2 pt-2">
                           {needsHolderSignature && (
@@ -460,24 +482,7 @@ export function ContractingActions({
                 })}
               </div>
             ) : (
-              <ul className="list-disc pl-5 mt-2 space-y-1 text-sm">
-                {contractSteps.map(step => (
-                  <li
-                    key={step.label}
-                    className={cn(
-                      step.completed && 'text-success line-through',
-                      step.rejected && 'text-destructive font-semibold'
-                    )}
-                  >
-                    {step.label}
-                    {step.rejected && (
-                      <span className="ml-2 text-xs bg-destructive/10 text-destructive px-1.5 py-0.5 rounded">
-                        Rejeté
-                      </span>
-                    )}
-                  </li>
-                ))}
-              </ul>
+              <ContractStepsList steps={contractSteps} listClassName="mt-2 space-y-1.5" />
             )}
           </AlertDescription>
         </Alert>
