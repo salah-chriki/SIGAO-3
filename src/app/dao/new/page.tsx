@@ -30,8 +30,11 @@ import { HISTORY_ACTIONS, PROJECT_STAGES } from '@/lib/organization';
 import { useAuthStore } from '@/stores/auth-store';
 import { useNotificationStore } from '@/stores/notification-store';
 import { withAuth } from '@/hooks/withAuth';
+import { DocumentOwnershipProvider } from '@/lib/document-ownership-context';
 import { formatDateTime } from '@/lib/formatDateTime';
 import { LotSection, areLotsValid as checkLotsValid, computeTotalBudget, type FormLot } from './components';
+import { checkPhaseGating } from '@/lib/phase-gating';
+import { DocumentChecklist } from '@/components/shared/document-checklist';
 
 function NewDaoPage() {
     const router = useRouter();
@@ -242,6 +245,35 @@ function NewDaoPage() {
         const files = documentUploaderRef.current?.getFileObjects() || [];
         const categories = documentUploaderRef.current?.getDocumentCategories() || [];
 
+        // Enforce Phase Gating to ensure all required documents for ELABORATION are uploaded
+        const fakeDocuments: Document[] = categories.map((cat, idx) => ({
+            name: files[idx]?.name || `doc-${idx}`,
+            category: cat as any,
+            url: '',
+            size: files[idx]?.size || 0
+        }));
+
+        // Automatically consider author's newly uploaded documents as consulted
+        const consultedIds = new Set(fakeDocuments.map(d => d.name));
+
+        const gatingCheck = checkPhaseGating(
+            fakeDocuments,
+            PROJECT_STAGES.ELABORATION,
+            consultedIds,
+            new Map(), // No validations yet
+            currentUser.id
+        );
+
+        if (!gatingCheck.canAdvance) {
+            toast({
+                variant: 'destructive',
+                title: 'Documents requis',
+                description: gatingCheck.reason || 'Veuillez joindre tous les documents requis.',
+            });
+            setIsLoading(false);
+            return;
+        }
+
         try {
             const newProject: Project = {
                 ...projectData,
@@ -354,189 +386,200 @@ function NewDaoPage() {
     return (
         <div className="flex min-h-screen w-full flex-col bg-background">
             <main className="flex-1 space-y-8 p-4 md:p-8">
-                <div className="flex items-center gap-4">
-                    <Button variant="outline" size="icon" className="h-10 w-10 shrink-0" onClick={() => router.back()}>
-                        <ArrowLeft className="h-5 w-5" />
-                        <span className="sr-only">Retour</span>
-                    </Button>
-                    <div className="space-y-1">
-                        <h1 className="text-3xl md:text-4xl font-bold font-headline">Créer un nouveau Dossier d’Appel d’Offres (DAO)</h1>
-                        <p className="text-lg text-muted-foreground">Remplissez les détails ci-dessous pour lancer un nouveau DAO.</p>
+                <DocumentOwnershipProvider>
+                    <div className="flex items-center gap-4">
+                        <Button variant="outline" size="icon" className="h-10 w-10 shrink-0" onClick={() => router.back()}>
+                            <ArrowLeft className="h-5 w-5" />
+                            <span className="sr-only">Retour</span>
+                        </Button>
+                        <div className="space-y-1">
+                            <h1 className="text-3xl md:text-4xl font-bold font-headline">Créer un nouveau Dossier d’Appel d’Offres (DAO)</h1>
+                            <p className="text-lg text-muted-foreground">Remplissez les détails ci-dessous pour lancer un nouveau DAO.</p>
+                        </div>
                     </div>
-                </div>
-                <form onSubmit={(e) => e.preventDefault()}>
-                    <Card>
-                        <CardHeader>
-                            <CardTitle>Détails du DAO</CardTitle>
-                            <CardDescription>Fournissez toutes les informations nécessaires pour le dossier d'appel d'offres.</CardDescription>
-                        </CardHeader>
-                        <CardContent className="space-y-6">
-                            <div className="grid md:grid-cols-2 gap-6">
-                                <div className="space-y-2">
-                                    <Label htmlFor="project-title">Titre de l'appel d'offres *</Label>
-                                    <Input id="project-title" placeholder="e.g., Rénovation du Système IT" value={title} onChange={(e) => setTitle(e.target.value)} required className="truncate" />
+                    <form onSubmit={(e) => e.preventDefault()}>
+                        <Card>
+                            <CardHeader>
+                                <CardTitle>Détails du DAO</CardTitle>
+                                <CardDescription>Fournissez toutes les informations nécessaires pour le dossier d'appel d'offres.</CardDescription>
+                            </CardHeader>
+                            <CardContent className="space-y-6">
+                                <div className="grid md:grid-cols-2 gap-6">
+                                    <div className="space-y-2">
+                                        <Label htmlFor="project-title">Titre de l'appel d'offres *</Label>
+                                        <Input id="project-title" placeholder="e.g., Rénovation du Système IT" value={title} onChange={(e) => setTitle(e.target.value)} required className="truncate" />
+                                    </div>
+                                    <div className="space-y-2">
+                                        <Label htmlFor="project-master">Projet associé *</Label>
+                                        <Select value={projectMasterId || ''} onValueChange={handleProjectMasterChange}>
+                                            <SelectTrigger id="project-master">
+                                                <SelectValue placeholder="Sélectionner un projet ..." />
+                                            </SelectTrigger>
+                                            <SelectContent>
+                                                {projectMasters.map(pm => (
+                                                    <SelectItem key={pm.id} value={pm.id}>
+                                                        {pm.title}
+                                                    </SelectItem>
+                                                ))}
+                                            </SelectContent>
+                                        </Select>
+                                    </div>
                                 </div>
-                                <div className="space-y-2">
-                                    <Label htmlFor="project-master">Projet associé *</Label>
-                                    <Select value={projectMasterId || ''} onValueChange={handleProjectMasterChange}>
-                                        <SelectTrigger id="project-master">
-                                            <SelectValue placeholder="Sélectionner un projet ..." />
-                                        </SelectTrigger>
-                                        <SelectContent>
-                                            {projectMasters.map(pm => (
-                                                <SelectItem key={pm.id} value={pm.id}>
-                                                    {pm.title}
-                                                </SelectItem>
-                                            ))}
-                                        </SelectContent>
-                                    </Select>
-                                </div>
-                            </div>
 
-                            <div className="grid md:grid-cols-2 gap-6">
-                                <div className="space-y-2">
-                                    <Label>Direction</Label>
-                                    <Input value={directionAbbr} readOnly disabled />
+                                <div className="grid md:grid-cols-2 gap-6">
+                                    <div className="space-y-2">
+                                        <Label>Direction</Label>
+                                        <Input value={directionAbbr} readOnly disabled />
+                                    </div>
+                                    <div className="space-y-2">
+                                        <Label>Division</Label>
+                                        <Input value={divisionAbbr} readOnly disabled />
+                                    </div>
                                 </div>
-                                <div className="space-y-2">
-                                    <Label>Division</Label>
-                                    <Input value={divisionAbbr} readOnly disabled />
-                                </div>
-                            </div>
 
-                            {/* Lots Section */}
-                            <LotSection
-                                lots={lots}
-                                onLotsChange={setLots}
-                                disabled={isFormDisabled}
-                            />
-
-                            <div className="grid md:grid-cols-2 gap-6">
-                                <div className="space-y-2">
-                                    <Label>Priorité</Label>
-                                    <Select value={priority} onValueChange={(v) => setPriority(v as Priority)}>
-                                        <SelectTrigger>
-                                            <SelectValue placeholder="Priorité" />
-                                        </SelectTrigger>
-                                        <SelectContent>
-                                            <SelectItem value="Faible">Faible</SelectItem>
-                                            <SelectItem value="Moyenne">Moyenne</SelectItem>
-                                            <SelectItem value="Élevée">Élevée</SelectItem>
-                                        </SelectContent>
-                                    </Select>
-                                </div>
-                                <div className="space-y-2">
-                                    <Label>Date prévue pour le lancement *</Label>
-                                    <Popover open={isLaunchDatePickerOpen} onOpenChange={setIsLaunchDatePickerOpen}>
-                                        <PopoverTrigger asChild>
-                                            <Button
-                                                variant={"outline"}
-                                                className={cn("w-full justify-start text-left font-normal", !launchDate && "text-muted-foreground")}
-                                            >
-                                                <CalendarIcon className="mr-2 h-4 w-4" />
-                                                {launchDate ? formatDateTime(launchDate, 'd MMMM yyyy') : <span>Choisir une date</span>}
-                                            </Button>
-                                        </PopoverTrigger>
-                                        <PopoverContent className="w-auto p-0">
-                                            <Calendar
-                                                mode="single"
-                                                selected={launchDate}
-                                                onSelect={(d) => { if (d) setLaunchDate(d); setIsLaunchDatePickerOpen(false); }}
-                                                initialFocus
-                                            />
-                                        </PopoverContent>
-                                    </Popover>
-                                </div>
-                            </div>
-                            
-                            <div className="grid md:grid-cols-2 gap-6">
-                                <div className="space-y-2">
-                                    <Label>Nature des travaux</Label>
-                                    <Select value={nature} onValueChange={(v) => setNature(v as Nature)}>
-                                        <SelectTrigger>
-                                            <SelectValue placeholder="Nature" />
-                                        </SelectTrigger>
-                                        <SelectContent>
-                                            <SelectItem value="Services">Services</SelectItem>
-                                            <SelectItem value="Travaux">Travaux</SelectItem>
-                                            <SelectItem value="Fournitures">Fournitures</SelectItem>
-                                        </SelectContent>
-                                    </Select>
-                                </div>
-                                <div className="space-y-2">
-                                    <Label>Mode passation</Label>
-                                    <Select value={passationMode} onValueChange={(v) => setPassationMode(v as PassationMode)}>
-                                        <SelectTrigger>
-                                            <SelectValue placeholder="Mode" />
-                                        </SelectTrigger>
-                                        <SelectContent>
-                                            <SelectItem value="AO">AO</SelectItem>
-                                            <SelectItem value="BC">BC</SelectItem>
-                                        </SelectContent>
-                                    </Select>
-                                </div>
-                            </div>
-                            
-                            <div className="space-y-2">
-                                <Label htmlFor="description">Description détaillée</Label>
-                                <Textarea id="description" placeholder="Une brève description du projet et de ses objectifs." value={description} onChange={(e) => setDescription(e.target.value)} />
-                            </div>
-                            <div className="space-y-2">
-                                <Label>Documents attachés</Label>
-                                <DocumentUploader
-                                    ref={documentUploaderRef}
-                                    documents={documents}
-                                    setDocuments={setDocuments}
-                                    onError={handleDocumentError}
-                                    preserveStateOnError={true}
+                                {/* Lots Section */}
+                                <LotSection
+                                    lots={lots}
+                                    onLotsChange={setLots}
+                                    disabled={isFormDisabled}
                                 />
-                            </div>
-                        </CardContent>
-                        <CardFooter className="justify-end gap-4">
-                            <Button variant="secondary" type="button" onClick={handleSaveDraft} loading={isFormDisabled} disabled={!isFormSubmittable || isFormDisabled}>
-                                <Save className="mr-2" />
-                                {isUploading ? 'Téléversement...' : 'Enregistrer en brouillon'}
-                            </Button>
-                            <Dialog onOpenChange={(open) => { if (open) setActionDate(new Date()); }}>
-                                <DialogTrigger asChild>
-                                    <Button type="button" disabled={!isFormSubmittable || isFormDisabled} loading={isFormDisabled}>
-                                        <Send className="mr-2" />
-                                        {isUploading ? 'Téléversement...' : 'Soumettre pour Validation'}
-                                    </Button>
-                                </DialogTrigger>
-                                <DialogContent>
-                                    <DialogHeader>
-                                        <DialogTitle>Confirmer la soumission ?</DialogTitle>
-                                        <DialogDescription>
-                                            Le DAO sera créé et immédiatement transmis au Service Marché pour validation.
-                                        </DialogDescription>
-                                    </DialogHeader>
-                                    <div className="space-y-2 py-4">
-                                        <Label>Date de soumission</Label>
-                                        <Popover open={isActionDatePickerOpen} onOpenChange={setIsActionDatePickerOpen}>
+
+                                <div className="grid md:grid-cols-2 gap-6">
+                                    <div className="space-y-2">
+                                        <Label>Priorité</Label>
+                                        <Select value={priority} onValueChange={(v) => setPriority(v as Priority)}>
+                                            <SelectTrigger>
+                                                <SelectValue placeholder="Priorité" />
+                                            </SelectTrigger>
+                                            <SelectContent>
+                                                <SelectItem value="Faible">Faible</SelectItem>
+                                                <SelectItem value="Moyenne">Moyenne</SelectItem>
+                                                <SelectItem value="Élevée">Élevée</SelectItem>
+                                            </SelectContent>
+                                        </Select>
+                                    </div>
+                                    <div className="space-y-2">
+                                        <Label>Date prévue pour le lancement *</Label>
+                                        <Popover open={isLaunchDatePickerOpen} onOpenChange={setIsLaunchDatePickerOpen}>
                                             <PopoverTrigger asChild>
-                                                <Button variant={"outline"} className={cn("w-full justify-start text-left font-normal", !actionDate && "text-muted-foreground")}>
+                                                <Button
+                                                    variant={"outline"}
+                                                    className={cn("w-full justify-start text-left font-normal", !launchDate && "text-muted-foreground")}
+                                                >
                                                     <CalendarIcon className="mr-2 h-4 w-4" />
-                                                    {actionDate ? format(actionDate, 'd MMMM yyyy', { locale: fr }) : <span>Choisir une date</span>}
+                                                    {launchDate ? formatDateTime(launchDate, 'd MMMM yyyy') : <span>Choisir une date</span>}
                                                 </Button>
                                             </PopoverTrigger>
                                             <PopoverContent className="w-auto p-0">
-                                                <Calendar mode="single" selected={actionDate} onSelect={(d) => { if (d) setActionDate(d); setIsActionDatePickerOpen(false); }} initialFocus />
+                                                <Calendar
+                                                    mode="single"
+                                                    selected={launchDate}
+                                                    onSelect={(d) => { if (d) setLaunchDate(d); setIsLaunchDatePickerOpen(false); }}
+                                                    initialFocus
+                                                />
                                             </PopoverContent>
                                         </Popover>
                                     </div>
-                                    <DialogFooter>
-                                        <DialogClose asChild><Button variant="outline" disabled={isFormDisabled}>Annuler</Button></DialogClose>
-                                        <Button onClick={() => handleCreateAndSubmit(actionDate)} loading={isFormDisabled}>
-                                            {isFormDisabled && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-                                            {isUploading ? 'Téléversement...' : 'Confirmer et Soumettre'}
+                                </div>
+
+                                <div className="grid md:grid-cols-2 gap-6">
+                                    <div className="space-y-2">
+                                        <Label>Nature des travaux</Label>
+                                        <Select value={nature} onValueChange={(v) => setNature(v as Nature)}>
+                                            <SelectTrigger>
+                                                <SelectValue placeholder="Nature" />
+                                            </SelectTrigger>
+                                            <SelectContent>
+                                                <SelectItem value="Services">Services</SelectItem>
+                                                <SelectItem value="Travaux">Travaux</SelectItem>
+                                                <SelectItem value="Fournitures">Fournitures</SelectItem>
+                                            </SelectContent>
+                                        </Select>
+                                    </div>
+                                    <div className="space-y-2">
+                                        <Label>Mode passation</Label>
+                                        <Select value={passationMode} onValueChange={(v) => setPassationMode(v as PassationMode)}>
+                                            <SelectTrigger>
+                                                <SelectValue placeholder="Mode" />
+                                            </SelectTrigger>
+                                            <SelectContent>
+                                                <SelectItem value="AO">AO</SelectItem>
+                                                <SelectItem value="BC">BC</SelectItem>
+                                            </SelectContent>
+                                        </Select>
+                                    </div>
+                                </div>
+
+                                <div className="space-y-2">
+                                    <Label htmlFor="description">Description détaillée</Label>
+                                    <Textarea id="description" placeholder="Une brève description du projet et de ses objectifs." value={description} onChange={(e) => setDescription(e.target.value)} />
+                                </div>
+                                <div className="space-y-2">
+                                    <Label>Documents attachés</Label>
+                                    <DocumentUploader
+                                        ref={documentUploaderRef}
+                                        documents={documents}
+                                        setDocuments={setDocuments}
+                                        onError={handleDocumentError}
+                                        preserveStateOnError={true}
+                                    />
+
+                                    {/* Document Checklist - displays required docs for creation stage */}
+                                    <DocumentChecklist 
+                                        documents={documents}
+                                        currentStage={PROJECT_STAGES.ELABORATION}
+                                        projectId=""
+                                        className="mt-4 border-none bg-slate-50/30"
+                                        currentUserId={currentUser?.id}
+                                    />
+                                </div>
+                            </CardContent>
+                            <CardFooter className="justify-end gap-4">
+                                <Button variant="secondary" type="button" onClick={handleSaveDraft} loading={isFormDisabled} disabled={!isFormSubmittable || isFormDisabled}>
+                                    <Save className="mr-2" />
+                                    {isUploading ? 'Téléversement...' : 'Enregistrer en brouillon'}
+                                </Button>
+                                <Dialog onOpenChange={(open) => { if (open) setActionDate(new Date()); }}>
+                                    <DialogTrigger asChild>
+                                        <Button type="button" disabled={!isFormSubmittable || isFormDisabled} loading={isFormDisabled}>
+                                            <Send className="mr-2" />
+                                            {isUploading ? 'Téléversement...' : 'Soumettre pour Validation'}
                                         </Button>
-                                    </DialogFooter>
-                                </DialogContent>
-                            </Dialog>
-                        </CardFooter>
-                    </Card>
-                </form>
+                                    </DialogTrigger>
+                                    <DialogContent>
+                                        <DialogHeader>
+                                            <DialogTitle>Confirmer la soumission ?</DialogTitle>
+                                            <DialogDescription>
+                                                Le DAO sera créé et immédiatement transmis au Service Marché pour validation.
+                                            </DialogDescription>
+                                        </DialogHeader>
+                                        <div className="space-y-2 py-4">
+                                            <Label>Date de soumission</Label>
+                                            <Popover open={isActionDatePickerOpen} onOpenChange={setIsActionDatePickerOpen}>
+                                                <PopoverTrigger asChild>
+                                                    <Button variant={"outline"} className={cn("w-full justify-start text-left font-normal", !actionDate && "text-muted-foreground")}>
+                                                        <CalendarIcon className="mr-2 h-4 w-4" />
+                                                        {actionDate ? format(actionDate, 'd MMMM yyyy', { locale: fr }) : <span>Choisir une date</span>}
+                                                    </Button>
+                                                </PopoverTrigger>
+                                                <PopoverContent className="w-auto p-0">
+                                                    <Calendar mode="single" selected={actionDate} onSelect={(d) => { if (d) setActionDate(d); setIsActionDatePickerOpen(false); }} initialFocus />
+                                                </PopoverContent>
+                                            </Popover>
+                                        </div>
+                                        <DialogFooter>
+                                            <DialogClose asChild><Button variant="outline" disabled={isFormDisabled}>Annuler</Button></DialogClose>
+                                            <Button onClick={() => handleCreateAndSubmit(actionDate)} loading={isFormDisabled}>
+                                                {isFormDisabled && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                                                {isUploading ? 'Téléversement...' : 'Confirmer et Soumettre'}
+                                            </Button>
+                                        </DialogFooter>
+                                    </DialogContent>
+                                </Dialog>
+                            </CardFooter>
+                        </Card>
+                    </form>
+                </DocumentOwnershipProvider>
             </main>
         </div>
     );

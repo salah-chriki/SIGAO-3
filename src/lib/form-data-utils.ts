@@ -52,8 +52,10 @@ export const prepareFormData: PrepareFormDataFunction = ({ project, files, categ
     formData.append(FORM_DATA_FIELDS.DOCUMENTS, file);
   });
   
-  // Add document categories as JSON string
-  formData.append(FORM_DATA_FIELDS.DOCUMENT_CATEGORIES, JSON.stringify(categories));
+  // Add each document category individually for ASP.NET Core binding
+  categories.forEach((category) => {
+    formData.append(FORM_DATA_FIELDS.DOCUMENT_CATEGORIES, category);
+  });
   
   return formData;
 };
@@ -118,10 +120,18 @@ export function extractFilesFromFormData(formData: FormData): File[] {
  */
 export function extractCategoriesFromFormData(formData: FormData): string[] {
   try {
-    const categoriesString = formData.get(FORM_DATA_FIELDS.DOCUMENT_CATEGORIES);
-    if (typeof categoriesString === 'string') {
-      const categories = JSON.parse(categoriesString);
-      return Array.isArray(categories) ? categories : [];
+    // Check if it's sent as multiple separate fields (standard array binding)
+    const categoryEntries = formData.getAll(FORM_DATA_FIELDS.DOCUMENT_CATEGORIES);
+    if (categoryEntries.length > 0) {
+      // If the first entry looks like a JSON array, parse it
+      const firstEntry = categoryEntries[0];
+      if (typeof firstEntry === 'string' && firstEntry.startsWith('[') && firstEntry.endsWith(']')) {
+        const parsed = JSON.parse(firstEntry);
+        return Array.isArray(parsed) ? parsed : [];
+      }
+      
+      // Otherwise, return all string entries
+      return categoryEntries.filter(entry => typeof entry === 'string') as string[];
     }
     return [];
   } catch (error) {

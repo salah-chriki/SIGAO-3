@@ -15,6 +15,8 @@ import dynamic from 'next/dynamic';
 import { useEffect } from 'react';
 import { useAuthStore } from '@/stores/auth-store';
 import { withAuth } from '@/hooks/withAuth';
+import { PROJECT_STAGES } from '@/lib/types';
+import { RefreshCw } from 'lucide-react';
 
 
 function DaoLoadingSkeleton() {
@@ -55,6 +57,40 @@ function DaoDetailsPage() {
 
   const project = projects.find(p => p.id === id);
   const isLoading = !_hydrated || !user;
+
+  const handleDevGoBack = async () => {
+    if (!project) return;
+    const stagesArray = Object.values(PROJECT_STAGES);
+    const currentIndex = stagesArray.indexOf(project.stage as any);
+    if (currentIndex > 0) {
+      try {
+        const previousStage = stagesArray[currentIndex - 1];
+        const updatedProject = {
+          ...project,
+          stage: previousStage,
+          dao: {
+            ...project.dao,
+            stage: previousStage
+          },
+          history: [
+            ...project.history,
+            {
+              timestamp: new Date(),
+              userId: user?.id || 'dev',
+              action: 'DEV_REVERT_STAGE' as any,
+              stage: previousStage
+            }
+          ]
+        };
+        await useProjectStore.getState().updateProject(updatedProject);
+        alert(`Succès! Le projet a été reculé à l'étape: ${previousStage}`);
+      } catch (e: any) {
+        alert(`Erreur lors du recul de l'étape: ${e.message}`);
+      }
+    } else {
+      alert("Ce projet est déjà à la première étape.");
+    }
+  };
 
 
   if (isLoading) {
@@ -107,10 +143,24 @@ function DaoDetailsPage() {
           <ArrowLeft className="h-5 w-5" />
           <span className="sr-only">Retour</span>
         </Button>
-        <div className="space-y-1">
+        <div className="space-y-1 flex-1">
           <div className="flex items-center gap-4">
             <h1 className="text-3xl md:text-4xl font-bold font-headline">{project.name}</h1>
             {project.dao.reference && <Badge variant="outline" className="text-base font-mono">{project.dao.reference}</Badge>}
+
+            {/* Dev Only: Go Back Button */}
+            {process.env.NODE_ENV === 'development' && (
+              <Button
+                variant="destructive"
+                size="sm"
+                className="ml-auto flex items-center gap-2"
+                onClick={handleDevGoBack}
+                title="Mode Dev: Retourner à l'étape précédente"
+              >
+                <RefreshCw className="h-4 w-4" />
+                Dev: Étape précédente
+              </Button>
+            )}
           </div>
           <p className="text-lg text-muted-foreground">{project.dao.title}</p>
         </div>

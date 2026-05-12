@@ -33,6 +33,10 @@ import { LotsList } from './lots-list';
 import { MarketsList } from './markets-list';
 import { DaoDetails } from './dao-details';
 import { hasUserPermission } from '@/lib/user-permissions';
+import { useDocumentConsultation } from '@/hooks/useDocumentConsultation';
+import { useDocumentValidation } from '@/hooks/useDocumentValidation';
+import { checkPhaseGating, getPhaseGatingErrorMessage } from '@/lib/phase-gating';
+import { DocumentChecklist } from '@/components/shared/document-checklist';
 
 // Dynamic imports for action components
 const ValidationActions = dynamic(() => import('./sm-dao-actions/validation-actions').then(m => m.ValidationActions), { loading: () => <Skeleton className="h-24" /> });
@@ -80,6 +84,10 @@ export default function SmDaoView({ project, user }: SmDaoViewProps) {
   const [activeTab, setActiveTab] = useState("actions");
   const canViewHistory = user.role === 'Admin' || hasUserPermission(user, 'AccessAOHistory');
 
+  // Document consultation and validation hooks (must be at top level)
+  const { getConsultedIds } = useDocumentConsultation(project.id || '');
+  const { getAllValidations } = useDocumentValidation(project.id || '');
+
   // Get awarded bids from lots (new architecture)
   const awardedBids = useMemo(() => {
     return project.dao.lots
@@ -115,19 +123,29 @@ export default function SmDaoView({ project, user }: SmDaoViewProps) {
     }
   };
 
-  const handleSendToCE = async (actionDate: Date, reference?: string) => {
-    await runAction(async () => {
-      // Require reference to be provided manually (AUTO_GENERATE temporarily disabled)
-      let updatedDao = { ...project.dao };
-      if (!updatedDao.reference) {
-        if (!reference?.trim()) {
-          throw new Error('La référence du DAO est obligatoire.');
-        }
-        updatedDao = {
-          ...updatedDao,
-          reference: reference.trim()
-        };
-      }
+   const handleSendToCE = async (actionDate: Date, reference?: string) => {
+     await runAction(async () => {
+       // Check document requirements and consultation before sending to CE
+       const validationMap = new Map(
+         Array.from(getAllValidations().entries()).map(([docId, validation]) => [docId, validation.status])
+       );
+       const gatingCheck = checkPhaseGating(project.dao.documents || [], PROJECT_STAGES.VALIDATION_SM, getConsultedIds(), validationMap);
+       if (!gatingCheck.canAdvance) {
+         const errorMessage = getPhaseGatingErrorMessage(gatingCheck);
+         throw new Error(errorMessage);
+       }
+
+       // Require reference to be provided manually (AUTO_GENERATE temporarily disabled)
+       let updatedDao = { ...project.dao };
+       if (!updatedDao.reference) {
+         if (!reference?.trim()) {
+           throw new Error('La référence du DAO est obligatoire.');
+         }
+         updatedDao = {
+           ...updatedDao,
+           reference: reference.trim()
+         };
+       }
 
       // Mark the latest untreated revision as treated (sorted by date)
       let updatedRevisions = [...(project.dao.revisions || [])];
@@ -761,6 +779,13 @@ export default function SmDaoView({ project, user }: SmDaoViewProps) {
           project={project}
           user={user}
           canEditDocuments={isValidationSmStage || isReadyToPublish || isBiddingStage || isAwardStage || isContractingStage || isLiquidationStage}
+        />
+        {/* Document Checklist for current phase */}
+        <DocumentChecklist 
+          documents={project.dao.documents || []}
+          currentStage={currentStage}
+          projectId={project.id || ''}
+          className="mt-6"
         />
       </TabsContent>
       <TabsContent value="timeline">
