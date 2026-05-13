@@ -1420,7 +1420,7 @@ export function EditableDaoDocuments({
                     <SelectItem value="CPS">CPS</SelectItem>
                     <SelectItem value="RC">RC</SelectItem>
                     <SelectItem value="Note de présentation">Note de présentation</SelectItem>
-                    <SelectItem value="Avis de l'appel d'offres">Avis de l'appel d'offres</SelectItem>
+                    <SelectItem value="Avis de l’appel d’offre">Avis de l’appel d’offre</SelectItem>
                     <SelectItem value="Marché">Marché</SelectItem>
                     <SelectItem value="OS">OS</SelectItem>
                     <SelectItem value="Autre">Autre</SelectItem>

@@ -9,7 +9,7 @@ import { Label } from '@/components/ui/label';
 import { Input } from '@/components/ui/input';
 import { FileSignature, Send, Save, Check, Users, FileCheck2, ShieldCheck, AlertTriangle, CalendarIcon, FileText, Plus, Trash2, Loader2 } from 'lucide-react';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
-import { useState, useEffect, useMemo, useRef } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import { useToast } from '@/hooks/use-toast';
 import { useErrorHandler } from '@/hooks/useErrorHandler';
 import { useProjectStore } from '@/stores/project-store';
@@ -81,7 +81,7 @@ export default function StDaoView({ project: initialProject, user }: StDaoViewPr
     const [description, setDescription] = useState(project.dao.description);
     const [budget, setBudget] = useState(String(project.dao.estimatedBudget));
     const [launchDate, setLaunchDate] = useState<Date | undefined>(
-        project.dao.expectedLaunchDate ? new Date(project.dao.expectedLaunchDate) : undefined
+        project.dao.expectedLaunchDate ? new Date(formatDateTime(project.dao.expectedLaunchDate)) : undefined
     );
     const [priority, setPriority] = useState<Priority>((project.dao.priority as Priority) || 'Moyenne');
     const [nature, setNature] = useState<Nature>((project.dao.nature as Nature) || 'Services');
@@ -89,6 +89,7 @@ export default function StDaoView({ project: initialProject, user }: StDaoViewPr
         ['AO', 'BC'].includes(project.dao.passationMode || '') ? (project.dao.passationMode as PassationMode) : 'AO'
     );
     const [documents, setDocuments] = useState<Document[]>(project.dao.documents || []);
+
 
     // Initialize lots from existing project data or create a default lot
     const initializeLots = (): FormLot[] => {
@@ -193,26 +194,25 @@ export default function StDaoView({ project: initialProject, user }: StDaoViewPr
 
     const handleProjectMasterChange = (newPmId: string) => {
         setProjectMasterId(newPmId);
-        
+
         // Find the project master and update fields immediately
         const pm = projectMasters.find(p => String(p.id) === String(newPmId));
-        
+
         if (pm) {
             // Update Priority (with fallback to current or default)
             const newPriority = (pm.priority as Priority) || 'Moyenne';
             setPriority(newPriority);
-            
+
             // Update Nature
             const newNature = (pm.nature as Nature) || 'Services';
             setNature(newNature);
-            
+
             // Update Passation Mode
             const newMode = (pm.passationMode as PassationMode) || 'AO';
             setPassationMode(newMode);
-            
-            // Update Launch Date
+
             if (pm.expectedLaunchDate) {
-                setLaunchDate(new Date(pm.expectedLaunchDate));
+                setLaunchDate(new Date(formatDateTime(pm.expectedLaunchDate)));
             }
         }
     };
@@ -340,7 +340,7 @@ export default function StDaoView({ project: initialProject, user }: StDaoViewPr
                 history: [{ timestamp: new Date(), actionDate: submissionDate, userId: user.id, action: HISTORY_ACTIONS.DAO_SUBMITTED_SM, stage: PROJECT_STAGES.VALIDATION_SM }],
             };
             await updateProject(updatedProject);
-            
+
             // Manually refresh initial state after submission
             setInitialState({
                 title: title || '',
@@ -752,7 +752,17 @@ export default function StDaoView({ project: initialProject, user }: StDaoViewPr
                                                 </Button>
                                             </PopoverTrigger>
                                             <PopoverContent className="w-auto p-0">
-                                                <Calendar mode="single" selected={launchDate} onSelect={(d) => { if (d) setLaunchDate(d); setIsLaunchDatePickerOpen(false); }} initialFocus />
+                                                <Calendar
+                                                    mode="single"
+                                                    selected={launchDate}
+                                                    onSelect={(d) => {
+                                                        if (d) {
+                                                            setLaunchDate(d);
+                                                        }
+                                                        setIsLaunchDatePickerOpen(false);
+                                                    }}
+                                                    initialFocus
+                                                />
                                             </PopoverContent>
                                         </Popover>
                                     </div>
