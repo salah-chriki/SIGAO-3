@@ -1164,14 +1164,14 @@ export function EditableDaoDocuments({
                           <span className="truncate">{doc.category || 'Autre'}</span>
                         </Badge>
                         
-                        {/* Validation Control in compact mode */}
-                        <div className="shrink-0">
+                        {/* Validation Control disabled - no validation required for now */}
+                        {/* <div className="shrink-0">
                           <DocumentValidationControl 
                             document={doc}
                             projectId={project.id || ''}
-                            compact={true}
+                            compact={false}
                           />
-                        </div>
+                        </div> */}
                         
                         {/* Download button */}
                         <Button 

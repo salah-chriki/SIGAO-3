@@ -219,7 +219,8 @@ function DaoDocumentListContent({ title = "Documents", documents: propDocuments,
                 variant="compact"
                 className="shrink-0 hidden md:inline-flex"
               />
-              {showValidation && (
+              {/* Validation Control commented out as requested */}
+              {/* {showValidation && (
                 <div className="shrink-0">
                   <DocumentValidationControl 
                     document={doc}
@@ -227,7 +228,7 @@ function DaoDocumentListContent({ title = "Documents", documents: propDocuments,
                     compact={true}
                   />
                 </div>
-              )}
+              )} */}
               <Button variant="ghost" size="icon" className="h-8 w-8 shrink-0" onClick={() => handleDownload(doc)}>
                 <Download className="h-4 w-4" />
                 <span className="sr-only">Télécharger {doc.name}</span>
