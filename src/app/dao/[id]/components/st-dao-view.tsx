@@ -38,7 +38,7 @@ import type { FormLot } from '@/app/dao/new/components/lot-card';
 import { hasUserPermission } from '@/lib/user-permissions';
 import { DocumentChecklist } from '@/components/shared/document-checklist';
 import { useDocumentConsultation } from '@/hooks/useDocumentConsultation';
-import { useDocumentValidation } from '@/hooks/useDocumentValidation';
+// import { useDocumentValidation } from '@/hooks/useDocumentValidation'; // Disabled — validation feature turned off
 import { checkPhaseGating, getPhaseGatingErrorMessage } from '@/lib/phase-gating';
 
 
@@ -110,9 +110,9 @@ export default function StDaoView({ project: initialProject, user }: StDaoViewPr
     const [activeTab, setActiveTab] = useState("actions");
     const canViewHistory = user.role === 'Admin' || hasUserPermission(user, 'AccessAOHistory');
 
-    // Document consultation and validation hooks (must be at top level)
+    // Document consultation hook (must be at top level)
     const { getConsultedIds } = useDocumentConsultation(project.id || '');
-    const { getAllValidations } = useDocumentValidation(project.id || '');
+    // const { getAllValidations } = useDocumentValidation(project.id || ''); // Disabled — validation feature turned off
 
     const [comments, setComments] = useState('');
     const [receptionStatus, setReceptionStatus] = useState<'Validé' | 'Non validé'>('Validé');
@@ -283,10 +283,8 @@ export default function StDaoView({ project: initialProject, user }: StDaoViewPr
         }
 
         // Check document requirements and consultation
-        const validationMap = new Map(
-            Array.from(getAllValidations().entries()).map(([docId, validation]) => [docId, validation.status])
-        );
-        const gatingCheck = checkPhaseGating(documents, PROJECT_STAGES.ELABORATION, getConsultedIds(), validationMap, user.id);
+        // Validation map disabled — validation feature turned off
+        const gatingCheck = checkPhaseGating(documents, PROJECT_STAGES.ELABORATION, getConsultedIds(), undefined, user.id);
         if (!gatingCheck.canAdvance) {
             const errorMessage = getPhaseGatingErrorMessage(gatingCheck);
             toast({

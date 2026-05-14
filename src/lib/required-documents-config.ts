@@ -45,7 +45,7 @@ export function getRequiredDocumentsForStage(stage: ProjectStage): DocumentCateg
  */
 export function areAllRequiredDocumentsPresent(
   stage: ProjectStage,
-  documents: any[]
+  documents: any[] = []
 ): boolean {
   const requiredCategories = getRequiredDocumentsForStage(stage);
 
@@ -69,7 +69,7 @@ export function areAllRequiredDocumentsPresent(
  */
 export function getMissingRequiredDocuments(
   stage: ProjectStage,
-  documents: any[]
+  documents: any[] = []
 ): DocumentCategory[] {
   const requiredCategories = getRequiredDocumentsForStage(stage);
 
@@ -79,4 +79,38 @@ export function getMissingRequiredDocuments(
   );
 
   return requiredCategories.filter(category => !documentCategories.has(category));
+}
+
+/**
+ * Configuration for which stages require the user to consult (download/view)
+ * ALL existing documents before advancing.
+ * 
+ * This is SEPARATE from REQUIRED_DOCUMENTS_BY_STAGE:
+ * - REQUIRED_DOCUMENTS_BY_STAGE = which categories must be *uploaded/present*
+ * - CONSULTATION_REQUIRED_BY_STAGE = must the user *download/view* documents before advancing
+ * 
+ * When true, the user must have consulted every document in the project
+ * (except documents they uploaded themselves).
+ */
+export const CONSULTATION_REQUIRED_BY_STAGE: Record<ProjectStage, boolean> = {
+  [PROJECT_STAGES.ELABORATION]: false,
+  [PROJECT_STAGES.VALIDATION_SM]: true,
+  [PROJECT_STAGES.VALIDATION_CE]: true,
+  [PROJECT_STAGES.READY_FOR_PUBLICATION]: false,
+  [PROJECT_STAGES.TENDERING]: false,
+  [PROJECT_STAGES.AWARDING]: false,
+  [PROJECT_STAGES.CONTRACTING]: false,
+  [PROJECT_STAGES.EXECUTION]: false,
+  [PROJECT_STAGES.RECEPTION]: false,
+  [PROJECT_STAGES.LIQUIDATION]: false,
+  [PROJECT_STAGES.CLOSED]: false,
+};
+
+/**
+ * Check if consultation of all documents is required for a given stage
+ * @param stage - The project stage
+ * @returns true if the user must consult all documents before advancing
+ */
+export function isConsultationRequiredForStage(stage: ProjectStage): boolean {
+  return CONSULTATION_REQUIRED_BY_STAGE[stage] ?? false;
 }
