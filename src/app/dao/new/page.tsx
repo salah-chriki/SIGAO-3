@@ -33,7 +33,7 @@ import { withAuth } from '@/hooks/withAuth';
 import { DocumentOwnershipProvider } from '@/lib/document-ownership-context';
 import { formatDateTime } from '@/lib/formatDateTime';
 import { LotSection, areLotsValid as checkLotsValid, computeTotalBudget, type FormLot } from './components';
-import { checkPhaseGating } from '@/lib/phase-gating';
+import { checkPhaseGating, getPhaseGatingWarningMessage } from '@/lib/phase-gating';
 import { DocumentChecklist } from '@/components/shared/document-checklist';
 
 function NewDaoPage() {
@@ -266,9 +266,9 @@ function NewDaoPage() {
 
         if (!gatingCheck.canAdvance) {
             toast({
-                variant: 'destructive',
-                title: 'Documents requis',
-                description: gatingCheck.reason || 'Veuillez joindre tous les documents requis.',
+                title: 'Avertissement',
+                description: getPhaseGatingWarningMessage(gatingCheck, PROJECT_STAGES.ELABORATION),
+                duration: 10000,
             });
             setIsLoading(false);
             return;

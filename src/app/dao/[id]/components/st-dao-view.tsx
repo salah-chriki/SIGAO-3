@@ -39,7 +39,7 @@ import { hasUserPermission } from '@/lib/user-permissions';
 import { DocumentChecklist } from '@/components/shared/document-checklist';
 import { useDocumentConsultation } from '@/hooks/useDocumentConsultation';
 // import { useDocumentValidation } from '@/hooks/useDocumentValidation'; // Disabled — validation feature turned off
-import { checkPhaseGating, getPhaseGatingErrorMessage } from '@/lib/phase-gating';
+import { checkPhaseGating, getPhaseGatingWarningMessage } from '@/lib/phase-gating';
 
 
 interface StDaoViewProps {
@@ -286,11 +286,10 @@ export default function StDaoView({ project: initialProject, user }: StDaoViewPr
         // Validation map disabled — validation feature turned off
         const gatingCheck = checkPhaseGating(documents, PROJECT_STAGES.ELABORATION, getConsultedIds(), undefined, user.id);
         if (!gatingCheck.canAdvance) {
-            const errorMessage = getPhaseGatingErrorMessage(gatingCheck);
             toast({
-                variant: 'destructive',
-                title: 'Vérification des documents requise',
-                description: errorMessage
+                title: 'Avertissement',
+                            description: getPhaseGatingWarningMessage(gatingCheck, PROJECT_STAGES.ELABORATION),
+                            duration: 10000,
             });
             return;
         }

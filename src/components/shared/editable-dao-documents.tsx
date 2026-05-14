@@ -18,6 +18,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Loader2, Save, Download, AlertTriangle, RefreshCw, Settings, Trash2, Edit, Eye, Replace, RotateCcw } from 'lucide-react';
 import { useProjectStore } from '@/stores/project-store';
 import { useAuthStore } from '@/stores/auth-store';
+import { useDocumentStore } from '@/stores/document-store';
 import { useToast } from '@/hooks/use-toast';
 import { useErrorHandler } from '@/hooks/useErrorHandler';
 import { DaoDocumentList } from '@/components/shared/dao-document-list';
@@ -59,6 +60,7 @@ export function EditableDaoDocuments({
   const updateProject = useProjectStore((state) => state.updateProject);
   const params = useParams<{ id: string }>();
   const daoId = params?.id;
+  const setDocsInStore = useDocumentStore(state => state.setDocuments);
   
   // Document consultation tracking
   const { markAsConsulted } = useDocumentConsultation(daoId || project.id || '');
@@ -70,12 +72,16 @@ export function EditableDaoDocuments({
   const [isLoading, setIsLoading] = useState(false);
   const [lastRefresh, setLastRefresh] = useState<Date>(new Date());
   
-  // Sync documents state with parent
+  // Sync documents state with parent and shared store
   useEffect(() => {
     if (onDocumentsChange) {
       onDocumentsChange(documents);
     }
-  }, [documents, onDocumentsChange]);
+    const targetId = daoId || project.id || '';
+    if (targetId) {
+      setDocsInStore(targetId, documents);
+    }
+  }, [documents, onDocumentsChange, daoId, project.id, setDocsInStore]);
   
   // UI state management
   const [selectedDocument, setSelectedDocument] = useState<Document | null>(null);
@@ -672,7 +678,11 @@ export function EditableDaoDocuments({
     const initialDocs = project.dao.documents || [];
     const normalizedDocs = normalizeDocumentCategories(initialDocs);
     setDocuments(normalizedDocs);
-  }, [project.dao.documents, normalizeDocumentCategories]);
+    const targetId = daoId || project.id || '';
+    if (targetId) {
+      setDocsInStore(targetId, normalizedDocs);
+    }
+  }, [project.dao.documents, normalizeDocumentCategories, daoId, project.id, setDocsInStore]);
   
   // Fetch documents from API when component mounts
   useEffect(() => {
@@ -705,6 +715,8 @@ export function EditableDaoDocuments({
         if (isMounted) {
           setDocuments(normalizedData);
           setLastRefresh(new Date());
+          const targetId = daoId || project.id || '';
+          if (targetId) setDocsInStore(targetId, normalizedData);
         }
       } catch (error) {
         console.warn('Failed to fetch documents:', error);

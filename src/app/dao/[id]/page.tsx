@@ -102,7 +102,6 @@ function DaoDetailsPage() {
             stage: previousStage
           },
           history: [
-            ...displayProject.history,
             {
               timestamp: new Date(),
               userId: user?.id || 'dev',

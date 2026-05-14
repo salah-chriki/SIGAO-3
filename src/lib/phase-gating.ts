@@ -6,6 +6,7 @@
  * 2. Document CONSULTATION: Has the user downloaded/viewed all documents? (CONSULTATION_REQUIRED_BY_STAGE)
  */
 
+import React, { type ReactNode } from 'react';
 import type { Document, ProjectStage } from '@/lib/types';
 import { getRequiredDocumentsForStage, areAllRequiredDocumentsPresent, isConsultationRequiredForStage } from './required-documents-config';
 import type { DocumentValidationStatus } from '@/hooks/useDocumentValidation';
@@ -120,5 +121,72 @@ export function getPhaseGatingErrorMessage(gatingCheck: PhaseGatingCheck): strin
   }
 
   return gatingCheck.reason || 'Impossible de continuer à l\'étape suivante.';
+}
+
+/**
+ * Build a user-friendly warning message for blocked phase transitions.
+ * Includes the stage requirements so the UI can explain what is missing.
+ */
+export function getPhaseGatingWarningMessage(
+  gatingCheck: PhaseGatingCheck,
+  stage: ProjectStage
+): ReactNode {
+  if (gatingCheck.canAdvance) {
+    return '';
+  }
+
+  const requiredDocuments = getRequiredDocumentsForStage(stage);
+
+  const renderList = (items: string[]) => React.createElement(
+    'ul',
+    { className: 'mt-1 list-disc space-y-1 pl-5' },
+    items.map(item => React.createElement('li', { key: item }, item))
+  );
+
+  const sections: ReactNode[] = [];
+
+  sections.push(
+    React.createElement(
+      'p',
+      { key: 'intro', className: 'font-medium' },
+      'Avant de passer à l\'étape suivante, veuillez vérifier les éléments ci-dessous.'
+    )
+  );
+
+  if (requiredDocuments.length > 0) {
+    sections.push(
+      React.createElement(
+        'div',
+        { key: 'required' },
+        React.createElement('p', { className: 'text-sm font-medium' }, 'Fichiers requis pour cette étape'),
+        renderList(requiredDocuments)
+      )
+    );
+  }
+
+  if (gatingCheck.missingDocuments.length > 0) {
+    sections.push(
+      React.createElement(
+        'div',
+        { key: 'missing' },
+        React.createElement('p', { className: 'text-sm font-medium' }, 'Documents manquants'),
+        renderList(gatingCheck.missingDocuments)
+      )
+    );
+  }
+
+  if (gatingCheck.unconsuledDocuments.length > 0) {
+    sections.push(
+      React.createElement(
+        'div',
+        { key: 'consult' },
+        React.createElement('p', { className: 'text-sm font-medium' }, 'Documents à consulter'),
+        React.createElement('p', { className: 'text-sm text-muted-foreground' }, 'Veuillez consulter chaque document ci-dessous avant de continuer.'),
+        renderList(gatingCheck.unconsuledDocuments)
+      )
+    );
+  }
+
+  return React.createElement('div', { className: 'space-y-3' }, sections);
 }
 

@@ -2,11 +2,11 @@
 
 import { formatDateTime } from "@/lib/formatDateTime";
 import { usePasswordStatus } from '@/hooks/use-password-status';
-import { useState, useMemo } from 'react';
+import { useState, useMemo, useEffect } from 'react';
 import dynamic from 'next/dynamic';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import type { Project, User, Bid, ProjectStage, UserRole } from '@/lib/types';
+import type { Project, User, Bid, ProjectStage, UserRole, Document } from '@/lib/types';
 import { useProjectStore } from '@/stores/project-store';
 import { useNotificationStore } from '@/stores/notification-store';
 import { Button } from '@/components/ui/button';
@@ -20,8 +20,8 @@ import { fr } from 'date-fns/locale';
 import { ProvisionalTimeline } from './provisional-timeline';
 import { useProjectMasterStore } from '@/stores/project-master-store';
 import { useAuthStore } from '@/stores/auth-store';
+import { useDocumentStore } from '@/stores/document-store';
 import { Badge } from '@/components/ui/badge';
-import { EditableDaoDocuments } from '@/components/shared/editable-dao-documents';
 import { cn, completePreviousStage } from '@/lib/utils';
 import { useDirectionStore } from '@/stores/direction-store';
 import { useDivisionStore } from '@/stores/division-store';
@@ -35,7 +35,7 @@ import { DaoDetails } from './dao-details';
 import { hasUserPermission } from '@/lib/user-permissions';
 import { useDocumentConsultation } from '@/hooks/useDocumentConsultation';
 import { useDocumentValidation } from '@/hooks/useDocumentValidation';
-import { checkPhaseGating, getPhaseGatingErrorMessage } from '@/lib/phase-gating';
+import { checkPhaseGating, getPhaseGatingWarningMessage } from '@/lib/phase-gating';
 import { DocumentChecklist } from '@/components/shared/document-checklist';
 
 // Dynamic imports for action components
@@ -67,6 +67,8 @@ export default function SmDaoView({ project, user }: SmDaoViewProps) {
   const { directions } = useDirectionStore();
   const { divisions } = useDivisionStore();
   const { projects: allProjects } = useProjectStore();
+  const fetchDocuments = useDocumentStore(state => state.fetchDocuments);
+  const storedDocuments = useDocumentStore(state => state.getDocuments(project.id || ''));
 
   const directionAbbrMap = useMemo(() => new Map(directions.map(d => [d.id, d.abbreviation])), [directions]);
   const divisionAbbrMap = useMemo(() => new Map(divisions.map(d => [d.id, d.abbreviation])), [divisions]);
@@ -87,6 +89,37 @@ export default function SmDaoView({ project, user }: SmDaoViewProps) {
   // Document consultation and validation hooks (must be at top level)
   const { getConsultedIds } = useDocumentConsultation(project.id || '');
   const { getAllValidations } = useDocumentValidation(project.id || '');
+
+  // Local documents state kept in sync with EditableDaoDocuments
+  const [documents, setDocuments] = useState<Document[]>(project.dao.documents || storedDocuments);
+  useEffect(() => {
+    setDocuments(project.dao.documents || storedDocuments);
+  }, [project.dao.documents, storedDocuments]);
+
+  useEffect(() => {
+    const daoId = project.id || '';
+    if (!daoId) return;
+
+    const hasProjectDocs = Array.isArray(project.dao.documents) && project.dao.documents.length > 0;
+    const hasStoredDocs = storedDocuments.length > 0;
+
+    if (hasProjectDocs || hasStoredDocs) return;
+
+    let cancelled = false;
+    fetchDocuments(daoId)
+      .then(fetched => {
+        if (!cancelled) {
+          setDocuments(fetched);
+        }
+      })
+      .catch(error => {
+        console.warn('Failed to prefetch DAO documents for gating:', error);
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [project.id, project.dao.documents, storedDocuments, fetchDocuments]);
 
   // Get awarded bids from lots (new architecture)
   const awardedBids = useMemo(() => {
@@ -129,10 +162,14 @@ export default function SmDaoView({ project, user }: SmDaoViewProps) {
        const validationMap = new Map(
          Array.from(getAllValidations().entries()).map(([docId, validation]) => [docId, validation.status])
        );
-       const gatingCheck = checkPhaseGating(project.dao.documents || [], PROJECT_STAGES.VALIDATION_SM, getConsultedIds(), validationMap);
+      const gatingCheck = checkPhaseGating(documents || [], PROJECT_STAGES.VALIDATION_SM, getConsultedIds(), validationMap);
        if (!gatingCheck.canAdvance) {
-         const errorMessage = getPhaseGatingErrorMessage(gatingCheck);
-         throw new Error(errorMessage);
+           toast({
+             title: 'Avertissement',
+             description: getPhaseGatingWarningMessage(gatingCheck, PROJECT_STAGES.VALIDATION_SM),
+             duration: 10000,
+           });
+           return;
        }
 
        // Require reference to be provided manually (AUTO_GENERATE temporarily disabled)
@@ -779,10 +816,11 @@ export default function SmDaoView({ project, user }: SmDaoViewProps) {
           project={project}
           user={user}
           canEditDocuments={isValidationSmStage || isReadyToPublish || isBiddingStage || isAwardStage || isContractingStage || isLiquidationStage}
+          onDocumentsChange={setDocuments}
         />
         {/* Document Checklist for current phase */}
         <DocumentChecklist 
-          documents={project.dao.documents || []}
+          documents={documents}
           currentStage={currentStage}
           projectId={project.id || ''}
           className="mt-6"

@@ -2,7 +2,7 @@ import React from 'react';
 import { Button } from '@/components/ui/button';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
-import { Eye, Download, Settings, Edit, Trash2, MoreVertical, RotateCcw, Shield, Loader2 } from 'lucide-react';
+import { Download, Settings, Edit, Trash2, MoreVertical, RotateCcw, Shield, Loader2 } from 'lucide-react';
 import { useDocumentPermissions, useCurrentUser } from '@/lib/document-ownership-context';
 import { PermissionTooltip, usePermissionScenario } from './permission-tooltip';
 import { AdminOverrideDialog, useAdminOverrideDialog } from './admin-override-dialog';
@@ -139,24 +139,9 @@ export function DocumentActions({
         role="toolbar"
         aria-label={`Actions pour le document ${document.name}`}
       >
-      {/* View and Download - Available in view and overview modes */}
+      {/* Download - Available in view and overview modes */}
       {(managementMode === 'view' || managementMode === 'overview') && (
         <>
-          <Button
-            variant="ghost"
-            size="icon"
-            onClick={() => onView(document)}
-            disabled={loadingStates?.isPerformingAction && loadingStates?.actionType === 'view'}
-            className="h-6 w-6 p-0 hover:bg-blue-100 focus:bg-blue-100"
-            aria-label={`Consulter ${document.name} dans un nouvel onglet`}
-            title="Consulter le document"
-          >
-            {loadingStates?.isPerformingAction && loadingStates?.actionType === 'view' ? (
-              <Loader2 className="h-3 w-3 animate-spin" aria-hidden="true" />
-            ) : (
-              <Eye className="h-3 w-3" aria-hidden="true" />
-            )}
-          </Button>
           <Button
             variant="ghost"
             size="icon"
@@ -228,18 +213,6 @@ export function DocumentActions({
             </Button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end" className="w-48">
-            <DropdownMenuItem 
-              onClick={() => onView(document)}
-              disabled={loadingStates?.isPerformingAction && loadingStates?.actionType === 'view'}
-              title="Consulter le document"
-            >
-              {loadingStates?.isPerformingAction && loadingStates?.actionType === 'view' ? (
-                <Loader2 className="h-3 w-3 mr-2 animate-spin" aria-hidden="true" />
-              ) : (
-                <Eye className="h-3 w-3 mr-2" aria-hidden="true" />
-              )}
-              Consulter (nouvel onglet)
-            </DropdownMenuItem>
             <DropdownMenuItem 
               onClick={() => onDownload(document)}
               disabled={isDownloadDisabled || (loadingStates?.isPerformingAction && loadingStates?.actionType === 'download')}
