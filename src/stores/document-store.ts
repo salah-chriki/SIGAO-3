@@ -12,10 +12,12 @@ interface DocumentStoreState {
   clearDocuments: (daoId: string) => void;
 }
 
+const EMPTY_DOCUMENTS: Document[] = [];
+
 export const useDocumentStore = create<DocumentStoreState>((set, get) => ({
   byDaoId: {},
   getDocuments: (daoId: string) => {
-    return get().byDaoId[daoId] || [];
+    return get().byDaoId[daoId] ?? EMPTY_DOCUMENTS;
   },
   setDocuments: (daoId: string, documents: Document[]) => {
     set(state => ({ byDaoId: { ...state.byDaoId, [daoId]: documents } }));
@@ -24,7 +26,7 @@ export const useDocumentStore = create<DocumentStoreState>((set, get) => ({
     if (!daoId) return [];
 
     const cached = get().byDaoId[daoId];
-    if (cached && cached.length > 0) return cached;
+    if (cached) return cached;
 
     const response = await fetch(`/api/documents/dao/${daoId}`, {
       credentials: 'include',

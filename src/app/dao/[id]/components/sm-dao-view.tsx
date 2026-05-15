@@ -91,10 +91,17 @@ export default function SmDaoView({ project, user }: SmDaoViewProps) {
   const { getAllValidations } = useDocumentValidation(project.id || '');
 
   // Local documents state kept in sync with EditableDaoDocuments
-  const [documents, setDocuments] = useState<Document[]>(project.dao.documents || storedDocuments);
-  useEffect(() => {
-    setDocuments(project.dao.documents || storedDocuments);
+  const sourceDocuments = useMemo(() => {
+    const projectDocuments = project.dao.documents;
+    return Array.isArray(projectDocuments) && projectDocuments.length > 0
+      ? projectDocuments
+      : storedDocuments;
   }, [project.dao.documents, storedDocuments]);
+
+  const [documents, setDocuments] = useState<Document[]>(sourceDocuments);
+  useEffect(() => {
+    setDocuments(sourceDocuments);
+  }, [sourceDocuments]);
 
   useEffect(() => {
     const daoId = project.id || '';
@@ -837,4 +844,3 @@ export default function SmDaoView({ project, user }: SmDaoViewProps) {
     </Tabs>
   );
 }
-
