@@ -13,8 +13,19 @@ import { fr } from "date-fns/locale";
 export function formatDateTime(date: Date | string, dateFormat = "yyyy-MM-dd HH:mm:ss", isUTC = true) {
   if (!date) return "";
 
-  // Parse date
-  const parsedDate = typeof date === "string" ? new Date(date + (isUTC ? "Z" : "")) : date;
+  // Parse date safely
+  let parsedDate: Date;
+  if (typeof date === "string") {
+    // Check if the string already has a timezone indicator (Z or offset like +00:00)
+    const hasTimezone = date.endsWith("Z") || date.endsWith("z") || /[+-]\d{2}:?\d{2}$/.test(date);
+    const dateString = isUTC && !hasTimezone ? `${date}Z` : date;
+    parsedDate = new Date(dateString);
+  } else {
+    parsedDate = date;
+  }
+
+  // Return empty string if date is invalid
+  if (isNaN(parsedDate.getTime())) return "";
 
   // Get local timezone dynamically
   const timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone;
@@ -22,5 +33,5 @@ export function formatDateTime(date: Date | string, dateFormat = "yyyy-MM-dd HH:
   // Convert to local timezone
   const zonedDate = toZonedTime(parsedDate, timeZone);
 
-  return format(zonedDate, dateFormat, {locale: fr});
+  return format(zonedDate, dateFormat, { locale: fr });
 }

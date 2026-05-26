@@ -136,7 +136,7 @@ export function NewAwardActions({ project }: NewAwardActionsProps) {
                 submissionDate: actionDate,
                 observations,
             };
-            handleConfirmAward(newBid, selectedLot, actionDate);
+            await handleConfirmAward(newBid, selectedLot, actionDate);
             handleAwardDialogOpen(false);
         } finally {
             setIsSubmitting(false);

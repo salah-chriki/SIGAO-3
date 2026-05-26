@@ -18,6 +18,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Loader2, Save, Download, AlertTriangle, RefreshCw, Settings, Trash2, Edit, Eye, Replace, RotateCcw } from 'lucide-react';
 import { useProjectStore } from '@/stores/project-store';
 import { useAuthStore } from '@/stores/auth-store';
+import { useDocumentStore } from '@/stores/document-store';
 import { useToast } from '@/hooks/use-toast';
 import { useErrorHandler } from '@/hooks/useErrorHandler';
 import { DaoDocumentList } from '@/components/shared/dao-document-list';
@@ -38,6 +39,10 @@ import { DocumentListWithFilters } from './document-management/document-list-wit
 import { DocumentOwnershipProvider } from '@/lib/document-ownership-context';
 import type { EditableDaoDocumentsProps, ManagementMode } from './document-management/types';
 import { DocumentSkeleton } from '@/components/shared/document-management/document-skeleton';
+import { useDocumentConsultation } from '@/hooks/useDocumentConsultation';
+import { DocumentValidationControl } from '@/components/shared/document-validation-control';
+import { DocumentChecklist } from '@/components/shared/document-checklist';
+import { PROJECT_STAGES } from "@/lib/types";
 
 /**
  * Enhanced document management component with improved accessibility,
@@ -47,13 +52,18 @@ export function EditableDaoDocuments({
   project, 
   user, 
   canEdit, 
-  title = "Documents de l’appel d’offres",
+  title = "Documents de l'appel d'offres",
+  onDocumentsChange,
 }: EditableDaoDocumentsProps) {
   const { toast } = useToast();
   const { handleApiError, handleNetworkError, handleAuthError, handlePermissionError, handleGenericError } = useErrorHandler();
   const updateProject = useProjectStore((state) => state.updateProject);
   const params = useParams<{ id: string }>();
   const daoId = params?.id;
+  const setDocsInStore = useDocumentStore(state => state.setDocuments);
+  
+  // Document consultation tracking
+  const { markAsConsulted } = useDocumentConsultation(daoId || project.id || '');
   
   // Document state management
   const [documents, setDocuments] = useState<Document[]>([]);
@@ -61,6 +71,17 @@ export function EditableDaoDocuments({
   const [isSaving, setIsSaving] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [lastRefresh, setLastRefresh] = useState<Date>(new Date());
+  
+  // Sync documents state with parent and shared store
+  useEffect(() => {
+    if (onDocumentsChange) {
+      onDocumentsChange(documents);
+    }
+    const targetId = daoId || project.id || '';
+    if (targetId) {
+      setDocsInStore(targetId, documents);
+    }
+  }, [documents, onDocumentsChange, daoId, project.id, setDocsInStore]);
   
   // UI state management
   const [selectedDocument, setSelectedDocument] = useState<Document | null>(null);
@@ -123,12 +144,14 @@ export function EditableDaoDocuments({
     });
 
     if (success) {
+      // Mark document as consulted when successfully downloaded
+      markAsConsulted(doc.id || doc.name || '', 'downloaded');
       toast({
         title: 'Téléchargement réussi',
         description: `${filename} a été téléchargé avec succès.`,
       });
     }
-  }, [toast, handleApiError]);
+  }, [toast, handleApiError, markAsConsulted]);
 
   // Handle document metadata update
   const handleUpdateDocumentMetadata = useCallback(async (doc: Document, updates: { name?: string; category?: string; description?: string }) => {
@@ -655,7 +678,11 @@ export function EditableDaoDocuments({
     const initialDocs = project.dao.documents || [];
     const normalizedDocs = normalizeDocumentCategories(initialDocs);
     setDocuments(normalizedDocs);
-  }, [project.dao.documents, normalizeDocumentCategories]);
+    const targetId = daoId || project.id || '';
+    if (targetId) {
+      setDocsInStore(targetId, normalizedDocs);
+    }
+  }, [project.dao.documents, normalizeDocumentCategories, daoId, project.id, setDocsInStore]);
   
   // Fetch documents from API when component mounts
   useEffect(() => {
@@ -688,6 +715,8 @@ export function EditableDaoDocuments({
         if (isMounted) {
           setDocuments(normalizedData);
           setLastRefresh(new Date());
+          const targetId = daoId || project.id || '';
+          if (targetId) setDocsInStore(targetId, normalizedData);
         }
       } catch (error) {
         console.warn('Failed to fetch documents:', error);
@@ -923,10 +952,10 @@ export function EditableDaoDocuments({
     setIsDirty(currentDocsString !== projectDocsString);
   }, [documents, project.dao.documents]);
 
-  // Early return for non-editable view
-  if (!canEdit) {
-    return <DaoDocumentList title={title} documents={documents} />;
-  }
+   // Early return for non-editable view
+   if (!canEdit) {
+     return <DaoDocumentList title={title} documents={documents} showValidation={true} />;
+   }
 
   return (
     <DocumentOwnershipProvider>
@@ -1129,7 +1158,7 @@ export function EditableDaoDocuments({
               ) : (
                 <div className="mt-2 space-y-2 rounded-md border p-2">
                   {documents.map((doc) => (
-                    <div key={`${doc.name}-${doc.id || 'local'}`} className="flex items-center justify-between gap-4">
+                    <div key={`${doc.name}-${doc.id || 'local'}`} className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between border-b pb-2 last:border-b-0 last:pb-0">
                       <div className="flex min-w-0 items-center gap-3">
                         <div className="shrink-0">
                           {React.createElement(getFileIcon(doc.name), {
@@ -1142,18 +1171,25 @@ export function EditableDaoDocuments({
                           <p className="text-xs text-muted-foreground truncate">{formatFileSize(doc.size)}</p>
                         </div>
                       </div>
-                      <div className="flex shrink-0 items-center gap-2">
-                        <Badge variant="outline" className="hidden sm:inline-flex truncate max-w-[120px]">
+                      <div className="flex flex-wrap items-center gap-2 sm:gap-3">
+                        <Badge variant="outline" className="shrink-0 hidden sm:inline-flex truncate max-w-[120px]">
                           <span className="truncate">{doc.category || 'Autre'}</span>
                         </Badge>
                         
-                    
+                        {/* Validation Control disabled - no validation required for now */}
+                        {/* <div className="shrink-0">
+                          <DocumentValidationControl 
+                            document={doc}
+                            projectId={project.id || ''}
+                            compact={false}
+                          />
+                        </div> */}
                         
                         {/* Download button */}
                         <Button 
                           variant="ghost" 
                           size="icon" 
-                          className="h-8 w-8" 
+                          className="h-8 w-8 shrink-0" 
                           onClick={() => handleDownload(doc)}
                           disabled={!doc.id && (!doc.url || doc.url === '#')}
                         >
@@ -1168,6 +1204,14 @@ export function EditableDaoDocuments({
             </section>
           </>
         )}
+        {/* Document Checklist - displays required docs for current phase */}
+        <DocumentChecklist 
+          documents={documents}
+          currentStage={project.stage || PROJECT_STAGES.ELABORATION}
+          projectId={daoId || project.id || ''}
+          className="mt-6 border-none bg-slate-50/30"
+          currentUserId={user.id}
+        />
       </CardContent>
 
 
@@ -1388,7 +1432,7 @@ export function EditableDaoDocuments({
                     <SelectItem value="CPS">CPS</SelectItem>
                     <SelectItem value="RC">RC</SelectItem>
                     <SelectItem value="Note de présentation">Note de présentation</SelectItem>
-                    <SelectItem value="Avis de l'appel d'offres">Avis de l'appel d'offres</SelectItem>
+                    <SelectItem value="Avis de l’appel d’offre">Avis de l’appel d’offre</SelectItem>
                     <SelectItem value="Marché">Marché</SelectItem>
                     <SelectItem value="OS">OS</SelectItem>
                     <SelectItem value="Autre">Autre</SelectItem>

@@ -12,9 +12,11 @@ import { hasUserPermission } from '@/lib/user-permissions';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import dynamic from 'next/dynamic';
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 import { useAuthStore } from '@/stores/auth-store';
 import { withAuth } from '@/hooks/withAuth';
+import { PROJECT_STAGES } from '@/lib/types';
+import { RefreshCw } from 'lucide-react';
 
 
 function DaoLoadingSkeleton() {
@@ -54,10 +56,18 @@ function DaoDetailsPage() {
   }, [fetchProjects, user]);
 
   const project = projects.find(p => p.id === id);
-  const isLoading = !_hydrated || !user;
+  
+  // Cache the last known project so re-fetches don't unmount the view
+  const cachedProjectRef = useRef<typeof project>(project);
+  if (project) {
+    cachedProjectRef.current = project;
+  }
+  const displayProject = project || cachedProjectRef.current;
 
+  // Only show loading skeleton on initial load (never had data yet)
+  const isInitialLoading = !user || (!_hydrated && !displayProject);
 
-  if (isLoading) {
+  if (isInitialLoading) {
     return (
       <main className="flex-1 space-y-8 p-4 md:p-8">
         <DaoLoadingSkeleton />
@@ -65,7 +75,7 @@ function DaoDetailsPage() {
     );
   }
 
-  if (!project) {
+  if (!displayProject) {
     return (
       <main className="flex-1 space-y-8 p-4 md:p-8">
         <Alert variant="destructive">
@@ -77,24 +87,57 @@ function DaoDetailsPage() {
     );
   }
 
+  const handleDevGoBack = async () => {
+    if (!displayProject) return;
+    const stagesArray = Object.values(PROJECT_STAGES);
+    const currentIndex = stagesArray.indexOf(displayProject.stage as any);
+    if (currentIndex > 0) {
+      try {
+        const previousStage = stagesArray[currentIndex - 1];
+        const updatedProject = {
+          ...displayProject,
+          stage: previousStage,
+          dao: {
+            ...displayProject.dao,
+            stage: previousStage
+          },
+          history: [
+            {
+              timestamp: new Date(),
+              userId: user?.id || 'dev',
+              action: 'DEV_REVERT_STAGE' as any,
+              stage: previousStage
+            }
+          ]
+        };
+        await useProjectStore.getState().updateProject(updatedProject);
+        alert(`Succès! Le projet a été reculé à l'étape: ${previousStage}`);
+      } catch (e: any) {
+        alert(`Erreur lors du recul de l'étape: ${e.message}`);
+      }
+    } else {
+      alert("Ce projet est déjà à la première étape.");
+    }
+  };
+
   const renderView = () => {
     if (!user) return <DaoLoadingSkeleton />;
     switch (user.role) {
       case 'Admin':
       case 'Consultant':
-        return <AdminDaoView project={project} user={user} />;
+        return <AdminDaoView project={displayProject} user={user} />;
       case 'ST':
-        return <StDaoView project={project} user={user} />;
+        return <StDaoView project={displayProject} user={user} />;
       case 'SM':
-        return <SmDaoView project={project} user={user} />;
+        return <SmDaoView project={displayProject} user={user} />;
       case 'CE':
-        return <CeDaoView project={project} user={user} />;
+        return <CeDaoView project={displayProject} user={user} />;
       case 'SB':
-        return <SbDaoView project={project} user={user} />;
+        return <SbDaoView project={displayProject} user={user} />;
       case 'SOR':
-        return <SorDaoView project={project} user={user} />;
+        return <SorDaoView project={displayProject} user={user} />;
       case 'TP':
-        return <TpDaoView project={project} user={user} />;
+        return <TpDaoView project={displayProject} user={user} />;
       default:
         return <div>Aucune vue disponible pour votre rôle.</div>;
     }
@@ -107,18 +150,32 @@ function DaoDetailsPage() {
           <ArrowLeft className="h-5 w-5" />
           <span className="sr-only">Retour</span>
         </Button>
-        <div className="space-y-1">
+        <div className="space-y-1 flex-1">
           <div className="flex items-center gap-4">
-            <h1 className="text-3xl md:text-4xl font-bold font-headline">{project.name}</h1>
-            {project.dao.reference && <Badge variant="outline" className="text-base font-mono">{project.dao.reference}</Badge>}
+            <h1 className="text-3xl md:text-4xl font-bold font-headline">{displayProject.name}</h1>
+            {displayProject.dao.reference && <Badge variant="outline" className="text-base font-mono">{displayProject.dao.reference}</Badge>}
+
+            {/* Dev Only: Go Back Button */}
+            {process.env.NODE_ENV === 'development' && (
+              <Button
+                variant="destructive"
+                size="sm"
+                className="ml-auto flex items-center gap-2"
+                onClick={handleDevGoBack}
+                title="Mode Dev: Retourner à l'étape précédente"
+              >
+                <RefreshCw className="h-4 w-4" />
+                Dev: Étape précédente
+              </Button>
+            )}
           </div>
-          <p className="text-lg text-muted-foreground">{project.dao.title}</p>
+          <p className="text-lg text-muted-foreground">{displayProject.dao.title}</p>
         </div>
       </div>
-      {project.stage && (
+      {displayProject.stage && (
         <Card className="shadow-lg">
           <CardContent className="p-4 md:p-6">
-            <LifecycleTracker currentStage={project.stage} history={project.history} variant="full" />
+            <LifecycleTracker currentStage={displayProject.stage} history={displayProject.history} variant="full" />
           </CardContent>
         </Card>
       )}

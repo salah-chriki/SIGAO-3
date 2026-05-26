@@ -61,6 +61,18 @@ const formatFileSize = (bytes?: number): string => {
     return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
 };
 
+const detectCategoryFromFileName = (fileName: string): DocumentCategory => {
+    const lowerName = fileName.toLowerCase();
+    if (lowerName.includes('cps')) return 'CPS';
+    if (lowerName.includes('rc')) return 'RC';
+    // Use the exact string from DocumentCategory including the curly apostrophe
+    if (lowerName.includes('avis')) return 'Avis de l’appel d’offre';
+    if (lowerName.includes('note') || lowerName.includes('presentat')) return 'Note de présentation';
+    if (lowerName.includes('march')) return 'Marché';
+    if (lowerName.includes('os')) return 'OS';
+    return 'Autre';
+};
+
 interface PendingUpload {
     file: File;
     name: string;
@@ -135,7 +147,7 @@ export function StandaloneDocumentUploader({
         const newPendingUploads: PendingUpload[] = fileArray.map(file => ({
             file,
             name: file.name,
-            category: 'Autre', // Default category
+            category: detectCategoryFromFileName(file.name),
             status: 'pending'
         }));
 

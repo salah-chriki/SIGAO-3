@@ -35,26 +35,28 @@ export function exportToCSV(data: any[], filename: string): void {
  * @param filename - Name of the exported file (without extension)
  */
 export function exportToExcel(data: any[], filename: string): void {
-  try {
-    // Dynamically import xlsx to avoid server-side issues
-    import('xlsx').then(({ utils, writeFile }) => {
-      // Create worksheet
-      const ws = utils.json_to_sheet(data);
-      
-      // Create workbook
-      const wb = utils.book_new();
-      utils.book_append_sheet(wb, ws, 'Data');
-      
-      // Export to file
-      writeFile(wb, `${filename}.xlsx`);
-    }).catch(error => {
-      console.error('Error loading xlsx library:', error);
-      throw new Error('Failed to load Excel export library');
+  import('exceljs').then(({ default: ExcelJS }) => {
+    const wb = new ExcelJS.Workbook();
+    const ws = wb.addWorksheet('Data');
+
+    if (data.length > 0) {
+      ws.columns = Object.keys(data[0]).map(key => ({ header: key, key }));
+      data.forEach(row => ws.addRow(row));
+    }
+
+    wb.xlsx.writeBuffer().then(buffer => {
+      const blob = new Blob([buffer], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = `${filename}.xlsx`;
+      link.click();
+      URL.revokeObjectURL(url);
     });
-  } catch (error) {
+  }).catch(error => {
     console.error('Error exporting to Excel:', error);
     throw new Error('Failed to export data to Excel');
-  }
+  });
 }
 
 /**

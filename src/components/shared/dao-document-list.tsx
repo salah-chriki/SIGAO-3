@@ -12,6 +12,8 @@ import { downloadFile, createAuthHeaders } from '@/lib/auth-utils';
 import { mapCategoryToFrontend } from '@/lib/document-category-mapping';
 import { DocumentOwnershipProvider } from '@/lib/document-ownership-context';
 import { OwnershipBadge } from '@/components/shared/document-management/ownership-badge';
+import { DocumentValidationControl } from '@/components/shared/document-validation-control';
+import { useDocumentConsultation } from '@/hooks/useDocumentConsultation';
 
 const getFileIcon = (fileName?: string) => {
     if (!fileName) return <Paperclip className="h-5 w-5 text-muted-foreground" />;
@@ -42,15 +44,19 @@ const formatFileSize = (bytes?: number): string => {
 interface DaoDocumentListProps {
   title?: string;
   documents?: Document[]; // Add documents prop
+  showValidation?: boolean; // Show validation controls
 }
 
-function DaoDocumentListContent({ title = "Documents", documents: propDocuments }: DaoDocumentListProps) {
+function DaoDocumentListContent({ title = "Documents", documents: propDocuments, showValidation = false }: DaoDocumentListProps) {
   const params = useParams<{ id: string }>();
   const daoId = params?.id;
   const [documents, setDocuments] = useState<Document[] | null>(propDocuments || null);
   const [isLoading, setIsLoading] = useState<boolean>(!propDocuments); // Not loading if documents are provided
   const [error, setError] = useState<string | null>(null);
   const { toast } = useToast();
+
+  // Document consultation tracking
+  const { markAsConsulted } = useDocumentConsultation(daoId || '');
   
   // Function to normalize document categories from backend to frontend
   const normalizeDocumentCategories = useCallback((docs: Document[]): Document[] => {
@@ -94,6 +100,8 @@ function DaoDocumentListContent({ title = "Documents", documents: propDocuments 
     });
 
     if (success) {
+      // Mark document as consulted when successfully downloaded
+      markAsConsulted(doc.id || doc.name || '', 'downloaded');
       toast({
         title: 'Téléchargement réussi',
         description: `${filename} a été téléchargé avec succès.`,
@@ -196,7 +204,7 @@ function DaoDocumentListContent({ title = "Documents", documents: propDocuments 
       <h4 className="text-sm font-medium text-muted-foreground">{title}</h4>
       <div className="mt-2 space-y-2 rounded-md border p-2">
         {documents.map((doc) => (
-          <div key={doc.id || doc.name} className="flex items-center justify-between gap-4">
+          <div key={doc.id || doc.name} className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between border-b pb-2 last:border-b-0 last:pb-0">
             <div className="flex min-w-0 items-center gap-3">
               <div className="shrink-0">{getFileIcon(doc.name)}</div>
               <div className="min-w-0">
@@ -204,18 +212,28 @@ function DaoDocumentListContent({ title = "Documents", documents: propDocuments 
                 <p className="text-xs text-muted-foreground">{formatFileSize(doc.size)}</p>
               </div>
             </div>
-             <div className="flex shrink-0 items-center gap-2">
-               <Badge variant="outline" className="hidden sm:inline-flex">{doc.category || 'Autre'}</Badge>
-               <OwnershipBadge 
-                 document={doc} 
-                 variant="compact"
-                 className="hidden md:inline-flex"
-               />
-                <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => handleDownload(doc)}>
-                  <Download className="h-4 w-4" />
-                  <span className="sr-only">Télécharger {doc.name}</span>
-                </Button>
-             </div>
+            <div className="flex flex-wrap items-center gap-2 sm:gap-3">
+              <Badge variant="outline" className="shrink-0 hidden sm:inline-flex">{doc.category || 'Autre'}</Badge>
+              <OwnershipBadge 
+                document={doc} 
+                variant="compact"
+                className="shrink-0 hidden md:inline-flex"
+              />
+              {/* Validation Control commented out as requested */}
+              {/* {showValidation && (
+                <div className="shrink-0">
+                  <DocumentValidationControl 
+                    document={doc}
+                    projectId={daoId || ''}
+                    compact={true}
+                  />
+                </div>
+              )} */}
+              <Button variant="ghost" size="icon" className="h-8 w-8 shrink-0" onClick={() => handleDownload(doc)}>
+                <Download className="h-4 w-4" />
+                <span className="sr-only">Télécharger {doc.name}</span>
+              </Button>
+            </div>
           </div>
         ))}
       </div>

@@ -28,6 +28,7 @@ export interface EditableDaoDocumentsProps {
   user: User;
   canEdit: boolean;
   title?: string;
+  onDocumentsChange?: (documents: Document[]) => void;
 }
 
 export interface ManagementContent {

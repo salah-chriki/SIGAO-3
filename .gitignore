@@ -31,6 +31,9 @@ yarn-debug.log*
 yarn-error.log*
 .pnpm-debug.log*
 
+# bun
+bun.lockb
+
 # vercel
 .vercel
 
@@ -41,6 +44,13 @@ next-env.d.ts
 .genkit/*
 .env.*
 !.env.example
+!.env.test.local.example
+
+# playwright
+/e2e/.auth/
+/playwright-report/
+/test-results/
+/playwright/.cache/
 
 # firebase
 firebase-debug.log

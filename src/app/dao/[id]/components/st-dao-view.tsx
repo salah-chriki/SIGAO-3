@@ -36,6 +36,10 @@ import { formatDateTime } from '@/lib/formatDateTime';
 import { LotSection, areLotsValid } from '@/app/dao/new/components/lot-section';
 import type { FormLot } from '@/app/dao/new/components/lot-card';
 import { hasUserPermission } from '@/lib/user-permissions';
+import { DocumentChecklist } from '@/components/shared/document-checklist';
+import { useDocumentConsultation } from '@/hooks/useDocumentConsultation';
+// import { useDocumentValidation } from '@/hooks/useDocumentValidation'; // Disabled — validation feature turned off
+import { checkPhaseGating, getPhaseGatingWarningMessage } from '@/lib/phase-gating';
 
 
 interface StDaoViewProps {
@@ -77,7 +81,7 @@ export default function StDaoView({ project: initialProject, user }: StDaoViewPr
     const [description, setDescription] = useState(project.dao.description);
     const [budget, setBudget] = useState(String(project.dao.estimatedBudget));
     const [launchDate, setLaunchDate] = useState<Date | undefined>(
-        project.dao.expectedLaunchDate ? new Date(project.dao.expectedLaunchDate) : undefined
+        project.dao.expectedLaunchDate ? new Date(formatDateTime(project.dao.expectedLaunchDate)) : undefined
     );
     const [priority, setPriority] = useState<Priority>((project.dao.priority as Priority) || 'Moyenne');
     const [nature, setNature] = useState<Nature>((project.dao.nature as Nature) || 'Services');
@@ -85,6 +89,7 @@ export default function StDaoView({ project: initialProject, user }: StDaoViewPr
         ['AO', 'BC'].includes(project.dao.passationMode || '') ? (project.dao.passationMode as PassationMode) : 'AO'
     );
     const [documents, setDocuments] = useState<Document[]>(project.dao.documents || []);
+
 
     // Initialize lots from existing project data or create a default lot
     const initializeLots = (): FormLot[] => {
@@ -101,8 +106,13 @@ export default function StDaoView({ project: initialProject, user }: StDaoViewPr
         return [{ lotNumber: '1', title: '', description: '', estimatedBudget: String(project.dao.estimatedBudget || '') }];
     };
     const [lots, setLots] = useState<FormLot[]>(initializeLots);
+    const [projectMasterId, setProjectMasterId] = useState<string | undefined>(project.projectMasterId);
     const [activeTab, setActiveTab] = useState("actions");
     const canViewHistory = user.role === 'Admin' || hasUserPermission(user, 'AccessAOHistory');
+
+    // Document consultation hook (must be at top level)
+    const { getConsultedIds } = useDocumentConsultation(project.id || '');
+    // const { getAllValidations } = useDocumentValidation(project.id || ''); // Disabled — validation feature turned off
 
     const [comments, setComments] = useState('');
     const [receptionStatus, setReceptionStatus] = useState<'Validé' | 'Non validé'>('Validé');
@@ -126,6 +136,7 @@ export default function StDaoView({ project: initialProject, user }: StDaoViewPr
         passationMode: project.dao.passationMode || 'AO',
         documents: project.dao.documents || [],
         lots: initializeLots(),
+        projectMasterId: project.projectMasterId,
     });
     const [isDirty, setIsDirty] = useState(false);
     const [isLaunchDatePickerOpen, setIsLaunchDatePickerOpen] = useState(false);
@@ -166,6 +177,7 @@ export default function StDaoView({ project: initialProject, user }: StDaoViewPr
                 priority !== initialState.priority ||
                 nature !== initialState.nature ||
                 passationMode !== initialState.passationMode ||
+                projectMasterId !== initialState.projectMasterId ||
                 JSON.stringify(documents) !== JSON.stringify(initialState.documents) ||
                 JSON.stringify(lots) !== JSON.stringify(initialState.lots)
             ) {
@@ -175,51 +187,35 @@ export default function StDaoView({ project: initialProject, user }: StDaoViewPr
             }
         };
         checkDirty();
-    }, [title, description, launchDate, documents, lots, initialState]);
+    }, [title, description, launchDate, documents, lots, priority, nature, passationMode, projectMasterId, initialState]);
 
-    useEffect(() => {
-        const handleBeforeUnload = (e: BeforeUnloadEvent) => {
-            if (isDirty) {
-                e.preventDefault();
-                e.returnValue = '';
+
+
+
+    const handleProjectMasterChange = (newPmId: string) => {
+        setProjectMasterId(newPmId);
+
+        // Find the project master and update fields immediately
+        const pm = projectMasters.find(p => String(p.id) === String(newPmId));
+
+        if (pm) {
+            // Update Priority (with fallback to current or default)
+            const newPriority = (pm.priority as Priority) || 'Moyenne';
+            setPriority(newPriority);
+
+            // Update Nature
+            const newNature = (pm.nature as Nature) || 'Services';
+            setNature(newNature);
+
+            // Update Passation Mode
+            const newMode = (pm.passationMode as PassationMode) || 'AO';
+            setPassationMode(newMode);
+
+            if (pm.expectedLaunchDate) {
+                setLaunchDate(new Date(formatDateTime(pm.expectedLaunchDate)));
             }
-        };
-
-        window.addEventListener('beforeunload', handleBeforeUnload);
-
-        return () => {
-            window.removeEventListener('beforeunload', handleBeforeUnload);
-        };
-    }, [isDirty]);
-
-
-    useEffect(() => {
-        if (project) {
-            const newLots = initializeLots();
-            const newInitialState = {
-                title: project.name,
-                description: project.dao.description,
-                budget: String(project.dao.estimatedBudget),
-                launchDate: project.dao.expectedLaunchDate ? new Date(formatDateTime(project.dao.expectedLaunchDate)) : undefined,
-                priority: project.dao.priority || 'Moyenne',
-                nature: project.dao.nature || 'Services',
-                passationMode: project.dao.passationMode || 'AO',
-                documents: project.dao.documents || [],
-                lots: newLots,
-            };
-            setTitle(newInitialState.title);
-            setDescription(newInitialState.description);
-            setBudget(newInitialState.budget);
-            setLaunchDate(newInitialState.launchDate);
-            setPriority(newInitialState.priority as Priority);
-            setNature(newInitialState.nature as Nature);
-            setPassationMode(newInitialState.passationMode as PassationMode);
-            setDocuments(newInitialState.documents);
-            setLots(newLots);
-            setInitialState(newInitialState);
-            setIsDirty(false);
         }
-    }, [project]);
+    };
 
     const handleSaveDraft = async () => {
         setIsLoading(true);
@@ -246,21 +242,23 @@ export default function StDaoView({ project: initialProject, user }: StDaoViewPr
                     documents,
                     lots: modelLots,
                 },
+                projectMasterId,
                 history: [{ timestamp: new Date(), actionDate: new Date(), userId: user.id, action: HISTORY_ACTIONS.DAO_DRAFT_SAVED, stage: project.stage }],
             };
             const updatedProject: Project = { ...project, ...updatedProjectData };
             await updateProject(updatedProject);
 
             setInitialState({
-                title: updatedProjectData.name,
-                description: updatedProjectData.dao.description,
-                budget: String(updatedProjectData.dao.estimatedBudget),
-                launchDate: updatedProjectData.dao.expectedLaunchDate ? new Date(updatedProjectData.dao.expectedLaunchDate) : undefined,
-                priority: updatedProjectData.dao.priority || 'Moyenne',
-                nature: updatedProjectData.dao.nature || 'Services',
-                passationMode: updatedProjectData.dao.passationMode || 'AO',
-                documents: updatedProjectData.dao.documents,
-                lots: lots,
+                title: title || '',
+                description,
+                budget,
+                launchDate,
+                priority,
+                nature,
+                passationMode,
+                documents,
+                lots: [...lots],
+                projectMasterId,
             });
 
             showSuccess('Succès', 'Brouillon enregistré avec succès.');
@@ -283,6 +281,19 @@ export default function StDaoView({ project: initialProject, user }: StDaoViewPr
             toast({ variant: 'destructive', title: 'Erreur', description: errorDetails.userMessage });
             return;
         }
+
+        // Check document requirements and consultation
+        // Validation map disabled — validation feature turned off
+        const gatingCheck = checkPhaseGating(documents, PROJECT_STAGES.ELABORATION, getConsultedIds(), undefined, user.id);
+        if (!gatingCheck.canAdvance) {
+            toast({
+                title: 'Avertissement',
+                            description: getPhaseGatingWarningMessage(gatingCheck, PROJECT_STAGES.ELABORATION),
+                            duration: 10000,
+            });
+            return;
+        }
+
         setIsLoading(true);
         try {
             setIsDirty(false);
@@ -322,9 +333,25 @@ export default function StDaoView({ project: initialProject, user }: StDaoViewPr
                     lots: modelLots,
                     revisions: updatedRevisions,
                 },
+                projectMasterId,
                 history: [{ timestamp: new Date(), actionDate: submissionDate, userId: user.id, action: HISTORY_ACTIONS.DAO_SUBMITTED_SM, stage: PROJECT_STAGES.VALIDATION_SM }],
             };
             await updateProject(updatedProject);
+
+            // Manually refresh initial state after submission
+            setInitialState({
+                title: title || '',
+                description,
+                budget,
+                launchDate,
+                priority,
+                nature,
+                passationMode,
+                documents,
+                lots: [...lots],
+                projectMasterId,
+            });
+            setIsDirty(false);
 
             if (project.id) {
                 await addNotification({
@@ -593,7 +620,7 @@ export default function StDaoView({ project: initialProject, user }: StDaoViewPr
         }
     };
 
-    const selectedProjectMaster = projectMasters.find(pm => pm.id === project.projectMasterId);
+    const selectedProjectMaster = projectMasters.find(pm => pm.id === projectMasterId);
 
     const pmDirectionAbbr = selectedProjectMaster ? directionAbbrMap.get(selectedProjectMaster.directionId) : '';
     const pmDivisionAbbr = selectedProjectMaster ? divisionAbbrMap.get(selectedProjectMaster.divisionId) : '';
@@ -660,8 +687,19 @@ export default function StDaoView({ project: initialProject, user }: StDaoViewPr
                                         <Input id="project-title" value={title} onChange={(e) => setTitle(e.target.value)} required disabled={isLoading} className="truncate" />
                                     </div>
                                     <div className="space-y-2">
-                                        <Label>Projet associé</Label>
-                                        <Input value={selectedProjectMaster?.title || 'Aucun'} readOnly disabled />
+                                        <Label>Projet associé *</Label>
+                                        <Select value={projectMasterId} onValueChange={handleProjectMasterChange} disabled={isLoading}>
+                                            <SelectTrigger>
+                                                <SelectValue placeholder="Sélectionner un projet parent" />
+                                            </SelectTrigger>
+                                            <SelectContent>
+                                                {projectMasters.map((pm) => (
+                                                    <SelectItem key={pm.id} value={pm.id}>
+                                                        {pm.title}
+                                                    </SelectItem>
+                                                ))}
+                                            </SelectContent>
+                                        </Select>
                                     </div>
                                 </div>
 
@@ -711,12 +749,22 @@ export default function StDaoView({ project: initialProject, user }: StDaoViewPr
                                                 </Button>
                                             </PopoverTrigger>
                                             <PopoverContent className="w-auto p-0">
-                                                <Calendar mode="single" selected={launchDate} onSelect={(d) => { if (d) setLaunchDate(d); setIsLaunchDatePickerOpen(false); }} initialFocus />
+                                                <Calendar
+                                                    mode="single"
+                                                    selected={launchDate}
+                                                    onSelect={(d) => {
+                                                        if (d) {
+                                                            setLaunchDate(d);
+                                                        }
+                                                        setIsLaunchDatePickerOpen(false);
+                                                    }}
+                                                    initialFocus
+                                                />
                                             </PopoverContent>
                                         </Popover>
                                     </div>
                                 </div>
-                                
+
                                 <div className="grid md:grid-cols-2 gap-6">
                                     <div className="space-y-2">
                                         <Label>Nature des travaux</Label>
@@ -755,6 +803,7 @@ export default function StDaoView({ project: initialProject, user }: StDaoViewPr
                                     user={user}
                                     canEdit={true}
                                     title="Documents du DAO"
+                                    onDocumentsChange={(docs) => setDocuments(docs)}
                                 />
 
                             </CardContent>
