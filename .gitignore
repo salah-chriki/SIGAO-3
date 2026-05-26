@@ -44,6 +44,13 @@ next-env.d.ts
 .genkit/*
 .env.*
 !.env.example
+!.env.test.local.example
+
+# playwright
+/e2e/.auth/
+/playwright-report/
+/test-results/
+/playwright/.cache/
 
 # firebase
 firebase-debug.log
