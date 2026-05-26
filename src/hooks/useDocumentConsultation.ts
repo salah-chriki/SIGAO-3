@@ -15,6 +15,20 @@ interface ConsultationRecord {
 }
 
 const STORAGE_KEY_PREFIX = 'document_consultations_';
+const CONSULTATION_UPDATE_EVENT = 'document-consultation-updated';
+
+function readConsultedIds(storageKey: string): Set<string> {
+  if (typeof window === 'undefined') return new Set();
+  const stored = localStorage.getItem(storageKey);
+  if (!stored) return new Set();
+  try {
+    const records: ConsultationRecord[] = JSON.parse(stored);
+    return new Set(records.map(r => r.documentId));
+  } catch (error) {
+    console.warn('Failed to parse consultation records:', error);
+    return new Set();
+  }
+}
 
 /**
  * Hook for managing document consultation tracking
@@ -30,20 +44,34 @@ export function useDocumentConsultation(projectId: string) {
     return `${STORAGE_KEY_PREFIX}${projectId}_${user?.id || 'anonymous'}`;
   }, [projectId, user?.id]);
 
-  // Load consultation records from localStorage on mount
+  // Load on mount and keep in sync with other hook instances in the same tab
+  // (different components mount their own copy of this hook, so a download
+  // marking a doc as consulted must broadcast to all instances) AND with
+  // other tabs via the native `storage` event.
   useEffect(() => {
     const storageKey = getStorageKey();
-    const stored = localStorage.getItem(storageKey);
-    
-    if (stored) {
-      try {
-        const records: ConsultationRecord[] = JSON.parse(stored);
-        const ids = new Set(records.map(r => r.documentId));
-        setConsultedDocumentIds(ids);
-      } catch (error) {
-        console.warn('Failed to parse consultation records:', error);
+    setConsultedDocumentIds(readConsultedIds(storageKey));
+
+    const handleSameTabUpdate = (event: Event) => {
+      const detail = (event as CustomEvent<{ storageKey: string }>).detail;
+      if (detail?.storageKey === storageKey) {
+        setConsultedDocumentIds(readConsultedIds(storageKey));
       }
-    }
+    };
+
+    const handleCrossTabUpdate = (event: StorageEvent) => {
+      if (event.key === storageKey) {
+        setConsultedDocumentIds(readConsultedIds(storageKey));
+      }
+    };
+
+    window.addEventListener(CONSULTATION_UPDATE_EVENT, handleSameTabUpdate);
+    window.addEventListener('storage', handleCrossTabUpdate);
+
+    return () => {
+      window.removeEventListener(CONSULTATION_UPDATE_EVENT, handleSameTabUpdate);
+      window.removeEventListener('storage', handleCrossTabUpdate);
+    };
   }, [getStorageKey]);
 
   /**
@@ -70,7 +98,8 @@ export function useDocumentConsultation(projectId: string) {
       }
 
       // Add new record (avoid duplicates by checking if already exists)
-      if (!records.some(r => r.documentId === documentId)) {
+      const isNewRecord = !records.some(r => r.documentId === documentId);
+      if (isNewRecord) {
         records.push({
           documentId,
           userId: user.id,
@@ -80,6 +109,15 @@ export function useDocumentConsultation(projectId: string) {
       }
 
       localStorage.setItem(storageKey, JSON.stringify(records));
+
+      // Notify other hook instances mounted in the same tab so they refresh
+      // their in-memory Set from localStorage. Cross-tab updates are handled
+      // by the native `storage` event listener in the mount effect.
+      if (isNewRecord) {
+        window.dispatchEvent(
+          new CustomEvent(CONSULTATION_UPDATE_EVENT, { detail: { storageKey } })
+        );
+      }
     },
     [user, getStorageKey]
   );
@@ -139,6 +177,9 @@ export function useDocumentConsultation(projectId: string) {
     const storageKey = getStorageKey();
     localStorage.removeItem(storageKey);
     setConsultedDocumentIds(new Set());
+    window.dispatchEvent(
+      new CustomEvent(CONSULTATION_UPDATE_EVENT, { detail: { storageKey } })
+    );
   }, [getStorageKey]);
 
   return {
