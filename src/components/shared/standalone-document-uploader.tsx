@@ -33,6 +33,7 @@ const CATEGORIES: DocumentCategory[] = [
     "Avis de l’appel d’offre",
     "Marché",
     "OS",
+    "Accord du DG",
     "Autre"
 ];
 

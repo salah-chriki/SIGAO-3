@@ -11,6 +11,7 @@ export const DOCUMENT_CATEGORY_MAPPING: Record<DocumentCategory, string> = {
   "Avis de l’appel d’offre": "AvisDeLAppelDOffre",
   "Marché": "Marche",
   "OS": "Os",
+  "Accord du DG": "AccordDg",
   "Autre": "Autre"
 } as const;
 
@@ -24,6 +25,7 @@ export const BACKEND_TO_FRONTEND_CATEGORY_MAPPING: Record<string, DocumentCatego
   "AvisDeLAppelDOffre": "Avis de l’appel d’offre",
   "Marche": "Marché",
   "Os": "OS",
+  "AccordDg": "Accord du DG",
   "Autre": "Autre"
 } as const;
 

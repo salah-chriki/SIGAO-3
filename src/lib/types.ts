@@ -46,6 +46,7 @@ export type DocumentCategory =
   | "Avis de l’appel d’offre"
   | "Marché"
   | "OS"
+  | "Accord du DG"
   | "Autre";
 
 export type Priority = 'Faible' | 'Moyenne' | 'Élevée';

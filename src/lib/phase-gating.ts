@@ -8,7 +8,7 @@
 
 import React, { type ReactNode } from 'react';
 import type { Document, ProjectStage } from '@/lib/types';
-import { getRequiredDocumentsForStage, areAllRequiredDocumentsPresent, isConsultationRequiredForStage } from './required-documents-config';
+import { getRequiredDocumentsForStage, areAllRequiredDocumentsPresent, isConsultationRequiredForStage, getConsultationDocumentsForStage } from './required-documents-config';
 import type { DocumentValidationStatus } from '@/hooks/useDocumentValidation';
 
 export interface PhaseGatingCheck {
@@ -69,7 +69,14 @@ export function checkPhaseGating(
   const mustConsult = isConsultationRequiredForStage(currentStage);
 
   if (mustConsult && documents.length > 0) {
-    const unconsuledDocs = documents
+    // Scope the consultation check to the categories relevant to this stage.
+    // Empty list means "all documents" (legacy behavior, no category scoping).
+    const consultCategories = getConsultationDocumentsForStage(currentStage);
+    const scopedDocuments = consultCategories.length > 0
+      ? documents.filter(doc => doc.category && consultCategories.includes(doc.category))
+      : documents;
+
+    const unconsuledDocs = scopedDocuments
       .filter(doc => {
         const docKey = doc.id || doc.name || '';
         // Skip documents the user uploaded themselves, but only if currentUserId is defined
