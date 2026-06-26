@@ -139,7 +139,7 @@ export default function AdminDaoView({ project, user }: AdminDaoViewProps) {
                                 <TableHeader>
                                     <TableRow>
                                         <TableHead>Prestataire</TableHead>
-                                        <TableHead>Identifiant Fiscal</TableHead>
+                                        <TableHead>Identifiant Commun de l'Entreprise (ICE)</TableHead>
                                         <TableHead>Date de Soumission</TableHead>
                                         <TableHead>Montant de l'Offre</TableHead>
                                         <TableHead>Délai d'Exécution</TableHead>
@@ -165,7 +165,7 @@ export default function AdminDaoView({ project, user }: AdminDaoViewProps) {
                                                             <div className="grid gap-4 py-4 text-sm">
                                                                 <div className="grid grid-cols-2 gap-4">
                                                                     <div className="space-y-1">
-                                                                        <p className="font-medium text-muted-foreground">Identifiant Fiscal</p>
+                                                                        <p className="font-medium text-muted-foreground">Identifiant Commun de l'Entreprise (ICE)</p>
                                                                         <p>{bid.taxId || 'N/A'}</p>
                                                                     </div>
                                                                     <div className="space-y-1">
@@ -234,7 +234,7 @@ export default function AdminDaoView({ project, user }: AdminDaoViewProps) {
                                         <div className="grid gap-4 py-4 text-sm">
                                             <div className="grid grid-cols-2 gap-4">
                                                 <div className="space-y-1">
-                                                    <p className="font-medium text-muted-foreground">Identifiant Fiscal</p>
+                                                    <p className="font-medium text-muted-foreground">Identifiant Commun de l'Entreprise (ICE)</p>
                                                     <p>{awardedBid.taxId || 'N/A'}</p>
                                                 </div>
                                                 <div className="space-y-1">

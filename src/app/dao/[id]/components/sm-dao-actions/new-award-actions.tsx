@@ -436,7 +436,7 @@ export function NewAwardActions({ project }: NewAwardActionsProps) {
 
             {/* Award Lot Dialog */}
             <Dialog open={isAwardDialogOpen} onOpenChange={handleAwardDialogOpen}>
-                <DialogContent className="sm:max-w-xl">
+                <DialogContent className="sm:max-w-2xl">
                     <DialogHeader>
                         <DialogTitle>
                             {isViewMode ? `Attributaire - Lot n°${selectedLot?.lotNumber}` : `Ajouter l'attributaire - Lot n°${selectedLot?.lotNumber}`}
@@ -472,7 +472,7 @@ export function NewAwardActions({ project }: NewAwardActionsProps) {
                                         </div>
                                         <div className="grid grid-cols-2 gap-3 text-sm">
                                             <div>
-                                                <p className="text-muted-foreground">Identifiant Fiscal</p>
+                                                <p className="text-muted-foreground">Identifiant Commun de l'Entreprise (ICE)</p>
                                                 <p className="font-medium">{awardedBid.taxId}</p>
                                             </div>
                                             <div>
@@ -553,7 +553,7 @@ export function NewAwardActions({ project }: NewAwardActionsProps) {
                                                 >
                                                     <div className="text-left">
                                                         <p className="font-medium">{bid.companyName}</p>
-                                                        <p className="text-xs opacity-70">IF: {bid.taxId}</p>
+                                                        <p className="text-xs opacity-70">ICE: {bid.taxId}</p>
                                                     </div>
                                                 </Button>
                                             ))}
@@ -576,12 +576,12 @@ export function NewAwardActions({ project }: NewAwardActionsProps) {
                                     />
                                 </div>
                                 <div className="space-y-2">
-                                    <Label htmlFor="tax-id">Identifiant Fiscal *</Label>
+                                    <Label htmlFor="tax-id">Identifiant Commun de l'Entreprise (ICE) *</Label>
                                     <Input
                                         id="tax-id"
                                         value={taxId}
                                         onChange={(e) => setTaxId(e.target.value)}
-                                        placeholder="IF"
+                                        placeholder="ICE"
                                         disabled={!!selectedBidFromSuggestion}
                                         required
                                     />
