@@ -1435,6 +1435,7 @@ export function EditableDaoDocuments({
                     <SelectItem value="Avis de l’appel d’offre">Avis de l’appel d’offre</SelectItem>
                     <SelectItem value="Marché">Marché</SelectItem>
                     <SelectItem value="OS">OS</SelectItem>
+                    <SelectItem value="Accord du DG">Accord du DG</SelectItem>
                     <SelectItem value="Autre">Autre</SelectItem>
                   </SelectContent>
                 </Select>

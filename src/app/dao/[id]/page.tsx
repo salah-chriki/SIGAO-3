@@ -16,6 +16,8 @@ import { useEffect, useRef } from 'react';
 import { useAuthStore } from '@/stores/auth-store';
 import { withAuth } from '@/hooks/withAuth';
 import { PROJECT_STAGES } from '@/lib/types';
+import type { Project, ProjectStage } from '@/lib/types';
+import { resetFlagsForStage } from '@/lib/dev-stage-utils';
 import { RefreshCw } from 'lucide-react';
 
 
@@ -93,12 +95,13 @@ function DaoDetailsPage() {
     const currentIndex = stagesArray.indexOf(displayProject.stage as any);
     if (currentIndex > 0) {
       try {
-        const previousStage = stagesArray[currentIndex - 1];
-        const updatedProject = {
-          ...displayProject,
+        const previousStage = stagesArray[currentIndex - 1] as ProjectStage;
+        const reset = resetFlagsForStage(displayProject, previousStage);
+        const updatedProject: Project = {
+          ...reset,
           stage: previousStage,
           dao: {
-            ...displayProject.dao,
+            ...reset.dao,
             stage: previousStage
           },
           history: [

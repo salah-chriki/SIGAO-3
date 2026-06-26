@@ -4,7 +4,7 @@
 import { Button } from "@/components/ui/button";
 import { Send, FileSignature, Megaphone, CalendarIcon } from "lucide-react";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
-import type { Project } from "@/lib/types";
+import type { Project, Document } from "@/lib/types";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger, DialogClose } from "@/components/ui/dialog";
 import { Label } from "@/components/ui/label";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
@@ -14,17 +14,29 @@ import { cn } from "@/lib/utils";
 import { format } from "date-fns";
 import { fr } from "date-fns/locale";
 import { formatDateTime } from "@/lib/formatDateTime";
+import { hasDgApprovalDocument } from "./dg-approval";
+import { DgApprovalCard } from "./dg-approval-card";
 
 interface PublicationActionsProps {
   project: Project;
+  /** Document-store-aware list from the parent view (the source of truth for documents). */
+  documents: Document[];
+  /** Switches to the Documents tab so the DG agreement can be uploaded. */
+  onGoToDocuments: () => void;
   handleTransmitToCommission: (actionDate: Date) => void;
   handleSignDao: (actionDate: Date) => void;
   handlePublishTender: (actionDate: Date) => void;
 }
 
-export function PublicationActions({ project, handleTransmitToCommission, handleSignDao, handlePublishTender }: PublicationActionsProps) {
+export function PublicationActions({ project, documents, onGoToDocuments, handleTransmitToCommission, handleSignDao, handlePublishTender }: PublicationActionsProps) {
   const [actionDate, setActionDate] = useState<Date | undefined>();
   const [isDatePickerOpen, setIsDatePickerOpen] = useState(false);
+
+  // DG approval is satisfied as soon as an "Accord du DG" document is present on the DAO.
+  const hasDgApproval = useMemo(
+    () => hasDgApprovalDocument(documents),
+    [documents]
+  );
   
   const lastActionDate = useMemo(() => {
     if (project.history.length === 0) return new Date();
@@ -66,6 +78,10 @@ export function PublicationActions({ project, handleTransmitToCommission, handle
         </Alert>
       )} */}
       
+      {!project.dao.isPublished && (
+        <DgApprovalCard documents={documents} onGoToDocuments={onGoToDocuments} />
+      )}
+
       <h4 className="font-semibold">Publication de l'Appel d'Offres</h4>
       <Alert>
         <Megaphone className="h-4 w-4" />
@@ -99,7 +115,7 @@ export function PublicationActions({ project, handleTransmitToCommission, handle
 
       {project.dao.daoSigned && !project.dao.isPublished && (
         <Dialog onOpenChange={handleDialogOpen}>
-            <DialogTrigger asChild><Button variant="success"><Megaphone className="mr-2 h-4 w-4" />Publier l'Appel d'Offres</Button></DialogTrigger>
+            <DialogTrigger asChild><Button variant="success" disabled={!hasDgApproval}><Megaphone className="mr-2 h-4 w-4" />Publier l'Appel d'Offres</Button></DialogTrigger>
             <DialogContent>
                 <DialogHeader><DialogTitle>Confirmer la publication ?</DialogTitle><DialogDescription>Cette action publiera l'appel d'offres. Le projet passera à l'étape "Appel d'Offres" et deviendra public. Cette action est irréversible.</DialogDescription></DialogHeader>
                 <div className="space-y-2 py-4">

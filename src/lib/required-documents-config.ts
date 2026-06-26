@@ -114,3 +114,42 @@ export const CONSULTATION_REQUIRED_BY_STAGE: Record<ProjectStage, boolean> = {
 export function isConsultationRequiredForStage(stage: ProjectStage): boolean {
   return CONSULTATION_REQUIRED_BY_STAGE[stage] ?? false;
 }
+
+/**
+ * Configuration for WHICH document categories must be consulted (downloaded/viewed)
+ * before advancing from a given stage.
+ *
+ * This refines CONSULTATION_REQUIRED_BY_STAGE: when consultation is required for a
+ * stage, only documents in these categories block the transition — not every
+ * document that happens to exist on the project. This prevents forward-looking
+ * artifacts pre-uploaded on earlier stages (e.g. "Accord du DG", which is formally
+ * recorded at publication) from blocking an unrelated gate.
+ *
+ * An empty array for a stage means "all documents must be consulted" (legacy
+ * behavior) — used when consultation matters but the relevant set isn't scoped.
+ */
+export const CONSULTATION_DOCUMENTS_BY_STAGE: Record<ProjectStage, DocumentCategory[]> = {
+  [PROJECT_STAGES.ELABORATION]: [],
+  // SM validates the DAO substance for the CE — read the tender content, not the
+  // DG authorization (which belongs to the publication stage).
+  [PROJECT_STAGES.VALIDATION_SM]: ['CPS', 'RC', 'Note de présentation', 'Avis de l’appel d’offre'],
+  [PROJECT_STAGES.VALIDATION_CE]: ['CPS', 'RC', 'Note de présentation', 'Avis de l’appel d’offre'],
+  [PROJECT_STAGES.READY_FOR_PUBLICATION]: [],
+  [PROJECT_STAGES.TENDERING]: [],
+  [PROJECT_STAGES.AWARDING]: [],
+  [PROJECT_STAGES.CONTRACTING]: [],
+  [PROJECT_STAGES.EXECUTION]: [],
+  [PROJECT_STAGES.RECEPTION]: [],
+  [PROJECT_STAGES.LIQUIDATION]: [],
+  [PROJECT_STAGES.CLOSED]: [],
+};
+
+/**
+ * Get the document categories that must be consulted before advancing from a stage.
+ * An empty array means "all documents" (no category scoping for this stage).
+ * @param stage - The project stage
+ * @returns Array of document categories that gate the transition via consultation
+ */
+export function getConsultationDocumentsForStage(stage: ProjectStage): DocumentCategory[] {
+  return CONSULTATION_DOCUMENTS_BY_STAGE[stage] ?? [];
+}

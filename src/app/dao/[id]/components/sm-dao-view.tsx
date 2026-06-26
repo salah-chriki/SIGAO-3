@@ -687,7 +687,7 @@ export default function SmDaoView({ project, user }: SmDaoViewProps) {
       return <ValidationActions project={project} handleSendToCE={handleSendToCE} handleReturnToST={handleReturnToST} />;
     }
     if (isReadyToPublish) {
-      return <PublicationActions project={project} handleTransmitToCommission={handleTransmitToCommission} handleSignDao={handleSignDao} handlePublishTender={handlePublishTender} />;
+      return <PublicationActions project={project} documents={documents} onGoToDocuments={() => setActiveTab('dao')} handleTransmitToCommission={handleTransmitToCommission} handleSignDao={handleSignDao} handlePublishTender={handlePublishTender} />;
     }
     if (isBiddingStage) {
       return <BiddingActions project={project} user={user} handleEndBidding={handleEndBidding} />;
