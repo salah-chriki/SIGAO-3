@@ -166,7 +166,7 @@ export function AddSubmissionDialog({ project, user }: AddSubmissionDialogProps)
                             <Input id="company-name" value={submissionCompanyName} onChange={(e) => setSubmissionCompanyName(e.target.value)} required />
                         </div>
                         <div className="space-y-2">
-                            <Label htmlFor="tax-id">Identifiant Fiscal *</Label>
+                            <Label htmlFor="tax-id">Identifiant Commun de l'Entreprise (ICE) *</Label>
                             <Input id="tax-id" value={submissionTaxId} onChange={(e) => setSubmissionTaxId(e.target.value)} required />
                         </div>
                         <div className="space-y-2">
