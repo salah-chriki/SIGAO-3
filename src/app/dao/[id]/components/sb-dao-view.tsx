@@ -26,7 +26,7 @@ import { useDivisionStore } from '@/stores/division-store';
 import { ActionDialogWithDate } from '@/components/shared/action-dialog-with-date';
 import { useAuthStore } from '@/stores/auth-store';
 import { HISTORY_ACTIONS, PROJECT_STAGES } from '@/lib/organization';
-import { formatDateTime } from '@/lib/formatDateTime';
+import { formatDateTime, toApiDate } from '@/lib/formatDateTime';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { HistoryLog } from '@/components/shared/history-log';
 import { DaoDetails } from './dao-details';
@@ -93,7 +93,7 @@ export default function SbDaoView({ project, user }: SbDaoViewProps) {
                 ...project,
                 markets: updatedMarkets,
                 history: [
-                    { timestamp: new Date(), actionDate: submissionDate, userId: user.id, action: `Engagement budgétaire approuvé`, stage: targetMarket.stage, marketId: targetMarket.id },
+                    { timestamp: new Date(), actionDate: toApiDate(submissionDate), userId: user.id, action: `Engagement budgétaire approuvé`, stage: targetMarket.stage, marketId: targetMarket.id },
                 ]
             };
             await updateProject(updatedProject);
@@ -140,7 +140,7 @@ export default function SbDaoView({ project, user }: SbDaoViewProps) {
                 ...project,
                 markets: updatedMarkets,
                 history: [
-                    { timestamp: new Date(), actionDate: submissionDate, userId: user.id, action: `Engagement budgétaire rejeté`, details: comments, stage: targetMarket.stage, marketId: targetMarket.id },
+                    { timestamp: new Date(), actionDate: toApiDate(submissionDate), userId: user.id, action: `Engagement budgétaire rejeté`, details: comments, stage: targetMarket.stage, marketId: targetMarket.id },
                 ]
             };
             await updateProject(updatedProject);
@@ -187,7 +187,7 @@ export default function SbDaoView({ project, user }: SbDaoViewProps) {
                     ...project.history,
                     {
                         timestamp: new Date(),
-                        actionDate: new Date(),
+                        actionDate: toApiDate(new Date()),
                         userId: user.id,
                         action: 'Commentaire SB ajouté',
                         details: sbComments,

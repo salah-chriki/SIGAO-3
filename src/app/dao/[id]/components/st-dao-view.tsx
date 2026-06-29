@@ -32,7 +32,7 @@ import { DaoDetails } from './dao-details';
 import { HistoryLog } from '@/components/shared/history-log';
 import { ProvisionalTimeline } from './provisional-timeline';
 import { PROJECT_STAGES, HISTORY_ACTIONS } from '@/lib/organization';
-import { formatDateTime } from '@/lib/formatDateTime';
+import { formatDateTime, toApiDate, parseApiDate } from '@/lib/formatDateTime';
 import { LotSection, areLotsValid } from '@/app/dao/new/components/lot-section';
 import type { FormLot } from '@/app/dao/new/components/lot-card';
 import { hasUserPermission } from '@/lib/user-permissions';
@@ -81,7 +81,7 @@ export default function StDaoView({ project: initialProject, user }: StDaoViewPr
     const [description, setDescription] = useState(project.dao.description);
     const [budget, setBudget] = useState(String(project.dao.estimatedBudget));
     const [launchDate, setLaunchDate] = useState<Date | undefined>(
-        project.dao.expectedLaunchDate ? new Date(formatDateTime(project.dao.expectedLaunchDate)) : undefined
+        parseApiDate(project.dao.expectedLaunchDate) ?? undefined
     );
     const [priority, setPriority] = useState<Priority>((project.dao.priority as Priority) || 'Moyenne');
     const [nature, setNature] = useState<Nature>((project.dao.nature as Nature) || 'Services');
@@ -212,7 +212,7 @@ export default function StDaoView({ project: initialProject, user }: StDaoViewPr
             setPassationMode(newMode);
 
             if (pm.expectedLaunchDate) {
-                setLaunchDate(new Date(formatDateTime(pm.expectedLaunchDate)));
+                setLaunchDate(parseApiDate(pm.expectedLaunchDate) ?? undefined);
             }
         }
     };
@@ -238,12 +238,12 @@ export default function StDaoView({ project: initialProject, user }: StDaoViewPr
                     priority,
                     nature,
                     passationMode,
-                    expectedLaunchDate: launchDate,
+                    expectedLaunchDate: toApiDate(launchDate),
                     documents,
                     lots: modelLots,
                 },
                 projectMasterId,
-                history: [{ timestamp: new Date(), actionDate: new Date(), userId: user.id, action: HISTORY_ACTIONS.DAO_DRAFT_SAVED, stage: project.stage }],
+                history: [{ timestamp: new Date(), actionDate: toApiDate(new Date()), userId: user.id, action: HISTORY_ACTIONS.DAO_DRAFT_SAVED, stage: project.stage }],
             };
             const updatedProject: Project = { ...project, ...updatedProjectData };
             await updateProject(updatedProject);
@@ -328,13 +328,13 @@ export default function StDaoView({ project: initialProject, user }: StDaoViewPr
                     priority,
                     nature,
                     passationMode,
-                    expectedLaunchDate: launchDate,
+                    expectedLaunchDate: toApiDate(launchDate),
                     documents,
                     lots: modelLots,
                     revisions: updatedRevisions,
                 },
                 projectMasterId,
-                history: [{ timestamp: new Date(), actionDate: submissionDate, userId: user.id, action: HISTORY_ACTIONS.DAO_SUBMITTED_SM, stage: PROJECT_STAGES.VALIDATION_SM }],
+                history: [{ timestamp: new Date(), actionDate: toApiDate(submissionDate), userId: user.id, action: HISTORY_ACTIONS.DAO_SUBMITTED_SM, stage: PROJECT_STAGES.VALIDATION_SM }],
             };
             await updateProject(updatedProject);
 
@@ -390,7 +390,7 @@ export default function StDaoView({ project: initialProject, user }: StDaoViewPr
             const updatedProject: Project = {
                 ...project,
                 markets: updatedMarkets,
-                history: [{ timestamp: new Date(), actionDate: submissionDate, userId: user.id, action: `${HISTORY_ACTIONS.CONTRACT_SIGNED_ST}`, stage: targetMarket.stage, marketId: targetMarket.id }],
+                history: [{ timestamp: new Date(), actionDate: toApiDate(submissionDate), userId: user.id, action: `${HISTORY_ACTIONS.CONTRACT_SIGNED_ST}`, stage: targetMarket.stage, marketId: targetMarket.id }],
             };
             await updateProject(updatedProject);
 
@@ -416,7 +416,7 @@ export default function StDaoView({ project: initialProject, user }: StDaoViewPr
             const updatedProject: Project = {
                 ...project,
                 execution: project.execution ? { ...project.execution, stopOrder: { requestedBy: user.id, requestDate: new Date() } } : undefined,
-                history: [{ timestamp: new Date(), actionDate: new Date(), userId: user.id, action: HISTORY_ACTIONS.EXECUTION_SUSPENSION_REQUEST, stage: PROJECT_STAGES.EXECUTION }],
+                history: [{ timestamp: new Date(), actionDate: toApiDate(new Date()), userId: user.id, action: HISTORY_ACTIONS.EXECUTION_SUSPENSION_REQUEST, stage: PROJECT_STAGES.EXECUTION }],
             };
             await updateProject(updatedProject);
 
@@ -442,7 +442,7 @@ export default function StDaoView({ project: initialProject, user }: StDaoViewPr
             const updatedProject: Project = {
                 ...project,
                 execution: project.execution ? { ...project.execution, status: 'Résiliation demandée', termination: { requestedBy: user.id, requestDate: new Date(), reason } } : undefined,
-                history: [{ timestamp: new Date(), actionDate: new Date(), userId: user.id, action: HISTORY_ACTIONS.EXECUTION_TERMINATION_REQUEST, details: reason, stage: PROJECT_STAGES.EXECUTION }],
+                history: [{ timestamp: new Date(), actionDate: toApiDate(new Date()), userId: user.id, action: HISTORY_ACTIONS.EXECUTION_TERMINATION_REQUEST, details: reason, stage: PROJECT_STAGES.EXECUTION }],
             };
             await updateProject(updatedProject);
             showSuccess("Résiliation demandée", "La demande a été transmise au Service Marché.");
@@ -461,7 +461,7 @@ export default function StDaoView({ project: initialProject, user }: StDaoViewPr
                 ...project,
                 stage: PROJECT_STAGES.RECEPTION,
                 execution: { ...project.execution!, status: 'En attente de réception' },
-                history: [{ timestamp: new Date(), actionDate: actionDate, userId: user.id, action: HISTORY_ACTIONS.RECEPTION_REQUESTED, stage: PROJECT_STAGES.RECEPTION }],
+                history: [{ timestamp: new Date(), actionDate: toApiDate(actionDate), userId: user.id, action: HISTORY_ACTIONS.RECEPTION_REQUESTED, stage: PROJECT_STAGES.RECEPTION }],
             };
             await updateProject(updatedProject);
             showSuccess("Réception Demandée", "Le processus de réception a été initié.");
@@ -533,7 +533,7 @@ export default function StDaoView({ project: initialProject, user }: StDaoViewPr
                     receptionReport: { status: receptionStatus, remarks: comments, date: actionDate },
                     invoice: { ...(project.execution?.invoice || {}), date: new Date(), url: "#" } // Simulate invoice submission
                 } : undefined,
-                history: [...newHistory, { timestamp: new Date(), actionDate: actionDate, userId: user.id, action: historyAction, details: comments, stage: newStage }],
+                history: [...newHistory, { timestamp: new Date(), actionDate: toApiDate(actionDate), userId: user.id, action: historyAction, details: comments, stage: newStage }],
             };
 
             await updateProject(updatedProject);
@@ -581,7 +581,7 @@ export default function StDaoView({ project: initialProject, user }: StDaoViewPr
                 ...project,
                 stage: PROJECT_STAGES.CLOSED,
                 execution: project.execution ? { ...project.execution, finalReceptionDate: actionDate } : undefined,
-                history: [{ timestamp: new Date(), actionDate: actionDate, userId: user.id, action: HISTORY_ACTIONS.DEFINITIVE_RECEPTION, stage: PROJECT_STAGES.CLOSED }],
+                history: [{ timestamp: new Date(), actionDate: toApiDate(actionDate), userId: user.id, action: HISTORY_ACTIONS.DEFINITIVE_RECEPTION, stage: PROJECT_STAGES.CLOSED }],
             };
             await updateProject(updatedProject);
 

@@ -31,7 +31,7 @@ import { useAuthStore } from '@/stores/auth-store';
 import { useNotificationStore } from '@/stores/notification-store';
 import { withAuth } from '@/hooks/withAuth';
 import { DocumentOwnershipProvider } from '@/lib/document-ownership-context';
-import { formatDateTime } from '@/lib/formatDateTime';
+import { formatDateTime, toApiDate } from '@/lib/formatDateTime';
 import { LotSection, areLotsValid as checkLotsValid, computeTotalBudget, type FormLot } from './components';
 import { checkPhaseGating, getPhaseGatingWarningMessage } from '@/lib/phase-gating';
 import { DocumentChecklist } from '@/components/shared/document-checklist';
@@ -140,7 +140,7 @@ function NewDaoPage() {
                     description: lot.description,
                     estimatedBudget: parseFloat(lot.estimatedBudget) || 0,
                 })),
-                expectedLaunchDate: launchDate,
+                expectedLaunchDate: toApiDate(launchDate),
                 documents: documents,
             },
         };
@@ -165,7 +165,7 @@ function NewDaoPage() {
                     role: 'ST',
                     action: HISTORY_ACTIONS.DAO_DRAFT_SAVED,
                     stage: PROJECT_STAGES.ELABORATION,
-                    actionDate: new Date()
+                    actionDate: toApiDate(new Date())
                 }],
             };
 
@@ -284,8 +284,8 @@ function NewDaoPage() {
                         role: 'ST',
                         action: HISTORY_ACTIONS.DAO_CREATED,
                         stage: PROJECT_STAGES.ELABORATION,
-                        actionDate: submissionDate, // Use the same date for creation and submission
-                        endDate: submissionDate
+                        actionDate: toApiDate(submissionDate), // Use the same date for creation and submission
+                        endDate: toApiDate(submissionDate)
                     },
                     {
                         timestamp: new Date(),
@@ -293,7 +293,7 @@ function NewDaoPage() {
                         role: 'ST',
                         action: HISTORY_ACTIONS.DAO_SUBMITTED_SM,
                         stage: PROJECT_STAGES.VALIDATION_SM,
-                        actionDate: submissionDate
+                        actionDate: toApiDate(submissionDate)
                     }
                 ],
             };

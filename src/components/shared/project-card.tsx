@@ -100,7 +100,7 @@ export const ProjectCard = React.memo(function ProjectCard({ project, highlight 
               {project.dao.expectedLaunchDate && (
                 <div className="flex items-center gap-2 text-muted-foreground">
                   <Calendar className="h-4 w-4 shrink-0" />
-                  <span className="font-semibold text-foreground">{formatDateTime(project.dao.expectedLaunchDate, 'd MMM yyyy')}</span>
+                  <span className="font-semibold text-foreground">{formatDateTime(project.dao.expectedLaunchDate, 'd MMM yyyy', false)}</span>
                 </div>
               )}
             </div>

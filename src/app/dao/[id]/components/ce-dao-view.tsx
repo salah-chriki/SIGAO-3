@@ -25,7 +25,7 @@ import { useDivisionStore } from '@/stores/division-store';
 import { HISTORY_ACTIONS, PROJECT_STAGES } from '@/lib/organization';
 import { ActionDialogWithDate } from '@/components/shared/action-dialog-with-date';
 import { useAuthStore } from '@/stores/auth-store';
-import { formatDateTime } from '@/lib/formatDateTime';
+import { formatDateTime, toApiDate } from '@/lib/formatDateTime';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { HistoryLog } from '@/components/shared/history-log';
 import { DaoDetails } from './dao-details';
@@ -93,7 +93,7 @@ export default function CeDaoView({ project, user }: CeDaoViewProps) {
                 history: [
                     {
                         timestamp: new Date(),
-                        actionDate: submissionDate,
+                        actionDate: toApiDate(submissionDate),
                         userId: user.id,
                         action: `${HISTORY_ACTIONS.DAO_VALIDATED_CE}`,
                         details: comments || undefined,
@@ -134,7 +134,7 @@ export default function CeDaoView({ project, user }: CeDaoViewProps) {
                     revisions: [...(project.dao.revisions || []), { userId: user.id, from: user.role, comment: comments, date: new Date(), treated: false }]
                 },
                 history: [
-                    { timestamp: new Date(), actionDate: submissionDate, userId: user.id, action: HISTORY_ACTIONS.DAO_REVISION_REQUEST_CE, details: comments, stage: PROJECT_STAGES.VALIDATION_SM },
+                    { timestamp: new Date(), actionDate: toApiDate(submissionDate), userId: user.id, action: HISTORY_ACTIONS.DAO_REVISION_REQUEST_CE, details: comments, stage: PROJECT_STAGES.VALIDATION_SM },
                 ]
             };
             await updateProject(updatedProject);

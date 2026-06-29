@@ -131,7 +131,7 @@ function ProjectCadreDetailPage() {
             </div>
             <div className="space-y-1">
               <p className="font-medium text-muted-foreground flex items-center gap-2"><Calendar className="h-4 w-4" /> Date prévue pour le lancement</p>
-              <p>{formatDateTime(projectMaster.expectedLaunchDate, 'd MMMM yyyy')}</p>
+              <p>{formatDateTime(projectMaster.expectedLaunchDate, 'd MMMM yyyy', false)}</p>
             </div>
             <div className="space-y-1">
               <p className="font-medium text-muted-foreground flex items-center gap-2"><Shapes className="h-4 w-4" /> Nature des travaux</p>

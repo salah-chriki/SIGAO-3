@@ -1,6 +1,6 @@
 import type { Project } from '@/lib/types';
 import { HISTORY_ACTIONS } from '@/lib/organization';
-import { formatDateTime } from '@/lib/formatDateTime';
+import { parseApiDate } from '@/lib/formatDateTime';
 
 export interface ProjectLaunchDateInfo {
   launchDate: Date | null;
@@ -8,10 +8,7 @@ export interface ProjectLaunchDateInfo {
 }
 
 function toLocalDate(value?: Date | string): Date | null {
-  if (!value) return null;
-
-  const parsedDate = new Date(formatDateTime(value));
-  return Number.isNaN(parsedDate.getTime()) ? null : parsedDate;
+  return parseApiDate(value);
 }
 
 export function getProjectLaunchDate(project: Pick<Project, 'history' | 'dao'>): Date | null {

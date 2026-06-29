@@ -17,6 +17,7 @@ import { useMemo, useState } from "react";
 import { cn } from "@/lib/utils";
 import { format } from "date-fns";
 import { fr } from "date-fns/locale";
+import { toApiDate, formatDateTime } from "@/lib/formatDateTime";
 import { Separator } from "@/components/ui/separator";
 import { useProjectStore } from "@/stores/project-store";
 import { toast } from "@/hooks/use-toast";
@@ -133,7 +134,7 @@ export function NewAwardActions({ project }: NewAwardActionsProps) {
                 taxId,
                 amount: parseFloat(bidAmount),
                 executionTimeframe: `${timeframeValue} ${timeframeUnit}`,
-                submissionDate: actionDate,
+                submissionDate: toApiDate(actionDate),
                 observations,
             };
             await handleConfirmAward(newBid, selectedLot, actionDate);
@@ -177,7 +178,7 @@ export function NewAwardActions({ project }: NewAwardActionsProps) {
                 history: [
                     { 
                         timestamp: new Date(), 
-                        actionDate: actionDate, 
+                        actionDate: toApiDate(actionDate), 
                         userId: user?.id!, 
                         action: `Le lot n°${lotToMarkUnsuccessful.lotNumber} (${lotToMarkUnsuccessful.title}) a été déclaré infructueux.`, 
                         stage: project.stage 
@@ -216,7 +217,7 @@ export function NewAwardActions({ project }: NewAwardActionsProps) {
         const updatedProject: Project = {
             ...project,
             dao: { ...project.dao, stage: PROJECT_STAGES.CLOSED },            
-            history: [{ timestamp: new Date(), actionDate: actionDate, userId: user?.id!, action: HISTORY_ACTIONS.TENDER_UNSUCCESSFUL, stage: PROJECT_STAGES.CLOSED }]
+            history: [{ timestamp: new Date(), actionDate: toApiDate(actionDate), userId: user?.id!, action: HISTORY_ACTIONS.TENDER_UNSUCCESSFUL, stage: PROJECT_STAGES.CLOSED }]
         };
         await updateProject(updatedProject);
 
@@ -249,7 +250,7 @@ export function NewAwardActions({ project }: NewAwardActionsProps) {
                 stage: PROJECT_STAGES.AWARDING
             },
             history: [
-                { timestamp: new Date(), actionDate: actionDate, userId: user?.id!, action: `Le marché du lot ${lot.lotNumber} a été attribué à ${newBid.companyName}.`, stage: PROJECT_STAGES.AWARDING },
+                { timestamp: new Date(), actionDate: toApiDate(actionDate), userId: user?.id!, action: `Le marché du lot ${lot.lotNumber} a été attribué à ${newBid.companyName}.`, stage: PROJECT_STAGES.AWARDING },
             ]
         };
         console.log(updatedProject);
@@ -291,14 +292,14 @@ export function NewAwardActions({ project }: NewAwardActionsProps) {
               history: [
                 {
                   timestamp: new Date(),
-                  actionDate: actionDate,
+                  actionDate: toApiDate(actionDate),
                   userId: user?.id!,
                   action: HISTORY_ACTIONS.DEFINITIVE_JUDGEMENT,
                   stage: PROJECT_STAGES.AWARDING,
                 },
                 {
                   timestamp: new Date(),
-                  actionDate: contractDate,
+                  actionDate: toApiDate(contractDate),
                   userId: user?.id!,
                   action: `Passage à la contractualisation. ${newMarkets.length} marché(s) créé(s).`,
                   stage: PROJECT_STAGES.CONTRACTING,
@@ -485,7 +486,7 @@ export function NewAwardActions({ project }: NewAwardActionsProps) {
                                             </div>
                                             <div>
                                                 <p className="text-muted-foreground">Date de soumission</p>
-                                                <p className="font-medium">{format(new Date(awardedBid.submissionDate), 'd MMM yyyy', { locale: fr })}</p>
+                                                <p className="font-medium">{awardedBid.submissionDate ? formatDateTime(awardedBid.submissionDate, 'd MMM yyyy', false) : '-'}</p>
                                             </div>
                                         </div>
                                         {awardedBid.observations && (

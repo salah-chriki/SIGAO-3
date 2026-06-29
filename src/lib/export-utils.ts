@@ -1,4 +1,5 @@
 import { ProjectSummary } from '@/models/project';
+import { formatDateTime } from '@/lib/formatDateTime';
 
 /**
  * Export data to CSV format
@@ -74,8 +75,8 @@ export function formatProjectDataForExport(projects: ProjectSummary[]): any[] {
     'Direction': project.directionAbbreviation || '-',
     'Division': project.divisionAbbreviation || '-',
     'Étape Actuelle': project.stage,
-    'Date prévue pour le lancement': project.dao.expectedLaunchDate 
-      ? new Date(project.dao.expectedLaunchDate).toLocaleDateString('fr-FR') 
+    'Date prévue pour le lancement': project.dao.expectedLaunchDate
+      ? formatDateTime(project.dao.expectedLaunchDate, 'dd/MM/yyyy', false)
       : '-',
     'Nombre de Documents': project.dao.documentsCount,
     'Budget (MAD)': project.dao.estimatedBudget.toLocaleString('fr-FR'),

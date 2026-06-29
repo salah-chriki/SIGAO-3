@@ -79,7 +79,7 @@ export function DaoDetails({ project, user, canEditDocuments = false, children, 
                                             </div>
                                             <div className="space-y-1">
                                                 <p className="font-medium text-muted-foreground">Date prévue pour le lancement</p>
-                                                <p>{formatDateTime(projectMaster.expectedLaunchDate, 'd MMMM yyyy')}</p>
+                                                <p>{formatDateTime(projectMaster.expectedLaunchDate, 'd MMMM yyyy', false)}</p>
                                             </div>
                                         </div>
                                         <div className="grid grid-cols-2 gap-4">
@@ -120,7 +120,7 @@ export function DaoDetails({ project, user, canEditDocuments = false, children, 
                     {project.dao.expectedLaunchDate && (
                         <div className="space-y-1">
                             <p className="font-medium text-muted-foreground">Date de lancement prévue</p>
-                            <p className="font-semibold">{formatDateTime(project.dao.expectedLaunchDate, 'd MMMM yyyy')}</p>
+                            <p className="font-semibold">{formatDateTime(project.dao.expectedLaunchDate, 'd MMMM yyyy', false)}</p>
                         </div>
                     )}
                     {project.dao.priority && (
