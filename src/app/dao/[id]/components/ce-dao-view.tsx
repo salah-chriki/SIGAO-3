@@ -87,7 +87,7 @@ export default function CeDaoView({ project, user }: CeDaoViewProps) {
                 ...project,
                 dao: {
                     ...project.dao,
-                    stage: PROJECT_STAGES.READY_FOR_PUBLICATION,
+                    stage: PROJECT_STAGES.VALIDATION_ESTIMATION_SB,
                     revisions: updatedRevisions,
                 },
                 history: [
@@ -97,20 +97,20 @@ export default function CeDaoView({ project, user }: CeDaoViewProps) {
                         userId: user.id,
                         action: `${HISTORY_ACTIONS.DAO_VALIDATED_CE}`,
                         details: comments || undefined,
-                        stage: PROJECT_STAGES.READY_FOR_PUBLICATION
+                        stage: PROJECT_STAGES.VALIDATION_ESTIMATION_SB
                     },
                 ]
             };
             await updateProject(updatedProject);
 
             await addNotification({
-                userRole: 'SM',
+                userRole: 'SB',
                 actorId: user.id,
                 projectId: project.id,
-                message: `L'appel d'offres "${project.name}" a été validé et est prêt pour publication.`,
+                message: `L'appel d'offres "${project.name}" a été validé par le CE et attend la validation de l'estimation par le SB.`,
             });
 
-            showSuccess('Validé!', "L'appel d'offres a été validé et transmis au Service Marché pour publication.");
+            showSuccess('Validé!', "L'appel d'offres a été validé et transmis au SB pour validation de l'estimation.");
         } catch (error) {
             handleApiError(error, 'validation de l\'appel d\'offres');
         } finally {

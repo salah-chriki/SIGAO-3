@@ -64,6 +64,9 @@ export default function SbDaoView({ project, user }: SbDaoViewProps) {
     ) || [];
     const isApprovalStage = pendingBudgetMarkets.length > 0;
 
+    // SB estimation validation step (Préparation phase, after CE validation)
+    const isEstimationStage = project.stage === PROJECT_STAGES.VALIDATION_ESTIMATION_SB;
+
     const lastActionDate = useMemo(() => {
         if (project.history.length === 0) return new Date();
         const dates = project.history
@@ -160,6 +163,101 @@ export default function SbDaoView({ project, user }: SbDaoViewProps) {
         }
     };
 
+    const handleValidateEstimation = async (submissionDate: Date) => {
+        setIsLoading(true);
+        try {
+            // Mark the latest untreated revision as treated (sorted by date)
+            const updatedRevisions = [...(project.dao.revisions || [])];
+            const sortedRevisions = [...updatedRevisions].sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
+            const latestUntreated = sortedRevisions.find(r => r.treated === false);
+            if (latestUntreated) {
+                const indexToUpdate = updatedRevisions.findIndex(r => r.date === latestUntreated.date && r.userId === latestUntreated.userId);
+                if (indexToUpdate >= 0) {
+                    updatedRevisions[indexToUpdate] = { ...updatedRevisions[indexToUpdate], treated: true };
+                }
+            }
+
+            const updatedProject: Project = {
+                ...project,
+                dao: {
+                    ...project.dao,
+                    stage: PROJECT_STAGES.READY_FOR_PUBLICATION,
+                    revisions: updatedRevisions,
+                },
+                history: [
+                    {
+                        timestamp: new Date(),
+                        actionDate: toApiDate(submissionDate),
+                        userId: user.id,
+                        action: HISTORY_ACTIONS.DAO_ESTIMATION_VALIDATED_SB,
+                        details: comments || undefined,
+                        stage: PROJECT_STAGES.READY_FOR_PUBLICATION,
+                    },
+                ],
+            };
+            await updateProject(updatedProject);
+
+            await addNotification({
+                userRole: 'SM',
+                actorId: user.id,
+                projectId: project.id,
+                message: `L'estimation de l'appel d'offres "${project.name}" a été validée par le SB. Prêt pour publication.`,
+            });
+
+            showSuccess('Validé!', "L'estimation a été validée. L'appel d'offres est transmis au SM pour publication.");
+        } catch (error) {
+            handleApiError(error, 'validation de l\'estimation');
+        } finally {
+            setIsLoading(false);
+        }
+    };
+
+    const handleRejectEstimation = async (submissionDate: Date) => {
+        if (!comments) {
+            const errorDetails = handleApiError(new Error('Les commentaires sont obligatoires pour un rejet.'), 'validation de formulaire');
+            toast({ variant: 'destructive', title: 'Erreur', description: errorDetails.userMessage });
+            return;
+        }
+        setIsLoading(true);
+        try {
+            // Advisory reject: the DAO still moves to the SM for publication. The SB's
+            // objection is recorded via a history entry + a revision note, so the SM
+            // can see it (in the publication banner) and decide whether to proceed anyway.
+            const updatedProject: Project = {
+                ...project,
+                dao: {
+                    ...project.dao,
+                    stage: PROJECT_STAGES.READY_FOR_PUBLICATION,
+                    revisions: [...(project.dao.revisions || []), { userId: user.id, from: 'SB' as const, comment: comments, date: new Date(), treated: false }],
+                },
+                history: [
+                    {
+                        timestamp: new Date(),
+                        actionDate: toApiDate(submissionDate),
+                        userId: user.id,
+                        action: HISTORY_ACTIONS.DAO_ESTIMATION_REJECTED_SB,
+                        details: comments,
+                        stage: PROJECT_STAGES.READY_FOR_PUBLICATION,
+                    },
+                ],
+            };
+            await updateProject(updatedProject);
+
+            await addNotification({
+                userRole: 'SM',
+                actorId: user.id,
+                projectId: project.id,
+                message: `Le SB a émis une réserve sur l'estimation de l'appel d'offres "${project.name}". À examiner avant publication.`,
+            });
+
+            showSuccess('Réserve enregistrée', "La réserve du SB sur l'estimation a été transmise au SM pour décision.");
+        } catch (error) {
+            handleApiError(error, 'rejet de l\'estimation');
+        } finally {
+            setIsLoading(false);
+        }
+    };
+
     const handleAddSbComment = async () => {
         if (!sbComments.trim()) {
             toast({ variant: 'destructive', title: 'Erreur', description: 'Veuillez entrer un commentaire.' });
@@ -216,7 +314,69 @@ export default function SbDaoView({ project, user }: SbDaoViewProps) {
             </TabsList>
 
             <TabsContent value="actions">
-                {!isApprovalStage ? (
+                {isEstimationStage ? (
+                    <Card className="overflow-hidden shadow-lg bg-card/50 backdrop-blur-sm">
+                        <CardHeader className="pb-4">
+                            <CardTitle className="text-xl font-bold">Validation de l'Estimation</CardTitle>
+                            <CardDescription>Validez l'estimation ou émettez une réserve. Dans les deux cas, l'appel d'offres est transmis au Service Marché, qui décide de la suite.</CardDescription>
+                        </CardHeader>
+                        <CardContent className="space-y-4">
+                            <div className="bg-blue-50/50 border border-blue-200 rounded-lg p-4 flex items-start gap-4 mb-4">
+                                <div className="p-2 bg-blue-100 rounded-full flex-shrink-0">
+                                    <FileText className="h-5 w-5 text-blue-600" />
+                                </div>
+                                <div className="flex-1">
+                                    <h4 className="font-semibold text-blue-900 text-sm">Gestion des Documents</h4>
+                                    <p className="text-xs text-blue-700 mt-1">Vous pouvez consulter les documents avant de valider l'estimation.</p>
+                                </div>
+                                <Button size="sm" variant="outline" className="border-blue-300 text-blue-700 hover:bg-blue-100 hover:text-blue-800" onClick={() => setActiveTab('dao')}>
+                                    Gérer les documents
+                                </Button>
+                            </div>
+                            <div className="space-y-2">
+                                <Label htmlFor="estimation-comments">Commentaires/Remarques (obligatoire pour une réserve)</Label>
+                                <Textarea
+                                    id="estimation-comments"
+                                    placeholder="Motif de la réserve... Vos remarques seront transmises au Service Marché."
+                                    className="min-h-[120px] resize-none"
+                                    value={comments}
+                                    onChange={e => setComments(e.target.value)}
+                                    disabled={isLoading}
+                                />
+                            </div>
+                        </CardContent>
+                        <CardFooter className="flex flex-row justify-end gap-4 pt-6 bg-secondary/5 border-t">
+                            <ActionDialogWithDate
+                                triggerButton={
+                                    <Button className="h-11 font-bold shadow-sm" variant="success" loading={isLoading}>
+                                        <Check className="mr-2 h-5 w-5" />
+                                        Valider l'Estimation
+                                    </Button>
+                                }
+                                title="Confirmer la validation de l'estimation ?"
+                                description="L'estimation sera validée et l'appel d'offres transmis au Service Marché pour publication."
+                                onConfirm={handleValidateEstimation}
+                                lastActionDate={lastActionDate}
+                                isLoading={isLoading}
+                            />
+                            <ActionDialogWithDate
+                                triggerButton={
+                                    <Button variant="destructive" className="h-11 font-bold shadow-sm" disabled={!comments} loading={isLoading}>
+                                        <X className="mr-2 h-5 w-5" />
+                                        Émettre une Réserve
+                                    </Button>
+                                }
+                                title="Émettre une réserve sur l'estimation ?"
+                                description="Votre réserve et vos commentaires seront transmis au Service Marché, qui décidera de publier ou non l'appel d'offres."
+                                onConfirm={handleRejectEstimation}
+                                lastActionDate={lastActionDate}
+                                isLoading={isLoading}
+                                confirmButtonVariant="destructive"
+                                confirmButtonText="Confirmer la Réserve"
+                            />
+                        </CardFooter>
+                    </Card>
+                ) : !isApprovalStage ? (
                     <Card>
                         <CardHeader><CardTitle>Accès non requis</CardTitle></CardHeader>
                         <CardContent>
@@ -313,7 +473,7 @@ export default function SbDaoView({ project, user }: SbDaoViewProps) {
             </TabsContent>
 
             <TabsContent value="dao">
-                <DaoDetails project={project} user={user} canEditDocuments={isApprovalStage} />
+                <DaoDetails project={project} user={user} canEditDocuments={isApprovalStage || isEstimationStage} />
             </TabsContent>
 
             <TabsContent value="timeline">

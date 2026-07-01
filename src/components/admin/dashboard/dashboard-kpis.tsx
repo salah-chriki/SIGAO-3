@@ -40,7 +40,7 @@ export function DashboardKpis({ projects }: DashboardKpisProps) {
         const totalBudget = projects.reduce((acc, p) => acc + p.estimatedBudget, 0);
         const projectsInProgress = projects.filter(p => p.stage !== PROJECT_STAGES.CLOSED).length;
         const needsAttention = projects.filter(p => 
-            [PROJECT_STAGES.VALIDATION_SM, PROJECT_STAGES.VALIDATION_CE, PROJECT_STAGES.CONTRACTING, PROJECT_STAGES.RECEPTION as ProjectStage].includes(p.stage) || 
+            [PROJECT_STAGES.VALIDATION_SM, PROJECT_STAGES.VALIDATION_CE, PROJECT_STAGES.VALIDATION_ESTIMATION_SB, PROJECT_STAGES.CONTRACTING, PROJECT_STAGES.RECEPTION as ProjectStage].includes(p.stage) ||
             (p.stage === PROJECT_STAGES.ELABORATION && p.revisionsCount > 0)
         ).length;
         

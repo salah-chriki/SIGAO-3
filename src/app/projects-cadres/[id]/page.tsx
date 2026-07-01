@@ -35,6 +35,7 @@ const stageColorMap: Record<ProjectStage, string> = {
   "ELABORATION": "bg-chart-1/20 text-chart-1 border-chart-1/40",
   "VALIDATION_SM": "bg-chart-1/20 text-chart-1 border-chart-1/40",
   "VALIDATION_CE": "bg-chart-1/20 text-chart-1 border-chart-1/40",
+  "VALIDATION_ESTIMATION_SB": "bg-chart-1/20 text-chart-1 border-chart-1/40",
   "READY_FOR_PUBLICATION": "bg-chart-1/20 text-chart-1 border-chart-1/40",
   "TENDERING": "bg-chart-2/20 text-chart-2 border-chart-2/40",
   "AWARDING": "bg-chart-2/20 text-chart-2 border-chart-2/40",
