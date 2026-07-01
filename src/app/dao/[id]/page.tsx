@@ -92,11 +92,20 @@ function DaoDetailsPage() {
   const handleDevGoBack = async () => {
     if (!displayProject) return;
     const stagesArray = Object.values(PROJECT_STAGES);
-    const currentIndex = stagesArray.indexOf(displayProject.stage as any);
+    const currentStage = displayProject.stage as ProjectStage;
+    const currentIndex = stagesArray.indexOf(currentStage);
     if (currentIndex > 0) {
       try {
         const previousStage = stagesArray[currentIndex - 1] as ProjectStage;
         const reset = resetFlagsForStage(displayProject, previousStage);
+
+        // Full reverse: remove the history entries the abandoned stage recorded,
+        // so the step-back leaves no trace (backend delete — history is otherwise
+        // append-only). Dev-only endpoint, gated to Development on the server.
+        await fetch(`/api/projects/${displayProject.id}/history?stage=${encodeURIComponent(currentStage)}`, {
+          method: 'DELETE',
+        });
+
         const updatedProject: Project = {
           ...reset,
           stage: previousStage,
@@ -104,14 +113,9 @@ function DaoDetailsPage() {
             ...reset.dao,
             stage: previousStage
           },
-          history: [
-            {
-              timestamp: new Date(),
-              userId: user?.id || 'dev',
-              action: 'DEV_REVERT_STAGE' as any,
-              stage: previousStage
-            }
-          ]
+          // No history entries: the forward transition's records are deleted above,
+          // and we don't want to record the revert itself for a clean full reverse.
+          history: []
         };
         await useProjectStore.getState().updateProject(updatedProject);
         alert(`Succès! Le projet a été reculé à l'étape: ${previousStage}`);

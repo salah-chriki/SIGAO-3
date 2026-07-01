@@ -24,6 +24,27 @@ export function resetFlagsForStage(project: Project, targetStage: ProjectStage):
 
   const dao = { ...project.dao };
 
+  // Advancing out of ELABORATION / VALIDATION_SM / VALIDATION_CE marks the latest
+  // untreated revision as `treated` (ST submit → SM, SM validate → CE, CE validate
+  // → publication). Reverting back onto one of those stages must un-treat that
+  // revision so the pending demande de révision reappears. Un-treat the
+  // most-recently-treated revision.
+  if (
+    targetStage === PROJECT_STAGES.ELABORATION ||
+    targetStage === PROJECT_STAGES.VALIDATION_SM ||
+    targetStage === PROJECT_STAGES.VALIDATION_CE
+  ) {
+    const revisions = [...(dao.revisions || [])];
+    const latestTreatedIndex = revisions
+      .map((r, i) => ({ r, i }))
+      .filter(({ r }) => r.treated === true)
+      .sort((a, b) => new Date(b.r.date).getTime() - new Date(a.r.date).getTime())[0]?.i;
+    if (latestTreatedIndex !== undefined) {
+      revisions[latestTreatedIndex] = { ...revisions[latestTreatedIndex], treated: false };
+      dao.revisions = revisions;
+    }
+  }
+
   // `daoSigned` is set during READY_FOR_PUBLICATION → stale if we land before it.
   if (before(PROJECT_STAGES.READY_FOR_PUBLICATION)) dao.daoSigned = false;
   // `isPublished` / `commissionTransmission` are set at the publication→tendering
