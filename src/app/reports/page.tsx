@@ -409,7 +409,7 @@ function MilestoneDelayReportPage() {
                                                                     <p>{report.direction}{report.division ? `/${report.division}` : ''} • {report.project.dao.lots?.length || 0} lot(s)</p>
                                                                     {report.project.dao.expectedLaunchDate && (
                                                                         <p>
-                                                                            Date prévue pour lancement: {formatDateTime(report.project.dao.expectedLaunchDate, 'd MMMM yyyy')}
+                                                                            Date prévue pour lancement: {formatDateTime(report.project.dao.expectedLaunchDate, 'd MMMM yyyy', false)}
                                                                         </p>
                                                                     )}
                                                                     {report.fromCeValidation && (

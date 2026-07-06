@@ -536,7 +536,7 @@ function AdminDaosPage() {
                         </TableCell>
                         <TableCell><Badge variant={stageVariantMap[p.stage] || 'secondary'}>{STAGE_DISPLAY_NAMES[p.stage]}</Badge></TableCell>
                         <TableCell className="whitespace-nowrap">
-                          {p.dao.expectedLaunchDate ? formatDateTime(p.dao.expectedLaunchDate, 'dd/MM/yyyy') : '-'}
+                          {p.dao.expectedLaunchDate ? formatDateTime(p.dao.expectedLaunchDate, 'dd/MM/yyyy', false) : '-'}
                         </TableCell>
                         <TableCell>
                           <span className="font-medium">{p.dao.lotsCount || 1}</span>

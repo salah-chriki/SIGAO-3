@@ -12,7 +12,7 @@ export interface ProjectMaster {
     directionId: string;
     divisionId: string;
     priority: Priority;
-    expectedLaunchDate: Date;
+    expectedLaunchDate: Date | string;
     nature: Nature;
     passationMode: PassationMode;
     isPpm: boolean;

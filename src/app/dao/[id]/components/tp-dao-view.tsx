@@ -24,7 +24,7 @@ import { useDirectionStore } from '@/stores/direction-store';
 import { useDivisionStore } from '@/stores/division-store';
 import { ActionDialogWithDate } from '@/components/shared/action-dialog-with-date';
 import { useAuthStore } from '@/stores/auth-store';
-import { formatDateTime } from '@/lib/formatDateTime';
+import { formatDateTime, toApiDate } from '@/lib/formatDateTime';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { HistoryLog } from '@/components/shared/history-log';
 import { DaoDetails } from './dao-details';
@@ -80,7 +80,7 @@ export default function TpDaoView({ project, user }: TpDaoViewProps) {
                 ...project,
                 payment: { ...project.payment, status: 'Payé' },
                 history: [
-                    { timestamp: new Date(), actionDate: submissionDate, userId: user.id, action: 'Paiement validé et signé', stage: project.stage },
+                    { timestamp: new Date(), actionDate: toApiDate(submissionDate), userId: user.id, action: 'Paiement validé et signé', stage: project.stage },
                 ]
             };
             await updateProject(updatedProject);
@@ -113,7 +113,7 @@ export default function TpDaoView({ project, user }: TpDaoViewProps) {
                 ...project,
                 payment: { ...project.payment, status: 'Rejeté par TP', tpRemarks: comments },
                 history: [
-                    { timestamp: new Date(), actionDate: submissionDate, userId: user.id, action: 'Dossier de paiement rejeté', details: comments, stage: project.stage },
+                    { timestamp: new Date(), actionDate: toApiDate(submissionDate), userId: user.id, action: 'Dossier de paiement rejeté', details: comments, stage: project.stage },
                 ]
             };
             await updateProject(updatedProject);

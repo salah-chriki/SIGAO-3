@@ -170,7 +170,7 @@ export default function AdminDaoView({ project, user }: AdminDaoViewProps) {
                                                                     </div>
                                                                     <div className="space-y-1">
                                                                         <p className="font-medium text-muted-foreground">Date de Soumission</p>
-                                                                        <p>{formatDateTime(bid.submissionDate, 'd MMMM yyyy, HH:mm')}</p>
+                                                                        <p>{formatDateTime(bid.submissionDate, 'd MMMM yyyy', false)}</p>
                                                                     </div>
                                                                 </div>
                                                                 <div className="grid grid-cols-2 gap-4">
@@ -196,7 +196,7 @@ export default function AdminDaoView({ project, user }: AdminDaoViewProps) {
                                                 </div>
                                             </TableCell>
                                             <TableCell>{bid.taxId || 'N/A'}</TableCell>
-                                            <TableCell>{formatDateTime(bid.submissionDate, 'd MMMM yyyy')}</TableCell>
+                                            <TableCell>{formatDateTime(bid.submissionDate, 'd MMMM yyyy', false)}</TableCell>
                                             <TableCell>{typeof bid.amount === 'number' ? `${bid.amount.toLocaleString('fr-FR')} MAD` : 'N/A'}</TableCell>
                                             <TableCell>{bid.executionTimeframe || 'N/A'}</TableCell>
                                             <TableCell>{bid.observations || 'N/A'}</TableCell>                                            
@@ -239,7 +239,7 @@ export default function AdminDaoView({ project, user }: AdminDaoViewProps) {
                                                 </div>
                                                 <div className="space-y-1">
                                                     <p className="font-medium text-muted-foreground">Date de Soumission</p>
-                                                    <p>{formatDateTime(awardedBid.submissionDate, 'd MMMM yyyy')}</p>
+                                                    <p>{formatDateTime(awardedBid.submissionDate, 'd MMMM yyyy', false)}</p>
                                                 </div>
                                             </div>
                                              <div className="grid grid-cols-2 gap-4">

@@ -18,6 +18,7 @@ import { cn } from "@/lib/utils";
 import { format } from "date-fns";
 import { fr } from "date-fns/locale";
 import { HISTORY_ACTIONS } from "@/lib/organization";
+import { toApiDate } from "@/lib/formatDateTime";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 
 interface AddSubmissionDialogProps {
@@ -95,7 +96,7 @@ export function AddSubmissionDialog({ project, user }: AddSubmissionDialogProps)
                 taxId: submissionTaxId,
                 amount: parseFloat(submissionBidAmount),
                 executionTimeframe: `${timeframeValue} ${timeframeUnit}`,
-                submissionDate: actionDate,
+                submissionDate: toApiDate(actionDate),
                 observations: submissionObservations,
             };
 
@@ -119,7 +120,7 @@ export function AddSubmissionDialog({ project, user }: AddSubmissionDialogProps)
                     lots: updatedLots
                 },
                 history: [
-                    { timestamp: new Date(), actionDate: actionDate, userId: user.id, action: `${HISTORY_ACTIONS.MANUAL_BID_ADDED} pour ${newBid.companyName} (Lot ${selectedLot?.lotNumber || ''})`, stage: project.stage },
+                    { timestamp: new Date(), actionDate: toApiDate(actionDate), userId: user.id, action: `${HISTORY_ACTIONS.MANUAL_BID_ADDED} pour ${newBid.companyName} (Lot ${selectedLot?.lotNumber || ''})`, stage: project.stage },
                 ]
             };
             await updateProject(updatedProject);

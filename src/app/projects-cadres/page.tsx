@@ -40,7 +40,7 @@ import { withAuth } from '@/hooks/withAuth';
 import { useAuthStore } from '@/stores/auth-store';
 import { FilterSkeleton } from '@/components/ui/loading-skeletons/filter-skeleton';
 import { Skeleton } from '@/components/ui/skeleton';
-import { formatDateTime } from '@/lib/formatDateTime';
+import { formatDateTime, toApiDate, parseApiDate } from '@/lib/formatDateTime';
 import { isRedirectError } from 'next/dist/client/components/redirect-error';
 
 const priorities: Priority[] = ['Faible', 'Moyenne', 'Élevée'];
@@ -240,7 +240,7 @@ function ProjectsCadresPage() {
             setDirectionId(project.directionId);
             setDivisionId(project.divisionId);
             setPriority(project.priority);
-            setExpectedLaunchDate(new Date(project.expectedLaunchDate));
+            setExpectedLaunchDate(parseApiDate(project.expectedLaunchDate) ?? undefined);
             setNature(project.nature);
             setPassationMode(project.passationMode);
             setIsPpm(project.isPpm);
@@ -281,7 +281,7 @@ function ProjectsCadresPage() {
             directionId,
             divisionId,
             priority,
-            expectedLaunchDate,
+            expectedLaunchDate: toApiDate(expectedLaunchDate) ?? expectedLaunchDate,
             nature,
             passationMode,
             isPpm,
@@ -519,7 +519,7 @@ function ProjectsCadresPage() {
                                             </TableCell>
                                             <TableCell className="text-center">{directionMap.get(project.directionId) || project.directionId} &gt; {divisionMap.get(project.divisionId) || project.divisionId}</TableCell>
                                             <TableCell className="text-center"><Badge className={cn(priorityColor[project.priority as keyof typeof priorityColor])}>{project.priority}</Badge></TableCell>
-                                            <TableCell className="text-center">{project.expectedLaunchDate ? formatDateTime(project.expectedLaunchDate, 'dd/MM/yyyy') : ''}</TableCell>
+                                            <TableCell className="text-center">{project.expectedLaunchDate ? formatDateTime(project.expectedLaunchDate, 'dd/MM/yyyy', false) : ''}</TableCell>
                                             <TableCell className="text-center">{project.nature}</TableCell>
                                             <TableCell className="text-center">{project.passationMode}</TableCell>
                                             <TableCell className="text-center">

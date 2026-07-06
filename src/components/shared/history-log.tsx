@@ -117,7 +117,7 @@ export const HistoryLog = React.memo(function HistoryLog({ history, markets }: {
           {events.map((event, idx) => (
             <TableRow key={event.id} className={cn(idx % 2 === 0 ? 'bg-background' : 'bg-muted/30', 'hover:bg-muted/50 transition-colors')}>
               <TableCell className="whitespace-nowrap text-sm">{formatDateTime(event.timestamp, 'd MMMM yyyy HH:mm')}</TableCell>
-              <TableCell className="whitespace-nowrap text-sm">{event.actionDate ? formatDateTime(event.actionDate, 'd MMMM yyyy') : <span className="text-muted-foreground">—</span>}</TableCell>
+              <TableCell className="whitespace-nowrap text-sm">{event.actionDate ? formatDateTime(event.actionDate, 'd MMMM yyyy', false) : <span className="text-muted-foreground">—</span>}</TableCell>
               <TableCell>
                 {event.stage && (
                   <Badge variant={stageVariantMap[event.stage as ProjectStage] || 'secondary'} className="text-xs">{STAGE_DISPLAY_NAMES[event.stage as ProjectStage]}</Badge>

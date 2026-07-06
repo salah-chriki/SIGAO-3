@@ -8,7 +8,7 @@ import { Button } from '@/components/ui/button';
 import { useRouter } from 'next/navigation';
 import type { Project } from '@/lib/types';
 import { HISTORY_ACTIONS } from '@/lib/organization';
-import { formatDateTime } from '@/lib/formatDateTime';
+import { formatDateTime, parseApiDate } from '@/lib/formatDateTime';
 import { calculateTimelineDates } from '@/lib/timeline-logic';
 import {
   Tooltip,
@@ -51,7 +51,7 @@ export function SmDelayAlert({ projects }: SmDelayAlertProps) {
         if (!relevantStages.includes(project.stage)) return false;
 
         // Check if we have a launch date
-        const launchDate = project.dao.expectedLaunchDate ? new Date(formatDateTime(project.dao.expectedLaunchDate)) : null;
+        const launchDate = parseApiDate(project.dao.expectedLaunchDate);
         if (!launchDate) return false;
 
         // Find the actual opening date (BIDDING_CLOSED_OPENING_PLIS)
@@ -83,7 +83,7 @@ export function SmDelayAlert({ projects }: SmDelayAlertProps) {
       })
       .map(project => {
         // Calculate the delay for each project
-        const launchDate = project.dao.expectedLaunchDate ? new Date(formatDateTime(project.dao.expectedLaunchDate)) : null;
+        const launchDate = parseApiDate(project.dao.expectedLaunchDate);
         const openingDate = findEventDate(project.history, HISTORY_ACTIONS.BIDDING_CLOSED_OPENING_PLIS);
 
         if (!launchDate || !openingDate) {

@@ -1,4 +1,3 @@
-import { formatDateTime } from "@/lib/formatDateTime";
 import type { UserRole, ProjectStage, DocumentCategory } from "@/lib/types";
 
 export interface HistoryEvent {
@@ -25,7 +24,7 @@ export interface Bid {
   executionTimeframe: string;
   observations: string;
   // documents: Document[];
-  submissionDate: Date;
+  submissionDate: Date | string | undefined;
 }
 
 export interface Document {
@@ -349,9 +348,10 @@ export function transformToProjectSummary(obj: any): ProjectSummary {
     updatedAt: typeof obj.updatedAt === "string" ? new Date(obj.updatedAt) : obj.updatedAt,
     dao: {
       ...obj.dao,
-      expectedLaunchDate: obj.dao.expectedLaunchDate && typeof obj.dao.expectedLaunchDate === "string"
-        ? formatDateTime(obj.dao.expectedLaunchDate)
-        : obj.dao.expectedLaunchDate,
+      // expectedLaunchDate is a calendar date ("yyyy-MM-dd"); keep it raw and
+      // format at render time with formatDateTime(..., false) — do NOT convert
+      // here (that applied UTC logic and corrupted the value for downstream use).
+      expectedLaunchDate: obj.dao.expectedLaunchDate,
     },
   };
 }
