@@ -32,7 +32,8 @@ export function resetFlagsForStage(project: Project, targetStage: ProjectStage):
   if (
     targetStage === PROJECT_STAGES.ELABORATION ||
     targetStage === PROJECT_STAGES.VALIDATION_SM ||
-    targetStage === PROJECT_STAGES.VALIDATION_CE
+    targetStage === PROJECT_STAGES.VALIDATION_CE ||
+    targetStage === PROJECT_STAGES.VALIDATION_ESTIMATION_SB
   ) {
     const revisions = [...(dao.revisions || [])];
     const latestTreatedIndex = revisions

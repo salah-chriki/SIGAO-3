@@ -28,10 +28,18 @@ This phase covers the creation, review, and validation of the tender documents b
 - **Acteur Principal:** Commission d'Évaluation (CE)
 - **Actions:**
   - The CE reviews the DAO transmitted by the SM.
-  - **Option 1 (Approve):** The CE validates the DAO. A unique reference number is generated, and the project moves to the "Prêt pour Publication" stage.
+  - **Option 1 (Approve):** The CE validates the DAO. The project moves to the "Validation Estimation SB" stage for budget-side review of the estimate.
   - **Option 2 (Request Revisions):** The CE can request revisions, returning the DAO to the SM with comments. The SM will then typically return it to the ST for the necessary changes.
 
-### Étape 4: Prêt pour Publication
+### Étape 4: Validation Estimation (SB - Service Budget)
+- **Acteur Principal:** Service Budget (SB)
+- **Actions:**
+  - The SB reviews the tender estimate after the CE has validated the DAO.
+  - The SB's decision is **advisory**: in both cases the project moves to the "Prêt pour Publication" stage, where the Service Marché (SM) sees the SB's verdict and decides whether to proceed.
+  - **Option 1 (Approve):** The SB validates the estimate. The verdict is recorded and the SM is notified.
+  - **Option 2 (Reserve):** The SB records a reservation with mandatory comments. The SM sees the reservation on the publication step and decides whether to publish anyway.
+
+### Étape 5: Prêt pour Publication
 - **Acteur Principal:** Service Marché (SM)
 - **Actions:**
   1.  **Transmission:** The SM formally transmits the DAO to the tender commission.

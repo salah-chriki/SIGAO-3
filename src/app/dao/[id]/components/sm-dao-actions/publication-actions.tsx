@@ -2,7 +2,7 @@
 'use client';
 
 import { Button } from "@/components/ui/button";
-import { Send, FileSignature, Megaphone, CalendarIcon } from "lucide-react";
+import { Send, FileSignature, Megaphone, CalendarIcon, CheckCircle2, AlertTriangle } from "lucide-react";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import type { Project, Document } from "@/lib/types";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger, DialogClose } from "@/components/ui/dialog";
@@ -56,6 +56,16 @@ export function PublicationActions({ project, documents, onGoToDocuments, handle
     return ceEvents.length > 0 ? ceEvents[0] : null;
   }, [project.history]);
 
+  // SB estimation verdict, read from history (no dedicated field — mirrors recentCeComment).
+  // The latest SB estimation action tells us validated vs. réserve; its details carry the comment.
+  const sbEstimationVerdict = useMemo(() => {
+    const sbEvent = project.history
+      .filter(h => h.action.includes('DAO_ESTIMATION_VALIDATED_SB') || h.action.includes('DAO_ESTIMATION_REJECTED_SB'))
+      .sort((a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime())[0];
+    if (!sbEvent) return null;
+    return { approved: sbEvent.action.includes('DAO_ESTIMATION_VALIDATED_SB'), comment: sbEvent.details };
+  }, [project.history]);
+
   const handleDialogOpen = (open: boolean) => {
       if (!open) return;
       const today = new Date();
@@ -78,6 +88,27 @@ export function PublicationActions({ project, documents, onGoToDocuments, handle
         </Alert>
       )} */}
       
+      {sbEstimationVerdict && (
+        <Alert variant={sbEstimationVerdict.approved ? "default" : "destructive"} className={cn("border-l-4", sbEstimationVerdict.approved ? "border-l-green-500" : "border-l-amber-500")}>
+          {sbEstimationVerdict.approved
+            ? <CheckCircle2 className="h-4 w-4" />
+            : <AlertTriangle className="h-4 w-4" />}
+          <AlertTitle>
+            {sbEstimationVerdict.approved
+              ? "Estimation validée par le Service Budget"
+              : "Réserve du Service Budget sur l'estimation"}
+          </AlertTitle>
+          <AlertDescription>
+            {sbEstimationVerdict.approved
+              ? "Le SB a validé l'estimation de l'appel d'offres."
+              : "Le SB a émis une réserve sur l'estimation. Examinez ses remarques avant de publier."}
+            {sbEstimationVerdict.comment && (
+              <p className="mt-2 italic">"{sbEstimationVerdict.comment}"</p>
+            )}
+          </AlertDescription>
+        </Alert>
+      )}
+
       {!project.dao.isPublished && (
         <DgApprovalCard documents={documents} onGoToDocuments={onGoToDocuments} />
       )}

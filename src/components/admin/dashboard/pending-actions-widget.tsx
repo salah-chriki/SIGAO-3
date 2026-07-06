@@ -55,6 +55,10 @@ export function PendingActionsWidget() {
                     actionText = 'Évaluer l\'appel d\'offres';
                     waitingForRole = 'CE';
                     break;
+                case PROJECT_STAGES.VALIDATION_ESTIMATION_SB:
+                    actionText = 'Valider l\'estimation';
+                    waitingForRole = 'SB';
+                    break;
                 case PROJECT_STAGES.CONTRACTING:
                     // Check markets for pending actions
                     const pendingST = project.markets?.some(m => m.stage === PROJECT_STAGES.CONTRACTING && !m.contract?.signedByST);
