@@ -4,7 +4,6 @@
 import { Button } from "@/components/ui/button";
 import { FileClock, CalendarIcon } from "lucide-react";
 import type { Project, User } from "@/lib/types";
-import { AddSubmissionDialog } from "./add-submission-dialog";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger, DialogClose } from "@/components/ui/dialog";
 import { Label } from "@/components/ui/label";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
@@ -81,8 +80,6 @@ export function BiddingActions({ project, user, handleEndBidding }: BiddingActio
                         </DialogFooter>
                     </DialogContent>
                 </Dialog>
-
-                {/* <AddSubmissionDialog project={project} user={user} /> */}
             </div>
             <p className="text-sm text-muted-foreground">Mettez fin à la période de soumission pour évaluer les offres.</p>
         </div>

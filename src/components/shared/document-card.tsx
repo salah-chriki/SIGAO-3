@@ -97,7 +97,7 @@ export function DocumentCard({ document, onDownload, className = '' }: DocumentC
             });
 
             if (success) {
-                showSuccess('Téléchargement réussi', `${filename} a été téléchargé avec succès.`);
+                showSuccess('Téléchargement lancé', `Le téléchargement de ${filename} a démarré.`);
             }
         } catch (error) {
             console.error('Unexpected download error:', error);

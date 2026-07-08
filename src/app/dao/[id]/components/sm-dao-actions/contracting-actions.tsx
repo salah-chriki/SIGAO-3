@@ -344,7 +344,8 @@ export function ContractingActions({
                             <Dialog open={holderSignatureDialogOpen && holderSignatureMarketId === marketId} onOpenChange={(open) => {
                               setHolderSignatureDialogOpen(open);
                               if (open) {
-                                setHolderSignatureDate(new Date());
+                                const today = new Date();
+                                setHolderSignatureDate(lastActionDate > today ? lastActionDate : today);
                               }
                               if (!open) {
                                 setHolderSignatureDate(new Date());

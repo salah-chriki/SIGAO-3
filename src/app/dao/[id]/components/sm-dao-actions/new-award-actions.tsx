@@ -126,6 +126,7 @@ export function NewAwardActions({ project }: NewAwardActionsProps) {
 
     const handleSubmitAwardedBid = async () => {
         if (!selectedLot?.id || !companyName || !taxId || !bidAmount || !timeframeValue || !actionDate) return;
+        if (!selectedBidFromSuggestion && !isIceValid) return;
 
         setIsSubmitting(true);
         try {
@@ -144,7 +145,18 @@ export function NewAwardActions({ project }: NewAwardActionsProps) {
         }
     };
 
-    const isFormValid = companyName && taxId && bidAmount && timeframeValue && actionDate;
+    // The Moroccan ICE (Identifiant Commun de l'Entreprise) is exactly 15 digits.
+    const isIceValid = /^\d{15}$/.test(taxId);
+    const iceError = taxId.length === 0
+        ? null
+        : !isIceValid
+            ? "L'ICE doit contenir exactement 15 chiffres."
+            : null;
+
+    // When a suggested bid is picked, the ICE is inherited from existing data and
+    // the field is read-only, so skip the format rule for it.
+    const isIceAcceptable = selectedBidFromSuggestion ? !!taxId : isIceValid;
+    const isFormValid = companyName && isIceAcceptable && bidAmount && timeframeValue && actionDate;
 
     const openLotInfructueuxDialog = (open: boolean, lot?: Lot) => {
         setIsLotInfructueuxDialogOpen(open);
@@ -580,12 +592,19 @@ export function NewAwardActions({ project }: NewAwardActionsProps) {
                                     <Label htmlFor="tax-id">Identifiant Commun de l'Entreprise (ICE) *</Label>
                                     <Input
                                         id="tax-id"
+                                        inputMode="numeric"
+                                        maxLength={15}
                                         value={taxId}
-                                        onChange={(e) => setTaxId(e.target.value)}
+                                        onChange={(e) => setTaxId(e.target.value.replace(/\D/g, '').slice(0, 15))}
                                         placeholder="ICE"
                                         disabled={!!selectedBidFromSuggestion}
+                                        aria-invalid={!selectedBidFromSuggestion && iceError !== null}
+                                        className={cn(!selectedBidFromSuggestion && iceError && "border-destructive focus-visible:ring-destructive")}
                                         required
                                     />
+                                    {!selectedBidFromSuggestion && iceError && (
+                                        <p className="text-xs text-destructive">{iceError}</p>
+                                    )}
                                 </div>
                                 <div className="space-y-2">
                                     <Label htmlFor="bid-amount">Montant de l'offre (MAD) *</Label>

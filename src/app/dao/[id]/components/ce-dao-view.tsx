@@ -1,7 +1,7 @@
 
 'use client';
 
-import type { Project, User } from '@/lib/types';
+import type { Project, User, Document } from '@/lib/types';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
@@ -31,6 +31,10 @@ import { HistoryLog } from '@/components/shared/history-log';
 import { DaoDetails } from './dao-details';
 import { ProvisionalTimeline } from './provisional-timeline';
 import { hasUserPermission } from '@/lib/user-permissions';
+import { useDocumentStore } from '@/stores/document-store';
+import { useDocumentConsultation } from '@/hooks/useDocumentConsultation';
+import { useDocumentValidation } from '@/hooks/useDocumentValidation';
+import { checkPhaseGating, getPhaseGatingWarningMessage } from '@/lib/phase-gating';
 
 
 interface CeDaoViewProps {
@@ -58,6 +62,66 @@ export default function CeDaoView({ project, user }: CeDaoViewProps) {
 
     const isValidationStage = project.stage === PROJECT_STAGES.VALIDATION_CE;
 
+    // Document consultation and validation hooks (must be at top level)
+    const { getConsultedIds } = useDocumentConsultation(project.id || '');
+    const { getAllValidations } = useDocumentValidation(project.id || '');
+    const fetchDocuments = useDocumentStore(state => state.fetchDocuments);
+    const storedDocuments = useDocumentStore(state => state.getDocuments(project.id || ''));
+
+    const sourceDocuments = useMemo(() => {
+        const projectDocuments = project.dao.documents;
+        return Array.isArray(projectDocuments) && projectDocuments.length > 0
+            ? projectDocuments
+            : storedDocuments;
+    }, [project.dao.documents, storedDocuments]);
+
+    const [documents, setDocuments] = useState<Document[]>(sourceDocuments);
+    useEffect(() => {
+        setDocuments(sourceDocuments);
+    }, [sourceDocuments]);
+
+    useEffect(() => {
+        const daoId = project.id || '';
+        if (!daoId) return;
+
+        const hasProjectDocs = Array.isArray(project.dao.documents) && project.dao.documents.length > 0;
+        const hasStoredDocs = storedDocuments.length > 0;
+
+        if (hasProjectDocs || hasStoredDocs) return;
+
+        let cancelled = false;
+        fetchDocuments(daoId)
+            .then(fetched => {
+                if (!cancelled) {
+                    setDocuments(fetched);
+                }
+            })
+            .catch(error => {
+                console.warn('Failed to prefetch DAO documents for gating:', error);
+            });
+
+        return () => {
+            cancelled = true;
+        };
+    }, [project.id, project.dao.documents, storedDocuments, fetchDocuments]);
+
+    // Consultation gate shared by validate and return actions
+    const passesConsultationGate = (): boolean => {
+        const validationMap = new Map(
+            Array.from(getAllValidations().entries()).map(([docId, validation]) => [docId, validation.status])
+        );
+        const gatingCheck = checkPhaseGating(documents || [], PROJECT_STAGES.VALIDATION_CE, getConsultedIds(), validationMap);
+        if (!gatingCheck.canAdvance) {
+            toast({
+                title: 'Avertissement',
+                description: getPhaseGatingWarningMessage(gatingCheck, PROJECT_STAGES.VALIDATION_CE),
+                duration: 10000,
+            });
+            return false;
+        }
+        return true;
+    };
+
     const lastActionDate = useMemo(() => {
         if (project.history.length === 0) return new Date();
         const dates = project.history
@@ -70,6 +134,7 @@ export default function CeDaoView({ project, user }: CeDaoViewProps) {
     // This will be handled in the action handlers instead
 
     const handleValidate = async (submissionDate: Date) => {
+        if (!passesConsultationGate()) return;
         setIsLoading(true);
         try {
             // Mark the latest untreated revision as treated (sorted by date)
@@ -103,12 +168,14 @@ export default function CeDaoView({ project, user }: CeDaoViewProps) {
             };
             await updateProject(updatedProject);
 
-            await addNotification({
-                userRole: 'SB',
-                actorId: user.id,
-                projectId: project.id,
-                message: `L'appel d'offres "${project.name}" a été validé par le CE et attend la validation de l'estimation par le SB.`,
-            });
+            if (project.id) {
+                await addNotification({
+                    userRole: 'SB',
+                    actorId: user.id,
+                    projectId: project.id,
+                    message: `L'appel d'offres "${project.name}" a été validé par le CE et attend la validation de l'estimation par le SB.`,
+                });
+            }
 
             showSuccess('Validé!', "L'appel d'offres a été validé et transmis au SB pour validation de l'estimation.");
         } catch (error) {
@@ -124,6 +191,7 @@ export default function CeDaoView({ project, user }: CeDaoViewProps) {
             showErrorWithoutTitle(errorDetails.userMessage);
             return;
         }
+        if (!passesConsultationGate()) return;
         setIsLoading(true);
         try {
             const updatedProject: Project = {
@@ -139,12 +207,14 @@ export default function CeDaoView({ project, user }: CeDaoViewProps) {
             };
             await updateProject(updatedProject);
 
-            await addNotification({
-                userRole: 'SM',
-                actorId: user.id,
-                projectId: project.id,
-                message: `La CE demande des révisions pour l'appel d'offres "${project.name}".`,
-            });
+            if (project.id) {
+                await addNotification({
+                    userRole: 'SM',
+                    actorId: user.id,
+                    projectId: project.id,
+                    message: `La CE demande des révisions pour l'appel d'offres "${project.name}".`,
+                });
+            }
 
             showSuccess('Révisions Demandées', "Le projet a été retourné au Service Marché pour traitement.");
         } catch (error) {

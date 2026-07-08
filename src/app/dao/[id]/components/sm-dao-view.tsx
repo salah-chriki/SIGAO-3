@@ -240,6 +240,20 @@ export default function SmDaoView({ project, user }: SmDaoViewProps) {
         throw new Error('Les commentaires sont obligatoires.');
       }
 
+      // SM must consult the required documents before returning the DAO to ST
+      const validationMap = new Map(
+        Array.from(getAllValidations().entries()).map(([docId, validation]) => [docId, validation.status])
+      );
+      const gatingCheck = checkPhaseGating(documents || [], PROJECT_STAGES.VALIDATION_SM, getConsultedIds(), validationMap);
+      if (!gatingCheck.canAdvance) {
+        toast({
+          title: 'Avertissement',
+          description: getPhaseGatingWarningMessage(gatingCheck, PROJECT_STAGES.VALIDATION_SM),
+          duration: 10000,
+        });
+        return;
+      }
+
       const updatedProject: Project = {
         ...project,
         dao: {

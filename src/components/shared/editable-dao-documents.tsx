@@ -147,8 +147,8 @@ export function EditableDaoDocuments({
       // Mark document as consulted when successfully downloaded
       markAsConsulted(doc.id || doc.name || '', 'downloaded');
       toast({
-        title: 'Téléchargement réussi',
-        description: `${filename} a été téléchargé avec succès.`,
+        title: 'Téléchargement lancé',
+        description: `Le téléchargement de ${filename} a démarré.`,
       });
     }
   }, [toast, handleApiError, markAsConsulted]);
