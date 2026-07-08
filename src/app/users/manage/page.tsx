@@ -649,7 +649,7 @@ function UserManagementPage() {
                       disabled={isReadOnly}
                       className="h-4 w-4 rounded border-2 border-primary text-primary focus:ring-primary focus:ring-offset-1"
                     />
-                    <span>ManageUsers</span>
+                    <span>Gérer les utilisateurs</span>
                   </label>
                   <label className="flex items-center gap-2 text-sm">
                     <input
@@ -659,7 +659,7 @@ function UserManagementPage() {
                       disabled={isReadOnly}
                       className="h-4 w-4 rounded border-2 border-primary text-primary focus:ring-primary focus:ring-offset-1"
                     />
-                    <span>AccessAOHistory</span>
+                    <span>Accéder à l&apos;historique des AO</span>
                   </label>
                 </div>
               </div>

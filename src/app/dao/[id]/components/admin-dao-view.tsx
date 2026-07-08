@@ -28,7 +28,6 @@ export default function AdminDaoView({ project, user }: AdminDaoViewProps) {
 
         let responsibleRole: UserRole | undefined;
         let actionDescription = "Le projet est en attente d'une action.";
-        let roleToFind: UserRole | undefined;
 
         switch (project.stage) {
             case PROJECT_STAGES.ELABORATION:
@@ -49,21 +48,39 @@ export default function AdminDaoView({ project, user }: AdminDaoViewProps) {
                 responsibleRole = 'SM';
                 actionDescription = `Le projet est en attente d'une action du Service Marché.`;
                 break;
-            case PROJECT_STAGES.CONTRACTING:
-                // Check markets for pending actions
-                const pendingST = project.markets?.some(m => m.stage === PROJECT_STAGES.CONTRACTING && !m.contract?.signedByST);
-                const pendingSB = project.markets?.some(m => m.stage === PROJECT_STAGES.CONTRACTING && m.contract?.signedByST && !m.contract?.budgetApproved);
-                if (pendingST) {
-                    responsibleRole = 'ST';
-                    actionDescription = `Le projet est en attente de signature(s) technique(s).`;
-                } else if (pendingSB) {
-                    responsibleRole = 'SB';
-                    actionDescription = `Le projet est en attente d'approbation(s) budgétaire(s).`;
-                } else {
-                    responsibleRole = 'SM';
-                    actionDescription = `Le projet est en attente des actions de contractualisation.`;
+            case PROJECT_STAGES.CONTRACTING: {
+                // The contracting steps run in a fixed per-market order (see the SM
+                // checklist in sm-dao-actions/contracting-actions.tsx):
+                //   Titulaire (SM) -> Signature Technique (ST) -> Approbation Marché (SM)
+                //   -> Engagement Budgétaire (SB) -> Notification/Remise/Caution/OS (SM).
+                // For each market we find the first step not yet done and take its role.
+                // Markets/lots may sit at different steps, so we report every blocking role.
+                const contractingMarkets = project.markets?.filter(m => m.stage === PROJECT_STAGES.CONTRACTING) ?? [];
+                const stepMessages: Record<'ST' | 'SB' | 'SM', string> = {
+                    ST: `Le projet est en attente de signature(s) technique(s).`,
+                    SB: `Le projet est en attente d'approbation(s) budgétaire(s).`,
+                    SM: `Le projet est en attente des actions de contractualisation.`,
+                };
+                const blockingRoleForMarket = (m: (typeof contractingMarkets)[number]): 'ST' | 'SB' | 'SM' => {
+                    const c = m.contract;
+                    if (!c?.signedByHolder) return 'SM';   // Signature du Titulaire
+                    if (!c?.signedByST) return 'ST';       // Signature Technique
+                    if (!c?.marketApproved) return 'SM';   // Approbation Marché
+                    if (!c?.budgetApproved) return 'SB';   // Engagement Budgétaire
+                    return 'SM';                            // Visa / Notification / Remise / Caution / OS
+                };
+                const pendingRoles = new Set<'ST' | 'SB' | 'SM'>();
+                for (const m of contractingMarkets) {
+                    pendingRoles.add(blockingRoleForMarket(m));
+                }
+                // Keep a stable, sequence-ordered output regardless of Set insertion order.
+                const orderedRoles = (['ST', 'SB', 'SM'] as const).filter(r => pendingRoles.has(r));
+                if (orderedRoles.length > 0) {
+                    responsibleRole = orderedRoles.join(', ') as UserRole;
+                    actionDescription = orderedRoles.map(r => stepMessages[r]).join(' ');
                 }
                 break;
+            }
             case PROJECT_STAGES.EXECUTION:
                 if (project.execution?.status === 'En cours' || project.execution?.status === 'Suspendu') {
                     responsibleRole = 'ST';
