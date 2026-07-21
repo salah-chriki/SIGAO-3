@@ -89,14 +89,14 @@ export default function ChangePasswordPage() {
         newPassword: data.newPassword
       };
       
-      const response = await passwordApiService.changePassword(requestData, token);
-      
+      await passwordApiService.changePassword(requestData, token);
+
       setSuccess(true);
-      
-      // Show success toast
+
+      // Show success toast (localized — ignore the backend's English message)
       toast({
         title: "Succès",
-        description: response.message || "Votre mot de passe a été mis à jour avec succès.",
+        description: "Votre mot de passe a été mis à jour avec succès.",
       });
       
       // Always perform logout to clear all stores and redirect to login for security

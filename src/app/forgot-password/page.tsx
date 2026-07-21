@@ -64,11 +64,11 @@ export default function ForgotPasswordPage() {
     
     try {
       const requestData: ForgotPasswordRequest = { email };
-      const response = await passwordApiService.forgotPassword(requestData);
-      
+      await passwordApiService.forgotPassword(requestData);
+
       setSuccess(true);
-      
-      showSuccess("Succès", response.message || "Un email de réinitialisation a été envoyé à votre adresse.");
+
+      showSuccess("Succès", "Un email de réinitialisation a été envoyé à votre adresse.");
     } catch (err: any) {
       console.error('Forgot password error:', err);
       

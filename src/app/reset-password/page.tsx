@@ -90,11 +90,13 @@ export default function ResetPasswordPage() {
         newPassword: data.newPassword
       };
       
-      const response = await passwordApiService.resetPasswordWithToken(requestData);
-      
+      await passwordApiService.resetPasswordWithToken(requestData);
+
       setSuccess(true);
       
-      showSuccess("Succès", response.message || "Votre mot de passe a été réinitialisé avec succès.");
+      // Always show the localized (French) message rather than the backend's
+      // raw English response.message.
+      showSuccess("Succès", "Votre mot de passe a été réinitialisé avec succès.");
       
       // Perform logout to clear all stores and redirect to login
       setTimeout(async () => {

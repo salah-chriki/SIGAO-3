@@ -64,12 +64,9 @@ function AdminPasswordResetPage() {
   const [isDataLoading, setIsDataLoading] = useState(true);
   const hasHydrated = useHasHydrated();
 
-  // Show loading skeleton while data is being fetched
-  if (!hasHydrated || isDataLoading) {
-    return <AdminPasswordResetSkeleton />;
-  }
-
-  // Ensure stores are loaded when component mounts
+  // Ensure stores are loaded when component mounts.
+  // NOTE: this hook must be declared BEFORE any early return, otherwise it is
+  // never registered and isDataLoading stays true forever (infinite skeleton).
   useEffect(() => {
     const loadStoreData = async () => {
       try {
@@ -85,6 +82,11 @@ function AdminPasswordResetPage() {
     loadStoreData();
   }, []);
 
+  // Show loading skeleton while data is being fetched
+  if (!hasHydrated || isDataLoading) {
+    return <AdminPasswordResetSkeleton />;
+  }
+
   const handleSubmit = async (data: { userId: string; newPassword: string }) => {
     setLoading(true);
     setError(null);
@@ -94,11 +96,11 @@ function AdminPasswordResetPage() {
         throw new Error("Token d'authentification manquant");
       }
 
-      const response = await passwordApiService.resetUserPassword(data, token);
+      await passwordApiService.resetUserPassword(data, token);
 
       setSuccess(true);
 
-      showSuccess("Succès", response.message || "Le mot de passe a été réinitialisé avec succès.");
+      showSuccess("Succès", "Le mot de passe a été réinitialisé avec succès.");
     } catch (err: any) {
       console.error('Admin password reset error:', err);
       const errorDetails = handleApiError(err, 'réinitialisation de mot de passe');
