@@ -7,6 +7,9 @@ const PDF_FIXTURE_PATH = path.resolve(process.cwd(), 'e2e/fixtures/files/sample.
 /** Document categories required at the ELABORATION stage. */
 export type RequiredDocumentCategory = 'CPS' | 'RC' | 'Avis de l’appel d’offre';
 
+/** Categories the upload helper can pick, including later-stage artifacts. */
+export type UploadDocumentCategory = RequiredDocumentCategory | 'Accord du DG';
+
 /**
  * Create a draft DAO via the UI (ST role flow).
  *
@@ -57,7 +60,7 @@ export async function createDraftDaoViaUi(
  */
 export async function uploadDocumentViaUi(
   page: Page,
-  opts: { fileName: string; category: RequiredDocumentCategory },
+  opts: { fileName: string; category: UploadDocumentCategory },
 ): Promise<void> {
   // Open the "add" panel if it isn't already (button is a toggle).
   const dropzoneLabel = page.getByText(/Glissez-déposez ou cliquez pour téléverser/i);
