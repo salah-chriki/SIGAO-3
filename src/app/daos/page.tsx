@@ -13,7 +13,7 @@ import type { ProjectStage } from '@/lib/types';
 import type { ProjectSummary } from '@/models/project';
 import { useAuthStore } from '@/stores/auth-store';
 import { useProjectMasterStore } from '@/stores/project-master-store';
-import { memo, useMemo, useState, useEffect, useRef } from 'react';
+import { memo, useMemo, useState, useEffect, useRef, useDeferredValue } from 'react';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
@@ -336,6 +336,10 @@ function AdminDaosPage() {
     return STAGES.filter(stage => usedStages.has(stage));
   }, [summaryProjects]);
 
+  // The table follows the filters as a deferred (interruptible) update, so a keystroke or select change
+  // paints right away instead of waiting for up to 5,000 rows to re-filter and re-render
+  const deferredFilters = useDeferredValue(filters);
+
   // Optimized filtering logic for ProjectSummary data structure
   const filteredProjects = useMemo((): ProjectSummary[] => {
     if (!summaryProjects.length) return [];
@@ -343,8 +347,8 @@ function AdminDaosPage() {
     return summaryProjects.filter((p: ProjectSummary) => {
       // Search filtering - optimized for ProjectSummary structure
       // Searches across project name, DAO reference, and initiator name
-      if (filters.search) {
-        const searchLower = filters.search.toLowerCase().trim();
+      if (deferredFilters.search) {
+        const searchLower = deferredFilters.search.toLowerCase().trim();
         if (searchLower) {
           const nameMatch = p.name.toLowerCase().includes(searchLower);
           const refMatch = p.dao.reference?.toLowerCase().includes(searchLower) || false;
@@ -355,28 +359,28 @@ function AdminDaosPage() {
       }
 
       // Direction filtering - using optimized data structure
-      if (filters.directionId !== 'all' && p.directionId !== filters.directionId) {
+      if (deferredFilters.directionId !== 'all' && p.directionId !== deferredFilters.directionId) {
         return false;
       }
 
       // Stage filtering - using optimized data structure
-      if (filters.stage !== 'all' && p.stage !== filters.stage) {
+      if (deferredFilters.stage !== 'all' && p.stage !== deferredFilters.stage) {
         return false;
       }
 
       // Project master filtering - optimized for ProjectSummary structure
       // Handles both "none" (no project master) and specific project master selection
-      if (filters.projectMaster !== 'all') {
-        if (filters.projectMaster === 'none') {
+      if (deferredFilters.projectMaster !== 'all') {
+        if (deferredFilters.projectMaster === 'none') {
           if (p.projectMasterId) return false;
         } else {
-          if (p.projectMasterId !== filters.projectMaster) return false;
+          if (p.projectMasterId !== deferredFilters.projectMaster) return false;
         }
       }
 
       return true;
     }).sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
-  }, [summaryProjects, filters.search, filters.directionId, filters.stage, filters.projectMaster, user]);
+  }, [summaryProjects, deferredFilters.search, deferredFilters.directionId, deferredFilters.stage, deferredFilters.projectMaster, user]);
 
   // Export functions
   const handleExportCSV = () => {
