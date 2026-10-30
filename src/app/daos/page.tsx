@@ -13,7 +13,7 @@ import type { ProjectStage } from '@/lib/types';
 import type { ProjectSummary } from '@/models/project';
 import { useAuthStore } from '@/stores/auth-store';
 import { useProjectMasterStore } from '@/stores/project-master-store';
-import { useMemo, useState, useEffect, useRef } from 'react';
+import { memo, useMemo, useState, useEffect, useRef } from 'react';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
@@ -190,6 +190,56 @@ function AdminDaosEmptyState() {
     </div>
   );
 }
+
+// One table row, memoized: typing in the search box re-renders the page, and without this every row
+// re-rendered on each keystroke (search INP ~1.9 s at 500 rows; perf/FIXES.md, L4)
+const DaoRow = memo(function DaoRow({ p }: { p: ProjectSummary }) {
+  return (
+    <TableRow>
+      <TableCell className="font-mono text-xs whitespace-nowrap">{p.dao.reference || '-'}</TableCell>
+      <TableCell className="font-medium">
+        <TransitionLink href={`/dao/${p.id}`} className="hover:underline">
+          {p.name}
+        </TransitionLink>
+      </TableCell>
+      <TableCell className="text-xs text-muted-foreground">
+        {p.projectMaster ? (
+          <TransitionLink href={`/projects-cadres/${p.projectMaster.id}`} className="hover:underline">{p.projectMaster.title}</TransitionLink>
+        ) : '-'}
+      </TableCell>
+      <TableCell>
+        <div className="flex flex-col">
+          <span>{p.initiator.name}</span>
+          {p.initiator && <Badge variant="outline" className="w-fit mt-1">{p.initiator.role}</Badge>}
+        </div>
+      </TableCell>
+      <TableCell className="text-xs">
+        {p.directionAbbreviation} &gt; {p.divisionAbbreviation}
+      </TableCell>
+      <TableCell><Badge variant={stageVariantMap[p.stage] || 'secondary'}>{STAGE_DISPLAY_NAMES[p.stage]}</Badge></TableCell>
+      <TableCell className="whitespace-nowrap">
+        {p.dao.expectedLaunchDate ? formatDateTime(p.dao.expectedLaunchDate, 'dd/MM/yyyy', false) : '-'}
+      </TableCell>
+      <TableCell>
+        <span className="font-medium">{p.dao.lotsCount || 1}</span>
+      </TableCell>
+      <TableCell>
+        {p.dao.documentsCount > 0 ? (
+          <div className="flex items-center gap-2">
+            <FileText className="h-4 w-4" />
+            <span>{p.dao.documentsCount}</span>
+          </div>
+        ) : (
+          '-'
+        )}
+      </TableCell>
+      <TableCell className="text-right font-semibold whitespace-nowrap">{p.dao.estimatedBudget.toLocaleString('fr-FR')}</TableCell>
+      <TableCell className="whitespace-nowrap">
+        {p.createdAt ? formatDateTime(p.createdAt, 'dd/MM/yyyy') : '-'}
+      </TableCell>
+    </TableRow>
+  );
+});
 
 function AdminDaosPage() {
   const {
@@ -511,53 +561,7 @@ function AdminDaosPage() {
                   </TableRow>
                 </TableHeader>
                 <TableBody>
-                  {filteredProjects.map((p: ProjectSummary) => {
-                    return (
-                      <TableRow key={p.id}>
-                        <TableCell className="font-mono text-xs whitespace-nowrap">{p.dao.reference || '-'}</TableCell>
-                        <TableCell className="font-medium">
-                          <TransitionLink href={`/dao/${p.id}`} className="hover:underline">
-                            {p.name}
-                          </TransitionLink>
-                        </TableCell>
-                        <TableCell className="text-xs text-muted-foreground">
-                          {p.projectMaster ? (
-                            <TransitionLink href={`/projects-cadres/${p.projectMaster.id}`} className="hover:underline">{p.projectMaster.title}</TransitionLink>
-                          ) : '-'}
-                        </TableCell>
-                        <TableCell>
-                          <div className="flex flex-col">
-                            <span>{p.initiator.name}</span>
-                            {p.initiator && <Badge variant="outline" className="w-fit mt-1">{p.initiator.role}</Badge>}
-                          </div>
-                        </TableCell>
-                        <TableCell className="text-xs">
-                          {p.directionAbbreviation} &gt; {p.divisionAbbreviation}
-                        </TableCell>
-                        <TableCell><Badge variant={stageVariantMap[p.stage] || 'secondary'}>{STAGE_DISPLAY_NAMES[p.stage]}</Badge></TableCell>
-                        <TableCell className="whitespace-nowrap">
-                          {p.dao.expectedLaunchDate ? formatDateTime(p.dao.expectedLaunchDate, 'dd/MM/yyyy', false) : '-'}
-                        </TableCell>
-                        <TableCell>
-                          <span className="font-medium">{p.dao.lotsCount || 1}</span>
-                        </TableCell>
-                        <TableCell>
-                          {p.dao.documentsCount > 0 ? (
-                            <div className="flex items-center gap-2">
-                              <FileText className="h-4 w-4" />
-                              <span>{p.dao.documentsCount}</span>
-                            </div>
-                          ) : (
-                            '-'
-                          )}
-                        </TableCell>
-                        <TableCell className="text-right font-semibold whitespace-nowrap">{p.dao.estimatedBudget.toLocaleString('fr-FR')}</TableCell>
-                        <TableCell className="whitespace-nowrap">
-                          {p.createdAt ? formatDateTime(p.createdAt, 'dd/MM/yyyy') : '-'}
-                        </TableCell>
-                      </TableRow>
-                    )
-                  })}
+                  {filteredProjects.map((p: ProjectSummary) => <DaoRow key={p.id} p={p} />)}
                 </TableBody>
               </Table>
             </ScrollArea>
