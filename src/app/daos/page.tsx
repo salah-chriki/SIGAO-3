@@ -27,6 +27,9 @@ import { FilterSkeleton } from '@/components/ui/loading-skeletons/filter-skeleto
 import { Skeleton } from '@/components/ui/skeleton';
 import { exportToCSV, exportToExcel, formatProjectDataForExport } from '@/lib/export-utils';
 import { formatDateTime } from '@/lib/formatDateTime';
+import { isFlagOn } from '@/lib/feature-flags';
+import { getProjectsSummaryPage, getProjectsSummaryFacets } from '@/lib/data';
+import { transformAndValidateProjectSummaryArray } from '@/models/project';
 
 // Loading skeleton component for the table that matches the actual table structure
 function AdminDaosTableSkeleton() {
@@ -581,4 +584,286 @@ function AdminDaosPage() {
   );
 }
 
-export default withAuth(AdminDaosPage, ['Admin', 'ST', 'SM', 'Consultant']);
+const PAGE_SIZE = 50;
+
+type DaosFilters = { search: string; directionId: string; stage: string; projectMaster: string };
+
+// The API sends projectMasterId: null for a project without a master, which isProjectSummary rejects (on the
+// old path one such row puts the whole page in its error state). Here such projects show like any other.
+function toProjectSummaries(items: unknown[]): ProjectSummary[] {
+  return transformAndValidateProjectSummaryArray(
+    items.map(item => {
+      const row = item as { projectMasterId?: string | null };
+      return row.projectMasterId === null ? { ...row, projectMasterId: undefined } : row;
+    }),
+  );
+}
+
+// perf/adr/0002 (PER_VIEW_DATA): the list is filtered, sorted and paged on the server with the rules
+// AdminDaosPage applies in the browser (perf/contract/README.md), so only one page of rows is loaded and rendered.
+function ServerPagedDaosPage() {
+  const { user } = useAuthStore();
+  const { projectMasters } = useProjectMasterStore();
+  const { directions } = useDirectionStore();
+  const router = useRouter();
+  const { toast } = useToast();
+
+  const [filters, setFilters] = useState<DaosFilters>({ search: '', directionId: 'all', stage: 'all', projectMaster: 'all' });
+  const [search, setSearch] = useState(''); // the search the list follows, 300 ms behind the input
+  const [result, setResult] = useState<{ items: ProjectSummary[]; total: number } | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [facets, setFacets] = useState<{ directionIds: string[]; stages: string[]; projectMasterIds: string[] } | null>(null);
+  const [reload, setReload] = useState(0);
+  const requestId = useRef(0);
+
+  useEffect(() => {
+    const timer = setTimeout(() => setSearch(filters.search), 300);
+    return () => clearTimeout(timer);
+  }, [filters.search]);
+
+  const query = useMemo(
+    () => ({ search, directionId: filters.directionId, stage: filters.stage, projectMaster: filters.projectMaster }),
+    [search, filters.directionId, filters.stage, filters.projectMaster],
+  );
+
+  // The page number belongs to the query it was chosen for: a new query starts at page 1 in the same render,
+  // so it is fetched once (resetting in an effect fetched the old page number first)
+  const [paging, setPaging] = useState({ query, page: 1 });
+  const page = paging.query === query ? paging.page : 1;
+  const setPage = (next: number) => setPaging({ query, page: next });
+
+  useEffect(() => {
+    const id = ++requestId.current;
+    setLoading(true);
+    getProjectsSummaryPage({ ...query, page, pageSize: PAGE_SIZE })
+      .then(r => {
+        if (id !== requestId.current) return; // a newer request superseded this one
+        setResult({ items: toProjectSummaries(r.items), total: r.total });
+        setError(null);
+      })
+      .catch(() => {
+        if (id === requestId.current) setError('Une erreur inattendue est survenue');
+      })
+      .finally(() => {
+        if (id === requestId.current) setLoading(false);
+      });
+  }, [query, page, reload]);
+
+  useEffect(() => {
+    getProjectsSummaryFacets().then(setFacets).catch(() => setFacets({ directionIds: [], stages: [], projectMasterIds: [] }));
+  }, []);
+
+  // Same dropdown rules as AdminDaosPage, applied to the values present in the user's whole scope
+  const availableDirections = useMemo(() => {
+    const used = new Set(facets?.directionIds ?? []);
+    return directions.filter(d => d.id !== 'dir-admin' && used.has(d.id));
+  }, [facets, directions]);
+  const availableStages = useMemo(() => {
+    const used = new Set(facets?.stages ?? []);
+    return STAGES.filter(stage => used.has(stage));
+  }, [facets]);
+  const availableProjectMasters = useMemo(() => {
+    const used = new Set(facets?.projectMasterIds ?? []);
+    return projectMasters.filter(pm => used.has(pm.id));
+  }, [facets, projectMasters]);
+
+  const exportRows = async (format: 'csv' | 'excel') => {
+    try {
+      const all = await getProjectsSummaryPage({ ...query, pageSize: 0 });
+      const data = formatProjectDataForExport(toProjectSummaries(all.items));
+      if (format === 'csv') exportToCSV(data, 'daos-direction'); else exportToExcel(data, 'daos-direction');
+      toast({
+        title: "Export réussi",
+        description: format === 'csv' ? "Les données ont été exportées au format CSV." : "Les données ont été exportées au format Excel.",
+      });
+    } catch {
+      toast({
+        variant: "destructive",
+        title: "Erreur d'export",
+        description: format === 'csv' ? "Impossible d'exporter les données au format CSV." : "Impossible d'exporter les données au format Excel.",
+      });
+    }
+  };
+
+  if (!result && loading) return <AdminDaosPageSkeleton />;
+
+  if (error && !result) {
+    return (
+      <Card>
+        <CardHeader>
+          <div className="flex items-center gap-4">
+            <FolderKanban className="w-8 h-8 text-primary" />
+            <div>
+              <CardTitle>Supervision des appels d’offres</CardTitle>
+              <CardDescription>Une erreur est survenue lors du chargement</CardDescription>
+            </div>
+          </div>
+        </CardHeader>
+        <CardContent>
+          <AdminDaosError error={error} onRetry={() => setReload(n => n + 1)} />
+        </CardContent>
+      </Card>
+    );
+  }
+
+  const total = result?.total ?? 0;
+  const pageCount = Math.max(1, Math.ceil(total / PAGE_SIZE));
+
+  return (
+    <div className="space-y-6">
+      {user?.role == 'ST' && user.projectAccesses && user.projectAccesses.length > 0 && (
+        <div className="flex flex-col md:flex-row md:items-start md:justify-between gap-4">
+          <div className="flex items-center gap-4">
+            <Button variant="outline" size="icon" className="h-10 w-10 shrink-0" onClick={() => router.back()}>
+              <ArrowLeft className="h-5 w-5" />
+              <span className="sr-only">Retour</span>
+            </Button>
+            <div className="space-y-1">
+              <h1 className="text-3xl md:text-4xl font-bold font-headline">Appels d'Offres</h1>
+              <p className="text-lg text-muted-foreground">Liste de tous les appels d’offres pour vos directions et divisions.</p>
+            </div>
+          </div>
+          <Button asChild>
+            <TransitionLink href="/dao/new">
+              <PlusCircle className="mr-2 h-4 w-4" />
+              Nouveau DAO
+            </TransitionLink>
+          </Button>
+        </div>
+      )}
+      <Card>
+        <CardHeader>
+          <div className="flex flex-col md:flex-row md:items-start md:justify-between gap-4">
+            {user?.role !== 'ST' ? <div className="flex items-center gap-4">
+              <FolderKanban className="w-8 h-8 text-primary" />
+              <div>
+                <CardTitle>
+                  Supervision des appels d’offres ({total})
+                  {loading && <RefreshCw className="inline-block ml-2 h-4 w-4 animate-spin" />}
+                </CardTitle>
+                <CardDescription>Vue d'ensemble de tous les appels d'offres. Utilisez les filtres pour affiner votre recherche.</CardDescription>
+              </div>
+            </div> : <div className="flex items-center gap-4">
+              <List className="w-8 h-8 text-primary" />
+              <div>
+                <CardTitle>Appels d’offres de vos Directions et Divisions</CardTitle>
+                <CardDescription>Liste de tous les appels d’offres de vos directions et divisions, triés par date de création.</CardDescription>
+              </div>
+            </div>
+            }
+          </div>
+        </CardHeader>
+        <CardContent>
+          <div className="flex flex-col md:flex-row gap-4 mb-4 p-4 border rounded-lg bg-muted/50">
+            <div className="grid gap-2 flex-1">
+              <Label htmlFor="search-filter">Recherche</Label>
+              <Input
+                id="search-filter"
+                placeholder="Titre, référence..."
+                value={filters.search}
+                onChange={(e) => setFilters(prev => ({ ...prev, search: e.target.value }))}
+              />
+            </div>
+            {user?.role !== 'ST' &&
+              <div className="grid gap-2 flex-1">
+                <Label htmlFor="direction-filter">Direction</Label>
+                <Select value={filters.directionId} onValueChange={(value) => setFilters(prev => ({ ...prev, directionId: value }))}>
+                  <SelectTrigger id="direction-filter"><SelectValue /></SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="all">Toutes les directions</SelectItem>
+                    {availableDirections.map(d => <SelectItem key={d.id} value={d.id}>{d.name}</SelectItem>)}
+                  </SelectContent>
+                </Select>
+              </div>}
+            <div className="grid gap-2 flex-1">
+              <Label htmlFor="stage-filter">Étape</Label>
+              <Select value={filters.stage} onValueChange={(value) => setFilters(prev => ({ ...prev, stage: value }))}>
+                <SelectTrigger id="stage-filter"><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">Toutes les étapes</SelectItem>
+                  {availableStages.map(s => <SelectItem key={s} value={s}>{STAGE_DISPLAY_NAMES[s as ProjectStage]}</SelectItem>)}
+                </SelectContent>
+              </Select>
+            </div>
+            <div className="grid gap-2 flex-1">
+              <Label htmlFor="pm-filter">Projet</Label>
+              <Select value={filters.projectMaster} onValueChange={(value) => setFilters(prev => ({ ...prev, projectMaster: value }))}>
+                <SelectTrigger id="pm-filter"><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">Tous les projets</SelectItem>
+                  {availableProjectMasters.map(pm => <SelectItem key={pm.id} value={pm.id}>{pm.title}</SelectItem>)}
+                </SelectContent>
+              </Select>
+            </div>
+            <div className="grid gap-2">
+              <Label>Export</Label>
+              <div className="flex gap-2">
+                <Button variant="outline" size="sm" onClick={() => exportRows('csv')}>
+                  <Download className="h-4 w-4 mr-2" />
+                  CSV
+                </Button>
+                <Button variant="outline" size="sm" onClick={() => exportRows('excel')}>
+                  <Download className="h-4 w-4 mr-2" />
+                  Excel
+                </Button>
+              </div>
+            </div>
+          </div>
+          {result && result.items.length > 0 ? (
+            <>
+              <ScrollArea className="h-[520px]">
+                <Table>
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead>Référence</TableHead>
+                      <TableHead>Titre de l'appel d'offres</TableHead>
+                      <TableHead>Projet</TableHead>
+                      <TableHead>Initiateur</TableHead>
+                      <TableHead>Direction / Division</TableHead>
+                      <TableHead>Étape Actuelle</TableHead>
+                      <TableHead>Date prévue pour le lancement</TableHead>
+                      <TableHead>Lots</TableHead>
+                      <TableHead>Documents</TableHead>
+                      <TableHead className="text-right">Budget (MAD)</TableHead>
+                      <TableHead>Créé le</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {result.items.map((p: ProjectSummary) => <DaoRow key={p.id} p={p} />)}
+                  </TableBody>
+                </Table>
+              </ScrollArea>
+              <div className="flex items-center justify-between pt-4 text-sm text-muted-foreground">
+                <span>
+                  {(page - 1) * PAGE_SIZE + 1}–{Math.min(page * PAGE_SIZE, total)} sur {total}
+                </span>
+                <div className="flex items-center gap-2">
+                  <Button variant="outline" size="sm" disabled={page <= 1 || loading} onClick={() => setPage(page - 1)}>
+                    Précédent
+                  </Button>
+                  <span>Page {page} / {pageCount}</span>
+                  <Button variant="outline" size="sm" disabled={page >= pageCount || loading} onClick={() => setPage(page + 1)}>
+                    Suivant
+                  </Button>
+                </div>
+              </div>
+            </>
+          ) : (
+            <div className="flex flex-col items-center justify-center h-64 border-2 border-dashed rounded-lg">
+              <Filter className="h-12 w-12 text-muted-foreground mb-4" />
+              <h3 className="text-xl font-semibold">Aucun Résultat</h3>
+              <p className="text-muted-foreground mt-2">Aucun projet ne correspond aux filtres actuels.</p>
+            </div>
+          )}
+        </CardContent>
+      </Card>
+    </div>
+  );
+}
+
+function DaosPage() {
+  return isFlagOn('PER_VIEW_DATA') ? <ServerPagedDaosPage /> : <AdminDaosPage />;
+}
+
+export default withAuth(DaosPage, ['Admin', 'ST', 'SM', 'Consultant']);

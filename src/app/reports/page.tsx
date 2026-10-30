@@ -33,6 +33,7 @@ import {
     type MarketMilestone,
     type TimelineMilestone
 } from '@/lib/milestone-utils';
+import { useProjectsDataset } from '@/hooks/use-projects-dataset';
 
 type MilestoneItem = {
     label: string;
@@ -74,6 +75,7 @@ const KpiCard = ({ title, value, icon: Icon, description }: { title: string; val
 );
 
 function MilestoneDelayReportPage() {
+    useProjectsDataset();
     const { user } = useAuthStore();
     const { projects } = useProjectStore();
     const { directions: allDirections } = useDirectionStore();

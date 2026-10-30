@@ -30,6 +30,7 @@ import { STAGE_DISPLAY_NAMES } from '@/lib/organization';
 import { withAuth } from '@/hooks/withAuth';
 import { useAuthStore } from '@/stores/auth-store';
 import { formatDateTime } from '@/lib/formatDateTime';
+import { useProjectsDataset } from '@/hooks/use-projects-dataset';
 
 const stageColorMap: Record<ProjectStage, string> = {
   "ELABORATION": "bg-chart-1/20 text-chart-1 border-chart-1/40",
@@ -71,6 +72,7 @@ function ProjectCadreDetailSkeleton() {
 
 
 function ProjectCadreDetailPage() {
+  useProjectsDataset();
   const params = useParams();
   const id = params.id as string;
   const router = useRouter();

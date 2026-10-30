@@ -25,5 +25,28 @@ export const getProjectsSummary = (): Promise<ProjectSummary[]> =>
     next: { tags: ['projects-summary'] }
   });
 
+export interface ProjectsSummaryQuery {
+  search?: string;
+  directionId?: string;
+  stage?: string;
+  projectMaster?: string;
+  page?: number;
+  /** 0: every matching row (Export) */
+  pageSize?: number;
+}
+
+// perf/adr/0002: /daos filtered and paged on the server, with the same rules the page applied client-side
+export const getProjectsSummaryPage = (query: ProjectsSummaryQuery): Promise<{ items: unknown[]; total: number }> => {
+  const params = new URLSearchParams();
+  for (const [key, value] of Object.entries(query)) {
+    if (value !== undefined && value !== '') params.set(key, String(value));
+  }
+  if ([...params.keys()].length === 0) params.set('pageSize', '0'); // any parameter selects the paged form
+  return fetchFromApi(`projects/summary?${params.toString()}`, { cache: 'no-store' });
+};
+
+export const getProjectsSummaryFacets = (): Promise<{ directionIds: string[]; stages: string[]; projectMasterIds: string[] }> =>
+  fetchFromApi('projects/summary/facets', { cache: 'no-store' });
+
 export const getRecentHistory = (): Promise<HistoryEvent[]> => fetchFromApi<HistoryEvent[]>('projects/recent-history');
 export const getProjectActors = (projectId: string): Promise<User[]> => fetchFromApi<User[]>(`projects/${projectId}/access`);

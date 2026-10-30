@@ -35,8 +35,10 @@ import { formatDateTime, toApiDate } from '@/lib/formatDateTime';
 import { LotSection, areLotsValid as checkLotsValid, computeTotalBudget, type FormLot } from './components';
 import { checkPhaseGating, getPhaseGatingWarningMessage } from '@/lib/phase-gating';
 import { DocumentChecklist } from '@/components/shared/document-checklist';
+import { useProjectsDataset } from '@/hooks/use-projects-dataset';
 
 function NewDaoPage() {
+  useProjectsDataset();
     const router = useRouter();
     const { toast } = useToast();
     const { handleApiError, showSuccess } = useErrorHandler();
