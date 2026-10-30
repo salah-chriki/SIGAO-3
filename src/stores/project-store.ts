@@ -58,7 +58,8 @@ interface ProjectState {
   recentHistory: HistoryEvent[];
   projectActors: User[];
   _projectActorsId: string | null; // Track which projectId actors are for
-  fetchProjects: () => Promise<void>;
+  // `preloaded` lets the batched session start-up hand in data it already fetched (perf/adr/0001)
+  fetchProjects: (preloaded?: Promise<Project[]>) => Promise<void>;
   fetchSummary: () => Promise<void>;
   fetchProjectsForKpis: () => Promise<void>;
   fetchRecentHistory: () => Promise<void>;
@@ -136,10 +137,10 @@ export const useProjectStore = create<ProjectState>((set, get) => ({
       console.error("Error in fetchRecentHistory:", error);
     }
   },
-  fetchProjects: async () => {
+  fetchProjects: async (preloaded) => {
     if (get()._hydrated) return;
     try {
-      const projects = await getProjects();
+      const projects = await (preloaded ?? getProjects());
       if (Array.isArray(projects)) {
         set({ projects, _hydrated: true });
       }

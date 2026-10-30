@@ -4,7 +4,8 @@ import { getDivisions } from '@/lib/data';
 
 interface DivisionState {
   divisions: Division[];
-  fetchDivisions: () => Promise<void>;
+  // `preloaded` lets the batched session start-up hand in data it already fetched (perf/adr/0001)
+  fetchDivisions: (preloaded?: Promise<Division[]>) => Promise<void>;
   retryFetch: () => Promise<void>;
   reset: () => void;
   _hydrated: boolean;
@@ -17,10 +18,10 @@ const initialState = {
 
 export const useDivisionStore = create<DivisionState>((set, get) => ({
   ...initialState,
-  fetchDivisions: async () => {
+  fetchDivisions: async (preloaded) => {
     if (get()._hydrated) return;
     try {
-      const divisions = await getDivisions();
+      const divisions = await (preloaded ?? getDivisions());
       set({ divisions, _hydrated: true });
     } catch (error) {
       console.error("Error in fetchDivisions:", error);

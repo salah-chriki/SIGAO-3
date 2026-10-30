@@ -4,7 +4,8 @@ import { getDirections } from '@/lib/data';
 
 interface DirectionState {
   directions: Direction[];
-  fetchDirections: () => Promise<void>;
+  // `preloaded` lets the batched session start-up hand in data it already fetched (perf/adr/0001)
+  fetchDirections: (preloaded?: Promise<Direction[]>) => Promise<void>;
   retryFetch: () => Promise<void>;
   reset: () => void;
   _hydrated: boolean;
@@ -17,10 +18,10 @@ const initialState = {
 
 export const useDirectionStore = create<DirectionState>((set, get) => ({
   ...initialState,
-  fetchDirections: async () => {
+  fetchDirections: async (preloaded) => {
     if (get()._hydrated) return;
     try {
-      const directions = await getDirections();
+      const directions = await (preloaded ?? getDirections());
       set({ directions, _hydrated: true });
     } catch (error) {
       console.error("Error in fetchDirections:", error);

@@ -15,8 +15,40 @@ import { passwordApiService } from '@/lib/password-api-service';
 import { redirect } from 'next/navigation';
 import { useLoadingStore } from './loading-store';
 import { isTokenExpired } from '../lib/auth-utils';
+import { isFlagOn } from '@/lib/feature-flags';
+import { getSessionBootstrap, getStartupData, type StartupData, type StartupDataset } from '@/lib/session-bootstrap';
 
 const API_URL = getApiBaseUrl();
+
+// perf/adr/0001 (SESSION_BOOTSTRAP): the start-up datasets come from one server action instead of six.
+// Datasets whose store is already loaded aren't requested, as each store's own fetch guard would skip them.
+function pendingStartupDatasets(): StartupDataset[] {
+  const pending: StartupDataset[] = ['users', 'notifications'];
+  if (!useDirectionStore.getState()._hydrated) pending.push('directions');
+  if (!useDivisionStore.getState()._hydrated) pending.push('divisions');
+  if (!useProjectStore.getState()._hydrated) pending.push('projects');
+  if (!useProjectMasterStore.getState()._hydrated) pending.push('projectMasters');
+  return pending;
+}
+
+// Hands each dataset's outcome to its store's usual fetch, so success and error handling stay the stores' own
+function applyStartupData(data: StartupData, fetchUsers: (preloaded?: Promise<User[]>) => Promise<void>) {
+  const preloaded = <T,>(name: StartupDataset): Promise<T> | undefined => {
+    const outcome = data[name];
+    if (!outcome) return undefined;
+    const promise = outcome.ok ? Promise.resolve(outcome.data as T) : Promise.reject(new Error(outcome.error));
+    promise.catch(() => {}); // the store handles the error; this only avoids an unhandled-rejection report
+    return promise;
+  };
+  return Promise.all([
+    useDirectionStore.getState().fetchDirections(preloaded('directions')),
+    useDivisionStore.getState().fetchDivisions(preloaded('divisions')),
+    fetchUsers(preloaded('users')),
+    useProjectStore.getState().fetchProjects(preloaded('projects')),
+    useProjectMasterStore.getState().fetchProjectMasters(preloaded('projectMasters')),
+    useNotificationStore.getState().fetchNotifications(preloaded('notifications')),
+  ]);
+}
 
 interface AuthState {
   user: User | null;
@@ -28,7 +60,8 @@ interface AuthState {
   logout: () => void;
   logoutAction: () => Promise<void>;
   restoreSession: () => Promise<boolean>;
-  fetchUsers: () => Promise<void>; // Renamed from fetchAllUsers
+  // `preloaded` lets the batched session start-up hand in data it already fetched (perf/adr/0001)
+  fetchUsers: (preloaded?: Promise<User[]>) => Promise<void>; // Renamed from fetchAllUsers
   addUser: (userData: Partial<Omit<User, 'id' | 'createdAt' | 'updatedAt'>>) => Promise<User | null>;
   updateUser: (id: string, userData: Partial<Omit<User, 'id' | 'createdAt'>>) => Promise<void>;
   deleteUser: (id: string) => Promise<void>;
@@ -46,10 +79,10 @@ export const useAuthStore = create<AuthState>()(
       allUsers: [],
       passwordStatus: null,
 
-      fetchUsers: async () => {
+      fetchUsers: async (preloaded) => {
         // Renamed from fetchAllUsers
         try {
-          const users = await fetchFromApi<User[]>("users");
+          const users = await (preloaded ?? fetchFromApi<User[]>("users"));
           if (Array.isArray(users)) {
             set({ allUsers: users });
           }
@@ -169,15 +202,19 @@ export const useAuthStore = create<AuthState>()(
         await new Promise(resolve => setTimeout(resolve, 100));
         
         try {
-          // Independent fetches, run in parallel: each one is a round trip through a server action
-          await Promise.all([
-            useDirectionStore.getState().fetchDirections(),
-            useDivisionStore.getState().fetchDivisions(),
-            get().fetchUsers(),
-            useProjectStore.getState().fetchProjects(),
-            useProjectMasterStore.getState().fetchProjectMasters(),
-            useNotificationStore.getState().fetchNotifications(),
-          ]);
+          if (isFlagOn('SESSION_BOOTSTRAP')) {
+            await applyStartupData(await getStartupData(pendingStartupDatasets()), get().fetchUsers);
+          } else {
+            // Independent fetches, run in parallel: each one is a round trip through a server action
+            await Promise.all([
+              useDirectionStore.getState().fetchDirections(),
+              useDivisionStore.getState().fetchDivisions(),
+              get().fetchUsers(),
+              useProjectStore.getState().fetchProjects(),
+              useProjectMasterStore.getState().fetchProjectMasters(),
+              useNotificationStore.getState().fetchNotifications(),
+            ]);
+          }
         } catch (error) {
           console.warn("Some data fetching failed after login:", error);
         }
@@ -240,6 +277,59 @@ export const useAuthStore = create<AuthState>()(
           console.warn("Session token has expired. Logging out.");
           get().logout();
           return false;
+        }
+
+        if (isFlagOn('SESSION_BOOTSTRAP')) {
+          // Same steps and decisions as below, from one server action (perf/adr/0001)
+          let boot;
+          try {
+            boot = await getSessionBootstrap(token, pendingStartupDatasets());
+          } catch (error) {
+            console.error("Failed to restore session due to network error:", error);
+            get().logout();
+            return false;
+          }
+          const { validate } = boot;
+          if (!validate) {
+            console.error("Failed to restore session due to network error: backend unreachable");
+            get().logout();
+            return false;
+          }
+          if (validate.status < 200 || validate.status >= 300) {
+            if (validate.status === 401 && (validate.body as { message?: string } | null)?.message === "Password has expired") {
+              // Token is valid but password is expired, redirect to change password
+              window.location.assign("/change-password");
+              return false;
+            }
+            console.warn("Session token is invalid. Logging out.");
+            get().logout();
+            return false;
+          }
+          const validationResult = validate.body as { valid?: boolean; user?: User } | null;
+          if (!validationResult?.valid) {
+            console.warn("Session token is invalid. Logging out.");
+            get().logout();
+            return false;
+          }
+          set({ user: validationResult.user, isAuthenticated: true });
+
+          if (boot.passwordStatus?.ok) {
+            const passwordStatus = boot.passwordStatus.data;
+            set({ passwordStatus });
+            if (passwordStatus.needsChange || passwordStatus.isExpired) {
+              get().handlePasswordExpiration(passwordStatus);
+              return true;
+            }
+          } else {
+            console.warn("Failed to check password status during session restore:", boot.passwordStatus?.error);
+          }
+
+          try {
+            await applyStartupData(boot.data ?? {}, get().fetchUsers);
+          } catch (error) {
+            console.warn("Some data fetching failed during session restore:", error);
+          }
+          return true;
         }
 
         try {

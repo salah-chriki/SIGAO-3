@@ -6,7 +6,8 @@ import { fetchFromApi } from '@/lib/api';
 
 interface ProjectMasterState {
   projectMasters: ProjectMaster[];
-  fetchProjectMasters: () => Promise<void>;
+  // `preloaded` lets the batched session start-up hand in data it already fetched (perf/adr/0001)
+  fetchProjectMasters: (preloaded?: Promise<ProjectMaster[]>) => Promise<void>;
   addProjectMaster: (newProjectMasterData: Omit<ProjectMaster, 'id' | 'createdAt' | 'updatedAt'>) => Promise<void>;
   updateProjectMaster: (id: string, updates: Partial<Omit<ProjectMaster, 'id'>>) => Promise<void>;
   deleteProjectMaster: (id: string) => Promise<void>;
@@ -23,13 +24,13 @@ const initialState = {
 
 export const useProjectMasterStore = create<ProjectMasterState>((set, get) => ({
   ...initialState,
-  fetchProjectMasters: async () => {
+  fetchProjectMasters: async (preloaded) => {
     if(get()._hydrated) return;
 
     set({ _loading: true });
 
     try {
-      const projectMasters = await getProjectMasters();
+      const projectMasters = await (preloaded ?? getProjectMasters());
       if (Array.isArray(projectMasters)) {
         set({ projectMasters, _hydrated: true, _loading: false });
       }

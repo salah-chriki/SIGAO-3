@@ -6,7 +6,8 @@ import { fetchFromApi } from "@/lib/api";
 interface NotificationState {
   notifications: Notification[];
   unreadCount: number;
-  fetchNotifications: () => Promise<void>;
+  // `preloaded` lets the batched session start-up hand in data it already fetched (perf/adr/0001)
+  fetchNotifications: (preloaded?: Promise<Notification[]>) => Promise<void>;
   addNotification: (notificationData: Notification) => Promise<void>;
   markAsRead: (notificationId: string) => Promise<void>;
   markAllAsRead: (userId: string) => Promise<void>;
@@ -20,9 +21,9 @@ const initialState = {
 
 export const useNotificationStore = create<NotificationState>((set, get) => ({
   ...initialState,
-  fetchNotifications: async () => {
+  fetchNotifications: async (preloaded) => {
     try {
-      const notifications = await getNotifications();
+      const notifications = await (preloaded ?? getNotifications());
       set({
         notifications: notifications,
         unreadCount: notifications.filter((n: Notification) => !n.isRead).length

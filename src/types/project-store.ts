@@ -27,7 +27,7 @@ export interface ProjectStoreState {
   _projectsForKpisHydrated: boolean;
 
   // Data fetching methods
-  fetchProjects: () => Promise<void>;
+  fetchProjects: (preloaded?: Promise<Project[]>) => Promise<void>;
   fetchProjectsSummary: () => Promise<void>;
   fetchProjectsForKpis: () => Promise<void>;
   fetchRecentHistory: () => Promise<void>;
