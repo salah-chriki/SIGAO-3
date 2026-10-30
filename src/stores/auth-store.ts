@@ -169,14 +169,15 @@ export const useAuthStore = create<AuthState>()(
         await new Promise(resolve => setTimeout(resolve, 100));
         
         try {
-          await useDirectionStore.getState().fetchDirections();
-          await useDivisionStore.getState().fetchDivisions();
-          // if (user.role === 'Admin') {
-          await get().fetchUsers(); // Use the new fetchUsers
-          // }
-          await useProjectStore.getState().fetchProjects();
-          await useProjectMasterStore.getState().fetchProjectMasters();
-          await useNotificationStore.getState().fetchNotifications();
+          // Independent fetches, run in parallel: each one is a round trip through a server action
+          await Promise.all([
+            useDirectionStore.getState().fetchDirections(),
+            useDivisionStore.getState().fetchDivisions(),
+            get().fetchUsers(),
+            useProjectStore.getState().fetchProjects(),
+            useProjectMasterStore.getState().fetchProjectMasters(),
+            useNotificationStore.getState().fetchNotifications(),
+          ]);
         } catch (error) {
           console.warn("Some data fetching failed after login:", error);
         }
@@ -294,14 +295,15 @@ export const useAuthStore = create<AuthState>()(
 
           // Fetch other data
           try {
-            await useDirectionStore.getState().fetchDirections();
-            await useDivisionStore.getState().fetchDivisions();
-            // if (user.role === 'Admin') {
-            await get().fetchUsers(); // Use the new fetchUsers
-            // }
-            await useProjectStore.getState().fetchProjects();
-            await useProjectMasterStore.getState().fetchProjectMasters();
-            await useNotificationStore.getState().fetchNotifications();
+            // Independent fetches, run in parallel: each one is a round trip through a server action
+            await Promise.all([
+              useDirectionStore.getState().fetchDirections(),
+              useDivisionStore.getState().fetchDivisions(),
+              get().fetchUsers(),
+              useProjectStore.getState().fetchProjects(),
+              useProjectMasterStore.getState().fetchProjectMasters(),
+              useNotificationStore.getState().fetchNotifications(),
+            ]);
           } catch (error) {
             console.warn("Some data fetching failed during session restore:", error);
           }
