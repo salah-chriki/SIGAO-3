@@ -12,6 +12,7 @@ import { useProjectStore } from '@/stores/project-store';
 import { useDirectionStore } from '@/stores/direction-store';
 import { useDivisionStore } from '@/stores/division-store';
 import { useProjectMasterStore } from '@/stores/project-master-store';
+import { useDocumentStore } from '@/stores/document-store';
 import { backend } from './fake-backend';
 import { stubArgs as stubArgsRef } from './stubs';
 import { clearToasts } from './toast-log';
@@ -111,6 +112,7 @@ export function resetStores(current: User, projects: Project[] = []) {
   useDirectionStore.setState({ directions: [{ id: 'dir-a', name: 'Direction A', abbreviation: 'DA' }] } as never);
   useDivisionStore.setState({ divisions: [{ id: 'div-a', name: 'Division A', abbreviation: 'DivA', directionId: 'dir-a' }] } as never);
   useProjectMasterStore.setState({ projectMasters: [{ id: 'pm1', title: 'Programme froid 2026' }] } as never);
+  useDocumentStore.setState({ byDaoId: {} } as never); // caches a DAO's documents for the life of the module
 }
 
 
