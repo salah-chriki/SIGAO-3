@@ -1593,8 +1593,8 @@ exports[`edges found by mutation testing > dao GET: the error message depends on
   "a name of TimeoutError": {
     "body": {
       "error": {
-        "code": "FETCH_ERROR",
-        "message": "signal timed out",
+        "code": "TIMEOUT_ERROR",
+        "message": "Request timed out while fetching documents",
       },
     },
     "status": 500,
@@ -1652,8 +1652,8 @@ exports[`edges found by mutation testing > dao PATCH: the error message depends 
   "a name of TimeoutError": {
     "body": {
       "error": {
-        "code": "UPDATE_ERROR",
-        "message": "signal timed out",
+        "code": "TIMEOUT_ERROR",
+        "message": "Request timed out while updating documents",
       },
     },
     "status": 500,
@@ -1711,8 +1711,8 @@ exports[`edges found by mutation testing > download: the error message depends o
   "a name of TimeoutError": {
     "body": {
       "error": {
-        "code": "DOWNLOAD_ERROR",
-        "message": "signal timed out",
+        "code": "TIMEOUT_ERROR",
+        "message": "Download request timed out",
       },
     },
     "status": 500,

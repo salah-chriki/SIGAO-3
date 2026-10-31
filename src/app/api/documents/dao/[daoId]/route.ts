@@ -125,7 +125,7 @@ export async function GET(req: NextRequest, { params }: { params: { daoId: strin
     let errorCode = 'FETCH_ERROR';
     
     if (error instanceof Error) {
-      if (error.name === 'AbortError') {
+      if (error.name === 'AbortError' || error.name === 'TimeoutError') { // AbortSignal.timeout() rejects with TimeoutError
         errorMessage = 'Request timed out while fetching documents';
         errorCode = 'TIMEOUT_ERROR';
       } else if (error.message.includes('fetch')) {
@@ -320,7 +320,7 @@ export async function PATCH(req: NextRequest, { params }: { params: { daoId: str
     let errorCode = 'UPDATE_ERROR';
     
     if (error instanceof Error) {
-      if (error.name === 'AbortError') {
+      if (error.name === 'AbortError' || error.name === 'TimeoutError') { // AbortSignal.timeout() rejects with TimeoutError
         errorMessage = 'Request timed out while updating documents';
         errorCode = 'TIMEOUT_ERROR';
       } else if (error.message.includes('fetch')) {

@@ -148,7 +148,7 @@ export async function GET(req: NextRequest, { params }: { params: { documentId: 
     let errorCode = 'DOWNLOAD_ERROR';
     
     if (error instanceof Error) {
-      if (error.name === 'AbortError') {
+      if (error.name === 'AbortError' || error.name === 'TimeoutError') { // AbortSignal.timeout() rejects with TimeoutError
         errorMessage = 'Download request timed out';
         errorCode = 'TIMEOUT_ERROR';
       } else if (error.message.includes('fetch')) {
