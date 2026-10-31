@@ -19,6 +19,10 @@
     "test:e2e:report": "playwright show-report",
     "perf:lighthouse": "npx lighthouse http://localhost:3000 --output=html --output-path=./lighthouse-report.html",
     "perf:bundle": "npx @next/bundle-analyzer",
+    "check:deps": "depcruise src --config .dependency-cruiser.cjs --ignore-known --output-type err",
+    "check:deps:baseline": "depcruise-baseline src --config .dependency-cruiser.cjs --output-to .dependency-cruiser-known-violations.json",
+    "check:bundle": "node scripts/perf/check-bundle-budgets.mjs",
+    "check:lighthouse": "node scripts/perf/lighthouse-budgets.mjs",
     "test:build": "npm run build && npm run start"
   },
   "dependencies": {
@@ -68,8 +72,10 @@
     "@types/react-dom": "^18.3.7",
     "@vitejs/plugin-react": "^5.2.0",
     "@vitest/ui": "^3.2.4",
+    "dependency-cruiser": "17.4.3",
     "dotenv": "^17.4.2",
     "jsdom": "^26.1.0",
+    "lighthouse": "13.5.0",
     "postcss": "^8.5.14",
     "tailwindcss": "^3.4.19",
     "typescript": "^5.9.3",

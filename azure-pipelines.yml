@@ -1,0 +1,50 @@
+# PROPOSED (perf engagement Phase 7, SIGAO-API/perf/REPORT.md); no pipeline uses this file yet.
+# Create it in Azure DevOps: Pipelines → New pipeline → this repository → Existing YAML file → /azure-pipelines.yml.
+#
+# Fast fitness functions on every PR, on a Microsoft-hosted agent (no database, no API):
+#   Vitest (includes src/test/architecture: migrated pages stay off the global project list),
+#   dependency-cruiser (no new import cycles, no new readers of stores/project-store),
+#   next build with PER_VIEW_DATA on, and the First Load JS budget per route.
+# The Lighthouse LCP budget needs the API and the perf database; it runs in SIGAO-API's pipeline (Perf stage).
+
+trigger:
+  branches:
+    include: [main, dev, test]
+pr:
+  branches:
+    include: [main, dev, test]
+
+pool:
+  vmImage: ubuntu-latest
+
+variables:
+  # The target state measured in the engagement. Drop when the flag is removed (SIGAO-API/perf/migration/CLEANUP.md).
+  NEXT_PUBLIC_PER_VIEW_DATA: '1'
+  npm_config_cache: $(Pipeline.Workspace)/.npm
+
+steps:
+  - task: NodeTool@0
+    inputs:
+      versionSpec: '22.x' # lighthouse 13.5 needs >= 22.19
+    displayName: Node 22
+
+  - task: Cache@2
+    inputs:
+      key: 'npm | "$(Agent.OS)" | package-lock.json'
+      path: $(npm_config_cache)
+    displayName: npm cache
+
+  - script: npm ci
+    displayName: npm ci
+
+  - script: npx vitest run
+    displayName: Vitest (unit, characterization, architecture)
+
+  - script: npm run check:deps
+    displayName: Dependency rules (dependency-cruiser)
+
+  - script: npm run build
+    displayName: next build (PER_VIEW_DATA on)
+
+  - script: npm run check:bundle
+    displayName: Bundle budget per route (First Load JS)
