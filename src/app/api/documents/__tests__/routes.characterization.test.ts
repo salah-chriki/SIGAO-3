@@ -185,7 +185,7 @@ describe('PUT /api/documents/[documentId]/replace-file', () => {
   it.each([
     ['the auth-token cookie', () => cookieJar.set('auth-token', 'auth-cookie'), {}],
     ['the Authorization header', () => undefined, { authorization: 'Bearer header-token' }],
-    ['only the `token` cookie the other routes use: 401', () => cookieJar.set('token', 'cookie-token'), {}],
+    ['the `token` cookie the other routes use (B13: this was a 401)', () => cookieJar.set('token', 'cookie-token'), {}],
   ])('token from %s', async (_t, setup, headers) => {
     setup();
     expect(await outcome(await put(form({ File: pdf() }), headers))).toMatchSnapshot();

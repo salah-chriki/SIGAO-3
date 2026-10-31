@@ -24,7 +24,9 @@ export async function PUT(
     
     // Get authentication headers
     const cookieStore = await cookies();
-    const authToken = cookieStore.get('auth-token')?.value || 
+    // login sets the `token` cookie, which every other route reads; `auth-token` is kept as a fallback
+    const authToken = cookieStore.get('token')?.value ||
+                     cookieStore.get('auth-token')?.value ||
                      request.headers.get('authorization')?.replace('Bearer ', '');
 
     if (!authToken) {

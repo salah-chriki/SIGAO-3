@@ -1202,19 +1202,27 @@ exports[`POST /api/documents/upload > without the token cookie: 401 (the Authori
 }
 `;
 
-exports[`PUT /api/documents/[documentId]/replace-file > token from only the \`token\` cookie the other routes use: 401 1`] = `
+exports[`PUT /api/documents/[documentId]/replace-file > token from the \`token\` cookie the other routes use (B13: this was a 401) 1`] = `
 {
   "body": {
-    "error": {
-      "code": "UNAUTHORIZED",
-      "message": "Authentication required",
-    },
+    "ok": true,
   },
-  "forwarded": [],
+  "forwarded": [
+    {
+      "body": {
+        "File": "File(cps.pdf)",
+      },
+      "headers": {
+        "Authorization": "Bearer cookie-token",
+      },
+      "method": "PUT",
+      "url": "http://backend.test/api/documents/d1/replace-file",
+    },
+  ],
   "headers": {
     "content-type": "application/json",
   },
-  "status": 401,
+  "status": 200,
 }
 `;
 
