@@ -1,0 +1,1137 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`SmDaoView: the panel per stage > an untreated CE revision shows the corrections alert 1`] = `
+"[tab: Actions Contextuelles (selected)]
+[tab: Détails de l'Appel d'Offres]
+[tab: Échéancier]
+[tab: Historique]
+### Actions Contextuelles
+Effectuez des actions en fonction de l'étape actuelle du projet: Validation SM
+##### Validation CE : Corrections demandées
+Remarques de la Commission d'Évaluation :
+" Revoir le RC "
+L'appel d'offres n'a pas été validé par la CE. Veuillez apporter les corrections demandées avant de soumettre à nouveau pour validation.
+<ValidationActions project=Project#p1@VALIDATION_SM callbacks=handleReturnToST,handleSendToCE>
+  [ValidationActions.handleReturnToST]
+  [ValidationActions.handleSendToCE]"
+`;
+
+exports[`SmDaoView: the panel per stage > at AWARDING 1`] = `
+"[tab: Actions Contextuelles (selected)]
+[tab: Détails de l'Appel d'Offres]
+[tab: Échéancier]
+[tab: Historique]
+### Actions Contextuelles
+Effectuez des actions en fonction de l'étape actuelle du projet: Attribution
+<NewAwardActions project=Project#p1@AWARDING>"
+`;
+
+exports[`SmDaoView: the panel per stage > at CLOSED 1`] = `
+"[tab: Actions Contextuelles (selected)]
+[tab: Détails de l'Appel d'Offres]
+[tab: Échéancier]
+[tab: Historique]
+### Actions Contextuelles
+Effectuez des actions en fonction de l'étape actuelle du projet: Clôturé
+##### Action en Attente
+Ce projet est terminé et archivé."
+`;
+
+exports[`SmDaoView: the panel per stage > at CONTRACTING 1`] = `
+"[tab: Actions Contextuelles (selected)]
+[tab: Détails de l'Appel d'Offres]
+[tab: Échéancier]
+[tab: Historique]
+### Actions Contextuelles
+Effectuez des actions en fonction de l'étape actuelle du projet: Contractualisation
+<ContractingActions isLoading=false project=Project#p1@CONTRACTING callbacks=handleApproveMarket,handleConfirmFinalGuarantee,handleConfirmMarketHandover,handleHolderSignature,handleNotifyApproval,handleStartExecution,handleVisaMarket>
+  [ContractingActions.handleApproveMarket]
+  [ContractingActions.handleConfirmFinalGuarantee]
+  [ContractingActions.handleConfirmMarketHandover]
+  [ContractingActions.handleHolderSignature]
+  [ContractingActions.handleNotifyApproval]
+  [ContractingActions.handleStartExecution]
+  [ContractingActions.handleVisaMarket]"
+`;
+
+exports[`SmDaoView: the panel per stage > at ELABORATION 1`] = `
+"[tab: Actions Contextuelles (selected)]
+[tab: Détails de l'Appel d'Offres]
+[tab: Échéancier]
+[tab: Historique]
+### Actions Contextuelles
+Effectuez des actions en fonction de l'étape actuelle du projet: Elaboration
+##### Action en Attente
+Le projet est en cours d'élaboration ou de révision par le Service Technique.
+Responsable: ST"
+`;
+
+exports[`SmDaoView: the panel per stage > at EXECUTION 1`] = `
+"[tab: Actions Contextuelles (selected)]
+[tab: Détails de l'Appel d'Offres]
+[tab: Échéancier]
+[tab: Historique]
+### Actions Contextuelles
+Effectuez des actions en fonction de l'étape actuelle du projet: Exécution
+<ExecutionActions comments="" project=Project#p1@EXECUTION callbacks=handleMiseEnDemeure,handleResumeOrder,handleStopOrder,setComments>
+  [ExecutionActions.handleMiseEnDemeure]
+  [ExecutionActions.handleResumeOrder]
+  [ExecutionActions.handleStopOrder]
+  [ExecutionActions.setComments]"
+`;
+
+exports[`SmDaoView: the panel per stage > at LIQUIDATION 1`] = `
+"[tab: Actions Contextuelles (selected)]
+[tab: Détails de l'Appel d'Offres]
+[tab: Échéancier]
+[tab: Historique]
+### Actions Contextuelles
+Effectuez des actions en fonction de l'étape actuelle du projet: Liquidation
+<LiquidationActions project=Project#p1@LIQUIDATION callbacks=handleInitiatePayment,handleResubmitToSor>
+  [LiquidationActions.handleInitiatePayment]
+  [LiquidationActions.handleResubmitToSor]"
+`;
+
+exports[`SmDaoView: the panel per stage > at READY_FOR_PUBLICATION 1`] = `
+"[tab: Actions Contextuelles (selected)]
+[tab: Détails de l'Appel d'Offres]
+[tab: Échéancier]
+[tab: Historique]
+### Actions Contextuelles
+Effectuez des actions en fonction de l'étape actuelle du projet: Prêt pour Publication
+<PublicationActions documents=[#doc-1, #doc-2] project=Project#p1@READY_FOR_PUBLICATION callbacks=handlePublishTender,handleSignDao,handleTransmitToCommission,onGoToDocuments>
+  [PublicationActions.handlePublishTender]
+  [PublicationActions.handleSignDao]
+  [PublicationActions.handleTransmitToCommission]
+  [PublicationActions.onGoToDocuments]"
+`;
+
+exports[`SmDaoView: the panel per stage > at RECEPTION 1`] = `
+"[tab: Actions Contextuelles (selected)]
+[tab: Détails de l'Appel d'Offres]
+[tab: Échéancier]
+[tab: Historique]
+### Actions Contextuelles
+Effectuez des actions en fonction de l'étape actuelle du projet: Réception
+<ExecutionActions comments="" project=Project#p1@RECEPTION callbacks=handleMiseEnDemeure,handleResumeOrder,handleStopOrder,setComments>
+  [ExecutionActions.handleMiseEnDemeure]
+  [ExecutionActions.handleResumeOrder]
+  [ExecutionActions.handleStopOrder]
+  [ExecutionActions.setComments]"
+`;
+
+exports[`SmDaoView: the panel per stage > at TENDERING 1`] = `
+"[tab: Actions Contextuelles (selected)]
+[tab: Détails de l'Appel d'Offres]
+[tab: Échéancier]
+[tab: Historique]
+### Actions Contextuelles
+Effectuez des actions en fonction de l'étape actuelle du projet: Appel d'Offres
+<BiddingActions project=Project#p1@TENDERING user=User#sm1(SM) callbacks=handleEndBidding>
+  [BiddingActions.handleEndBidding]"
+`;
+
+exports[`SmDaoView: the panel per stage > at VALIDATION_CE 1`] = `
+"[tab: Actions Contextuelles (selected)]
+[tab: Détails de l'Appel d'Offres]
+[tab: Échéancier]
+[tab: Historique]
+### Actions Contextuelles
+Effectuez des actions en fonction de l'étape actuelle du projet: Validation CE
+##### Action en Attente
+Le projet est en attente d'évaluation par la Commission d'Évaluation.
+Responsable: CE"
+`;
+
+exports[`SmDaoView: the panel per stage > at VALIDATION_ESTIMATION_SB 1`] = `
+"[tab: Actions Contextuelles (selected)]
+[tab: Détails de l'Appel d'Offres]
+[tab: Échéancier]
+[tab: Historique]
+### Actions Contextuelles
+Effectuez des actions en fonction de l'étape actuelle du projet: Validation Estimation SB
+##### Action en Attente
+Aucune action n'est requise de votre part pour le moment."
+`;
+
+exports[`SmDaoView: the panel per stage > at VALIDATION_SM 1`] = `
+"[tab: Actions Contextuelles (selected)]
+[tab: Détails de l'Appel d'Offres]
+[tab: Échéancier]
+[tab: Historique]
+### Actions Contextuelles
+Effectuez des actions en fonction de l'étape actuelle du projet: Validation SM
+<ValidationActions project=Project#p1@VALIDATION_SM callbacks=handleReturnToST,handleSendToCE>
+  [ValidationActions.handleReturnToST]
+  [ValidationActions.handleSendToCE]"
+`;
+
+exports[`SmDaoView: the panel per stage > onGoToDocuments switches to the details tab 1`] = `"Détails de l'Appel d'Offres"`;
+
+exports[`SmDaoView: the panel per stage > the other tabs 1`] = `
+{
+  "Actions Contextuelles": "### Actions Contextuelles
+Effectuez des actions en fonction de l'étape actuelle du projet: Contractualisation
+<ContractingActions isLoading=false project=Project#p1@CONTRACTING callbacks=handleApproveMarket,handleConfirmFinalGuarantee,handleConfirmMarketHandover,handleHolderSignature,handleNotifyApproval,handleStartExecution,handleVisaMarket>
+  [ContractingActions.handleApproveMarket]
+  [ContractingActions.handleConfirmFinalGuarantee]
+  [ContractingActions.handleConfirmMarketHandover]
+  [ContractingActions.handleHolderSignature]
+  [ContractingActions.handleNotifyApproval]
+  [ContractingActions.handleStartExecution]
+  [ContractingActions.handleVisaMarket]",
+  "Détails de l'Appel d'Offres": "<DaoDetails canEditDocuments=true project=Project#p1@CONTRACTING user=User#sm1(SM) callbacks=onDocumentsChange>
+  [DaoDetails.onDocumentsChange]
+<DocumentChecklist className="mt-6" currentStage="CONTRACTING" documents=[#doc-1, #doc-2] projectId="p1">",
+  "Historique": "<HistoryLog history=[#h1, #h2] markets=[#m-1, #m-2]>",
+  "Échéancier": "<ProvisionalTimeline project=Project#p1@CONTRACTING>",
+}
+`;
+
+exports[`SmDaoView: what each handler sends > approve a market without a contract: PATCH without change 1`] = `
+{
+  "sent": [
+    {
+      "PATCH": "projects/p1",
+      "changed": {},
+      "history": [
+        {
+          "action": "MARKET_APPROVED_SM",
+          "actionDate": "2026-03-20",
+          "marketId": "m-1",
+          "stage": "CONTRACTING",
+          "timestamp": "2026-04-15T10:00:00.000Z",
+          "userId": "sm1",
+        },
+      ],
+    },
+  ],
+  "toasts": [
+    "Marché ApprouvéM-001/2026 est prêt pour la suite.",
+  ],
+}
+`;
+
+exports[`SmDaoView: what each handler sends > approve an unknown market: nothing 1`] = `
+{
+  "sent": [],
+  "toasts": [
+    "Marché ApprouvéM-002/2026 est prêt pour la suite.",
+  ],
+}
+`;
+
+exports[`SmDaoView: what each handler sends > approve market 1`] = `
+{
+  "sent": [
+    {
+      "PATCH": "projects/p1",
+      "changed": {
+        "markets.1.contract.marketApproved": [
+          false,
+          true,
+        ],
+      },
+      "history": [
+        {
+          "action": "MARKET_APPROVED_SM",
+          "actionDate": "2026-03-20",
+          "marketId": "m-2",
+          "stage": "CONTRACTING",
+          "timestamp": "2026-04-15T10:00:00.000Z",
+          "userId": "sm1",
+        },
+      ],
+    },
+  ],
+  "toasts": [
+    "Marché ApprouvéM-002/2026 est prêt pour la suite.",
+  ],
+}
+`;
+
+exports[`SmDaoView: what each handler sends > approve market looked up by reference 1`] = `
+{
+  "sent": [
+    {
+      "PATCH": "projects/p1",
+      "changed": {
+        "markets.1.contract.marketApproved": [
+          false,
+          true,
+        ],
+      },
+      "history": [
+        {
+          "action": "MARKET_APPROVED_SM",
+          "actionDate": "2026-03-20",
+          "marketId": "m-2",
+          "stage": "CONTRACTING",
+          "timestamp": "2026-04-15T10:00:00.000Z",
+          "userId": "sm1",
+        },
+      ],
+    },
+  ],
+  "toasts": [
+    "Marché ApprouvéM-002/2026 est prêt pour la suite.",
+  ],
+}
+`;
+
+exports[`SmDaoView: what each handler sends > confirm final guarantee 1`] = `
+{
+  "sent": [
+    {
+      "PATCH": "projects/p1",
+      "changed": {
+        "markets.0.contract.finalGuaranteeUrl": [
+          "<absent>",
+          "#",
+        ],
+      },
+      "history": [
+        {
+          "action": "FINAL_GUARANTEE_CONFIRMED",
+          "actionDate": "2026-03-20",
+          "marketId": "m-1",
+          "stage": "CONTRACTING",
+          "timestamp": "2026-04-15T10:00:00.000Z",
+          "userId": "sm1",
+        },
+      ],
+    },
+  ],
+  "toasts": [
+    "Caution confirméeLe dépôt de la caution pour M-001/2026 a été enregistré.",
+  ],
+}
+`;
+
+exports[`SmDaoView: what each handler sends > confirm market handover 1`] = `
+{
+  "sent": [
+    {
+      "PATCH": "projects/p1",
+      "changed": {
+        "markets.0.contract.prestataireSigned": [
+          false,
+          true,
+        ],
+      },
+      "history": [
+        {
+          "action": "MARKET_HANDOVER_CONFIRMED",
+          "actionDate": "2026-03-20",
+          "marketId": "m-1",
+          "stage": "CONTRACTING",
+          "timestamp": "2026-04-15T10:00:00.000Z",
+          "userId": "sm1",
+        },
+      ],
+    },
+  ],
+  "toasts": [
+    "Remise confirméeLa remise de M-001/2026 au prestataire a été enregistrée.",
+  ],
+}
+`;
+
+exports[`SmDaoView: what each handler sends > end bidding 1`] = `
+{
+  "sent": [
+    {
+      "PATCH": "projects/p1",
+      "changed": {
+        "dao.stage": [
+          "TENDERING",
+          "AWARDING",
+        ],
+      },
+      "history": [
+        {
+          "action": "BIDDING_CLOSED_OPENING_PLIS",
+          "actionDate": "2026-03-20",
+          "stage": "AWARDING",
+          "timestamp": "2026-04-15T10:00:00.000Z",
+          "userId": "sm1",
+        },
+      ],
+    },
+  ],
+  "toasts": [
+    "Étape suivanteLe projet est maintenant en phase d'attribution.",
+  ],
+}
+`;
+
+exports[`SmDaoView: what each handler sends > holder signature (market has a reference) 1`] = `
+{
+  "sent": [
+    {
+      "PATCH": "projects/p1",
+      "changed": {
+        "markets.0.contract.signedByHolder": [
+          false,
+          true,
+        ],
+      },
+      "history": [
+        {
+          "action": "MARKET_SIGNED_HOLDER",
+          "actionDate": "2026-03-20",
+          "marketId": "m-1",
+          "stage": "CONTRACTING",
+          "timestamp": "2026-04-15T10:00:00.000Z",
+          "userId": "sm1",
+        },
+      ],
+    },
+    {
+      "POST": "notifications",
+      "body": {
+        "actorId": "sm1",
+        "message": "Le marché M-001/2026 a été signé par le titulaire.",
+        "projectId": "p1",
+        "userRole": "ST",
+      },
+    },
+  ],
+  "toasts": [
+    "Signature TitulaireLe titulaire a signé le marché M-001/2026.",
+  ],
+}
+`;
+
+exports[`SmDaoView: what each handler sends > holder signature looked up by reference: ignored (id only) 1`] = `
+{
+  "sent": [],
+  "toasts": [
+    "ErreurLa référence du marché est obligatoire.",
+  ],
+}
+`;
+
+exports[`SmDaoView: what each handler sends > holder signature with a typed reference 1`] = `
+{
+  "sent": [
+    {
+      "PATCH": "projects/p1",
+      "changed": {
+        "markets.0.contract.signedByHolder": [
+          false,
+          true,
+        ],
+        "markets.0.reference": [
+          "<absent>",
+          "M-099/2026",
+        ],
+      },
+      "history": [
+        {
+          "action": "MARKET_SIGNED_HOLDER",
+          "actionDate": "2026-03-20",
+          "marketId": "m-1",
+          "stage": "CONTRACTING",
+          "timestamp": "2026-04-15T10:00:00.000Z",
+          "userId": "sm1",
+        },
+      ],
+    },
+    {
+      "POST": "notifications",
+      "body": {
+        "actorId": "sm1",
+        "message": "Le marché undefined a été signé par le titulaire.",
+        "projectId": "p1",
+        "userRole": "ST",
+      },
+    },
+  ],
+  "toasts": [
+    "Signature TitulaireLe titulaire a signé le marché undefined.",
+  ],
+}
+`;
+
+exports[`SmDaoView: what each handler sends > holder signature without any reference: refused 1`] = `
+{
+  "sent": [],
+  "toasts": [
+    "ErreurLa référence du marché est obligatoire.",
+  ],
+}
+`;
+
+exports[`SmDaoView: what each handler sends > initiate payment 1`] = `
+{
+  "sent": [
+    {
+      "PATCH": "projects/p1",
+      "changed": {
+        "payment.paymentFileUrl": [
+          "<absent>",
+          "#",
+        ],
+        "payment.status": [
+          "<absent>",
+          "En examen SOR",
+        ],
+      },
+      "history": [
+        {
+          "action": "PAYMENT_FILE_SENT_TO_SOR",
+          "actionDate": "2026-03-20",
+          "stage": "LIQUIDATION",
+          "timestamp": "2026-04-15T10:00:00.000Z",
+          "userId": "sm1",
+        },
+      ],
+    },
+    {
+      "POST": "notifications",
+      "body": {
+        "actorId": "sm1",
+        "message": "Le dossier de paiement pour "Nettoyage des chambres froides" vous a été soumis pour examen.",
+        "projectId": "p1",
+        "userRole": "SOR",
+      },
+    },
+  ],
+  "toasts": [
+    "Dossier TransmisLe dossier de paiement a été envoyé au Service Ordonnateur.",
+  ],
+}
+`;
+
+exports[`SmDaoView: what each handler sends > mise en demeure 1`] = `
+{
+  "sent": [
+    {
+      "PATCH": "projects/p1",
+      "changed": {
+        "execution.miseEnDemeure.date": [
+          "<absent>",
+          "2026-04-15T10:00:00.000Z",
+        ],
+        "execution.miseEnDemeure.reason": [
+          "<absent>",
+          "Retard",
+        ],
+        "execution.status": [
+          "En cours",
+          "En mise en demeure",
+        ],
+      },
+      "history": [
+        {
+          "action": "MISE_EN_DEMEURE",
+          "actionDate": "2026-03-20",
+          "details": "Retard",
+          "stage": "EXECUTION",
+          "timestamp": "2026-04-15T10:00:00.000Z",
+          "userId": "sm1",
+        },
+      ],
+    },
+  ],
+  "toasts": [
+    "Mise en Demeure EnvoyéeLe prestataire a été formellement mis en demeure.",
+  ],
+}
+`;
+
+exports[`SmDaoView: what each handler sends > mise en demeure without an execution: refused 1`] = `
+{
+  "sent": [],
+  "toasts": [
+    "ErreurAucune execution associee a ce projet.",
+  ],
+}
+`;
+
+exports[`SmDaoView: what each handler sends > notify approval 1`] = `
+{
+  "sent": [
+    {
+      "PATCH": "projects/p1",
+      "changed": {
+        "markets.0.contract.approvalNotified": [
+          false,
+          true,
+        ],
+      },
+      "history": [
+        {
+          "action": "APPROVAL_NOTIFIED_PROVIDER",
+          "actionDate": "2026-03-20",
+          "marketId": "m-1",
+          "stage": "CONTRACTING",
+          "timestamp": "2026-04-15T10:00:00.000Z",
+          "userId": "sm1",
+        },
+      ],
+    },
+  ],
+  "toasts": [
+    "Approbation NotifiéeLe prestataire de M-001/2026 a été notifié.",
+  ],
+}
+`;
+
+exports[`SmDaoView: what each handler sends > publish the tender 1`] = `
+{
+  "sent": [
+    {
+      "PATCH": "projects/p1",
+      "changed": {
+        "dao.isPublished": [
+          false,
+          true,
+        ],
+      },
+      "history": [
+        {
+          "action": "TENDER_PUBLISHED",
+          "actionDate": "2026-03-20",
+          "stage": "TENDERING",
+          "timestamp": "2026-04-15T10:00:00.000Z",
+          "userId": "sm1",
+        },
+      ],
+    },
+  ],
+  "toasts": [
+    "Appel d'Offres Publié!Le projet est maintenant visible publiquement.",
+  ],
+}
+`;
+
+exports[`SmDaoView: what each handler sends > resubmit to SOR 1`] = `
+{
+  "sent": [
+    {
+      "PATCH": "projects/p1",
+      "changed": {
+        "payment.correctionsSubmitted": [
+          true,
+          false,
+        ],
+        "payment.sorRemarks": [
+          "Facture",
+          "",
+        ],
+        "payment.status": [
+          "Rejeté par SOR",
+          "En examen SOR",
+        ],
+        "payment.tpRemarks": [
+          "x",
+          "",
+        ],
+      },
+      "history": [
+        {
+          "action": "PAYMENT_FILE_RESUBMITTED_TO_SOR",
+          "actionDate": "2026-03-20",
+          "stage": "LIQUIDATION",
+          "timestamp": "2026-04-15T10:00:00.000Z",
+          "userId": "sm1",
+        },
+      ],
+    },
+    {
+      "POST": "notifications",
+      "body": {
+        "actorId": "sm1",
+        "message": "Le dossier de paiement corrigé pour "Nettoyage des chambres froides" vous a été resoumis.",
+        "projectId": "p1",
+        "userRole": "SOR",
+      },
+    },
+  ],
+  "toasts": [
+    "Dossier ResoumisLe dossier de paiement a été renvoyé au Service Ordonnateur.",
+  ],
+}
+`;
+
+exports[`SmDaoView: what each handler sends > resume order 1`] = `
+{
+  "sent": [
+    {
+      "PATCH": "projects/p1",
+      "changed": {
+        "execution.resumeOrder.date": [
+          "<absent>",
+          "2026-04-15T10:00:00.000Z",
+        ],
+        "execution.status": [
+          "Suspendu",
+          "En cours",
+        ],
+      },
+      "history": [
+        {
+          "action": "EXECUTION_RESUME_ORDER",
+          "actionDate": "2026-03-20",
+          "stage": "EXECUTION",
+          "timestamp": "2026-04-15T10:00:00.000Z",
+          "userId": "sm1",
+        },
+      ],
+    },
+  ],
+  "toasts": [
+    "Exécution RepriseUn ordre de reprise a été transmis au prestataire.",
+  ],
+}
+`;
+
+exports[`SmDaoView: what each handler sends > resume order without an execution: refused 1`] = `
+{
+  "sent": [],
+  "toasts": [
+    "ErreurAucune execution associee a ce projet.",
+  ],
+}
+`;
+
+exports[`SmDaoView: what each handler sends > return to ST before consulting: blocked 1`] = `
+{
+  "sent": [],
+  "toasts": [
+    "AvertissementAvant de passer à l'étape suivante, veuillez vérifier les éléments ci-dessous.Documents à consulterVeuillez consulter chaque document ci-dessous avant de continuer.CPS.pdfRC.pdf",
+  ],
+}
+`;
+
+exports[`SmDaoView: what each handler sends > return to ST with comments 1`] = `
+{
+  "sent": [
+    {
+      "PATCH": "projects/p1",
+      "changed": {
+        "dao.revisions": [
+          [],
+          "<absent>",
+        ],
+        "dao.revisions.0.comment": [
+          "<absent>",
+          "Compléter le CPS",
+        ],
+        "dao.revisions.0.date": [
+          "<absent>",
+          "2026-04-15T10:00:00.000Z",
+        ],
+        "dao.revisions.0.from": [
+          "<absent>",
+          "SM",
+        ],
+        "dao.revisions.0.treated": [
+          "<absent>",
+          false,
+        ],
+        "dao.revisions.0.userId": [
+          "<absent>",
+          "sm1",
+        ],
+        "dao.stage": [
+          "VALIDATION_SM",
+          "ELABORATION",
+        ],
+      },
+      "history": [
+        {
+          "action": "DAO_RETURNED_TO_ST",
+          "actionDate": "2026-03-20",
+          "details": "Compléter le CPS",
+          "stage": "ELABORATION",
+          "timestamp": "2026-04-15T10:00:00.000Z",
+          "userId": "sm1",
+        },
+      ],
+    },
+    {
+      "POST": "notifications",
+      "body": {
+        "actorId": "sm1",
+        "message": "Votre DAO "Nettoyage des chambres froides" a été retourné pour corrections.",
+        "projectId": "p1",
+        "userRole": "ST",
+      },
+    },
+  ],
+  "toasts": [
+    "RetournéDAO a été retourné au ST pour corrections.",
+  ],
+}
+`;
+
+exports[`SmDaoView: what each handler sends > return to ST without comments: refused 1`] = `
+{
+  "sent": [],
+  "toasts": [
+    "ErreurLes commentaires sont obligatoires.",
+  ],
+}
+`;
+
+exports[`SmDaoView: what each handler sends > send to CE (reference already set) 1`] = `
+{
+  "sent": [
+    {
+      "PATCH": "projects/p1",
+      "changed": {
+        "dao.stage": [
+          "VALIDATION_SM",
+          "VALIDATION_CE",
+        ],
+      },
+      "history": [
+        {
+          "action": "DAO_SENT_TO_CE Référence: 12/2026",
+          "actionDate": "2026-03-20",
+          "stage": "VALIDATION_CE",
+          "timestamp": "2026-04-15T10:00:00.000Z",
+          "userId": "sm1",
+        },
+      ],
+    },
+    {
+      "POST": "notifications",
+      "body": {
+        "actorId": "sm1",
+        "message": "L'appel d'offres "Nettoyage des chambres froides" vous a été soumis pour évaluation.",
+        "projectId": "p1",
+        "userRole": "CE",
+      },
+    },
+  ],
+  "toasts": [
+    "Transmis!L'appel d'offres a été envoyé au Contoleur d'état pour l'évaluation.",
+  ],
+}
+`;
+
+exports[`SmDaoView: what each handler sends > send to CE before consulting the documents: blocked 1`] = `
+{
+  "sent": [],
+  "toasts": [
+    "AvertissementAvant de passer à l'étape suivante, veuillez vérifier les éléments ci-dessous.Documents à consulterVeuillez consulter chaque document ci-dessous avant de continuer.CPS.pdfRC.pdf",
+  ],
+}
+`;
+
+exports[`SmDaoView: what each handler sends > send to CE marks the latest untreated revision treated 1`] = `
+{
+  "sent": [
+    {
+      "PATCH": "projects/p1",
+      "changed": {
+        "dao.revisions.1.treated": [
+          false,
+          true,
+        ],
+        "dao.stage": [
+          "VALIDATION_SM",
+          "VALIDATION_CE",
+        ],
+      },
+      "history": [
+        {
+          "action": "DAO_SENT_TO_CE Référence: 12/2026",
+          "actionDate": "2026-03-20",
+          "stage": "VALIDATION_CE",
+          "timestamp": "2026-04-15T10:00:00.000Z",
+          "userId": "sm1",
+        },
+      ],
+    },
+    {
+      "POST": "notifications",
+      "body": {
+        "actorId": "sm1",
+        "message": "L'appel d'offres "Nettoyage des chambres froides" vous a été soumis pour évaluation.",
+        "projectId": "p1",
+        "userRole": "CE",
+      },
+    },
+  ],
+  "toasts": [
+    "Transmis!L'appel d'offres a été envoyé au Contoleur d'état pour l'évaluation.",
+  ],
+}
+`;
+
+exports[`SmDaoView: what each handler sends > send to CE with a typed reference when the DAO has none 1`] = `
+{
+  "sent": [
+    {
+      "PATCH": "projects/p1",
+      "changed": {
+        "dao.reference": [
+          "<absent>",
+          "07/2026",
+        ],
+        "dao.stage": [
+          "VALIDATION_SM",
+          "VALIDATION_CE",
+        ],
+      },
+      "history": [
+        {
+          "action": "DAO_SENT_TO_CE Référence: 07/2026",
+          "actionDate": "2026-03-20",
+          "stage": "VALIDATION_CE",
+          "timestamp": "2026-04-15T10:00:00.000Z",
+          "userId": "sm1",
+        },
+      ],
+    },
+    {
+      "POST": "notifications",
+      "body": {
+        "actorId": "sm1",
+        "message": "L'appel d'offres "Nettoyage des chambres froides" vous a été soumis pour évaluation.",
+        "projectId": "p1",
+        "userRole": "CE",
+      },
+    },
+  ],
+  "toasts": [
+    "Transmis!L'appel d'offres a été envoyé au Contoleur d'état pour l'évaluation.",
+  ],
+}
+`;
+
+exports[`SmDaoView: what each handler sends > send to CE without any reference: refused 1`] = `
+{
+  "sent": [],
+  "toasts": [
+    "ErreurLa référence du DAO est obligatoire.",
+  ],
+}
+`;
+
+exports[`SmDaoView: what each handler sends > sign the DAO 1`] = `
+{
+  "sent": [
+    {
+      "PATCH": "projects/p1",
+      "changed": {
+        "dao.daoSigned": [
+          false,
+          true,
+        ],
+      },
+      "history": [
+        {
+          "action": "DAO_SIGNED_SM",
+          "actionDate": "2026-03-20",
+          "stage": "READY_FOR_PUBLICATION",
+          "timestamp": "2026-04-15T10:00:00.000Z",
+          "userId": "sm1",
+        },
+      ],
+    },
+  ],
+  "toasts": [
+    "Signé!L'appel d'offres a été signé par le Service Marché.",
+  ],
+}
+`;
+
+exports[`SmDaoView: what each handler sends > start execution 1`] = `
+{
+  "sent": [
+    {
+      "PATCH": "projects/p1",
+      "changed": {
+        "markets.1.contract.osEffectiveDate": [
+          "<absent>",
+          "2026-04-20",
+        ],
+        "markets.1.contract.osNotificationDate": [
+          "<absent>",
+          "2026-03-20",
+        ],
+        "markets.1.contract.serviceOrderUrl": [
+          "<absent>",
+          "#",
+        ],
+        "markets.1.execution.status": [
+          "<absent>",
+          "En cours",
+        ],
+        "markets.1.stage": [
+          "CONTRACTING",
+          "EXECUTION",
+        ],
+      },
+      "history": [
+        {
+          "action": "SERVICE_ORDER_ISSUED",
+          "actionDate": "2026-03-20",
+          "details": "Date de notification OS: 20/03/2026, Date de commencement des travaux (effet de service): 20/04/2026",
+          "marketId": "m-2",
+          "stage": "EXECUTION",
+          "timestamp": "2026-04-15T10:00:00.000Z",
+          "userId": "sm1",
+        },
+      ],
+    },
+  ],
+  "toasts": [
+    "Exécution Démarrée!M-002/2026 est officiellement en phase d'exécution.",
+  ],
+}
+`;
+
+exports[`SmDaoView: what each handler sends > stop order (a stop was requested before) 1`] = `
+{
+  "sent": [
+    {
+      "PATCH": "projects/p1",
+      "changed": {
+        "execution.stopOrder.date": [
+          "<absent>",
+          "2026-03-20T09:30:00.000Z",
+        ],
+        "execution.stopOrder.reason": [
+          "<absent>",
+          "Intempéries",
+        ],
+      },
+      "history": [
+        {
+          "action": "EXECUTION_STOP_ORDER",
+          "actionDate": "2026-03-20",
+          "details": "Intempéries",
+          "stage": "EXECUTION",
+          "timestamp": "2026-04-15T10:00:00.000Z",
+          "userId": "sm1",
+        },
+      ],
+    },
+  ],
+  "toasts": [
+    "Exécution SuspendueUn ordre d'arrêt a été transmis au prestataire.",
+  ],
+}
+`;
+
+exports[`SmDaoView: what each handler sends > stop order (first one) 1`] = `
+{
+  "sent": [
+    {
+      "PATCH": "projects/p1",
+      "changed": {
+        "execution.status": [
+          "En cours",
+          "Suspendu",
+        ],
+        "execution.stopOrder.date": [
+          "<absent>",
+          "2026-03-20T09:30:00.000Z",
+        ],
+        "execution.stopOrder.reason": [
+          "<absent>",
+          "Intempéries",
+        ],
+        "execution.stopOrder.requestDate": [
+          "<absent>",
+          "2026-04-15T10:00:00.000Z",
+        ],
+        "execution.stopOrder.requestedBy": [
+          "<absent>",
+          "sm1",
+        ],
+      },
+      "history": [
+        {
+          "action": "EXECUTION_STOP_ORDER",
+          "actionDate": "2026-03-20",
+          "details": "Intempéries",
+          "stage": "EXECUTION",
+          "timestamp": "2026-04-15T10:00:00.000Z",
+          "userId": "sm1",
+        },
+      ],
+    },
+  ],
+  "toasts": [
+    "Exécution SuspendueUn ordre d'arrêt a été transmis au prestataire.",
+  ],
+}
+`;
+
+exports[`SmDaoView: what each handler sends > stop order without an execution: refused 1`] = `
+{
+  "sent": [],
+  "toasts": [
+    "ErreurAucune execution associee a ce projet.",
+  ],
+}
+`;
+
+exports[`SmDaoView: what each handler sends > transmit to commission 1`] = `
+{
+  "sent": [
+    {
+      "PATCH": "projects/p1",
+      "changed": {
+        "dao.commissionTransmission": [
+          false,
+          true,
+        ],
+        "dao.stage": [
+          "READY_FOR_PUBLICATION",
+          "TENDERING",
+        ],
+      },
+      "history": [
+        {
+          "action": "DAO_TRANSMITTED_COMMISSION",
+          "actionDate": "2026-03-20",
+          "stage": "READY_FOR_PUBLICATION",
+          "timestamp": "2026-04-15T10:00:00.000Z",
+          "userId": "sm1",
+        },
+      ],
+    },
+  ],
+  "toasts": [
+    "Transmis!L'appel d'offres a été transmis à la commission.",
+  ],
+}
+`;
+
+exports[`SmDaoView: what each handler sends > visa market 1`] = `
+{
+  "sent": [
+    {
+      "PATCH": "projects/p1",
+      "changed": {
+        "markets.0.contract.marketVisa": [
+          false,
+          true,
+        ],
+      },
+      "history": [
+        {
+          "action": "MARKET_VISA_SM",
+          "actionDate": "2026-03-20",
+          "marketId": "m-1",
+          "stage": "CONTRACTING",
+          "timestamp": "2026-04-15T10:00:00.000Z",
+          "userId": "sm1",
+        },
+      ],
+    },
+  ],
+  "toasts": [
+    "Marché ViséM-001/2026 est prêt pour la notification.",
+  ],
+}
+`;
