@@ -207,14 +207,14 @@ describe('addProjectWithDocuments (bare fetch, not fetchFromApi)', () => {
     ['counts differ', [{}, [file()], []]],
     ['a non-File entry', [{}, [{ name: 'fake' }], ['CPS']]],
   ])('rejects its input: %s', async (_t, args) => {
-    const error = await (store().addProjectWithDocuments as (...a: unknown[]) => Promise<unknown>)(...args).catch(e => e);
+    const error = (await (store().addProjectWithDocuments as (...a: unknown[]) => Promise<unknown>)(...args).catch(e => e)) as Error;
     expect(error.message).toMatchSnapshot();
   });
 
   it('without a token: fails with the categorized message, without a request', async () => {
     const fetchStub = installFetchStub();
     useAuthStore.setState({ token: null } as never);
-    const error = await store().addProjectWithDocuments({ name: 'P' } as never, [file()], ['CPS']).catch(e => e);
+    const error = (await store().addProjectWithDocuments({ name: 'P' } as never, [file()], ['CPS']).catch(e => e)) as Error;
     expect({ message: error.message, name: error.name, requests: fetchStub.mock.calls.length }).toMatchSnapshot();
   });
 
@@ -243,7 +243,7 @@ describe('addProjectWithDocuments (bare fetch, not fetchFromApi)', () => {
     fetchStub.mockImplementation(async () => new Response(body, { status }));
     const pending = store().addProjectWithDocuments({ name: 'P', dao: { lots: [] } } as never, [file()], ['CPS']).catch(e => e);
     await vi.runAllTimersAsync();
-    const error = await pending;
+    const error = (await pending) as Error;
     expect({ message: error.message, name: error.name, attempts: fetchStub.mock.calls.length }).toMatchSnapshot();
   });
 });

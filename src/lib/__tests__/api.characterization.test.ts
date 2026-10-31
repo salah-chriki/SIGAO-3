@@ -99,7 +99,7 @@ describe('the response', () => {
 describe('failures: every one surfaces as the same generic error, without a status', () => {
   it.each([401, 403, 404, 409, 500, 503])('HTTP %i', async (status) => {
     answer(status, '{"message":"nope"}', 'Status');
-    const error = await fetchFromApi('projects/p1').catch(e => e);
+    const error = (await fetchFromApi('projects/p1').catch(e => e)) as Error & { status?: number; response?: unknown };
     expect(error).toBeInstanceOf(Error);
     expect(error.message).toBe('A network error occurred. Please check the backend connection.');
     expect(error.status).toBeUndefined();

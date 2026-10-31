@@ -113,7 +113,7 @@ describe('ContractingActions, market 1 at each contract step (market 2 untouched
     .concat([['every step done', CONTRACT_STEPS.length]]))('%s', async (_t, done) => {
     const p = projectAt('CONTRACTING');
     const c = p.markets![0].contract!;
-    CONTRACT_STEPS.forEach((k, i) => { (c as Record<string, unknown>)[k] = i < done ? (k === 'finalGuaranteeUrl' ? '#' : true) : (k === 'finalGuaranteeUrl' ? undefined : false); });
+    CONTRACT_STEPS.forEach((k, i) => { (c as unknown as Record<string, unknown>)[k] = i < done ? (k === 'finalGuaranteeUrl' ? '#' : true) : (k === 'finalGuaranteeUrl' ? undefined : false); });
     prepare(p);
     const props = { project: p, handleHolderSignature: noop, handleApproveMarket: noop, handleVisaMarket: noop, handleNotifyApproval: noop, handleConfirmMarketHandover: noop, handleConfirmFinalGuarantee: noop, handleStartExecution: noop, isLoading: false };
     expect(await crawl(calls => mountWith(<ContractingActions {...spyCallbacks(props, calls)} />))).toMatchSnapshot();

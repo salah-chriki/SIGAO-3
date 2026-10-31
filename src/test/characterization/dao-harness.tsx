@@ -21,10 +21,11 @@ import { clearToasts } from './toast-log';
 process.env.TZ = 'Africa/Casablanca';
 
 // jsdom lacks what Radix Select and popovers call on pointer events and when opening
-for (const [name, impl] of Object.entries({
+const DOM_POLYFILLS: Record<string, () => unknown> = {
   hasPointerCapture: () => false, setPointerCapture: () => undefined, releasePointerCapture: () => undefined,
   scrollIntoView: () => undefined,
-})) {
+};
+for (const [name, impl] of Object.entries(DOM_POLYFILLS)) {
   if (!(name in Element.prototype)) Object.defineProperty(Element.prototype, name, { value: impl, configurable: true });
 }
 
