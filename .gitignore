@@ -67,3 +67,7 @@ sonar-project.properties
 docker-compose_2.yml
 # Lighthouse budget reports (scripts/perf/lighthouse-budgets.mjs)
 /.lighthouse/
+
+# Mutation testing (StrykerJS)
+.stryker-tmp/
+reports/mutation/
