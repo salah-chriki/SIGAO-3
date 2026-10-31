@@ -1,0 +1,370 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`documents the project does not carry > CE: fetched and used by the consultation gate 1`] = `
+{
+  "requests": [
+    "GET /api/documents/dao/p1",
+  ],
+  "sent": [],
+  "toasts": [
+    "Avertissement — Avant de passer à l'étape suivante, veuillez vérifier les éléments ci-dessous. Documents à consulter Veuillez consulter chaque document ci-dessous avant de continuer. CPS.pdf",
+  ],
+}
+`;
+
+exports[`documents the project does not carry > CE: the fetch fails: the gate sees no documents 1`] = `
+{
+  "requests": [
+    "GET /api/documents/dao/p1",
+  ],
+  "sent": [
+    {
+      "PATCH": "projects/p1",
+      "changed": {
+        "dao.stage": [
+          "VALIDATION_CE",
+          "VALIDATION_ESTIMATION_SB",
+        ],
+      },
+      "history": [
+        {
+          "action": "DAO_VALIDATED_CE",
+          "actionDate": "2026-04-15",
+          "stage": "VALIDATION_ESTIMATION_SB",
+          "timestamp": "2026-04-15T10:00:00.000Z",
+          "userId": "ce1",
+        },
+      ],
+    },
+    {
+      "POST": "notifications",
+      "body": {
+        "actorId": "ce1",
+        "message": "L'appel d'offres "Nettoyage des chambres froides" a été validé par le CE et attend la validation de l'estimation par le SB.",
+        "projectId": "p1",
+        "userRole": "SB",
+      },
+    },
+  ],
+  "toasts": [
+    "[default] Validé! — L'appel d'offres a été validé et transmis au SB pour validation de l'estimation.",
+  ],
+}
+`;
+
+exports[`revisions are marked treated by the action > CE request revisions: marks the latest untreated one and adds a CE revision with the comment 1`] = `
+{
+  "sent": [
+    {
+      "PATCH": "projects/p1",
+      "changed": {
+        "dao.revisions.3.comment": [
+          "<absent>",
+          "Corriger le CPS",
+        ],
+        "dao.revisions.3.date": [
+          "<absent>",
+          "2026-04-15T10:00:00.000Z",
+        ],
+        "dao.revisions.3.from": [
+          "<absent>",
+          "CE",
+        ],
+        "dao.revisions.3.treated": [
+          "<absent>",
+          false,
+        ],
+        "dao.revisions.3.userId": [
+          "<absent>",
+          "ce1",
+        ],
+        "dao.stage": [
+          "VALIDATION_CE",
+          "VALIDATION_SM",
+        ],
+      },
+      "history": [
+        {
+          "action": "DAO_REVISION_REQUEST_CE",
+          "actionDate": "2026-04-15",
+          "details": "Corriger le CPS",
+          "stage": "VALIDATION_SM",
+          "timestamp": "2026-04-15T10:00:00.000Z",
+          "userId": "ce1",
+        },
+      ],
+    },
+    {
+      "POST": "notifications",
+      "body": {
+        "actorId": "ce1",
+        "message": "La CE demande des révisions pour l'appel d'offres "Nettoyage des chambres froides".",
+        "projectId": "p1",
+        "userRole": "SM",
+      },
+    },
+  ],
+  "toasts": [
+    "[default] Révisions Demandées — Le projet a été retourné au Service Marché pour traitement.",
+  ],
+}
+`;
+
+exports[`revisions are marked treated by the action > CE validate: only the latest untreated revision is marked 1`] = `
+{
+  "sent": [
+    {
+      "PATCH": "projects/p1",
+      "changed": {
+        "dao.revisions.1.treated": [
+          false,
+          true,
+        ],
+        "dao.stage": [
+          "VALIDATION_CE",
+          "VALIDATION_ESTIMATION_SB",
+        ],
+      },
+      "history": [
+        {
+          "action": "DAO_VALIDATED_CE",
+          "actionDate": "2026-04-15",
+          "stage": "VALIDATION_ESTIMATION_SB",
+          "timestamp": "2026-04-15T10:00:00.000Z",
+          "userId": "ce1",
+        },
+      ],
+    },
+    {
+      "POST": "notifications",
+      "body": {
+        "actorId": "ce1",
+        "message": "L'appel d'offres "Nettoyage des chambres froides" a été validé par le CE et attend la validation de l'estimation par le SB.",
+        "projectId": "p1",
+        "userRole": "SB",
+      },
+    },
+  ],
+  "toasts": [
+    "[default] Validé! — L'appel d'offres a été validé et transmis au SB pour validation de l'estimation.",
+  ],
+}
+`;
+
+exports[`revisions are marked treated by the action > SB reserve on the estimation 1`] = `
+{
+  "sent": [
+    {
+      "PATCH": "projects/p1",
+      "changed": {
+        "dao.revisions.3.comment": [
+          "<absent>",
+          "Estimation à revoir",
+        ],
+        "dao.revisions.3.date": [
+          "<absent>",
+          "2026-04-15T10:00:00.000Z",
+        ],
+        "dao.revisions.3.from": [
+          "<absent>",
+          "SB",
+        ],
+        "dao.revisions.3.treated": [
+          "<absent>",
+          false,
+        ],
+        "dao.revisions.3.userId": [
+          "<absent>",
+          "sb1",
+        ],
+        "dao.stage": [
+          "VALIDATION_ESTIMATION_SB",
+          "READY_FOR_PUBLICATION",
+        ],
+      },
+      "history": [
+        {
+          "action": "DAO_ESTIMATION_REJECTED_SB",
+          "actionDate": "2026-04-15",
+          "details": "Estimation à revoir",
+          "stage": "READY_FOR_PUBLICATION",
+          "timestamp": "2026-04-15T10:00:00.000Z",
+          "userId": "sb1",
+        },
+      ],
+    },
+    {
+      "POST": "notifications",
+      "body": {
+        "actorId": "sb1",
+        "message": "Le SB a émis une réserve sur l'estimation de l'appel d'offres "Nettoyage des chambres froides". À examiner avant publication.",
+        "projectId": "p1",
+        "userRole": "SM",
+      },
+    },
+  ],
+  "toasts": [
+    "[default] Réserve enregistrée — La réserve du SB sur l'estimation a été transmise au SM pour décision.",
+  ],
+}
+`;
+
+exports[`revisions are marked treated by the action > SB validate estimation 1`] = `
+{
+  "sent": [
+    {
+      "PATCH": "projects/p1",
+      "changed": {
+        "dao.revisions.1.treated": [
+          false,
+          true,
+        ],
+        "dao.stage": [
+          "VALIDATION_ESTIMATION_SB",
+          "READY_FOR_PUBLICATION",
+        ],
+      },
+      "history": [
+        {
+          "action": "DAO_ESTIMATION_VALIDATED_SB",
+          "actionDate": "2026-04-15",
+          "stage": "READY_FOR_PUBLICATION",
+          "timestamp": "2026-04-15T10:00:00.000Z",
+          "userId": "sb1",
+        },
+      ],
+    },
+    {
+      "POST": "notifications",
+      "body": {
+        "actorId": "sb1",
+        "message": "L'estimation de l'appel d'offres "Nettoyage des chambres froides" a été validée par le SB. Prêt pour publication.",
+        "projectId": "p1",
+        "userRole": "SM",
+      },
+    },
+  ],
+  "toasts": [
+    "[default] Validé! — L'estimation a été validée. L'appel d'offres est transmis au SM pour publication.",
+  ],
+}
+`;
+
+exports[`revisions are marked treated by the action > a CE revision still untreated is shown to SM, ST; for CE/SB the views have no such alert 1`] = `
+"[tab: Actions Contextuelles (selected)]
+[tab: Détails de l'appel d'offres]
+[tab: Échéancier]
+[tab: Historique]
+### Votre Décision
+Validez l'appel d'offres ou demandez des révisions.
+#### Gestion des Documents
+Vous pouvez consulter ou ajouter des documents avant de valider.
+[button: Gérer les documents]
+Commentaires / Remarques Obligatoire pour les révisions
+[textarea: Commentaires / RemarquesObligatoire pour les révisions = ""]
+Saisissez un commentaire pour demander des révisions
+[button: Valider l'Appel d'Offres]
+[button: Demander des Révisions (disabled)]"
+`;
+
+exports[`the awarded bid shown to SOR and TP > SOR: with an awarded bid, with none, and with an amount of 0 1`] = `
+{
+  "amount 0": "Attributaire | Alpha 1 | Montant à payer | 0 MAD",
+  "awarded": "Attributaire | Alpha 1 | Montant à payer | 180 000 MAD",
+  "none awarded": "Attributaire | N/A | Montant à payer | N/A MAD",
+  "two awarded lots: the first lot wins": "Attributaire | Alpha 1 | Montant à payer | 180 000 MAD",
+}
+`;
+
+exports[`the awarded bid shown to SOR and TP > TP: with an awarded bid, with none, and with an amount of 0 1`] = `
+{
+  "amount 0": "Attributaire | Alpha 1 | Montant à payer | 0 MAD",
+  "awarded": "Attributaire | Alpha 1 | Montant à payer | 180 000 MAD",
+  "none awarded": "Attributaire | N/A | Montant à payer | N/A MAD",
+  "two awarded lots: the first lot wins": "Attributaire | Alpha 1 | Montant à payer | 180 000 MAD",
+}
+`;
+
+exports[`the date a confirm dialog proposes > CE validate: today when the history is in the past, the last action date when it is later, today when there is no history 1`] = `
+{
+  "history dated after today": "2 mai 2026",
+  "history dated after today → sent actionDate": [
+    "2026-05-02",
+  ],
+  "history in the past": "15 avril 2026",
+  "history in the past → sent actionDate": [
+    "2026-04-15",
+  ],
+  "latest entry has only a timestamp": "1 juin 2026",
+  "latest entry has only a timestamp → sent actionDate": [
+    "2026-06-01",
+  ],
+  "no history": "15 avril 2026",
+  "no history → sent actionDate": [
+    "2026-04-15",
+  ],
+}
+`;
+
+exports[`the date a confirm dialog proposes > SB validate estimation: today when the history is in the past, the last action date when it is later, today when there is no history 1`] = `
+{
+  "history dated after today": "2 mai 2026",
+  "history dated after today → sent actionDate": [
+    "2026-05-02",
+  ],
+  "history in the past": "15 avril 2026",
+  "history in the past → sent actionDate": [
+    "2026-04-15",
+  ],
+  "latest entry has only a timestamp": "1 juin 2026",
+  "latest entry has only a timestamp → sent actionDate": [
+    "2026-06-01",
+  ],
+  "no history": "15 avril 2026",
+  "no history → sent actionDate": [
+    "2026-04-15",
+  ],
+}
+`;
+
+exports[`the date a confirm dialog proposes > SOR validate payment: today when the history is in the past, the last action date when it is later, today when there is no history 1`] = `
+{
+  "history dated after today": "2 mai 2026",
+  "history dated after today → sent actionDate": [
+    "2026-05-02",
+  ],
+  "history in the past": "15 avril 2026",
+  "history in the past → sent actionDate": [
+    "2026-04-15",
+  ],
+  "latest entry has only a timestamp": "1 juin 2026",
+  "latest entry has only a timestamp → sent actionDate": [
+    "2026-06-01",
+  ],
+  "no history": "15 avril 2026",
+  "no history → sent actionDate": [
+    "2026-04-15",
+  ],
+}
+`;
+
+exports[`the date a confirm dialog proposes > TP approve payment: today when the history is in the past, the last action date when it is later, today when there is no history 1`] = `
+{
+  "history dated after today": "2 mai 2026",
+  "history dated after today → sent actionDate": [
+    "2026-05-02",
+  ],
+  "history in the past": "15 avril 2026",
+  "history in the past → sent actionDate": [
+    "2026-04-15",
+  ],
+  "latest entry has only a timestamp": "1 juin 2026",
+  "latest entry has only a timestamp → sent actionDate": [
+    "2026-06-01",
+  ],
+  "no history": "15 avril 2026",
+  "no history → sent actionDate": [
+    "2026-04-15",
+  ],
+}
+`;
