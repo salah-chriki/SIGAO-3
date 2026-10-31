@@ -16,6 +16,7 @@ const redirect = vi.fn((url: string) => { throw Object.assign(new Error(`NEXT_RE
 vi.mock('next/navigation', () => ({ redirect: (url: string) => redirect(url) }));
 
 import { fetchFromApi } from '@/lib/api';
+import { getProjectInScope } from '@/lib/project-detail';
 
 const NOW = new Date('2026-04-15T10:00:00.000Z');
 const jwt = (exp?: number) => `h.${btoa(JSON.stringify(exp === undefined ? {} : { exp }))}.s`;
@@ -96,17 +97,32 @@ describe('the response', () => {
   });
 });
 
-describe('failures: every one surfaces as the same generic error, without a status', () => {
-  it.each([401, 403, 404, 409, 500, 503])('HTTP %i', async (status) => {
-    answer(status, '{"message":"nope"}', 'Status');
-    const error = (await fetchFromApi('projects/p1').catch(e => e)) as Error & { status?: number; response?: unknown };
-    expect(error).toBeInstanceOf(Error);
-    expect(error.message).toBe('A network error occurred. Please check the backend connection.');
-    expect(error.status).toBeUndefined();
-    expect(error.response).toBeUndefined();
+describe('failures keep their status (B12: they used to all become one generic network error)', () => {
+  const failure = async (status: number, body = '{"message":"nope"}') => {
+    answer(status, body, 'Status');
+    return (await fetchFromApi('projects/p1').catch(e => e)) as Error & { status?: number; response?: unknown };
+  };
+
+  it.each([
+    [401, 'Authentication required for projects/p1 (401)'],
+    [404, 'Resource not found: projects/p1 (404)'],
+    [409, 'Request failed with status 409'],
+    [500, 'Request failed with status 500'],
+    [503, 'Request failed with status 503'],
+  ])('HTTP %i: its own message and status', async (status, message) => {
+    const error = await failure(status);
+    expect({ message: error.message, status: error.status, response: error.response }).toEqual({ message, status, response: undefined });
   });
 
-  it('a 401 still dispatches the auth-error window event first', async () => {
+  it('HTTP 403 carries the parsed body (ownership errors), JSON or not', async () => {
+    const json = await failure(403);
+    expect({ message: json.message, status: json.status, response: json.response })
+      .toEqual({ message: 'Access forbidden for projects/p1 (403)', status: 403, response: { status: 403, data: { message: 'nope' } } });
+    const text = await failure(403, 'plain refusal');
+    expect(text.response).toEqual({ status: 403, data: { message: 'plain refusal' } });
+  });
+
+  it('a 401 dispatches the auth-error window event first', async () => {
     const events: unknown[] = [];
     const listener = (e: Event) => events.push((e as CustomEvent).detail);
     window.addEventListener('auth-error', listener);
@@ -116,15 +132,32 @@ describe('failures: every one surfaces as the same generic error, without a stat
     expect(events).toEqual([{ status: 401, path: 'users/me' }]);
   });
 
-  it('logs the API error (status, path, body) and then the network error', async () => {
+  it('logs the API error with its status, path and body, and nothing about the network', async () => {
     answer(404, 'gone', 'Not Found');
     await fetchFromApi('projects/zz').catch(() => undefined);
     const logged = (console.error as unknown as ReturnType<typeof vi.fn>).mock.calls.map(c => c[0]);
-    expect(logged).toEqual(['API Error: 404 Not Found', 'Network error fetching from API:']);
+    expect(logged).toEqual(['API Error: 404 Not Found']);
   });
 
-  it('a rejected fetch gives the same generic error', async () => {
+  it('a rejected fetch is the generic network error, without a status', async () => {
     fetchMock.mockRejectedValueOnce(new TypeError('fetch failed'));
     await expect(fetchFromApi('projects')).rejects.toThrow('A network error occurred. Please check the backend connection.');
+  });
+});
+
+describe('what the fix makes possible: getProjectInScope with the real fetchFromApi', () => {
+  it.each([
+    [403, { status: 403 }],
+    [404, { status: 404 }],
+  ])('HTTP %i is reported as a status, not thrown', async (status, expected) => {
+    answer(status, '{"message":"x"}');
+    expect(await getProjectInScope('p1')).toEqual(expected);
+  });
+
+  it('a project is returned as {project}; any other failure still throws', async () => {
+    answer(200, '{"id":"p1"}');
+    expect(await getProjectInScope('p1')).toEqual({ project: { id: 'p1' } });
+    answer(500);
+    await expect(getProjectInScope('p1')).rejects.toThrow('Request failed with status 500');
   });
 });
