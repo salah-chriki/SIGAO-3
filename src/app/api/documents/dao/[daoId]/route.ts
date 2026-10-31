@@ -175,8 +175,24 @@ export async function PATCH(req: NextRequest, { params }: { params: { daoId: str
   }
 
   try {
-    // Parse request body
-    const body = await req.json();
+    // Parse request body: a body that is not JSON is the caller's mistake (400), not a server error
+    let body: { documents?: unknown };
+    try {
+      body = await req.json();
+    } catch {
+      return new Response(
+        JSON.stringify({
+          error: {
+            code: 'INVALID_REQUEST',
+            message: 'Invalid request format'
+          }
+        }),
+        {
+          status: 400,
+          headers: { 'content-type': 'application/json' },
+        }
+      );
+    }
     const { documents } = body;
 
     if (!Array.isArray(documents)) {

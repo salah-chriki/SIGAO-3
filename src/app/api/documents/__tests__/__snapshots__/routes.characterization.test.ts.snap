@@ -569,7 +569,7 @@ exports[`PATCH /api/documents/dao/[daoId] > a body that is not JSON 1`] = `
   "headers": {
     "content-type": "application/json",
   },
-  "status": 500,
+  "status": 400,
 }
 `;
 
