@@ -134,6 +134,14 @@ const CASES: Case[] = [
   ['confirm market handover', 'CONTRACTING', 'ContractingActions.handleConfirmMarketHandover', [ACTION_DATE, 'm-1']],
   ['confirm final guarantee', 'CONTRACTING', 'ContractingActions.handleConfirmFinalGuarantee', [ACTION_DATE, 'm-1']],
   ['start execution', 'CONTRACTING', 'ContractingActions.handleStartExecution', [ACTION_DATE, OS_EFFECTIVE, 'm-2']],
+  ...(['handleVisaMarket', 'handleNotifyApproval', 'handleConfirmMarketHandover', 'handleConfirmFinalGuarantee', 'handleStartExecution'] as const).flatMap(h => {
+    const args = (market: string) => h === 'handleStartExecution' ? [ACTION_DATE, OS_EFFECTIVE, market] : [ACTION_DATE, market];
+    return [
+      [`${h} looked up by reference`, 'CONTRACTING', `ContractingActions.${h}`, args('M-002/2026')],
+      [`${h} on an unknown market: nothing`, 'CONTRACTING', `ContractingActions.${h}`, args('nope')],
+      [`${h} on a market without a contract`, 'CONTRACTING', `ContractingActions.${h}`, args('m-1'), (p: Project) => { p.markets![0].contract = undefined; }],
+    ] as Case[];
+  }),
   ['stop order (first one)', 'EXECUTION', 'ExecutionActions.handleStopOrder', ['Intempéries', ACTION_DATE], withExecution],
   ['stop order (a stop was requested before)', 'EXECUTION', 'ExecutionActions.handleStopOrder', ['Intempéries', ACTION_DATE], stoppedBefore],
   ['stop order without an execution: refused', 'EXECUTION', 'ExecutionActions.handleStopOrder', ['x', ACTION_DATE], noExecution],
@@ -144,6 +152,44 @@ const CASES: Case[] = [
   ['initiate payment', 'LIQUIDATION', 'LiquidationActions.handleInitiatePayment', [ACTION_DATE]],
   ['resubmit to SOR', 'LIQUIDATION', 'LiquidationActions.handleResubmitToSor', [ACTION_DATE], paymentRejected],
 ];
+
+describe('SmDaoView: documents and permissions', () => {
+  it('without the AccessAOHistory permission there is no history tab', async () => {
+    const p = projectAt('TENDERING');
+    resetStores(user('SM', { permissions: [] }), [p]);
+    render(<SmDaoView project={p} user={user('SM', { permissions: [] })} />);
+    await waitFor(() => expect(document.querySelector('[data-stub$="Actions"]')).not.toBeNull());
+    expect(screen.getAllByRole('tab').map(t => t.textContent)).toMatchSnapshot();
+  });
+
+  it('a project without documents: they are fetched, passed to the checklist and used by the gate', async () => {
+    const p = projectAt('VALIDATION_SM');
+    p.dao.documents = [];
+    resetStores(sm, [p]);
+    backend.responses['/api/documents/dao/p1'] = [
+      { id: 'doc-9', name: 'CPS.pdf', url: '#', category: 'CPS', uploadedBy: 'st1' },
+    ];
+    render(<SmDaoView project={p} user={sm} />);
+    await userEvent.click(await screen.findByRole('button', { name: 'ValidationActions.handleSendToCE' }));
+    await settle();
+    const fetched = backend.calls.filter(c => c.via === 'fetch').map(c => `${c.method} ${c.path}`);
+    await userEvent.click(screen.getByRole('tab', { name: /Détails/ }));
+    expect({ fetched, sent: sentSince(p), toasts: toasts(), details: outline(document.querySelector('[role="tabpanel"][data-state="active"]') as HTMLElement) })
+      .toMatchSnapshot();
+  });
+
+  it('a project without documents and a failing documents request: nothing is shown, the gate passes with none', async () => {
+    const p = projectAt('VALIDATION_SM');
+    p.dao.documents = [];
+    resetStores(sm, [p]);
+    backend.fail.add('/api/documents/dao/p1');
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    render(<SmDaoView project={p} user={sm} />);
+    await userEvent.click(await screen.findByRole('button', { name: 'ValidationActions.handleSendToCE' }));
+    await settle();
+    expect({ sent: sentSince(p), toasts: toasts() }).toMatchSnapshot();
+  });
+});
 
 describe('SmDaoView: what each handler sends', () => {
   it.each(CASES)('%s', async (_title, stage, button, args, tweak, consultDocs) => {

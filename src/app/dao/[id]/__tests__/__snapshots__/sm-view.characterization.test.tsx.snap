@@ -1,5 +1,37 @@
 // Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
 
+exports[`SmDaoView: documents and permissions > a project without documents and a failing documents request: nothing is shown, the gate passes with none 1`] = `
+{
+  "sent": [],
+  "toasts": [
+    "Avertissement — Avant de passer à l'étape suivante, veuillez vérifier les éléments ci-dessous. Documents à consulter Veuillez consulter chaque document ci-dessous avant de continuer. CPS.pdf",
+  ],
+}
+`;
+
+exports[`SmDaoView: documents and permissions > a project without documents: they are fetched, passed to the checklist and used by the gate 1`] = `
+{
+  "details": "<DaoDetails canEditDocuments=true project=Project#p1@VALIDATION_SM user=User#sm1(SM) callbacks=onDocumentsChange>
+  [DaoDetails.onDocumentsChange]
+<DocumentChecklist className="mt-6" currentStage="VALIDATION_SM" documents=[#doc-9] projectId="p1">",
+  "fetched": [
+    "GET /api/documents/dao/p1",
+  ],
+  "sent": [],
+  "toasts": [
+    "Avertissement — Avant de passer à l'étape suivante, veuillez vérifier les éléments ci-dessous. Documents à consulter Veuillez consulter chaque document ci-dessous avant de continuer. CPS.pdf",
+  ],
+}
+`;
+
+exports[`SmDaoView: documents and permissions > without the AccessAOHistory permission there is no history tab 1`] = `
+[
+  "Actions Contextuelles",
+  "Détails de l'Appel d'Offres",
+  "Échéancier",
+]
+`;
+
 exports[`SmDaoView: the panel per stage > an untreated CE revision shows the corrections alert 1`] = `
 "[tab: Actions Contextuelles (selected)]
 [tab: Détails de l'Appel d'Offres]
@@ -360,6 +392,324 @@ exports[`SmDaoView: what each handler sends > end bidding 1`] = `
   "toasts": [
     "Étape suivante — Le projet est maintenant en phase d'attribution.",
   ],
+}
+`;
+
+exports[`SmDaoView: what each handler sends > handleConfirmFinalGuarantee looked up by reference 1`] = `
+{
+  "sent": [
+    {
+      "PATCH": "projects/p1",
+      "changed": {
+        "markets.1.contract.finalGuaranteeUrl": [
+          "<absent>",
+          "#",
+        ],
+      },
+      "history": [
+        {
+          "action": "FINAL_GUARANTEE_CONFIRMED",
+          "actionDate": "2026-03-20",
+          "marketId": "m-2",
+          "stage": "CONTRACTING",
+          "timestamp": "2026-04-15T10:00:00.000Z",
+          "userId": "sm1",
+        },
+      ],
+    },
+  ],
+  "toasts": [
+    "Caution confirmée — Le dépôt de la caution pour M-002/2026 a été enregistré.",
+  ],
+}
+`;
+
+exports[`SmDaoView: what each handler sends > handleConfirmFinalGuarantee on a market without a contract 1`] = `
+{
+  "sent": [
+    {
+      "PATCH": "projects/p1",
+      "changed": {},
+      "history": [
+        {
+          "action": "FINAL_GUARANTEE_CONFIRMED",
+          "actionDate": "2026-03-20",
+          "marketId": "m-1",
+          "stage": "CONTRACTING",
+          "timestamp": "2026-04-15T10:00:00.000Z",
+          "userId": "sm1",
+        },
+      ],
+    },
+  ],
+  "toasts": [
+    "Caution confirmée — Le dépôt de la caution pour M-001/2026 a été enregistré.",
+  ],
+}
+`;
+
+exports[`SmDaoView: what each handler sends > handleConfirmFinalGuarantee on an unknown market: nothing 1`] = `
+{
+  "sent": [],
+  "toasts": [],
+}
+`;
+
+exports[`SmDaoView: what each handler sends > handleConfirmMarketHandover looked up by reference 1`] = `
+{
+  "sent": [
+    {
+      "PATCH": "projects/p1",
+      "changed": {
+        "markets.1.contract.prestataireSigned": [
+          false,
+          true,
+        ],
+      },
+      "history": [
+        {
+          "action": "MARKET_HANDOVER_CONFIRMED",
+          "actionDate": "2026-03-20",
+          "marketId": "m-2",
+          "stage": "CONTRACTING",
+          "timestamp": "2026-04-15T10:00:00.000Z",
+          "userId": "sm1",
+        },
+      ],
+    },
+  ],
+  "toasts": [
+    "Remise confirmée — La remise de M-002/2026 au prestataire a été enregistrée.",
+  ],
+}
+`;
+
+exports[`SmDaoView: what each handler sends > handleConfirmMarketHandover on a market without a contract 1`] = `
+{
+  "sent": [
+    {
+      "PATCH": "projects/p1",
+      "changed": {},
+      "history": [
+        {
+          "action": "MARKET_HANDOVER_CONFIRMED",
+          "actionDate": "2026-03-20",
+          "marketId": "m-1",
+          "stage": "CONTRACTING",
+          "timestamp": "2026-04-15T10:00:00.000Z",
+          "userId": "sm1",
+        },
+      ],
+    },
+  ],
+  "toasts": [
+    "Remise confirmée — La remise de M-001/2026 au prestataire a été enregistrée.",
+  ],
+}
+`;
+
+exports[`SmDaoView: what each handler sends > handleConfirmMarketHandover on an unknown market: nothing 1`] = `
+{
+  "sent": [],
+  "toasts": [],
+}
+`;
+
+exports[`SmDaoView: what each handler sends > handleNotifyApproval looked up by reference 1`] = `
+{
+  "sent": [
+    {
+      "PATCH": "projects/p1",
+      "changed": {
+        "markets.1.contract.approvalNotified": [
+          false,
+          true,
+        ],
+      },
+      "history": [
+        {
+          "action": "APPROVAL_NOTIFIED_PROVIDER",
+          "actionDate": "2026-03-20",
+          "marketId": "m-2",
+          "stage": "CONTRACTING",
+          "timestamp": "2026-04-15T10:00:00.000Z",
+          "userId": "sm1",
+        },
+      ],
+    },
+  ],
+  "toasts": [
+    "Approbation Notifiée — Le prestataire de M-002/2026 a été notifié.",
+  ],
+}
+`;
+
+exports[`SmDaoView: what each handler sends > handleNotifyApproval on a market without a contract 1`] = `
+{
+  "sent": [
+    {
+      "PATCH": "projects/p1",
+      "changed": {},
+      "history": [
+        {
+          "action": "APPROVAL_NOTIFIED_PROVIDER",
+          "actionDate": "2026-03-20",
+          "marketId": "m-1",
+          "stage": "CONTRACTING",
+          "timestamp": "2026-04-15T10:00:00.000Z",
+          "userId": "sm1",
+        },
+      ],
+    },
+  ],
+  "toasts": [
+    "Approbation Notifiée — Le prestataire de M-001/2026 a été notifié.",
+  ],
+}
+`;
+
+exports[`SmDaoView: what each handler sends > handleNotifyApproval on an unknown market: nothing 1`] = `
+{
+  "sent": [],
+  "toasts": [],
+}
+`;
+
+exports[`SmDaoView: what each handler sends > handleStartExecution looked up by reference 1`] = `
+{
+  "sent": [
+    {
+      "PATCH": "projects/p1",
+      "changed": {
+        "markets.1.contract.osEffectiveDate": [
+          "<absent>",
+          "2026-04-20",
+        ],
+        "markets.1.contract.osNotificationDate": [
+          "<absent>",
+          "2026-03-20",
+        ],
+        "markets.1.contract.serviceOrderUrl": [
+          "<absent>",
+          "#",
+        ],
+        "markets.1.execution.status": [
+          "<absent>",
+          "En cours",
+        ],
+        "markets.1.stage": [
+          "CONTRACTING",
+          "EXECUTION",
+        ],
+      },
+      "history": [
+        {
+          "action": "SERVICE_ORDER_ISSUED",
+          "actionDate": "2026-03-20",
+          "details": "Date de notification OS: 20/03/2026, Date de commencement des travaux (effet de service): 20/04/2026",
+          "marketId": "m-2",
+          "stage": "EXECUTION",
+          "timestamp": "2026-04-15T10:00:00.000Z",
+          "userId": "sm1",
+        },
+      ],
+    },
+  ],
+  "toasts": [
+    "Exécution Démarrée! — M-002/2026 est officiellement en phase d'exécution.",
+  ],
+}
+`;
+
+exports[`SmDaoView: what each handler sends > handleStartExecution on a market without a contract 1`] = `
+{
+  "sent": [
+    {
+      "PATCH": "projects/p1",
+      "changed": {},
+      "history": [
+        {
+          "action": "SERVICE_ORDER_ISSUED",
+          "actionDate": "2026-03-20",
+          "details": "Date de notification OS: 20/03/2026, Date de commencement des travaux (effet de service): 20/04/2026",
+          "marketId": "m-1",
+          "stage": "EXECUTION",
+          "timestamp": "2026-04-15T10:00:00.000Z",
+          "userId": "sm1",
+        },
+      ],
+    },
+  ],
+  "toasts": [
+    "Exécution Démarrée! — M-001/2026 est officiellement en phase d'exécution.",
+  ],
+}
+`;
+
+exports[`SmDaoView: what each handler sends > handleStartExecution on an unknown market: nothing 1`] = `
+{
+  "sent": [],
+  "toasts": [],
+}
+`;
+
+exports[`SmDaoView: what each handler sends > handleVisaMarket looked up by reference 1`] = `
+{
+  "sent": [
+    {
+      "PATCH": "projects/p1",
+      "changed": {
+        "markets.1.contract.marketVisa": [
+          false,
+          true,
+        ],
+      },
+      "history": [
+        {
+          "action": "MARKET_VISA_SM",
+          "actionDate": "2026-03-20",
+          "marketId": "m-2",
+          "stage": "CONTRACTING",
+          "timestamp": "2026-04-15T10:00:00.000Z",
+          "userId": "sm1",
+        },
+      ],
+    },
+  ],
+  "toasts": [
+    "Marché Visé — M-002/2026 est prêt pour la notification.",
+  ],
+}
+`;
+
+exports[`SmDaoView: what each handler sends > handleVisaMarket on a market without a contract 1`] = `
+{
+  "sent": [
+    {
+      "PATCH": "projects/p1",
+      "changed": {},
+      "history": [
+        {
+          "action": "MARKET_VISA_SM",
+          "actionDate": "2026-03-20",
+          "marketId": "m-1",
+          "stage": "CONTRACTING",
+          "timestamp": "2026-04-15T10:00:00.000Z",
+          "userId": "sm1",
+        },
+      ],
+    },
+  ],
+  "toasts": [
+    "Marché Visé — M-001/2026 est prêt pour la notification.",
+  ],
+}
+`;
+
+exports[`SmDaoView: what each handler sends > handleVisaMarket on an unknown market: nothing 1`] = `
+{
+  "sent": [],
+  "toasts": [],
 }
 `;
 
