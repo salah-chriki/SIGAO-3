@@ -1,0 +1,516 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`execution → reception > request a suspension 1`] = `
+{
+  "sent": [
+    {
+      "PATCH": "projects/p1",
+      "changed": {
+        "execution.stopOrder.requestDate": [
+          "<absent>",
+          "2026-04-15T10:00:00.000Z",
+        ],
+        "execution.stopOrder.requestedBy": [
+          "<absent>",
+          "st1",
+        ],
+      },
+      "history": [
+        {
+          "action": "EXECUTION_SUSPENSION_REQUEST",
+          "actionDate": "2026-04-15",
+          "stage": "EXECUTION",
+          "timestamp": "2026-04-15T10:00:00.000Z",
+          "userId": "st1",
+        },
+      ],
+    },
+    {
+      "POST": "notifications",
+      "body": {
+        "actorId": "st1",
+        "message": "Une demande de suspension a été émise pour "Nettoyage des chambres froides".",
+        "projectId": "p1",
+        "userRole": "SM",
+      },
+    },
+  ],
+  "toasts": [
+    "[default] Suspension demandée — La demande a été transmise au Service Marché.",
+  ],
+}
+`;
+
+exports[`execution → reception > request reception 1`] = `
+{
+  "sent": [
+    {
+      "PATCH": "projects/p1",
+      "changed": {
+        "execution.status": [
+          "En cours",
+          "En attente de réception",
+        ],
+        "stage": [
+          "EXECUTION",
+          "RECEPTION",
+        ],
+      },
+      "history": [
+        {
+          "action": "RECEPTION_REQUESTED",
+          "actionDate": "2026-04-15",
+          "stage": "RECEPTION",
+          "timestamp": "2026-04-15T10:00:00.000Z",
+          "userId": "st1",
+        },
+      ],
+    },
+  ],
+  "toasts": [
+    "[default] Réception Demandée — Le processus de réception a été initié.",
+  ],
+}
+`;
+
+exports[`execution → reception > request termination needs a reason 1`] = `
+{
+  "sent": [
+    {
+      "PATCH": "projects/p1",
+      "changed": {
+        "execution.status": [
+          "En cours",
+          "Résiliation demandée",
+        ],
+        "execution.termination.reason": [
+          "<absent>",
+          "Manquements répétés",
+        ],
+        "execution.termination.requestDate": [
+          "<absent>",
+          "2026-04-15T10:00:00.000Z",
+        ],
+        "execution.termination.requestedBy": [
+          "<absent>",
+          "st1",
+        ],
+      },
+      "history": [
+        {
+          "action": "EXECUTION_TERMINATION_REQUEST",
+          "actionDate": "2026-04-15",
+          "details": "Manquements répétés",
+          "stage": "EXECUTION",
+          "timestamp": "2026-04-15T10:00:00.000Z",
+          "userId": "st1",
+        },
+      ],
+    },
+  ],
+  "toasts": [
+    "[default] Résiliation demandée — La demande a été transmise au Service Marché.",
+  ],
+}
+`;
+
+exports[`invoice and closure > certify the invoice: certified flag, notification to SM 1`] = `
+{
+  "sent": [
+    {
+      "PATCH": "projects/p1",
+      "changed": {
+        "execution.invoice.isCertified": [
+          "<absent>",
+          true,
+        ],
+      },
+      "history": [
+        {
+          "action": "INVOICE_CERTIFIED",
+          "stage": "LIQUIDATION",
+          "timestamp": "2026-04-15T10:00:00.000Z",
+          "userId": "st1",
+        },
+      ],
+    },
+    {
+      "POST": "notifications",
+      "body": {
+        "actorId": "st1",
+        "message": "La facture pour "Nettoyage des chambres froides" a été certifiée et est prête pour le paiement.",
+        "projectId": "p1",
+        "userRole": "SM",
+      },
+    },
+  ],
+  "toasts": [
+    "[default] Facture Certifiée — La facture est prête pour le processus de paiement.",
+  ],
+}
+`;
+
+exports[`invoice and closure > definitive reception not shown before payment 1`] = `
+{
+  "sent": [],
+  "shown": false,
+  "toasts": [],
+}
+`;
+
+exports[`invoice and closure > definitive reception shown once the payment is made 1`] = `
+{
+  "sent": [
+    {
+      "PATCH": "projects/p1",
+      "changed": {
+        "execution.finalReceptionDate": [
+          "<absent>",
+          "2026-04-15T10:00:00.000Z",
+        ],
+        "stage": [
+          "LIQUIDATION",
+          "CLOSED",
+        ],
+      },
+      "history": [
+        {
+          "action": "DEFINITIVE_RECEPTION",
+          "actionDate": "2026-04-15",
+          "stage": "CLOSED",
+          "timestamp": "2026-04-15T10:00:00.000Z",
+          "userId": "st1",
+        },
+      ],
+    },
+  ],
+  "shown": true,
+  "toasts": [
+    "[default] Projet Clôturé — La réception définitive a été prononcée.",
+  ],
+}
+`;
+
+exports[`invoice and closure > payment corrections after a rejection at CLOSED 1`] = `
+{
+  "sent": [
+    {
+      "PATCH": "projects/p1",
+      "changed": {
+        "payment.correctionsSubmitted": [
+          "<absent>",
+          true,
+        ],
+      },
+      "history": [
+        {
+          "action": "PAYMENT_CORRECTIONS_SUBMITTED",
+          "stage": "CLOSED",
+          "timestamp": "2026-04-15T10:00:00.000Z",
+          "userId": "st1",
+        },
+      ],
+    },
+    {
+      "POST": "notifications",
+      "body": {
+        "actorId": "st1",
+        "message": "Les corrections du dossier de paiement pour "Nettoyage des chambres froides" ont été effectuées.",
+        "projectId": "p1",
+        "userRole": "SM",
+      },
+    },
+  ],
+  "shown": true,
+  "toasts": [
+    "[default] Corrections Soumises — Les corrections ont été transmises au Service Marché pour resoumission.",
+  ],
+}
+`;
+
+exports[`invoice and closure > payment corrections after a rejection at LIQUIDATION 1`] = `
+{
+  "sent": [
+    {
+      "PATCH": "projects/p1",
+      "changed": {
+        "payment.correctionsSubmitted": [
+          "<absent>",
+          true,
+        ],
+      },
+      "history": [
+        {
+          "action": "PAYMENT_CORRECTIONS_SUBMITTED",
+          "stage": "LIQUIDATION",
+          "timestamp": "2026-04-15T10:00:00.000Z",
+          "userId": "st1",
+        },
+      ],
+    },
+    {
+      "POST": "notifications",
+      "body": {
+        "actorId": "st1",
+        "message": "Les corrections du dossier de paiement pour "Nettoyage des chambres froides" ont été effectuées.",
+        "projectId": "p1",
+        "userRole": "SM",
+      },
+    },
+  ],
+  "shown": true,
+  "toasts": [
+    "[default] Corrections Soumises — Les corrections ont été transmises au Service Marché pour resoumission.",
+  ],
+}
+`;
+
+exports[`the reception commission > designate: complete members are kept, incomplete ones dropped 1`] = `
+{
+  "sent": [
+    {
+      "PATCH": "projects/p1",
+      "changed": {
+        "execution.receptionCommission.date": [
+          "<absent>",
+          "2026-04-15T10:00:00.000Z",
+        ],
+        "execution.receptionCommission.members.0": [
+          "<absent>",
+          "Karim Alaoui",
+        ],
+        "execution.receptionCommission.members.1": [
+          "<absent>",
+          "Sara Benali",
+        ],
+      },
+      "history": [
+        {
+          "action": "RECEPTION_COMMISSION_DESIGNATED",
+          "details": "Membres: Karim Alaoui, Sara Benali",
+          "stage": "RECEPTION",
+          "timestamp": "2026-04-15T10:00:00.000Z",
+          "userId": "st1",
+        },
+      ],
+    },
+  ],
+  "toasts": [
+    "[default] Commission Désignée — La commission de réception a été enregistrée.",
+  ],
+}
+`;
+
+exports[`the reception commission > removing a member keeps the others, and the last one cannot be removed 1`] = `
+{
+  "afterFirst": [
+    "Trois",
+  ],
+  "afterMiddle": [
+    "Un",
+    "Trois",
+  ],
+  "lastRemovable": false,
+}
+`;
+
+exports[`the reception commission > the designate button opens a form with one empty member; Enregistrer is disabled until a member is complete 1`] = `
+{
+  "complete member": {
+    "fields": [
+      "firstName-0=Karim",
+      "lastName-0=Alaoui",
+    ],
+    "removeEnabled": 0,
+    "save": false,
+  },
+  "first name only": {
+    "fields": [
+      "firstName-0=Karim",
+      "lastName-0=",
+    ],
+    "removeEnabled": 0,
+    "save": true,
+  },
+  "initial": {
+    "fields": [
+      "firstName-0=",
+      "lastName-0=",
+    ],
+    "removeEnabled": 0,
+    "save": true,
+  },
+  "second (empty) member added": {
+    "fields": [
+      "firstName-0=Karim",
+      "lastName-0=Alaoui",
+      "firstName-1=",
+      "lastName-1=",
+    ],
+    "removeEnabled": 2,
+    "save": false,
+  },
+  "third member added": {
+    "fields": [
+      "firstName-0=Karim",
+      "lastName-0=Alaoui",
+      "firstName-1=",
+      "lastName-1=",
+      "firstName-2=",
+      "lastName-2=",
+    ],
+    "removeEnabled": 3,
+    "save": false,
+  },
+}
+`;
+
+exports[`validate or reject the reception > reject: remarks are required, then reserves are recorded and the stage stays 1`] = `
+{
+  "saveDisabledWithRemarks": false,
+  "saveDisabledWithoutRemarks": true,
+  "sent": [
+    {
+      "PATCH": "projects/p1",
+      "changed": {
+        "execution.invoice.date": [
+          "<absent>",
+          "2026-04-15T10:00:00.000Z",
+        ],
+        "execution.invoice.url": [
+          "<absent>",
+          "#",
+        ],
+        "execution.receptionReport.date": [
+          "<absent>",
+          "2026-04-15T10:00:00.000Z",
+        ],
+        "execution.receptionReport.remarks": [
+          "<absent>",
+          "Peinture à reprendre",
+        ],
+        "execution.receptionReport.status": [
+          "<absent>",
+          "Non validé",
+        ],
+        "execution.status": [
+          "En attente de réception",
+          "Réception avec réserves",
+        ],
+      },
+      "history": [
+        {
+          "action": "DAO_CREATED",
+          "actionDate": "2026-02-01",
+          "id": "h1",
+          "stage": "ELABORATION",
+          "timestamp": "2026-02-01T08:00:00Z",
+          "userId": "st1",
+        },
+        {
+          "action": "DAO_SUBMITTED_SM",
+          "actionDate": "2026-02-03",
+          "id": "h2",
+          "stage": "VALIDATION_SM",
+          "timestamp": "2026-02-03T08:00:00Z",
+          "userId": "st1",
+        },
+        {
+          "action": "PROVISIONAL_RECEPTION_REJECTED",
+          "actionDate": "2026-04-15",
+          "details": "Peinture à reprendre",
+          "stage": "RECEPTION",
+          "timestamp": "2026-04-15T10:00:00.000Z",
+          "userId": "st1",
+        },
+      ],
+    },
+  ],
+  "toasts": [
+    "[default] Réception Traitée — Le rapport de réception a été enregistré comme: Non validé",
+  ],
+}
+`;
+
+exports[`validate or reject the reception > shown when a commission exists and there is no report yet 1`] = `
+"[tab: Actions Contextuelles (selected)]
+[tab: Détails du DAO]
+[tab: Échéancier]
+[tab: Historique]
+### Suivi de l'Exécution et du Paiement
+Actions relatives à la phase d'exécution et de paiement du projet.
+#### Gestion des Documents
+Vous pouvez consulter ou ajouter des documents relatifs à l'exécution.
+[button: Gérer les documents]
+[button: Valider/Rejeter la Réception]"
+`;
+
+exports[`validate or reject the reception > validate: the project moves to LIQUIDATION and an invoice placeholder is stored 1`] = `
+{
+  "sent": [
+    {
+      "PATCH": "projects/p1",
+      "changed": {
+        "execution.invoice.date": [
+          "<absent>",
+          "2026-04-15T10:00:00.000Z",
+        ],
+        "execution.invoice.url": [
+          "<absent>",
+          "#",
+        ],
+        "execution.receptionReport.date": [
+          "<absent>",
+          "2026-04-15T10:00:00.000Z",
+        ],
+        "execution.receptionReport.remarks": [
+          "<absent>",
+          "",
+        ],
+        "execution.receptionReport.status": [
+          "<absent>",
+          "Validé",
+        ],
+        "execution.status": [
+          "En attente de réception",
+          "Terminé",
+        ],
+        "stage": [
+          "RECEPTION",
+          "LIQUIDATION",
+        ],
+      },
+      "history": [
+        {
+          "action": "DAO_CREATED",
+          "actionDate": "2026-02-01",
+          "id": "h1",
+          "stage": "ELABORATION",
+          "timestamp": "2026-02-01T08:00:00Z",
+          "userId": "st1",
+        },
+        {
+          "action": "DAO_SUBMITTED_SM",
+          "actionDate": "2026-02-03",
+          "endDate": "2026-04-15T10:00:00.000Z",
+          "id": "h2",
+          "stage": "VALIDATION_SM",
+          "timestamp": "2026-02-03T08:00:00Z",
+          "userId": "st1",
+        },
+        {
+          "action": "PROVISIONAL_RECEPTION_VALIDATED",
+          "actionDate": "2026-04-15",
+          "details": "",
+          "stage": "LIQUIDATION",
+          "timestamp": "2026-04-15T10:00:00.000Z",
+          "userId": "st1",
+        },
+      ],
+    },
+  ],
+  "toasts": [
+    "[default] Réception Traitée — Le rapport de réception a été enregistré comme: Validé",
+  ],
+}
+`;
