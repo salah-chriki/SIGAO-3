@@ -10,10 +10,11 @@ import SorDashboard from '@/app/dashboard/components/sor-dashboard';
 import Dashboard from '@/app/dashboard/components/dashboard';
 import { useAuthStore } from '@/stores/auth-store';
 import { useProjectsDataset } from '@/hooks/use-projects-dataset';
+import { dashboardReadsProjectList } from '@/lib/per-view-data';
 
 export default function DashboardPage() {
-  useProjectsDataset();
   const user = useAuthStore.getState().user;
+  useProjectsDataset(dashboardReadsProjectList(user?.role));
 
   if (!user) {
     redirect('/login');

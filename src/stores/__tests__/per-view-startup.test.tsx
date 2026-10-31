@@ -1,7 +1,8 @@
 /**
  * Session start-up with PER_VIEW_DATA on (perf/adr/0002): on a hard page load (restoreSession) the full project
  * list is no longer a start-up dataset, and pages that read it load it through useProjectsDataset. login() still
- * loads it, because the dashboard it lands on reads it (until ADR 0002 steps 2 and 4). With the flag off, start-up is pinned by
+ * loads it when the dashboard it lands on reads it: the role dashboards, until step 4; not the Admin dashboard
+ * since step 2. With the flag off, start-up is pinned by
  * session-startup.characterization.test.ts (unchanged).
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -66,11 +67,25 @@ describe.each([false, true])('start-up with PER_VIEW_DATA on (SESSION_BOOTSTRAP 
     expect(backend.requested).not.toContain('projects');
   });
 
-  it('login() still loads the project list (the dashboard it lands on reads it)', async () => {
+  it('login() still loads the project list for a role dashboard that reads it (SM)', async () => {
     window.__SIGAO_FLAGS__ = { PER_VIEW_DATA: true, SESSION_BOOTSTRAP: bootstrap };
     useAuthStore.setState({ token: null });
     await useAuthStore.getState().login({ email: 'sm@x', password: 'x' } as never);
     expect(useProjectStore.getState().projects).toEqual(ok.projects);
+  });
+
+  it('login() as Admin skips the project list: its dashboard no longer reads it (step 2)', async () => {
+    window.__SIGAO_FLAGS__ = { PER_VIEW_DATA: true, SESSION_BOOTSTRAP: bootstrap };
+    useAuthStore.setState({ token: null });
+    const admin = { id: 'u-admin', fullName: 'Admin', email: 'a@x', role: 'Admin' };
+    ok['auth/login'] = { user: admin, token: jwtFor() };
+    try {
+      await useAuthStore.getState().login({ email: 'a@x', password: 'x' } as never);
+    } finally {
+      ok['auth/login'] = { user: (ok['auth/validate'] as { user: unknown }).user, token: jwtFor() };
+    }
+    expect(useProjectStore.getState()._hydrated).toBe(false);
+    expect(backend.requested).not.toContain('projects');
   });
 
   it('a page using useProjectsDataset loads the project list itself', async () => {

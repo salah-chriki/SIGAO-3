@@ -2,7 +2,7 @@
 
 import type { UserRole, User } from '@/lib/types';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { useMemo } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { TransitionLink } from '@/components/shared/transition-link';
 import { ListTodo, CheckCircle } from 'lucide-react';
 import { Badge, badgeVariants } from '@/components/ui/badge';
@@ -11,7 +11,22 @@ import type { VariantProps } from 'class-variance-authority';
 import { useDirectionStore } from '@/stores/direction-store';
 import { PROJECT_STAGES } from '@/lib/organization';
 import { useProjectStore } from '@/stores/project-store';
+import { isFlagOn } from '@/lib/feature-flags';
+import { getPendingActionProjects } from '@/lib/data';
+import type { Project } from '@/lib/types';
 
+
+// The projects the rules below run on. With PER_VIEW_DATA on (perf/adr/0002 step 2) a slim list from
+// /projects/pending-action-projects with exactly the fields the rules read, instead of the full project list.
+function usePendingActionInput(): Project[] {
+    const { projects } = useProjectStore();
+    const perViewData = isFlagOn('PER_VIEW_DATA');
+    const [slim, setSlim] = useState<Project[] | null>(null);
+    useEffect(() => {
+        if (perViewData) getPendingActionProjects().then(setSlim).catch(() => setSlim([]));
+    }, [perViewData]);
+    return perViewData ? slim ?? [] : projects;
+}
 
 interface PendingAction {
     projectId: string;
@@ -36,7 +51,7 @@ const roleVariantMap: Record<UserRole, VariantProps<typeof badgeVariants>['varia
 export function PendingActionsWidget() {
     const { directions } = useDirectionStore();
     const directionMap = useMemo(() => new Map(directions.map(d => [d.id, d.abbreviation])), [directions]);
-    const { projects } = useProjectStore();
+    const projects = usePendingActionInput();
 
     const pendingActions = useMemo(() => {
         const actions: PendingAction[] = [];

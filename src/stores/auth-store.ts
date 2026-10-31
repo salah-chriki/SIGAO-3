@@ -16,6 +16,7 @@ import { redirect } from 'next/navigation';
 import { useLoadingStore } from './loading-store';
 import { isTokenExpired } from '../lib/auth-utils';
 import { isFlagOn } from '@/lib/feature-flags';
+import { dashboardReadsProjectList } from '@/lib/per-view-data';
 import { getSessionBootstrap, getStartupData, type StartupData, type StartupDataset } from '@/lib/session-bootstrap';
 
 const API_URL = getApiBaseUrl();
@@ -35,11 +36,12 @@ type StartupOrigin = 'login' | 'restore';
 
 // perf/adr/0002 (PER_VIEW_DATA): on a hard page load (restore) the full project list is not a start-up dataset;
 // the pages that read it load it themselves (hooks/use-projects-dataset), so a page that doesn't use it (/daos)
-// isn't held back by it. login() still loads it: it lands on the dashboard, whose role views read it until ADR
-// 0002 steps 2 and 4 give them their own data, and loading it after the dashboard mounts was slower
-// (SM login 0.73 -> 1.28 s, perf/migration/step1-journeys-off-vs-on.md).
+// isn't held back by it. login() still loads it when the dashboard it lands on reads it (the role dashboards,
+// until step 4): loading it after the dashboard mounts was slower (SM login 0.73 -> 1.28 s,
+// perf/migration/step1-journeys-off-vs-on.md). The Admin/Consultant dashboard doesn't read it since step 2.
 function projectsAtStartup(origin: StartupOrigin): boolean {
-  return origin === 'login' || !isFlagOn('PER_VIEW_DATA');
+  if (!isFlagOn('PER_VIEW_DATA')) return true;
+  return origin === 'login' && dashboardReadsProjectList(useAuthStore.getState().user?.role);
 }
 
 function startupProjects(origin: StartupOrigin, fetchProjects: () => Promise<void>): Promise<void> {
