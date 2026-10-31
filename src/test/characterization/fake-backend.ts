@@ -18,10 +18,13 @@ export const backend = {
   responses: {} as Record<string, unknown>,
   /** paths whose request rejects like a server error */
   fail: new Set<string>(),
+  /** paths whose request rejects with this exact error (fetchFromApi's real failures carry no status: B12) */
+  failWith: {} as Record<string, Error>,
   reset() {
     this.calls = [];
     this.responses = {};
     this.fail = new Set();
+    this.failWith = {};
   },
   /** The bodies of PATCH /projects/{id}, in order */
   projectPatches(): Record<string, unknown>[] {
@@ -43,8 +46,9 @@ function parseBody(body: unknown): unknown {
 export async function fakeFetchFromApi(path: string, options: RequestInit = {}) {
   const method = (options.method ?? 'GET').toUpperCase();
   backend.calls.push({ via: 'fetchFromApi', method, path, body: parseBody(options.body) });
+  if (backend.failWith[path]) throw backend.failWith[path];
   if (backend.fail.has(path)) throw new Error('Request failed with status 500');
-  if (method !== 'GET') return {};
+  if (method !== 'GET') return backend.responses[`${method} ${path}`] ?? {};
   return structuredClone(backend.responses[path] ?? []);
 }
 
