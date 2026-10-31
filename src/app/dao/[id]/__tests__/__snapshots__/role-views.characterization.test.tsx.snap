@@ -1,0 +1,1181 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`Admin view > Actions tab at AWARDING 1`] = `
+"[tab: Détails (selected)]
+[tab: Échéancier]
+[tab: Les acteurs]
+[tab: Historique]
+<DaoDetails canEditDocuments=false project=Project#p1@AWARDING user=User#admin1(Admin)>"
+`;
+
+exports[`Admin view > Actions tab at CLOSED 1`] = `
+"[tab: Détails (selected)]
+[tab: Échéancier]
+[tab: Les acteurs]
+[tab: Historique]
+<DaoDetails canEditDocuments=false project=Project#p1@CLOSED user=User#admin1(Admin)>"
+`;
+
+exports[`Admin view > Actions tab at CONTRACTING 1`] = `
+"[tab: Détails (selected)]
+[tab: Échéancier]
+[tab: Les acteurs]
+[tab: Historique]
+<DaoDetails canEditDocuments=false project=Project#p1@CONTRACTING user=User#admin1(Admin)>"
+`;
+
+exports[`Admin view > Actions tab at ELABORATION 1`] = `
+"[tab: Détails (selected)]
+[tab: Échéancier]
+[tab: Les acteurs]
+[tab: Historique]
+<DaoDetails canEditDocuments=false project=Project#p1@ELABORATION user=User#admin1(Admin)>"
+`;
+
+exports[`Admin view > Actions tab at EXECUTION 1`] = `
+"[tab: Détails (selected)]
+[tab: Échéancier]
+[tab: Les acteurs]
+[tab: Historique]
+<DaoDetails canEditDocuments=false project=Project#p1@EXECUTION user=User#admin1(Admin)>"
+`;
+
+exports[`Admin view > Actions tab at LIQUIDATION 1`] = `
+"[tab: Détails (selected)]
+[tab: Échéancier]
+[tab: Les acteurs]
+[tab: Historique]
+<DaoDetails canEditDocuments=false project=Project#p1@LIQUIDATION user=User#admin1(Admin)>"
+`;
+
+exports[`Admin view > Actions tab at READY_FOR_PUBLICATION 1`] = `
+"[tab: Détails (selected)]
+[tab: Échéancier]
+[tab: Les acteurs]
+[tab: Historique]
+<DaoDetails canEditDocuments=false project=Project#p1@READY_FOR_PUBLICATION user=User#admin1(Admin)>"
+`;
+
+exports[`Admin view > Actions tab at RECEPTION 1`] = `
+"[tab: Détails (selected)]
+[tab: Échéancier]
+[tab: Les acteurs]
+[tab: Historique]
+<DaoDetails canEditDocuments=false project=Project#p1@RECEPTION user=User#admin1(Admin)>"
+`;
+
+exports[`Admin view > Actions tab at TENDERING 1`] = `
+"[tab: Détails (selected)]
+[tab: Échéancier]
+[tab: Les acteurs]
+[tab: Historique]
+<DaoDetails canEditDocuments=false project=Project#p1@TENDERING user=User#admin1(Admin)>"
+`;
+
+exports[`Admin view > Actions tab at VALIDATION_CE 1`] = `
+"[tab: Détails (selected)]
+[tab: Échéancier]
+[tab: Les acteurs]
+[tab: Historique]
+<DaoDetails canEditDocuments=false project=Project#p1@VALIDATION_CE user=User#admin1(Admin)>"
+`;
+
+exports[`Admin view > Actions tab at VALIDATION_ESTIMATION_SB 1`] = `
+"[tab: Détails (selected)]
+[tab: Échéancier]
+[tab: Les acteurs]
+[tab: Historique]
+<DaoDetails canEditDocuments=false project=Project#p1@VALIDATION_ESTIMATION_SB user=User#admin1(Admin)>"
+`;
+
+exports[`Admin view > Actions tab at VALIDATION_SM 1`] = `
+"[tab: Détails (selected)]
+[tab: Échéancier]
+[tab: Les acteurs]
+[tab: Historique]
+<DaoDetails canEditDocuments=false project=Project#p1@VALIDATION_SM user=User#admin1(Admin)>"
+`;
+
+exports[`Admin view > a CLOSED project 1`] = `
+"[tab: Détails (selected)]
+[tab: Échéancier]
+[tab: Les acteurs]
+[tab: Historique]
+<DaoDetails canEditDocuments=false project=Project#p1@CLOSED user=User#admin1(Admin)>
+Rejeté!
+Le dossier de paiement a été rejeté et retourné.
+[button: ]"
+`;
+
+exports[`Admin view > is not affected by the viewer's role field (Admin view rendered for an ST user) 1`] = `
+"[tab: Détails (selected)]
+[tab: Échéancier]
+[tab: Les acteurs]
+<DaoDetails canEditDocuments=false project=Project#p1@VALIDATION_CE user=User#st1(ST)>"
+`;
+
+exports[`Admin view > names the responsible actor per contracting market 1`] = `
+"[tab: Détails (selected)]
+[tab: Échéancier]
+[tab: Les acteurs]
+[tab: Historique]
+<DaoDetails canEditDocuments=false project=Project#p1@CONTRACTING user=User#admin1(Admin)>
+Rejeté!
+Le dossier de paiement a été rejeté et retourné.
+[button: ]"
+`;
+
+exports[`Admin view > the other tabs, and what they hand to the shared components 1`] = `
+{
+  "Détails": "<DaoDetails canEditDocuments=false project=Project#p1@CONTRACTING user=User#admin1(Admin)>",
+  "Historique": "<HistoryLog history=[#h1, #h2] markets=[#m-1, #m-2]>",
+  "Les acteurs": "<AoActors project=Project#p1@CONTRACTING>",
+  "Échéancier": "<ProvisionalTimeline project=Project#p1@CONTRACTING>",
+}
+`;
+
+exports[`Admin view > without the AccessAOHistory permission there is no history tab (Admin always has it) 1`] = `
+[
+  "Détails",
+  "Échéancier",
+  "Les acteurs",
+  "Historique",
+]
+`;
+
+exports[`CE actions (VALIDATION_CE) > request revisions needs a comment; with one, it sends the project back to SM 1`] = `
+[
+  {
+    "PATCH": "projects/p1",
+    "changed": {
+      "dao.revisions": [
+        [],
+        "<absent>",
+      ],
+      "dao.revisions.0.comment": [
+        "<absent>",
+        "Revoir le CPS",
+      ],
+      "dao.revisions.0.date": [
+        "<absent>",
+        "2026-04-15T10:00:00.000Z",
+      ],
+      "dao.revisions.0.from": [
+        "<absent>",
+        "CE",
+      ],
+      "dao.revisions.0.treated": [
+        "<absent>",
+        false,
+      ],
+      "dao.revisions.0.userId": [
+        "<absent>",
+        "ce1",
+      ],
+      "dao.stage": [
+        "VALIDATION_CE",
+        "VALIDATION_SM",
+      ],
+    },
+    "history": [
+      {
+        "action": "DAO_REVISION_REQUEST_CE",
+        "actionDate": "2026-04-15",
+        "details": "Revoir le CPS",
+        "stage": "VALIDATION_SM",
+        "timestamp": "2026-04-15T10:00:00.000Z",
+        "userId": "ce1",
+      },
+    ],
+  },
+  {
+    "POST": "notifications",
+    "body": {
+      "actorId": "ce1",
+      "message": "La CE demande des révisions pour l'appel d'offres "Nettoyage des chambres froides".",
+      "projectId": "p1",
+      "userRole": "SM",
+    },
+  },
+]
+`;
+
+exports[`CE actions (VALIDATION_CE) > validate is blocked until every document is consulted, and sends nothing 1`] = `
+[
+  "AvertissementAvant de passer à l'étape suivante, veuillez vérifier les éléments ci-dessous.Documents à consulterVeuillez consulter chaque document ci-dessous avant de continuer.CPS.pdfRC.pdf",
+]
+`;
+
+exports[`CE actions (VALIDATION_CE) > validate, after consulting the documents 1`] = `
+[
+  {
+    "PATCH": "projects/p1",
+    "changed": {
+      "dao.stage": [
+        "VALIDATION_CE",
+        "VALIDATION_ESTIMATION_SB",
+      ],
+    },
+    "history": [
+      {
+        "action": "DAO_VALIDATED_CE",
+        "actionDate": "2026-04-15",
+        "stage": "VALIDATION_ESTIMATION_SB",
+        "timestamp": "2026-04-15T10:00:00.000Z",
+        "userId": "ce1",
+      },
+    ],
+  },
+  {
+    "POST": "notifications",
+    "body": {
+      "actorId": "ce1",
+      "message": "L'appel d'offres "Nettoyage des chambres froides" a été validé par le CE et attend la validation de l'estimation par le SB.",
+      "projectId": "p1",
+      "userRole": "SB",
+    },
+  },
+]
+`;
+
+exports[`CE actions (VALIDATION_CE) > validate, after consulting the documents 2`] = `
+[
+  "Validé!L'appel d'offres a été validé et transmis au SB pour validation de l'estimation.",
+]
+`;
+
+exports[`CE view > Actions tab at AWARDING 1`] = `
+"[tab: Actions Contextuelles (selected)]
+[tab: Détails de l'appel d'offres]
+[tab: Échéancier]
+[tab: Historique]
+### Accès non requis
+Votre intervention n'est pas requise à ce stade du projet."
+`;
+
+exports[`CE view > Actions tab at CLOSED 1`] = `
+"[tab: Actions Contextuelles (selected)]
+[tab: Détails de l'appel d'offres]
+[tab: Échéancier]
+[tab: Historique]
+### Accès non requis
+Votre intervention n'est pas requise à ce stade du projet."
+`;
+
+exports[`CE view > Actions tab at CONTRACTING 1`] = `
+"[tab: Actions Contextuelles (selected)]
+[tab: Détails de l'appel d'offres]
+[tab: Échéancier]
+[tab: Historique]
+### Accès non requis
+Votre intervention n'est pas requise à ce stade du projet."
+`;
+
+exports[`CE view > Actions tab at ELABORATION 1`] = `
+"[tab: Actions Contextuelles (selected)]
+[tab: Détails de l'appel d'offres]
+[tab: Échéancier]
+[tab: Historique]
+### Accès non requis
+Votre intervention n'est pas requise à ce stade du projet."
+`;
+
+exports[`CE view > Actions tab at EXECUTION 1`] = `
+"[tab: Actions Contextuelles (selected)]
+[tab: Détails de l'appel d'offres]
+[tab: Échéancier]
+[tab: Historique]
+### Accès non requis
+Votre intervention n'est pas requise à ce stade du projet."
+`;
+
+exports[`CE view > Actions tab at LIQUIDATION 1`] = `
+"[tab: Actions Contextuelles (selected)]
+[tab: Détails de l'appel d'offres]
+[tab: Échéancier]
+[tab: Historique]
+### Accès non requis
+Votre intervention n'est pas requise à ce stade du projet."
+`;
+
+exports[`CE view > Actions tab at READY_FOR_PUBLICATION 1`] = `
+"[tab: Actions Contextuelles (selected)]
+[tab: Détails de l'appel d'offres]
+[tab: Échéancier]
+[tab: Historique]
+### Accès non requis
+Votre intervention n'est pas requise à ce stade du projet."
+`;
+
+exports[`CE view > Actions tab at RECEPTION 1`] = `
+"[tab: Actions Contextuelles (selected)]
+[tab: Détails de l'appel d'offres]
+[tab: Échéancier]
+[tab: Historique]
+### Accès non requis
+Votre intervention n'est pas requise à ce stade du projet."
+`;
+
+exports[`CE view > Actions tab at TENDERING 1`] = `
+"[tab: Actions Contextuelles (selected)]
+[tab: Détails de l'appel d'offres]
+[tab: Échéancier]
+[tab: Historique]
+### Accès non requis
+Votre intervention n'est pas requise à ce stade du projet."
+`;
+
+exports[`CE view > Actions tab at VALIDATION_CE 1`] = `
+"[tab: Actions Contextuelles (selected)]
+[tab: Détails de l'appel d'offres]
+[tab: Échéancier]
+[tab: Historique]
+### Votre Décision
+Validez l'appel d'offres ou demandez des révisions.
+#### Gestion des Documents
+Vous pouvez consulter ou ajouter des documents avant de valider.
+[button: Gérer les documents]
+Commentaires / Remarques Obligatoire pour les révisions
+[textarea: Commentaires / RemarquesObligatoire pour les révisions = ""]
+Saisissez un commentaire pour demander des révisions
+[button: Valider l'Appel d'Offres]
+[button: Demander des Révisions (disabled)]"
+`;
+
+exports[`CE view > Actions tab at VALIDATION_ESTIMATION_SB 1`] = `
+"[tab: Actions Contextuelles (selected)]
+[tab: Détails de l'appel d'offres]
+[tab: Échéancier]
+[tab: Historique]
+### Accès non requis
+Votre intervention n'est pas requise à ce stade du projet."
+`;
+
+exports[`CE view > Actions tab at VALIDATION_SM 1`] = `
+"[tab: Actions Contextuelles (selected)]
+[tab: Détails de l'appel d'offres]
+[tab: Échéancier]
+[tab: Historique]
+### Accès non requis
+Votre intervention n'est pas requise à ce stade du projet."
+`;
+
+exports[`CE view > is not affected by the viewer's role field (CE view rendered for an ST user) 1`] = `
+"[tab: Actions Contextuelles (selected)]
+[tab: Détails de l'appel d'offres]
+[tab: Échéancier]
+### Votre Décision
+Validez l'appel d'offres ou demandez des révisions.
+#### Gestion des Documents
+Vous pouvez consulter ou ajouter des documents avant de valider.
+[button: Gérer les documents]
+Commentaires / Remarques Obligatoire pour les révisions
+[textarea: Commentaires / RemarquesObligatoire pour les révisions = ""]
+Saisissez un commentaire pour demander des révisions
+[button: Valider l'Appel d'Offres]
+[button: Demander des Révisions (disabled)]"
+`;
+
+exports[`CE view > the other tabs, and what they hand to the shared components 1`] = `
+{
+  "Actions Contextuelles": "### Accès non requis
+Votre intervention n'est pas requise à ce stade du projet.",
+  "Détails de l'appel d'offres": "<DaoDetails canEditDocuments=false project=Project#p1@CONTRACTING user=User#ce1(CE)>",
+  "Historique": "<HistoryLog history=[#h1, #h2] markets=[#m-1, #m-2]>",
+  "Échéancier": "<ProvisionalTimeline project=Project#p1@CONTRACTING>",
+}
+`;
+
+exports[`CE view > without the AccessAOHistory permission there is no history tab (Admin always has it) 1`] = `
+[
+  "Actions Contextuelles",
+  "Détails de l'appel d'offres",
+  "Échéancier",
+]
+`;
+
+exports[`SB actions > a market signed by ST and not yet budget-approved shows the approval panel 1`] = `
+"[tab: Actions Contextuelles (selected)]
+[tab: Détails de l'appel d'offres]
+[tab: Échéancier]
+[tab: Historique]
+### Marchés en Attente d'Approbation
+1 marché(s) en attente de votre approbation budgétaire.
+#### Gestion des Documents
+Vous pouvez consulter ou ajouter des documents avant l'approbation.
+[button: Gérer les documents]
+Commentaires/Remarques (en cas de rejet)
+[textarea: Commentaires/Remarques (en cas de rejet) = ""]
+M-001/2026
+Chambres froides A
+Attributaire(s): Alpha 1
+[button: Approuver]
+[button: Rejeter (disabled)]
+Réserve enregistrée
+La réserve du SB sur l'estimation a été transmise au SM pour décision.
+[button: ]"
+`;
+
+exports[`SB actions > approve a market budget 1`] = `
+[
+  {
+    "PATCH": "projects/p1",
+    "changed": {
+      "markets.0.contract.budgetApproved": [
+        false,
+        true,
+      ],
+    },
+    "history": [
+      {
+        "action": "Engagement budgétaire approuvé",
+        "actionDate": "2026-04-15",
+        "marketId": "m-1",
+        "stage": "CONTRACTING",
+        "timestamp": "2026-04-15T10:00:00.000Z",
+        "userId": "sb1",
+      },
+    ],
+  },
+  {
+    "POST": "notifications",
+    "body": {
+      "actorId": "sb1",
+      "message": "Le budget pour le marché "M-001/2026" a été approuvé.",
+      "projectId": "p1",
+      "userRole": "SM",
+    },
+  },
+]
+`;
+
+exports[`SB actions > reject a market budget (needs a comment) 1`] = `
+[
+  {
+    "PATCH": "projects/p1",
+    "changed": {
+      "markets.0.contract.budgetRejectionReason": [
+        "<absent>",
+        "Crédits insuffisants",
+      ],
+    },
+    "history": [
+      {
+        "action": "Engagement budgétaire rejeté",
+        "actionDate": "2026-04-15",
+        "details": "Crédits insuffisants",
+        "marketId": "m-1",
+        "stage": "CONTRACTING",
+        "timestamp": "2026-04-15T10:00:00.000Z",
+        "userId": "sb1",
+      },
+    ],
+  },
+  {
+    "POST": "notifications",
+    "body": {
+      "actorId": "sb1",
+      "message": "Le budget pour le marché "M-001/2026" a été rejeté.",
+      "projectId": "p1",
+      "userRole": "SM",
+    },
+  },
+]
+`;
+
+exports[`SB actions > reject the estimation needs a comment; with one it still moves to READY_FOR_PUBLICATION 1`] = `
+[
+  {
+    "PATCH": "projects/p1",
+    "changed": {
+      "dao.revisions": [
+        [],
+        "<absent>",
+      ],
+      "dao.revisions.0.comment": [
+        "<absent>",
+        "Estimation trop haute",
+      ],
+      "dao.revisions.0.date": [
+        "<absent>",
+        "2026-04-15T10:00:00.000Z",
+      ],
+      "dao.revisions.0.from": [
+        "<absent>",
+        "SB",
+      ],
+      "dao.revisions.0.treated": [
+        "<absent>",
+        false,
+      ],
+      "dao.revisions.0.userId": [
+        "<absent>",
+        "sb1",
+      ],
+      "dao.stage": [
+        "VALIDATION_ESTIMATION_SB",
+        "READY_FOR_PUBLICATION",
+      ],
+    },
+    "history": [
+      {
+        "action": "DAO_ESTIMATION_REJECTED_SB",
+        "actionDate": "2026-04-15",
+        "details": "Estimation trop haute",
+        "stage": "READY_FOR_PUBLICATION",
+        "timestamp": "2026-04-15T10:00:00.000Z",
+        "userId": "sb1",
+      },
+    ],
+  },
+  {
+    "POST": "notifications",
+    "body": {
+      "actorId": "sb1",
+      "message": "Le SB a émis une réserve sur l'estimation de l'appel d'offres "Nettoyage des chambres froides". À examiner avant publication.",
+      "projectId": "p1",
+      "userRole": "SM",
+    },
+  },
+]
+`;
+
+exports[`SB actions > validate the estimation (VALIDATION_ESTIMATION_SB) 1`] = `
+[
+  {
+    "PATCH": "projects/p1",
+    "changed": {
+      "dao.stage": [
+        "VALIDATION_ESTIMATION_SB",
+        "READY_FOR_PUBLICATION",
+      ],
+    },
+    "history": [
+      {
+        "action": "DAO_ESTIMATION_VALIDATED_SB",
+        "actionDate": "2026-04-15",
+        "stage": "READY_FOR_PUBLICATION",
+        "timestamp": "2026-04-15T10:00:00.000Z",
+        "userId": "sb1",
+      },
+    ],
+  },
+  {
+    "POST": "notifications",
+    "body": {
+      "actorId": "sb1",
+      "message": "L'estimation de l'appel d'offres "Nettoyage des chambres froides" a été validée par le SB. Prêt pour publication.",
+      "projectId": "p1",
+      "userRole": "SM",
+    },
+  },
+]
+`;
+
+exports[`SB view > Actions tab at AWARDING 1`] = `
+"[tab: Actions Contextuelles (selected)]
+[tab: Détails de l'appel d'offres]
+[tab: Échéancier]
+[tab: Historique]
+### Accès non requis
+Votre intervention n'est pas requise à ce stade du projet."
+`;
+
+exports[`SB view > Actions tab at CLOSED 1`] = `
+"[tab: Actions Contextuelles (selected)]
+[tab: Détails de l'appel d'offres]
+[tab: Échéancier]
+[tab: Historique]
+### Accès non requis
+Votre intervention n'est pas requise à ce stade du projet."
+`;
+
+exports[`SB view > Actions tab at CONTRACTING 1`] = `
+"[tab: Actions Contextuelles (selected)]
+[tab: Détails de l'appel d'offres]
+[tab: Échéancier]
+[tab: Historique]
+### Accès non requis
+Votre intervention n'est pas requise à ce stade du projet."
+`;
+
+exports[`SB view > Actions tab at ELABORATION 1`] = `
+"[tab: Actions Contextuelles (selected)]
+[tab: Détails de l'appel d'offres]
+[tab: Échéancier]
+[tab: Historique]
+### Accès non requis
+Votre intervention n'est pas requise à ce stade du projet."
+`;
+
+exports[`SB view > Actions tab at EXECUTION 1`] = `
+"[tab: Actions Contextuelles (selected)]
+[tab: Détails de l'appel d'offres]
+[tab: Échéancier]
+[tab: Historique]
+### Accès non requis
+Votre intervention n'est pas requise à ce stade du projet."
+`;
+
+exports[`SB view > Actions tab at LIQUIDATION 1`] = `
+"[tab: Actions Contextuelles (selected)]
+[tab: Détails de l'appel d'offres]
+[tab: Échéancier]
+[tab: Historique]
+### Accès non requis
+Votre intervention n'est pas requise à ce stade du projet."
+`;
+
+exports[`SB view > Actions tab at READY_FOR_PUBLICATION 1`] = `
+"[tab: Actions Contextuelles (selected)]
+[tab: Détails de l'appel d'offres]
+[tab: Échéancier]
+[tab: Historique]
+### Accès non requis
+Votre intervention n'est pas requise à ce stade du projet."
+`;
+
+exports[`SB view > Actions tab at RECEPTION 1`] = `
+"[tab: Actions Contextuelles (selected)]
+[tab: Détails de l'appel d'offres]
+[tab: Échéancier]
+[tab: Historique]
+### Accès non requis
+Votre intervention n'est pas requise à ce stade du projet."
+`;
+
+exports[`SB view > Actions tab at TENDERING 1`] = `
+"[tab: Actions Contextuelles (selected)]
+[tab: Détails de l'appel d'offres]
+[tab: Échéancier]
+[tab: Historique]
+### Accès non requis
+Votre intervention n'est pas requise à ce stade du projet."
+`;
+
+exports[`SB view > Actions tab at VALIDATION_CE 1`] = `
+"[tab: Actions Contextuelles (selected)]
+[tab: Détails de l'appel d'offres]
+[tab: Échéancier]
+[tab: Historique]
+### Accès non requis
+Votre intervention n'est pas requise à ce stade du projet."
+`;
+
+exports[`SB view > Actions tab at VALIDATION_ESTIMATION_SB 1`] = `
+"[tab: Actions Contextuelles (selected)]
+[tab: Détails de l'appel d'offres]
+[tab: Échéancier]
+[tab: Historique]
+### Validation de l'Estimation
+Validez l'estimation ou émettez une réserve. Dans les deux cas, l'appel d'offres est transmis au Service Marché, qui décide de la suite.
+#### Gestion des Documents
+Vous pouvez consulter les documents avant de valider l'estimation.
+[button: Gérer les documents]
+Commentaires/Remarques (obligatoire pour une réserve)
+[textarea: Commentaires/Remarques (obligatoire pour une réserve) = ""]
+[button: Valider l'Estimation]
+[button: Émettre une Réserve (disabled)]"
+`;
+
+exports[`SB view > Actions tab at VALIDATION_SM 1`] = `
+"[tab: Actions Contextuelles (selected)]
+[tab: Détails de l'appel d'offres]
+[tab: Échéancier]
+[tab: Historique]
+### Accès non requis
+Votre intervention n'est pas requise à ce stade du projet."
+`;
+
+exports[`SB view > is not affected by the viewer's role field (SB view rendered for an ST user) 1`] = `
+"[tab: Actions Contextuelles (selected)]
+[tab: Détails de l'appel d'offres]
+[tab: Échéancier]
+### Accès non requis
+Votre intervention n'est pas requise à ce stade du projet."
+`;
+
+exports[`SB view > the other tabs, and what they hand to the shared components 1`] = `
+{
+  "Actions Contextuelles": "### Accès non requis
+Votre intervention n'est pas requise à ce stade du projet.",
+  "Détails de l'appel d'offres": "<DaoDetails canEditDocuments=false project=Project#p1@CONTRACTING user=User#sb1(SB)>",
+  "Historique": "<HistoryLog history=[#h1, #h2] markets=[#m-1, #m-2]>",
+  "Échéancier": "<ProvisionalTimeline project=Project#p1@CONTRACTING>",
+}
+`;
+
+exports[`SB view > without the AccessAOHistory permission there is no history tab (Admin always has it) 1`] = `
+[
+  "Actions Contextuelles",
+  "Détails de l'appel d'offres",
+  "Échéancier",
+]
+`;
+
+exports[`SOR actions (payment "En examen SOR") > reject is disabled without a comment; with one it returns to SM 1`] = `
+[
+  {
+    "PATCH": "projects/p1",
+    "changed": {
+      "payment.sorRemarks": [
+        "<absent>",
+        "Facture manquante",
+      ],
+      "payment.status": [
+        "En examen SOR",
+        "Rejeté par SOR",
+      ],
+    },
+    "history": [
+      {
+        "action": "Dossier de paiement rejeté",
+        "actionDate": "2026-04-15",
+        "details": "Facture manquante",
+        "stage": "LIQUIDATION",
+        "timestamp": "2026-04-15T10:00:00.000Z",
+        "userId": "sor1",
+      },
+    ],
+  },
+  {
+    "POST": "notifications",
+    "body": {
+      "actorId": "sor1",
+      "message": "Le dossier de paiement pour "Nettoyage des chambres froides" a été rejeté.",
+      "projectId": "p1",
+      "userRole": "SM",
+    },
+  },
+]
+`;
+
+exports[`SOR actions (payment "En examen SOR") > shows the payment file panel 1`] = `
+"[tab: Actions Contextuelles (selected)]
+[tab: Détails de l'Appel d'Offres]
+[tab: Échéancier]
+[tab: Historique]
+### Dossier de Paiement
+Éléments clés pour la validation.
+Attributaire
+Alpha 1
+Montant à payer
+180 000 MAD
+[link: Voir le dossier de paiement]
+#### Gestion des Documents
+Vous pouvez consulter ou ajouter des documents liés au paiement.
+[button: Gérer les documents]
+### Votre Décision
+Validez le dossier ou demandez des corrections.
+Commentaires / Remarques (en cas de rejet) Obligatoire pour le rejet
+[textarea: Commentaires / Remarques (en cas de rejet)Obligatoire pour le rejet = ""]
+Saisissez un commentaire pour rejeter le dossier
+[button: Valider et Transmettre]
+[button: Rejeter le Dossier (disabled)]
+Rejeté
+L'engagement budgétaire pour M-001/2026 a été rejeté.
+[button: ]"
+`;
+
+exports[`SOR actions (payment "En examen SOR") > validate and transmit to TP 1`] = `
+[
+  {
+    "PATCH": "projects/p1",
+    "changed": {
+      "payment.paymentOrderUrl": [
+        "<absent>",
+        "#",
+      ],
+      "payment.status": [
+        "En examen SOR",
+        "En examen TP",
+      ],
+    },
+    "history": [
+      {
+        "action": "Dossier de paiement validé et transmis au TP",
+        "actionDate": "2026-04-15",
+        "stage": "LIQUIDATION",
+        "timestamp": "2026-04-15T10:00:00.000Z",
+        "userId": "sor1",
+      },
+    ],
+  },
+  {
+    "POST": "notifications",
+    "body": {
+      "actorId": "sor1",
+      "message": "Le dossier de paiement pour "Nettoyage des chambres froides" attend votre approbation finale.",
+      "projectId": "p1",
+      "userRole": "TP",
+    },
+  },
+]
+`;
+
+exports[`SOR view > Actions tab at AWARDING 1`] = `
+"[tab: Actions Contextuelles (selected)]
+[tab: Détails de l'Appel d'Offres]
+[tab: Échéancier]
+[tab: Historique]
+### Accès non requis
+Votre intervention n'est pas requise à ce stade du projet."
+`;
+
+exports[`SOR view > Actions tab at CLOSED 1`] = `
+"[tab: Actions Contextuelles (selected)]
+[tab: Détails de l'Appel d'Offres]
+[tab: Échéancier]
+[tab: Historique]
+### Accès non requis
+Votre intervention n'est pas requise à ce stade du projet."
+`;
+
+exports[`SOR view > Actions tab at CONTRACTING 1`] = `
+"[tab: Actions Contextuelles (selected)]
+[tab: Détails de l'Appel d'Offres]
+[tab: Échéancier]
+[tab: Historique]
+### Accès non requis
+Votre intervention n'est pas requise à ce stade du projet."
+`;
+
+exports[`SOR view > Actions tab at ELABORATION 1`] = `
+"[tab: Actions Contextuelles (selected)]
+[tab: Détails de l'Appel d'Offres]
+[tab: Échéancier]
+[tab: Historique]
+### Accès non requis
+Votre intervention n'est pas requise à ce stade du projet."
+`;
+
+exports[`SOR view > Actions tab at EXECUTION 1`] = `
+"[tab: Actions Contextuelles (selected)]
+[tab: Détails de l'Appel d'Offres]
+[tab: Échéancier]
+[tab: Historique]
+### Accès non requis
+Votre intervention n'est pas requise à ce stade du projet."
+`;
+
+exports[`SOR view > Actions tab at LIQUIDATION 1`] = `
+"[tab: Actions Contextuelles (selected)]
+[tab: Détails de l'Appel d'Offres]
+[tab: Échéancier]
+[tab: Historique]
+### Accès non requis
+Votre intervention n'est pas requise à ce stade du projet."
+`;
+
+exports[`SOR view > Actions tab at READY_FOR_PUBLICATION 1`] = `
+"[tab: Actions Contextuelles (selected)]
+[tab: Détails de l'Appel d'Offres]
+[tab: Échéancier]
+[tab: Historique]
+### Accès non requis
+Votre intervention n'est pas requise à ce stade du projet."
+`;
+
+exports[`SOR view > Actions tab at RECEPTION 1`] = `
+"[tab: Actions Contextuelles (selected)]
+[tab: Détails de l'Appel d'Offres]
+[tab: Échéancier]
+[tab: Historique]
+### Accès non requis
+Votre intervention n'est pas requise à ce stade du projet."
+`;
+
+exports[`SOR view > Actions tab at TENDERING 1`] = `
+"[tab: Actions Contextuelles (selected)]
+[tab: Détails de l'Appel d'Offres]
+[tab: Échéancier]
+[tab: Historique]
+### Accès non requis
+Votre intervention n'est pas requise à ce stade du projet."
+`;
+
+exports[`SOR view > Actions tab at VALIDATION_CE 1`] = `
+"[tab: Actions Contextuelles (selected)]
+[tab: Détails de l'Appel d'Offres]
+[tab: Échéancier]
+[tab: Historique]
+### Accès non requis
+Votre intervention n'est pas requise à ce stade du projet."
+`;
+
+exports[`SOR view > Actions tab at VALIDATION_ESTIMATION_SB 1`] = `
+"[tab: Actions Contextuelles (selected)]
+[tab: Détails de l'Appel d'Offres]
+[tab: Échéancier]
+[tab: Historique]
+### Accès non requis
+Votre intervention n'est pas requise à ce stade du projet."
+`;
+
+exports[`SOR view > Actions tab at VALIDATION_SM 1`] = `
+"[tab: Actions Contextuelles (selected)]
+[tab: Détails de l'Appel d'Offres]
+[tab: Échéancier]
+[tab: Historique]
+### Accès non requis
+Votre intervention n'est pas requise à ce stade du projet."
+`;
+
+exports[`SOR view > is not affected by the viewer's role field (SOR view rendered for an ST user) 1`] = `
+"[tab: Actions Contextuelles (selected)]
+[tab: Détails de l'Appel d'Offres]
+[tab: Échéancier]
+### Accès non requis
+Votre intervention n'est pas requise à ce stade du projet."
+`;
+
+exports[`SOR view > the other tabs, and what they hand to the shared components 1`] = `
+{
+  "Actions Contextuelles": "### Accès non requis
+Votre intervention n'est pas requise à ce stade du projet.",
+  "Détails de l'Appel d'Offres": "<DaoDetails canEditDocuments=false project=Project#p1@CONTRACTING user=User#sor1(SOR)>",
+  "Historique": "<HistoryLog history=[#h1, #h2] markets=[#m-1, #m-2]>",
+  "Échéancier": "<ProvisionalTimeline project=Project#p1@CONTRACTING>",
+}
+`;
+
+exports[`SOR view > without the AccessAOHistory permission there is no history tab (Admin always has it) 1`] = `
+[
+  "Actions Contextuelles",
+  "Détails de l'Appel d'Offres",
+  "Échéancier",
+]
+`;
+
+exports[`TP actions (payment "En examen TP") > approve the payment 1`] = `
+[
+  {
+    "PATCH": "projects/p1",
+    "changed": {
+      "payment.status": [
+        "En examen TP",
+        "Payé",
+      ],
+    },
+    "history": [
+      {
+        "action": "Paiement validé et signé",
+        "actionDate": "2026-04-15",
+        "stage": "LIQUIDATION",
+        "timestamp": "2026-04-15T10:00:00.000Z",
+        "userId": "tp1",
+      },
+    ],
+  },
+  {
+    "POST": "notifications",
+    "body": {
+      "actorId": "tp1",
+      "message": "Le paiement pour "Nettoyage des chambres froides" a été effectué.",
+      "projectId": "p1",
+      "userRole": "SM",
+    },
+  },
+]
+`;
+
+exports[`TP actions (payment "En examen TP") > reject the payment with a comment 1`] = `
+[
+  {
+    "PATCH": "projects/p1",
+    "changed": {
+      "payment.status": [
+        "En examen TP",
+        "Rejeté par TP",
+      ],
+      "payment.tpRemarks": [
+        "<absent>",
+        "Montant erroné",
+      ],
+    },
+    "history": [
+      {
+        "action": "Dossier de paiement rejeté",
+        "actionDate": "2026-04-15",
+        "details": "Montant erroné",
+        "stage": "LIQUIDATION",
+        "timestamp": "2026-04-15T10:00:00.000Z",
+        "userId": "tp1",
+      },
+    ],
+  },
+  {
+    "POST": "notifications",
+    "body": {
+      "actorId": "tp1",
+      "message": "Le dossier de paiement pour "Nettoyage des chambres froides" a été rejeté par le Trésorier Payeur.",
+      "projectId": "p1",
+      "userRole": "SM",
+    },
+  },
+]
+`;
+
+exports[`TP actions (payment "En examen TP") > shows the payment approval panel 1`] = `
+"[tab: Actions Contextuelles (selected)]
+[tab: Détails de l'Appel d'Offres]
+[tab: Échéancier]
+[tab: Historique]
+### Dossier de Paiement
+Détails du paiement à valider.
+Projet
+Nettoyage des chambres froides
+Attributaire
+Alpha 1
+Montant à payer
+180 000 MAD
+[link: Voir le dossier de paiement]
+[link: Voir l'ordre de paiement]
+#### Gestion des Documents
+Vous pouvez consulter ou ajouter des documents (preuve de paiement, etc.).
+[button: Gérer les documents]
+### Votre Décision
+Approuvez le paiement ou rejetez le dossier.
+Raison du Rejet (si applicable) Obligatoire pour le rejet
+[textarea: Raison du Rejet (si applicable)Obligatoire pour le rejet = ""]
+Saisissez un commentaire pour rejeter le dossier
+[button: Valider et Signer]
+[button: Rejeter le Dossier (disabled)]
+Rejeté
+Le dossier de paiement a été retourné au Service Marché pour corrections.
+[button: ]"
+`;
+
+exports[`TP view > Actions tab at AWARDING 1`] = `
+"[tab: Actions Contextuelles (selected)]
+[tab: Détails de l'Appel d'Offres]
+[tab: Échéancier]
+[tab: Historique]
+### Accès non requis
+Votre intervention n'est pas requise à ce stade du projet."
+`;
+
+exports[`TP view > Actions tab at CLOSED 1`] = `
+"[tab: Actions Contextuelles (selected)]
+[tab: Détails de l'Appel d'Offres]
+[tab: Échéancier]
+[tab: Historique]
+### Accès non requis
+Votre intervention n'est pas requise à ce stade du projet."
+`;
+
+exports[`TP view > Actions tab at CONTRACTING 1`] = `
+"[tab: Actions Contextuelles (selected)]
+[tab: Détails de l'Appel d'Offres]
+[tab: Échéancier]
+[tab: Historique]
+### Accès non requis
+Votre intervention n'est pas requise à ce stade du projet."
+`;
+
+exports[`TP view > Actions tab at ELABORATION 1`] = `
+"[tab: Actions Contextuelles (selected)]
+[tab: Détails de l'Appel d'Offres]
+[tab: Échéancier]
+[tab: Historique]
+### Accès non requis
+Votre intervention n'est pas requise à ce stade du projet."
+`;
+
+exports[`TP view > Actions tab at EXECUTION 1`] = `
+"[tab: Actions Contextuelles (selected)]
+[tab: Détails de l'Appel d'Offres]
+[tab: Échéancier]
+[tab: Historique]
+### Accès non requis
+Votre intervention n'est pas requise à ce stade du projet."
+`;
+
+exports[`TP view > Actions tab at LIQUIDATION 1`] = `
+"[tab: Actions Contextuelles (selected)]
+[tab: Détails de l'Appel d'Offres]
+[tab: Échéancier]
+[tab: Historique]
+### Accès non requis
+Votre intervention n'est pas requise à ce stade du projet."
+`;
+
+exports[`TP view > Actions tab at READY_FOR_PUBLICATION 1`] = `
+"[tab: Actions Contextuelles (selected)]
+[tab: Détails de l'Appel d'Offres]
+[tab: Échéancier]
+[tab: Historique]
+### Accès non requis
+Votre intervention n'est pas requise à ce stade du projet."
+`;
+
+exports[`TP view > Actions tab at RECEPTION 1`] = `
+"[tab: Actions Contextuelles (selected)]
+[tab: Détails de l'Appel d'Offres]
+[tab: Échéancier]
+[tab: Historique]
+### Accès non requis
+Votre intervention n'est pas requise à ce stade du projet."
+`;
+
+exports[`TP view > Actions tab at TENDERING 1`] = `
+"[tab: Actions Contextuelles (selected)]
+[tab: Détails de l'Appel d'Offres]
+[tab: Échéancier]
+[tab: Historique]
+### Accès non requis
+Votre intervention n'est pas requise à ce stade du projet."
+`;
+
+exports[`TP view > Actions tab at VALIDATION_CE 1`] = `
+"[tab: Actions Contextuelles (selected)]
+[tab: Détails de l'Appel d'Offres]
+[tab: Échéancier]
+[tab: Historique]
+### Accès non requis
+Votre intervention n'est pas requise à ce stade du projet."
+`;
+
+exports[`TP view > Actions tab at VALIDATION_ESTIMATION_SB 1`] = `
+"[tab: Actions Contextuelles (selected)]
+[tab: Détails de l'Appel d'Offres]
+[tab: Échéancier]
+[tab: Historique]
+### Accès non requis
+Votre intervention n'est pas requise à ce stade du projet."
+`;
+
+exports[`TP view > Actions tab at VALIDATION_SM 1`] = `
+"[tab: Actions Contextuelles (selected)]
+[tab: Détails de l'Appel d'Offres]
+[tab: Échéancier]
+[tab: Historique]
+### Accès non requis
+Votre intervention n'est pas requise à ce stade du projet."
+`;
+
+exports[`TP view > is not affected by the viewer's role field (TP view rendered for an ST user) 1`] = `
+"[tab: Actions Contextuelles (selected)]
+[tab: Détails de l'Appel d'Offres]
+[tab: Échéancier]
+### Accès non requis
+Votre intervention n'est pas requise à ce stade du projet."
+`;
+
+exports[`TP view > the other tabs, and what they hand to the shared components 1`] = `
+{
+  "Actions Contextuelles": "### Accès non requis
+Votre intervention n'est pas requise à ce stade du projet.",
+  "Détails de l'Appel d'Offres": "<DaoDetails canEditDocuments=false project=Project#p1@CONTRACTING user=User#tp1(TP)>",
+  "Historique": "<HistoryLog history=[#h1, #h2] markets=[#m-1, #m-2]>",
+  "Échéancier": "<ProvisionalTimeline project=Project#p1@CONTRACTING>",
+}
+`;
+
+exports[`TP view > without the AccessAOHistory permission there is no history tab (Admin always has it) 1`] = `
+[
+  "Actions Contextuelles",
+  "Détails de l'Appel d'Offres",
+  "Échéancier",
+]
+`;
