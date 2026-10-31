@@ -127,6 +127,18 @@ describe('ADR 0002 step 2: Admin dashboard with PER_VIEW_DATA', () => {
   });
 });
 
+describe('ADR 0002 step 3: the detail page with PER_VIEW_DATA', () => {
+  const file = 'app/dao/[id]/page.tsx';
+
+  it('the per-view detail page (and the content it renders) does not read the project list', () => {
+    expect(projectListReads(reachable(file, 'PerViewDaoDetailsPage'))).toEqual([]);
+  });
+
+  it('(detector check) the old detail page does', () => {
+    expect(projectListReads(reachable(file, 'ListDaoDetailsPage'))).not.toEqual([]);
+  });
+});
+
 function topLevelDefaultName(file: string) {
   const sf = parse(file);
   for (const st of sf.statements) {

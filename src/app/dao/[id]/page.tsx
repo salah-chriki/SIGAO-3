@@ -19,6 +19,8 @@ import { PROJECT_STAGES } from '@/lib/types';
 import type { Project, ProjectStage } from '@/lib/types';
 import { resetFlagsForStage } from '@/lib/dev-stage-utils';
 import { RefreshCw } from 'lucide-react';
+import { isFlagOn } from '@/lib/feature-flags';
+import type { User } from '@/lib/types';
 
 
 function DaoLoadingSkeleton() {
@@ -43,10 +45,30 @@ const SorDaoView = dynamic(() => import('@/app/dao/[id]/components/sor-dao-view'
 const TpDaoView = dynamic(() => import('@/app/dao/[id]/components/tp-dao-view'), { loading: () => <DaoLoadingSkeleton /> });
 
 
-function DaoDetailsPage() {
+function NotFoundAlert({ id }: { id: string }) {
+  return (
+    <main className="flex-1 space-y-8 p-4 md:p-8">
+      <Alert variant="destructive">
+        <AlertTriangle className="h-4 w-4" />
+        <AlertTitle>Erreur</AlertTitle>
+        <AlertDescription>Appel d'offres avec l'ID '{id}' non trouvé.</AlertDescription>
+      </Alert>
+    </main>
+  );
+}
+
+function LoadingPage() {
+  return (
+    <main className="flex-1 space-y-8 p-4 md:p-8">
+      <DaoLoadingSkeleton />
+    </main>
+  );
+}
+
+// Old path: the project is found in the full project list the page loads
+function ListDaoDetailsPage() {
   const params = useParams();
   const id = params.id as string;
-  const router = useRouter();
 
   const { user } = useAuthStore();
   const { projects, fetchProjects, _hydrated } = useProjectStore();
@@ -70,24 +92,69 @@ function DaoDetailsPage() {
   const isInitialLoading = !user || (!_hydrated && !displayProject);
 
   if (isInitialLoading) {
-    return (
-      <main className="flex-1 space-y-8 p-4 md:p-8">
-        <DaoLoadingSkeleton />
-      </main>
-    );
+    return <LoadingPage />;
   }
 
   if (!displayProject) {
+    return <NotFoundAlert id={id} />;
+  }
+
+  return <DaoDetailsContent project={displayProject} user={user} />;
+}
+
+// perf/adr/0002 step 3 (PER_VIEW_DATA): only this project, from GET /projects/{id}/full (the same Project as its
+// element of the full list). A project outside the user's scope answers 403, shown as "access denied".
+function PerViewDaoDetailsPage() {
+  const params = useParams();
+  const id = params.id as string;
+
+  const { user } = useAuthStore();
+  const detail = useProjectStore(state => state.detail);
+  const fetchProjectDetail = useProjectStore(state => state.fetchProjectDetail);
+
+  useEffect(() => {
+    if (user) {
+      fetchProjectDetail(id);
+    }
+  }, [fetchProjectDetail, user, id]);
+
+  const current = detail?.id === id ? detail : null;
+  if (!user || !current) {
+    return <LoadingPage />;
+  }
+  if (current.project) {
+    return <DaoDetailsContent project={current.project} user={user} />;
+  }
+  if (current.status === 403) {
     return (
       <main className="flex-1 space-y-8 p-4 md:p-8">
         <Alert variant="destructive">
           <AlertTriangle className="h-4 w-4" />
-          <AlertTitle>Erreur</AlertTitle>
-          <AlertDescription>Appel d'offres avec l'ID '{id}' non trouvé.</AlertDescription>
+          <AlertTitle>Accès refusé</AlertTitle>
+          <AlertDescription>Vous n'avez pas accès à l'appel d'offres avec l'ID '{id}'.</AlertDescription>
         </Alert>
       </main>
     );
   }
+  if (current.status === 404) {
+    return <NotFoundAlert id={id} />;
+  }
+  return (
+    <main className="flex-1 space-y-8 p-4 md:p-8">
+      <Alert variant="destructive">
+        <AlertTriangle className="h-4 w-4" />
+        <AlertTitle>Erreur</AlertTitle>
+        <AlertDescription className="space-y-3">
+          <p>L'appel d'offres n'a pas pu être chargé.</p>
+          <Button variant="outline" size="sm" onClick={() => fetchProjectDetail(id)}>Réessayer</Button>
+        </AlertDescription>
+      </Alert>
+    </main>
+  );
+}
+
+function DaoDetailsContent({ project: displayProject, user }: { project: Project; user: User | null }) {
+  const router = useRouter();
 
   const handleDevGoBack = async () => {
     if (!displayProject) return;
@@ -189,6 +256,10 @@ function DaoDetailsPage() {
       {renderView()}
     </main>
   )
+}
+
+function DaoDetailsPage() {
+  return isFlagOn('PER_VIEW_DATA') ? <PerViewDaoDetailsPage /> : <ListDaoDetailsPage />;
 }
 
 export default withAuth(DaoDetailsPage);

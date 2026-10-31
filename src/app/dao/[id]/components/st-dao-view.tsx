@@ -13,6 +13,7 @@ import { useState, useEffect, useMemo } from 'react';
 import { useToast } from '@/hooks/use-toast';
 import { useErrorHandler } from '@/hooks/useErrorHandler';
 import { useProjectStore } from '@/stores/project-store';
+import { isFlagOn } from '@/lib/feature-flags';
 import { useNotificationStore } from '@/stores/notification-store';
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle, DialogTrigger, DialogClose, DialogDescription } from '@/components/ui/dialog';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
@@ -59,7 +60,8 @@ export default function StDaoView({ project: initialProject, user }: StDaoViewPr
     const directionAbbrMap = useMemo(() => new Map(directions.map(d => [d.id, d.abbreviation])), [directions]);
     const divisionAbbrMap = useMemo(() => new Map(divisions.map(d => [d.id, d.abbreviation])), [divisions]);
 
-    const project = projects.find(p => p.id === initialProject.id) || initialProject;
+    // perf/adr/0002 step 3 (PER_VIEW_DATA): the page passes the project it just fetched; a copy in the list can be older
+    const project = isFlagOn('PER_VIEW_DATA') ? initialProject : projects.find(p => p.id === initialProject.id) || initialProject;
 
     const directionAbbr = directionAbbrMap.get(project.directionId) || project.directionId;
     const divisionAbbr = divisionAbbrMap.get(project.divisionId) || project.divisionId;

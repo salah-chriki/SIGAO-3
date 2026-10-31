@@ -36,9 +36,7 @@
       {
         "name": "detail-admin",
         "path": "/dao/002b5190-934a-b4ca-2ea5-62324e1672d2",
-        "user": "admin@onssa.gov.ma",
-        "lcpMs": 7500,
-        "why": "Over the 2.5 s budget (runs 5.5–6.7 s on 2026-10-31; the ratchet sits above that spread): the detail page still loads the whole project list (121 MB for Admin). ADR 0002 step 3 (detail by id) fixes it; then delete lcpMs. Lower it, never raise it."
+        "user": "admin@onssa.gov.ma"
       }
     ]
   },

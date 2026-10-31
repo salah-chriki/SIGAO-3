@@ -8,6 +8,8 @@ import type { DocumentCategory, User } from '@/lib/types';
 import { retryWithBackoff, categorizeError, DEFAULT_RETRY_CONFIG } from '@/lib/error-handling';
 import { prepareFormData } from '@/lib/form-data-utils';
 import { fetchFromApi } from '@/lib/api';
+import { getProjectInScope } from '@/lib/project-detail';
+import { isFlagOn } from '@/lib/feature-flags';
 
 const API_URL = getApiBaseUrl();
 
@@ -64,6 +66,14 @@ interface ProjectState {
   fetchProjectsForKpis: () => Promise<void>;
   fetchRecentHistory: () => Promise<void>;
   updateProject: (project: Project) => Promise<void>;
+  /**
+   * perf/adr/0002 step 3 (PER_VIEW_DATA): the detail page's project, from GET /projects/{id}/full instead of the
+   * full list. `detail` is the last result for `detail.id`; it is replaced only when a newer one for the id still
+   * open arrives, so a re-fetch after a mutation keeps the view mounted.
+   */
+  detail: { id: string; project?: Project; status?: 403 | 404 | 'error' } | null;
+  _detailRequestedId: string | null;
+  fetchProjectDetail: (id: string) => Promise<void>;
   addProject: (project: Project) => Promise<Project | undefined>;
   /**
    * Fetch actors (users with access) for a given project
@@ -93,7 +103,9 @@ interface ProjectState {
   _projectActorsHydrated: boolean;
 }
 
-const initialState: Pick<ProjectState, 'projects' | 'projectsForKpis' | 'summaryProjects' | 'recentHistory' | 'projectActors' | '_projectActorsId' | '_hydrated' | '_summaryHydrated' | '_summaryLoading' | '_summaryError' | '_recentHistoryHydrated' | '_projectsForKpisHydrated' | '_projectActorsHydrated'> = {
+const initialState: Pick<ProjectState, 'detail' | '_detailRequestedId' | 'projects' | 'projectsForKpis' | 'summaryProjects' | 'recentHistory' | 'projectActors' | '_projectActorsId' | '_hydrated' | '_summaryHydrated' | '_summaryLoading' | '_summaryError' | '_recentHistoryHydrated' | '_projectsForKpisHydrated' | '_projectActorsHydrated'> = {
+  detail: null,
+  _detailRequestedId: null,
   projects: [] as Project[],
   summaryProjects: [] as ProjectSummary[],
   projectsForKpis: [],
@@ -203,12 +215,38 @@ export const useProjectStore = create<ProjectState>((set, get) => ({
       console.error("Error in fetchProjectsForKpis:", error);
     }
   },
+  fetchProjectDetail: async (id) => {
+    set({ _detailRequestedId: id });
+    let result: NonNullable<ProjectState['detail']>;
+    try {
+      const r = await getProjectInScope<Project>(id);
+      result = 'project' in r ? { id, project: r.project } : { id, status: r.status };
+    } catch (error) {
+      console.error('Error in fetchProjectDetail:', error);
+      result = { id, status: 'error' };
+    }
+    if (get()._detailRequestedId !== id) return; // the user has moved on to another project
+    if (result.status === 'error' && get().detail?.id === id && get().detail?.project) return; // keep what is shown
+    const fresh = result.project;
+    // Keep the list's copy of this project as fresh as the detail, for pages that read the list next
+    set(state => ({
+      detail: result,
+      projects: fresh ? state.projects.map(p => (p.id === id ? fresh : p)) : state.projects,
+    }));
+  },
   updateProject: async (project) => {
     try {
       await fetchFromApi(`projects/${project.id}`, {
         method: 'PATCH',
         body: JSON.stringify(project),
       });
+      if (isFlagOn('PER_VIEW_DATA')) {
+        // perf/adr/0002 step 3: re-read the saved project for the detail page; every other dataset, the full
+        // list included, is re-fetched by the next page that reads it
+        set({ _hydrated: false, _summaryHydrated: false, _recentHistoryHydrated: false, _projectsForKpisHydrated: false });
+        if (project.id) await get().fetchProjectDetail(project.id);
+        return;
+      }
       set({ _hydrated: false, _summaryHydrated: false, _recentHistoryHydrated: false, _projectsForKpisHydrated: false }); // force re-fetch for all datasets
       await get().fetchProjects();
     } catch (error) {
