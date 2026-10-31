@@ -14,6 +14,7 @@ import { useDivisionStore } from '@/stores/division-store';
 import { useProjectMasterStore } from '@/stores/project-master-store';
 import { backend } from './fake-backend';
 import { stubArgs as stubArgsRef } from './stubs';
+import { clearToasts } from './toast-log';
 
 // Users are in Morocco; pin the zone so date rendering is the same on every machine (UTC+1 outside Ramadan).
 process.env.TZ = 'Africa/Casablanca';
@@ -90,6 +91,7 @@ export function projectAt(stage: ProjectStage, overrides: Partial<Project> = {})
 
 export function resetStores(current: User, projects: Project[] = []) {
   backend.reset();
+  clearToasts();
   backend.responses.projects = projects;
   for (const k of Object.keys(stubArgsRef)) delete stubArgsRef[k];
   localStorage.clear();

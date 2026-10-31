@@ -207,7 +207,7 @@ exports[`SmDaoView: what each handler sends > approve a market without a contrac
     },
   ],
   "toasts": [
-    "Marché ApprouvéM-001/2026 est prêt pour la suite.",
+    "Marché Approuvé — M-001/2026 est prêt pour la suite.",
   ],
 }
 `;
@@ -215,9 +215,7 @@ exports[`SmDaoView: what each handler sends > approve a market without a contrac
 exports[`SmDaoView: what each handler sends > approve an unknown market: nothing 1`] = `
 {
   "sent": [],
-  "toasts": [
-    "Marché ApprouvéM-002/2026 est prêt pour la suite.",
-  ],
+  "toasts": [],
 }
 `;
 
@@ -245,7 +243,7 @@ exports[`SmDaoView: what each handler sends > approve market 1`] = `
     },
   ],
   "toasts": [
-    "Marché ApprouvéM-002/2026 est prêt pour la suite.",
+    "Marché Approuvé — M-002/2026 est prêt pour la suite.",
   ],
 }
 `;
@@ -274,7 +272,7 @@ exports[`SmDaoView: what each handler sends > approve market looked up by refere
     },
   ],
   "toasts": [
-    "Marché ApprouvéM-002/2026 est prêt pour la suite.",
+    "Marché Approuvé — M-002/2026 est prêt pour la suite.",
   ],
 }
 `;
@@ -303,7 +301,7 @@ exports[`SmDaoView: what each handler sends > confirm final guarantee 1`] = `
     },
   ],
   "toasts": [
-    "Caution confirméeLe dépôt de la caution pour M-001/2026 a été enregistré.",
+    "Caution confirmée — Le dépôt de la caution pour M-001/2026 a été enregistré.",
   ],
 }
 `;
@@ -332,7 +330,7 @@ exports[`SmDaoView: what each handler sends > confirm market handover 1`] = `
     },
   ],
   "toasts": [
-    "Remise confirméeLa remise de M-001/2026 au prestataire a été enregistrée.",
+    "Remise confirmée — La remise de M-001/2026 au prestataire a été enregistrée.",
   ],
 }
 `;
@@ -360,7 +358,7 @@ exports[`SmDaoView: what each handler sends > end bidding 1`] = `
     },
   ],
   "toasts": [
-    "Étape suivanteLe projet est maintenant en phase d'attribution.",
+    "Étape suivante — Le projet est maintenant en phase d'attribution.",
   ],
 }
 `;
@@ -398,7 +396,7 @@ exports[`SmDaoView: what each handler sends > holder signature (market has a ref
     },
   ],
   "toasts": [
-    "Signature TitulaireLe titulaire a signé le marché M-001/2026.",
+    "Signature Titulaire — Le titulaire a signé le marché M-001/2026.",
   ],
 }
 `;
@@ -406,9 +404,7 @@ exports[`SmDaoView: what each handler sends > holder signature (market has a ref
 exports[`SmDaoView: what each handler sends > holder signature looked up by reference: ignored (id only) 1`] = `
 {
   "sent": [],
-  "toasts": [
-    "ErreurLa référence du marché est obligatoire.",
-  ],
+  "toasts": [],
 }
 `;
 
@@ -449,7 +445,7 @@ exports[`SmDaoView: what each handler sends > holder signature with a typed refe
     },
   ],
   "toasts": [
-    "Signature TitulaireLe titulaire a signé le marché undefined.",
+    "Signature Titulaire — Le titulaire a signé le marché undefined.",
   ],
 }
 `;
@@ -458,7 +454,7 @@ exports[`SmDaoView: what each handler sends > holder signature without any refer
 {
   "sent": [],
   "toasts": [
-    "ErreurLa référence du marché est obligatoire.",
+    "[destructive] Erreur — La référence du marché est obligatoire.",
   ],
 }
 `;
@@ -499,7 +495,7 @@ exports[`SmDaoView: what each handler sends > initiate payment 1`] = `
     },
   ],
   "toasts": [
-    "Dossier TransmisLe dossier de paiement a été envoyé au Service Ordonnateur.",
+    "Dossier Transmis — Le dossier de paiement a été envoyé au Service Ordonnateur.",
   ],
 }
 `;
@@ -536,7 +532,7 @@ exports[`SmDaoView: what each handler sends > mise en demeure 1`] = `
     },
   ],
   "toasts": [
-    "Mise en Demeure EnvoyéeLe prestataire a été formellement mis en demeure.",
+    "[destructive] Mise en Demeure Envoyée — Le prestataire a été formellement mis en demeure.",
   ],
 }
 `;
@@ -545,7 +541,7 @@ exports[`SmDaoView: what each handler sends > mise en demeure without an executi
 {
   "sent": [],
   "toasts": [
-    "ErreurAucune execution associee a ce projet.",
+    "[destructive] Erreur — Aucune execution associee a ce projet.",
   ],
 }
 `;
@@ -574,7 +570,7 @@ exports[`SmDaoView: what each handler sends > notify approval 1`] = `
     },
   ],
   "toasts": [
-    "Approbation NotifiéeLe prestataire de M-001/2026 a été notifié.",
+    "Approbation Notifiée — Le prestataire de M-001/2026 a été notifié.",
   ],
 }
 `;
@@ -602,7 +598,7 @@ exports[`SmDaoView: what each handler sends > publish the tender 1`] = `
     },
   ],
   "toasts": [
-    "Appel d'Offres Publié!Le projet est maintenant visible publiquement.",
+    "Appel d'Offres Publié! — Le projet est maintenant visible publiquement.",
   ],
 }
 `;
@@ -651,7 +647,7 @@ exports[`SmDaoView: what each handler sends > resubmit to SOR 1`] = `
     },
   ],
   "toasts": [
-    "Dossier ResoumisLe dossier de paiement a été renvoyé au Service Ordonnateur.",
+    "Dossier Resoumis — Le dossier de paiement a été renvoyé au Service Ordonnateur.",
   ],
 }
 `;
@@ -683,7 +679,7 @@ exports[`SmDaoView: what each handler sends > resume order 1`] = `
     },
   ],
   "toasts": [
-    "Exécution RepriseUn ordre de reprise a été transmis au prestataire.",
+    "Exécution Reprise — Un ordre de reprise a été transmis au prestataire.",
   ],
 }
 `;
@@ -692,7 +688,7 @@ exports[`SmDaoView: what each handler sends > resume order without an execution:
 {
   "sent": [],
   "toasts": [
-    "ErreurAucune execution associee a ce projet.",
+    "[destructive] Erreur — Aucune execution associee a ce projet.",
   ],
 }
 `;
@@ -701,7 +697,7 @@ exports[`SmDaoView: what each handler sends > return to ST before consulting: bl
 {
   "sent": [],
   "toasts": [
-    "AvertissementAvant de passer à l'étape suivante, veuillez vérifier les éléments ci-dessous.Documents à consulterVeuillez consulter chaque document ci-dessous avant de continuer.CPS.pdfRC.pdf",
+    "Avertissement — Avant de passer à l'étape suivante, veuillez vérifier les éléments ci-dessous. Documents à consulter Veuillez consulter chaque document ci-dessous avant de continuer. CPS.pdf RC.pdf",
   ],
 }
 `;
@@ -763,7 +759,7 @@ exports[`SmDaoView: what each handler sends > return to ST with comments 1`] = `
     },
   ],
   "toasts": [
-    "RetournéDAO a été retourné au ST pour corrections.",
+    "[default] Retourné — DAO a été retourné au ST pour corrections.",
   ],
 }
 `;
@@ -772,7 +768,7 @@ exports[`SmDaoView: what each handler sends > return to ST without comments: ref
 {
   "sent": [],
   "toasts": [
-    "ErreurLes commentaires sont obligatoires.",
+    "[destructive] Erreur — Les commentaires sont obligatoires.",
   ],
 }
 `;
@@ -809,7 +805,7 @@ exports[`SmDaoView: what each handler sends > send to CE (reference already set)
     },
   ],
   "toasts": [
-    "Transmis!L'appel d'offres a été envoyé au Contoleur d'état pour l'évaluation.",
+    "[default] Transmis! — L'appel d'offres a été envoyé au Contoleur d'état pour l'évaluation.",
   ],
 }
 `;
@@ -818,7 +814,7 @@ exports[`SmDaoView: what each handler sends > send to CE before consulting the d
 {
   "sent": [],
   "toasts": [
-    "AvertissementAvant de passer à l'étape suivante, veuillez vérifier les éléments ci-dessous.Documents à consulterVeuillez consulter chaque document ci-dessous avant de continuer.CPS.pdfRC.pdf",
+    "Avertissement — Avant de passer à l'étape suivante, veuillez vérifier les éléments ci-dessous. Documents à consulter Veuillez consulter chaque document ci-dessous avant de continuer. CPS.pdf RC.pdf",
   ],
 }
 `;
@@ -859,7 +855,7 @@ exports[`SmDaoView: what each handler sends > send to CE marks the latest untrea
     },
   ],
   "toasts": [
-    "Transmis!L'appel d'offres a été envoyé au Contoleur d'état pour l'évaluation.",
+    "[default] Transmis! — L'appel d'offres a été envoyé au Contoleur d'état pour l'évaluation.",
   ],
 }
 `;
@@ -900,7 +896,7 @@ exports[`SmDaoView: what each handler sends > send to CE with a typed reference 
     },
   ],
   "toasts": [
-    "Transmis!L'appel d'offres a été envoyé au Contoleur d'état pour l'évaluation.",
+    "[default] Transmis! — L'appel d'offres a été envoyé au Contoleur d'état pour l'évaluation.",
   ],
 }
 `;
@@ -909,7 +905,7 @@ exports[`SmDaoView: what each handler sends > send to CE without any reference: 
 {
   "sent": [],
   "toasts": [
-    "ErreurLa référence du DAO est obligatoire.",
+    "[destructive] Erreur — La référence du DAO est obligatoire.",
   ],
 }
 `;
@@ -937,7 +933,7 @@ exports[`SmDaoView: what each handler sends > sign the DAO 1`] = `
     },
   ],
   "toasts": [
-    "Signé!L'appel d'offres a été signé par le Service Marché.",
+    "Signé! — L'appel d'offres a été signé par le Service Marché.",
   ],
 }
 `;
@@ -983,7 +979,7 @@ exports[`SmDaoView: what each handler sends > start execution 1`] = `
     },
   ],
   "toasts": [
-    "Exécution Démarrée!M-002/2026 est officiellement en phase d'exécution.",
+    "Exécution Démarrée! — M-002/2026 est officiellement en phase d'exécution.",
   ],
 }
 `;
@@ -1016,7 +1012,7 @@ exports[`SmDaoView: what each handler sends > stop order (a stop was requested b
     },
   ],
   "toasts": [
-    "Exécution SuspendueUn ordre d'arrêt a été transmis au prestataire.",
+    "[destructive] Exécution Suspendue — Un ordre d'arrêt a été transmis au prestataire.",
   ],
 }
 `;
@@ -1061,7 +1057,7 @@ exports[`SmDaoView: what each handler sends > stop order (first one) 1`] = `
     },
   ],
   "toasts": [
-    "Exécution SuspendueUn ordre d'arrêt a été transmis au prestataire.",
+    "[destructive] Exécution Suspendue — Un ordre d'arrêt a été transmis au prestataire.",
   ],
 }
 `;
@@ -1070,7 +1066,7 @@ exports[`SmDaoView: what each handler sends > stop order without an execution: r
 {
   "sent": [],
   "toasts": [
-    "ErreurAucune execution associee a ce projet.",
+    "[destructive] Erreur — Aucune execution associee a ce projet.",
   ],
 }
 `;
@@ -1102,7 +1098,7 @@ exports[`SmDaoView: what each handler sends > transmit to commission 1`] = `
     },
   ],
   "toasts": [
-    "Transmis!L'appel d'offres a été transmis à la commission.",
+    "Transmis! — L'appel d'offres a été transmis à la commission.",
   ],
 }
 `;
@@ -1131,7 +1127,7 @@ exports[`SmDaoView: what each handler sends > visa market 1`] = `
     },
   ],
   "toasts": [
-    "Marché ViséM-001/2026 est prêt pour la notification.",
+    "Marché Visé — M-001/2026 est prêt pour la notification.",
   ],
 }
 `;

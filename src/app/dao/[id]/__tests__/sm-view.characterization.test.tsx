@@ -14,8 +14,11 @@ import { backend, installFetchStub } from '@/test/characterization/fake-backend'
 import { stubArgs, ACTION_DATE } from '@/test/characterization/stubs';
 import { ALL_STAGES, consult, freezeClock, outline, patchDiff, projectAt, resetStores, user } from '@/test/characterization/dao-harness';
 import { Toaster } from '@/components/ui/toaster';
+import { toastLog } from '@/test/characterization/toast-log';
 
 vi.mock('@/lib/api', async () => (await import('@/test/characterization/fake-backend')).apiMock());
+vi.mock('@/hooks/use-toast', async (importOriginal) =>
+  (await import('@/test/characterization/toast-log')).recordingToastModule(await importOriginal()));
 vi.mock('@/hooks/use-password-status', () => ({ usePasswordStatus: () => undefined }));
 vi.mock('@/app/dao/[id]/components/dao-details', async () => (await import('@/test/characterization/stubs')).stubModule('DaoDetails'));
 vi.mock('@/app/dao/[id]/components/provisional-timeline', async () => (await import('@/test/characterization/stubs')).stubModule('ProvisionalTimeline'));
@@ -54,7 +57,7 @@ function sentSince(before: Project) {
       : { [w.method]: w.path, body: w.body });
 }
 
-const toasts = () => Array.from(document.querySelectorAll('ol > li')).map(li => li.textContent?.replace(/\s+/g, ' ').trim());
+const toasts = () => [...toastLog];
 
 beforeEach(() => { freezeClock(); installFetchStub(); });
 afterEach(() => { cleanup(); vi.useRealTimers(); vi.unstubAllGlobals(); });

@@ -202,7 +202,7 @@ exports[`CE actions (VALIDATION_CE) > request revisions needs a comment; with on
 
 exports[`CE actions (VALIDATION_CE) > validate is blocked until every document is consulted, and sends nothing 1`] = `
 [
-  "AvertissementAvant de passer à l'étape suivante, veuillez vérifier les éléments ci-dessous.Documents à consulterVeuillez consulter chaque document ci-dessous avant de continuer.CPS.pdfRC.pdf",
+  "Avertissement — Avant de passer à l'étape suivante, veuillez vérifier les éléments ci-dessous. Documents à consulter Veuillez consulter chaque document ci-dessous avant de continuer. CPS.pdf RC.pdf",
 ]
 `;
 
@@ -240,7 +240,7 @@ exports[`CE actions (VALIDATION_CE) > validate, after consulting the documents 1
 
 exports[`CE actions (VALIDATION_CE) > validate, after consulting the documents 2`] = `
 [
-  "Validé!L'appel d'offres a été validé et transmis au SB pour validation de l'estimation.",
+  "[default] Validé! — L'appel d'offres a été validé et transmis au SB pour validation de l'estimation.",
 ]
 `;
 
