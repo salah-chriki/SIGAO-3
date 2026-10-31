@@ -1,0 +1,198 @@
+// @vitest-environment node
+/**
+ * Characterization of the document proxy route handlers in app/api/documents (cleanup hotspot #9): for each
+ * handler and case, the request it forwards upstream (URL, method, headers, body) and the response it returns
+ * (status, headers, body). These four files re-implement the same proxy with differences that are pinned here:
+ * the token source (cookie `token`, cookie `auth-token`, Authorization header), the upstream-error shape, and
+ * which headers pass through.
+ *
+ * Runs in the node environment: these handlers run on the server (getApiBaseUrl takes its server branch).
+ */
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { NextRequest } from 'next/server';
+
+const cookieJar = new Map<string, string>();
+vi.mock('next/headers', () => ({
+  cookies: async () => ({ get: (name: string) => (cookieJar.has(name) ? { name, value: cookieJar.get(name) } : undefined) }),
+}));
+
+import * as download from '../[documentId]/download/route';
+import * as daoDocs from '../dao/[daoId]/route';
+import * as upload from '../upload/route';
+import * as replaceFile from '../[documentId]/replace-file/route';
+
+type Upstream = { status: number; body?: string | null; headers?: Record<string, string> } | 'throw' | 'abort';
+let upstream: Upstream;
+let forwarded: { url: string; method: string; headers: Record<string, string>; body: unknown }[];
+
+async function describeBody(body: unknown) {
+  if (body instanceof FormData) {
+    return Object.fromEntries([...body.entries()].map(([k, v]) => [k, typeof v === 'string' ? v : `File(${(v as File).name})`]));
+  }
+  return body ?? null;
+}
+
+beforeEach(() => {
+  process.env.API_URL = 'http://backend.test/api';
+  cookieJar.clear();
+  forwarded = [];
+  upstream = { status: 200, body: '{"ok":true}', headers: { 'content-type': 'application/json' } };
+  vi.stubGlobal('fetch', vi.fn(async (url: string, init: RequestInit = {}) => {
+    forwarded.push({ url, method: init.method ?? 'GET', headers: { ...(init.headers as Record<string, string>) }, body: await describeBody(init.body) });
+    if (upstream === 'throw') throw new TypeError('fetch failed');
+    if (upstream === 'abort') throw Object.assign(new Error('The operation was aborted'), { name: 'AbortError' });
+    return new Response(upstream.body ?? null, { status: upstream.status, headers: upstream.headers });
+  }));
+  for (const m of ['log', 'warn', 'error'] as const) vi.spyOn(console, m).mockImplementation(() => {});
+});
+afterEach(() => { vi.unstubAllGlobals(); vi.restoreAllMocks(); });
+
+async function outcome(res: Response) {
+  const text = await res.text();
+  let body: unknown = text;
+  try { body = JSON.parse(text); } catch { /* keep text */ }
+  return { status: res.status, headers: Object.fromEntries(res.headers.entries()), body, forwarded };
+}
+
+const req = (url: string, init: { method?: string; headers?: Record<string, string>; body?: BodyInit } = {}) =>
+  new NextRequest(new URL(url, 'http://app.test'), init as never);
+
+function form(fields: Record<string, string | File>) {
+  const f = new FormData();
+  for (const [k, v] of Object.entries(fields)) f.append(k, v);
+  return f;
+}
+const pdf = () => new File(['%PDF'], 'cps.pdf', { type: 'application/pdf' });
+
+const UPSTREAMS: [string, Upstream][] = [
+  ['200 JSON', { status: 200, body: '{"ok":true}', headers: { 'content-type': 'application/json' } }],
+  ['200 file with download headers', { status: 200, body: 'BYTES', headers: { 'content-type': 'application/pdf', 'content-disposition': 'attachment; filename="cps.pdf"', 'content-length': '5', etag: '"e1"', 'x-internal': 'secret' } }],
+  ['200 without content-type', { status: 200, body: 'BYTES' }],
+  ['403 JSON', { status: 403, body: '{"message":"Accès refusé"}', headers: { 'content-type': 'application/json' } }],
+  ['404 text', { status: 404, body: 'Not here' }],
+  ['500 empty', { status: 500, body: null }],
+  ['500 broken JSON', { status: 500, body: '{oops', headers: { 'content-type': 'application/json' } }],
+  ['network failure', 'throw'],
+  ['timeout', 'abort'],
+];
+
+describe('GET /api/documents/[documentId]/download', () => {
+  it.each(UPSTREAMS)('upstream %s', async (_t, up) => {
+    cookieJar.set('token', 'cookie-token');
+    upstream = up;
+    expect(await outcome(await download.GET(req('/api/documents/d 1/download'), { params: { documentId: 'd 1' } }))).toMatchSnapshot();
+  });
+
+  it.each([
+    ['cookie token', () => cookieJar.set('token', 'cookie-token'), {}],
+    ['Authorization header when there is no cookie', () => undefined, { authorization: 'Bearer header-token' }],
+    ['cookie wins over the header', () => cookieJar.set('token', 'cookie-token'), { authorization: 'Bearer header-token' }],
+    ['no token at all (forwarded anyway)', () => undefined, {}],
+    ['a non-Bearer header is ignored', () => undefined, { authorization: 'Basic abc' }],
+  ])('token: %s', async (_t, setup, headers) => {
+    setup();
+    await download.GET(req('/api/documents/d1/download', { headers }), { params: { documentId: 'd1' } });
+    expect(forwarded[0].headers).toMatchSnapshot();
+  });
+
+  it.each(['', '   '])('an empty id (%j) is a 400 without a request', async (id) => {
+    expect(await outcome(await download.GET(req('/api/documents/x/download'), { params: { documentId: id } }))).toMatchSnapshot();
+  });
+});
+
+describe('GET /api/documents/dao/[daoId]', () => {
+  it.each(UPSTREAMS)('upstream %s', async (_t, up) => {
+    cookieJar.set('token', 'cookie-token');
+    upstream = up;
+    expect(await outcome(await daoDocs.GET(req('/api/documents/dao/p1'), { params: { daoId: 'p1' } }))).toMatchSnapshot();
+  });
+
+  it('header token fallback, and no token', async () => {
+    await daoDocs.GET(req('/api/documents/dao/p1', { headers: { authorization: 'Bearer header-token' } }), { params: { daoId: 'p1' } });
+    await daoDocs.GET(req('/api/documents/dao/p1'), { params: { daoId: 'p1' } });
+    expect(forwarded.map(f => f.headers)).toMatchSnapshot();
+  });
+
+  it('an empty id is a 400', async () => {
+    expect(await outcome(await daoDocs.GET(req('/api/documents/dao/x'), { params: { daoId: '' } }))).toMatchSnapshot();
+  });
+});
+
+describe('PATCH /api/documents/dao/[daoId]', () => {
+  const patch = (body: string, headers: Record<string, string> = {}) =>
+    daoDocs.PATCH(req('/api/documents/dao/p1', { method: 'PATCH', body, headers: { 'content-type': 'application/json', ...headers } }), { params: { daoId: 'p1' } });
+
+  it.each(UPSTREAMS)('upstream %s', async (_t, up) => {
+    cookieJar.set('token', 'cookie-token');
+    upstream = up;
+    expect(await outcome(await patch('{"documents":[{"id":"d1"}],"extra":1}'))).toMatchSnapshot();
+  });
+
+  it.each([
+    ['documents not an array', '{"documents":{}}'],
+    ['no documents key', '{}'],
+    ['a body that is not JSON', 'nope'],
+  ])('%s', async (_t, body) => {
+    cookieJar.set('token', 'cookie-token');
+    expect(await outcome(await patch(body))).toMatchSnapshot();
+  });
+
+  it('without any token: 401, nothing forwarded (unlike GET)', async () => {
+    expect(await outcome(await patch('{"documents":[]}'))).toMatchSnapshot();
+  });
+
+  it('header token fallback', async () => {
+    await patch('{"documents":[]}', { authorization: 'Bearer header-token' });
+    expect(forwarded[0].headers).toMatchSnapshot();
+  });
+});
+
+describe('POST /api/documents/upload', () => {
+  const full = () => form({ File: pdf(), Name: 'CPS', Category: 'CPS', DaoId: 'p1' });
+  const post = (body: FormData) => upload.POST(req('/api/documents/upload', { method: 'POST', body }));
+
+  it.each(UPSTREAMS)('upstream %s', async (_t, up) => {
+    cookieJar.set('token', 'cookie-token');
+    upstream = up;
+    expect(await outcome(await post(full()))).toMatchSnapshot();
+  });
+
+  it.each(['File', 'Name', 'Category', 'DaoId'])('missing %s: 400 without a request', async (field) => {
+    cookieJar.set('token', 'cookie-token');
+    const f = full(); f.delete(field);
+    expect(await outcome(await post(f))).toMatchSnapshot();
+  });
+
+  it('without the token cookie: 401 (the Authorization header is not consulted)', async () => {
+    expect(await outcome(await upload.POST(req('/api/documents/upload', { method: 'POST', body: full(), headers: { authorization: 'Bearer header-token' } })))).toMatchSnapshot();
+  });
+
+  it('OPTIONS', async () => {
+    expect(await outcome(await upload.OPTIONS())).toMatchSnapshot();
+  });
+});
+
+describe('PUT /api/documents/[documentId]/replace-file', () => {
+  const put = (body: FormData, headers: Record<string, string> = {}, id = 'd1') =>
+    replaceFile.PUT(req(`/api/documents/${id}/replace-file`, { method: 'PUT', body, headers }), { params: { documentId: id } });
+
+  it.each(UPSTREAMS)('upstream %s', async (_t, up) => {
+    cookieJar.set('auth-token', 'auth-cookie');
+    upstream = up;
+    expect(await outcome(await put(form({ File: pdf() })))).toMatchSnapshot();
+  });
+
+  it.each([
+    ['the auth-token cookie', () => cookieJar.set('auth-token', 'auth-cookie'), {}],
+    ['the Authorization header', () => undefined, { authorization: 'Bearer header-token' }],
+    ['only the `token` cookie the other routes use: 401', () => cookieJar.set('token', 'cookie-token'), {}],
+  ])('token from %s', async (_t, setup, headers) => {
+    setup();
+    expect(await outcome(await put(form({ File: pdf() }), headers))).toMatchSnapshot();
+  });
+
+  it('without a file: 400', async () => {
+    cookieJar.set('auth-token', 'auth-cookie');
+    expect(await outcome(await put(form({ Name: 'x' })))).toMatchSnapshot();
+  });
+});
