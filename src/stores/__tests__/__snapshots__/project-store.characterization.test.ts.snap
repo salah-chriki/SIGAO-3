@@ -1,0 +1,141 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`addProjectWithDocuments (bare fetch, not fetchFromApi) > failure: 201 without an id 1`] = `
+{
+  "attempts": 1,
+  "message": "Les informations fournies ne sont pas valides. Veuillez vérifier les données saisies.",
+  "name": "INVALID_INPUT",
+}
+`;
+
+exports[`addProjectWithDocuments (bare fetch, not fetchFromApi) > failure: 400 with a message 1`] = `
+{
+  "attempts": 1,
+  "message": "Les informations fournies ne sont pas valides. Veuillez vérifier les données saisies.",
+  "name": "INVALID_INPUT",
+}
+`;
+
+exports[`addProjectWithDocuments (bare fetch, not fetchFromApi) > failure: 500 1`] = `
+{
+  "attempts": 1,
+  "message": "Une erreur serveur est survenue. Veuillez réessayer.",
+  "name": "UNKNOWN_ERROR",
+}
+`;
+
+exports[`addProjectWithDocuments (bare fetch, not fetchFromApi) > rejects its input: a non-File entry 1`] = `"Tous les éléments du tableau de fichiers doivent être des objets File"`;
+
+exports[`addProjectWithDocuments (bare fetch, not fetchFromApi) > rejects its input: categories not an array 1`] = `"Les catégories doivent être fournies sous forme de tableau"`;
+
+exports[`addProjectWithDocuments (bare fetch, not fetchFromApi) > rejects its input: counts differ 1`] = `"Le nombre de fichiers doit correspondre au nombre de catégories"`;
+
+exports[`addProjectWithDocuments (bare fetch, not fetchFromApi) > rejects its input: files not an array 1`] = `"Les fichiers doivent être fournis sous forme de tableau"`;
+
+exports[`addProjectWithDocuments (bare fetch, not fetchFromApi) > rejects its input: no project 1`] = `"Les données du projet sont requises"`;
+
+exports[`addProjectWithDocuments (bare fetch, not fetchFromApi) > success: one multipart POST with the bearer token, then the list is re-read 1`] = `
+{
+  "fields": [
+    "ProjectData",
+    "Documents",
+    "DocumentCategories",
+  ],
+  "headers": {
+    "Authorization": "Bearer tok",
+  },
+  "method": "POST",
+  "saved": {
+    "id": "p9",
+  },
+  "then": [
+    "GET projects",
+  ],
+  "url": "/api/projects/with-documents",
+}
+`;
+
+exports[`addProjectWithDocuments (bare fetch, not fetchFromApi) > without a token: fails with the categorized message, without a request 1`] = `
+{
+  "message": "Token d'authentification manquant. Veuillez vous reconnecter.",
+  "name": "UNKNOWN_ERROR",
+  "requests": 0,
+}
+`;
+
+exports[`fetchProjectDetail (PER_VIEW_DATA detail page) > reports a "(404)" error as 1`] = `
+{
+  "id": "p1",
+  "status": 404,
+}
+`;
+
+exports[`fetchProjectDetail (PER_VIEW_DATA detail page) > reports a status-403 error as 1`] = `
+{
+  "id": "p1",
+  "status": 403,
+}
+`;
+
+exports[`fetchProjectDetail (PER_VIEW_DATA detail page) > reports the real failure (generic network error) as 1`] = `
+{
+  "id": "p1",
+  "status": "error",
+}
+`;
+
+exports[`reads and their hydration flags > fetchSummary error message for 401 1`] = `
+{
+  "error": "Votre session a expiré. Veuillez vous reconnecter.",
+  "hydrated": false,
+  "loading": false,
+}
+`;
+
+exports[`reads and their hydration flags > fetchSummary error message for 403 1`] = `
+{
+  "error": "Vous n'avez pas les permissions nécessaires pour accéder à ces données.",
+  "hydrated": false,
+  "loading": false,
+}
+`;
+
+exports[`reads and their hydration flags > fetchSummary error message for 404 1`] = `
+{
+  "error": "Le service demandé n'est pas disponible.",
+  "hydrated": false,
+  "loading": false,
+}
+`;
+
+exports[`reads and their hydration flags > fetchSummary error message for 500 1`] = `
+{
+  "error": "Une erreur serveur est survenue. Veuillez réessayer plus tard.",
+  "hydrated": false,
+  "loading": false,
+}
+`;
+
+exports[`reads and their hydration flags > fetchSummary error message for a message containing fetch 1`] = `
+{
+  "error": "Impossible de se connecter au serveur. Vérifiez votre connexion internet.",
+  "hydrated": false,
+  "loading": false,
+}
+`;
+
+exports[`reads and their hydration flags > fetchSummary error message for anything else 1`] = `
+{
+  "error": "Boom",
+  "hydrated": false,
+  "loading": false,
+}
+`;
+
+exports[`reads and their hydration flags > fetchSummary error message for the real failure (generic network error) 1`] = `
+{
+  "error": "A network error occurred. Please check the backend connection.",
+  "hydrated": false,
+  "loading": false,
+}
+`;
