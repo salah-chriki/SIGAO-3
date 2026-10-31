@@ -5,7 +5,11 @@ exports[`Admin view > Actions tab at AWARDING 1`] = `
 [tab: Échéancier]
 [tab: Les acteurs]
 [tab: Historique]
-<DaoDetails canEditDocuments=false project=Project#p1@AWARDING user=User#admin1(Admin)>"
+<DaoDetails canEditDocuments=false project=Project#p1@AWARDING user=User#admin1(Admin)>
+  children:
+##### Action en Attente
+Le projet est en attente d'une action du Service Marché.
+Responsable: SM"
 `;
 
 exports[`Admin view > Actions tab at CLOSED 1`] = `
@@ -13,7 +17,10 @@ exports[`Admin view > Actions tab at CLOSED 1`] = `
 [tab: Échéancier]
 [tab: Les acteurs]
 [tab: Historique]
-<DaoDetails canEditDocuments=false project=Project#p1@CLOSED user=User#admin1(Admin)>"
+<DaoDetails canEditDocuments=false project=Project#p1@CLOSED user=User#admin1(Admin)>
+  children:
+##### Action en Attente
+Ce projet est terminé et archivé."
 `;
 
 exports[`Admin view > Actions tab at CONTRACTING 1`] = `
@@ -21,7 +28,11 @@ exports[`Admin view > Actions tab at CONTRACTING 1`] = `
 [tab: Échéancier]
 [tab: Les acteurs]
 [tab: Historique]
-<DaoDetails canEditDocuments=false project=Project#p1@CONTRACTING user=User#admin1(Admin)>"
+<DaoDetails canEditDocuments=false project=Project#p1@CONTRACTING user=User#admin1(Admin)>
+  children:
+##### Action en Attente
+Le projet est en attente des actions de contractualisation.
+Responsable: SM"
 `;
 
 exports[`Admin view > Actions tab at ELABORATION 1`] = `
@@ -29,7 +40,11 @@ exports[`Admin view > Actions tab at ELABORATION 1`] = `
 [tab: Échéancier]
 [tab: Les acteurs]
 [tab: Historique]
-<DaoDetails canEditDocuments=false project=Project#p1@ELABORATION user=User#admin1(Admin)>"
+<DaoDetails canEditDocuments=false project=Project#p1@ELABORATION user=User#admin1(Admin)>
+  children:
+##### Action en Attente
+Le projet est en cours d'élaboration ou de révision par le Service Technique.
+Responsable: ST"
 `;
 
 exports[`Admin view > Actions tab at EXECUTION 1`] = `
@@ -37,7 +52,11 @@ exports[`Admin view > Actions tab at EXECUTION 1`] = `
 [tab: Échéancier]
 [tab: Les acteurs]
 [tab: Historique]
-<DaoDetails canEditDocuments=false project=Project#p1@EXECUTION user=User#admin1(Admin)>"
+<DaoDetails canEditDocuments=false project=Project#p1@EXECUTION user=User#admin1(Admin)>
+  children:
+##### Action en Attente
+Le projet est en cours d'exécution par le prestataire. Le ST doit demander la réception une fois le travail terminé.
+Responsable: ST"
 `;
 
 exports[`Admin view > Actions tab at LIQUIDATION 1`] = `
@@ -45,7 +64,11 @@ exports[`Admin view > Actions tab at LIQUIDATION 1`] = `
 [tab: Échéancier]
 [tab: Les acteurs]
 [tab: Historique]
-<DaoDetails canEditDocuments=false project=Project#p1@LIQUIDATION user=User#admin1(Admin)>"
+<DaoDetails canEditDocuments=false project=Project#p1@LIQUIDATION user=User#admin1(Admin)>
+  children:
+##### Action en Attente
+Le projet est en attente des actions de liquidation.
+Responsable: SM"
 `;
 
 exports[`Admin view > Actions tab at READY_FOR_PUBLICATION 1`] = `
@@ -53,7 +76,11 @@ exports[`Admin view > Actions tab at READY_FOR_PUBLICATION 1`] = `
 [tab: Échéancier]
 [tab: Les acteurs]
 [tab: Historique]
-<DaoDetails canEditDocuments=false project=Project#p1@READY_FOR_PUBLICATION user=User#admin1(Admin)>"
+<DaoDetails canEditDocuments=false project=Project#p1@READY_FOR_PUBLICATION user=User#admin1(Admin)>
+  children:
+##### Action en Attente
+Le projet est en attente d'une action du Service Marché.
+Responsable: SM"
 `;
 
 exports[`Admin view > Actions tab at RECEPTION 1`] = `
@@ -61,7 +88,11 @@ exports[`Admin view > Actions tab at RECEPTION 1`] = `
 [tab: Échéancier]
 [tab: Les acteurs]
 [tab: Historique]
-<DaoDetails canEditDocuments=false project=Project#p1@RECEPTION user=User#admin1(Admin)>"
+<DaoDetails canEditDocuments=false project=Project#p1@RECEPTION user=User#admin1(Admin)>
+  children:
+##### Action en Attente
+Le projet est en attente des actions de réception par le Service Technique.
+Responsable: ST"
 `;
 
 exports[`Admin view > Actions tab at TENDERING 1`] = `
@@ -69,7 +100,11 @@ exports[`Admin view > Actions tab at TENDERING 1`] = `
 [tab: Échéancier]
 [tab: Les acteurs]
 [tab: Historique]
-<DaoDetails canEditDocuments=false project=Project#p1@TENDERING user=User#admin1(Admin)>"
+<DaoDetails canEditDocuments=false project=Project#p1@TENDERING user=User#admin1(Admin)>
+  children:
+##### Action en Attente
+Le projet est en attente d'une action du Service Marché.
+Responsable: SM"
 `;
 
 exports[`Admin view > Actions tab at VALIDATION_CE 1`] = `
@@ -77,7 +112,11 @@ exports[`Admin view > Actions tab at VALIDATION_CE 1`] = `
 [tab: Échéancier]
 [tab: Les acteurs]
 [tab: Historique]
-<DaoDetails canEditDocuments=false project=Project#p1@VALIDATION_CE user=User#admin1(Admin)>"
+<DaoDetails canEditDocuments=false project=Project#p1@VALIDATION_CE user=User#admin1(Admin)>
+  children:
+##### Action en Attente
+Le projet est en attente d'évaluation par la Commission d'Évaluation.
+Responsable: CE"
 `;
 
 exports[`Admin view > Actions tab at VALIDATION_ESTIMATION_SB 1`] = `
@@ -85,7 +124,11 @@ exports[`Admin view > Actions tab at VALIDATION_ESTIMATION_SB 1`] = `
 [tab: Échéancier]
 [tab: Les acteurs]
 [tab: Historique]
-<DaoDetails canEditDocuments=false project=Project#p1@VALIDATION_ESTIMATION_SB user=User#admin1(Admin)>"
+<DaoDetails canEditDocuments=false project=Project#p1@VALIDATION_ESTIMATION_SB user=User#admin1(Admin)>
+  children:
+##### Action en Attente
+Le projet est en attente de validation de l'estimation par le Service Budgétaire.
+Responsable: SB"
 `;
 
 exports[`Admin view > Actions tab at VALIDATION_SM 1`] = `
@@ -93,7 +136,11 @@ exports[`Admin view > Actions tab at VALIDATION_SM 1`] = `
 [tab: Échéancier]
 [tab: Les acteurs]
 [tab: Historique]
-<DaoDetails canEditDocuments=false project=Project#p1@VALIDATION_SM user=User#admin1(Admin)>"
+<DaoDetails canEditDocuments=false project=Project#p1@VALIDATION_SM user=User#admin1(Admin)>
+  children:
+##### Action en Attente
+Le projet est en attente de validation par le Service Marché.
+Responsable: SM"
 `;
 
 exports[`Admin view > a CLOSED project 1`] = `
@@ -101,14 +148,21 @@ exports[`Admin view > a CLOSED project 1`] = `
 [tab: Échéancier]
 [tab: Les acteurs]
 [tab: Historique]
-<DaoDetails canEditDocuments=false project=Project#p1@CLOSED user=User#admin1(Admin)>"
+<DaoDetails canEditDocuments=false project=Project#p1@CLOSED user=User#admin1(Admin)>
+  children:
+##### Action en Attente
+Ce projet est terminé et archivé."
 `;
 
 exports[`Admin view > is not affected by the viewer's role field (Admin view rendered for an ST user) 1`] = `
 "[tab: Détails (selected)]
 [tab: Échéancier]
 [tab: Les acteurs]
-<DaoDetails canEditDocuments=false project=Project#p1@VALIDATION_CE user=User#st1(ST)>"
+<DaoDetails canEditDocuments=false project=Project#p1@VALIDATION_CE user=User#st1(ST)>
+  children:
+##### Action en Attente
+Le projet est en attente d'évaluation par la Commission d'Évaluation.
+Responsable: CE"
 `;
 
 exports[`Admin view > names the responsible actor per contracting market 1`] = `
@@ -116,12 +170,20 @@ exports[`Admin view > names the responsible actor per contracting market 1`] = `
 [tab: Échéancier]
 [tab: Les acteurs]
 [tab: Historique]
-<DaoDetails canEditDocuments=false project=Project#p1@CONTRACTING user=User#admin1(Admin)>"
+<DaoDetails canEditDocuments=false project=Project#p1@CONTRACTING user=User#admin1(Admin)>
+  children:
+##### Action en Attente
+Le projet est en attente de signature(s) technique(s). Le projet est en attente des actions de contractualisation.
+Responsable: ST, SM"
 `;
 
 exports[`Admin view > the other tabs, and what they hand to the shared components 1`] = `
 {
-  "Détails": "<DaoDetails canEditDocuments=false project=Project#p1@CONTRACTING user=User#admin1(Admin)>",
+  "Détails": "<DaoDetails canEditDocuments=false project=Project#p1@CONTRACTING user=User#admin1(Admin)>
+  children:
+##### Action en Attente
+Le projet est en attente des actions de contractualisation.
+Responsable: SM",
   "Historique": "<HistoryLog history=[#h1, #h2] markets=[#m-1, #m-2]>",
   "Les acteurs": "<AoActors project=Project#p1@CONTRACTING>",
   "Échéancier": "<ProvisionalTimeline project=Project#p1@CONTRACTING>",

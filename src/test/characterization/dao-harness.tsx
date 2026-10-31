@@ -146,6 +146,13 @@ export function outline(root: HTMLElement = document.body): string {
       flush();
       lines.push(node.firstChild?.textContent ?? '');
       node.querySelectorAll(':scope > button').forEach(b => lines.push(`  [${b.textContent}]`));
+      // what the parent rendered *inside* the stub (children) is part of the screen too
+      const rest = Array.from(node.childNodes).slice(1).filter(c => !(c instanceof HTMLButtonElement));
+      if (rest.length) {
+        lines.push('  children:');
+        rest.forEach(visit);
+        flush();
+      }
       return;
     }
     if (tag === 'button' || role === 'tab' || role === 'button' || tag === 'a') {
