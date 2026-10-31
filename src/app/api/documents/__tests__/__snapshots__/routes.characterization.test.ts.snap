@@ -1501,3 +1501,652 @@ exports[`PUT /api/documents/[documentId]/replace-file > without a file: 400 1`] 
   "status": 400,
 }
 `;
+
+exports[`edges found by mutation testing > GET and PATCH dao documents with an empty id ("   "): 400 without a request 1`] = `
+{
+  "get": {
+    "body": {
+      "error": {
+        "code": "INVALID_DAO_ID",
+        "message": "DAO ID is required",
+      },
+    },
+    "forwarded": [],
+    "headers": {
+      "content-type": "application/json",
+    },
+    "status": 400,
+  },
+  "patch": {
+    "body": {
+      "error": {
+        "code": "INVALID_DAO_ID",
+        "message": "DAO ID is required",
+      },
+    },
+    "forwarded": [],
+    "headers": {
+      "content-type": "application/json",
+    },
+    "status": 400,
+  },
+}
+`;
+
+exports[`edges found by mutation testing > GET and PATCH dao documents with an empty id (""): 400 without a request 1`] = `
+{
+  "get": {
+    "body": {
+      "error": {
+        "code": "INVALID_DAO_ID",
+        "message": "DAO ID is required",
+      },
+    },
+    "forwarded": [],
+    "headers": {
+      "content-type": "application/json",
+    },
+    "status": 400,
+  },
+  "patch": {
+    "body": {
+      "error": {
+        "code": "INVALID_DAO_ID",
+        "message": "DAO ID is required",
+      },
+    },
+    "forwarded": [],
+    "headers": {
+      "content-type": "application/json",
+    },
+    "status": 400,
+  },
+}
+`;
+
+exports[`edges found by mutation testing > GET and PATCH dao documents: the cookie wins over the Authorization header 1`] = `
+[
+  "Bearer cookie-token",
+  "Bearer cookie-token",
+]
+`;
+
+exports[`edges found by mutation testing > dao GET: the error message depends on what was thrown 1`] = `
+{
+  "a name of AbortError": {
+    "body": {
+      "error": {
+        "code": "TIMEOUT_ERROR",
+        "message": "Request timed out while fetching documents",
+      },
+    },
+    "status": 500,
+  },
+  "a name of TimeoutError": {
+    "body": {
+      "error": {
+        "code": "FETCH_ERROR",
+        "message": "signal timed out",
+      },
+    },
+    "status": 500,
+  },
+  "an Error mentioning JSON": {
+    "body": {
+      "error": {
+        "code": "FETCH_ERROR",
+        "message": "Unexpected token in JSON",
+      },
+    },
+    "status": 500,
+  },
+  "an Error mentioning fetch": {
+    "body": {
+      "error": {
+        "code": "NETWORK_ERROR",
+        "message": "Network error while fetching documents",
+      },
+    },
+    "status": 500,
+  },
+  "another Error": {
+    "body": {
+      "error": {
+        "code": "FETCH_ERROR",
+        "message": "disk on fire",
+      },
+    },
+    "status": 500,
+  },
+  "something that is not an Error": {
+    "body": {
+      "error": {
+        "code": "FETCH_ERROR",
+        "message": "Failed to fetch DAO documents",
+      },
+    },
+    "status": 500,
+  },
+}
+`;
+
+exports[`edges found by mutation testing > dao PATCH: the error message depends on what was thrown 1`] = `
+{
+  "a name of AbortError": {
+    "body": {
+      "error": {
+        "code": "TIMEOUT_ERROR",
+        "message": "Request timed out while updating documents",
+      },
+    },
+    "status": 500,
+  },
+  "a name of TimeoutError": {
+    "body": {
+      "error": {
+        "code": "UPDATE_ERROR",
+        "message": "signal timed out",
+      },
+    },
+    "status": 500,
+  },
+  "an Error mentioning JSON": {
+    "body": {
+      "error": {
+        "code": "INVALID_REQUEST",
+        "message": "Invalid request format",
+      },
+    },
+    "status": 500,
+  },
+  "an Error mentioning fetch": {
+    "body": {
+      "error": {
+        "code": "NETWORK_ERROR",
+        "message": "Network error while updating documents",
+      },
+    },
+    "status": 500,
+  },
+  "another Error": {
+    "body": {
+      "error": {
+        "code": "UPDATE_ERROR",
+        "message": "disk on fire",
+      },
+    },
+    "status": 500,
+  },
+  "something that is not an Error": {
+    "body": {
+      "error": {
+        "code": "UPDATE_ERROR",
+        "message": "Failed to update DAO documents",
+      },
+    },
+    "status": 500,
+  },
+}
+`;
+
+exports[`edges found by mutation testing > download: the error message depends on what was thrown 1`] = `
+{
+  "a name of AbortError": {
+    "body": {
+      "error": {
+        "code": "TIMEOUT_ERROR",
+        "message": "Download request timed out",
+      },
+    },
+    "status": 500,
+  },
+  "a name of TimeoutError": {
+    "body": {
+      "error": {
+        "code": "DOWNLOAD_ERROR",
+        "message": "signal timed out",
+      },
+    },
+    "status": 500,
+  },
+  "an Error mentioning JSON": {
+    "body": {
+      "error": {
+        "code": "DOWNLOAD_ERROR",
+        "message": "Unexpected token in JSON",
+      },
+    },
+    "status": 500,
+  },
+  "an Error mentioning fetch": {
+    "body": {
+      "error": {
+        "code": "NETWORK_ERROR",
+        "message": "Network error while downloading document",
+      },
+    },
+    "status": 500,
+  },
+  "another Error": {
+    "body": {
+      "error": {
+        "code": "DOWNLOAD_ERROR",
+        "message": "disk on fire",
+      },
+    },
+    "status": 500,
+  },
+  "something that is not an Error": {
+    "body": {
+      "error": {
+        "code": "DOWNLOAD_ERROR",
+        "message": "Failed to download document",
+      },
+    },
+    "status": 500,
+  },
+}
+`;
+
+exports[`edges found by mutation testing > replace-file: an empty id is a 400; a non-JSON upstream body is wrapped in a message 1`] = `
+{
+  "empty": {
+    "body": {
+      "error": {
+        "code": "MISSING_DOCUMENT_ID",
+        "message": "Document ID is required",
+      },
+    },
+    "forwarded": [
+      {
+        "body": {
+          "File": "File(cps.pdf)",
+        },
+        "headers": {
+          "Authorization": "Bearer auth-cookie",
+        },
+        "method": "PUT",
+        "url": "http://backend.test/api/documents/d1/replace-file",
+      },
+      {
+        "body": {
+          "File": "File(cps.pdf)",
+        },
+        "headers": {
+          "Authorization": "Bearer auth-cookie",
+        },
+        "method": "PUT",
+        "url": "http://backend.test/api/documents/d1/replace-file",
+      },
+    ],
+    "headers": {
+      "content-type": "application/json",
+    },
+    "status": 400,
+  },
+  "emptyBody": {
+    "body": {},
+    "forwarded": [
+      {
+        "body": {
+          "File": "File(cps.pdf)",
+        },
+        "headers": {
+          "Authorization": "Bearer auth-cookie",
+        },
+        "method": "PUT",
+        "url": "http://backend.test/api/documents/d1/replace-file",
+      },
+      {
+        "body": {
+          "File": "File(cps.pdf)",
+        },
+        "headers": {
+          "Authorization": "Bearer auth-cookie",
+        },
+        "method": "PUT",
+        "url": "http://backend.test/api/documents/d1/replace-file",
+      },
+    ],
+    "headers": {
+      "content-type": "application/json",
+    },
+    "status": 200,
+  },
+  "wrapped": {
+    "body": {
+      "message": "not json",
+    },
+    "forwarded": [
+      {
+        "body": {
+          "File": "File(cps.pdf)",
+        },
+        "headers": {
+          "Authorization": "Bearer auth-cookie",
+        },
+        "method": "PUT",
+        "url": "http://backend.test/api/documents/d1/replace-file",
+      },
+      {
+        "body": {
+          "File": "File(cps.pdf)",
+        },
+        "headers": {
+          "Authorization": "Bearer auth-cookie",
+        },
+        "method": "PUT",
+        "url": "http://backend.test/api/documents/d1/replace-file",
+      },
+    ],
+    "headers": {
+      "content-type": "application/json",
+    },
+    "status": 200,
+  },
+}
+`;
+
+exports[`edges found by mutation testing > upload: a present but empty field is refused like a missing one 1`] = `
+{
+  "Category empty": {
+    "body": {
+      "error": {
+        "code": "VALIDATION_ERROR",
+        "message": "Document category is required",
+      },
+    },
+    "forwarded": 0,
+    "status": 400,
+  },
+  "DaoId empty": {
+    "body": {
+      "error": {
+        "code": "VALIDATION_ERROR",
+        "message": "DAO ID is required",
+      },
+    },
+    "forwarded": 0,
+    "status": 400,
+  },
+  "File empty": {
+    "body": {
+      "error": {
+        "code": "VALIDATION_ERROR",
+        "message": "File is required",
+      },
+    },
+    "forwarded": 0,
+    "status": 400,
+  },
+  "Name empty": {
+    "body": {
+      "error": {
+        "code": "VALIDATION_ERROR",
+        "message": "Document name is required",
+      },
+    },
+    "forwarded": 0,
+    "status": 400,
+  },
+}
+`;
+
+exports[`edges found by mutation testing > upload: an upstream that answers with an unparseable JSON body gets a generic message; text bodies are wrapped 1`] = `
+{
+  "200 text": {
+    "body": {
+      "message": "fine",
+    },
+    "forwarded": [
+      {
+        "body": {
+          "Category": "CPS",
+          "DaoId": "p1",
+          "File": "File(cps.pdf)",
+          "Name": "CPS",
+        },
+        "headers": {
+          "Authorization": "Bearer cookie-token",
+        },
+        "method": "POST",
+        "url": "http://backend.test/api/documents/upload",
+      },
+      {
+        "body": {
+          "Category": "CPS",
+          "DaoId": "p1",
+          "File": "File(cps.pdf)",
+          "Name": "CPS",
+        },
+        "headers": {
+          "Authorization": "Bearer cookie-token",
+        },
+        "method": "POST",
+        "url": "http://backend.test/api/documents/upload",
+      },
+      {
+        "body": {
+          "Category": "CPS",
+          "DaoId": "p1",
+          "File": "File(cps.pdf)",
+          "Name": "CPS",
+        },
+        "headers": {
+          "Authorization": "Bearer cookie-token",
+        },
+        "method": "POST",
+        "url": "http://backend.test/api/documents/upload",
+      },
+      {
+        "body": {
+          "Category": "CPS",
+          "DaoId": "p1",
+          "File": "File(cps.pdf)",
+          "Name": "CPS",
+        },
+        "headers": {
+          "Authorization": "Bearer cookie-token",
+        },
+        "method": "POST",
+        "url": "http://backend.test/api/documents/upload",
+      },
+    ],
+    "headers": {
+      "content-type": "application/json",
+    },
+    "status": 200,
+  },
+  "201 JSON-typed but broken": {
+    "body": {
+      "message": "Upload successful",
+      "success": true,
+    },
+    "forwarded": [
+      {
+        "body": {
+          "Category": "CPS",
+          "DaoId": "p1",
+          "File": "File(cps.pdf)",
+          "Name": "CPS",
+        },
+        "headers": {
+          "Authorization": "Bearer cookie-token",
+        },
+        "method": "POST",
+        "url": "http://backend.test/api/documents/upload",
+      },
+      {
+        "body": {
+          "Category": "CPS",
+          "DaoId": "p1",
+          "File": "File(cps.pdf)",
+          "Name": "CPS",
+        },
+        "headers": {
+          "Authorization": "Bearer cookie-token",
+        },
+        "method": "POST",
+        "url": "http://backend.test/api/documents/upload",
+      },
+      {
+        "body": {
+          "Category": "CPS",
+          "DaoId": "p1",
+          "File": "File(cps.pdf)",
+          "Name": "CPS",
+        },
+        "headers": {
+          "Authorization": "Bearer cookie-token",
+        },
+        "method": "POST",
+        "url": "http://backend.test/api/documents/upload",
+      },
+      {
+        "body": {
+          "Category": "CPS",
+          "DaoId": "p1",
+          "File": "File(cps.pdf)",
+          "Name": "CPS",
+        },
+        "headers": {
+          "Authorization": "Bearer cookie-token",
+        },
+        "method": "POST",
+        "url": "http://backend.test/api/documents/upload",
+      },
+    ],
+    "headers": {
+      "content-type": "application/json",
+    },
+    "status": 201,
+  },
+  "400 text": {
+    "body": {
+      "message": "bad",
+    },
+    "forwarded": [
+      {
+        "body": {
+          "Category": "CPS",
+          "DaoId": "p1",
+          "File": "File(cps.pdf)",
+          "Name": "CPS",
+        },
+        "headers": {
+          "Authorization": "Bearer cookie-token",
+        },
+        "method": "POST",
+        "url": "http://backend.test/api/documents/upload",
+      },
+      {
+        "body": {
+          "Category": "CPS",
+          "DaoId": "p1",
+          "File": "File(cps.pdf)",
+          "Name": "CPS",
+        },
+        "headers": {
+          "Authorization": "Bearer cookie-token",
+        },
+        "method": "POST",
+        "url": "http://backend.test/api/documents/upload",
+      },
+      {
+        "body": {
+          "Category": "CPS",
+          "DaoId": "p1",
+          "File": "File(cps.pdf)",
+          "Name": "CPS",
+        },
+        "headers": {
+          "Authorization": "Bearer cookie-token",
+        },
+        "method": "POST",
+        "url": "http://backend.test/api/documents/upload",
+      },
+      {
+        "body": {
+          "Category": "CPS",
+          "DaoId": "p1",
+          "File": "File(cps.pdf)",
+          "Name": "CPS",
+        },
+        "headers": {
+          "Authorization": "Bearer cookie-token",
+        },
+        "method": "POST",
+        "url": "http://backend.test/api/documents/upload",
+      },
+    ],
+    "headers": {
+      "content-type": "application/json",
+    },
+    "status": 400,
+  },
+  "500 JSON-typed but broken": {
+    "body": {
+      "message": "Upload failed",
+      "success": false,
+    },
+    "forwarded": [
+      {
+        "body": {
+          "Category": "CPS",
+          "DaoId": "p1",
+          "File": "File(cps.pdf)",
+          "Name": "CPS",
+        },
+        "headers": {
+          "Authorization": "Bearer cookie-token",
+        },
+        "method": "POST",
+        "url": "http://backend.test/api/documents/upload",
+      },
+      {
+        "body": {
+          "Category": "CPS",
+          "DaoId": "p1",
+          "File": "File(cps.pdf)",
+          "Name": "CPS",
+        },
+        "headers": {
+          "Authorization": "Bearer cookie-token",
+        },
+        "method": "POST",
+        "url": "http://backend.test/api/documents/upload",
+      },
+      {
+        "body": {
+          "Category": "CPS",
+          "DaoId": "p1",
+          "File": "File(cps.pdf)",
+          "Name": "CPS",
+        },
+        "headers": {
+          "Authorization": "Bearer cookie-token",
+        },
+        "method": "POST",
+        "url": "http://backend.test/api/documents/upload",
+      },
+      {
+        "body": {
+          "Category": "CPS",
+          "DaoId": "p1",
+          "File": "File(cps.pdf)",
+          "Name": "CPS",
+        },
+        "headers": {
+          "Authorization": "Bearer cookie-token",
+        },
+        "method": "POST",
+        "url": "http://backend.test/api/documents/upload",
+      },
+    ],
+    "headers": {
+      "content-type": "application/json",
+    },
+    "status": 500,
+  },
+}
+`;
