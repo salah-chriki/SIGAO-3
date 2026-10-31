@@ -101,10 +101,7 @@ exports[`Admin view > a CLOSED project 1`] = `
 [tab: Échéancier]
 [tab: Les acteurs]
 [tab: Historique]
-<DaoDetails canEditDocuments=false project=Project#p1@CLOSED user=User#admin1(Admin)>
-Rejeté!
-Le dossier de paiement a été rejeté et retourné.
-[button: ]"
+<DaoDetails canEditDocuments=false project=Project#p1@CLOSED user=User#admin1(Admin)>"
 `;
 
 exports[`Admin view > is not affected by the viewer's role field (Admin view rendered for an ST user) 1`] = `
@@ -119,10 +116,7 @@ exports[`Admin view > names the responsible actor per contracting market 1`] = `
 [tab: Échéancier]
 [tab: Les acteurs]
 [tab: Historique]
-<DaoDetails canEditDocuments=false project=Project#p1@CONTRACTING user=User#admin1(Admin)>
-Rejeté!
-Le dossier de paiement a été rejeté et retourné.
-[button: ]"
+<DaoDetails canEditDocuments=false project=Project#p1@CONTRACTING user=User#admin1(Admin)>"
 `;
 
 exports[`Admin view > the other tabs, and what they hand to the shared components 1`] = `
@@ -410,10 +404,7 @@ M-001/2026
 Chambres froides A
 Attributaire(s): Alpha 1
 [button: Approuver]
-[button: Rejeter (disabled)]
-Réserve enregistrée
-La réserve du SB sur l'estimation a été transmise au SM pour décision.
-[button: ]"
+[button: Rejeter (disabled)]"
 `;
 
 exports[`SB actions > approve a market budget 1`] = `
@@ -771,10 +762,7 @@ Commentaires / Remarques (en cas de rejet) Obligatoire pour le rejet
 [textarea: Commentaires / Remarques (en cas de rejet)Obligatoire pour le rejet = ""]
 Saisissez un commentaire pour rejeter le dossier
 [button: Valider et Transmettre]
-[button: Rejeter le Dossier (disabled)]
-Rejeté
-L'engagement budgétaire pour M-001/2026 a été rejeté.
-[button: ]"
+[button: Rejeter le Dossier (disabled)]"
 `;
 
 exports[`SOR actions (payment "En examen SOR") > validate and transmit to TP 1`] = `
@@ -1040,10 +1028,7 @@ Raison du Rejet (si applicable) Obligatoire pour le rejet
 [textarea: Raison du Rejet (si applicable)Obligatoire pour le rejet = ""]
 Saisissez un commentaire pour rejeter le dossier
 [button: Valider et Signer]
-[button: Rejeter le Dossier (disabled)]
-Rejeté
-Le dossier de paiement a été retourné au Service Marché pour corrections.
-[button: ]"
+[button: Rejeter le Dossier (disabled)]"
 `;
 
 exports[`TP view > Actions tab at AWARDING 1`] = `

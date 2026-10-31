@@ -12,7 +12,6 @@ import type { Project, ProjectStage } from '@/lib/types';
 import { installFetchStub } from '@/test/characterization/fake-backend';
 import { consult, freezeClock, projectAt, resetStores, user } from '@/test/characterization/dao-harness';
 import { crawl, mountWith, spyCallbacks, type Calls } from '@/test/characterization/crawl';
-import { Toaster } from '@/components/ui/toaster';
 
 vi.mock('@/lib/api', async () => (await import('@/test/characterization/fake-backend')).apiMock());
 vi.mock('@/hooks/use-toast', async (importOriginal) =>
@@ -58,7 +57,7 @@ describe('ValidationActions', () => {
     const p = tweak(projectAt('VALIDATION_SM'));
     prepare(p);
     expect(await both(calls => mountWith(
-      <ValidationActions {...spyCallbacks({ project: p, handleSendToCE: noop, handleReturnToST: noop }, calls)} />, Toaster))).toMatchSnapshot();
+      <ValidationActions {...spyCallbacks({ project: p, handleSendToCE: noop, handleReturnToST: noop }, calls)} />))).toMatchSnapshot();
   });
 });
 
@@ -74,7 +73,7 @@ describe('PublicationActions', () => {
     Object.assign(p.dao, dao);
     prepare(p);
     expect(await both(calls => mountWith(
-      <PublicationActions {...spyCallbacks({ project: p, documents: p.dao.documents, onGoToDocuments: noop, handleTransmitToCommission: noop, handleSignDao: noop, handlePublishTender: noop }, calls)} />, Toaster))).toMatchSnapshot();
+      <PublicationActions {...spyCallbacks({ project: p, documents: p.dao.documents, onGoToDocuments: noop, handleTransmitToCommission: noop, handleSignDao: noop, handlePublishTender: noop }, calls)} />))).toMatchSnapshot();
   });
 
   it('with the DG approval document present', async () => {
@@ -82,7 +81,7 @@ describe('PublicationActions', () => {
     p.dao.documents.push({ id: 'doc-dg', name: 'Accord DG.pdf', url: '#', category: 'Accord du DG', uploadedBy: 'sm1' });
     prepare(p);
     expect(await both(calls => mountWith(
-      <PublicationActions {...spyCallbacks({ project: p, documents: p.dao.documents, onGoToDocuments: noop, handleTransmitToCommission: noop, handleSignDao: noop, handlePublishTender: noop }, calls)} />, Toaster))).toMatchSnapshot();
+      <PublicationActions {...spyCallbacks({ project: p, documents: p.dao.documents, onGoToDocuments: noop, handleTransmitToCommission: noop, handleSignDao: noop, handlePublishTender: noop }, calls)} />))).toMatchSnapshot();
   });
 });
 
@@ -91,7 +90,7 @@ describe('BiddingActions', () => {
     const p = projectAt('TENDERING');
     prepare(p);
     expect(await both(calls => mountWith(
-      <BiddingActions {...spyCallbacks({ project: p, user: sm, handleEndBidding: noop }, calls)} />, Toaster))).toMatchSnapshot();
+      <BiddingActions {...spyCallbacks({ project: p, user: sm, handleEndBidding: noop }, calls)} />))).toMatchSnapshot();
   });
 });
 
@@ -103,7 +102,7 @@ describe('NewAwardActions (writes through the project store itself)', () => {
   ])('%s', async (_t, tweak) => {
     const p = tweak(projectAt('AWARDING'));
     prepare(p);
-    expect(await both(() => mountWith(<NewAwardActions project={p} />, Toaster), p)).toMatchSnapshot();
+    expect(await both(() => mountWith(<NewAwardActions project={p} />), p)).toMatchSnapshot();
   });
 });
 
@@ -117,7 +116,7 @@ describe('ContractingActions, market 1 at each contract step (market 2 untouched
     CONTRACT_STEPS.forEach((k, i) => { (c as Record<string, unknown>)[k] = i < done ? (k === 'finalGuaranteeUrl' ? '#' : true) : (k === 'finalGuaranteeUrl' ? undefined : false); });
     prepare(p);
     const props = { project: p, handleHolderSignature: noop, handleApproveMarket: noop, handleVisaMarket: noop, handleNotifyApproval: noop, handleConfirmMarketHandover: noop, handleConfirmFinalGuarantee: noop, handleStartExecution: noop, isLoading: false };
-    expect(await crawl(calls => mountWith(<ContractingActions {...spyCallbacks(props, calls)} />, Toaster))).toMatchSnapshot();
+    expect(await crawl(calls => mountWith(<ContractingActions {...spyCallbacks(props, calls)} />))).toMatchSnapshot();
   });
 
   it('a budget rejected by SB', async () => {
@@ -125,14 +124,14 @@ describe('ContractingActions, market 1 at each contract step (market 2 untouched
     Object.assign(p.markets![0].contract!, { signedByHolder: true, signedByST: true, budgetApproved: false, budgetRejectionReason: 'Crédits insuffisants' });
     prepare(p);
     const props = { project: p, handleHolderSignature: noop, handleApproveMarket: noop, handleVisaMarket: noop, handleNotifyApproval: noop, handleConfirmMarketHandover: noop, handleConfirmFinalGuarantee: noop, handleStartExecution: noop, isLoading: false };
-    expect(await crawl(calls => mountWith(<ContractingActions {...spyCallbacks(props, calls)} />, Toaster))).toMatchSnapshot();
+    expect(await crawl(calls => mountWith(<ContractingActions {...spyCallbacks(props, calls)} />))).toMatchSnapshot();
   });
 
   it('isLoading disables the actions', async () => {
     const p = projectAt('CONTRACTING');
     prepare(p);
     const props = { project: p, handleHolderSignature: noop, handleApproveMarket: noop, handleVisaMarket: noop, handleNotifyApproval: noop, handleConfirmMarketHandover: noop, handleConfirmFinalGuarantee: noop, handleStartExecution: noop, isLoading: true };
-    expect((await crawl(calls => mountWith(<ContractingActions {...spyCallbacks(props, calls)} />, Toaster))).initial).toMatchSnapshot();
+    expect((await crawl(calls => mountWith(<ContractingActions {...spyCallbacks(props, calls)} />))).initial).toMatchSnapshot();
   });
 });
 
@@ -149,7 +148,7 @@ describe('ExecutionActions', () => {
     prepare(p);
     let comments = '';
     expect(await both(calls => mountWith(
-      <ExecutionActions {...spyCallbacks({ project: p, comments, setComments: (c: string) => { comments = c; }, handleStopOrder: noop, handleResumeOrder: noop, handleMiseEnDemeure: noop }, calls)} />, Toaster))).toMatchSnapshot();
+      <ExecutionActions {...spyCallbacks({ project: p, comments, setComments: (c: string) => { comments = c; }, handleStopOrder: noop, handleResumeOrder: noop, handleMiseEnDemeure: noop }, calls)} />))).toMatchSnapshot();
   });
 });
 
@@ -165,6 +164,6 @@ describe('LiquidationActions', () => {
     const p = projectAt('LIQUIDATION', { payment } as Partial<Project>);
     prepare(p);
     expect(await both(calls => mountWith(
-      <LiquidationActions {...spyCallbacks({ project: p, handleInitiatePayment: noop, handleResubmitToSor: noop }, calls)} />, Toaster))).toMatchSnapshot();
+      <LiquidationActions {...spyCallbacks({ project: p, handleInitiatePayment: noop, handleResubmitToSor: noop }, calls)} />))).toMatchSnapshot();
   });
 });

@@ -127,9 +127,12 @@ export async function crawl(
   return { initial, steps };
 }
 
-/** Render helper that also mounts the Toaster and returns the panel's wrapper */
-export function mountWith(ui: ReactElement, Toaster: () => ReactElement | null) {
-  const { container } = render(<><div data-panel>{ui}</div><Toaster /></>);
+/**
+ * Render helper that returns the panel's wrapper. No <Toaster />: the toast store is module-global, so a
+ * rendered Toaster shows earlier tests' toasts; toasts are read from toast-log.ts instead.
+ */
+export function mountWith(ui: ReactElement) {
+  const { container } = render(<div data-panel>{ui}</div>);
   return container.querySelector('[data-panel]') as HTMLElement;
 }
 

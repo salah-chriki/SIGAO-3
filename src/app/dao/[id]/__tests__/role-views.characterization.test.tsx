@@ -13,7 +13,6 @@ import userEvent from '@testing-library/user-event';
 import type { Project, ProjectStage, User } from '@/lib/types';
 import { backend, installFetchStub } from '@/test/characterization/fake-backend';
 import { ALL_STAGES, consult, dialog, freezeClock, outline, patchDiff, projectAt, resetStores, user } from '@/test/characterization/dao-harness';
-import { Toaster } from '@/components/ui/toaster';
 import { toastLog } from '@/test/characterization/toast-log';
 
 vi.mock('@/lib/api', async () => (await import('@/test/characterization/fake-backend')).apiMock());
@@ -43,7 +42,7 @@ const VIEWS: [string, View, User['role']][] = [
 
 function show(View: View, project: Project, viewer: User) {
   resetStores(viewer, [project]);
-  return render(<><View project={project} user={viewer} /><Toaster /></>);
+  return render(<View project={project} user={viewer} />);
 }
 
 /** Open a confirm-with-date dialog by its trigger and confirm it */
@@ -118,7 +117,7 @@ describe('CE actions (VALIDATION_CE)', () => {
   it('validate, after consulting the documents', async () => {
     const p = projectAt('VALIDATION_CE');
     resetStores(ce, [p]); consult('p1', ce.id, ['doc-1', 'doc-2']);
-    render(<><CeDaoView project={p} user={ce} /><Toaster /></>);
+    render(<CeDaoView project={p} user={ce} />);
     await confirmAction("Valider l'Appel d'Offres", 'Confirmer');
     expect(await sent(p, 2)).toMatchSnapshot();
     expect(toasts()).toMatchSnapshot();
@@ -127,7 +126,7 @@ describe('CE actions (VALIDATION_CE)', () => {
   it('request revisions needs a comment; with one, it sends the project back to SM', async () => {
     const p = projectAt('VALIDATION_CE');
     resetStores(ce, [p]); consult('p1', ce.id, ['doc-1', 'doc-2']);
-    render(<><CeDaoView project={p} user={ce} /><Toaster /></>);
+    render(<CeDaoView project={p} user={ce} />);
     expect((screen.getByRole('button', { name: 'Demander des Révisions' }) as HTMLButtonElement).disabled).toBe(true);
     await userEvent.type(screen.getByRole('textbox'), 'Revoir le CPS');
     await confirmAction('Demander des Révisions', 'Confirmer');
@@ -141,7 +140,7 @@ describe('SB actions', () => {
   it('validate the estimation (VALIDATION_ESTIMATION_SB)', async () => {
     const p = projectAt('VALIDATION_ESTIMATION_SB');
     resetStores(sb, [p]); consult('p1', sb.id, ['doc-1', 'doc-2']);
-    render(<><SbDaoView project={p} user={sb} /><Toaster /></>);
+    render(<SbDaoView project={p} user={sb} />);
     await confirmAction("Valider l'Estimation", 'Confirmer');
     expect(await sent(p, 2)).toMatchSnapshot();
   });
@@ -149,7 +148,7 @@ describe('SB actions', () => {
   it('reject the estimation needs a comment; with one it still moves to READY_FOR_PUBLICATION', async () => {
     const p = projectAt('VALIDATION_ESTIMATION_SB');
     resetStores(sb, [p]);
-    render(<><SbDaoView project={p} user={sb} /><Toaster /></>);
+    render(<SbDaoView project={p} user={sb} />);
     expect((screen.getByRole('button', { name: 'Émettre une Réserve' }) as HTMLButtonElement).disabled).toBe(true);
     await userEvent.type(screen.getByRole('textbox'), 'Estimation trop haute');
     await confirmAction('Émettre une Réserve', 'Confirmer la Réserve');

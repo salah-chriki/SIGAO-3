@@ -19,6 +19,14 @@ import { clearToasts } from './toast-log';
 // Users are in Morocco; pin the zone so date rendering is the same on every machine (UTC+1 outside Ramadan).
 process.env.TZ = 'Africa/Casablanca';
 
+// jsdom lacks what Radix Select and popovers call on pointer events and when opening
+for (const [name, impl] of Object.entries({
+  hasPointerCapture: () => false, setPointerCapture: () => undefined, releasePointerCapture: () => undefined,
+  scrollIntoView: () => undefined,
+})) {
+  if (!(name in Element.prototype)) Object.defineProperty(Element.prototype, name, { value: impl, configurable: true });
+}
+
 export const NOW = new Date('2026-04-15T10:00:00.000Z');
 
 export function freezeClock() {

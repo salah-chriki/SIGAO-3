@@ -13,7 +13,6 @@ import type { Project, ProjectStage } from '@/lib/types';
 import { backend, installFetchStub } from '@/test/characterization/fake-backend';
 import { stubArgs, ACTION_DATE } from '@/test/characterization/stubs';
 import { ALL_STAGES, consult, freezeClock, outline, patchDiff, projectAt, resetStores, user } from '@/test/characterization/dao-harness';
-import { Toaster } from '@/components/ui/toaster';
 import { toastLog } from '@/test/characterization/toast-log';
 
 vi.mock('@/lib/api', async () => (await import('@/test/characterization/fake-backend')).apiMock());
@@ -41,7 +40,7 @@ const OS_EFFECTIVE = new Date('2026-04-20T00:00:00.000');
 
 async function show(project: Project) {
   resetStores(sm, [project]);
-  render(<><SmDaoView project={project} user={sm} /><Toaster /></>);
+  render(<SmDaoView project={project} user={sm} />);
   // action panels are next/dynamic imports: wait for the stub (or the fallback alert) to replace the skeleton
   await waitFor(() => expect(document.querySelector('[data-stub$="Actions"], [role="alert"]')).not.toBeNull());
 }
@@ -154,7 +153,7 @@ describe('SmDaoView: what each handler sends', () => {
     resetStores(sm, [p]);
     stubArgs[button] = args; // resetStores clears stubArgs
     if (consultDocs) consult('p1', sm.id, ['doc-1', 'doc-2']);
-    render(<><SmDaoView project={p} user={sm} /><Toaster /></>);
+    render(<SmDaoView project={p} user={sm} />);
     await userEvent.click(await screen.findByRole('button', { name: button }));
     await settle();
     expect({ sent: sentSince(p), toasts: toasts() }).toMatchSnapshot();
