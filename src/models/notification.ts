@@ -1,11 +1,10 @@
-
-import type { UserRole } from "@/lib/types";
+import type { UserRole } from '@/lib/types';
 
 export type Notification = {
   id?: string;
   userId?: string;
   userRole?: UserRole;
-  actorId: string,
+  actorId: string;
   actorName?: string;
   actorRole?: UserRole;
   projectId: string;

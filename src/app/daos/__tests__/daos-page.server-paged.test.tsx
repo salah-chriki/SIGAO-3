@@ -25,9 +25,14 @@ vi.mock('@/lib/api', () => ({
     if (p === 'projects/summary' && qs) {
       const q = Object.fromEntries(new URLSearchParams(qs)) as Query;
       backend.queries.push(q);
-      if (backend.failNext) { backend.failNext = false; throw new Error('Request failed with status 500'); }
+      if (backend.failNext) {
+        backend.failNext = false;
+        throw new Error('Request failed with status 500');
+      }
       // The server's filtering is tested elsewhere; here a direction filter is enough to tell requests apart
-      const matching = backend.rows.filter(r => !q.directionId || q.directionId === 'all' || r.directionId === q.directionId);
+      const matching = backend.rows.filter(
+        r => !q.directionId || q.directionId === 'all' || r.directionId === q.directionId
+      );
       const size = Number(q.pageSize ?? 0);
       const page = Number(q.page ?? 1);
       const items = size > 0 ? matching.slice((page - 1) * size, page * size) : matching;
@@ -45,7 +50,7 @@ vi.mock('@/components/shared/transition-link', () => ({
   TransitionLink: ({ href, children }: { href: string; children: ReactNode }) => <a href={href}>{children}</a>,
 }));
 const exports = vi.hoisted(() => ({ csv: vi.fn(), excel: vi.fn() }));
-vi.mock('@/lib/export-utils', async (importOriginal) => {
+vi.mock('@/lib/export-utils', async importOriginal => {
   const actual = await importOriginal<typeof import('@/lib/export-utils')>();
   return { ...actual, exportToCSV: exports.csv, exportToExcel: exports.excel };
 });
@@ -62,30 +67,65 @@ Element.prototype.scrollIntoView = () => {};
 
 function row(i: number, dir: string, masterId: string | null = 'm1') {
   return {
-    id: `p${i}`, name: `DAO ${String(i).padStart(3, '0')}`, initiatorId: 'u', initiator: { name: 'Init', role: 'ST' },
-    directionId: dir, directionAbbreviation: dir.toUpperCase(), divisionId: 'd', divisionAbbreviation: 'D',
-    stage: 'VALIDATION_SM', createdAt: '2026-01-01T00:00:00Z', updatedAt: '2026-01-01T00:00:00Z',
-    dao: { reference: `${i}/2026`, estimatedBudget: 1000, expectedLaunchDate: '2026-09-01', documentsCount: 0, lotsCount: 1 },
-    awardedBid: null, execution: null, projectMasterId: masterId,
+    id: `p${i}`,
+    name: `DAO ${String(i).padStart(3, '0')}`,
+    initiatorId: 'u',
+    initiator: { name: 'Init', role: 'ST' },
+    directionId: dir,
+    directionAbbreviation: dir.toUpperCase(),
+    divisionId: 'd',
+    divisionAbbreviation: 'D',
+    stage: 'VALIDATION_SM',
+    createdAt: '2026-01-01T00:00:00Z',
+    updatedAt: '2026-01-01T00:00:00Z',
+    dao: {
+      reference: `${i}/2026`,
+      estimatedBudget: 1000,
+      expectedLaunchDate: '2026-09-01',
+      documentsCount: 0,
+      lotsCount: 1,
+    },
+    awardedBid: null,
+    execution: null,
+    projectMasterId: masterId,
     projectMaster: masterId ? { id: masterId, title: 'Programme' } : { id: '', title: '' },
   };
 }
 
 function names() {
-  return within(screen.getByRole('table')).getAllByRole('row').slice(1).map(r => within(r).getAllByRole('cell')[1].textContent);
+  return within(screen.getByRole('table'))
+    .getAllByRole('row')
+    .slice(1)
+    .map(r => within(r).getAllByRole('cell')[1].textContent);
 }
 
 beforeEach(() => {
   window.__SIGAO_FLAGS__ = { PER_VIEW_DATA: true } as never;
   backend.rows = Array.from({ length: 120 }, (_, i) => row(i + 1, i < 70 ? 'dir-a' : 'dir-b'));
-  backend.facets = { directionIds: ['dir-a', 'dir-b', 'dir-admin'], stages: ['VALIDATION_SM'], projectMasterIds: ['m1'] };
+  backend.facets = {
+    directionIds: ['dir-a', 'dir-b', 'dir-admin'],
+    stages: ['VALIDATION_SM'],
+    projectMasterIds: ['m1'],
+  };
   backend.queries = [];
-  useAuthStore.setState({ user: { id: 'me', fullName: 'Moi', email: 'me@x', role: 'Admin' } as never, isAuthenticated: true });
-  useDirectionStore.setState({ directions: [
-    { id: 'dir-a', name: 'Direction A', abbreviation: 'A' }, { id: 'dir-b', name: 'Direction B', abbreviation: 'B' },
-    { id: 'dir-admin', name: 'Administration', abbreviation: 'ADM' }, { id: 'dir-c', name: 'Direction C', abbreviation: 'C' },
-  ] as never });
-  useProjectMasterStore.setState({ projectMasters: [{ id: 'm1', title: 'Programme' }, { id: 'm2', title: 'Autre' }] as never });
+  useAuthStore.setState({
+    user: { id: 'me', fullName: 'Moi', email: 'me@x', role: 'Admin' } as never,
+    isAuthenticated: true,
+  });
+  useDirectionStore.setState({
+    directions: [
+      { id: 'dir-a', name: 'Direction A', abbreviation: 'A' },
+      { id: 'dir-b', name: 'Direction B', abbreviation: 'B' },
+      { id: 'dir-admin', name: 'Administration', abbreviation: 'ADM' },
+      { id: 'dir-c', name: 'Direction C', abbreviation: 'C' },
+    ] as never,
+  });
+  useProjectMasterStore.setState({
+    projectMasters: [
+      { id: 'm1', title: 'Programme' },
+      { id: 'm2', title: 'Autre' },
+    ] as never,
+  });
 });
 afterEach(() => {
   vi.restoreAllMocks();
@@ -101,7 +141,13 @@ describe('/daos (PER_VIEW_DATA on)', () => {
     expect(names()[0]).toBe('DAO 001');
     expect(screen.getByText(/Supervision des appels d’offres \(120\)/)).toBeInTheDocument();
     expect(screen.getByText('Page 1 / 3')).toBeInTheDocument();
-    expect(backend.queries[0]).toMatchObject({ page: '1', pageSize: '50', directionId: 'all', stage: 'all', projectMaster: 'all' });
+    expect(backend.queries[0]).toMatchObject({
+      page: '1',
+      pageSize: '50',
+      directionId: 'all',
+      stage: 'all',
+      projectMaster: 'all',
+    });
   });
 
   it('pages through the results', async () => {

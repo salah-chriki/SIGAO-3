@@ -14,8 +14,9 @@ import { consult, freezeClock, projectAt, resetStores, user } from '@/test/chara
 import { crawl, mountWith, spyCallbacks, type Calls } from '@/test/characterization/crawl';
 
 vi.mock('@/lib/api', async () => (await import('@/test/characterization/fake-backend')).apiMock());
-vi.mock('@/hooks/use-toast', async (importOriginal) =>
-  (await import('@/test/characterization/toast-log')).recordingToastModule(await importOriginal()));
+vi.mock('@/hooks/use-toast', async importOriginal =>
+  (await import('@/test/characterization/toast-log')).recordingToastModule(await importOriginal())
+);
 vi.mock('@/hooks/use-password-status', () => ({ usePasswordStatus: () => undefined }));
 
 import { ValidationActions } from '../components/sm-dao-actions/validation-actions';
@@ -37,27 +38,61 @@ function prepare(project: Project) {
   consult('p1', sm.id, ['doc-1', 'doc-2']);
 }
 
-beforeEach(() => { freezeClock(); installFetchStub(); });
-afterEach(() => { cleanup(); vi.useRealTimers(); vi.unstubAllGlobals(); });
+beforeEach(() => {
+  freezeClock();
+  installFetchStub();
+});
+afterEach(() => {
+  cleanup();
+  vi.useRealTimers();
+  vi.unstubAllGlobals();
+});
 
 async function both(mount: (calls: Calls) => HTMLElement, before?: Project) {
-  return { asRendered: await crawl(mount, { before }), withFieldsFilled: await crawl(mount, { prefill: true, before }) };
+  return {
+    asRendered: await crawl(mount, { before }),
+    withFieldsFilled: await crawl(mount, { prefill: true, before }),
+  };
 }
 
 describe('ValidationActions', () => {
   it.each([
     ['with a reference', (p: Project) => p],
-    ['without a reference', (p: Project) => { p.dao.reference = undefined; return p; }],
-    ['after a CE revision request', (p: Project) => {
-      p.dao.revisions = [{ userId: 'ce1', from: 'CE', comment: 'Revoir le RC', date: '2026-02-20T10:00:00Z' as never, treated: false }];
-      p.history.push({ id: 'h3', timestamp: '2026-02-20T10:00:00Z', actionDate: '2026-02-20', userId: 'ce1', action: 'DAO_REVISION_REQUEST_CE', details: 'Revoir le RC', stage: 'VALIDATION_SM' } as never);
-      return p;
-    }],
+    [
+      'without a reference',
+      (p: Project) => {
+        p.dao.reference = undefined;
+        return p;
+      },
+    ],
+    [
+      'after a CE revision request',
+      (p: Project) => {
+        p.dao.revisions = [
+          { userId: 'ce1', from: 'CE', comment: 'Revoir le RC', date: '2026-02-20T10:00:00Z' as never, treated: false },
+        ];
+        p.history.push({
+          id: 'h3',
+          timestamp: '2026-02-20T10:00:00Z',
+          actionDate: '2026-02-20',
+          userId: 'ce1',
+          action: 'DAO_REVISION_REQUEST_CE',
+          details: 'Revoir le RC',
+          stage: 'VALIDATION_SM',
+        } as never);
+        return p;
+      },
+    ],
   ])('%s', async (_t, tweak) => {
     const p = tweak(projectAt('VALIDATION_SM'));
     prepare(p);
-    expect(await both(calls => mountWith(
-      <ValidationActions {...spyCallbacks({ project: p, handleSendToCE: noop, handleReturnToST: noop }, calls)} />))).toMatchSnapshot();
+    expect(
+      await both(calls =>
+        mountWith(
+          <ValidationActions {...spyCallbacks({ project: p, handleSendToCE: noop, handleReturnToST: noop }, calls)} />
+        )
+      )
+    ).toMatchSnapshot();
   });
 });
 
@@ -72,16 +107,56 @@ describe('PublicationActions', () => {
     const p = projectAt('READY_FOR_PUBLICATION');
     Object.assign(p.dao, dao);
     prepare(p);
-    expect(await both(calls => mountWith(
-      <PublicationActions {...spyCallbacks({ project: p, documents: p.dao.documents, onGoToDocuments: noop, handleTransmitToCommission: noop, handleSignDao: noop, handlePublishTender: noop }, calls)} />))).toMatchSnapshot();
+    expect(
+      await both(calls =>
+        mountWith(
+          <PublicationActions
+            {...spyCallbacks(
+              {
+                project: p,
+                documents: p.dao.documents,
+                onGoToDocuments: noop,
+                handleTransmitToCommission: noop,
+                handleSignDao: noop,
+                handlePublishTender: noop,
+              },
+              calls
+            )}
+          />
+        )
+      )
+    ).toMatchSnapshot();
   });
 
   it('with the DG approval document present', async () => {
     const p = projectAt('READY_FOR_PUBLICATION');
-    p.dao.documents.push({ id: 'doc-dg', name: 'Accord DG.pdf', url: '#', category: 'Accord du DG', uploadedBy: 'sm1' });
+    p.dao.documents.push({
+      id: 'doc-dg',
+      name: 'Accord DG.pdf',
+      url: '#',
+      category: 'Accord du DG',
+      uploadedBy: 'sm1',
+    });
     prepare(p);
-    expect(await both(calls => mountWith(
-      <PublicationActions {...spyCallbacks({ project: p, documents: p.dao.documents, onGoToDocuments: noop, handleTransmitToCommission: noop, handleSignDao: noop, handlePublishTender: noop }, calls)} />))).toMatchSnapshot();
+    expect(
+      await both(calls =>
+        mountWith(
+          <PublicationActions
+            {...spyCallbacks(
+              {
+                project: p,
+                documents: p.dao.documents,
+                onGoToDocuments: noop,
+                handleTransmitToCommission: noop,
+                handleSignDao: noop,
+                handlePublishTender: noop,
+              },
+              calls
+            )}
+          />
+        )
+      )
+    ).toMatchSnapshot();
   });
 });
 
@@ -89,16 +164,31 @@ describe('BiddingActions', () => {
   it('tendering', async () => {
     const p = projectAt('TENDERING');
     prepare(p);
-    expect(await both(calls => mountWith(
-      <BiddingActions {...spyCallbacks({ project: p, user: sm, handleEndBidding: noop }, calls)} />))).toMatchSnapshot();
+    expect(
+      await both(calls =>
+        mountWith(<BiddingActions {...spyCallbacks({ project: p, user: sm, handleEndBidding: noop }, calls)} />)
+      )
+    ).toMatchSnapshot();
   });
 });
 
 describe('NewAwardActions (writes through the project store itself)', () => {
   it.each([
     ['no award yet', (p: Project) => p],
-    ['lot 1 awarded', (p: Project) => { p.dao.lots[0].awardedBidId = 'bid-1-a'; return p; }],
-    ['lot 2 has no bids', (p: Project) => { p.dao.lots[1].bids = []; return p; }],
+    [
+      'lot 1 awarded',
+      (p: Project) => {
+        p.dao.lots[0].awardedBidId = 'bid-1-a';
+        return p;
+      },
+    ],
+    [
+      'lot 2 has no bids',
+      (p: Project) => {
+        p.dao.lots[1].bids = [];
+        return p;
+      },
+    ],
   ])('%s', async (_t, tweak) => {
     const p = tweak(projectAt('AWARDING'));
     prepare(p);
@@ -106,49 +196,135 @@ describe('NewAwardActions (writes through the project store itself)', () => {
   });
 });
 
-const CONTRACT_STEPS = ['signedByHolder', 'signedByST', 'budgetApproved', 'marketApproved', 'marketVisa', 'approvalNotified', 'prestataireSigned', 'finalGuaranteeUrl'] as const;
+const CONTRACT_STEPS = [
+  'signedByHolder',
+  'signedByST',
+  'budgetApproved',
+  'marketApproved',
+  'marketVisa',
+  'approvalNotified',
+  'prestataireSigned',
+  'finalGuaranteeUrl',
+] as const;
 
 describe('ContractingActions, market 1 at each contract step (market 2 untouched)', () => {
-  it.each(CONTRACT_STEPS.map((_, i) => [i === 0 ? 'nothing signed' : `up to ${CONTRACT_STEPS[i - 1]}`, i] as const)
-    .concat([['every step done', CONTRACT_STEPS.length]]))('%s', async (_t, done) => {
+  it.each(
+    CONTRACT_STEPS.map((_, i) => [i === 0 ? 'nothing signed' : `up to ${CONTRACT_STEPS[i - 1]}`, i] as const).concat([
+      ['every step done', CONTRACT_STEPS.length],
+    ])
+  )('%s', async (_t, done) => {
     const p = projectAt('CONTRACTING');
     const c = p.markets![0].contract!;
-    CONTRACT_STEPS.forEach((k, i) => { (c as unknown as Record<string, unknown>)[k] = i < done ? (k === 'finalGuaranteeUrl' ? '#' : true) : (k === 'finalGuaranteeUrl' ? undefined : false); });
+    CONTRACT_STEPS.forEach((k, i) => {
+      (c as unknown as Record<string, unknown>)[k] =
+        i < done ? (k === 'finalGuaranteeUrl' ? '#' : true) : k === 'finalGuaranteeUrl' ? undefined : false;
+    });
     prepare(p);
-    const props = { project: p, handleHolderSignature: noop, handleApproveMarket: noop, handleVisaMarket: noop, handleNotifyApproval: noop, handleConfirmMarketHandover: noop, handleConfirmFinalGuarantee: noop, handleStartExecution: noop, isLoading: false };
+    const props = {
+      project: p,
+      handleHolderSignature: noop,
+      handleApproveMarket: noop,
+      handleVisaMarket: noop,
+      handleNotifyApproval: noop,
+      handleConfirmMarketHandover: noop,
+      handleConfirmFinalGuarantee: noop,
+      handleStartExecution: noop,
+      isLoading: false,
+    };
     expect(await crawl(calls => mountWith(<ContractingActions {...spyCallbacks(props, calls)} />))).toMatchSnapshot();
   });
 
   it('a budget rejected by SB', async () => {
     const p = projectAt('CONTRACTING');
-    Object.assign(p.markets![0].contract!, { signedByHolder: true, signedByST: true, budgetApproved: false, budgetRejectionReason: 'Crédits insuffisants' });
+    Object.assign(p.markets![0].contract!, {
+      signedByHolder: true,
+      signedByST: true,
+      budgetApproved: false,
+      budgetRejectionReason: 'Crédits insuffisants',
+    });
     prepare(p);
-    const props = { project: p, handleHolderSignature: noop, handleApproveMarket: noop, handleVisaMarket: noop, handleNotifyApproval: noop, handleConfirmMarketHandover: noop, handleConfirmFinalGuarantee: noop, handleStartExecution: noop, isLoading: false };
+    const props = {
+      project: p,
+      handleHolderSignature: noop,
+      handleApproveMarket: noop,
+      handleVisaMarket: noop,
+      handleNotifyApproval: noop,
+      handleConfirmMarketHandover: noop,
+      handleConfirmFinalGuarantee: noop,
+      handleStartExecution: noop,
+      isLoading: false,
+    };
     expect(await crawl(calls => mountWith(<ContractingActions {...spyCallbacks(props, calls)} />))).toMatchSnapshot();
   });
 
   it('isLoading disables the actions', async () => {
     const p = projectAt('CONTRACTING');
     prepare(p);
-    const props = { project: p, handleHolderSignature: noop, handleApproveMarket: noop, handleVisaMarket: noop, handleNotifyApproval: noop, handleConfirmMarketHandover: noop, handleConfirmFinalGuarantee: noop, handleStartExecution: noop, isLoading: true };
-    expect((await crawl(calls => mountWith(<ContractingActions {...spyCallbacks(props, calls)} />))).initial).toMatchSnapshot();
+    const props = {
+      project: p,
+      handleHolderSignature: noop,
+      handleApproveMarket: noop,
+      handleVisaMarket: noop,
+      handleNotifyApproval: noop,
+      handleConfirmMarketHandover: noop,
+      handleConfirmFinalGuarantee: noop,
+      handleStartExecution: noop,
+      isLoading: true,
+    };
+    expect(
+      (await crawl(calls => mountWith(<ContractingActions {...spyCallbacks(props, calls)} />))).initial
+    ).toMatchSnapshot();
   });
 });
 
 describe('ExecutionActions', () => {
   const states: [string, ProjectStage, Project['execution']][] = [
     ['running', 'EXECUTION', { status: 'En cours' }],
-    ['suspended', 'EXECUTION', { status: 'Suspendu', stopOrder: { requestedBy: 'st1', requestDate: '2026-04-10T08:00:00Z' as never } }],
-    ['stop requested by ST', 'EXECUTION', { status: 'En cours', stopOrder: { requestedBy: 'st1', requestDate: '2026-04-10T08:00:00Z' as never, reason: 'Pluie' } }],
-    ['under mise en demeure', 'EXECUTION', { status: 'En mise en demeure', miseEnDemeure: { date: '2026-04-11T08:00:00Z' as never, reason: 'Retard' } }],
+    [
+      'suspended',
+      'EXECUTION',
+      { status: 'Suspendu', stopOrder: { requestedBy: 'st1', requestDate: '2026-04-10T08:00:00Z' as never } },
+    ],
+    [
+      'stop requested by ST',
+      'EXECUTION',
+      {
+        status: 'En cours',
+        stopOrder: { requestedBy: 'st1', requestDate: '2026-04-10T08:00:00Z' as never, reason: 'Pluie' },
+      },
+    ],
+    [
+      'under mise en demeure',
+      'EXECUTION',
+      { status: 'En mise en demeure', miseEnDemeure: { date: '2026-04-11T08:00:00Z' as never, reason: 'Retard' } },
+    ],
     ['reception', 'RECEPTION', { status: 'En attente de réception' }],
   ];
   it.each(states)('%s', async (_t, stage, execution) => {
     const p = projectAt(stage, { execution } as Partial<Project>);
     prepare(p);
     let comments = '';
-    expect(await both(calls => mountWith(
-      <ExecutionActions {...spyCallbacks({ project: p, comments, setComments: (c: string) => { comments = c; }, handleStopOrder: noop, handleResumeOrder: noop, handleMiseEnDemeure: noop }, calls)} />))).toMatchSnapshot();
+    expect(
+      await both(calls =>
+        mountWith(
+          <ExecutionActions
+            {...spyCallbacks(
+              {
+                project: p,
+                comments,
+                setComments: (c: string) => {
+                  comments = c;
+                },
+                handleStopOrder: noop,
+                handleResumeOrder: noop,
+                handleMiseEnDemeure: noop,
+              },
+              calls
+            )}
+          />
+        )
+      )
+    ).toMatchSnapshot();
   });
 });
 
@@ -163,7 +339,14 @@ describe('LiquidationActions', () => {
   it.each(states)('%s', async (_t, payment) => {
     const p = projectAt('LIQUIDATION', { payment } as Partial<Project>);
     prepare(p);
-    expect(await both(calls => mountWith(
-      <LiquidationActions {...spyCallbacks({ project: p, handleInitiatePayment: noop, handleResubmitToSor: noop }, calls)} />))).toMatchSnapshot();
+    expect(
+      await both(calls =>
+        mountWith(
+          <LiquidationActions
+            {...spyCallbacks({ project: p, handleInitiatePayment: noop, handleResubmitToSor: noop }, calls)}
+          />
+        )
+      )
+    ).toMatchSnapshot();
   });
 });

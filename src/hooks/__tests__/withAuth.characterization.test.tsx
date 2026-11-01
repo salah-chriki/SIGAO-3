@@ -41,7 +41,9 @@ import { useProjectStore } from '@/stores/project-store';
 
 function gate() {
   let release!: () => void;
-  const promise = new Promise<void>(r => { release = r; });
+  const promise = new Promise<void>(r => {
+    release = r;
+  });
   return { promise, release };
 }
 
@@ -51,13 +53,23 @@ beforeEach(() => {
   window.__SIGAO_FLAGS__ = { PER_VIEW_DATA: false, SESSION_BOOTSTRAP: false } as never;
   backend.projectsGate = null;
   backend.validate = { status: 200, body: { valid: true, user: ADMIN } };
-  vi.stubGlobal('fetch', vi.fn(async (url: string) => {
-    const path = String(url).split('/api/')[1]?.split('?')[0];
-    if (path === 'auth/validate') return new Response(JSON.stringify(backend.validate.body), { status: backend.validate.status });
-    if (path === 'auth/password-status') return new Response(JSON.stringify({ needsChange: false, isExpired: false }), { status: 200 });
-    return new Response('{}', { status: 404 });
-  }));
-  useAuthStore.setState({ user: null, token: 'header.eyJleHAiOjQxMDI0NDQ4MDB9.sig', isAuthenticated: false, allUsers: [] });
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(async (url: string) => {
+      const path = String(url).split('/api/')[1]?.split('?')[0];
+      if (path === 'auth/validate')
+        return new Response(JSON.stringify(backend.validate.body), { status: backend.validate.status });
+      if (path === 'auth/password-status')
+        return new Response(JSON.stringify({ needsChange: false, isExpired: false }), { status: 200 });
+      return new Response('{}', { status: 404 });
+    })
+  );
+  useAuthStore.setState({
+    user: null,
+    token: 'header.eyJleHAiOjQxMDI0NDQ4MDB9.sig',
+    isAuthenticated: false,
+    allUsers: [],
+  });
   useProjectStore.setState({ projects: [], _hydrated: false });
   router.replace.mockReset();
   vi.spyOn(console, 'warn').mockImplementation(() => {});
@@ -84,12 +96,17 @@ describe('withAuth on a hard load (PER_VIEW_DATA off)', () => {
 
   it('shows the skeleton, not the page, until validation returns', async () => {
     let releaseValidate!: () => void;
-    const validateGate = new Promise<void>(r => { releaseValidate = r; });
+    const validateGate = new Promise<void>(r => {
+      releaseValidate = r;
+    });
     const realFetch = global.fetch as ReturnType<typeof vi.fn>;
-    vi.stubGlobal('fetch', vi.fn(async (url: string, init?: RequestInit) => {
-      if (String(url).includes('auth/validate')) await validateGate;
-      return realFetch(url, init);
-    }));
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string, init?: RequestInit) => {
+        if (String(url).includes('auth/validate')) await validateGate;
+        return realFetch(url, init);
+      })
+    );
     const Protected = withAuth(Page);
     render(<Protected />);
     await new Promise(r => setTimeout(r, 20));

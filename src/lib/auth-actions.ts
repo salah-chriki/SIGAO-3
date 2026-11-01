@@ -8,8 +8,8 @@ import { redirect } from 'next/navigation';
  * This can be called from client components
  */
 export async function clearAuthTokenAndRedirect() {
-    (await cookies()).delete('token');
-    redirect('/login');
+  (await cookies()).delete('token');
+  redirect('/login');
 }
 
 /**
@@ -17,7 +17,7 @@ export async function clearAuthTokenAndRedirect() {
  * This can be called from client components or server actions
  */
 export async function clearAuthToken() {
-    (await cookies()).delete('token');
+  (await cookies()).delete('token');
 }
 
 /**
@@ -25,6 +25,6 @@ export async function clearAuthToken() {
  * Clears the auth token and redirects to login
  */
 export async function logoutAction() {
-    (await cookies()).delete('token');
-    redirect('/login');
+  (await cookies()).delete('token');
+  redirect('/login');
 }

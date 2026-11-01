@@ -1,5 +1,17 @@
 import { useCallback } from 'react';
-import { CheckCircle2, Clock, AlertTriangle, FileText, FileSpreadsheet, Paperclip, Plus, Edit, Trash2, Eye, FolderOpen } from 'lucide-react';
+import {
+  CheckCircle2,
+  Clock,
+  AlertTriangle,
+  FileText,
+  FileSpreadsheet,
+  Paperclip,
+  Plus,
+  Edit,
+  Trash2,
+  Eye,
+  FolderOpen,
+} from 'lucide-react';
 import type { Document } from '@/lib/types';
 import type { DocumentStats, DocumentStatus, ManagementMode, ManagementContent } from './types';
 
@@ -38,26 +50,26 @@ export function useDocumentUtils() {
   // Get document status for UI with improved accessibility
   const getDocumentStatus = useCallback((doc: Document): DocumentStatus => {
     if (doc.id) {
-      return { 
-        status: 'uploaded', 
-        label: 'Enregistré', 
-        icon: CheckCircle2, 
-        variant: 'success' as const 
+      return {
+        status: 'uploaded',
+        label: 'Enregistré',
+        icon: CheckCircle2,
+        variant: 'success' as const,
       };
     }
     if (doc.url && doc.url !== '#') {
-      return { 
-        status: 'pending', 
-        label: 'En attente', 
-        icon: Clock, 
-        variant: 'warning' as const 
+      return {
+        status: 'pending',
+        label: 'En attente',
+        icon: Clock,
+        variant: 'warning' as const,
       };
     }
-    return { 
-      status: 'draft', 
-      label: 'Brouillon', 
-      icon: AlertTriangle, 
-      variant: 'outline' as const 
+    return {
+      status: 'draft',
+      label: 'Brouillon',
+      icon: AlertTriangle,
+      variant: 'outline' as const,
     };
   }, []);
 
@@ -76,12 +88,12 @@ export function useDocumentUtils() {
       case 'add':
         return {
           title: 'Ajouter des documents',
-          description: 'Téléversez de nouveaux documents pour votre appel d\'offres',
+          description: "Téléversez de nouveaux documents pour votre appel d'offres",
           icon: Plus,
           color: 'text-blue-600',
           bgColor: 'bg-blue-50',
           showUploader: true,
-          showDocumentList: false
+          showDocumentList: false,
         };
       case 'edit':
         return {
@@ -91,7 +103,7 @@ export function useDocumentUtils() {
           color: 'text-orange-600',
           bgColor: 'bg-orange-50',
           showUploader: true,
-          showDocumentList: true
+          showDocumentList: true,
         };
       case 'delete':
         return {
@@ -101,7 +113,7 @@ export function useDocumentUtils() {
           color: 'text-red-600',
           bgColor: 'bg-red-50',
           showUploader: false,
-          showDocumentList: true
+          showDocumentList: true,
         };
       case 'view':
         return {
@@ -111,7 +123,7 @@ export function useDocumentUtils() {
           color: 'text-green-600',
           bgColor: 'bg-green-50',
           showUploader: false,
-          showDocumentList: true
+          showDocumentList: true,
         };
       default: // overview
         return {
@@ -121,7 +133,7 @@ export function useDocumentUtils() {
           color: 'text-gray-600',
           bgColor: 'bg-gray-50',
           showUploader: true,
-          showDocumentList: true
+          showDocumentList: true,
         };
     }
   }, []);
@@ -131,7 +143,7 @@ export function useDocumentUtils() {
     getFileIcon,
     getDocumentStatus,
     calculateDocumentStats,
-    getManagementContent
+    getManagementContent,
   };
 }
 
@@ -139,35 +151,32 @@ export function useDocumentUtils() {
  * Hook for document operations with improved error handling
  */
 export function useDocumentOperations() {
-  const triggerFileUpload = useCallback((
-    options: {
-      multiple?: boolean;
-      accept?: string;
-      onSelect: (files: FileList) => void;
-    }
-  ) => {
-    const fileInput = document.createElement('input');
-    fileInput.type = 'file';
-    fileInput.accept = options.accept || '.pdf,.doc,.docx,.xls,.xlsx';
-    fileInput.multiple = options.multiple || false;
-    fileInput.setAttribute('aria-label', 'Sélectionner des fichiers à téléverser');
-    
-    fileInput.onchange = (e) => {
-      const files = (e.target as HTMLInputElement).files;
-      if (files && files.length > 0) {
-        options.onSelect(files);
-      }
-    };
-    
-    // Focus management for accessibility
-    fileInput.style.position = 'absolute';
-    fileInput.style.left = '-9999px';
-    document.body.appendChild(fileInput);
-    fileInput.click();
-    document.body.removeChild(fileInput);
-  }, []);
+  const triggerFileUpload = useCallback(
+    (options: { multiple?: boolean; accept?: string; onSelect: (files: FileList) => void }) => {
+      const fileInput = document.createElement('input');
+      fileInput.type = 'file';
+      fileInput.accept = options.accept || '.pdf,.doc,.docx,.xls,.xlsx';
+      fileInput.multiple = options.multiple || false;
+      fileInput.setAttribute('aria-label', 'Sélectionner des fichiers à téléverser');
+
+      fileInput.onchange = e => {
+        const files = (e.target as HTMLInputElement).files;
+        if (files && files.length > 0) {
+          options.onSelect(files);
+        }
+      };
+
+      // Focus management for accessibility
+      fileInput.style.position = 'absolute';
+      fileInput.style.left = '-9999px';
+      document.body.appendChild(fileInput);
+      fileInput.click();
+      document.body.removeChild(fileInput);
+    },
+    []
+  );
 
   return {
-    triggerFileUpload
+    triggerFileUpload,
   };
 }

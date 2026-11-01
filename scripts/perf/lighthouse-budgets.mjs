@@ -40,7 +40,8 @@ const SETTINGS = {
 async function apiLogin(email) {
   if (!process.env.PERF_PASSWORD) throw new Error('PERF_PASSWORD is required for signed-in pages');
   const res = await fetch(`${API}/auth/login`, {
-    method: 'POST', headers: { 'Content-Type': 'application/json' },
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ email, password: process.env.PERF_PASSWORD }),
   });
   if (!res.ok) throw new Error(`login ${email}: ${res.status}`);
@@ -59,14 +60,19 @@ async function measure(spec, token) {
       const url = new URL(BASE);
       await browser.setCookie({ name: 'token', value: token, domain: url.hostname, path: '/', sameSite: 'Lax' });
     }
-    await page.evaluateOnNewDocument((origin, token, flags) => {
-      if (location.origin !== origin) return;
-      if (flags) window.__SIGAO_FLAGS__ = flags;
-      if (token) {
-        localStorage.setItem('token', token);
-        localStorage.setItem('auth-storage', JSON.stringify({ state: { token }, version: 0 }));
-      }
-    }, BASE, token ?? null, FLAGS);
+    await page.evaluateOnNewDocument(
+      (origin, token, flags) => {
+        if (location.origin !== origin) return;
+        if (flags) window.__SIGAO_FLAGS__ = flags;
+        if (token) {
+          localStorage.setItem('token', token);
+          localStorage.setItem('auth-storage', JSON.stringify({ state: { token }, version: 0 }));
+        }
+      },
+      BASE,
+      token ?? null,
+      FLAGS
+    );
     const { lhr, report } = await lighthouse(`${BASE}${spec.path}`, SETTINGS, undefined, page);
     const finalUrl = new URL(lhr.finalDisplayedUrl).pathname;
     if (finalUrl !== spec.path) throw new Error(`${spec.name}: ended on ${finalUrl} (signed out?)`);
@@ -94,15 +100,25 @@ for (const spec of pages) {
   const budget = spec.lcpMs ?? lcpMs;
   const ok = lcp <= budget;
   if (!ok) failed++;
-  rows.push(`| ${spec.name} | \`${spec.path}\` | ${spec.user ?? '–'} | **${lcp}** (${lcps.join(', ')}) | ${median(tbts)} | ${budget}${spec.lcpMs ? ' (ratchet)' : ''} | ${ok ? 'ok' : '**OVER**'} |`);
-  console.log(`${spec.name.padEnd(16)} LCP median ${String(lcp).padStart(5)} ms (runs ${lcps.join(', ')})  TBT ${median(tbts)} ms  budget ${budget}  ${ok ? 'ok' : 'OVER'}`);
+  rows.push(
+    `| ${spec.name} | \`${spec.path}\` | ${spec.user ?? '–'} | **${lcp}** (${lcps.join(', ')}) | ${median(tbts)} | ${budget}${spec.lcpMs ? ' (ratchet)' : ''} | ${ok ? 'ok' : '**OVER**'} |`
+  );
+  console.log(
+    `${spec.name.padEnd(16)} LCP median ${String(lcp).padStart(5)} ms (runs ${lcps.join(', ')})  TBT ${median(tbts)} ms  budget ${budget}  ${ok ? 'ok' : 'OVER'}`
+  );
 }
 
 const summary = [
-  `# Lighthouse LCP budgets`, '',
-  `${new Date().toISOString()} · ${BASE} · flags ${FLAGS ? JSON.stringify(FLAGS) : 'from the build'} · desktop, no throttling · median of ${runs} runs`, '',
-  '| page | path | user | LCP ms, median (runs) | TBT ms | budget ms | |', '|---|---|---|---:|---:|---:|---|', ...rows, '',
-  'TBT is reported, not budgeted: INP needs real interactions and is measured by perf/scripts/journeys.mjs.', '',
+  `# Lighthouse LCP budgets`,
+  '',
+  `${new Date().toISOString()} · ${BASE} · flags ${FLAGS ? JSON.stringify(FLAGS) : 'from the build'} · desktop, no throttling · median of ${runs} runs`,
+  '',
+  '| page | path | user | LCP ms, median (runs) | TBT ms | budget ms | |',
+  '|---|---|---|---:|---:|---:|---|',
+  ...rows,
+  '',
+  'TBT is reported, not budgeted: INP needs real interactions and is measured by perf/scripts/journeys.mjs.',
+  '',
 ].join('\n');
 fs.writeFileSync(path.join(outDir, 'SUMMARY.md'), summary);
 console.log(failed ? `\n${failed} page(s) over the LCP budget` : '\nall pages within the LCP budget');

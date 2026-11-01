@@ -29,11 +29,13 @@ vi.mock('next/navigation', () => ({
 }));
 vi.mock('@/components/shared/transition-link', () => ({
   TransitionLink: ({ href, children, className }: { href: string; children: ReactNode; className?: string }) => (
-    <a href={href} className={className}>{children}</a>
+    <a href={href} className={className}>
+      {children}
+    </a>
   ),
 }));
 const exports = vi.hoisted(() => ({ csv: vi.fn(), excel: vi.fn() }));
-vi.mock('@/lib/export-utils', async (importOriginal) => {
+vi.mock('@/lib/export-utils', async importOriginal => {
   const actual = await importOriginal<typeof import('@/lib/export-utils')>();
   return { ...actual, exportToCSV: exports.csv, exportToExcel: exports.excel };
 });
@@ -51,19 +53,47 @@ Element.prototype.releasePointerCapture = () => {};
 Element.prototype.scrollIntoView = () => {};
 
 type Row = {
-  id: string; name: string; ref: string | null; initiator: string; role?: string; dir: string; dirAbbr: string;
-  stage: string; master: { id: string; title: string }; masterId: string | null; createdAt: string;
-  lots: number; docs: number; budget: number;
+  id: string;
+  name: string;
+  ref: string | null;
+  initiator: string;
+  role?: string;
+  dir: string;
+  dirAbbr: string;
+  stage: string;
+  master: { id: string; title: string };
+  masterId: string | null;
+  createdAt: string;
+  lots: number;
+  docs: number;
+  budget: number;
 };
 
 // Shapes as the API returns them (ProjectSummaryDto, camelCase)
 function summary(r: Row) {
   return {
-    id: r.id, name: r.name, initiatorId: `u-${r.id}`, initiator: { name: r.initiator, role: r.role ?? 'ST' },
-    directionId: r.dir, directionAbbreviation: r.dirAbbr, divisionId: `div-${r.dir}`, divisionAbbreviation: 'DIV',
-    stage: r.stage, createdAt: r.createdAt, updatedAt: r.createdAt,
-    dao: { reference: r.ref, estimatedBudget: r.budget, expectedLaunchDate: '2026-09-01', documentsCount: r.docs, lotsCount: r.lots },
-    awardedBid: null, execution: null, projectMasterId: r.masterId, projectMaster: r.master,
+    id: r.id,
+    name: r.name,
+    initiatorId: `u-${r.id}`,
+    initiator: { name: r.initiator, role: r.role ?? 'ST' },
+    directionId: r.dir,
+    directionAbbreviation: r.dirAbbr,
+    divisionId: `div-${r.dir}`,
+    divisionAbbreviation: 'DIV',
+    stage: r.stage,
+    createdAt: r.createdAt,
+    updatedAt: r.createdAt,
+    dao: {
+      reference: r.ref,
+      estimatedBudget: r.budget,
+      expectedLaunchDate: '2026-09-01',
+      documentsCount: r.docs,
+      lotsCount: r.lots,
+    },
+    awardedBid: null,
+    execution: null,
+    projectMasterId: r.masterId,
+    projectMaster: r.master,
   };
 }
 
@@ -71,11 +101,81 @@ const M1 = { id: 'm1', title: 'Programme laboratoire' };
 const M2 = { id: 'm2', title: 'Bâtiments' };
 const M3 = { id: 'm3', title: 'Réseaux' };
 
-const P1 = summary({ id: 'p1', name: 'Achat de vaccins', ref: '01/2026', initiator: 'Youssef Alaoui', dir: 'dir-dsa', dirAbbr: 'DSA', stage: 'VALIDATION_SM', master: M1, masterId: 'm1', createdAt: '2026-03-01T10:00:00Z', lots: 2, docs: 3, budget: 1500000 });
-const P2 = summary({ id: 'p2', name: 'Maintenance réseau', ref: null, initiator: 'Fatima Bennani', dir: 'dir-sg', dirAbbr: 'SG', stage: 'CONTRACTING', master: M3, masterId: 'm3', createdAt: '2026-06-15T10:00:00Z', lots: 0, docs: 0, budget: 0 });
-const P3 = summary({ id: 'p3', name: 'Fourniture LAB', ref: '07/2025', initiator: 'Karim Tazi', dir: 'dir-dsa', dirAbbr: 'DSA', stage: 'TENDERING', master: M1, masterId: 'm1', createdAt: '2025-12-20T10:00:00Z', lots: 1, docs: 1, budget: 250000 });
-const P4 = summary({ id: 'p4', name: 'Travaux', ref: 'LAB-12/2026', initiator: 'Omar Lahlou', dir: 'dir-admin', dirAbbr: 'ADM', stage: 'ELABORATION', master: M2, masterId: 'm2', createdAt: '2026-01-10T10:00:00Z', lots: 3, docs: 0, budget: 90000 });
-const P5 = summary({ id: 'p5', name: 'Étude', ref: '02/2026', initiator: 'Labib Fassi', dir: 'dir-sg', dirAbbr: 'SG', stage: 'VALIDATION_SM', master: M2, masterId: 'm2', createdAt: '2026-02-02T10:00:00Z', lots: 1, docs: 2, budget: 12000 });
+const P1 = summary({
+  id: 'p1',
+  name: 'Achat de vaccins',
+  ref: '01/2026',
+  initiator: 'Youssef Alaoui',
+  dir: 'dir-dsa',
+  dirAbbr: 'DSA',
+  stage: 'VALIDATION_SM',
+  master: M1,
+  masterId: 'm1',
+  createdAt: '2026-03-01T10:00:00Z',
+  lots: 2,
+  docs: 3,
+  budget: 1500000,
+});
+const P2 = summary({
+  id: 'p2',
+  name: 'Maintenance réseau',
+  ref: null,
+  initiator: 'Fatima Bennani',
+  dir: 'dir-sg',
+  dirAbbr: 'SG',
+  stage: 'CONTRACTING',
+  master: M3,
+  masterId: 'm3',
+  createdAt: '2026-06-15T10:00:00Z',
+  lots: 0,
+  docs: 0,
+  budget: 0,
+});
+const P3 = summary({
+  id: 'p3',
+  name: 'Fourniture LAB',
+  ref: '07/2025',
+  initiator: 'Karim Tazi',
+  dir: 'dir-dsa',
+  dirAbbr: 'DSA',
+  stage: 'TENDERING',
+  master: M1,
+  masterId: 'm1',
+  createdAt: '2025-12-20T10:00:00Z',
+  lots: 1,
+  docs: 1,
+  budget: 250000,
+});
+const P4 = summary({
+  id: 'p4',
+  name: 'Travaux',
+  ref: 'LAB-12/2026',
+  initiator: 'Omar Lahlou',
+  dir: 'dir-admin',
+  dirAbbr: 'ADM',
+  stage: 'ELABORATION',
+  master: M2,
+  masterId: 'm2',
+  createdAt: '2026-01-10T10:00:00Z',
+  lots: 3,
+  docs: 0,
+  budget: 90000,
+});
+const P5 = summary({
+  id: 'p5',
+  name: 'Étude',
+  ref: '02/2026',
+  initiator: 'Labib Fassi',
+  dir: 'dir-sg',
+  dirAbbr: 'SG',
+  stage: 'VALIDATION_SM',
+  master: M2,
+  masterId: 'm2',
+  createdAt: '2026-02-02T10:00:00Z',
+  lots: 1,
+  docs: 2,
+  budget: 12000,
+});
 
 const DIRECTIONS = [
   { id: 'dir-dsa', name: 'Direction DSA', abbreviation: 'DSA' },
@@ -117,7 +217,12 @@ async function optionsOf(label: string) {
 
 beforeEach(() => {
   window.__SIGAO_FLAGS__ = { PER_VIEW_DATA: false } as never;
-  useProjectStore.setState({ summaryProjects: [], _summaryHydrated: false, _summaryLoading: false, _summaryError: null });
+  useProjectStore.setState({
+    summaryProjects: [],
+    _summaryHydrated: false,
+    _summaryLoading: false,
+    _summaryError: null,
+  });
   useDirectionStore.setState({ directions: DIRECTIONS as never });
   useProjectMasterStore.setState({ projectMasters: MASTERS as never });
   vi.spyOn(console, 'error').mockImplementation(() => {});

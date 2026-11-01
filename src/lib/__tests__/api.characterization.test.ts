@@ -10,9 +10,13 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const cookieJar = new Map<string, string>();
 vi.mock('next/headers', () => ({
-  cookies: async () => ({ get: (name: string) => (cookieJar.has(name) ? { name, value: cookieJar.get(name) } : undefined) }),
+  cookies: async () => ({
+    get: (name: string) => (cookieJar.has(name) ? { name, value: cookieJar.get(name) } : undefined),
+  }),
 }));
-const redirect = vi.fn((url: string) => { throw Object.assign(new Error(`NEXT_REDIRECT ${url}`), { digest: `NEXT_REDIRECT;${url}` }); });
+const redirect = vi.fn((url: string) => {
+  throw Object.assign(new Error(`NEXT_REDIRECT ${url}`), { digest: `NEXT_REDIRECT;${url}` });
+});
 vi.mock('next/navigation', () => ({ redirect: (url: string) => redirect(url) }));
 
 import { fetchFromApi } from '@/lib/api';
@@ -28,7 +32,13 @@ function answer(status: number, body = '', statusText = '') {
 }
 const request = () => {
   const [url, init] = fetchMock.mock.calls[0] as [string, RequestInit];
-  return { url, method: init.method ?? 'GET', headers: Object.fromEntries(new Headers(init.headers).entries()), body: init.body, cache: init.cache };
+  return {
+    url,
+    method: init.method ?? 'GET',
+    headers: Object.fromEntries(new Headers(init.headers).entries()),
+    body: init.body,
+    cache: init.cache,
+  };
 };
 
 beforeEach(() => {
@@ -40,15 +50,29 @@ beforeEach(() => {
   vi.spyOn(console, 'error').mockImplementation(() => {});
   vi.spyOn(console, 'warn').mockImplementation(() => {});
 });
-afterEach(() => { vi.useRealTimers(); vi.unstubAllGlobals(); vi.restoreAllMocks(); });
+afterEach(() => {
+  vi.useRealTimers();
+  vi.unstubAllGlobals();
+  vi.restoreAllMocks();
+});
 
 describe('the request', () => {
   it('goes to <base>/<path>, JSON content type, bearer token from the cookie, options passed through', async () => {
     cookieJar.set('token', valid);
     answer(200, '{"ok":true}');
-    expect(await fetchFromApi('projects/p1', { method: 'PATCH', body: '{"a":1}', cache: 'no-store', headers: { 'X-Extra': '1' } })).toEqual({ ok: true });
+    expect(
+      await fetchFromApi('projects/p1', {
+        method: 'PATCH',
+        body: '{"a":1}',
+        cache: 'no-store',
+        headers: { 'X-Extra': '1' },
+      })
+    ).toEqual({ ok: true });
     expect(request()).toEqual({
-      url: '/api/projects/p1', method: 'PATCH', body: '{"a":1}', cache: 'no-store',
+      url: '/api/projects/p1',
+      method: 'PATCH',
+      body: '{"a":1}',
+      cache: 'no-store',
       headers: { authorization: `Bearer ${valid}`, 'content-type': 'application/json', 'x-extra': '1' },
     });
   });
@@ -111,13 +135,20 @@ describe('failures keep their status (B12: they used to all become one generic n
     [503, 'Request failed with status 503'],
   ])('HTTP %i: its own message and status', async (status, message) => {
     const error = await failure(status);
-    expect({ message: error.message, status: error.status, response: error.response }).toEqual({ message, status, response: undefined });
+    expect({ message: error.message, status: error.status, response: error.response }).toEqual({
+      message,
+      status,
+      response: undefined,
+    });
   });
 
   it('HTTP 403 carries the parsed body (ownership errors), JSON or not', async () => {
     const json = await failure(403);
-    expect({ message: json.message, status: json.status, response: json.response })
-      .toEqual({ message: 'Access forbidden for projects/p1 (403)', status: 403, response: { status: 403, data: { message: 'nope' } } });
+    expect({ message: json.message, status: json.status, response: json.response }).toEqual({
+      message: 'Access forbidden for projects/p1 (403)',
+      status: 403,
+      response: { status: 403, data: { message: 'nope' } },
+    });
     const text = await failure(403, 'plain refusal');
     expect(text.response).toEqual({ status: 403, data: { message: 'plain refusal' } });
   });
@@ -141,7 +172,9 @@ describe('failures keep their status (B12: they used to all become one generic n
 
   it('a rejected fetch is the generic network error, without a status', async () => {
     fetchMock.mockRejectedValueOnce(new TypeError('fetch failed'));
-    await expect(fetchFromApi('projects')).rejects.toThrow('A network error occurred. Please check the backend connection.');
+    await expect(fetchFromApi('projects')).rejects.toThrow(
+      'A network error occurred. Please check the backend connection.'
+    );
   });
 });
 

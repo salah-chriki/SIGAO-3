@@ -178,7 +178,7 @@ export default function ProfilePage() {
               <div className="flex items-center gap-2 text-sm text-muted-foreground">
                 <Mail className="h-4 w-4" />
                 <span>{user.email}</span>
-              </div>              
+              </div>
 
               {user.directionAbbreviation && (
                 <div className="flex items-center gap-2 text-sm text-muted-foreground">
@@ -224,8 +224,8 @@ export default function ProfilePage() {
                 </div>
                 <div className="space-y-1 text-sm">
                   <p className="text-muted-foreground">Statut</p>
-                  <Badge variant={user.isActive ? "default" : "destructive"}>
-                    {user.isActive ? "Actif" : "Inactif"}
+                  <Badge variant={user.isActive ? 'default' : 'destructive'}>
+                    {user.isActive ? 'Actif' : 'Inactif'}
                   </Badge>
                 </div>
               </div>
@@ -256,7 +256,7 @@ export default function ProfilePage() {
                 <h3 className="font-medium">Accès aux projets</h3>
                 {user.projectAccesses && user.projectAccesses.length > 0 ? (
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
-                    {user.projectAccesses.map((access) => {
+                    {user.projectAccesses.map(access => {
                       const accessDirection = access.directionId ? directionMap.get(access.directionId) : null;
                       const accessDivision = access.divisionId ? divisionMap.get(access.divisionId) : null;
 
@@ -265,10 +265,14 @@ export default function ProfilePage() {
                           <div className="flex items-center justify-between">
                             <div>
                               {accessDirection && (
-                                <p className="font-medium">{accessDirection.name} ({accessDirection.abbreviation})</p>
+                                <p className="font-medium">
+                                  {accessDirection.name} ({accessDirection.abbreviation})
+                                </p>
                               )}
                               {accessDivision && (
-                                <p className="text-sm text-muted-foreground">{accessDivision.name} ({accessDivision.abbreviation})</p>
+                                <p className="text-sm text-muted-foreground">
+                                  {accessDivision.name} ({accessDivision.abbreviation})
+                                </p>
                               )}
                             </div>
                             <Badge variant="outline">Accès</Badge>

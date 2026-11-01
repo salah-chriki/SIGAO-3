@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useEffect, useState, useCallback } from 'react';
@@ -16,29 +15,29 @@ import { DocumentValidationControl } from '@/components/shared/document-validati
 import { useDocumentConsultation } from '@/hooks/useDocumentConsultation';
 
 const getFileIcon = (fileName?: string) => {
-    if (!fileName) return <Paperclip className="h-5 w-5 text-muted-foreground" />;
-    const extension = fileName.split('.').pop()?.toLowerCase();
-    switch (extension) {
-        case 'pdf':
-            return <FileText className="h-5 w-5 text-red-500" />;
-        case 'doc':
-        case 'docx':
-            return <FileText className="h-5 w-5 text-blue-500" />;
-        case 'xls':
-        case 'xlsx':
-            return <FileSpreadsheet className="h-5 w-5 text-green-500" />;
-        default:
-            return <Paperclip className="h-5 w-5 text-muted-foreground" />;
-    }
+  if (!fileName) return <Paperclip className="h-5 w-5 text-muted-foreground" />;
+  const extension = fileName.split('.').pop()?.toLowerCase();
+  switch (extension) {
+    case 'pdf':
+      return <FileText className="h-5 w-5 text-red-500" />;
+    case 'doc':
+    case 'docx':
+      return <FileText className="h-5 w-5 text-blue-500" />;
+    case 'xls':
+    case 'xlsx':
+      return <FileSpreadsheet className="h-5 w-5 text-green-500" />;
+    default:
+      return <Paperclip className="h-5 w-5 text-muted-foreground" />;
+  }
 };
 
 const formatFileSize = (bytes?: number): string => {
-    if (bytes === undefined) return '';
-    if (bytes === 0) return '0 Bytes';
-    const k = 1024;
-    const sizes = ['Bytes', 'KB', 'MB', 'GB', 'TB'];
-    const i = Math.floor(Math.log(bytes) / Math.log(k));
-    return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
+  if (bytes === undefined) return '';
+  if (bytes === 0) return '0 Bytes';
+  const k = 1024;
+  const sizes = ['Bytes', 'KB', 'MB', 'GB', 'TB'];
+  const i = Math.floor(Math.log(bytes) / Math.log(k));
+  return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
 };
 
 interface DaoDocumentListProps {
@@ -47,7 +46,11 @@ interface DaoDocumentListProps {
   showValidation?: boolean; // Show validation controls
 }
 
-function DaoDocumentListContent({ title = "Documents", documents: propDocuments, showValidation = false }: DaoDocumentListProps) {
+function DaoDocumentListContent({
+  title = 'Documents',
+  documents: propDocuments,
+  showValidation = false,
+}: DaoDocumentListProps) {
   const params = useParams<{ id: string }>();
   const daoId = params?.id;
   const [documents, setDocuments] = useState<Document[] | null>(propDocuments || null);
@@ -57,21 +60,21 @@ function DaoDocumentListContent({ title = "Documents", documents: propDocuments,
 
   // Document consultation tracking
   const { markAsConsulted } = useDocumentConsultation(daoId || '');
-  
+
   // Function to normalize document categories from backend to frontend
   const normalizeDocumentCategories = useCallback((docs: Document[]): Document[] => {
     return docs.map(doc => ({
       ...doc,
-      category: doc.category ? mapCategoryToFrontend(doc.category) : undefined
+      category: doc.category ? mapCategoryToFrontend(doc.category) : undefined,
     }));
   }, []);
-  
+
   const handleDownload = async (doc: Document) => {
     if (!doc.id && (!doc.url || doc.url === '#')) {
       toast({
         variant: 'destructive',
         title: 'Erreur de téléchargement',
-        description: 'Ce document n\'est pas disponible pour le téléchargement.',
+        description: "Ce document n'est pas disponible pour le téléchargement.",
       });
       return;
     }
@@ -80,14 +83,14 @@ function DaoDocumentListContent({ title = "Documents", documents: propDocuments,
     const filename = doc.name || 'document';
 
     const success = await downloadFile(downloadUrl, filename, {
-      onError: (error) => {
+      onError: error => {
         console.error('Download error:', error);
         toast({
           variant: 'destructive',
           title: 'Échec du téléchargement',
           description: error,
         });
-        
+
         // Fallback: try opening in new tab for external URLs
         if (!doc.id && doc.url && doc.url !== '#') {
           try {
@@ -116,7 +119,7 @@ function DaoDocumentListContent({ title = "Documents", documents: propDocuments,
       setIsLoading(false);
       return;
     }
-    
+
     // Only fetch from API if no documents are provided and we have a daoId
     let isMounted = true;
     const loadDocuments = async () => {
@@ -126,7 +129,7 @@ function DaoDocumentListContent({ title = "Documents", documents: propDocuments,
         if (!daoId) {
           throw new Error('DAO id manquant dans le chemin');
         }
-        
+
         const authHeaders = createAuthHeaders();
         const response = await fetch(`/api/documents/dao/${daoId}`, {
           credentials: 'include',
@@ -135,12 +138,12 @@ function DaoDocumentListContent({ title = "Documents", documents: propDocuments,
             ...authHeaders,
           },
         });
-        
+
         if (!response.ok) {
           if (response.status === 401) {
             throw new Error('Non autorisé. Veuillez vous connecter.');
           }
-          
+
           // Try to get error message from response
           let errorMessage = `Failed to load documents (${response.status})`;
           try {
@@ -151,10 +154,10 @@ function DaoDocumentListContent({ title = "Documents", documents: propDocuments,
           } catch {
             // Use default error message
           }
-          
+
           throw new Error(errorMessage);
         }
-        
+
         const json = await response.json();
         const data: Document[] = Array.isArray(json) ? json : (json?.data ?? []);
         const normalizedData = normalizeDocumentCategories(data);
@@ -203,8 +206,11 @@ function DaoDocumentListContent({ title = "Documents", documents: propDocuments,
     <div>
       <h4 className="text-sm font-medium text-muted-foreground">{title}</h4>
       <div className="mt-2 space-y-2 rounded-md border p-2">
-        {documents.map((doc) => (
-          <div key={doc.id || doc.name} className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between border-b pb-2 last:border-b-0 last:pb-0">
+        {documents.map(doc => (
+          <div
+            key={doc.id || doc.name}
+            className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between border-b pb-2 last:border-b-0 last:pb-0"
+          >
             <div className="flex min-w-0 items-center gap-3">
               <div className="shrink-0">{getFileIcon(doc.name)}</div>
               <div className="min-w-0">
@@ -213,12 +219,10 @@ function DaoDocumentListContent({ title = "Documents", documents: propDocuments,
               </div>
             </div>
             <div className="flex flex-wrap items-center gap-2 sm:gap-3">
-              <Badge variant="outline" className="shrink-0 hidden sm:inline-flex">{doc.category || 'Autre'}</Badge>
-              <OwnershipBadge 
-                document={doc} 
-                variant="compact"
-                className="shrink-0 hidden md:inline-flex"
-              />
+              <Badge variant="outline" className="shrink-0 hidden sm:inline-flex">
+                {doc.category || 'Autre'}
+              </Badge>
+              <OwnershipBadge document={doc} variant="compact" className="shrink-0 hidden md:inline-flex" />
               {/* Validation Control commented out as requested */}
               {/* {showValidation && (
                 <div className="shrink-0">

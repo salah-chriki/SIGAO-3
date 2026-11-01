@@ -2,8 +2,11 @@
 // held to the same expected actions (perf/adr/0002 step 2). Not to be edited during the migration.
 import { screen, within } from '@testing-library/react';
 
-const market = (stage: string, signedByST: boolean, budgetApproved: boolean | null) =>
-  ({ id: `m-${stage}-${signedByST}-${budgetApproved}`, stage, contract: { signedByST, budgetApproved } });
+const market = (stage: string, signedByST: boolean, budgetApproved: boolean | null) => ({
+  id: `m-${stage}-${signedByST}-${budgetApproved}`,
+  stage,
+  contract: { signedByST, budgetApproved },
+});
 
 // Shaped like /api/projects items (only the fields the widget reads, plus noise it must ignore)
 export const FIXTURE_PROJECTS = [
@@ -11,17 +14,78 @@ export const FIXTURE_PROJECTS = [
   { id: 'p2', name: 'Elaboration', stage: 'ELABORATION', directionId: 'dir-a', markets: [] },
   { id: 'p3', name: 'Validation CE', stage: 'VALIDATION_CE', directionId: 'dir-b', markets: [] },
   { id: 'p4', name: 'Estimation SB', stage: 'VALIDATION_ESTIMATION_SB', directionId: 'dir-unknown', markets: [] },
-  { id: 'p5', name: 'Contrat ST', stage: 'CONTRACTING', directionId: 'dir-a', markets: [market('CONTRACTING', true, true), market('CONTRACTING', false, null)] },
-  { id: 'p6', name: 'Budget SB', stage: 'CONTRACTING', directionId: 'dir-b', markets: [market('CONTRACTING', true, null)] },
-  { id: 'p7', name: 'Contrat signé', stage: 'CONTRACTING', directionId: 'dir-a', markets: [market('CONTRACTING', true, true), market('EXECUTION', false, null)] },
+  {
+    id: 'p5',
+    name: 'Contrat ST',
+    stage: 'CONTRACTING',
+    directionId: 'dir-a',
+    markets: [market('CONTRACTING', true, true), market('CONTRACTING', false, null)],
+  },
+  {
+    id: 'p6',
+    name: 'Budget SB',
+    stage: 'CONTRACTING',
+    directionId: 'dir-b',
+    markets: [market('CONTRACTING', true, null)],
+  },
+  {
+    id: 'p7',
+    name: 'Contrat signé',
+    stage: 'CONTRACTING',
+    directionId: 'dir-a',
+    markets: [market('CONTRACTING', true, true), market('EXECUTION', false, null)],
+  },
   { id: 'p8', name: 'Sans marché', stage: 'CONTRACTING', directionId: 'dir-a', markets: [] },
   { id: 'p9', name: 'Publication', stage: 'TENDERING', directionId: 'dir-a', markets: [] },
-  { id: 'p10', name: 'Réception attendue', stage: 'RECEPTION', directionId: 'dir-a', markets: [], execution: { status: 'En attente de réception' } },
-  { id: 'p11', name: 'Réception provisoire', stage: 'RECEPTION', directionId: 'dir-b', markets: [], execution: { status: 'x', receptionCommission: ['u'], receptionReport: null } },
-  { id: 'p12', name: 'Paiement SM', stage: 'LIQUIDATION', directionId: 'dir-a', markets: [], execution: { invoice: { isCertified: true } }, payment: { status: 'À traiter' } },
-  { id: 'p13', name: 'Paiement SOR', stage: 'LIQUIDATION', directionId: 'dir-a', markets: [], payment: { status: 'En examen SOR' } },
-  { id: 'p14', name: 'Paiement TP', stage: 'LIQUIDATION', directionId: 'dir-b', markets: [], payment: { status: 'En examen TP' } },
-  { id: 'p15', name: 'Liquidation calme', stage: 'LIQUIDATION', directionId: 'dir-b', markets: [], payment: { status: 'Payé' } },
+  {
+    id: 'p10',
+    name: 'Réception attendue',
+    stage: 'RECEPTION',
+    directionId: 'dir-a',
+    markets: [],
+    execution: { status: 'En attente de réception' },
+  },
+  {
+    id: 'p11',
+    name: 'Réception provisoire',
+    stage: 'RECEPTION',
+    directionId: 'dir-b',
+    markets: [],
+    execution: { status: 'x', receptionCommission: ['u'], receptionReport: null },
+  },
+  {
+    id: 'p12',
+    name: 'Paiement SM',
+    stage: 'LIQUIDATION',
+    directionId: 'dir-a',
+    markets: [],
+    execution: { invoice: { isCertified: true } },
+    payment: { status: 'À traiter' },
+  },
+  {
+    id: 'p13',
+    name: 'Paiement SOR',
+    stage: 'LIQUIDATION',
+    directionId: 'dir-a',
+    markets: [],
+    payment: { status: 'En examen SOR' },
+  },
+  {
+    id: 'p14',
+    name: 'Paiement TP',
+    stage: 'LIQUIDATION',
+    directionId: 'dir-b',
+    markets: [],
+    payment: { status: 'En examen TP' },
+  },
+  {
+    id: 'p15',
+    name: 'Liquidation calme',
+    stage: 'LIQUIDATION',
+    directionId: 'dir-b',
+    markets: [],
+    payment: { status: 'Payé' },
+  },
 ];
 
 export const DIRECTIONS = [
@@ -57,4 +121,3 @@ export function renderedActions() {
     ];
   });
 }
-

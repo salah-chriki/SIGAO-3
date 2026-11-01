@@ -25,9 +25,20 @@ import { PendingActionsWidget } from '../pending-actions-widget';
 import { useProjectStore } from '@/stores/project-store';
 import { useDirectionStore } from '@/stores/direction-store';
 
-globalThis.ResizeObserver ??= class { observe() {} unobserve() {} disconnect() {} } as never;
+globalThis.ResizeObserver ??= class {
+  observe() {}
+  unobserve() {}
+  disconnect() {}
+} as never;
 
-const ACTION_STAGES = ['VALIDATION_SM', 'VALIDATION_CE', 'VALIDATION_ESTIMATION_SB', 'CONTRACTING', 'RECEPTION', 'LIQUIDATION'];
+const ACTION_STAGES = [
+  'VALIDATION_SM',
+  'VALIDATION_CE',
+  'VALIDATION_ESTIMATION_SB',
+  'CONTRACTING',
+  'RECEPTION',
+  'LIQUIDATION',
+];
 
 beforeEach(() => {
   window.__SIGAO_FLAGS__ = { PER_VIEW_DATA: true } as never;
@@ -36,7 +47,9 @@ beforeEach(() => {
   useDirectionStore.setState({ directions: DIRECTIONS as never });
   useProjectStore.setState({ projects: [] });
 });
-afterEach(() => { delete window.__SIGAO_FLAGS__; });
+afterEach(() => {
+  delete window.__SIGAO_FLAGS__;
+});
 
 describe('PendingActionsWidget (PER_VIEW_DATA on)', () => {
   it('lists the same actions as the old path, from /projects/pending-action-projects, without the full project list', async () => {

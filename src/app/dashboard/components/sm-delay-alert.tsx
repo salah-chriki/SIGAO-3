@@ -10,12 +10,7 @@ import type { Project } from '@/lib/types';
 import { HISTORY_ACTIONS } from '@/lib/organization';
 import { formatDateTime, parseApiDate } from '@/lib/formatDateTime';
 import { calculateTimelineDates } from '@/lib/timeline-logic';
-import {
-  Tooltip,
-  TooltipContent,
-  TooltipProvider,
-  TooltipTrigger,
-} from '@/components/ui/tooltip';
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 
 interface SmDelayAlertProps {
   projects: Project[];
@@ -59,10 +54,18 @@ export function SmDelayAlert({ projects }: SmDelayAlertProps) {
         if (!openingDate) return false;
 
         // Calculate the provisional approval notification date using the central logic
-        const totalBudget = project.dao.lots?.reduce((sum, lot) => sum + (lot.estimatedBudget || 0), 0) || project.dao.estimatedBudget || 0;
-        const marketEstimation = project.markets?.filter(m => m.stage !== 'CLOSED').reduce((sum, m) => {
-          return sum + (m.lots?.reduce((s, l) => s + (l.estimatedBudget || 0), 0) || 0);
-        }, 0) || project.dao.estimatedBudget || 0;
+        const totalBudget =
+          project.dao.lots?.reduce((sum, lot) => sum + (lot.estimatedBudget || 0), 0) ||
+          project.dao.estimatedBudget ||
+          0;
+        const marketEstimation =
+          project.markets
+            ?.filter(m => m.stage !== 'CLOSED')
+            .reduce((sum, m) => {
+              return sum + (m.lots?.reduce((s, l) => s + (l.estimatedBudget || 0), 0) || 0);
+            }, 0) ||
+          project.dao.estimatedBudget ||
+          0;
 
         const dates = calculateTimelineDates(launchDate, totalBudget, marketEstimation);
         const provisionalApprovalNotificationDate = dates.dateNotification;
@@ -91,22 +94,31 @@ export function SmDelayAlert({ projects }: SmDelayAlertProps) {
             project,
             delayDays: 0,
             alertType: 'overdue' as AlertType,
-            daysUntilApproval: undefined
+            daysUntilApproval: undefined,
           };
         }
 
         // Calculate the provisional approval notification date using the central logic
-        const totalBudget = project.dao.lots?.reduce((sum, lot) => sum + (lot.estimatedBudget || 0), 0) || project.dao.estimatedBudget || 0;
-        const marketEstimation = project.markets?.filter(m => m.stage !== 'CLOSED').reduce((sum, m) => {
-          return sum + (m.lots?.reduce((s, l) => s + (l.estimatedBudget || 0), 0) || 0);
-        }, 0) || project.dao.estimatedBudget || 0;
+        const totalBudget =
+          project.dao.lots?.reduce((sum, lot) => sum + (lot.estimatedBudget || 0), 0) ||
+          project.dao.estimatedBudget ||
+          0;
+        const marketEstimation =
+          project.markets
+            ?.filter(m => m.stage !== 'CLOSED')
+            .reduce((sum, m) => {
+              return sum + (m.lots?.reduce((s, l) => s + (l.estimatedBudget || 0), 0) || 0);
+            }, 0) ||
+          project.dao.estimatedBudget ||
+          0;
 
         const dates = calculateTimelineDates(launchDate, totalBudget, marketEstimation);
         const provisionalApprovalNotificationDate = dates.dateNotification;
 
-        const delayDays = openingDate && provisionalApprovalNotificationDate
-          ? differenceInDays(provisionalApprovalNotificationDate, openingDate)
-          : 0;
+        const delayDays =
+          openingDate && provisionalApprovalNotificationDate
+            ? differenceInDays(provisionalApprovalNotificationDate, openingDate)
+            : 0;
 
         // Determine alert type
         const today = new Date();
@@ -125,7 +137,7 @@ export function SmDelayAlert({ projects }: SmDelayAlertProps) {
           project,
           delayDays,
           alertType,
-          daysUntilApproval
+          daysUntilApproval,
         };
       });
 
@@ -178,23 +190,33 @@ export function SmDelayAlert({ projects }: SmDelayAlertProps) {
         <div className="mb-4 text-sm">
           {alertProjects.length === 1 ? (
             <>
-              Le projet <span className="font-semibold">"{alertProjects[0].project.name}"</span> {alertProjects[0].project.dao?.reference && <span>(Réf: {alertProjects[0].project.dao.reference})</span>}{' '}
+              Le projet <span className="font-semibold">"{alertProjects[0].project.name}"</span>{' '}
+              {alertProjects[0].project.dao?.reference && <span>(Réf: {alertProjects[0].project.dao.reference})</span>}{' '}
               {alertProjects[0].alertType === 'overdue' ? (
-                <>a un délai de <span className="font-semibold">{alertProjects[0].delayDays} jours</span> entre l'ouverture des plis et la notification d'approbation prévisionnelle, ce qui dépasse le seuil de 60 jours.</>
+                <>
+                  a un délai de <span className="font-semibold">{alertProjects[0].delayDays} jours</span> entre
+                  l'ouverture des plis et la notification d'approbation prévisionnelle, ce qui dépasse le seuil de 60
+                  jours.
+                </>
               ) : (
-                <>approche sa date de notification d'approbation prévisionnelle dans <span className="font-semibold">{alertProjects[0].daysUntilApproval} jours</span>.</>
+                <>
+                  approche sa date de notification d'approbation prévisionnelle dans{' '}
+                  <span className="font-semibold">{alertProjects[0].daysUntilApproval} jours</span>.
+                </>
               )}
             </>
           ) : (
             <>
               {alertProjects.filter(p => p.alertType === 'overdue').length > 0 && (
                 <div className="mb-1">
-                  {alertProjects.filter(p => p.alertType === 'overdue').length} projets ont un délai dépassant 60 jours entre l'ouverture des plis et la notification d'approbation prévisionnelle.
+                  {alertProjects.filter(p => p.alertType === 'overdue').length} projets ont un délai dépassant 60 jours
+                  entre l'ouverture des plis et la notification d'approbation prévisionnelle.
                 </div>
               )}
               {alertProjects.filter(p => p.alertType !== 'overdue').length > 0 && (
                 <div>
-                  {alertProjects.filter(p => p.alertType !== 'overdue').length} projets approchent leur date de notification d'approbation prévisionnelle.
+                  {alertProjects.filter(p => p.alertType !== 'overdue').length} projets approchent leur date de
+                  notification d'approbation prévisionnelle.
                 </div>
               )}
             </>
@@ -203,7 +225,7 @@ export function SmDelayAlert({ projects }: SmDelayAlertProps) {
 
         {alertProjects.length > 1 && (
           <ul className="mb-4 space-y-3">
-            {projectsToShow.map((projectWithInfo) => (
+            {projectsToShow.map(projectWithInfo => (
               <li
                 key={projectWithInfo.project.id}
                 className="flex flex-col sm:flex-row justify-between items-start sm:items-center p-4 rounded-lg border bg-background hover:bg-muted/50 transition-colors gap-3"
@@ -293,11 +315,7 @@ export function SmDelayAlert({ projects }: SmDelayAlertProps) {
 
         {alertProjects.length === 1 && (
           <div className="flex flex-wrap gap-2">
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => router.push(`/dao/${alertProjects[0].project.id}`)}
-            >
+            <Button variant="outline" size="sm" onClick={() => router.push(`/dao/${alertProjects[0].project.id}`)}>
               Voir le projet
             </Button>
           </div>

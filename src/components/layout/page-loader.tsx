@@ -13,12 +13,7 @@ export function PageLoader() {
         isLoading ? 'block' : 'hidden'
       )}
     >
-      <div
-        className={cn(
-          'h-full w-full bg-primary',
-          'animate-page-loader'
-        )}
-      />
+      <div className={cn('h-full w-full bg-primary', 'animate-page-loader')} />
     </div>
   );
 }

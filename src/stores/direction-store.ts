@@ -18,16 +18,16 @@ const initialState = {
 
 export const useDirectionStore = create<DirectionState>((set, get) => ({
   ...initialState,
-  fetchDirections: async (preloaded) => {
+  fetchDirections: async preloaded => {
     if (get()._hydrated) return;
     try {
       const directions = await (preloaded ?? getDirections());
       set({ directions, _hydrated: true });
     } catch (error) {
-      console.error("Error in fetchDirections:", error);
+      console.error('Error in fetchDirections:', error);
       // If it's an authentication error, don't mark as hydrated so it can retry later
       if (error instanceof Error && error.message.includes('401')) {
-        console.warn("Authentication required for directions. Will retry when authenticated.");
+        console.warn('Authentication required for directions. Will retry when authenticated.');
         return;
       }
       // For other errors, still mark as hydrated to prevent infinite retries

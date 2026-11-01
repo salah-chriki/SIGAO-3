@@ -5,28 +5,28 @@ import type { DocumentCategory } from '@/lib/types';
  * Frontend uses French display names, backend expects PascalCase enum values
  */
 export const DOCUMENT_CATEGORY_MAPPING: Record<DocumentCategory, string> = {
-  "CPS": "Cps",
-  "RC": "Rc",
-  "Note de présentation": "NoteDePresentation",
-  "Avis de l’appel d’offre": "AvisDeLAppelDOffre",
-  "Marché": "Marche",
-  "OS": "Os",
-  "Accord du DG": "AccordDg",
-  "Autre": "Autre"
+  CPS: 'Cps',
+  RC: 'Rc',
+  'Note de présentation': 'NoteDePresentation',
+  'Avis de l’appel d’offre': 'AvisDeLAppelDOffre',
+  Marché: 'Marche',
+  OS: 'Os',
+  'Accord du DG': 'AccordDg',
+  Autre: 'Autre',
 } as const;
 
 /**
  * Reverse mapping from backend enum values to frontend display names
  */
 export const BACKEND_TO_FRONTEND_CATEGORY_MAPPING: Record<string, DocumentCategory> = {
-  "Cps": "CPS",
-  "Rc": "RC",
-  "NoteDePresentation": "Note de présentation",
-  "AvisDeLAppelDOffre": "Avis de l’appel d’offre",
-  "Marche": "Marché",
-  "Os": "OS",
-  "AccordDg": "Accord du DG",
-  "Autre": "Autre"
+  Cps: 'CPS',
+  Rc: 'RC',
+  NoteDePresentation: 'Note de présentation',
+  AvisDeLAppelDOffre: 'Avis de l’appel d’offre',
+  Marche: 'Marché',
+  Os: 'OS',
+  AccordDg: 'Accord du DG',
+  Autre: 'Autre',
 } as const;
 
 /**
@@ -46,12 +46,12 @@ export function mapCategoryToBackend(frontendCategory: DocumentCategory | null |
  */
 export function mapCategoryToFrontend(backendCategory: string | null | undefined): DocumentCategory {
   if (!backendCategory) return 'Autre';
-  
+
   // First check if it's already a valid frontend category
   if (isValidFrontendCategory(backendCategory)) {
     return backendCategory as DocumentCategory;
   }
-  
+
   // Otherwise, try to map from backend enum value
   return BACKEND_TO_FRONTEND_CATEGORY_MAPPING[backendCategory] || 'Autre';
 }
@@ -120,6 +120,6 @@ export function validateAndMapCategoriesToBackend(categories: string[]): string[
       return mapCategoryToBackend(category as DocumentCategory);
     }
     // Default to "Autre" for invalid categories
-    return DOCUMENT_CATEGORY_MAPPING["Autre"];
+    return DOCUMENT_CATEGORY_MAPPING['Autre'];
   });
 }

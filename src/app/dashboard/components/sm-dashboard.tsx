@@ -1,4 +1,3 @@
-
 'use client';
 
 import type { User, ProjectStage } from '@/lib/types';
@@ -23,16 +22,16 @@ interface SmDashboardProps {
 }
 
 const columns: { title: string; stages: ProjectStage[] }[] = [
-  { title: "Élaboration", stages: [PROJECT_STAGES.ELABORATION] },
-  { title: "Validation SM", stages: [PROJECT_STAGES.VALIDATION_SM] },
-  { title: "Validation CE", stages: [PROJECT_STAGES.VALIDATION_CE] },
-  { title: "Prêt pour Publication", stages: [PROJECT_STAGES.READY_FOR_PUBLICATION] },
+  { title: 'Élaboration', stages: [PROJECT_STAGES.ELABORATION] },
+  { title: 'Validation SM', stages: [PROJECT_STAGES.VALIDATION_SM] },
+  { title: 'Validation CE', stages: [PROJECT_STAGES.VALIDATION_CE] },
+  { title: 'Prêt pour Publication', stages: [PROJECT_STAGES.READY_FOR_PUBLICATION] },
   { title: "Appel d'Offres", stages: [PROJECT_STAGES.TENDERING] },
-  { title: "Attribution", stages: [PROJECT_STAGES.AWARDING] },
-  { title: "Contractualisation", stages: [PROJECT_STAGES.CONTRACTING] },
-  { title: "Exécution & Réception", stages: [PROJECT_STAGES.EXECUTION, PROJECT_STAGES.RECEPTION] },
-  { title: "Paiement", stages: [PROJECT_STAGES.LIQUIDATION] },
-  { title: "Clôturés", stages: [PROJECT_STAGES.CLOSED] },
+  { title: 'Attribution', stages: [PROJECT_STAGES.AWARDING] },
+  { title: 'Contractualisation', stages: [PROJECT_STAGES.CONTRACTING] },
+  { title: 'Exécution & Réception', stages: [PROJECT_STAGES.EXECUTION, PROJECT_STAGES.RECEPTION] },
+  { title: 'Paiement', stages: [PROJECT_STAGES.LIQUIDATION] },
+  { title: 'Clôturés', stages: [PROJECT_STAGES.CLOSED] },
 ];
 
 function SmDashboardSkeleton() {
@@ -41,7 +40,7 @@ function SmDashboardSkeleton() {
 
 export default function SmDashboard({ user }: SmDashboardProps) {
   const hasHydrated = useHasHydrated();
-  const allProjects = useProjectStore((state) => state.projects);
+  const allProjects = useProjectStore(state => state.projects);
   const { directions } = useDirectionStore();
   const [emblaRef, emblaApi] = useEmblaCarousel({
     align: 'start',
@@ -58,10 +57,11 @@ export default function SmDashboard({ user }: SmDashboardProps) {
     if (!searchTerm) return allProjects;
 
     const term = searchTerm.toLowerCase().trim();
-    return allProjects.filter(project =>
-      project.name?.toLowerCase().includes(term) ||
-      project.dao?.reference?.toLowerCase().includes(term) ||
-      project.dao?.title?.toLowerCase().includes(term)
+    return allProjects.filter(
+      project =>
+        project.name?.toLowerCase().includes(term) ||
+        project.dao?.reference?.toLowerCase().includes(term) ||
+        project.dao?.title?.toLowerCase().includes(term)
     );
   }, [allProjects, searchTerm]);
 
@@ -111,7 +111,9 @@ export default function SmDashboard({ user }: SmDashboardProps) {
       <div className="flex justify-between items-center">
         <div>
           <h2 className="text-3xl font-bold tracking-tight">Kanban des Projets ({allDirectionNames})</h2>
-          <p className="text-muted-foreground">Orchestrez le cycle de vie des appels d'offres pour toutes les directions.</p>
+          <p className="text-muted-foreground">
+            Orchestrez le cycle de vie des appels d'offres pour toutes les directions.
+          </p>
         </div>
         <div className="hidden md:flex gap-2">
           <Button variant="outline" size="icon" onClick={scrollPrev} disabled={!canScrollPrev}>
@@ -132,7 +134,7 @@ export default function SmDashboard({ user }: SmDashboardProps) {
             placeholder="Rechercher par référence, titre ou nom de projet..."
             className="pl-4 pr-4 py-2 w-full rounded-md border border-input bg-background text-sm ring-offset-background file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 transition-all duration-200"
             value={searchTerm}
-            onChange={(e) => setSearchTerm(e.target.value)}
+            onChange={e => setSearchTerm(e.target.value)}
             aria-label="Rechercher des projets"
           />
           {searchTerm && (
@@ -142,7 +144,11 @@ export default function SmDashboard({ user }: SmDashboardProps) {
               aria-label="Effacer la recherche"
             >
               <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4" viewBox="0 0 20 20" fill="currentColor">
-                <path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM8.707 7.293a1 1 0 00-1.414 1.414L8.586 10l-1.293 1.293a1 1 0 101.414 1.414L10 11.414l1.293 1.293a1 1 0 001.414-1.414L11.414 10l1.293-1.293a1 1 0 00-1.414-1.414L10 8.586 8.707 7.293z" clipRule="evenodd" />
+                <path
+                  fillRule="evenodd"
+                  d="M10 18a8 8 0 100-16 8 8 0 000 16zM8.707 7.293a1 1 0 00-1.414 1.414L8.586 10l-1.293 1.293a1 1 0 101.414 1.414L10 11.414l1.293 1.293a1 1 0 001.414-1.414L11.414 10l1.293-1.293a1 1 0 00-1.414-1.414L10 8.586 8.707 7.293z"
+                  clipRule="evenodd"
+                />
               </svg>
             </button>
           )}
@@ -173,12 +179,7 @@ export default function SmDashboard({ user }: SmDashboardProps) {
                     <ScrollArea className="h-[600px] w-full">
                       <CardContent className="p-4 space-y-4">
                         {columnProjects.length > 0 ? (
-                          columnProjects.map(project => (
-                            <ProjectCard
-                              key={project.id}
-                              project={project}
-                            />
-                          ))
+                          columnProjects.map(project => <ProjectCard key={project.id} project={project} />)
                         ) : (
                           <div className="flex items-center justify-center h-40 border-2 border-dashed rounded-lg">
                             <p className="text-sm text-muted-foreground p-4 text-center">Aucun projet à ce stade.</p>
@@ -196,5 +197,5 @@ export default function SmDashboard({ user }: SmDashboardProps) {
         <div className="absolute top-0 bottom-0 right-0 w-3 bg-gradient-to-l from-background to-transparent pointer-events-none" />
       </div>
     </div>
-  )
+  );
 }

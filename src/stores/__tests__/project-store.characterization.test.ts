@@ -15,10 +15,23 @@ import { useAuthStore } from '@/stores/auth-store';
 const GENERIC = () => new Error('A network error occurred. Please check the backend connection.');
 const withStatus = (status: number, message: string) => Object.assign(new Error(message), { status });
 
-const project = (id: string, stage = 'ELABORATION') => ({ id, name: `Projet ${id}`, stage, dao: { lots: [], documents: [] }, history: [] });
+const project = (id: string, stage = 'ELABORATION') => ({
+  id,
+  name: `Projet ${id}`,
+  stage,
+  dao: { lots: [], documents: [] },
+  history: [],
+});
 const summary = (id: string) => ({
-  id, name: `Projet ${id}`, initiatorId: 'st1', divisionId: 'd', directionId: 'dir', stage: 'TENDERING',
-  createdAt: '2026-01-01T00:00:00Z', updatedAt: '2026-01-02T00:00:00Z', dao: { estimatedBudget: 1, documentsCount: 0, lotsCount: 0 },
+  id,
+  name: `Projet ${id}`,
+  initiatorId: 'st1',
+  divisionId: 'd',
+  directionId: 'dir',
+  stage: 'TENDERING',
+  createdAt: '2026-01-01T00:00:00Z',
+  updatedAt: '2026-01-02T00:00:00Z',
+  dao: { estimatedBudget: 1, documentsCount: 0, lotsCount: 0 },
 });
 
 const store = () => useProjectStore.getState();
@@ -30,7 +43,11 @@ beforeEach(() => {
   window.__SIGAO_FLAGS__ = { PER_VIEW_DATA: false } as never;
   vi.spyOn(console, 'error').mockImplementation(() => {});
 });
-afterEach(() => { vi.restoreAllMocks(); vi.unstubAllGlobals(); vi.useRealTimers(); });
+afterEach(() => {
+  vi.restoreAllMocks();
+  vi.unstubAllGlobals();
+  vi.useRealTimers();
+});
 
 describe('reads and their hydration flags', () => {
   it('fetchProjects: GET projects once, then served from the store until invalidated', async () => {
@@ -59,10 +76,14 @@ describe('reads and their hydration flags', () => {
   });
 
   it('fetchProjectsForKpis and fetchRecentHistory: one request each, cached', async () => {
-    backend.responses['projects/kpis'] = [{ id: 'p1', stage: 'TENDERING', directionId: 'dir', estimatedBudget: 5, revisionsCount: 0 }];
+    backend.responses['projects/kpis'] = [
+      { id: 'p1', stage: 'TENDERING', directionId: 'dir', estimatedBudget: 5, revisionsCount: 0 },
+    ];
     backend.responses['projects/recent-history'] = [{ id: 'h1', action: 'X', userId: 'u', timestamp: '2026-01-01' }];
-    await store().fetchProjectsForKpis(); await store().fetchProjectsForKpis();
-    await store().fetchRecentHistory(); await store().fetchRecentHistory();
+    await store().fetchProjectsForKpis();
+    await store().fetchProjectsForKpis();
+    await store().fetchRecentHistory();
+    await store().fetchRecentHistory();
     expect(reads()).toEqual(['projects/kpis', 'projects/recent-history']);
     expect(store().projectsForKpis).toHaveLength(1);
     expect(store().recentHistory).toHaveLength(1);
@@ -77,11 +98,15 @@ describe('reads and their hydration flags', () => {
 
   it('fetchSummary: validates and transforms, then caches', async () => {
     backend.responses['projects/summary'] = [summary('p1')];
-    await store().fetchSummary(); await store().fetchSummary();
+    await store().fetchSummary();
+    await store().fetchSummary();
     expect(reads()).toEqual(['projects/summary']);
     expect(store().summaryProjects[0].createdAt).toBeInstanceOf(Date);
-    expect({ loading: store()._summaryLoading, error: store()._summaryError, hydrated: store()._summaryHydrated })
-      .toEqual({ loading: false, error: null, hydrated: true });
+    expect({
+      loading: store()._summaryLoading,
+      error: store()._summaryError,
+      hydrated: store()._summaryHydrated,
+    }).toEqual({ loading: false, error: null, hydrated: true });
   });
 
   it.each([
@@ -95,7 +120,11 @@ describe('reads and their hydration flags', () => {
   ])('fetchSummary error message for %s', async (_t, error) => {
     backend.failWith['projects/summary'] = error;
     await store().fetchSummary();
-    expect({ error: store()._summaryError, loading: store()._summaryLoading, hydrated: store()._summaryHydrated }).toMatchSnapshot();
+    expect({
+      error: store()._summaryError,
+      loading: store()._summaryLoading,
+      hydrated: store()._summaryHydrated,
+    }).toMatchSnapshot();
   });
 
   it('fetchSummary: an invalid item is reported with its index', async () => {
@@ -148,24 +177,39 @@ describe('fetchProjectDetail (PER_VIEW_DATA detail page)', () => {
   it('a late answer for a project the user left is dropped', async () => {
     let release!: () => void;
     const { fetchFromApi } = await import('@/lib/api');
-    (fetchFromApi as unknown as ReturnType<typeof vi.fn>).mockImplementationOnce(() => new Promise(r => { release = () => r(project('p1')); }));
+    (fetchFromApi as unknown as ReturnType<typeof vi.fn>).mockImplementationOnce(
+      () =>
+        new Promise(r => {
+          release = () => r(project('p1'));
+        })
+    );
     backend.responses['projects/p2/full'] = project('p2');
     const first = store().fetchProjectDetail('p1');
     await store().fetchProjectDetail('p2');
-    release(); await first;
+    release();
+    await first;
     expect(store().detail).toEqual({ id: 'p2', project: project('p2') });
   });
 });
 
 describe('writes', () => {
   it('updateProject (PER_VIEW_DATA off): PATCH the whole project, invalidate everything, re-read the list', async () => {
-    useProjectStore.setState({ _hydrated: true, _summaryHydrated: true, _recentHistoryHydrated: true, _projectsForKpisHydrated: true });
+    useProjectStore.setState({
+      _hydrated: true,
+      _summaryHydrated: true,
+      _recentHistoryHydrated: true,
+      _projectsForKpisHydrated: true,
+    });
     backend.responses.projects = [project('p1', 'VALIDATION_CE')];
     await store().updateProject(project('p1', 'VALIDATION_CE') as never);
     expect(backend.calls.map(c => `${c.method} ${c.path}`)).toEqual(['PATCH projects/p1', 'GET projects']);
     expect(backend.calls[0].body).toEqual(project('p1', 'VALIDATION_CE'));
-    expect([store()._hydrated, store()._summaryHydrated, store()._recentHistoryHydrated, store()._projectsForKpisHydrated])
-      .toEqual([true, false, false, false]);
+    expect([
+      store()._hydrated,
+      store()._summaryHydrated,
+      store()._recentHistoryHydrated,
+      store()._projectsForKpisHydrated,
+    ]).toEqual([true, false, false, false]);
   });
 
   it('updateProject (PER_VIEW_DATA on): PATCH then re-read only the detail', async () => {
@@ -207,14 +251,18 @@ describe('addProjectWithDocuments (bare fetch, not fetchFromApi)', () => {
     ['counts differ', [{}, [file()], []]],
     ['a non-File entry', [{}, [{ name: 'fake' }], ['CPS']]],
   ])('rejects its input: %s', async (_t, args) => {
-    const error = (await (store().addProjectWithDocuments as (...a: unknown[]) => Promise<unknown>)(...args).catch(e => e)) as Error;
+    const error = (await (store().addProjectWithDocuments as (...a: unknown[]) => Promise<unknown>)(...args).catch(
+      e => e
+    )) as Error;
     expect(error.message).toMatchSnapshot();
   });
 
   it('without a token: fails with the categorized message, without a request', async () => {
     const fetchStub = installFetchStub();
     useAuthStore.setState({ token: null } as never);
-    const error = (await store().addProjectWithDocuments({ name: 'P' } as never, [file()], ['CPS']).catch(e => e)) as Error;
+    const error = (await store()
+      .addProjectWithDocuments({ name: 'P' } as never, [file()], ['CPS'])
+      .catch(e => e)) as Error;
     expect({ message: error.message, name: error.name, requests: fetchStub.mock.calls.length }).toMatchSnapshot();
   });
 
@@ -223,13 +271,24 @@ describe('addProjectWithDocuments (bare fetch, not fetchFromApi)', () => {
     useAuthStore.setState({ token: 'tok' } as never);
     backend.responses['/api/projects/with-documents'] = { id: 'p9' };
     fetchStub.mockImplementationOnce(async (url: RequestInfo | URL, init?: RequestInit) => {
-      backend.calls.push({ via: 'fetch', method: init?.method ?? 'GET', path: String(url), body: init?.body instanceof FormData ? [...init.body.keys()] : init?.body });
+      backend.calls.push({
+        via: 'fetch',
+        method: init?.method ?? 'GET',
+        path: String(url),
+        body: init?.body instanceof FormData ? [...init.body.keys()] : init?.body,
+      });
       return new Response(JSON.stringify({ id: 'p9' }), { status: 201 });
     });
     const saved = await store().addProjectWithDocuments({ name: 'P', dao: { lots: [] } } as never, [file()], ['CPS']);
     const [url, init] = fetchStub.mock.calls[0] as [string, RequestInit];
-    expect({ saved, url, method: init.method, headers: init.headers, fields: backend.calls[0].body, then: backend.calls.slice(1).map(c => `${c.method} ${c.path}`) })
-      .toMatchSnapshot();
+    expect({
+      saved,
+      url,
+      method: init.method,
+      headers: init.headers,
+      fields: backend.calls[0].body,
+      then: backend.calls.slice(1).map(c => `${c.method} ${c.path}`),
+    }).toMatchSnapshot();
   });
 
   it.each([
@@ -241,7 +300,9 @@ describe('addProjectWithDocuments (bare fetch, not fetchFromApi)', () => {
     const fetchStub = installFetchStub();
     useAuthStore.setState({ token: 'tok' } as never);
     fetchStub.mockImplementation(async () => new Response(body, { status }));
-    const pending = store().addProjectWithDocuments({ name: 'P', dao: { lots: [] } } as never, [file()], ['CPS']).catch(e => e);
+    const pending = store()
+      .addProjectWithDocuments({ name: 'P', dao: { lots: [] } } as never, [file()], ['CPS'])
+      .catch(e => e);
     await vi.runAllTimersAsync();
     const error = (await pending) as Error;
     expect({ message: error.message, name: error.name, attempts: fetchStub.mock.calls.length }).toMatchSnapshot();

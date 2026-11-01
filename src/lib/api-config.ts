@@ -1,4 +1,3 @@
-
 /**
  * Centralized API configuration utility
  * Provides consistent API URL handling across the application
@@ -10,17 +9,17 @@
  * - Client-side: Uses Next.js proxy route
  */
 export const getApiBaseUrl = (): string => {
-    if (typeof window === 'undefined') {
-        // We are on the server, so we can use the direct URL to the backend
-        return process.env.API_URL || 'http://localhost:5010/api';
-    }
-    // We are on the client, so we use the Next.js proxy rewrite
-    return '/api';
+  if (typeof window === 'undefined') {
+    // We are on the server, so we can use the direct URL to the backend
+    return process.env.API_URL || 'http://localhost:5010/api';
+  }
+  // We are on the client, so we use the Next.js proxy rewrite
+  return '/api';
 };
 
 /**
  * Get the API host for preconnect optimization
  */
 export const getApiHost = (): string | undefined => {
-    return process.env.NEXT_PUBLIC_API_HOST;
+  return process.env.NEXT_PUBLIC_API_HOST;
 };

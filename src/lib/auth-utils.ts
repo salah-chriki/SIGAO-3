@@ -12,14 +12,14 @@ export const getAuthToken = (): string | undefined => {
     // Server-side, no access to localStorage
     return undefined;
   }
-  
+
   try {
     // First, try direct token storage
     const directToken = localStorage.getItem('token');
     if (directToken && directToken.trim() !== '') {
       return directToken;
     }
-    
+
     // Second, try persisted auth storage (Zustand)
     const persistedAuth = localStorage.getItem('auth-storage');
     if (persistedAuth) {
@@ -29,7 +29,7 @@ export const getAuthToken = (): string | undefined => {
         return token;
       }
     }
-    
+
     // Third, try to read from cookies as fallback
     const cookieToken = getCookieValue('token');
     if (cookieToken && cookieToken.trim() !== '') {
@@ -40,7 +40,7 @@ export const getAuthToken = (): string | undefined => {
   } catch (error) {
     console.warn('Failed to retrieve auth token:', error);
   }
-  
+
   return undefined;
 };
 
@@ -51,7 +51,7 @@ export const getAuthToken = (): string | undefined => {
  */
 const getCookieValue = (name: string): string | undefined => {
   if (typeof document === 'undefined') return undefined;
-  
+
   const value = `; ${document.cookie}`;
   const parts = value.split(`; ${name}=`);
   if (parts.length === 2) {
@@ -68,8 +68,8 @@ const getCookieValue = (name: string): string | undefined => {
  * @returns {Promise<boolean>} True if download was successful, false otherwise
  */
 export const downloadFile = async (
-  url: string, 
-  filename: string, 
+  url: string,
+  filename: string,
   options: {
     onError?: (error: string) => void;
     onProgress?: (loaded: number, total: number) => void;
@@ -77,21 +77,21 @@ export const downloadFile = async (
 ): Promise<boolean> => {
   try {
     const token = getAuthToken();
-    
+
     const headers: Record<string, string> = {};
     if (token) {
       headers['Authorization'] = `Bearer ${token}`;
     }
-    
+
     const response = await fetch(url, {
       method: 'GET',
       headers,
       credentials: 'include',
     });
-    
+
     if (!response.ok) {
       let errorMessage = `Download failed with status ${response.status}`;
-      
+
       try {
         const contentType = response.headers.get('content-type') || '';
         if (contentType.includes('application/json')) {
@@ -106,30 +106,30 @@ export const downloadFile = async (
       } catch {
         // Use default error message if parsing fails
       }
-      
+
       options.onError?.(errorMessage);
       return false;
     }
-    
+
     // Get content length for progress tracking
     const contentLength = response.headers.get('content-length');
     const total = contentLength ? parseInt(contentLength, 10) : 0;
-    
+
     // Read response as stream if progress callback is provided
     if (options.onProgress && total > 0 && response.body) {
       const reader = response.body.getReader();
       const chunks: Uint8Array[] = [];
       let loaded = 0;
-      
+
       while (true) {
         const { done, value } = await reader.read();
         if (done) break;
-        
+
         chunks.push(value);
         loaded += value.length;
         options.onProgress(loaded, total);
       }
-      
+
       // Combine chunks into blob - convert Uint8Array to proper format
       const blob = new Blob(chunks as BlobPart[]);
       downloadBlob(blob, filename, response.headers);
@@ -138,7 +138,7 @@ export const downloadFile = async (
       const blob = await response.blob();
       downloadBlob(blob, filename, response.headers);
     }
-    
+
     return true;
   } catch (error) {
     const errorMessage = error instanceof Error ? error.message : 'Unknown download error';
@@ -157,20 +157,18 @@ const downloadBlob = (blob: Blob, fallbackFilename: string, responseHeaders: Hea
   // Extract filename from Content-Disposition header
   const contentDisposition = responseHeaders.get('content-disposition') || '';
   const filenameMatch = contentDisposition.match(/filename\*=UTF-8''([^;]+)|filename="?([^";]+)"?/i);
-  const filename = filenameMatch 
-    ? decodeURIComponent(filenameMatch[1] || filenameMatch[2]) 
-    : fallbackFilename;
-  
+  const filename = filenameMatch ? decodeURIComponent(filenameMatch[1] || filenameMatch[2]) : fallbackFilename;
+
   // Create download link
   const url = URL.createObjectURL(blob);
   const link = document.createElement('a');
   link.href = url;
   link.download = filename;
-  
+
   // Trigger download
   document.body.appendChild(link);
   link.click();
-  
+
   // Cleanup
   document.body.removeChild(link);
   URL.revokeObjectURL(url);
@@ -182,7 +180,7 @@ const downloadBlob = (blob: Blob, fallbackFilename: string, responseHeaders: Hea
  */
 export const createAuthHeaders = (): Record<string, string> => {
   const token = getAuthToken();
-  return token ? { 'Authorization': `Bearer ${token}` } : {};
+  return token ? { Authorization: `Bearer ${token}` } : {};
 };
 
 /**
@@ -202,9 +200,9 @@ export function redirectToLogin() {
 export function logoutAndRedirect() {
   if (typeof window !== 'undefined') {
     // Clear any stored authentication data
-    localStorage.removeItem('token');    
+    localStorage.removeItem('token');
     document.cookie = 'token=; path=/; expires=Thu, 01 Jan 1970 00:00:00 GMT';
-    
+
     // Redirect to login
     window.location.href = '/login';
   }
@@ -219,13 +217,13 @@ export function isTokenExpired(token: string): boolean {
   try {
     const payload = JSON.parse(atob(token.split('.')[1]));
     const exp = payload.exp;
-    
+
     if (!exp) return true;
-    
+
     // Convert expiration time to milliseconds and compare with current time
     const expirationTime = exp * 1000;
     const currentTime = Date.now();
-    
+
     return currentTime >= expirationTime;
   } catch (error) {
     // If we can't parse the token, consider it expired

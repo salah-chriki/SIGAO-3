@@ -31,17 +31,14 @@ export function DocumentChecklist({
 }: DocumentChecklistProps) {
   const { isConsulted } = useDocumentConsultation(projectId);
 
-  const requiredCategories = useMemo(
-    () => getRequiredDocumentsForStage(currentStage),
-    [currentStage]
-  );
+  const requiredCategories = useMemo(() => getRequiredDocumentsForStage(currentStage), [currentStage]);
 
   // Map required categories to actual documents
   const checklistItems = useMemo(() => {
     return requiredCategories.map(category => {
       const doc = documents.find(d => d.category === category);
       const hasDocument = !!doc;
-      const isViewed = doc ? (isConsulted(doc.id || doc.name || '') || doc.uploadedBy === currentUserId) : false;
+      const isViewed = doc ? isConsulted(doc.id || doc.name || '') || doc.uploadedBy === currentUserId : false;
 
       return {
         category,
@@ -77,7 +74,7 @@ export function DocumentChecklist({
       </div>
 
       <div className="p-3 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
-        {checklistItems.map((item) => (
+        {checklistItems.map(item => (
           <div
             key={item.category}
             className={cn(
@@ -90,11 +87,11 @@ export function DocumentChecklist({
             {item.status === 'completed' && <CheckCircle2 className="h-3.5 w-3.5 shrink-0" />}
             {item.status === 'pending' && <Clock className="h-3.5 w-3.5 shrink-0" />}
             {item.status === 'missing' && <AlertTriangle className="h-3.5 w-3.5 shrink-0" />}
-            
+
             <span className="font-medium truncate flex-1" title={item.category}>
               {item.category}
             </span>
-            
+
             <span className="opacity-70 font-bold uppercase text-[10px]">
               {item.status === 'completed' && 'OK'}
               {item.status === 'pending' && 'À LIRE'}

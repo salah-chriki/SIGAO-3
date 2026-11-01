@@ -1,4 +1,10 @@
-import { Project, ProjectSummary, transformAndValidateProjectSummaryArray, ProjectKpis, HistoryEvent } from '@/models/project';
+import {
+  Project,
+  ProjectSummary,
+  transformAndValidateProjectSummaryArray,
+  ProjectKpis,
+  HistoryEvent,
+} from '@/models/project';
 import { create } from 'zustand';
 import { getApiBaseUrl } from '@/lib/api-config';
 import { getProjects, getProjectsSummary, getProjectsForKpis, getRecentHistory, getProjectActors } from '@/lib/data';
@@ -34,7 +40,7 @@ async function getErrorMessageFromResponse(response: Response): Promise<string> 
         errorMessage = 'Votre session a expiré. Veuillez vous reconnecter.';
         break;
       case 403:
-        errorMessage = 'Vous n\'avez pas les autorisations nécessaires.';
+        errorMessage = "Vous n'avez pas les autorisations nécessaires.";
         break;
       case 413:
         errorMessage = 'Un ou plusieurs fichiers sont trop volumineux.';
@@ -103,7 +109,24 @@ interface ProjectState {
   _projectActorsHydrated: boolean;
 }
 
-const initialState: Pick<ProjectState, 'detail' | '_detailRequestedId' | 'projects' | 'projectsForKpis' | 'summaryProjects' | 'recentHistory' | 'projectActors' | '_projectActorsId' | '_hydrated' | '_summaryHydrated' | '_summaryLoading' | '_summaryError' | '_recentHistoryHydrated' | '_projectsForKpisHydrated' | '_projectActorsHydrated'> = {
+const initialState: Pick<
+  ProjectState,
+  | 'detail'
+  | '_detailRequestedId'
+  | 'projects'
+  | 'projectsForKpis'
+  | 'summaryProjects'
+  | 'recentHistory'
+  | 'projectActors'
+  | '_projectActorsId'
+  | '_hydrated'
+  | '_summaryHydrated'
+  | '_summaryLoading'
+  | '_summaryError'
+  | '_recentHistoryHydrated'
+  | '_projectsForKpisHydrated'
+  | '_projectActorsHydrated'
+> = {
   detail: null,
   _detailRequestedId: null,
   projects: [] as Project[],
@@ -146,10 +169,10 @@ export const useProjectStore = create<ProjectState>((set, get) => ({
       const recentHistory = await getRecentHistory();
       set({ recentHistory, _recentHistoryHydrated: true });
     } catch (error) {
-      console.error("Error in fetchRecentHistory:", error);
+      console.error('Error in fetchRecentHistory:', error);
     }
   },
-  fetchProjects: async (preloaded) => {
+  fetchProjects: async preloaded => {
     if (get()._hydrated) return;
     try {
       const projects = await (preloaded ?? getProjects());
@@ -157,7 +180,7 @@ export const useProjectStore = create<ProjectState>((set, get) => ({
         set({ projects, _hydrated: true });
       }
     } catch (error) {
-      console.error("Error in fetchProjects:", error);
+      console.error('Error in fetchProjects:', error);
     }
   },
   fetchSummary: async () => {
@@ -175,10 +198,10 @@ export const useProjectStore = create<ProjectState>((set, get) => ({
         summaryProjects,
         _summaryHydrated: true,
         _summaryLoading: false,
-        _summaryError: null
+        _summaryError: null,
       });
     } catch (error) {
-      console.error("Error in fetchSummary:", error);
+      console.error('Error in fetchSummary:', error);
 
       let errorMessage = 'Une erreur inattendue est survenue';
 
@@ -188,9 +211,9 @@ export const useProjectStore = create<ProjectState>((set, get) => ({
         } else if (error.message.includes('401') || error.message.includes('Unauthorized')) {
           errorMessage = 'Votre session a expiré. Veuillez vous reconnecter.';
         } else if (error.message.includes('403') || error.message.includes('Forbidden')) {
-          errorMessage = 'Vous n\'avez pas les permissions nécessaires pour accéder à ces données.';
+          errorMessage = "Vous n'avez pas les permissions nécessaires pour accéder à ces données.";
         } else if (error.message.includes('404') || error.message.includes('Not Found')) {
-          errorMessage = 'Le service demandé n\'est pas disponible.';
+          errorMessage = "Le service demandé n'est pas disponible.";
         } else if (error.message.includes('500') || error.message.includes('Internal Server Error')) {
           errorMessage = 'Une erreur serveur est survenue. Veuillez réessayer plus tard.';
         } else {
@@ -200,7 +223,7 @@ export const useProjectStore = create<ProjectState>((set, get) => ({
 
       set({
         _summaryLoading: false,
-        _summaryError: errorMessage
+        _summaryError: errorMessage,
       });
     }
   },
@@ -212,10 +235,10 @@ export const useProjectStore = create<ProjectState>((set, get) => ({
         set({ projectsForKpis, _projectsForKpisHydrated: true });
       }
     } catch (error) {
-      console.error("Error in fetchProjectsForKpis:", error);
+      console.error('Error in fetchProjectsForKpis:', error);
     }
   },
-  fetchProjectDetail: async (id) => {
+  fetchProjectDetail: async id => {
     set({ _detailRequestedId: id });
     let result: NonNullable<ProjectState['detail']>;
     try {
@@ -234,7 +257,7 @@ export const useProjectStore = create<ProjectState>((set, get) => ({
       projects: fresh ? state.projects.map(p => (p.id === id ? fresh : p)) : state.projects,
     }));
   },
-  updateProject: async (project) => {
+  updateProject: async project => {
     try {
       await fetchFromApi(`projects/${project.id}`, {
         method: 'PATCH',
@@ -243,24 +266,39 @@ export const useProjectStore = create<ProjectState>((set, get) => ({
       if (isFlagOn('PER_VIEW_DATA')) {
         // perf/adr/0002 step 3: re-read the saved project for the detail page; every other dataset, the full
         // list included, is re-fetched by the next page that reads it
-        set({ _hydrated: false, _summaryHydrated: false, _recentHistoryHydrated: false, _projectsForKpisHydrated: false });
+        set({
+          _hydrated: false,
+          _summaryHydrated: false,
+          _recentHistoryHydrated: false,
+          _projectsForKpisHydrated: false,
+        });
         if (project.id) await get().fetchProjectDetail(project.id);
         return;
       }
-      set({ _hydrated: false, _summaryHydrated: false, _recentHistoryHydrated: false, _projectsForKpisHydrated: false }); // force re-fetch for all datasets
+      set({
+        _hydrated: false,
+        _summaryHydrated: false,
+        _recentHistoryHydrated: false,
+        _projectsForKpisHydrated: false,
+      }); // force re-fetch for all datasets
       await get().fetchProjects();
     } catch (error) {
       console.error(error);
       throw error;
     }
   },
-  addProject: async (project) => {
+  addProject: async project => {
     try {
       const savedProject = await fetchFromApi<Project>(`projects`, {
         method: 'POST',
         body: JSON.stringify(project),
       });
-      set({ _hydrated: false, _summaryHydrated: false, _recentHistoryHydrated: false, _projectsForKpisHydrated: false }); // force re-fetch for all datasets
+      set({
+        _hydrated: false,
+        _summaryHydrated: false,
+        _recentHistoryHydrated: false,
+        _projectsForKpisHydrated: false,
+      }); // force re-fetch for all datasets
       await get().fetchProjects();
       return savedProject;
     } catch (error) {
@@ -298,7 +336,7 @@ export const useProjectStore = create<ProjectState>((set, get) => ({
       const { token } = useAuthStore.getState();
 
       if (!token) {
-        throw new Error('Token d\'authentification manquant. Veuillez vous reconnecter.');
+        throw new Error("Token d'authentification manquant. Veuillez vous reconnecter.");
       }
 
       // Convert frontend categories to backend enum values
@@ -308,7 +346,7 @@ export const useProjectStore = create<ProjectState>((set, get) => ({
       const formData = prepareFormData({
         project,
         files,
-        categories: backendCategories
+        categories: backendCategories,
       });
 
       const controller = new AbortController();
@@ -318,7 +356,7 @@ export const useProjectStore = create<ProjectState>((set, get) => ({
         const response = await fetch(`${API_URL}/projects/with-documents`, {
           method: 'POST',
           headers: {
-            'Authorization': `Bearer ${token}`,
+            Authorization: `Bearer ${token}`,
           },
           body: formData,
           signal: controller.signal,
@@ -338,12 +376,11 @@ export const useProjectStore = create<ProjectState>((set, get) => ({
         }
 
         return savedProject;
-
       } catch (error) {
         clearTimeout(timeoutId);
 
         if (error instanceof Error && error.name === 'AbortError') {
-          throw new Error('Délai d\'attente dépassé lors du téléversement. Veuillez réessayer.');
+          throw new Error("Délai d'attente dépassé lors du téléversement. Veuillez réessayer.");
         }
 
         throw error;
@@ -355,7 +392,7 @@ export const useProjectStore = create<ProjectState>((set, get) => ({
         ...DEFAULT_RETRY_CONFIG,
         maxAttempts: 3,
         baseDelay: 2000,
-        maxDelay: 15000
+        maxDelay: 15000,
       });
 
       // Force re-fetch for all datasets to ensure consistency
@@ -363,13 +400,12 @@ export const useProjectStore = create<ProjectState>((set, get) => ({
         _hydrated: false,
         _summaryHydrated: false,
         _recentHistoryHydrated: false,
-        _projectsForKpisHydrated: false
+        _projectsForKpisHydrated: false,
       });
 
       await get().fetchProjects();
 
       return savedProject;
-
     } catch (error) {
       console.error('Error in addProjectWithDocuments:', error);
 

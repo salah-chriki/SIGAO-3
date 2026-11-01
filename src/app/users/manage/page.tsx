@@ -23,7 +23,7 @@ import {
 } from '@/lib/user-permissions';
 import { getRoleLabel } from '@/lib/role-labels';
 
-const userRoles: UserRole[] = ["FunctionalAdmin", "Consultant", "ST", "SM", "CE", "SB", "SOR", "TP"];
+const userRoles: UserRole[] = ['FunctionalAdmin', 'Consultant', 'ST', 'SM', 'CE', 'SB', 'SOR', 'TP'];
 
 function UserManagementPage() {
   const router = useRouter();
@@ -54,7 +54,7 @@ function UserManagementPage() {
   const [directionId, setDirectionId] = useState('');
   const [divisionId, setDivisionId] = useState('');
   const [selectedDirectionIds, setSelectedDirectionIds] = useState<string[]>([]);
-  const [projectAccesses, setProjectAccesses] = useState<{ directionId: string, divisionId?: string }[]>([]);
+  const [projectAccesses, setProjectAccesses] = useState<{ directionId: string; divisionId?: string }[]>([]);
 
   const [availableDivisions, setAvailableDivisions] = useState(divisions);
   const [isLoading, setIsLoading] = useState(false);
@@ -62,7 +62,7 @@ function UserManagementPage() {
   const isFunctionalAdminRole = role === 'FunctionalAdmin';
   const assignableRoles: UserRole[] = canAssignFunctionalAdmin
     ? userRoles
-    : userRoles.filter((r) => r !== 'FunctionalAdmin');
+    : userRoles.filter(r => r !== 'FunctionalAdmin');
   const normalizedPermissionGrants = isFunctionalAdminRole
     ? { ...permissionGrants, ManageUsers: true, AccessAOHistory: false }
     : permissionGrants;
@@ -93,7 +93,8 @@ function UserManagementPage() {
       return;
     }
 
-    if (isEditMode && userId && users.length > 0) { // Changed allUsers to users
+    if (isEditMode && userId && users.length > 0) {
+      // Changed allUsers to users
       const userToEdit = users.find(u => u.id === userId); // Changed allUsers to users
       if (userToEdit) {
         console.log('Loading user data for edit:', userToEdit); // Debug log
@@ -112,9 +113,9 @@ function UserManagementPage() {
         if (userToEdit.projectAccesses && userToEdit.projectAccesses.length > 0) {
           // Convert to the new format where each access is a separate entry
           // Convert null divisionId to undefined for consistency with frontend logic
-          const accesses: { directionId: string, divisionId?: string }[] = userToEdit.projectAccesses.map(pa => ({
+          const accesses: { directionId: string; divisionId?: string }[] = userToEdit.projectAccesses.map(pa => ({
             directionId: pa.directionId,
-            divisionId: pa.divisionId === null ? undefined : pa.divisionId
+            divisionId: pa.divisionId === null ? undefined : pa.divisionId,
           }));
 
           setProjectAccesses(accesses);
@@ -185,8 +186,8 @@ function UserManagementPage() {
           let newAccesses = prev.filter(pa => !(pa.directionId === directionId && pa.divisionId === undefined));
 
           // Check if this direction+division combination already exists
-          const existingIndex = newAccesses.findIndex(pa =>
-            pa.directionId === directionId && pa.divisionId === divisionId
+          const existingIndex = newAccesses.findIndex(
+            pa => pa.directionId === directionId && pa.divisionId === divisionId
           );
 
           // Get all divisions for this direction
@@ -219,16 +220,15 @@ function UserManagementPage() {
             .map(pa => pa.divisionId);
 
           // Check if all divisions are selected
-          const allDivisionsSelected = directionDivisions.length > 0 &&
-            directionDivisions.every(division =>
-              selectedDivisionIds.includes(division.id)
-            );
+          const allDivisionsSelected =
+            directionDivisions.length > 0 &&
+            directionDivisions.every(division => selectedDivisionIds.includes(division.id));
 
           // If all divisions are selected, replace individual selections with "all divisions"
           if (allDivisionsSelected) {
             // Remove individual division selections for this direction
-            const filteredAccesses = finalAccesses.filter(pa =>
-              !(pa.directionId === directionId && pa.divisionId !== undefined)
+            const filteredAccesses = finalAccesses.filter(
+              pa => !(pa.directionId === directionId && pa.divisionId !== undefined)
             );
             // Add "all divisions" selection
             filteredAccesses.push({ directionId, divisionId: undefined });
@@ -263,14 +263,20 @@ function UserManagementPage() {
 
     // Validation
     if (!fullName || !email || !role) {
-      const errorDetails = handleApiError(new Error('Le nom, l\'email et le rôle sont obligatoires.'), 'validation de formulaire');
+      const errorDetails = handleApiError(
+        new Error("Le nom, l'email et le rôle sont obligatoires."),
+        'validation de formulaire'
+      );
       toast({ variant: 'destructive', title: 'Erreur', description: errorDetails.userMessage });
       setIsLoading(false);
       return;
     }
 
     if (!canAssignFunctionalAdmin && role === 'FunctionalAdmin') {
-      const errorDetails = handleApiError(new Error('Vous n\'avez pas le droit d\'attribuer le rôle Administrateur fonctionnel.'), 'validation de formulaire');
+      const errorDetails = handleApiError(
+        new Error("Vous n'avez pas le droit d'attribuer le rôle Administrateur fonctionnel."),
+        'validation de formulaire'
+      );
       toast({ variant: 'destructive', title: 'Erreur', description: errorDetails.userMessage });
       setIsLoading(false);
       return;
@@ -279,14 +285,20 @@ function UserManagementPage() {
     // For new users, validate passwords
     if (!isEditMode) {
       if (!password || !confirmPassword) {
-        const errorDetails = handleApiError(new Error('Les mots de passe sont obligatoires.'), 'validation de formulaire');
+        const errorDetails = handleApiError(
+          new Error('Les mots de passe sont obligatoires.'),
+          'validation de formulaire'
+        );
         toast({ variant: 'destructive', title: 'Erreur', description: errorDetails.userMessage });
         setIsLoading(false);
         return;
       }
 
       if (password !== confirmPassword) {
-        const errorDetails = handleApiError(new Error('Les mots de passe ne correspondent pas.'), 'validation de formulaire');
+        const errorDetails = handleApiError(
+          new Error('Les mots de passe ne correspondent pas.'),
+          'validation de formulaire'
+        );
         toast({ variant: 'destructive', title: 'Erreur', description: errorDetails.userMessage });
         setIsLoading(false);
         return;
@@ -294,8 +306,11 @@ function UserManagementPage() {
     }
 
     const isDirectionalRole = role !== 'Admin';
-    if (isDirectionalRole && (!directionId)) {
-      const errorDetails = handleApiError(new Error('La direction est obligatoire pour ce rôle.'), 'validation de formulaire');
+    if (isDirectionalRole && !directionId) {
+      const errorDetails = handleApiError(
+        new Error('La direction est obligatoire pour ce rôle.'),
+        'validation de formulaire'
+      );
       toast({ variant: 'destructive', title: 'Erreur', description: errorDetails.userMessage });
       setIsLoading(false);
       return;
@@ -312,7 +327,7 @@ function UserManagementPage() {
           divisionId: isDirectionalRole && divisionId ? divisionId : undefined,
           projectAccesses,
           ...buildPermissionPayload(role, normalizedPermissionGrants),
-          isActive: true
+          isActive: true,
         };
 
         await updateUser(userId, userData); // Use updateUser from useUserStore
@@ -328,7 +343,7 @@ function UserManagementPage() {
           divisionId: isDirectionalRole && divisionId ? divisionId : undefined,
           projectAccesses,
           ...buildPermissionPayload(role, normalizedPermissionGrants),
-          isActive: true
+          isActive: true,
         };
         await addUser(userData); // Use addUser from useUserStore
         showSuccess('Succès', 'Utilisateur créé avec succès.');
@@ -358,9 +373,7 @@ function UserManagementPage() {
             <h1 className="text-3xl md:text-4xl font-bold font-headline">
               {isEditMode ? 'Modifier un Utilisateur' : 'Créer un Nouvel Utilisateur'}
             </h1>
-            <p className="text-lg text-muted-foreground">
-              Chargement des données...
-            </p>
+            <p className="text-lg text-muted-foreground">Chargement des données...</p>
           </div>
         </div>
         <Card>
@@ -387,7 +400,7 @@ function UserManagementPage() {
           </h1>
           <p className="text-lg text-muted-foreground">
             {isEditMode
-              ? 'Modifiez les informations de l\'utilisateur ci-dessous.'
+              ? "Modifiez les informations de l'utilisateur ci-dessous."
               : 'Remplissez les informations ci-dessous pour créer un nouvel utilisateur.'}
           </p>
         </div>
@@ -399,7 +412,7 @@ function UserManagementPage() {
             <CardTitle>Détails de l'Utilisateur</CardTitle>
             <CardDescription>
               {isEditMode
-                ? 'Modifiez les informations de l\'utilisateur.'
+                ? "Modifiez les informations de l'utilisateur."
                 : 'Saisissez les informations du nouvel utilisateur.'}
             </CardDescription>
           </CardHeader>
@@ -410,7 +423,7 @@ function UserManagementPage() {
                 <Input
                   id="fullName"
                   value={fullName}
-                  onChange={(e) => setFullName(e.target.value)}
+                  onChange={e => setFullName(e.target.value)}
                   required
                   disabled={isReadOnly}
                 />
@@ -422,9 +435,10 @@ function UserManagementPage() {
                   id="email"
                   type="email"
                   value={email}
-                  onChange={(e) => setEmail(e.target.value)}
+                  onChange={e => setEmail(e.target.value)}
                   required
-                  disabled={isReadOnly} />
+                  disabled={isReadOnly}
+                />
               </div>
             </div>
 
@@ -438,7 +452,7 @@ function UserManagementPage() {
                         id="password"
                         type={showPassword ? 'text' : 'password'}
                         value={password}
-                        onChange={(e) => setPassword(e.target.value)}
+                        onChange={e => setPassword(e.target.value)}
                         required
                         autoComplete="new-password"
                         className="pr-10"
@@ -450,10 +464,14 @@ function UserManagementPage() {
                         size="icon"
                         className="absolute inset-y-0 right-0 h-full px-3 text-muted-foreground hover:bg-transparent"
                         onClick={() => setShowPassword(!showPassword)}
-                        aria-label={showPassword ? "Cacher le mot de passe" : "Afficher le mot de passe"}
+                        aria-label={showPassword ? 'Cacher le mot de passe' : 'Afficher le mot de passe'}
                         disabled={isReadOnly}
                       >
-                        {showPassword ? <EyeOff className="h-4 w-4 text-foreground" /> : <Eye className="h-4 w-4 text-foreground" />}
+                        {showPassword ? (
+                          <EyeOff className="h-4 w-4 text-foreground" />
+                        ) : (
+                          <Eye className="h-4 w-4 text-foreground" />
+                        )}
                       </Button>
                     </div>
                   </div>
@@ -465,7 +483,7 @@ function UserManagementPage() {
                         id="confirmPassword"
                         type={showConfirmPassword ? 'text' : 'password'}
                         value={confirmPassword}
-                        onChange={(e) => setConfirmPassword(e.target.value)}
+                        onChange={e => setConfirmPassword(e.target.value)}
                         required
                         className="pr-10"
                         disabled={isReadOnly}
@@ -476,10 +494,14 @@ function UserManagementPage() {
                         size="icon"
                         className="absolute inset-y-0 right-0 h-full px-3 text-muted-foreground hover:bg-transparent"
                         onClick={() => setShowConfirmPassword(!showConfirmPassword)}
-                        aria-label={showConfirmPassword ? "Cacher le mot de passe" : "Afficher le mot de passe"}
+                        aria-label={showConfirmPassword ? 'Cacher le mot de passe' : 'Afficher le mot de passe'}
                         disabled={isReadOnly}
                       >
-                        {showConfirmPassword ? <EyeOff className="h-4 w-4 text-foreground" /> : <Eye className="h-4 w-4 text-foreground" />}
+                        {showConfirmPassword ? (
+                          <EyeOff className="h-4 w-4 text-foreground" />
+                        ) : (
+                          <Eye className="h-4 w-4 text-foreground" />
+                        )}
                       </Button>
                     </div>
                   </div>
@@ -489,19 +511,21 @@ function UserManagementPage() {
 
             <div className="space-y-2">
               <Label htmlFor="role">Rôle *</Label>
-              <Select value={role} onValueChange={(v) => handleRoleChange(v as UserRole)} disabled={isReadOnly}>
+              <Select value={role} onValueChange={v => handleRoleChange(v as UserRole)} disabled={isReadOnly}>
                 <SelectTrigger>
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
                   {assignableRoles.map(r => (
-                    <SelectItem key={r} value={r}>{getRoleLabel(r)}</SelectItem>
+                    <SelectItem key={r} value={r}>
+                      {getRoleLabel(r)}
+                    </SelectItem>
                   ))}
                 </SelectContent>
               </Select>
             </div>
 
-            {(role !== 'Admin') && (
+            {role !== 'Admin' && (
               <>
                 <div className="grid md:grid-cols-2 gap-6">
                   <div className="space-y-2">
@@ -511,9 +535,13 @@ function UserManagementPage() {
                         <SelectValue placeholder="Sélectionner..." />
                       </SelectTrigger>
                       <SelectContent>
-                        {directions.filter(d => d.id !== 'dir-admin').map(d => (
-                          <SelectItem key={d.id} value={d.id}>{d.abbreviation}</SelectItem>
-                        ))}
+                        {directions
+                          .filter(d => d.id !== 'dir-admin')
+                          .map(d => (
+                            <SelectItem key={d.id} value={d.id}>
+                              {d.abbreviation}
+                            </SelectItem>
+                          ))}
                       </SelectContent>
                     </Select>
                   </div>
@@ -526,7 +554,9 @@ function UserManagementPage() {
                       </SelectTrigger>
                       <SelectContent>
                         {availableDivisions.map(d => (
-                          <SelectItem key={d.id} value={d.id}>{d.abbreviation}</SelectItem>
+                          <SelectItem key={d.id} value={d.id}>
+                            {d.abbreviation}
+                          </SelectItem>
                         ))}
                       </SelectContent>
                     </Select>
@@ -564,7 +594,7 @@ function UserManagementPage() {
                                   type="checkbox"
                                   id={`direction-${direction.id}`}
                                   checked={isDirectionSelected}
-                                  onChange={(e) => handleDirectionSelect(direction.id, e.target.checked)}
+                                  onChange={e => handleDirectionSelect(direction.id, e.target.checked)}
                                   className="h-4 w-4 rounded border-2 border-primary text-primary focus:ring-primary focus:ring-offset-1"
                                   disabled={isReadOnly}
                                 />
@@ -645,7 +675,7 @@ function UserManagementPage() {
                     <input
                       type="checkbox"
                       checked={permissionGrants.ManageUsers}
-                      onChange={(e) => setPermissionGrants((prev) => ({ ...prev, ManageUsers: e.target.checked }))}
+                      onChange={e => setPermissionGrants(prev => ({ ...prev, ManageUsers: e.target.checked }))}
                       disabled={isReadOnly}
                       className="h-4 w-4 rounded border-2 border-primary text-primary focus:ring-primary focus:ring-offset-1"
                     />
@@ -655,7 +685,7 @@ function UserManagementPage() {
                     <input
                       type="checkbox"
                       checked={permissionGrants.AccessAOHistory}
-                      onChange={(e) => setPermissionGrants((prev) => ({ ...prev, AccessAOHistory: e.target.checked }))}
+                      onChange={e => setPermissionGrants(prev => ({ ...prev, AccessAOHistory: e.target.checked }))}
                       disabled={isReadOnly}
                       className="h-4 w-4 rounded border-2 border-primary text-primary focus:ring-primary focus:ring-offset-1"
                     />
@@ -667,19 +697,18 @@ function UserManagementPage() {
           </CardContent>
 
           <div className="flex justify-end gap-4 p-6">
-            <Button
-              type="button"
-              variant="outline"
-              onClick={() => router.push('/users')}
-              disabled={isLoading}
-            >
+            <Button type="button" variant="outline" onClick={() => router.push('/users')} disabled={isLoading}>
               Annuler
             </Button>
             {canManageUsers && (
               <Button type="submit" disabled={isLoading}>
                 {isLoading
-                  ? (isEditMode ? 'Mise à jour en cours...' : 'Création en cours...')
-                  : (isEditMode ? 'Mettre à jour' : 'Créer l\'utilisateur')}
+                  ? isEditMode
+                    ? 'Mise à jour en cours...'
+                    : 'Création en cours...'
+                  : isEditMode
+                    ? 'Mettre à jour'
+                    : "Créer l'utilisateur"}
               </Button>
             )}
           </div>

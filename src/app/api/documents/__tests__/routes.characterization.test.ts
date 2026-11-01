@@ -13,7 +13,9 @@ import { NextRequest } from 'next/server';
 
 const cookieJar = new Map<string, string>();
 vi.mock('next/headers', () => ({
-  cookies: async () => ({ get: (name: string) => (cookieJar.has(name) ? { name, value: cookieJar.get(name) } : undefined) }),
+  cookies: async () => ({
+    get: (name: string) => (cookieJar.has(name) ? { name, value: cookieJar.get(name) } : undefined),
+  }),
 }));
 
 import * as download from '../[documentId]/download/route';
@@ -27,7 +29,9 @@ let forwarded: { url: string; method: string; headers: Record<string, string>; b
 
 async function describeBody(body: unknown) {
   if (body instanceof FormData) {
-    return Object.fromEntries([...body.entries()].map(([k, v]) => [k, typeof v === 'string' ? v : `File(${(v as File).name})`]));
+    return Object.fromEntries(
+      [...body.entries()].map(([k, v]) => [k, typeof v === 'string' ? v : `File(${(v as File).name})`])
+    );
   }
   return body ?? null;
 }
@@ -37,20 +41,35 @@ beforeEach(() => {
   cookieJar.clear();
   forwarded = [];
   upstream = { status: 200, body: '{"ok":true}', headers: { 'content-type': 'application/json' } };
-  vi.stubGlobal('fetch', vi.fn(async (url: string, init: RequestInit = {}) => {
-    forwarded.push({ url, method: init.method ?? 'GET', headers: { ...(init.headers as Record<string, string>) }, body: await describeBody(init.body) });
-    if (upstream === 'throw') throw new TypeError('fetch failed');
-    if (upstream === 'abort') throw Object.assign(new Error('The operation was aborted'), { name: 'AbortError' });
-    return new Response(upstream.body ?? null, { status: upstream.status, headers: upstream.headers });
-  }));
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(async (url: string, init: RequestInit = {}) => {
+      forwarded.push({
+        url,
+        method: init.method ?? 'GET',
+        headers: { ...(init.headers as Record<string, string>) },
+        body: await describeBody(init.body),
+      });
+      if (upstream === 'throw') throw new TypeError('fetch failed');
+      if (upstream === 'abort') throw Object.assign(new Error('The operation was aborted'), { name: 'AbortError' });
+      return new Response(upstream.body ?? null, { status: upstream.status, headers: upstream.headers });
+    })
+  );
   for (const m of ['log', 'warn', 'error'] as const) vi.spyOn(console, m).mockImplementation(() => {});
 });
-afterEach(() => { vi.unstubAllGlobals(); vi.restoreAllMocks(); });
+afterEach(() => {
+  vi.unstubAllGlobals();
+  vi.restoreAllMocks();
+});
 
 async function outcome(res: Response) {
   const text = await res.text();
   let body: unknown = text;
-  try { body = JSON.parse(text); } catch { /* keep text */ }
+  try {
+    body = JSON.parse(text);
+  } catch {
+    /* keep text */
+  }
   return { status: res.status, headers: Object.fromEntries(res.headers.entries()), body, forwarded };
 }
 
@@ -66,7 +85,20 @@ const pdf = () => new File(['%PDF'], 'cps.pdf', { type: 'application/pdf' });
 
 const UPSTREAMS: [string, Upstream][] = [
   ['200 JSON', { status: 200, body: '{"ok":true}', headers: { 'content-type': 'application/json' } }],
-  ['200 file with download headers', { status: 200, body: 'BYTES', headers: { 'content-type': 'application/pdf', 'content-disposition': 'attachment; filename="cps.pdf"', 'content-length': '5', etag: '"e1"', 'x-internal': 'secret' } }],
+  [
+    '200 file with download headers',
+    {
+      status: 200,
+      body: 'BYTES',
+      headers: {
+        'content-type': 'application/pdf',
+        'content-disposition': 'attachment; filename="cps.pdf"',
+        'content-length': '5',
+        etag: '"e1"',
+        'x-internal': 'secret',
+      },
+    },
+  ],
   ['200 without content-type', { status: 200, body: 'BYTES' }],
   ['403 JSON', { status: 403, body: '{"message":"Accès refusé"}', headers: { 'content-type': 'application/json' } }],
   ['404 text', { status: 404, body: 'Not here' }],
@@ -80,13 +112,19 @@ describe('GET /api/documents/[documentId]/download', () => {
   it.each(UPSTREAMS)('upstream %s', async (_t, up) => {
     cookieJar.set('token', 'cookie-token');
     upstream = up;
-    expect(await outcome(await download.GET(req('/api/documents/d 1/download'), { params: { documentId: 'd 1' } }))).toMatchSnapshot();
+    expect(
+      await outcome(await download.GET(req('/api/documents/d 1/download'), { params: { documentId: 'd 1' } }))
+    ).toMatchSnapshot();
   });
 
   it.each([
     ['cookie token', () => cookieJar.set('token', 'cookie-token'), {}],
     ['Authorization header when there is no cookie', () => undefined, { authorization: 'Bearer header-token' }],
-    ['cookie wins over the header', () => cookieJar.set('token', 'cookie-token'), { authorization: 'Bearer header-token' }],
+    [
+      'cookie wins over the header',
+      () => cookieJar.set('token', 'cookie-token'),
+      { authorization: 'Bearer header-token' },
+    ],
     ['no token at all (forwarded anyway)', () => undefined, {}],
     ['a non-Bearer header is ignored', () => undefined, { authorization: 'Basic abc' }],
   ])('token: %s', async (_t, setup, headers) => {
@@ -95,8 +133,10 @@ describe('GET /api/documents/[documentId]/download', () => {
     expect(forwarded[0].headers).toMatchSnapshot();
   });
 
-  it.each(['', '   '])('an empty id (%j) is a 400 without a request', async (id) => {
-    expect(await outcome(await download.GET(req('/api/documents/x/download'), { params: { documentId: id } }))).toMatchSnapshot();
+  it.each(['', '   '])('an empty id (%j) is a 400 without a request', async id => {
+    expect(
+      await outcome(await download.GET(req('/api/documents/x/download'), { params: { documentId: id } }))
+    ).toMatchSnapshot();
   });
 });
 
@@ -104,11 +144,15 @@ describe('GET /api/documents/dao/[daoId]', () => {
   it.each(UPSTREAMS)('upstream %s', async (_t, up) => {
     cookieJar.set('token', 'cookie-token');
     upstream = up;
-    expect(await outcome(await daoDocs.GET(req('/api/documents/dao/p1'), { params: { daoId: 'p1' } }))).toMatchSnapshot();
+    expect(
+      await outcome(await daoDocs.GET(req('/api/documents/dao/p1'), { params: { daoId: 'p1' } }))
+    ).toMatchSnapshot();
   });
 
   it('header token fallback, and no token', async () => {
-    await daoDocs.GET(req('/api/documents/dao/p1', { headers: { authorization: 'Bearer header-token' } }), { params: { daoId: 'p1' } });
+    await daoDocs.GET(req('/api/documents/dao/p1', { headers: { authorization: 'Bearer header-token' } }), {
+      params: { daoId: 'p1' },
+    });
     await daoDocs.GET(req('/api/documents/dao/p1'), { params: { daoId: 'p1' } });
     expect(forwarded.map(f => f.headers)).toMatchSnapshot();
   });
@@ -120,7 +164,14 @@ describe('GET /api/documents/dao/[daoId]', () => {
 
 describe('PATCH /api/documents/dao/[daoId]', () => {
   const patch = (body: string, headers: Record<string, string> = {}) =>
-    daoDocs.PATCH(req('/api/documents/dao/p1', { method: 'PATCH', body, headers: { 'content-type': 'application/json', ...headers } }), { params: { daoId: 'p1' } });
+    daoDocs.PATCH(
+      req('/api/documents/dao/p1', {
+        method: 'PATCH',
+        body,
+        headers: { 'content-type': 'application/json', ...headers },
+      }),
+      { params: { daoId: 'p1' } }
+    );
 
   it.each(UPSTREAMS)('upstream %s', async (_t, up) => {
     cookieJar.set('token', 'cookie-token');
@@ -157,14 +208,25 @@ describe('POST /api/documents/upload', () => {
     expect(await outcome(await post(full()))).toMatchSnapshot();
   });
 
-  it.each(['File', 'Name', 'Category', 'DaoId'])('missing %s: 400 without a request', async (field) => {
+  it.each(['File', 'Name', 'Category', 'DaoId'])('missing %s: 400 without a request', async field => {
     cookieJar.set('token', 'cookie-token');
-    const f = full(); f.delete(field);
+    const f = full();
+    f.delete(field);
     expect(await outcome(await post(f))).toMatchSnapshot();
   });
 
   it('without the token cookie: 401 (the Authorization header is not consulted)', async () => {
-    expect(await outcome(await upload.POST(req('/api/documents/upload', { method: 'POST', body: full(), headers: { authorization: 'Bearer header-token' } })))).toMatchSnapshot();
+    expect(
+      await outcome(
+        await upload.POST(
+          req('/api/documents/upload', {
+            method: 'POST',
+            body: full(),
+            headers: { authorization: 'Bearer header-token' },
+          })
+        )
+      )
+    ).toMatchSnapshot();
   });
 
   it('OPTIONS', async () => {
@@ -174,7 +236,9 @@ describe('POST /api/documents/upload', () => {
 
 describe('PUT /api/documents/[documentId]/replace-file', () => {
   const put = (body: FormData, headers: Record<string, string> = {}, id = 'd1') =>
-    replaceFile.PUT(req(`/api/documents/${id}/replace-file`, { method: 'PUT', body, headers }), { params: { documentId: id } });
+    replaceFile.PUT(req(`/api/documents/${id}/replace-file`, { method: 'PUT', body, headers }), {
+      params: { documentId: id },
+    });
 
   it.each(UPSTREAMS)('upstream %s', async (_t, up) => {
     cookieJar.set('auth-token', 'auth-cookie');
@@ -198,10 +262,14 @@ describe('PUT /api/documents/[documentId]/replace-file', () => {
 });
 
 describe('edges found by mutation testing', () => {
-  it.each(['', '   '])('GET and PATCH dao documents with an empty id (%j): 400 without a request', async (id) => {
+  it.each(['', '   '])('GET and PATCH dao documents with an empty id (%j): 400 without a request', async id => {
     cookieJar.set('token', 'cookie-token');
     const get = await outcome(await daoDocs.GET(req('/api/documents/dao/x'), { params: { daoId: id } }));
-    const patch = await outcome(await daoDocs.PATCH(req('/api/documents/dao/x', { method: 'PATCH', body: '{"documents":[]}' }), { params: { daoId: id } }));
+    const patch = await outcome(
+      await daoDocs.PATCH(req('/api/documents/dao/x', { method: 'PATCH', body: '{"documents":[]}' }), {
+        params: { daoId: id },
+      })
+    );
     expect({ get, patch }).toMatchSnapshot();
   });
 
@@ -209,14 +277,22 @@ describe('edges found by mutation testing', () => {
     cookieJar.set('token', 'cookie-token');
     const headers = { authorization: 'Bearer header-token' };
     await daoDocs.GET(req('/api/documents/dao/p1', { headers }), { params: { daoId: 'p1' } });
-    await daoDocs.PATCH(req('/api/documents/dao/p1', { method: 'PATCH', body: '{"documents":[]}', headers }), { params: { daoId: 'p1' } });
+    await daoDocs.PATCH(req('/api/documents/dao/p1', { method: 'PATCH', body: '{"documents":[]}', headers }), {
+      params: { daoId: 'p1' },
+    });
     expect(forwarded.map(f => f.headers.Authorization)).toMatchSnapshot();
   });
 
   it.each([
     ['download', () => download.GET(req('/api/documents/d1/download'), { params: { documentId: 'd1' } })],
     ['dao GET', () => daoDocs.GET(req('/api/documents/dao/p1'), { params: { daoId: 'p1' } })],
-    ['dao PATCH', () => daoDocs.PATCH(req('/api/documents/dao/p1', { method: 'PATCH', body: '{"documents":[]}' }), { params: { daoId: 'p1' } })],
+    [
+      'dao PATCH',
+      () =>
+        daoDocs.PATCH(req('/api/documents/dao/p1', { method: 'PATCH', body: '{"documents":[]}' }), {
+          params: { daoId: 'p1' },
+        }),
+    ],
   ])('%s: the error message depends on what was thrown', async (_n, call) => {
     cookieJar.set('token', 'cookie-token');
     const seen: Record<string, unknown> = {};
@@ -261,19 +337,37 @@ describe('edges found by mutation testing', () => {
       ['400 text', { status: 400, body: 'bad', headers: { 'content-type': 'text/plain' } }],
     ] as [string, Upstream][]) {
       upstream = up;
-      seen[label] = await outcome(await upload.POST(req('/api/documents/upload', { method: 'POST', body: form({ File: pdf(), Name: 'CPS', Category: 'CPS', DaoId: 'p1' }) })));
+      seen[label] = await outcome(
+        await upload.POST(
+          req('/api/documents/upload', {
+            method: 'POST',
+            body: form({ File: pdf(), Name: 'CPS', Category: 'CPS', DaoId: 'p1' }),
+          })
+        )
+      );
     }
     expect(seen).toMatchSnapshot();
   });
 
   it('replace-file: an empty id is a 400; a non-JSON upstream body is wrapped in a message', async () => {
     cookieJar.set('auth-token', 'auth-cookie');
-    const empty = await outcome(await replaceFile.PUT(req('/api/documents/x/replace-file', { method: 'PUT', body: form({ File: pdf() }) }), { params: { documentId: '' } }));
+    const empty = await outcome(
+      await replaceFile.PUT(req('/api/documents/x/replace-file', { method: 'PUT', body: form({ File: pdf() }) }), {
+        params: { documentId: '' },
+      })
+    );
     upstream = { status: 200, body: 'not json', headers: { 'content-type': 'text/plain' } };
-    const wrapped = await outcome(await replaceFile.PUT(req('/api/documents/d1/replace-file', { method: 'PUT', body: form({ File: pdf() }) }), { params: { documentId: 'd1' } }));
+    const wrapped = await outcome(
+      await replaceFile.PUT(req('/api/documents/d1/replace-file', { method: 'PUT', body: form({ File: pdf() }) }), {
+        params: { documentId: 'd1' },
+      })
+    );
     upstream = { status: 200, body: null };
-    const emptyBody = await outcome(await replaceFile.PUT(req('/api/documents/d1/replace-file', { method: 'PUT', body: form({ File: pdf() }) }), { params: { documentId: 'd1' } }));
+    const emptyBody = await outcome(
+      await replaceFile.PUT(req('/api/documents/d1/replace-file', { method: 'PUT', body: form({ File: pdf() }) }), {
+        params: { documentId: 'd1' },
+      })
+    );
     expect({ empty, wrapped, emptyBody }).toMatchSnapshot();
   });
 });
-

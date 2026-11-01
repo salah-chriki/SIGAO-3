@@ -15,7 +15,9 @@ export function viewStubModule(name: string) {
     default: ({ project }: { project: Project }) => (
       <section>
         <span data-testid="view">{`${name} view: ${project.id} ${project.stage}`}</span>
-        <button onClick={() => useProjectStore.getState().updateProject({ ...project, stage: 'VALIDATION_CE' })}>act</button>
+        <button onClick={() => useProjectStore.getState().updateProject({ ...project, stage: 'VALIDATION_CE' })}>
+          act
+        </button>
       </section>
     ),
   };
@@ -31,6 +33,12 @@ export function resetDetailStores(role: string) {
   detailBackend.fail = new Set();
   useAuthStore.setState({ user: { id: 'u1', name: 'Test', email: 't@sigao.test', role } as never });
   useProjectStore.setState({
-    projects: [], detail: null, _detailRequestedId: null, _hydrated: false, _summaryHydrated: false, _recentHistoryHydrated: false, _projectsForKpisHydrated: false,
+    projects: [],
+    detail: null,
+    _detailRequestedId: null,
+    _hydrated: false,
+    _summaryHydrated: false,
+    _recentHistoryHydrated: false,
+    _projectsForKpisHydrated: false,
   });
 }

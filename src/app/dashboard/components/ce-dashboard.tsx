@@ -11,25 +11,30 @@ interface CeDashboardProps {
 }
 
 export default function CeDashboard({ user }: CeDashboardProps) {
-  const allProjects = useProjectStore((state) => state.projects);
+  const allProjects = useProjectStore(state => state.projects);
   const projectsForEvaluation = allProjects.filter(p => p.stage === PROJECT_STAGES.VALIDATION_CE);
 
   return (
     <div className="space-y-8">
       <div>
-        <h2 className="text-3xl font-bold tracking-tight font-headline">Tableau de Bord d'Évaluation (Commission d'Évaluation)</h2>
+        <h2 className="text-3xl font-bold tracking-tight font-headline">
+          Tableau de Bord d'Évaluation (Commission d'Évaluation)
+        </h2>
         <p className="text-muted-foreground">Examinez et validez les dossiers d'appel d'offres pour votre direction.</p>
       </div>
 
       <section>
-        <h3 className="text-2xl font-semibold tracking-tight font-headline mb-4">Les appels d’Offres pour Évaluation</h3>
+        <h3 className="text-2xl font-semibold tracking-tight font-headline mb-4">
+          Les appels d’Offres pour Évaluation
+        </h3>
         {projectsForEvaluation.length > 0 ? (
           <>
             <Alert className="mb-6">
               <ListChecks className="h-4 w-4" />
               <AlertTitle>Évaluations en Attente</AlertTitle>
               <AlertDescription>
-                Vous avez {projectsForEvaluation.length} appels d'offres en attente de votre évaluation. Veuillez cliquer sur un projet pour voir les détails et donner votre avis.
+                Vous avez {projectsForEvaluation.length} appels d'offres en attente de votre évaluation. Veuillez
+                cliquer sur un projet pour voir les détails et donner votre avis.
               </AlertDescription>
             </Alert>
             <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">

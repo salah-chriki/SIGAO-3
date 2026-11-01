@@ -1,6 +1,6 @@
 /**
  * Document Management Components
- * 
+ *
  * This module exports all document management related components
  * for easy importing throughout the application.
  */
@@ -26,7 +26,11 @@ export { useDocumentUtils } from './hooks';
 
 // Loading hooks
 export { usePermissionLoading, useBulkPermissionLoading } from '@/hooks/use-permission-loading';
-export { useDocumentOperationsWithLoading, usePermissionValidation, useOptimisticDocumentOperations } from '@/hooks/use-document-operations-with-loading';
+export {
+  useDocumentOperationsWithLoading,
+  usePermissionValidation,
+  useOptimisticDocumentOperations,
+} from '@/hooks/use-document-operations-with-loading';
 
 // Types
 export type {

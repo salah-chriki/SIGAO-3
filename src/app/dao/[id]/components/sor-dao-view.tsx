@@ -1,4 +1,3 @@
-
 'use client';
 
 import type { Project, User } from '@/lib/types';
@@ -13,7 +12,14 @@ import { useErrorHandler } from '@/hooks/useErrorHandler';
 import { useProjectStore } from '@/stores/project-store';
 import { useNotificationStore } from '@/stores/notification-store';
 import { useProjectMasterStore } from '@/stores/project-master-store';
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from '@/components/ui/dialog';
 import { format } from 'date-fns';
 import { fr } from 'date-fns/locale';
 import { Badge } from '@/components/ui/badge';
@@ -32,259 +38,286 @@ import { ProvisionalTimeline } from './provisional-timeline';
 import { hasUserPermission } from '@/lib/user-permissions';
 
 interface SorDaoViewProps {
-    project: Project;
-    user: User;
+  project: Project;
+  user: User;
 }
 
 export default function SorDaoView({ project, user }: SorDaoViewProps) {
-    const updateProject = useProjectStore((state) => state.updateProject);
+  const updateProject = useProjectStore(state => state.updateProject);
 
-    const { addNotification } = useNotificationStore();
-    const { projectMasters } = useProjectMasterStore();
-    const { directions } = useDirectionStore();
-    const { divisions } = useDivisionStore();
+  const { addNotification } = useNotificationStore();
+  const { projectMasters } = useProjectMasterStore();
+  const { directions } = useDirectionStore();
+  const { divisions } = useDivisionStore();
 
-    const directionAbbrMap = useMemo(() => new Map(directions.map(d => [d.id, d.abbreviation])), [directions]);
-    const divisionAbbrMap = useMemo(() => new Map(divisions.map(d => [d.id, d.abbreviation])), [divisions]);
+  const directionAbbrMap = useMemo(() => new Map(directions.map(d => [d.id, d.abbreviation])), [directions]);
+  const divisionAbbrMap = useMemo(() => new Map(divisions.map(d => [d.id, d.abbreviation])), [divisions]);
 
-    const projectMaster = projectMasters.find(pm => pm.id === project.projectMasterId);
-    // Get awarded bids from lots (new architecture)
-    const awardedBids = useMemo(() => {
-        return project.dao.lots
-            .filter(lot => lot.awardedBidId)
-            .map(lot => lot.bids?.find(b => b.id === lot.awardedBidId))
-            .filter(Boolean);
-    }, [project.dao.lots]);
-    const awardedBid = awardedBids[0]; // For backwards compatibility
-    const [comments, setComments] = useState('');
-    const [activeTab, setActiveTab] = useState("actions");
-    const canViewHistory = user.role === 'Admin' || hasUserPermission(user, 'AccessAOHistory');
-    const [isLoading, setIsLoading] = useState(false);
-    const { toast } = useToast();
-    const { handleApiError, showSuccess } = useErrorHandler();
+  const projectMaster = projectMasters.find(pm => pm.id === project.projectMasterId);
+  // Get awarded bids from lots (new architecture)
+  const awardedBids = useMemo(() => {
+    return project.dao.lots
+      .filter(lot => lot.awardedBidId)
+      .map(lot => lot.bids?.find(b => b.id === lot.awardedBidId))
+      .filter(Boolean);
+  }, [project.dao.lots]);
+  const awardedBid = awardedBids[0]; // For backwards compatibility
+  const [comments, setComments] = useState('');
+  const [activeTab, setActiveTab] = useState('actions');
+  const canViewHistory = user.role === 'Admin' || hasUserPermission(user, 'AccessAOHistory');
+  const [isLoading, setIsLoading] = useState(false);
+  const { toast } = useToast();
+  const { handleApiError, showSuccess } = useErrorHandler();
 
-    const isPaymentReviewStage = project.payment?.status === 'En examen SOR';
+  const isPaymentReviewStage = project.payment?.status === 'En examen SOR';
 
-    const lastActionDate = useMemo(() => {
-        if (project.history.length === 0) return new Date();
-        const dates = project.history
-            .map(h => new Date(h.actionDate ?? h.timestamp))
-            .sort((a, b) => b.getTime() - a.getTime());
-        return dates[0];
-    }, [project.history]);
+  const lastActionDate = useMemo(() => {
+    if (project.history.length === 0) return new Date();
+    const dates = project.history
+      .map(h => new Date(h.actionDate ?? h.timestamp))
+      .sort((a, b) => b.getTime() - a.getTime());
+    return dates[0];
+  }, [project.history]);
 
-    const handleValidate = async (submissionDate: Date) => {
-        setIsLoading(true);
-        try {
-            const updatedProject: Project = {
-                ...project,
-                payment: { ...project.payment!, status: "En examen TP", paymentOrderUrl: '#' },
-                history: [
-                    { timestamp: new Date(), actionDate: toApiDate(submissionDate), userId: user.id, action: 'Dossier de paiement validé et transmis au TP', stage: project.stage },
-                ]
-            };
-            await updateProject(updatedProject);
+  const handleValidate = async (submissionDate: Date) => {
+    setIsLoading(true);
+    try {
+      const updatedProject: Project = {
+        ...project,
+        payment: { ...project.payment!, status: 'En examen TP', paymentOrderUrl: '#' },
+        history: [
+          {
+            timestamp: new Date(),
+            actionDate: toApiDate(submissionDate),
+            userId: user.id,
+            action: 'Dossier de paiement validé et transmis au TP',
+            stage: project.stage,
+          },
+        ],
+      };
+      await updateProject(updatedProject);
 
-            await addNotification({
-                userRole: 'TP',
-                actorId: user.id,
-                projectId: project.id,
-                message: `Le dossier de paiement pour "${project.name}" attend votre approbation finale.`,
-            });
+      await addNotification({
+        userRole: 'TP',
+        actorId: user.id,
+        projectId: project.id,
+        message: `Le dossier de paiement pour "${project.name}" attend votre approbation finale.`,
+      });
 
-            showSuccess('Validé!', "Le dossier de paiement a été validé et transmis au Trésorier Payeur.");
-        } catch (error) {
-            handleApiError(error, 'validation du dossier de paiement');
-        } finally {
-            setIsLoading(false);
-        }
-    };
+      showSuccess('Validé!', 'Le dossier de paiement a été validé et transmis au Trésorier Payeur.');
+    } catch (error) {
+      handleApiError(error, 'validation du dossier de paiement');
+    } finally {
+      setIsLoading(false);
+    }
+  };
 
-    const handleReject = async (submissionDate: Date) => {
-        if (!comments) {
-            const errorDetails = handleApiError(new Error('Les commentaires sont obligatoires pour un rejet.'), 'validation de formulaire');
-            toast({ variant: 'destructive', title: 'Erreur', description: errorDetails.userMessage });
-            return;
-        }
-        setIsLoading(true);
-        try {
-            const updatedProject: Project = {
-                ...project,
-                payment: { ...project.payment!, status: 'Rejeté par SOR', sorRemarks: comments },
-                history: [
-                    { timestamp: new Date(), actionDate: toApiDate(submissionDate), userId: user.id, action: 'Dossier de paiement rejeté', details: comments, stage: project.stage },
-                ]
-            };
-            await updateProject(updatedProject);
+  const handleReject = async (submissionDate: Date) => {
+    if (!comments) {
+      const errorDetails = handleApiError(
+        new Error('Les commentaires sont obligatoires pour un rejet.'),
+        'validation de formulaire'
+      );
+      toast({ variant: 'destructive', title: 'Erreur', description: errorDetails.userMessage });
+      return;
+    }
+    setIsLoading(true);
+    try {
+      const updatedProject: Project = {
+        ...project,
+        payment: { ...project.payment!, status: 'Rejeté par SOR', sorRemarks: comments },
+        history: [
+          {
+            timestamp: new Date(),
+            actionDate: toApiDate(submissionDate),
+            userId: user.id,
+            action: 'Dossier de paiement rejeté',
+            details: comments,
+            stage: project.stage,
+          },
+        ],
+      };
+      await updateProject(updatedProject);
 
-            await addNotification({
-                userRole: 'SM',
-                actorId: user.id,
-                projectId: project.id,
-                message: `Le dossier de paiement pour "${project.name}" a été rejeté.`,
-            });
+      await addNotification({
+        userRole: 'SM',
+        actorId: user.id,
+        projectId: project.id,
+        message: `Le dossier de paiement pour "${project.name}" a été rejeté.`,
+      });
 
-            showSuccess('Rejeté', "Le dossier de paiement a été retourné au Service Marché pour corrections.");
-        } catch (error) {
-            handleApiError(error, 'rejet du dossier de paiement');
-        } finally {
-            setIsLoading(false);
-        }
-    };
+      showSuccess('Rejeté', 'Le dossier de paiement a été retourné au Service Marché pour corrections.');
+    } catch (error) {
+      handleApiError(error, 'rejet du dossier de paiement');
+    } finally {
+      setIsLoading(false);
+    }
+  };
 
-    return (
-        <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
-            <TabsList className={`grid w-full grid-cols-2 ${canViewHistory ? 'md:grid-cols-4' : 'md:grid-cols-3'}`}>
-                <TabsTrigger value="actions">Actions Contextuelles</TabsTrigger>
-                <TabsTrigger value="dao">Détails de l'Appel d'Offres</TabsTrigger>
-                <TabsTrigger value="timeline">Échéancier</TabsTrigger>
-                {canViewHistory && <TabsTrigger value="history">Historique</TabsTrigger>}
-            </TabsList>
+  return (
+    <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
+      <TabsList className={`grid w-full grid-cols-2 ${canViewHistory ? 'md:grid-cols-4' : 'md:grid-cols-3'}`}>
+        <TabsTrigger value="actions">Actions Contextuelles</TabsTrigger>
+        <TabsTrigger value="dao">Détails de l'Appel d'Offres</TabsTrigger>
+        <TabsTrigger value="timeline">Échéancier</TabsTrigger>
+        {canViewHistory && <TabsTrigger value="history">Historique</TabsTrigger>}
+      </TabsList>
 
-            <TabsContent value="actions">
-                {!isPaymentReviewStage ? (
-                    <Card>
-                        <CardHeader><CardTitle>Accès non requis</CardTitle></CardHeader>
-                        <CardContent>
-                            <p className="text-muted-foreground">Votre intervention n'est pas requise à ce stade du projet.</p>
-                        </CardContent>
-                    </Card>
-                ) : (
-                    <div className="grid md:grid-cols-2 gap-6">
-                        <Card>
-                            <CardHeader>
-                                <CardTitle>Dossier de Paiement</CardTitle>
-                                <CardDescription>Éléments clés pour la validation.</CardDescription>
-                            </CardHeader>
-                            <CardContent className="space-y-4">
-                                <div className="space-y-2">
-                                    <div className="space-y-1">
-                                        <p className="font-medium text-muted-foreground">Attributaire</p>
-                                        <p className="font-semibold">{awardedBid?.companyName || 'N/A'}</p>
-                                    </div>
-                                    <div className="space-y-1">
-                                        <p className="font-medium text-muted-foreground">Montant à payer</p>
-                                        <p className="font-semibold text-lg">{awardedBid?.amount.toLocaleString('fr-FR') ?? 'N/A'} MAD</p>
-                                    </div>
-                                    <div className="pt-4">
-                                        <Button variant="outline" className="w-full" asChild>
-                                            <a href={project.payment?.paymentFileUrl} target="_blank" rel="noopener noreferrer">
-                                                <FileText className="mr-2 h-4 w-4" />
-                                                Voir le dossier de paiement
-                                            </a>
-                                        </Button>
-                                    </div>
-                                </div>
-                            </CardContent>
+      <TabsContent value="actions">
+        {!isPaymentReviewStage ? (
+          <Card>
+            <CardHeader>
+              <CardTitle>Accès non requis</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <p className="text-muted-foreground">Votre intervention n'est pas requise à ce stade du projet.</p>
+            </CardContent>
+          </Card>
+        ) : (
+          <div className="grid md:grid-cols-2 gap-6">
+            <Card>
+              <CardHeader>
+                <CardTitle>Dossier de Paiement</CardTitle>
+                <CardDescription>Éléments clés pour la validation.</CardDescription>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                <div className="space-y-2">
+                  <div className="space-y-1">
+                    <p className="font-medium text-muted-foreground">Attributaire</p>
+                    <p className="font-semibold">{awardedBid?.companyName || 'N/A'}</p>
+                  </div>
+                  <div className="space-y-1">
+                    <p className="font-medium text-muted-foreground">Montant à payer</p>
+                    <p className="font-semibold text-lg">{awardedBid?.amount.toLocaleString('fr-FR') ?? 'N/A'} MAD</p>
+                  </div>
+                  <div className="pt-4">
+                    <Button variant="outline" className="w-full" asChild>
+                      <a href={project.payment?.paymentFileUrl} target="_blank" rel="noopener noreferrer">
+                        <FileText className="mr-2 h-4 w-4" />
+                        Voir le dossier de paiement
+                      </a>
+                    </Button>
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
 
-                        </Card>
-
-                        <div className="space-y-6">
-                            <Card className="border-blue-200 bg-blue-50/50">
-                                <CardContent className="pt-6">
-                                    <div className="flex items-start gap-4">
-                                        <div className="p-2 bg-blue-100 rounded-full">
-                                            <FileText className="h-5 w-5 text-blue-600" />
-                                        </div>
-                                        <div className="flex-1">
-                                            <h4 className="font-semibold text-blue-900">Gestion des Documents</h4>
-                                            <p className="text-sm text-blue-700 mt-1">Vous pouvez consulter ou ajouter des documents liés au paiement.</p>
-                                        </div>
-                                        <Button variant="outline" className="border-blue-300 text-blue-700 hover:bg-blue-100 hover:text-blue-800" onClick={() => setActiveTab('dao')}>
-                                            Gérer les documents
-                                        </Button>
-                                    </div>
-                                </CardContent>
-                            </Card>
-
-                            <Card className="overflow-hidden shadow-lg bg-card/50 backdrop-blur-sm">
-                                <CardHeader className="pb-4">
-                                    <div className="flex items-center gap-3">
-                                        <div className="p-2 bg-primary/10 rounded-lg">
-                                            <MessageSquare className="h-5 w-5 text-primary" />
-                                        </div>
-                                        <div className="space-y-1">
-                                            <CardTitle className="text-xl font-bold">Votre Décision</CardTitle>
-                                            <CardDescription>Validez le dossier ou demandez des corrections.</CardDescription>
-                                        </div>
-                                    </div>
-                                </CardHeader>
-                                <CardContent className="space-y-4">
-                                    <div className="space-y-2">
-                                        <Label htmlFor="comments" className="text-sm font-semibold flex items-center justify-between">
-                                            <span>Commentaires / Remarques (en cas de rejet)</span>
-                                            <span className="text-[10px] uppercase tracking-wider text-muted-foreground font-bold bg-muted px-1.5 py-0.5 rounded">
-                                                Obligatoire pour le rejet
-                                            </span>
-                                        </Label>
-                                        <Textarea
-                                            id="comments"
-                                            placeholder="Laissez vos commentaires ici... Vos remarques seront transmises au Service Marché."
-                                            className="min-h-[120px] resize-none transition-all focus:ring-4 focus:ring-primary/10 border-muted-foreground/20"
-                                            value={comments}
-                                            onChange={e => setComments(e.target.value)}
-                                            disabled={isLoading}
-                                        />
-                                        {!comments && (
-                                            <div className="flex items-center gap-1.5 text-xs text-amber-600 font-medium">
-                                                <AlertCircle className="h-3.5 w-3.5" />
-                                                <span>Saisissez un commentaire pour rejeter le dossier</span>
-                                            </div>
-                                        )}
-                                    </div>
-                                </CardContent>
-                                <CardFooter className="flex flex-row gap-4 pt-6 bg-secondary/5 border-t">
-                                    <ActionDialogWithDate
-                                        triggerButton={
-                                            <Button className="flex-1 h-11 font-bold shadow-sm" variant="success" loading={isLoading}>
-                                                <Check className="mr-2 h-5 w-5" />
-                                                Valider et Transmettre
-                                            </Button>
-                                        }
-                                        title="Confirmer la validation ?"
-                                        description="Le dossier de paiement sera transmis au Trésorier Payeur pour approbation finale. Cette action est irréversible."
-                                        onConfirm={handleValidate}
-                                        lastActionDate={lastActionDate}
-                                        isLoading={isLoading}
-                                        confirmButtonText="Valider et Transmettre"
-                                    />
-
-                                    <ActionDialogWithDate
-                                        triggerButton={
-                                            <Button variant="destructive" className="flex-1 h-11 font-bold shadow-sm" disabled={!comments} loading={isLoading}>
-                                                <X className="mr-2 h-5 w-5" />
-                                                Rejeter le Dossier
-                                            </Button>
-                                        }
-                                        title="Confirmer le rejet ?"
-                                        description="Le dossier de paiement sera retourné au Service Marché avec vos commentaires pour correction."
-                                        onConfirm={handleReject}
-                                        lastActionDate={lastActionDate}
-                                        isLoading={isLoading}
-                                        confirmButtonVariant="destructive"
-                                        confirmButtonText="Confirmer le Rejet"
-                                    />
-                                </CardFooter>
-                            </Card>
-                        </div>
+            <div className="space-y-6">
+              <Card className="border-blue-200 bg-blue-50/50">
+                <CardContent className="pt-6">
+                  <div className="flex items-start gap-4">
+                    <div className="p-2 bg-blue-100 rounded-full">
+                      <FileText className="h-5 w-5 text-blue-600" />
                     </div>
-                )
-                }
-            </TabsContent >
+                    <div className="flex-1">
+                      <h4 className="font-semibold text-blue-900">Gestion des Documents</h4>
+                      <p className="text-sm text-blue-700 mt-1">
+                        Vous pouvez consulter ou ajouter des documents liés au paiement.
+                      </p>
+                    </div>
+                    <Button
+                      variant="outline"
+                      className="border-blue-300 text-blue-700 hover:bg-blue-100 hover:text-blue-800"
+                      onClick={() => setActiveTab('dao')}
+                    >
+                      Gérer les documents
+                    </Button>
+                  </div>
+                </CardContent>
+              </Card>
 
-            <TabsContent value="dao">
-                <DaoDetails project={project} user={user} canEditDocuments={isPaymentReviewStage} />
-            </TabsContent>
+              <Card className="overflow-hidden shadow-lg bg-card/50 backdrop-blur-sm">
+                <CardHeader className="pb-4">
+                  <div className="flex items-center gap-3">
+                    <div className="p-2 bg-primary/10 rounded-lg">
+                      <MessageSquare className="h-5 w-5 text-primary" />
+                    </div>
+                    <div className="space-y-1">
+                      <CardTitle className="text-xl font-bold">Votre Décision</CardTitle>
+                      <CardDescription>Validez le dossier ou demandez des corrections.</CardDescription>
+                    </div>
+                  </div>
+                </CardHeader>
+                <CardContent className="space-y-4">
+                  <div className="space-y-2">
+                    <Label htmlFor="comments" className="text-sm font-semibold flex items-center justify-between">
+                      <span>Commentaires / Remarques (en cas de rejet)</span>
+                      <span className="text-[10px] uppercase tracking-wider text-muted-foreground font-bold bg-muted px-1.5 py-0.5 rounded">
+                        Obligatoire pour le rejet
+                      </span>
+                    </Label>
+                    <Textarea
+                      id="comments"
+                      placeholder="Laissez vos commentaires ici... Vos remarques seront transmises au Service Marché."
+                      className="min-h-[120px] resize-none transition-all focus:ring-4 focus:ring-primary/10 border-muted-foreground/20"
+                      value={comments}
+                      onChange={e => setComments(e.target.value)}
+                      disabled={isLoading}
+                    />
+                    {!comments && (
+                      <div className="flex items-center gap-1.5 text-xs text-amber-600 font-medium">
+                        <AlertCircle className="h-3.5 w-3.5" />
+                        <span>Saisissez un commentaire pour rejeter le dossier</span>
+                      </div>
+                    )}
+                  </div>
+                </CardContent>
+                <CardFooter className="flex flex-row gap-4 pt-6 bg-secondary/5 border-t">
+                  <ActionDialogWithDate
+                    triggerButton={
+                      <Button className="flex-1 h-11 font-bold shadow-sm" variant="success" loading={isLoading}>
+                        <Check className="mr-2 h-5 w-5" />
+                        Valider et Transmettre
+                      </Button>
+                    }
+                    title="Confirmer la validation ?"
+                    description="Le dossier de paiement sera transmis au Trésorier Payeur pour approbation finale. Cette action est irréversible."
+                    onConfirm={handleValidate}
+                    lastActionDate={lastActionDate}
+                    isLoading={isLoading}
+                    confirmButtonText="Valider et Transmettre"
+                  />
 
-            <TabsContent value="timeline">
-                <ProvisionalTimeline project={project} />
-            </TabsContent>
+                  <ActionDialogWithDate
+                    triggerButton={
+                      <Button
+                        variant="destructive"
+                        className="flex-1 h-11 font-bold shadow-sm"
+                        disabled={!comments}
+                        loading={isLoading}
+                      >
+                        <X className="mr-2 h-5 w-5" />
+                        Rejeter le Dossier
+                      </Button>
+                    }
+                    title="Confirmer le rejet ?"
+                    description="Le dossier de paiement sera retourné au Service Marché avec vos commentaires pour correction."
+                    onConfirm={handleReject}
+                    lastActionDate={lastActionDate}
+                    isLoading={isLoading}
+                    confirmButtonVariant="destructive"
+                    confirmButtonText="Confirmer le Rejet"
+                  />
+                </CardFooter>
+              </Card>
+            </div>
+          </div>
+        )}
+      </TabsContent>
 
-            {canViewHistory && (
-                <TabsContent value="history">
-                    <HistoryLog history={project.history} markets={project.markets} />
-                </TabsContent>
-            )}
-        </Tabs >
-    );
+      <TabsContent value="dao">
+        <DaoDetails project={project} user={user} canEditDocuments={isPaymentReviewStage} />
+      </TabsContent>
+
+      <TabsContent value="timeline">
+        <ProvisionalTimeline project={project} />
+      </TabsContent>
+
+      {canViewHistory && (
+        <TabsContent value="history">
+          <HistoryLog history={project.history} markets={project.markets} />
+        </TabsContent>
+      )}
+    </Tabs>
+  );
 }

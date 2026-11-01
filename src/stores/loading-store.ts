@@ -6,7 +6,7 @@ interface LoadingState {
   stopLoading: () => void;
 }
 
-export const useLoadingStore = create<LoadingState>((set) => ({
+export const useLoadingStore = create<LoadingState>(set => ({
   isLoading: false,
   startLoading: () => set({ isLoading: true }),
   stopLoading: () => set({ isLoading: false }),

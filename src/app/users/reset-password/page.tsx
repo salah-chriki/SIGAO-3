@@ -20,7 +20,11 @@ function AdminPasswordResetSkeleton() {
   return (
     <div className="flex min-h-screen flex-col items-center justify-center bg-background p-4">
       <div className="w-full max-w-md">
-        <Card className="shadow-xl border-primary/20 w-full max-w-md" role="status" aria-label="Chargement de la page de réinitialisation de mot de passe">
+        <Card
+          className="shadow-xl border-primary/20 w-full max-w-md"
+          role="status"
+          aria-label="Chargement de la page de réinitialisation de mot de passe"
+        >
           <CardHeader className="text-center pb-6">
             <div className="relative mx-auto mb-4">
               <div className="absolute inset-0 bg-primary/20 rounded-full blur-md animate-pulse"></div>
@@ -100,15 +104,15 @@ function AdminPasswordResetPage() {
 
       setSuccess(true);
 
-      showSuccess("Succès", "Le mot de passe a été réinitialisé avec succès.");
+      showSuccess('Succès', 'Le mot de passe a été réinitialisé avec succès.');
     } catch (err: any) {
       console.error('Admin password reset error:', err);
       const errorDetails = handleApiError(err, 'réinitialisation de mot de passe');
       setError(errorDetails.userMessage);
 
       toast({
-        variant: "destructive",
-        title: "Erreur",
+        variant: 'destructive',
+        title: 'Erreur',
         description: errorDetails.userMessage,
       });
     } finally {
@@ -132,11 +136,7 @@ function AdminPasswordResetPage() {
         />
       </div>
       <div className="mt-4">
-        <Button
-          variant="outline"
-          onClick={() => router.push('/users')}
-          className="flex items-center gap-2"
-        >
+        <Button variant="outline" onClick={() => router.push('/users')} className="flex items-center gap-2">
           <ArrowLeft className="h-4 w-4" />
           Retour à la gestion des utilisateurs
         </Button>

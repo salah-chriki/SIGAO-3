@@ -30,44 +30,39 @@ export function useDocumentOperationsWithLoading(
   const handlePermissionError = useCallback((error: Error, documentId?: string) => {
     // Extract document info from error if available
     const documentName = (error as any).documentName || undefined;
-    
+
     // Create ownership error and notify listeners
-    const ownershipError = permissionErrorHandler.handleError(
-      error,
-      documentId,
-      documentName
-    );
-    
+    const ownershipError = permissionErrorHandler.handleError(error, documentId, documentName);
+
     return ownershipError;
   }, []);
 
-  const createWrappedHandler = useCallback((
-    handler: (doc: Document) => void | Promise<void>,
-    actionType: 'view' | 'download' | 'edit' | 'delete'
-  ) => {
-    return async (document: Document) => {
-      try {
-        // Clear any previous errors
-        clearError();
-        
-        // Set loading state
-        permissionLoading.setActionLoading(true, actionType, document.id);
-        
-        // Execute the handler
-        await handler(document);
-        
-      } catch (error) {
-        // Handle permission errors
-        if (error instanceof Error) {
-          handlePermissionError(error, document.id);
+  const createWrappedHandler = useCallback(
+    (handler: (doc: Document) => void | Promise<void>, actionType: 'view' | 'download' | 'edit' | 'delete') => {
+      return async (document: Document) => {
+        try {
+          // Clear any previous errors
+          clearError();
+
+          // Set loading state
+          permissionLoading.setActionLoading(true, actionType, document.id);
+
+          // Execute the handler
+          await handler(document);
+        } catch (error) {
+          // Handle permission errors
+          if (error instanceof Error) {
+            handlePermissionError(error, document.id);
+          }
+          throw error;
+        } finally {
+          // Clear loading state
+          permissionLoading.clearLoading(document.id);
         }
-        throw error;
-      } finally {
-        // Clear loading state
-        permissionLoading.clearLoading(document.id);
-      }
-    };
-  }, [permissionLoading, handlePermissionError, clearError]);
+      };
+    },
+    [permissionLoading, handlePermissionError, clearError]
+  );
 
   const wrappedHandlers: DocumentOperationHandlers = {
     onView: createWrappedHandler(handlers.onView, 'view'),
@@ -94,37 +89,32 @@ export function usePermissionValidation() {
   const handlePermissionError = useCallback((error: Error, documentId?: string) => {
     // Extract document info from error if available
     const documentName = (error as any).documentName || undefined;
-    
+
     // Create ownership error and notify listeners
-    const ownershipError = permissionErrorHandler.handleError(
-      error,
-      documentId,
-      documentName
-    );
-    
+    const ownershipError = permissionErrorHandler.handleError(error, documentId, documentName);
+
     return ownershipError;
   }, []);
 
-  const validatePermissions = useCallback(async (
-    documentId: string,
-    validationFn: () => Promise<boolean>
-  ): Promise<boolean> => {
-    try {
-      clearError();
-      setPermissionLoading(true, documentId);
-      
-      const hasPermission = await validationFn();
-      return hasPermission;
-      
-    } catch (error) {
-      if (error instanceof Error) {
-        handlePermissionError(error, documentId);
+  const validatePermissions = useCallback(
+    async (documentId: string, validationFn: () => Promise<boolean>): Promise<boolean> => {
+      try {
+        clearError();
+        setPermissionLoading(true, documentId);
+
+        const hasPermission = await validationFn();
+        return hasPermission;
+      } catch (error) {
+        if (error instanceof Error) {
+          handlePermissionError(error, documentId);
+        }
+        return false;
+      } finally {
+        clearLoading(documentId);
       }
-      return false;
-    } finally {
-      clearLoading(documentId);
-    }
-  }, [setPermissionLoading, clearLoading, handlePermissionError, clearError]);
+    },
+    [setPermissionLoading, clearLoading, handlePermissionError, clearError]
+  );
 
   return {
     validatePermissions,
@@ -143,50 +133,48 @@ export function useOptimisticDocumentOperations() {
   const handlePermissionError = useCallback((error: Error, documentId?: string) => {
     // Extract document info from error if available
     const documentName = (error as any).documentName || undefined;
-    
+
     // Create ownership error and notify listeners
-    const ownershipError = permissionErrorHandler.handleError(
-      error,
-      documentId,
-      documentName
-    );
-    
+    const ownershipError = permissionErrorHandler.handleError(error, documentId, documentName);
+
     return ownershipError;
   }, []);
 
-  const performOptimisticOperation = useCallback(async <T>(
-    documentId: string,
-    actionType: 'edit' | 'delete',
-    optimisticUpdate: () => void,
-    rollbackUpdate: () => void,
-    operation: () => Promise<T>
-  ): Promise<T | null> => {
-    try {
-      // Apply optimistic update immediately
-      optimisticUpdate();
-      
-      // Set loading state
-      setActionLoading(true, actionType, documentId);
-      
-      // Perform the actual operation
-      const result = await operation();
-      
-      return result;
-      
-    } catch (error) {
-      // Rollback the optimistic update
-      rollbackUpdate();
-      
-      // Handle the error
-      if (error instanceof Error) {
-        handlePermissionError(error, documentId);
+  const performOptimisticOperation = useCallback(
+    async <T>(
+      documentId: string,
+      actionType: 'edit' | 'delete',
+      optimisticUpdate: () => void,
+      rollbackUpdate: () => void,
+      operation: () => Promise<T>
+    ): Promise<T | null> => {
+      try {
+        // Apply optimistic update immediately
+        optimisticUpdate();
+
+        // Set loading state
+        setActionLoading(true, actionType, documentId);
+
+        // Perform the actual operation
+        const result = await operation();
+
+        return result;
+      } catch (error) {
+        // Rollback the optimistic update
+        rollbackUpdate();
+
+        // Handle the error
+        if (error instanceof Error) {
+          handlePermissionError(error, documentId);
+        }
+
+        return null;
+      } finally {
+        clearLoading(documentId);
       }
-      
-      return null;
-    } finally {
-      clearLoading(documentId);
-    }
-  }, [setActionLoading, clearLoading, handlePermissionError, clearError]);
+    },
+    [setActionLoading, clearLoading, handlePermissionError, clearError]
+  );
 
   return {
     performOptimisticOperation,

@@ -83,13 +83,21 @@ export function ProcessOverview({ description, exportFileName }: ProcessOverview
       availableDivisions
         .filter(d => d.directionId === dir.id)
         .forEach(div => {
-          const initialCounts = STAGES.reduce((acc, stage) => ({ ...acc, [stage]: 0 }), {} as { [key in ProjectStage]: number });
+          const initialCounts = STAGES.reduce(
+            (acc, stage) => ({ ...acc, [stage]: 0 }),
+            {} as { [key in ProjectStage]: number }
+          );
           data[dir.id][div.id] = initialCounts;
         });
     });
 
     summaryProjects.forEach(project => {
-      if (project.directionId && project.divisionId && data[project.directionId] && data[project.directionId][project.divisionId]) {
+      if (
+        project.directionId &&
+        project.divisionId &&
+        data[project.directionId] &&
+        data[project.directionId][project.divisionId]
+      ) {
         if (data[project.directionId][project.divisionId][project.stage] !== undefined) {
           data[project.directionId][project.divisionId][project.stage]++;
         }
@@ -109,10 +117,13 @@ export function ProcessOverview({ description, exportFileName }: ProcessOverview
         });
 
         const totalProjectsInDirection = divisionData.reduce((sum, division) => sum + division.totalProjects, 0);
-        const totalStageCountsInDirection = STAGES.reduce((acc, stage) => {
-          acc[stage] = divisionData.reduce((sum, division) => sum + (division.stageCounts[stage] || 0), 0);
-          return acc;
-        }, {} as { [key in ProjectStage]: number });
+        const totalStageCountsInDirection = STAGES.reduce(
+          (acc, stage) => {
+            acc[stage] = divisionData.reduce((sum, division) => sum + (division.stageCounts[stage] || 0), 0);
+            return acc;
+          },
+          {} as { [key in ProjectStage]: number }
+        );
 
         return {
           name: directionMap.get(dirId) || dirId,
@@ -145,7 +156,15 @@ export function ProcessOverview({ description, exportFileName }: ProcessOverview
     }
 
     return groupedData;
-  }, [summaryProjects, selectedDirection, sortConfig, availableDirections, availableDivisions, directionMap, divisionMap]);
+  }, [
+    summaryProjects,
+    selectedDirection,
+    sortConfig,
+    availableDirections,
+    availableDivisions,
+    directionMap,
+    divisionMap,
+  ]);
 
   const exportData = useMemo(() => {
     const data: any[] = [];
@@ -209,7 +228,15 @@ export function ProcessOverview({ description, exportFileName }: ProcessOverview
     setSortConfig({ key, direction });
   };
 
-  const SortableHeader = ({ sortKey, children, className }: { sortKey: string; children: React.ReactNode; className?: string }) => (
+  const SortableHeader = ({
+    sortKey,
+    children,
+    className,
+  }: {
+    sortKey: string;
+    children: React.ReactNode;
+    className?: string;
+  }) => (
     <TableHead className={cn('cursor-pointer whitespace-nowrap', className)} onClick={() => requestSort(sortKey)}>
       <div className="flex items-center gap-2">
         {children}
@@ -295,7 +322,7 @@ export function ProcessOverview({ description, exportFileName }: ProcessOverview
                           </TableCell>
                         ))}
                       </TableRow>
-                    )),
+                    ))
                   )
                 ) : (
                   <TableRow>

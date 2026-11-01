@@ -15,10 +15,7 @@ interface BulkOperationProgressProps {
  * Component that displays progress for bulk document operations
  * Shows validation progress, operation progress, and results summary
  */
-export function BulkOperationProgress({ 
-  loadingState, 
-  className 
-}: BulkOperationProgressProps) {
+export function BulkOperationProgress({ loadingState, className }: BulkOperationProgressProps) {
   const {
     isValidatingPermissions,
     isPerformingBulkAction,
@@ -34,18 +31,20 @@ export function BulkOperationProgress({
     return null;
   }
 
-  const progressPercentage = totalDocuments > 0 
-    ? Math.round((processedDocuments / totalDocuments) * 100)
-    : 0;
+  const progressPercentage = totalDocuments > 0 ? Math.round((processedDocuments / totalDocuments) * 100) : 0;
 
   const successfulDocuments = processedDocuments - failedDocuments.length;
 
   const getActionLabel = (action?: string) => {
     switch (action) {
-      case 'delete': return 'Suppression';
-      case 'download': return 'Téléchargement';
-      case 'edit': return 'Modification';
-      default: return 'Opération';
+      case 'delete':
+        return 'Suppression';
+      case 'download':
+        return 'Téléchargement';
+      case 'edit':
+        return 'Modification';
+      default:
+        return 'Opération';
     }
   };
 
@@ -66,7 +65,9 @@ export function BulkOperationProgress({
               {isValidatingPermissions && 'Vérification des permissions'}
               {isPerformingBulkAction && `${getActionLabel(actionType)} des documents`}
             </span>
-            <span>{processedDocuments} / {totalDocuments}</span>
+            <span>
+              {processedDocuments} / {totalDocuments}
+            </span>
           </div>
           <Progress value={progressPercentage} className="h-2" />
         </div>
@@ -100,8 +101,8 @@ export function BulkOperationProgress({
           <Alert>
             <AlertTriangle className="h-4 w-4" />
             <AlertDescription>
-              Vérification des permissions pour {totalDocuments} document{totalDocuments > 1 ? 's' : ''}...
-              Les documents pour lesquels vous n'avez pas les permissions nécessaires seront ignorés.
+              Vérification des permissions pour {totalDocuments} document{totalDocuments > 1 ? 's' : ''}... Les
+              documents pour lesquels vous n'avez pas les permissions nécessaires seront ignorés.
             </AlertDescription>
           </Alert>
         )}
@@ -111,8 +112,8 @@ export function BulkOperationProgress({
           <Alert>
             <AlertTriangle className="h-4 w-4" />
             <AlertDescription>
-              {skippedDocuments.length} document{skippedDocuments.length > 1 ? 's ont été ignorés' : ' a été ignoré'} 
-              {' '}car vous n'avez pas les permissions nécessaires pour cette action.
+              {skippedDocuments.length} document{skippedDocuments.length > 1 ? 's ont été ignorés' : ' a été ignoré'}{' '}
+              car vous n'avez pas les permissions nécessaires pour cette action.
             </AlertDescription>
           </Alert>
         )}
@@ -122,8 +123,8 @@ export function BulkOperationProgress({
           <Alert variant="destructive">
             <XCircle className="h-4 w-4" />
             <AlertDescription>
-              {failedDocuments.length} document{failedDocuments.length > 1 ? 's ont échoué' : ' a échoué'} 
-              {' '}lors de l'opération. Veuillez réessayer individuellement.
+              {failedDocuments.length} document{failedDocuments.length > 1 ? 's ont échoué' : ' a échoué'} lors de
+              l'opération. Veuillez réessayer individuellement.
             </AlertDescription>
           </Alert>
         )}
@@ -135,25 +136,15 @@ export function BulkOperationProgress({
 /**
  * Compact version of the progress indicator for inline display
  */
-export function BulkOperationProgressCompact({ 
-  loadingState, 
-  className 
-}: BulkOperationProgressProps) {
-  const {
-    isValidatingPermissions,
-    isPerformingBulkAction,
-    actionType,
-    totalDocuments,
-    processedDocuments,
-  } = loadingState;
+export function BulkOperationProgressCompact({ loadingState, className }: BulkOperationProgressProps) {
+  const { isValidatingPermissions, isPerformingBulkAction, actionType, totalDocuments, processedDocuments } =
+    loadingState;
 
   if (!isValidatingPermissions && !isPerformingBulkAction) {
     return null;
   }
 
-  const progressPercentage = totalDocuments > 0 
-    ? Math.round((processedDocuments / totalDocuments) * 100)
-    : 0;
+  const progressPercentage = totalDocuments > 0 ? Math.round((processedDocuments / totalDocuments) * 100) : 0;
 
   return (
     <div className={`flex items-center gap-2 ${className}`}>

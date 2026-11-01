@@ -8,7 +8,7 @@ import type {
   ForgotPasswordRequest,
   ResetPasswordWithTokenRequest,
   ApiResponse,
-  ApiError
+  ApiError,
 } from '../models/password';
 
 /**
@@ -51,7 +51,7 @@ export class PasswordApiService {
         apiError = {
           message: errorData.message || errorMessage,
           errors: errorData.errors,
-          title: errorData.title
+          title: errorData.title,
         };
       } catch {
         // If we can't parse the error response, use the status text
@@ -67,28 +67,30 @@ export class PasswordApiService {
     // Handle cases where the response body might be empty
     const text = await response.text();
     if (!text) return {} as T;
-    
+
     // Parse the response
     const data = JSON.parse(text);
-    
+
     // Check if the response contains an error message even with successful status
     if (data && typeof data === 'object' && data.message) {
       const message = data.message.toLowerCase();
       // Check for common password-related error messages
-      if (message.includes('current password is incorrect') || 
-          message.includes('mot de passe actuel est incorrect') ||
-          message.includes('password is incorrect') ||
-          message.includes('mot de passe incorrect') ||
-          message.includes('new password must be different') ||
-          message.includes('le nouveau mot de passe doit être différent') ||
-          message.includes('nouveau mot de passe doit être différent')) {
+      if (
+        message.includes('current password is incorrect') ||
+        message.includes('mot de passe actuel est incorrect') ||
+        message.includes('password is incorrect') ||
+        message.includes('mot de passe incorrect') ||
+        message.includes('new password must be different') ||
+        message.includes('le nouveau mot de passe doit être différent') ||
+        message.includes('nouveau mot de passe doit être différent')
+      ) {
         const error = new Error(data.message);
         (error as any).apiError = { message: data.message };
         (error as any).status = 400; // Treat as validation error
         throw error;
       }
     }
-    
+
     return data;
   }
 
@@ -100,7 +102,7 @@ export class PasswordApiService {
     const response = await fetch(`${this.apiUrl}/auth/password-status`, {
       method: 'GET',
       headers: this.getAuthHeaders(token),
-      cache: 'no-store'
+      cache: 'no-store',
     });
 
     return this.handleResponse<PasswordStatus>(response);
@@ -114,7 +116,7 @@ export class PasswordApiService {
     const response = await fetch(`${this.apiUrl}/auth/change-password`, {
       method: 'POST',
       headers: this.getAuthHeaders(token),
-      body: JSON.stringify(data)
+      body: JSON.stringify(data),
     });
 
     return this.handleResponse<ApiResponse>(response);
@@ -128,7 +130,7 @@ export class PasswordApiService {
     const response = await fetch(`${this.apiUrl}/auth/reset-password`, {
       method: 'POST',
       headers: this.getAuthHeaders(token),
-      body: JSON.stringify(data)
+      body: JSON.stringify(data),
     });
 
     return this.handleResponse<ApiResponse>(response);
@@ -142,7 +144,7 @@ export class PasswordApiService {
     const response = await fetch(`${this.apiUrl}/auth/forgot-password`, {
       method: 'POST',
       headers: this.getAuthHeaders(),
-      body: JSON.stringify(data)
+      body: JSON.stringify(data),
     });
 
     return this.handleResponse<ApiResponse>(response);
@@ -156,7 +158,7 @@ export class PasswordApiService {
     const response = await fetch(`${this.apiUrl}/auth/reset-password-with-token`, {
       method: 'POST',
       headers: this.getAuthHeaders(),
-      body: JSON.stringify(data)
+      body: JSON.stringify(data),
     });
 
     return this.handleResponse<ApiResponse>(response);

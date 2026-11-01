@@ -20,7 +20,7 @@ const defaultDocument: Document = {
   uploadedAt: '',
   url: '',
   size: 0,
-  type: ''
+  type: '',
 };
 
 export interface AdminOverrideDialogProps {
@@ -54,7 +54,7 @@ export function AdminOverrideDialog({
   actionDescription,
   onConfirm,
   onCancel,
-  destructive = false
+  destructive = false,
 }: AdminOverrideDialogProps) {
   const handleConfirm = () => {
     onConfirm();
@@ -66,7 +66,7 @@ export function AdminOverrideDialog({
     onOpenChange(false);
   };
 
-  const ownerInfo = document?.uploadedByUser 
+  const ownerInfo = document?.uploadedByUser
     ? `${document.uploadedByUser.name} (${document.uploadedByUser.email} - ${document.uploadedByUser.role})`
     : 'Utilisateur inconnu';
 
@@ -78,59 +78,53 @@ export function AdminOverrideDialog({
             <div className="flex items-center justify-center w-8 h-8 rounded-full bg-orange-100">
               <Shield className="h-4 w-4 text-orange-600" />
             </div>
-            <AlertDialogTitle className="text-left">
-              Action d'Administrateur
-            </AlertDialogTitle>
+            <AlertDialogTitle className="text-left">Action d'Administrateur</AlertDialogTitle>
           </div>
           <AlertDialogDescription className="text-left">
             Vous êtes sur le point d'effectuer une action d'administrateur sur un document que vous ne possédez pas.
           </AlertDialogDescription>
-        
-        <div className="space-y-4">
-          <div className="flex items-start gap-2 p-3 bg-orange-50 rounded-lg border border-orange-200">
-            <AlertTriangle className="h-4 w-4 text-orange-600 mt-0.5 flex-shrink-0" />
-            <div className="text-sm">
-              <div className="font-medium text-orange-800 mb-1">
-                Action d'administrateur requise
-              </div>
-              <div className="text-orange-700">
-                Ce document ne vous appartient pas. Cette action nécessite des privilèges d'administrateur.
-              </div>
-            </div>
-          </div>
-          
-          <div className="space-y-2 text-sm">
-            <div>
-              <span className="font-medium text-gray-700">Document :</span>
-              <div className="text-gray-600 break-words">{document?.name}</div>
-            </div>
-            
-            <div>
-              <span className="font-medium text-gray-700">Propriétaire :</span>
-              <div className="text-gray-600">{ownerInfo}</div>
-            </div>
-            
-            <div>
-              <span className="font-medium text-gray-700">Action :</span>
-              <div className="text-gray-600">
-                {actionDescription || actionName}
-              </div>
-            </div>
-          </div>
 
-          <div className="text-sm text-gray-600">
-            Voulez-vous continuer avec cette action d'administrateur ?
+          <div className="space-y-4">
+            <div className="flex items-start gap-2 p-3 bg-orange-50 rounded-lg border border-orange-200">
+              <AlertTriangle className="h-4 w-4 text-orange-600 mt-0.5 flex-shrink-0" />
+              <div className="text-sm">
+                <div className="font-medium text-orange-800 mb-1">Action d'administrateur requise</div>
+                <div className="text-orange-700">
+                  Ce document ne vous appartient pas. Cette action nécessite des privilèges d'administrateur.
+                </div>
+              </div>
+            </div>
+
+            <div className="space-y-2 text-sm">
+              <div>
+                <span className="font-medium text-gray-700">Document :</span>
+                <div className="text-gray-600 break-words">{document?.name}</div>
+              </div>
+
+              <div>
+                <span className="font-medium text-gray-700">Propriétaire :</span>
+                <div className="text-gray-600">{ownerInfo}</div>
+              </div>
+
+              <div>
+                <span className="font-medium text-gray-700">Action :</span>
+                <div className="text-gray-600">{actionDescription || actionName}</div>
+              </div>
+            </div>
+
+            <div className="text-sm text-gray-600">Voulez-vous continuer avec cette action d'administrateur ?</div>
           </div>
-        </div>
         </AlertDialogHeader>
-        
+
         <AlertDialogFooter>
-          <AlertDialogCancel onClick={handleCancel}>
-            Annuler
-          </AlertDialogCancel>
+          <AlertDialogCancel onClick={handleCancel}>Annuler</AlertDialogCancel>
           <AlertDialogAction
             onClick={handleConfirm}
-            className={destructive ? "bg-red-600 hover:bg-red-700 focus:ring-red-600" : "bg-orange-600 hover:bg-orange-700 focus:ring-orange-600"}
+            className={
+              destructive
+                ? 'bg-red-600 hover:bg-red-700 focus:ring-red-600'
+                : 'bg-orange-600 hover:bg-orange-700 focus:ring-orange-600'
+            }
           >
             <Shield className="h-4 w-4 mr-2" />
             Confirmer l'Action
@@ -157,27 +151,30 @@ export function useAdminOverrideDialog() {
     document: null,
     actionName: '',
     onConfirm: null,
-    destructive: false
+    destructive: false,
   });
 
-  const showDialog = React.useCallback((
-    document: Document,
-    actionName: string,
-    onConfirm: () => void,
-    options?: {
-      actionDescription?: string;
-      destructive?: boolean;
-    }
-  ) => {
-    setDialogState({
-      open: true,
-      document,
-      actionName,
-      actionDescription: options?.actionDescription,
-      onConfirm,
-      destructive: options?.destructive || false
-    });
-  }, []);
+  const showDialog = React.useCallback(
+    (
+      document: Document,
+      actionName: string,
+      onConfirm: () => void,
+      options?: {
+        actionDescription?: string;
+        destructive?: boolean;
+      }
+    ) => {
+      setDialogState({
+        open: true,
+        document,
+        actionName,
+        actionDescription: options?.actionDescription,
+        onConfirm,
+        destructive: options?.destructive || false,
+      });
+    },
+    []
+  );
 
   const hideDialog = React.useCallback(() => {
     setDialogState(prev => ({ ...prev, open: false }));
@@ -201,10 +198,10 @@ export function useAdminOverrideDialog() {
       actionDescription: dialogState.actionDescription,
       onConfirm: handleConfirm,
       onCancel: hideDialog,
-      destructive: dialogState.destructive
+      destructive: dialogState.destructive,
     },
     showDialog,
     hideDialog,
-    isOpen: dialogState.open
+    isOpen: dialogState.open,
   };
 }

@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { useAuthStore } from "@/stores/auth-store";
+import { useAuthStore } from '@/stores/auth-store';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
 import { LogOut } from 'lucide-react';
@@ -42,7 +42,7 @@ export default function LogoutPage() {
       await logoutAction();
     } catch (error) {
       // Handle any logout errors if needed
-      console.error("Logout error:", error);
+      console.error('Logout error:', error);
       setIsLoggingOut(false);
     }
   };
@@ -80,7 +80,7 @@ export default function LogoutPage() {
                   Déconnexion en cours...
                 </>
               ) : (
-                "Se déconnecter maintenant"
+                'Se déconnecter maintenant'
               )}
             </button>
           </div>

@@ -1,7 +1,15 @@
-
-import type { User, Direction, Division, Project, ProjectMaster, Notification, ProjectKpis, ProjectSummary, HistoryEvent } from './types';
+import type {
+  User,
+  Direction,
+  Division,
+  Project,
+  ProjectMaster,
+  Notification,
+  ProjectKpis,
+  ProjectSummary,
+  HistoryEvent,
+} from './types';
 import { fetchFromApi } from './api';
-
 
 // Cache static data that doesn't change often
 export const getUsers = (): Promise<User[]> => fetchFromApi<User[]>('users');
@@ -16,13 +24,14 @@ export const getProjectsForKpis = (): Promise<ProjectKpis[]> => fetchFromApi<Pro
 
 export const getProjectMasters = (): Promise<ProjectMaster[]> => fetchFromApi<ProjectMaster[]>('projectMasters');
 
-export const getNotifications = (): Promise<Notification[]> => fetchFromApi<Notification[]>(`notifications/my-notifications`);
+export const getNotifications = (): Promise<Notification[]> =>
+  fetchFromApi<Notification[]>(`notifications/my-notifications`);
 
 export const getUser = (id: string): Promise<User | null> => fetchFromApi<User | null>(`users/${id}`);
 
 export const getProjectsSummary = (): Promise<ProjectSummary[]> =>
   fetchFromApi<ProjectSummary[]>('projects/summary', {
-    next: { tags: ['projects-summary'] }
+    next: { tags: ['projects-summary'] },
   });
 
 export interface ProjectsSummaryQuery {
@@ -45,12 +54,16 @@ export const getProjectsSummaryPage = (query: ProjectsSummaryQuery): Promise<{ i
   return fetchFromApi(`projects/summary?${params.toString()}`, { cache: 'no-store' });
 };
 
-export const getProjectsSummaryFacets = (): Promise<{ directionIds: string[]; stages: string[]; projectMasterIds: string[] }> =>
-  fetchFromApi('projects/summary/facets', { cache: 'no-store' });
+export const getProjectsSummaryFacets = (): Promise<{
+  directionIds: string[];
+  stages: string[];
+  projectMasterIds: string[];
+}> => fetchFromApi('projects/summary/facets', { cache: 'no-store' });
 
 // perf/adr/0002 step 2: the input of the Admin dashboard's pending-actions widget, instead of the full project list
 export const getPendingActionProjects = (): Promise<Project[]> =>
   fetchFromApi<Project[]>('projects/pending-action-projects', { cache: 'no-store' });
 
 export const getRecentHistory = (): Promise<HistoryEvent[]> => fetchFromApi<HistoryEvent[]>('projects/recent-history');
-export const getProjectActors = (projectId: string): Promise<User[]> => fetchFromApi<User[]>(`projects/${projectId}/access`);
+export const getProjectActors = (projectId: string): Promise<User[]> =>
+  fetchFromApi<User[]>(`projects/${projectId}/access`);

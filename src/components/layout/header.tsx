@@ -1,5 +1,4 @@
-
-"use client";
+'use client';
 import { TransitionLink } from '@/components/shared/transition-link';
 import { AccountMenu } from '@/components/layout/account-menu';
 import Image from 'next/image';
@@ -14,7 +13,7 @@ import { ScrollArea } from '@/components/ui/scroll-area';
 import { hasUserPermission } from '@/lib/user-permissions';
 
 const adminNavItems = [
-  { href: '/dashboard', label: 'Vue d\'ensemble', icon: LayoutDashboard },
+  { href: '/dashboard', label: "Vue d'ensemble", icon: LayoutDashboard },
   { href: '/users', label: 'Utilisateurs', icon: Users },
   { href: '/projects-cadres', label: 'Projets', icon: Library },
   { href: '/daos', label: 'Supervision des appels d’offres', icon: FolderKanban },
@@ -31,20 +30,18 @@ const stNavItems = [
 const smNavItems = [
   { href: '/dashboard', label: 'Tableau de Bord', icon: LayoutDashboard },
   { href: '/daos', label: 'Appels d’offres des Directions', icon: List },
-  { href: '/overview', label: 'Suivi Processus', icon: Network }
+  { href: '/overview', label: 'Suivi Processus', icon: Network },
 ];
 
 const consultantNavItems = [
-  { href: '/dashboard', label: 'Vue d\'ensemble', icon: LayoutDashboard },
+  { href: '/dashboard', label: "Vue d'ensemble", icon: LayoutDashboard },
   { href: '/projects-cadres', label: 'Projets', icon: Library },
   { href: '/daos', label: 'Supervision AOs', icon: FolderKanban },
   { href: '/overview', label: 'Suivi Processus', icon: Network },
   { href: '/reports', label: 'Rapports', icon: AreaChart },
 ];
 
-const functionalAdminNavItems = [
-  { href: '/users', label: 'Utilisateurs', icon: Users },
-];
+const functionalAdminNavItems = [{ href: '/users', label: 'Utilisateurs', icon: Users }];
 
 export function Header() {
   const pathname = usePathname();
@@ -63,21 +60,21 @@ export function Header() {
   }
 
   const navItemsByRole: Record<string, typeof adminNavItems> = {
-    'Admin': adminNavItems,
-    'FunctionalAdmin': functionalAdminNavItems,
-    'Consultant': consultantNavItems,
-    'ST': stNavItems,
-    'SM': smNavItems,
+    Admin: adminNavItems,
+    FunctionalAdmin: functionalAdminNavItems,
+    Consultant: consultantNavItems,
+    ST: stNavItems,
+    SM: smNavItems,
   };
 
   const baseNavItems = navItemsByRole[user?.role] || [];
   const permissionAwareItems = [...baseNavItems];
 
-  if (hasUserPermission(user, 'ManageUsers') && !permissionAwareItems.some((item) => item.href === '/users')) {
+  if (hasUserPermission(user, 'ManageUsers') && !permissionAwareItems.some(item => item.href === '/users')) {
     permissionAwareItems.push({ href: '/users', label: 'Utilisateurs', icon: Users });
   }
 
-  const currentNavItems = permissionAwareItems.filter((item) => {
+  const currentNavItems = permissionAwareItems.filter(item => {
     if (item.href === '/users') {
       return hasUserPermission(user, 'ManageUsers');
     }
@@ -85,32 +82,26 @@ export function Header() {
     return true;
   });
 
-  const NavContent = () => currentNavItems.map(item => (
-    <TransitionLink
-      key={item.href}
-      href={item.href}
-      className={cn(
-        "flex items-center gap-2 rounded-md px-3 py-2 text-sm font-medium text-muted-foreground transition-colors hover:text-primary whitespace-nowrap",
-        pathname === item.href && "bg-muted text-primary"
-      )}
-    >
-      <item.icon className="h-4 w-4" />
-      <span className="md:hidden lg:inline">{item.label}</span>
-    </TransitionLink>
-  ));
+  const NavContent = () =>
+    currentNavItems.map(item => (
+      <TransitionLink
+        key={item.href}
+        href={item.href}
+        className={cn(
+          'flex items-center gap-2 rounded-md px-3 py-2 text-sm font-medium text-muted-foreground transition-colors hover:text-primary whitespace-nowrap',
+          pathname === item.href && 'bg-muted text-primary'
+        )}
+      >
+        <item.icon className="h-4 w-4" />
+        <span className="md:hidden lg:inline">{item.label}</span>
+      </TransitionLink>
+    ));
 
   return (
     <header className="sticky top-0 z-40 border-b bg-card/95 backdrop-blur supports-[backdrop-filter]:bg-card/60 no-print">
       <div className="flex h-16 items-center gap-4 px-4 sm:px-6">
         <TransitionLink href="/dashboard" className="flex items-center gap-2 transition-opacity hover:opacity-80">
-          <Image
-            src="/images/onssa.png"
-            alt="ONSSA"
-            width={110}
-            height={110}
-            className="object-contain"
-            priority
-          />
+          <Image src="/images/onssa.png" alt="ONSSA" width={110} height={110} className="object-contain" priority />
         </TransitionLink>
 
         {/* Main Navigation */}
@@ -152,8 +143,9 @@ export function Header() {
                 key={item.href}
                 href={item.href}
                 className={cn(
-                  "flex items-center gap-3 rounded-md px-3 py-3 text-base font-medium text-muted-foreground transition-colors hover:text-primary",
-                  (pathname === item.href || (item.href !== '/dashboard' && pathname.startsWith(item.href))) && "bg-card text-primary shadow-sm"
+                  'flex items-center gap-3 rounded-md px-3 py-3 text-base font-medium text-muted-foreground transition-colors hover:text-primary',
+                  (pathname === item.href || (item.href !== '/dashboard' && pathname.startsWith(item.href))) &&
+                    'bg-card text-primary shadow-sm'
                 )}
               >
                 <item.icon className="h-5 w-5" />

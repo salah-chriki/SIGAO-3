@@ -1,6 +1,6 @@
 /**
  * Next.js API Route: Document Upload Proxy
- * 
+ *
  * This route acts as a proxy between the frontend and the C# backend's
  * /documents/upload endpoint, maintaining authentication and error handling
  * consistency with the existing SIGAO-3 architecture.
@@ -23,11 +23,11 @@ export async function POST(request: NextRequest) {
     if (!token) {
       console.warn('Upload attempt without valid authentication token');
       return NextResponse.json(
-        { 
-          error: { 
-            code: 'INVALID_USER_TOKEN', 
-            message: 'Authentication required' 
-          } 
+        {
+          error: {
+            code: 'INVALID_USER_TOKEN',
+            message: 'Authentication required',
+          },
         },
         { status: 401 }
       );
@@ -35,62 +35,62 @@ export async function POST(request: NextRequest) {
 
     // Get the backend API URL
     const backendUrl = getApiBaseUrl();
-    
+
     // Forward the request to the C# backend
     // Note: We pass through the FormData directly to maintain file integrity
     const formData = await request.formData();
-    
+
     // Log the incoming form data for debugging
     console.log('Incoming form data keys:', Array.from(formData.keys()));
-    
+
     // Validate required fields in FormData
     if (!formData.has('File') || !formData.get('File')) {
       console.warn('Upload attempt missing required File field');
       return NextResponse.json(
-        { 
-          error: { 
-            code: 'VALIDATION_ERROR', 
-            message: 'File is required' 
-          } 
+        {
+          error: {
+            code: 'VALIDATION_ERROR',
+            message: 'File is required',
+          },
         },
         { status: 400 }
       );
     }
-    
+
     if (!formData.has('Name') || !formData.get('Name')) {
       console.warn('Upload attempt missing required Name field');
       return NextResponse.json(
-        { 
-          error: { 
-            code: 'VALIDATION_ERROR', 
-            message: 'Document name is required' 
-          } 
+        {
+          error: {
+            code: 'VALIDATION_ERROR',
+            message: 'Document name is required',
+          },
         },
         { status: 400 }
       );
     }
-    
+
     if (!formData.has('Category') || !formData.get('Category')) {
       console.warn('Upload attempt missing required Category field');
       return NextResponse.json(
-        { 
-          error: { 
-            code: 'VALIDATION_ERROR', 
-            message: 'Document category is required' 
-          } 
+        {
+          error: {
+            code: 'VALIDATION_ERROR',
+            message: 'Document category is required',
+          },
         },
         { status: 400 }
       );
     }
-    
+
     if (!formData.has('DaoId') || !formData.get('DaoId')) {
       console.warn('Upload attempt missing required DaoId field');
       return NextResponse.json(
-        { 
-          error: { 
-            code: 'VALIDATION_ERROR', 
-            message: 'DAO ID is required' 
-          } 
+        {
+          error: {
+            code: 'VALIDATION_ERROR',
+            message: 'DAO ID is required',
+          },
         },
         { status: 400 }
       );
@@ -102,14 +102,14 @@ export async function POST(request: NextRequest) {
       Category: formData.get('Category'),
       DaoId: formData.get('DaoId'),
       Description: formData.get('Description') || 'Not provided',
-      File: (formData.get('File') as File).name
+      File: (formData.get('File') as File).name,
     });
 
     // Forward the request to the C# backend
     const response = await fetch(`${backendUrl}/documents/upload`, {
       method: 'POST',
       headers: {
-        'Authorization': `Bearer ${token}`,
+        Authorization: `Bearer ${token}`,
         // Don't set Content-Type - let fetch set it with the boundary for multipart
       },
       body: formData,
@@ -122,7 +122,7 @@ export async function POST(request: NextRequest) {
     // Get the response data
     let responseData: any;
     const contentType = response.headers.get('content-type');
-    
+
     try {
       if (contentType && contentType.includes('application/json')) {
         responseData = await response.json();
@@ -132,9 +132,9 @@ export async function POST(request: NextRequest) {
       }
     } catch (parseError) {
       // If we can't parse the response, create a generic one
-      responseData = { 
+      responseData = {
         message: response.ok ? 'Upload successful' : 'Upload failed',
-        success: response.ok
+        success: response.ok,
       };
     }
 
@@ -149,20 +149,21 @@ export async function POST(request: NextRequest) {
       console.error('Backend upload error:', {
         status: response.status,
         statusText: response.statusText,
-        data: responseData
+        data: responseData,
       });
       return NextResponse.json(responseData, { status: response.status });
     }
-
   } catch (error) {
     console.error('Document upload proxy error:', error);
-    
+
     return NextResponse.json(
-      { 
-        error: { 
-          code: 'SERVER_ERROR', 
-          message: 'Internal server error occurred during upload: ' + (error instanceof Error ? error.message : 'Unknown error')
-        } 
+      {
+        error: {
+          code: 'SERVER_ERROR',
+          message:
+            'Internal server error occurred during upload: ' +
+            (error instanceof Error ? error.message : 'Unknown error'),
+        },
       },
       { status: 500 }
     );

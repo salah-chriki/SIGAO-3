@@ -1,4 +1,4 @@
-import type { UserRole, ProjectStage, DocumentCategory } from "@/lib/types";
+import type { UserRole, ProjectStage, DocumentCategory } from '@/lib/types';
 
 export interface HistoryEvent {
   id?: string;
@@ -73,7 +73,7 @@ export interface DAO {
   passationMode?: string;
   lots: Lot[];
   documents: Document[];
-  revisions?: { userId: string, from: UserRole; comment: string; date: Date; treated?: boolean }[];
+  revisions?: { userId: string; from: UserRole; comment: string; date: Date; treated?: boolean }[];
   isPublished?: boolean;
   expectedLaunchDate?: Date | string;
   reference?: string;
@@ -108,13 +108,7 @@ export interface Market {
 }
 
 export interface Payment {
-  status:
-  | "À traiter"
-  | "En examen SOR"
-  | "Rejeté par SOR"
-  | "En examen TP"
-  | "Rejeté par TP"
-  | "Payé";
+  status: 'À traiter' | 'En examen SOR' | 'Rejeté par SOR' | 'En examen TP' | 'Rejeté par TP' | 'Payé';
   sorRemarks?: string;
   tpRemarks?: string;
   paymentFileUrl?: string;
@@ -124,17 +118,17 @@ export interface Payment {
 
 export interface Execution {
   status:
-  | "En cours"
-  | "Suspendu"
-  | "Réception avec réserves"
-  | "En mise en demeure"
-  | "Résiliation demandée"
-  | "En attente de réception"
-  | "Terminé";
+    | 'En cours'
+    | 'Suspendu'
+    | 'Réception avec réserves'
+    | 'En mise en demeure'
+    | 'Résiliation demandée'
+    | 'En attente de réception'
+    | 'Terminé';
   receptionCommission?: { members: string[]; date: Date };
   receptionReport?: {
     date: Date;
-    status: "Validé" | "Non validé";
+    status: 'Validé' | 'Non validé';
     remarks: string;
   };
   miseEnDemeure?: {
@@ -188,7 +182,7 @@ export interface ProjectSummary {
   initiator: {
     name: string;
     role?: string;
-  }
+  };
   divisionId: string;
   divisionAbbreviation?: string;
   directionId: string;
@@ -220,13 +214,13 @@ export interface ProjectSummary {
   // Optional execution status
   execution?: {
     status:
-    | "En cours"
-    | "Suspendu"
-    | "Réception avec réserves"
-    | "En mise en demeure"
-    | "Résiliation demandée"
-    | "En attente de réception"
-    | "Terminé";
+      | 'En cours'
+      | 'Suspendu'
+      | 'Réception avec réserves'
+      | 'En mise en demeure'
+      | 'Résiliation demandée'
+      | 'En attente de réception'
+      | 'Terminé';
   };
 
   // Project master reference
@@ -235,18 +229,18 @@ export interface ProjectSummary {
 
 // Type guard for ProjectSummary
 export function isProjectSummary(obj: any): obj is ProjectSummary {
-  if (!obj || typeof obj !== "object" || obj === null) {
+  if (!obj || typeof obj !== 'object' || obj === null) {
     return false;
   }
 
   // Check required string fields
   if (
-    typeof obj.id !== "string" ||
-    typeof obj.name !== "string" ||
-    typeof obj.initiatorId !== "string" ||
-    typeof obj.divisionId !== "string" ||
-    typeof obj.directionId !== "string" ||
-    typeof obj.stage !== "string"
+    typeof obj.id !== 'string' ||
+    typeof obj.name !== 'string' ||
+    typeof obj.initiatorId !== 'string' ||
+    typeof obj.divisionId !== 'string' ||
+    typeof obj.directionId !== 'string' ||
+    typeof obj.stage !== 'string'
   ) {
     return false;
   }
@@ -257,7 +251,7 @@ export function isProjectSummary(obj: any): obj is ProjectSummary {
   }
 
   // Validate date fields can be parsed if they're strings
-  if (typeof obj.createdAt === "string") {
+  if (typeof obj.createdAt === 'string') {
     const createdDate = new Date(obj.createdAt);
     if (isNaN(createdDate.getTime())) {
       return false;
@@ -266,7 +260,7 @@ export function isProjectSummary(obj: any): obj is ProjectSummary {
     return false;
   }
 
-  if (typeof obj.updatedAt === "string") {
+  if (typeof obj.updatedAt === 'string') {
     const updatedDate = new Date(obj.updatedAt);
     if (isNaN(updatedDate.getTime())) {
       return false;
@@ -276,29 +270,22 @@ export function isProjectSummary(obj: any): obj is ProjectSummary {
   }
 
   // Check required dao object
-  if (!obj.dao || typeof obj.dao !== "object" || obj.dao === null) {
+  if (!obj.dao || typeof obj.dao !== 'object' || obj.dao === null) {
     return false;
   }
 
   // Check required dao fields
-  if (
-    typeof obj.dao.estimatedBudget !== "number" ||
-    typeof obj.dao.documentsCount !== "number"
-  ) {
+  if (typeof obj.dao.estimatedBudget !== 'number' || typeof obj.dao.documentsCount !== 'number') {
     return false;
   }
 
   // Check optional dao fields - handle null values properly
-  if (
-    obj.dao.reference !== undefined &&
-    obj.dao.reference !== null &&
-    typeof obj.dao.reference !== "string"
-  ) {
+  if (obj.dao.reference !== undefined && obj.dao.reference !== null && typeof obj.dao.reference !== 'string') {
     return false;
   }
 
   if (obj.dao.expectedLaunchDate !== undefined && obj.dao.expectedLaunchDate !== null) {
-    if (typeof obj.dao.expectedLaunchDate === "string") {
+    if (typeof obj.dao.expectedLaunchDate === 'string') {
       const launchDate = new Date(obj.dao.expectedLaunchDate);
       if (isNaN(launchDate.getTime())) {
         return false;
@@ -311,9 +298,9 @@ export function isProjectSummary(obj: any): obj is ProjectSummary {
   // Check optional awardedBid - handle null values properly
   if (obj.awardedBid !== undefined && obj.awardedBid !== null) {
     if (
-      typeof obj.awardedBid !== "object" ||
-      typeof obj.awardedBid.id !== "string" ||
-      typeof obj.awardedBid.companyName !== "string"
+      typeof obj.awardedBid !== 'object' ||
+      typeof obj.awardedBid.id !== 'string' ||
+      typeof obj.awardedBid.companyName !== 'string'
     ) {
       return false;
     }
@@ -321,19 +308,13 @@ export function isProjectSummary(obj: any): obj is ProjectSummary {
 
   // Check optional execution - handle null values properly
   if (obj.execution !== undefined && obj.execution !== null) {
-    if (
-      typeof obj.execution !== "object" ||
-      typeof obj.execution.status !== "string"
-    ) {
+    if (typeof obj.execution !== 'object' || typeof obj.execution.status !== 'string') {
       return false;
     }
   }
 
   // Check optional projectMasterId
-  if (
-    obj.projectMasterId !== undefined &&
-    typeof obj.projectMasterId !== "string"
-  ) {
+  if (obj.projectMasterId !== undefined && typeof obj.projectMasterId !== 'string') {
     return false;
   }
 
@@ -344,8 +325,8 @@ export function isProjectSummary(obj: any): obj is ProjectSummary {
 export function transformToProjectSummary(obj: any): ProjectSummary {
   return {
     ...obj,
-    createdAt: typeof obj.createdAt === "string" ? new Date(obj.createdAt) : obj.createdAt,
-    updatedAt: typeof obj.updatedAt === "string" ? new Date(obj.updatedAt) : obj.updatedAt,
+    createdAt: typeof obj.createdAt === 'string' ? new Date(obj.createdAt) : obj.createdAt,
+    updatedAt: typeof obj.updatedAt === 'string' ? new Date(obj.updatedAt) : obj.updatedAt,
     dao: {
       ...obj.dao,
       // expectedLaunchDate is a calendar date ("yyyy-MM-dd"); keep it raw and
@@ -357,16 +338,12 @@ export function transformToProjectSummary(obj: any): ProjectSummary {
 }
 
 // Type guard for array of ProjectSummary
-export function isProjectSummaryArray(
-  obj: any
-): obj is ProjectSummary[] {
+export function isProjectSummaryArray(obj: any): obj is ProjectSummary[] {
   return Array.isArray(obj) && obj.every(isProjectSummary);
 }
 
 // Transform and validate array of ProjectSummary
-export function transformAndValidateProjectSummaryArray(
-  obj: any
-): ProjectSummary[] {
+export function transformAndValidateProjectSummaryArray(obj: any): ProjectSummary[] {
   if (!Array.isArray(obj)) {
     throw new Error('Expected array but received: ' + typeof obj);
   }

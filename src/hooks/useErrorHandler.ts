@@ -16,16 +16,16 @@ export function useErrorHandler() {
    */
   const handleApiError = useCallback((error: unknown, context?: string) => {
     const errorDetails = categorizeError(error);
-    
+
     // Show toast notification with the error message
-    if(!isRedirectError(error))
+    if (!isRedirectError(error))
       toast({
         variant: 'destructive',
         title: getTitleForErrorType(errorDetails),
         description: errorDetails.userMessage,
         duration: 5000,
       });
-    
+
     return errorDetails;
   }, []);
 
@@ -34,7 +34,7 @@ export function useErrorHandler() {
    */
   const handleValidationError = useCallback((error: any) => {
     let errorMessage = 'Une erreur de validation est survenue. Veuillez vérifier les informations saisies.';
-    
+
     // Parse structured validation errors
     if (error && typeof error === 'object') {
       if (error.errors) {
@@ -47,18 +47,18 @@ export function useErrorHandler() {
         errorMessage = error.message;
       }
     }
-    
+
     toast({
       variant: 'destructive',
       title: 'Erreur de validation',
       description: errorMessage,
     });
-    
+
     return {
       code: 'VALIDATION_ERROR',
       message: errorMessage,
       userMessage: errorMessage,
-      retryable: false
+      retryable: false,
     } as ErrorDetails;
   }, []);
 
@@ -66,23 +66,23 @@ export function useErrorHandler() {
    * Handles permission errors with appropriate messages
    */
   const handlePermissionError = useCallback((error: any, action?: string) => {
-    const defaultMessage = action 
+    const defaultMessage = action
       ? `Vous n'avez pas les permissions nécessaires pour ${action}.`
-      : 'Vous n\'avez pas les autorisations nécessaires pour effectuer cette action.';
-    
+      : "Vous n'avez pas les autorisations nécessaires pour effectuer cette action.";
+
     const errorMessage = error?.message || defaultMessage;
-    
+
     toast({
       variant: 'destructive',
       title: 'Permission refusée',
       description: errorMessage,
     });
-    
+
     return {
       code: 'PERMISSION_ERROR',
       message: errorMessage,
       userMessage: errorMessage,
-      retryable: false
+      retryable: false,
     } as ErrorDetails;
   }, []);
 
@@ -91,18 +91,18 @@ export function useErrorHandler() {
    */
   const handleNetworkError = useCallback((error?: string) => {
     const errorMessage = error || 'Impossible de se connecter au serveur. Veuillez vérifier votre connexion internet.';
-    
+
     toast({
       variant: 'destructive',
       title: 'Erreur de connexion',
       description: errorMessage,
     });
-    
+
     return {
       code: 'NETWORK_ERROR',
       message: errorMessage,
       userMessage: errorMessage,
-      retryable: true
+      retryable: true,
     } as ErrorDetails;
   }, []);
 
@@ -111,27 +111,27 @@ export function useErrorHandler() {
    */
   const handleAuthError = useCallback((error?: string) => {
     const errorMessage = error || 'Votre session a expiré. Veuillez vous reconnecter.';
-    
+
     toast({
       variant: 'destructive',
       title: 'Session expirée',
       description: errorMessage,
     });
-    
+
     // Dispatch custom event for global auth error handling
-    const event = new CustomEvent('auth-error', { 
-      detail: { 
-        status: 401, 
-        message: errorMessage 
-      } 
+    const event = new CustomEvent('auth-error', {
+      detail: {
+        status: 401,
+        message: errorMessage,
+      },
     });
     window.dispatchEvent(event);
-    
+
     return {
       code: 'AUTH_ERROR',
       message: errorMessage,
       userMessage: errorMessage,
-      retryable: false
+      retryable: false,
     } as ErrorDetails;
   }, []);
 
@@ -140,16 +140,16 @@ export function useErrorHandler() {
    */
   const handleGenericError = useCallback((error: unknown, context?: string) => {
     const errorDetails = categorizeError(error);
-    
+
     const title = context ? `Erreur - ${context}` : 'Erreur inattendue';
     const description = errorDetails.userMessage || 'Une erreur inattendue est survenue. Veuillez réessayer.';
-    
+
     toast({
       variant: 'destructive',
       title,
       description,
     });
-    
+
     return errorDetails;
   }, []);
 
@@ -207,7 +207,7 @@ export function useErrorHandler() {
     showInfo,
     showWarning,
     showErrorWithoutTitle,
-    isPermissionError
+    isPermissionError,
   };
 }
 

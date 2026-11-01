@@ -8,12 +8,12 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { Badge } from '@/components/ui/badge';
 
 const ROLE_PRIORITY: Record<string, number> = {
-  'ST': 1,
-  'SM': 2,
-  'CE': 3,
-  'SB': 4,
-  'SOR': 5,
-  'TP': 6,
+  ST: 1,
+  SM: 2,
+  CE: 3,
+  SB: 4,
+  SOR: 5,
+  TP: 6,
 };
 
 const getRolePriority = (role: string | undefined): number => {
@@ -45,14 +45,18 @@ export function AoActors({ project }: AoActorsProps) {
       .finally(() => {
         if (mounted) setLoading(false);
       });
-    return () => { mounted = false; };
+    return () => {
+      mounted = false;
+    };
   }, [project.id, fetchProjectActors]);
 
   return (
     <Card>
       <CardHeader>
         <CardTitle>Les acteurs</CardTitle>
-        <CardDescription>Liste des utilisateurs associés à cet Appel d'Offre (initiateur et contributeurs).</CardDescription>
+        <CardDescription>
+          Liste des utilisateurs associés à cet Appel d'Offre (initiateur et contributeurs).
+        </CardDescription>
       </CardHeader>
       <CardContent>
         {loading ? (
@@ -71,12 +75,19 @@ export function AoActors({ project }: AoActorsProps) {
               {actors.map(u => (
                 <TableRow key={u.id}>
                   <TableCell className="font-medium">{u.fullName}</TableCell>
-                      <TableCell><Badge variant="secondary">{u.role}</Badge></TableCell>
-                      <TableCell>
-                        {u.directionAbbreviation}
-                        {u.divisionAbbreviation && <span className="text-muted-foreground text-xs"> {'>'} {u.divisionAbbreviation}</span>}
-                      </TableCell>
-                      <TableCell>{u.email}</TableCell>
+                  <TableCell>
+                    <Badge variant="secondary">{u.role}</Badge>
+                  </TableCell>
+                  <TableCell>
+                    {u.directionAbbreviation}
+                    {u.divisionAbbreviation && (
+                      <span className="text-muted-foreground text-xs">
+                        {' '}
+                        {'>'} {u.divisionAbbreviation}
+                      </span>
+                    )}
+                  </TableCell>
+                  <TableCell>{u.email}</TableCell>
                 </TableRow>
               ))}
             </TableBody>

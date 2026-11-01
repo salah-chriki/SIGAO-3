@@ -24,8 +24,8 @@ const initialState = {
 
 export const useProjectMasterStore = create<ProjectMasterState>((set, get) => ({
   ...initialState,
-  fetchProjectMasters: async (preloaded) => {
-    if(get()._hydrated) return;
+  fetchProjectMasters: async preloaded => {
+    if (get()._hydrated) return;
 
     set({ _loading: true });
 
@@ -35,14 +35,14 @@ export const useProjectMasterStore = create<ProjectMasterState>((set, get) => ({
         set({ projectMasters, _hydrated: true, _loading: false });
       }
     } catch (error) {
-      console.error("Error in fetchProjectMasters:", error);
+      console.error('Error in fetchProjectMasters:', error);
 
       set({
         _loading: false,
       });
     }
   },
-  addProjectMaster: async (newProjectMasterData) => {
+  addProjectMaster: async newProjectMasterData => {
     try {
       await fetchFromApi(`projectMasters`, {
         method: 'POST',
@@ -67,13 +67,13 @@ export const useProjectMasterStore = create<ProjectMasterState>((set, get) => ({
       console.error(error);
     }
   },
-  deleteProjectMaster: async (id) => {
+  deleteProjectMaster: async id => {
     try {
       await fetchFromApi(`projectMasters/${id}`, {
         method: 'DELETE',
       });
       set(state => ({
-        projectMasters: state.projectMasters.filter(pm => pm.id !== id)
+        projectMasters: state.projectMasters.filter(pm => pm.id !== id),
       }));
     } catch (error) {
       console.error(error);

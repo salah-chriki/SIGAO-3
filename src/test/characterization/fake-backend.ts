@@ -40,7 +40,11 @@ export const backend = {
 
 function parseBody(body: unknown): unknown {
   if (typeof body !== 'string') return body instanceof FormData ? '[FormData]' : body;
-  try { return JSON.parse(body); } catch { return body; }
+  try {
+    return JSON.parse(body);
+  } catch {
+    return body;
+  }
 }
 
 export async function fakeFetchFromApi(path: string, options: RequestInit = {}) {
@@ -59,12 +63,15 @@ export function apiMock() {
 /** A `fetch` that records and answers from `backend.responses` (by pathname), never touching the network. */
 export function installFetchStub() {
   const stub = vi.fn(async (input: RequestInfo | URL, init: RequestInit = {}) => {
-    const url = new URL(typeof input === 'string' ? input : input instanceof URL ? input.href : input.url, 'http://app.test');
+    const url = new URL(
+      typeof input === 'string' ? input : input instanceof URL ? input.href : input.url,
+      'http://app.test'
+    );
     const path = url.pathname + url.search;
     const method = (init.method ?? 'GET').toUpperCase();
     backend.calls.push({ via: 'fetch', method, path, body: parseBody(init.body) });
     if (backend.fail.has(path)) return new Response('{"message":"boom"}', { status: 500 });
-    const payload = method === 'GET' ? backend.responses[path] ?? [] : {};
+    const payload = method === 'GET' ? (backend.responses[path] ?? []) : {};
     return new Response(JSON.stringify(payload), { status: 200, headers: { 'Content-Type': 'application/json' } });
   });
   vi.stubGlobal('fetch', stub);

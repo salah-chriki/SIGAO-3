@@ -1,6 +1,6 @@
 /**
  * Standalone Document Upload Service
- * 
+ *
  * This service provides functionality for uploading documents to existing AOs
  * using the C# backend's /documents/upload endpoint. It handles FormData preparation,
  * authentication, error handling, and integrates with the existing document category mapping.
@@ -57,7 +57,7 @@ export type UploadProgressCallback = (completed: number, total: number, currentF
 
 /**
  * Upload a single document to an existing DAO
- * 
+ *
  * @param request - The upload request containing file and metadata
  * @returns Promise resolving to upload response
  * @throws Error with user-friendly message on failure
@@ -94,7 +94,7 @@ export async function uploadDocumentToDao(request: StandaloneUploadRequest): Pro
       method: 'POST',
       credentials: 'include',
       headers: {
-        ...authHeaders
+        ...authHeaders,
         // Note: Don't set Content-Type for FormData - browser sets it automatically with boundary
       },
       body: formData,
@@ -119,7 +119,7 @@ export async function uploadDocumentToDao(request: StandaloneUploadRequest): Pro
               errorMessage = 'Erreur lors du traitement du fichier. Veuillez réessayer.';
               break;
             case 'OPERATION_ERROR':
-              errorMessage = 'Erreur lors de l\'opération. Veuillez réessayer.';
+              errorMessage = "Erreur lors de l'opération. Veuillez réessayer.";
               break;
             case 'SERVER_ERROR':
               errorMessage = 'Erreur serveur. Veuillez contacter le support.';
@@ -137,7 +137,6 @@ export async function uploadDocumentToDao(request: StandaloneUploadRequest): Pro
 
     const result: StandaloneUploadResponse = await response.json();
     return result;
-
   } catch (error) {
     if (error instanceof Error) {
       throw error;
@@ -148,7 +147,7 @@ export async function uploadDocumentToDao(request: StandaloneUploadRequest): Pro
 
 /**
  * Upload multiple documents to an existing DAO with progress tracking
- * 
+ *
  * @param requests - Array of upload requests
  * @param onProgress - Optional progress callback
  * @returns Promise resolving to batch upload result
@@ -173,11 +172,10 @@ export async function uploadMultipleDocumentsToDao(
 
       const response = await uploadDocumentToDao(request);
       successful.push(response);
-
     } catch (error) {
       failed.push({
         request,
-        error: error instanceof Error ? error : new Error('Erreur inconnue')
+        error: error instanceof Error ? error : new Error('Erreur inconnue'),
       });
     }
   }
@@ -190,7 +188,7 @@ export async function uploadMultipleDocumentsToDao(
 
 /**
  * Determines if standalone upload should be used for a given daoId
- * 
+ *
  * @param daoId - DAO ID to check
  * @returns True if standalone upload should be used
  */
@@ -200,7 +198,7 @@ export function shouldUseStandaloneUpload(daoId?: string | null): boolean {
 
 /**
  * Validate a file for standalone upload
- * 
+ *
  * @param file - File to validate
  * @returns Array of validation error messages (empty if valid)
  */
@@ -235,7 +233,7 @@ export function validateFileForStandaloneUpload(file: File): string[] {
 
 /**
  * Utility function to create a standalone upload request
- * 
+ *
  * @param file - File to upload
  * @param options - Upload options
  * @returns Standalone upload request
@@ -269,4 +267,5 @@ export const STANDALONE_UPLOAD_ERROR_CODES = {
   SERVER_ERROR: 'SERVER_ERROR',
 } as const;
 
-export type StandaloneUploadErrorCode = typeof STANDALONE_UPLOAD_ERROR_CODES[keyof typeof STANDALONE_UPLOAD_ERROR_CODES];
+export type StandaloneUploadErrorCode =
+  (typeof STANDALONE_UPLOAD_ERROR_CODES)[keyof typeof STANDALONE_UPLOAD_ERROR_CODES];

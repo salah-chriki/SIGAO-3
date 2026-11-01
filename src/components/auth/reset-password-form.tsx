@@ -21,7 +21,14 @@ interface ResetPasswordFormProps {
   mode?: 'reset' | 'change';
 }
 
-export function ResetPasswordForm({ onSubmit, loading, error, success, token, mode = 'reset' }: ResetPasswordFormProps) {
+export function ResetPasswordForm({
+  onSubmit,
+  loading,
+  error,
+  success,
+  token,
+  mode = 'reset',
+}: ResetPasswordFormProps) {
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [currentPassword, setCurrentPassword] = useState('');
@@ -37,9 +44,9 @@ export function ResetPasswordForm({ onSubmit, loading, error, success, token, mo
     // Validate password strength
     if (password.length < 8) {
       toast({
-        variant: "destructive",
-        title: "Erreur",
-        description: "Le mot de passe doit contenir au moins 8 caractères",
+        variant: 'destructive',
+        title: 'Erreur',
+        description: 'Le mot de passe doit contenir au moins 8 caractères',
       });
       return;
     }
@@ -47,9 +54,9 @@ export function ResetPasswordForm({ onSubmit, loading, error, success, token, mo
     // Check for password confirmation match
     if (password !== confirmPassword) {
       toast({
-        variant: "destructive",
-        title: "Erreur",
-        description: "Les mots de passe ne correspondent pas",
+        variant: 'destructive',
+        title: 'Erreur',
+        description: 'Les mots de passe ne correspondent pas',
       });
       return;
     }
@@ -59,9 +66,9 @@ export function ResetPasswordForm({ onSubmit, loading, error, success, token, mo
       // Additional validation to ensure we have a valid token for reset mode
       if (!token || typeof token !== 'string') {
         toast({
-          variant: "destructive",
-          title: "Erreur",
-          description: "Le lien de réinitialisation est invalide ou a expiré",
+          variant: 'destructive',
+          title: 'Erreur',
+          description: 'Le lien de réinitialisation est invalide ou a expiré',
         });
         return;
       }
@@ -70,9 +77,9 @@ export function ResetPasswordForm({ onSubmit, loading, error, success, token, mo
       // Validate current password is provided for change mode
       if (!currentPassword) {
         toast({
-          variant: "destructive",
-          title: "Erreur",
-          description: "Le mot de passe actuel est requis",
+          variant: 'destructive',
+          title: 'Erreur',
+          description: 'Le mot de passe actuel est requis',
         });
         return;
       }
@@ -84,7 +91,7 @@ export function ResetPasswordForm({ onSubmit, loading, error, success, token, mo
     // Check if the user came from the profile page by checking URL parameters
     const urlParams = new URLSearchParams(window.location.search);
     const fromProfile = urlParams.get('from') === 'profile';
-    
+
     if (fromProfile) {
       // If coming from profile page, return to profile
       router.push('/profile');
@@ -100,7 +107,7 @@ export function ResetPasswordForm({ onSubmit, loading, error, success, token, mo
       const timer = setTimeout(() => {
         router.push('/login');
       }, 2000);
-      
+
       return () => clearTimeout(timer);
     }
   }, [success, mode, router]);
@@ -113,9 +120,8 @@ export function ResetPasswordForm({ onSubmit, loading, error, success, token, mo
           <CardTitle className="font-headline text-3xl mt-4 text-primary">Mot de passe mis à jour</CardTitle>
           <CardDescription>
             {mode === 'change'
-              ? "Votre mot de passe expiré a été mis à jour avec succès."
-              : "Votre mot de passe a été mis à jour avec succès."
-            }
+              ? 'Votre mot de passe expiré a été mis à jour avec succès.'
+              : 'Votre mot de passe a été mis à jour avec succès.'}
           </CardDescription>
         </CardHeader>
         <CardContent>
@@ -123,9 +129,8 @@ export function ResetPasswordForm({ onSubmit, loading, error, success, token, mo
             <AlertTitle>Succès</AlertTitle>
             <AlertDescription>
               {mode === 'change'
-                ? "Vous serez redirigé vers la page de connexion pour vous connecter avec votre nouveau mot de passe."
-                : "Vous serez redirigé vers la page de connexion dans quelques secondes."
-              }
+                ? 'Vous serez redirigé vers la page de connexion pour vous connecter avec votre nouveau mot de passe.'
+                : 'Vous serez redirigé vers la page de connexion dans quelques secondes.'}
             </AlertDescription>
           </Alert>
         </CardContent>
@@ -150,9 +155,8 @@ export function ResetPasswordForm({ onSubmit, loading, error, success, token, mo
         </CardTitle>
         <CardDescription>
           {mode === 'change'
-            ? "Votre mot de passe a expiré. Veuillez le mettre à jour pour continuer."
-            : "Veuillez entrer un nouveau mot de passe pour votre compte."
-          }
+            ? 'Votre mot de passe a expiré. Veuillez le mettre à jour pour continuer.'
+            : 'Veuillez entrer un nouveau mot de passe pour votre compte.'}
         </CardDescription>
       </CardHeader>
       <CardContent className="pt-6">
@@ -173,7 +177,7 @@ export function ResetPasswordForm({ onSubmit, loading, error, success, token, mo
                   id="currentPassword"
                   type={showCurrentPassword ? 'text' : 'password'}
                   value={currentPassword}
-                  onChange={(e) => setCurrentPassword(e.target.value)}
+                  onChange={e => setCurrentPassword(e.target.value)}
                   required
                   disabled={loading}
                   className="pr-10"
@@ -185,7 +189,7 @@ export function ResetPasswordForm({ onSubmit, loading, error, success, token, mo
                   className="absolute inset-y-0 right-0 h-full px-3 text-muted-foreground hover:bg-transparent"
                   onClick={() => setShowCurrentPassword(!showCurrentPassword)}
                   disabled={loading}
-                  aria-label={showCurrentPassword ? "Cacher le mot de passe" : "Afficher le mot de passe"}
+                  aria-label={showCurrentPassword ? 'Cacher le mot de passe' : 'Afficher le mot de passe'}
                 >
                   {showCurrentPassword ? <EyeOff className="text-foreground" /> : <Eye className="text-foreground" />}
                 </Button>
@@ -200,7 +204,7 @@ export function ResetPasswordForm({ onSubmit, loading, error, success, token, mo
                 id="password"
                 type={showPassword ? 'text' : 'password'}
                 value={password}
-                onChange={(e) => setPassword(e.target.value)}
+                onChange={e => setPassword(e.target.value)}
                 required
                 disabled={loading}
                 className="pr-10"
@@ -213,14 +217,12 @@ export function ResetPasswordForm({ onSubmit, loading, error, success, token, mo
                 className="absolute inset-y-0 right-0 h-full px-3 text-muted-foreground hover:bg-transparent"
                 onClick={() => setShowPassword(!showPassword)}
                 disabled={loading}
-                aria-label={showPassword ? "Cacher le mot de passe" : "Afficher le mot de passe"}
+                aria-label={showPassword ? 'Cacher le mot de passe' : 'Afficher le mot de passe'}
               >
                 {showPassword ? <EyeOff className="text-foreground" /> : <Eye className="text-foreground" />}
               </Button>
             </div>
-            <p className="text-sm text-muted-foreground">
-              Le mot de passe doit contenir au moins 8 caractères.
-            </p>
+            <p className="text-sm text-muted-foreground">Le mot de passe doit contenir au moins 8 caractères.</p>
           </div>
 
           <PasswordStrengthIndicator password={password} />
@@ -232,7 +234,7 @@ export function ResetPasswordForm({ onSubmit, loading, error, success, token, mo
                 id="confirmPassword"
                 type={showConfirmPassword ? 'text' : 'password'}
                 value={confirmPassword}
-                onChange={(e) => setConfirmPassword(e.target.value)}
+                onChange={e => setConfirmPassword(e.target.value)}
                 required
                 disabled={loading}
                 className="pr-10"
@@ -245,7 +247,7 @@ export function ResetPasswordForm({ onSubmit, loading, error, success, token, mo
                 className="absolute inset-y-0 right-0 h-full px-3 text-muted-foreground hover:bg-transparent"
                 onClick={() => setShowConfirmPassword(!showConfirmPassword)}
                 disabled={loading}
-                aria-label={showConfirmPassword ? "Cacher le mot de passe" : "Afficher le mot de passe"}
+                aria-label={showConfirmPassword ? 'Cacher le mot de passe' : 'Afficher le mot de passe'}
               >
                 {showConfirmPassword ? <EyeOff className="text-foreground" /> : <Eye className="text-foreground" />}
               </Button>

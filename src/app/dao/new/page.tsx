@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useState, useMemo, useRef } from 'react';
@@ -25,7 +24,16 @@ import { DocumentUploader } from '@/components/shared/document-uploader';
 import type { DocumentUploaderRef } from '@/lib/types';
 import { useDirectionStore } from '@/stores/direction-store';
 import { useDivisionStore } from '@/stores/division-store';
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger, DialogClose } from '@/components/ui/dialog';
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+  DialogClose,
+} from '@/components/ui/dialog';
 import { HISTORY_ACTIONS, PROJECT_STAGES } from '@/lib/organization';
 import { useAuthStore } from '@/stores/auth-store';
 import { useNotificationStore } from '@/stores/notification-store';
@@ -39,552 +47,623 @@ import { useProjectsDataset } from '@/hooks/use-projects-dataset';
 
 function NewDaoPage() {
   useProjectsDataset();
-    const router = useRouter();
-    const { toast } = useToast();
-    const { handleApiError, showSuccess } = useErrorHandler();
-    const { user: currentUser, allUsers } = useAuthStore();
-    const addProject = useProjectStore((state) => state.addProject);
-    const addProjectWithDocuments = useProjectStore((state) => state.addProjectWithDocuments);
-    const { projectMasters } = useProjectMasterStore();
-    const { directions } = useDirectionStore();
-    const { divisions } = useDivisionStore();
-    const { addNotification } = useNotificationStore();
+  const router = useRouter();
+  const { toast } = useToast();
+  const { handleApiError, showSuccess } = useErrorHandler();
+  const { user: currentUser, allUsers } = useAuthStore();
+  const addProject = useProjectStore(state => state.addProject);
+  const addProjectWithDocuments = useProjectStore(state => state.addProjectWithDocuments);
+  const { projectMasters } = useProjectMasterStore();
+  const { directions } = useDirectionStore();
+  const { divisions } = useDivisionStore();
+  const { addNotification } = useNotificationStore();
 
-    // Form state
-    const [isLoading, setIsLoading] = useState(false);
-    const [title, setTitle] = useState('');
-    const [description, setDescription] = useState('');
+  // Form state
+  const [isLoading, setIsLoading] = useState(false);
+  const [title, setTitle] = useState('');
+  const [description, setDescription] = useState('');
 
-    // Multi-lot state
-    const [lots, setLots] = useState<FormLot[]>([{ lotNumber: '1', title: '', description: '', estimatedBudget: '' }]);
-    // Computed total budget from all lots
-    const totalBudget = useMemo(() => computeTotalBudget(lots), [lots]);
-    const [projectMasterId, setProjectMasterId] = useState<string | undefined>();
-    const [launchDate, setLaunchDate] = useState<Date>();
-    const [priority, setPriority] = useState<Priority>('Moyenne');
-    const [nature, setNature] = useState<Nature>('Services');
-    const [passationMode, setPassationMode] = useState<PassationMode>('AO');
-    const [actionDate, setActionDate] = useState<Date>(new Date());
-    const [documents, setDocuments] = useState<Document[]>([]);
-    const [documentErrors, setDocumentErrors] = useState<string[]>([]);
+  // Multi-lot state
+  const [lots, setLots] = useState<FormLot[]>([{ lotNumber: '1', title: '', description: '', estimatedBudget: '' }]);
+  // Computed total budget from all lots
+  const totalBudget = useMemo(() => computeTotalBudget(lots), [lots]);
+  const [projectMasterId, setProjectMasterId] = useState<string | undefined>();
+  const [launchDate, setLaunchDate] = useState<Date>();
+  const [priority, setPriority] = useState<Priority>('Moyenne');
+  const [nature, setNature] = useState<Nature>('Services');
+  const [passationMode, setPassationMode] = useState<PassationMode>('AO');
+  const [actionDate, setActionDate] = useState<Date>(new Date());
+  const [documents, setDocuments] = useState<Document[]>([]);
+  const [documentErrors, setDocumentErrors] = useState<string[]>([]);
 
-    const [isLaunchDatePickerOpen, setIsLaunchDatePickerOpen] = useState(false);
-    const [isActionDatePickerOpen, setIsActionDatePickerOpen] = useState(false);
+  const [isLaunchDatePickerOpen, setIsLaunchDatePickerOpen] = useState(false);
+  const [isActionDatePickerOpen, setIsActionDatePickerOpen] = useState(false);
 
-    // Upload progress state
-    const [isUploading, setIsUploading] = useState(false);
+  // Upload progress state
+  const [isUploading, setIsUploading] = useState(false);
 
-    // Ref to access DocumentUploader methods
-    const documentUploaderRef = useRef<DocumentUploaderRef>(null);
+  // Ref to access DocumentUploader methods
+  const documentUploaderRef = useRef<DocumentUploaderRef>(null);
 
-    // Derived state for direction and division from selected project master
-    const selectedProjectMaster = useMemo(() => {
-        return projectMasters.find(pm => pm.id === projectMasterId);
-    }, [projectMasterId, projectMasters]);
+  // Derived state for direction and division from selected project master
+  const selectedProjectMaster = useMemo(() => {
+    return projectMasters.find(pm => pm.id === projectMasterId);
+  }, [projectMasterId, projectMasters]);
 
-    const directionId = selectedProjectMaster?.directionId;
-    const divisionId = selectedProjectMaster?.divisionId;
+  const directionId = selectedProjectMaster?.directionId;
+  const divisionId = selectedProjectMaster?.divisionId;
 
-    const directionAbbr = useMemo(() => {
-        if (!directionId) return '';
-        return directions.find(d => d.id === directionId)?.abbreviation || '';
-    }, [directionId, directions]);
+  const directionAbbr = useMemo(() => {
+    if (!directionId) return '';
+    return directions.find(d => d.id === directionId)?.abbreviation || '';
+  }, [directionId, directions]);
 
-    const divisionAbbr = useMemo(() => {
-        if (!divisionId) return '';
-        return divisions.find(d => d.id === divisionId)?.abbreviation || '';
-    }, [divisionId, divisions]);
+  const divisionAbbr = useMemo(() => {
+    if (!divisionId) return '';
+    return divisions.find(d => d.id === divisionId)?.abbreviation || '';
+  }, [divisionId, divisions]);
 
-    const handleProjectMasterChange = (pmId: string) => {
-        setProjectMasterId(pmId === 'none' ? undefined : pmId);
-        if (pmId !== 'none') {
-            const pm = projectMasters.find(p => p.id === pmId);
-            if (pm) {
-                if (pm.priority) setPriority(pm.priority as Priority);
-                if (pm.nature) setNature(pm.nature as Nature);
-                if (pm.passationMode) setPassationMode(pm.passationMode as PassationMode);
-                if (pm.expectedLaunchDate) {
-                    setLaunchDate(new Date(pm.expectedLaunchDate));
-                }
-            }
+  const handleProjectMasterChange = (pmId: string) => {
+    setProjectMasterId(pmId === 'none' ? undefined : pmId);
+    if (pmId !== 'none') {
+      const pm = projectMasters.find(p => p.id === pmId);
+      if (pm) {
+        if (pm.priority) setPriority(pm.priority as Priority);
+        if (pm.nature) setNature(pm.nature as Nature);
+        if (pm.passationMode) setPassationMode(pm.passationMode as PassationMode);
+        if (pm.expectedLaunchDate) {
+          setLaunchDate(new Date(pm.expectedLaunchDate));
         }
-    };
+      }
+    }
+  };
 
-    // Validate lots before submission
-    const lotsValid = useMemo(() => checkLotsValid(lots), [lots]);
+  // Validate lots before submission
+  const lotsValid = useMemo(() => checkLotsValid(lots), [lots]);
 
-    const createProjectBaseData = (): Omit<Project, 'id' | 'createdAt' | 'updatedAt' | 'history'> | null => {
-        if (!currentUser || !title || !launchDate || !projectMasterId || !directionId || !divisionId || !lotsValid) {
-            const errorDetails = handleApiError(new Error("Veuillez remplir tous les champs obligatoires (*), y compris les informations de tous les lots."), 'validation de formulaire');
-            toast({
-                variant: 'destructive',
-                title: 'Erreur',
-                description: errorDetails.userMessage,
-            });
-            return null;
-        }
-
-        return {
-            projectMasterId: projectMasterId,
-            initiatorId: currentUser.id,
-            divisionId,
-            directionId,
-            dao: {
-                title: title,
-                description: description,
-                stage: PROJECT_STAGES.ELABORATION, // Default stage
-                priority: priority,
-                nature: nature,
-                passationMode: passationMode,
-                lots: lots.map(lot => ({
-                    lotNumber: lot.lotNumber,
-                    title: lot.title,
-                    description: lot.description,
-                    estimatedBudget: parseFloat(lot.estimatedBudget) || 0,
-                })),
-                expectedLaunchDate: toApiDate(launchDate),
-                documents: documents,
-            },
-        };
+  const createProjectBaseData = (): Omit<Project, 'id' | 'createdAt' | 'updatedAt' | 'history'> | null => {
+    if (!currentUser || !title || !launchDate || !projectMasterId || !directionId || !divisionId || !lotsValid) {
+      const errorDetails = handleApiError(
+        new Error('Veuillez remplir tous les champs obligatoires (*), y compris les informations de tous les lots.'),
+        'validation de formulaire'
+      );
+      toast({
+        variant: 'destructive',
+        title: 'Erreur',
+        description: errorDetails.userMessage,
+      });
+      return null;
     }
 
-    const handleSaveDraft = async () => {
-        const projectData = createProjectBaseData();
-        if (!projectData || !currentUser) return;
-
-        setIsLoading(true);
-
-        // Check if there are documents to upload (moved outside try block for error handling)
-        const files = documentUploaderRef.current?.getFileObjects() || [];
-        const categories = documentUploaderRef.current?.getDocumentCategories() || [];
-
-        try {
-            const newProject: Project = {
-                ...projectData,
-                history: [{
-                    timestamp: new Date(),
-                    userId: currentUser.id,
-                    role: 'ST',
-                    action: HISTORY_ACTIONS.DAO_DRAFT_SAVED,
-                    stage: PROJECT_STAGES.ELABORATION,
-                    actionDate: toApiDate(new Date())
-                }],
-            };
-
-            let savedProject: Project | undefined;
-
-            if (files.length > 0) {
-                // Use the new method for projects with documents with progress tracking
-                setIsUploading(true);
-                savedProject = await addProjectWithDocuments(newProject, files, categories as any);
-            } else {
-                // Use the existing method for projects without documents
-                savedProject = await addProject(newProject);
-            }
-
-            if (savedProject) {
-                // Clear any document upload errors on success
-                documentUploaderRef.current?.clearErrors();
-
-                showSuccess('Brouillon Enregistré!', `Le DAO "${title}" a été sauvegardé. Vous pouvez continuer à le modifier.`);
-                router.push(`/dao/${savedProject.id}`);
-            } else {
-                const errorDetails = handleApiError(new Error("La sauvegarde du brouillon a échoué."), 'sauvegarde de brouillon');
-                toast({
-                    variant: 'destructive',
-                    title: 'Erreur',
-                    description: errorDetails.userMessage,
-                });
-            }
-        } catch (error) {
-            console.error('Error saving draft:', error);
-
-            // Preserve form state and documents on error
-            // Form state is automatically preserved since we don't reset the form
-
-            // Use the error handling system to properly localize the error message
-            const errorDetails = handleApiError(error, 'sauvegarde de brouillon');
-
-            toast({
-                variant: 'destructive',
-                title: 'Échec de la sauvegarde',
-                description: errorDetails.userMessage,
-                action: files.length > 0 ? (
-                    <ToastAction altText="Réessayer le téléversement" onClick={() => handleSaveDraft()}>
-                        Réessayer
-                    </ToastAction>
-                ) : undefined
-            });
-
-            // If it's a retryable error, suggest retry
-            if (errorDetails.retryable) {
-                // Show additional toast with retry option
-                setTimeout(() => {
-                    toast({
-                        title: 'Suggestion',
-                        description: 'Cette erreur peut être temporaire. Vous pouvez réessayer la sauvegarde.',
-                        action: (
-                            <ToastAction altText="Réessayer maintenant" onClick={() => handleSaveDraft()}>
-                                Réessayer
-                            </ToastAction>
-                        )
-                    });
-                }, 2000);
-            }
-        } finally {
-            setIsLoading(false);
-            setIsUploading(false);
-        }
+    return {
+      projectMasterId: projectMasterId,
+      initiatorId: currentUser.id,
+      divisionId,
+      directionId,
+      dao: {
+        title: title,
+        description: description,
+        stage: PROJECT_STAGES.ELABORATION, // Default stage
+        priority: priority,
+        nature: nature,
+        passationMode: passationMode,
+        lots: lots.map(lot => ({
+          lotNumber: lot.lotNumber,
+          title: lot.title,
+          description: lot.description,
+          estimatedBudget: parseFloat(lot.estimatedBudget) || 0,
+        })),
+        expectedLaunchDate: toApiDate(launchDate),
+        documents: documents,
+      },
     };
+  };
 
-    const handleCreateAndSubmit = async (submissionDate: Date) => {
-        const projectData = createProjectBaseData();
-        if (!currentUser || !projectData) return;
+  const handleSaveDraft = async () => {
+    const projectData = createProjectBaseData();
+    if (!projectData || !currentUser) return;
 
-        setIsLoading(true);
+    setIsLoading(true);
 
-        // Check if there are documents to upload (moved outside try block for error handling)
-        const files = documentUploaderRef.current?.getFileObjects() || [];
-        const categories = documentUploaderRef.current?.getDocumentCategories() || [];
+    // Check if there are documents to upload (moved outside try block for error handling)
+    const files = documentUploaderRef.current?.getFileObjects() || [];
+    const categories = documentUploaderRef.current?.getDocumentCategories() || [];
 
-        // Enforce Phase Gating to ensure all required documents for ELABORATION are uploaded
-        const fakeDocuments: Document[] = categories.map((cat, idx) => ({
-            name: files[idx]?.name || `doc-${idx}`,
-            category: cat as any,
-            url: '',
-            size: files[idx]?.size || 0
-        }));
+    try {
+      const newProject: Project = {
+        ...projectData,
+        history: [
+          {
+            timestamp: new Date(),
+            userId: currentUser.id,
+            role: 'ST',
+            action: HISTORY_ACTIONS.DAO_DRAFT_SAVED,
+            stage: PROJECT_STAGES.ELABORATION,
+            actionDate: toApiDate(new Date()),
+          },
+        ],
+      };
 
-        // Automatically consider author's newly uploaded documents as consulted
-        const consultedIds = new Set(fakeDocuments.map(d => d.name));
+      let savedProject: Project | undefined;
 
-        const gatingCheck = checkPhaseGating(
-            fakeDocuments,
-            PROJECT_STAGES.ELABORATION,
-            consultedIds,
-            new Map(), // No validations yet
-            currentUser.id
+      if (files.length > 0) {
+        // Use the new method for projects with documents with progress tracking
+        setIsUploading(true);
+        savedProject = await addProjectWithDocuments(newProject, files, categories as any);
+      } else {
+        // Use the existing method for projects without documents
+        savedProject = await addProject(newProject);
+      }
+
+      if (savedProject) {
+        // Clear any document upload errors on success
+        documentUploaderRef.current?.clearErrors();
+
+        showSuccess(
+          'Brouillon Enregistré!',
+          `Le DAO "${title}" a été sauvegardé. Vous pouvez continuer à le modifier.`
         );
+        router.push(`/dao/${savedProject.id}`);
+      } else {
+        const errorDetails = handleApiError(
+          new Error('La sauvegarde du brouillon a échoué.'),
+          'sauvegarde de brouillon'
+        );
+        toast({
+          variant: 'destructive',
+          title: 'Erreur',
+          description: errorDetails.userMessage,
+        });
+      }
+    } catch (error) {
+      console.error('Error saving draft:', error);
 
-        if (!gatingCheck.canAdvance) {
-            toast({
-                title: 'Avertissement',
-                description: getPhaseGatingWarningMessage(gatingCheck, PROJECT_STAGES.ELABORATION),
-                duration: 10000,
-            });
-            setIsLoading(false);
-            return;
-        }
+      // Preserve form state and documents on error
+      // Form state is automatically preserved since we don't reset the form
 
-        try {
-            const newProject: Project = {
-                ...projectData,
-                history: [
-                    {
-                        timestamp: new Date(),
-                        userId: currentUser.id,
-                        role: 'ST',
-                        action: HISTORY_ACTIONS.DAO_CREATED,
-                        stage: PROJECT_STAGES.ELABORATION,
-                        actionDate: toApiDate(submissionDate), // Use the same date for creation and submission
-                        endDate: toApiDate(submissionDate)
-                    },
-                    {
-                        timestamp: new Date(),
-                        userId: currentUser.id,
-                        role: 'ST',
-                        action: HISTORY_ACTIONS.DAO_SUBMITTED_SM,
-                        stage: PROJECT_STAGES.VALIDATION_SM,
-                        actionDate: toApiDate(submissionDate)
-                    }
-                ],
-            };
-            newProject.dao.stage = PROJECT_STAGES.VALIDATION_SM;
+      // Use the error handling system to properly localize the error message
+      const errorDetails = handleApiError(error, 'sauvegarde de brouillon');
 
-            let savedProject: Project | undefined;
+      toast({
+        variant: 'destructive',
+        title: 'Échec de la sauvegarde',
+        description: errorDetails.userMessage,
+        action:
+          files.length > 0 ? (
+            <ToastAction altText="Réessayer le téléversement" onClick={() => handleSaveDraft()}>
+              Réessayer
+            </ToastAction>
+          ) : undefined,
+      });
 
-            if (files.length > 0) {
-                // Use the new method for projects with documents with progress tracking
-                setIsUploading(true);
-                savedProject = await addProjectWithDocuments(newProject, files, categories as any);
-            } else {
-                // Use the existing method for projects without documents
-                savedProject = await addProject(newProject);
-            }
+      // If it's a retryable error, suggest retry
+      if (errorDetails.retryable) {
+        // Show additional toast with retry option
+        setTimeout(() => {
+          toast({
+            title: 'Suggestion',
+            description: 'Cette erreur peut être temporaire. Vous pouvez réessayer la sauvegarde.',
+            action: (
+              <ToastAction altText="Réessayer maintenant" onClick={() => handleSaveDraft()}>
+                Réessayer
+              </ToastAction>
+            ),
+          });
+        }, 2000);
+      }
+    } finally {
+      setIsLoading(false);
+      setIsUploading(false);
+    }
+  };
 
-            if (savedProject) {
-                // Clear any document upload errors on success
-                documentUploaderRef.current?.clearErrors();
+  const handleCreateAndSubmit = async (submissionDate: Date) => {
+    const projectData = createProjectBaseData();
+    if (!currentUser || !projectData) return;
 
-                await addNotification({
-                    userRole: 'SM',
-                    actorId: currentUser.id,
-                    projectId: savedProject.id!,
-                    message: `Le DAO "${savedProject.name}" vous a été soumis pour validation.`,
-                });
+    setIsLoading(true);
 
-                showSuccess('DAO soumis!', `Le DAO "${title}" a été créé et soumis pour validation.`);
-                router.push(`/dao/${savedProject.id}`);
-            } else {
-                const errorDetails = handleApiError(new Error("La création et la soumission du DAO ont échoué."), 'soumission de DAO');
-                toast({
-                    variant: 'destructive',
-                    title: 'Erreur',
-                    description: errorDetails.userMessage,
-                });
-            }
-        } catch (error) {
-            console.error('Error creating and submitting DAO:', error);
+    // Check if there are documents to upload (moved outside try block for error handling)
+    const files = documentUploaderRef.current?.getFileObjects() || [];
+    const categories = documentUploaderRef.current?.getDocumentCategories() || [];
 
-            // Preserve form state and documents on error
-            // Form state is automatically preserved since we don't reset the form
+    // Enforce Phase Gating to ensure all required documents for ELABORATION are uploaded
+    const fakeDocuments: Document[] = categories.map((cat, idx) => ({
+      name: files[idx]?.name || `doc-${idx}`,
+      category: cat as any,
+      url: '',
+      size: files[idx]?.size || 0,
+    }));
 
-            // Use the error handling system to properly localize the error message
-            const errorDetails = handleApiError(error, 'soumission de DAO');
+    // Automatically consider author's newly uploaded documents as consulted
+    const consultedIds = new Set(fakeDocuments.map(d => d.name));
 
-            toast({
-                variant: 'destructive',
-                title: 'Échec de la soumission',
-                description: errorDetails.userMessage,
-                action: files.length > 0 ? (
-                    <ToastAction altText="Réessayer la soumission" onClick={() => handleCreateAndSubmit(submissionDate)}>
-                        Réessayer
-                    </ToastAction>
-                ) : undefined
-            });
-
-            // If it's a retryable error, suggest retry
-            if (errorDetails.retryable) {
-                // Show additional toast with retry option
-                setTimeout(() => {
-                    toast({
-                        title: 'Suggestion',
-                        description: 'Cette erreur peut être temporaire. Vous pouvez réessayer la soumission.',
-                        action: (
-                            <ToastAction altText="Réessayer la soumission maintenant" onClick={() => handleCreateAndSubmit(submissionDate)}>
-                                Réessayer
-                            </ToastAction>
-                        )
-                    });
-                }, 2000);
-            }
-        } finally {
-            setIsLoading(false);
-            setIsUploading(false);
-        }
-    };
-
-    // Handle document upload errors
-    const handleDocumentError = (errors: any[]) => {
-        const errorMessages = errors.map(error => error.userMessage || error.message);
-        setDocumentErrors(errorMessages);
-    };
-
-    const isFormSubmittable = !!projectMasterId && !!title && !!launchDate && lotsValid;
-    const isFormDisabled = isLoading || isUploading;
-
-    if (!currentUser) return null;
-
-    return (
-        <div className="flex min-h-screen w-full flex-col bg-background">
-            <main className="flex-1 space-y-8 p-4 md:p-8">
-                <DocumentOwnershipProvider>
-                    <div className="flex items-center gap-4">
-                        <Button variant="outline" size="icon" className="h-10 w-10 shrink-0" onClick={() => router.back()}>
-                            <ArrowLeft className="h-5 w-5" />
-                            <span className="sr-only">Retour</span>
-                        </Button>
-                        <div className="space-y-1">
-                            <h1 className="text-3xl md:text-4xl font-bold font-headline">Créer un nouveau Dossier d’Appel d’Offres (DAO)</h1>
-                            <p className="text-lg text-muted-foreground">Remplissez les détails ci-dessous pour lancer un nouveau DAO.</p>
-                        </div>
-                    </div>
-                    <form onSubmit={(e) => e.preventDefault()}>
-                        <Card>
-                            <CardHeader>
-                                <CardTitle>Détails du DAO</CardTitle>
-                                <CardDescription>Fournissez toutes les informations nécessaires pour le dossier d'appel d'offres.</CardDescription>
-                            </CardHeader>
-                            <CardContent className="space-y-6">
-                                <div className="grid md:grid-cols-2 gap-6">
-                                    <div className="space-y-2">
-                                        <Label htmlFor="project-title">Titre de l'appel d'offres *</Label>
-                                        <Input id="project-title" placeholder="e.g., Rénovation du Système IT" value={title} onChange={(e) => setTitle(e.target.value)} required className="truncate" />
-                                    </div>
-                                    <div className="space-y-2">
-                                        <Label htmlFor="project-master">Projet associé *</Label>
-                                        <Select value={projectMasterId || ''} onValueChange={handleProjectMasterChange}>
-                                            <SelectTrigger id="project-master">
-                                                <SelectValue placeholder="Sélectionner un projet ..." />
-                                            </SelectTrigger>
-                                            <SelectContent>
-                                                {projectMasters.map(pm => (
-                                                    <SelectItem key={pm.id} value={pm.id}>
-                                                        {pm.title}
-                                                    </SelectItem>
-                                                ))}
-                                            </SelectContent>
-                                        </Select>
-                                    </div>
-                                </div>
-
-                                <div className="grid md:grid-cols-2 gap-6">
-                                    <div className="space-y-2">
-                                        <Label>Direction</Label>
-                                        <Input value={directionAbbr} readOnly disabled />
-                                    </div>
-                                    <div className="space-y-2">
-                                        <Label>Division</Label>
-                                        <Input value={divisionAbbr} readOnly disabled />
-                                    </div>
-                                </div>
-
-                                {/* Lots Section */}
-                                <LotSection
-                                    lots={lots}
-                                    onLotsChange={setLots}
-                                    disabled={isFormDisabled}
-                                />
-
-                                <div className="grid md:grid-cols-2 gap-6">
-                                    <div className="space-y-2">
-                                        <Label>Priorité</Label>
-                                        <Select value={priority} onValueChange={(v) => setPriority(v as Priority)}>
-                                            <SelectTrigger>
-                                                <SelectValue placeholder="Priorité" />
-                                            </SelectTrigger>
-                                            <SelectContent>
-                                                <SelectItem value="Faible">Faible</SelectItem>
-                                                <SelectItem value="Moyenne">Moyenne</SelectItem>
-                                                <SelectItem value="Élevée">Élevée</SelectItem>
-                                            </SelectContent>
-                                        </Select>
-                                    </div>
-                                    <div className="space-y-2">
-                                        <Label>Date prévue pour le lancement *</Label>
-                                        <Popover open={isLaunchDatePickerOpen} onOpenChange={setIsLaunchDatePickerOpen}>
-                                            <PopoverTrigger asChild>
-                                                <Button
-                                                    variant={"outline"}
-                                                    className={cn("w-full justify-start text-left font-normal", !launchDate && "text-muted-foreground")}
-                                                >
-                                                    <CalendarIcon className="mr-2 h-4 w-4" />
-                                                    {launchDate ? formatDateTime(launchDate, 'd MMMM yyyy') : <span>Choisir une date</span>}
-                                                </Button>
-                                            </PopoverTrigger>
-                                            <PopoverContent className="w-auto p-0">
-                                                <Calendar
-                                                    mode="single"
-                                                    selected={launchDate}
-                                                    onSelect={(d) => { if (d) setLaunchDate(d); setIsLaunchDatePickerOpen(false); }}
-                                                    initialFocus
-                                                />
-                                            </PopoverContent>
-                                        </Popover>
-                                    </div>
-                                </div>
-
-                                <div className="grid md:grid-cols-2 gap-6">
-                                    <div className="space-y-2">
-                                        <Label>Nature des travaux</Label>
-                                        <Select value={nature} onValueChange={(v) => setNature(v as Nature)}>
-                                            <SelectTrigger>
-                                                <SelectValue placeholder="Nature" />
-                                            </SelectTrigger>
-                                            <SelectContent>
-                                                <SelectItem value="Services">Services</SelectItem>
-                                                <SelectItem value="Travaux">Travaux</SelectItem>
-                                                <SelectItem value="Fournitures">Fournitures</SelectItem>
-                                            </SelectContent>
-                                        </Select>
-                                    </div>
-                                    <div className="space-y-2">
-                                        <Label>Mode passation</Label>
-                                        <Select value={passationMode} onValueChange={(v) => setPassationMode(v as PassationMode)}>
-                                            <SelectTrigger>
-                                                <SelectValue placeholder="Mode" />
-                                            </SelectTrigger>
-                                            <SelectContent>
-                                                <SelectItem value="AO">AO</SelectItem>
-                                                <SelectItem value="BC">BC</SelectItem>
-                                            </SelectContent>
-                                        </Select>
-                                    </div>
-                                </div>
-
-                                <div className="space-y-2">
-                                    <Label htmlFor="description">Description détaillée</Label>
-                                    <Textarea id="description" placeholder="Une brève description du projet et de ses objectifs." value={description} onChange={(e) => setDescription(e.target.value)} />
-                                </div>
-                                <div className="space-y-2">
-                                    <Label>Documents attachés</Label>
-                                    <DocumentUploader
-                                        ref={documentUploaderRef}
-                                        documents={documents}
-                                        setDocuments={setDocuments}
-                                        onError={handleDocumentError}
-                                        preserveStateOnError={true}
-                                    />
-
-                                    {/* Document Checklist - displays required docs for creation stage */}
-                                    <DocumentChecklist 
-                                        documents={documents}
-                                        currentStage={PROJECT_STAGES.ELABORATION}
-                                        projectId=""
-                                        className="mt-4 border-none bg-slate-50/30"
-                                        currentUserId={currentUser?.id}
-                                    />
-                                </div>
-                            </CardContent>
-                            <CardFooter className="justify-end gap-4">
-                                <Button variant="secondary" type="button" onClick={handleSaveDraft} loading={isFormDisabled} disabled={!isFormSubmittable || isFormDisabled}>
-                                    <Save className="mr-2" />
-                                    {isUploading ? 'Téléversement...' : 'Enregistrer en brouillon'}
-                                </Button>
-                                <Dialog onOpenChange={(open) => { if (open) setActionDate(new Date()); }}>
-                                    <DialogTrigger asChild>
-                                        <Button type="button" disabled={!isFormSubmittable || isFormDisabled} loading={isFormDisabled}>
-                                            <Send className="mr-2" />
-                                            {isUploading ? 'Téléversement...' : 'Soumettre pour Validation'}
-                                        </Button>
-                                    </DialogTrigger>
-                                    <DialogContent>
-                                        <DialogHeader>
-                                            <DialogTitle>Confirmer la soumission ?</DialogTitle>
-                                            <DialogDescription>
-                                                Le DAO sera créé et immédiatement transmis au Service Marché pour validation.
-                                            </DialogDescription>
-                                        </DialogHeader>
-                                        <div className="space-y-2 py-4">
-                                            <Label>Date de soumission</Label>
-                                            <Popover open={isActionDatePickerOpen} onOpenChange={setIsActionDatePickerOpen}>
-                                                <PopoverTrigger asChild>
-                                                    <Button variant={"outline"} className={cn("w-full justify-start text-left font-normal", !actionDate && "text-muted-foreground")}>
-                                                        <CalendarIcon className="mr-2 h-4 w-4" />
-                                                        {actionDate ? format(actionDate, 'd MMMM yyyy', { locale: fr }) : <span>Choisir une date</span>}
-                                                    </Button>
-                                                </PopoverTrigger>
-                                                <PopoverContent className="w-auto p-0">
-                                                    <Calendar mode="single" selected={actionDate} onSelect={(d) => { if (d) setActionDate(d); setIsActionDatePickerOpen(false); }} initialFocus />
-                                                </PopoverContent>
-                                            </Popover>
-                                        </div>
-                                        <DialogFooter>
-                                            <DialogClose asChild><Button variant="outline" disabled={isFormDisabled}>Annuler</Button></DialogClose>
-                                            <Button onClick={() => handleCreateAndSubmit(actionDate)} loading={isFormDisabled}>
-                                                {isFormDisabled && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-                                                {isUploading ? 'Téléversement...' : 'Confirmer et Soumettre'}
-                                            </Button>
-                                        </DialogFooter>
-                                    </DialogContent>
-                                </Dialog>
-                            </CardFooter>
-                        </Card>
-                    </form>
-                </DocumentOwnershipProvider>
-            </main>
-        </div>
+    const gatingCheck = checkPhaseGating(
+      fakeDocuments,
+      PROJECT_STAGES.ELABORATION,
+      consultedIds,
+      new Map(), // No validations yet
+      currentUser.id
     );
+
+    if (!gatingCheck.canAdvance) {
+      toast({
+        title: 'Avertissement',
+        description: getPhaseGatingWarningMessage(gatingCheck, PROJECT_STAGES.ELABORATION),
+        duration: 10000,
+      });
+      setIsLoading(false);
+      return;
+    }
+
+    try {
+      const newProject: Project = {
+        ...projectData,
+        history: [
+          {
+            timestamp: new Date(),
+            userId: currentUser.id,
+            role: 'ST',
+            action: HISTORY_ACTIONS.DAO_CREATED,
+            stage: PROJECT_STAGES.ELABORATION,
+            actionDate: toApiDate(submissionDate), // Use the same date for creation and submission
+            endDate: toApiDate(submissionDate),
+          },
+          {
+            timestamp: new Date(),
+            userId: currentUser.id,
+            role: 'ST',
+            action: HISTORY_ACTIONS.DAO_SUBMITTED_SM,
+            stage: PROJECT_STAGES.VALIDATION_SM,
+            actionDate: toApiDate(submissionDate),
+          },
+        ],
+      };
+      newProject.dao.stage = PROJECT_STAGES.VALIDATION_SM;
+
+      let savedProject: Project | undefined;
+
+      if (files.length > 0) {
+        // Use the new method for projects with documents with progress tracking
+        setIsUploading(true);
+        savedProject = await addProjectWithDocuments(newProject, files, categories as any);
+      } else {
+        // Use the existing method for projects without documents
+        savedProject = await addProject(newProject);
+      }
+
+      if (savedProject) {
+        // Clear any document upload errors on success
+        documentUploaderRef.current?.clearErrors();
+
+        await addNotification({
+          userRole: 'SM',
+          actorId: currentUser.id,
+          projectId: savedProject.id!,
+          message: `Le DAO "${savedProject.name}" vous a été soumis pour validation.`,
+        });
+
+        showSuccess('DAO soumis!', `Le DAO "${title}" a été créé et soumis pour validation.`);
+        router.push(`/dao/${savedProject.id}`);
+      } else {
+        const errorDetails = handleApiError(
+          new Error('La création et la soumission du DAO ont échoué.'),
+          'soumission de DAO'
+        );
+        toast({
+          variant: 'destructive',
+          title: 'Erreur',
+          description: errorDetails.userMessage,
+        });
+      }
+    } catch (error) {
+      console.error('Error creating and submitting DAO:', error);
+
+      // Preserve form state and documents on error
+      // Form state is automatically preserved since we don't reset the form
+
+      // Use the error handling system to properly localize the error message
+      const errorDetails = handleApiError(error, 'soumission de DAO');
+
+      toast({
+        variant: 'destructive',
+        title: 'Échec de la soumission',
+        description: errorDetails.userMessage,
+        action:
+          files.length > 0 ? (
+            <ToastAction altText="Réessayer la soumission" onClick={() => handleCreateAndSubmit(submissionDate)}>
+              Réessayer
+            </ToastAction>
+          ) : undefined,
+      });
+
+      // If it's a retryable error, suggest retry
+      if (errorDetails.retryable) {
+        // Show additional toast with retry option
+        setTimeout(() => {
+          toast({
+            title: 'Suggestion',
+            description: 'Cette erreur peut être temporaire. Vous pouvez réessayer la soumission.',
+            action: (
+              <ToastAction
+                altText="Réessayer la soumission maintenant"
+                onClick={() => handleCreateAndSubmit(submissionDate)}
+              >
+                Réessayer
+              </ToastAction>
+            ),
+          });
+        }, 2000);
+      }
+    } finally {
+      setIsLoading(false);
+      setIsUploading(false);
+    }
+  };
+
+  // Handle document upload errors
+  const handleDocumentError = (errors: any[]) => {
+    const errorMessages = errors.map(error => error.userMessage || error.message);
+    setDocumentErrors(errorMessages);
+  };
+
+  const isFormSubmittable = !!projectMasterId && !!title && !!launchDate && lotsValid;
+  const isFormDisabled = isLoading || isUploading;
+
+  if (!currentUser) return null;
+
+  return (
+    <div className="flex min-h-screen w-full flex-col bg-background">
+      <main className="flex-1 space-y-8 p-4 md:p-8">
+        <DocumentOwnershipProvider>
+          <div className="flex items-center gap-4">
+            <Button variant="outline" size="icon" className="h-10 w-10 shrink-0" onClick={() => router.back()}>
+              <ArrowLeft className="h-5 w-5" />
+              <span className="sr-only">Retour</span>
+            </Button>
+            <div className="space-y-1">
+              <h1 className="text-3xl md:text-4xl font-bold font-headline">
+                Créer un nouveau Dossier d’Appel d’Offres (DAO)
+              </h1>
+              <p className="text-lg text-muted-foreground">
+                Remplissez les détails ci-dessous pour lancer un nouveau DAO.
+              </p>
+            </div>
+          </div>
+          <form onSubmit={e => e.preventDefault()}>
+            <Card>
+              <CardHeader>
+                <CardTitle>Détails du DAO</CardTitle>
+                <CardDescription>
+                  Fournissez toutes les informations nécessaires pour le dossier d'appel d'offres.
+                </CardDescription>
+              </CardHeader>
+              <CardContent className="space-y-6">
+                <div className="grid md:grid-cols-2 gap-6">
+                  <div className="space-y-2">
+                    <Label htmlFor="project-title">Titre de l'appel d'offres *</Label>
+                    <Input
+                      id="project-title"
+                      placeholder="e.g., Rénovation du Système IT"
+                      value={title}
+                      onChange={e => setTitle(e.target.value)}
+                      required
+                      className="truncate"
+                    />
+                  </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="project-master">Projet associé *</Label>
+                    <Select value={projectMasterId || ''} onValueChange={handleProjectMasterChange}>
+                      <SelectTrigger id="project-master">
+                        <SelectValue placeholder="Sélectionner un projet ..." />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {projectMasters.map(pm => (
+                          <SelectItem key={pm.id} value={pm.id}>
+                            {pm.title}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </div>
+                </div>
+
+                <div className="grid md:grid-cols-2 gap-6">
+                  <div className="space-y-2">
+                    <Label>Direction</Label>
+                    <Input value={directionAbbr} readOnly disabled />
+                  </div>
+                  <div className="space-y-2">
+                    <Label>Division</Label>
+                    <Input value={divisionAbbr} readOnly disabled />
+                  </div>
+                </div>
+
+                {/* Lots Section */}
+                <LotSection lots={lots} onLotsChange={setLots} disabled={isFormDisabled} />
+
+                <div className="grid md:grid-cols-2 gap-6">
+                  <div className="space-y-2">
+                    <Label>Priorité</Label>
+                    <Select value={priority} onValueChange={v => setPriority(v as Priority)}>
+                      <SelectTrigger>
+                        <SelectValue placeholder="Priorité" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="Faible">Faible</SelectItem>
+                        <SelectItem value="Moyenne">Moyenne</SelectItem>
+                        <SelectItem value="Élevée">Élevée</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
+                  <div className="space-y-2">
+                    <Label>Date prévue pour le lancement *</Label>
+                    <Popover open={isLaunchDatePickerOpen} onOpenChange={setIsLaunchDatePickerOpen}>
+                      <PopoverTrigger asChild>
+                        <Button
+                          variant={'outline'}
+                          className={cn(
+                            'w-full justify-start text-left font-normal',
+                            !launchDate && 'text-muted-foreground'
+                          )}
+                        >
+                          <CalendarIcon className="mr-2 h-4 w-4" />
+                          {launchDate ? formatDateTime(launchDate, 'd MMMM yyyy') : <span>Choisir une date</span>}
+                        </Button>
+                      </PopoverTrigger>
+                      <PopoverContent className="w-auto p-0">
+                        <Calendar
+                          mode="single"
+                          selected={launchDate}
+                          onSelect={d => {
+                            if (d) setLaunchDate(d);
+                            setIsLaunchDatePickerOpen(false);
+                          }}
+                          initialFocus
+                        />
+                      </PopoverContent>
+                    </Popover>
+                  </div>
+                </div>
+
+                <div className="grid md:grid-cols-2 gap-6">
+                  <div className="space-y-2">
+                    <Label>Nature des travaux</Label>
+                    <Select value={nature} onValueChange={v => setNature(v as Nature)}>
+                      <SelectTrigger>
+                        <SelectValue placeholder="Nature" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="Services">Services</SelectItem>
+                        <SelectItem value="Travaux">Travaux</SelectItem>
+                        <SelectItem value="Fournitures">Fournitures</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
+                  <div className="space-y-2">
+                    <Label>Mode passation</Label>
+                    <Select value={passationMode} onValueChange={v => setPassationMode(v as PassationMode)}>
+                      <SelectTrigger>
+                        <SelectValue placeholder="Mode" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="AO">AO</SelectItem>
+                        <SelectItem value="BC">BC</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
+                </div>
+
+                <div className="space-y-2">
+                  <Label htmlFor="description">Description détaillée</Label>
+                  <Textarea
+                    id="description"
+                    placeholder="Une brève description du projet et de ses objectifs."
+                    value={description}
+                    onChange={e => setDescription(e.target.value)}
+                  />
+                </div>
+                <div className="space-y-2">
+                  <Label>Documents attachés</Label>
+                  <DocumentUploader
+                    ref={documentUploaderRef}
+                    documents={documents}
+                    setDocuments={setDocuments}
+                    onError={handleDocumentError}
+                    preserveStateOnError={true}
+                  />
+
+                  {/* Document Checklist - displays required docs for creation stage */}
+                  <DocumentChecklist
+                    documents={documents}
+                    currentStage={PROJECT_STAGES.ELABORATION}
+                    projectId=""
+                    className="mt-4 border-none bg-slate-50/30"
+                    currentUserId={currentUser?.id}
+                  />
+                </div>
+              </CardContent>
+              <CardFooter className="justify-end gap-4">
+                <Button
+                  variant="secondary"
+                  type="button"
+                  onClick={handleSaveDraft}
+                  loading={isFormDisabled}
+                  disabled={!isFormSubmittable || isFormDisabled}
+                >
+                  <Save className="mr-2" />
+                  {isUploading ? 'Téléversement...' : 'Enregistrer en brouillon'}
+                </Button>
+                <Dialog
+                  onOpenChange={open => {
+                    if (open) setActionDate(new Date());
+                  }}
+                >
+                  <DialogTrigger asChild>
+                    <Button type="button" disabled={!isFormSubmittable || isFormDisabled} loading={isFormDisabled}>
+                      <Send className="mr-2" />
+                      {isUploading ? 'Téléversement...' : 'Soumettre pour Validation'}
+                    </Button>
+                  </DialogTrigger>
+                  <DialogContent>
+                    <DialogHeader>
+                      <DialogTitle>Confirmer la soumission ?</DialogTitle>
+                      <DialogDescription>
+                        Le DAO sera créé et immédiatement transmis au Service Marché pour validation.
+                      </DialogDescription>
+                    </DialogHeader>
+                    <div className="space-y-2 py-4">
+                      <Label>Date de soumission</Label>
+                      <Popover open={isActionDatePickerOpen} onOpenChange={setIsActionDatePickerOpen}>
+                        <PopoverTrigger asChild>
+                          <Button
+                            variant={'outline'}
+                            className={cn(
+                              'w-full justify-start text-left font-normal',
+                              !actionDate && 'text-muted-foreground'
+                            )}
+                          >
+                            <CalendarIcon className="mr-2 h-4 w-4" />
+                            {actionDate ? (
+                              format(actionDate, 'd MMMM yyyy', { locale: fr })
+                            ) : (
+                              <span>Choisir une date</span>
+                            )}
+                          </Button>
+                        </PopoverTrigger>
+                        <PopoverContent className="w-auto p-0">
+                          <Calendar
+                            mode="single"
+                            selected={actionDate}
+                            onSelect={d => {
+                              if (d) setActionDate(d);
+                              setIsActionDatePickerOpen(false);
+                            }}
+                            initialFocus
+                          />
+                        </PopoverContent>
+                      </Popover>
+                    </div>
+                    <DialogFooter>
+                      <DialogClose asChild>
+                        <Button variant="outline" disabled={isFormDisabled}>
+                          Annuler
+                        </Button>
+                      </DialogClose>
+                      <Button onClick={() => handleCreateAndSubmit(actionDate)} loading={isFormDisabled}>
+                        {isFormDisabled && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                        {isUploading ? 'Téléversement...' : 'Confirmer et Soumettre'}
+                      </Button>
+                    </DialogFooter>
+                  </DialogContent>
+                </Dialog>
+              </CardFooter>
+            </Card>
+          </form>
+        </DocumentOwnershipProvider>
+      </main>
+    </div>
+  );
 }
 
 export default withAuth(NewDaoPage, ['ST', 'Admin']);

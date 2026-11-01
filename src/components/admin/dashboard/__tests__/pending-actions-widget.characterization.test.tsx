@@ -24,7 +24,11 @@ import { useProjectStore } from '@/stores/project-store';
 import { useDirectionStore } from '@/stores/direction-store';
 
 // Radix ScrollArea needs it; jsdom doesn't have it
-globalThis.ResizeObserver ??= class { observe() {} unobserve() {} disconnect() {} } as never;
+globalThis.ResizeObserver ??= class {
+  observe() {}
+  unobserve() {}
+  disconnect() {}
+} as never;
 
 beforeEach(() => {
   window.__SIGAO_FLAGS__ = { PER_VIEW_DATA: false } as never;

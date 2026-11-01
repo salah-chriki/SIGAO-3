@@ -62,7 +62,9 @@ function walk(n: ts.Node, f: (n: ts.Node) => void) {
 function storeUses(fns: { name: string; node: ts.Node }[]) {
   const hits: string[] = [];
   for (const { name, node } of fns) {
-    walk(node, n => { if (ts.isIdentifier(n) && n.text === 'useProjectStore') hits.push(name); });
+    walk(node, n => {
+      if (ts.isIdentifier(n) && n.text === 'useProjectStore') hits.push(name);
+    });
   }
   return [...new Set(hits)];
 }
@@ -73,13 +75,22 @@ function projectListReads(fns: { name: string; node: ts.Node }[]) {
   const hits: string[] = [];
   for (const { name, node } of fns) {
     walk(node, n => {
-      if (ts.isVariableDeclaration(n) && n.initializer?.getText().includes('useProjectStore') && ts.isObjectBindingPattern(n.name)) {
+      if (
+        ts.isVariableDeclaration(n) &&
+        n.initializer?.getText().includes('useProjectStore') &&
+        ts.isObjectBindingPattern(n.name)
+      ) {
         for (const el of n.name.elements) {
           const key = el.propertyName ?? el.name;
-          if (ts.isIdentifier(key) && PROJECT_LIST.has(key.text)) hits.push(`${name}: { ${key.text} } = ${n.initializer.getText()}`);
+          if (ts.isIdentifier(key) && PROJECT_LIST.has(key.text))
+            hits.push(`${name}: { ${key.text} } = ${n.initializer.getText()}`);
         }
       }
-      if (ts.isPropertyAccessExpression(n) && PROJECT_LIST.has(n.name.text) && n.expression.getText().includes('useProjectStore')) {
+      if (
+        ts.isPropertyAccessExpression(n) &&
+        PROJECT_LIST.has(n.name.text) &&
+        n.expression.getText().includes('useProjectStore')
+      ) {
         hits.push(`${name}: ${n.getText()}`);
       }
       if (ts.isCallExpression(n) && n.expression.getText() === 'useProjectStore') {
@@ -122,7 +133,10 @@ describe('ADR 0002 step 2: Admin dashboard with PER_VIEW_DATA', () => {
   });
 
   it('(detector check) a role dashboard that still reads it is flagged', () => {
-    const fns = reachable('app/dashboard/components/sm-dashboard.tsx', topLevelDefaultName('app/dashboard/components/sm-dashboard.tsx'));
+    const fns = reachable(
+      'app/dashboard/components/sm-dashboard.tsx',
+      topLevelDefaultName('app/dashboard/components/sm-dashboard.tsx')
+    );
     expect(projectListReads(fns)).not.toEqual([]);
   });
 });
@@ -142,7 +156,8 @@ describe('ADR 0002 step 3: the detail page with PER_VIEW_DATA', () => {
 function topLevelDefaultName(file: string) {
   const sf = parse(file);
   for (const st of sf.statements) {
-    if (ts.isFunctionDeclaration(st) && st.name && st.modifiers?.some(m => m.kind === ts.SyntaxKind.DefaultKeyword)) return st.name.text;
+    if (ts.isFunctionDeclaration(st) && st.name && st.modifiers?.some(m => m.kind === ts.SyntaxKind.DefaultKeyword))
+      return st.name.text;
   }
   throw new Error(`${file}: no default-exported function`);
 }

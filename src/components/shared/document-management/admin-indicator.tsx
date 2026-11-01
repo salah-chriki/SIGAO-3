@@ -27,25 +27,19 @@ export function AdminIndicator({
   variant = 'icon',
   className,
   tooltipMessage = "Action d'administrateur - Document appartenant à un autre utilisateur",
-  destructive = false
+  destructive = false,
 }: AdminIndicatorProps) {
   if (!show) return null;
 
   const sizeClasses = {
     sm: 'h-3 w-3',
     md: 'h-4 w-4',
-    lg: 'h-5 w-5'
+    lg: 'h-5 w-5',
   };
 
-  const colorClasses = destructive 
-    ? 'text-red-500' 
-    : 'text-orange-500';
+  const colorClasses = destructive ? 'text-red-500' : 'text-orange-500';
 
-  const baseClasses = cn(
-    sizeClasses[size],
-    colorClasses,
-    className
-  );
+  const baseClasses = cn(sizeClasses[size], colorClasses, className);
 
   const indicator = <Shield className={baseClasses} data-testid="admin-indicator" />;
 
@@ -54,13 +48,15 @@ export function AdminIndicator({
       <TooltipProvider>
         <Tooltip>
           <TooltipTrigger asChild>
-            <div className={cn(
-              "inline-flex items-center gap-1 px-2 py-1 rounded-full text-xs font-medium",
-              destructive 
-                ? "bg-red-50 text-red-700 border border-red-200" 
-                : "bg-orange-50 text-orange-700 border border-orange-200",
-              className
-            )}>
+            <div
+              className={cn(
+                'inline-flex items-center gap-1 px-2 py-1 rounded-full text-xs font-medium',
+                destructive
+                  ? 'bg-red-50 text-red-700 border border-red-200'
+                  : 'bg-orange-50 text-orange-700 border border-orange-200',
+                className
+              )}
+            >
               {indicator}
               <span>Admin</span>
             </div>
@@ -78,12 +74,7 @@ export function AdminIndicator({
       <TooltipProvider>
         <Tooltip>
           <TooltipTrigger asChild>
-            <div className={cn(
-              "absolute -top-0.5 -right-0.5 z-10",
-              className
-            )}>
-              {indicator}
-            </div>
+            <div className={cn('absolute -top-0.5 -right-0.5 z-10', className)}>{indicator}</div>
           </TooltipTrigger>
           <TooltipContent>
             <p>{tooltipMessage}</p>
@@ -98,9 +89,7 @@ export function AdminIndicator({
     <TooltipProvider>
       <Tooltip>
         <TooltipTrigger asChild>
-          <span className="inline-flex">
-            {indicator}
-          </span>
+          <span className="inline-flex">{indicator}</span>
         </TooltipTrigger>
         <TooltipContent>
           <p>{tooltipMessage}</p>
@@ -115,11 +104,11 @@ export function AdminIndicator({
  */
 export function useAdminIndicator(isAdmin: boolean, isOwner: boolean) {
   const shouldShow = isAdmin && !isOwner;
-  
+
   return {
     shouldShow,
     props: {
-      show: shouldShow
-    }
+      show: shouldShow,
+    },
   };
 }

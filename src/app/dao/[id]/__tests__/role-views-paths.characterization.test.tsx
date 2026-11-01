@@ -12,19 +12,41 @@ import { act, cleanup, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { Project, User } from '@/lib/types';
 import { backend, installFetchStub } from '@/test/characterization/fake-backend';
-import { consult, dialog, freezeClock, outline, patchDiff, projectAt, resetStores, user } from '@/test/characterization/dao-harness';
+import {
+  consult,
+  dialog,
+  freezeClock,
+  outline,
+  patchDiff,
+  projectAt,
+  resetStores,
+  user,
+} from '@/test/characterization/dao-harness';
 import { toastLog } from '@/test/characterization/toast-log';
 
 vi.mock('@/lib/api', async () => (await import('@/test/characterization/fake-backend')).apiMock());
-vi.mock('@/hooks/use-toast', async (importOriginal) =>
-  (await import('@/test/characterization/toast-log')).recordingToastModule(await importOriginal()));
+vi.mock('@/hooks/use-toast', async importOriginal =>
+  (await import('@/test/characterization/toast-log')).recordingToastModule(await importOriginal())
+);
 vi.mock('@/hooks/use-password-status', () => ({ usePasswordStatus: () => undefined }));
-vi.mock('@/app/dao/[id]/components/dao-details', async () => (await import('@/test/characterization/stubs')).stubModule('DaoDetails'));
-vi.mock('@/app/dao/[id]/components/provisional-timeline', async () => (await import('@/test/characterization/stubs')).stubModule('ProvisionalTimeline'));
-vi.mock('@/app/dao/[id]/components/lots-list', async () => (await import('@/test/characterization/stubs')).stubModule('LotsList'));
-vi.mock('@/components/shared/history-log', async () => (await import('@/test/characterization/stubs')).stubModule('HistoryLog'));
-vi.mock('@/components/shared/editable-dao-documents', async () => (await import('@/test/characterization/stubs')).stubModule('EditableDaoDocuments'));
-vi.mock('@/components/shared/dao-document-list', async () => (await import('@/test/characterization/stubs')).stubModule('DaoDocumentList'));
+vi.mock('@/app/dao/[id]/components/dao-details', async () =>
+  (await import('@/test/characterization/stubs')).stubModule('DaoDetails')
+);
+vi.mock('@/app/dao/[id]/components/provisional-timeline', async () =>
+  (await import('@/test/characterization/stubs')).stubModule('ProvisionalTimeline')
+);
+vi.mock('@/app/dao/[id]/components/lots-list', async () =>
+  (await import('@/test/characterization/stubs')).stubModule('LotsList')
+);
+vi.mock('@/components/shared/history-log', async () =>
+  (await import('@/test/characterization/stubs')).stubModule('HistoryLog')
+);
+vi.mock('@/components/shared/editable-dao-documents', async () =>
+  (await import('@/test/characterization/stubs')).stubModule('EditableDaoDocuments')
+);
+vi.mock('@/components/shared/dao-document-list', async () =>
+  (await import('@/test/characterization/stubs')).stubModule('DaoDocumentList')
+);
 
 import CeDaoView from '../components/ce-dao-view';
 import SbDaoView from '../components/sb-dao-view';
@@ -34,7 +56,9 @@ import TpDaoView from '../components/tp-dao-view';
 type View = (props: { project: Project; user: User }) => JSX.Element;
 
 async function settle() {
-  await act(async () => { for (let i = 0; i < 5; i++) await new Promise(r => setTimeout(r, 0)); });
+  await act(async () => {
+    for (let i = 0; i < 5; i++) await new Promise(r => setTimeout(r, 0));
+  });
 }
 
 function show(View: View, project: Project, viewer: User) {
@@ -42,48 +66,121 @@ function show(View: View, project: Project, viewer: User) {
   render(<View project={project} user={viewer} />);
 }
 
-const sent = (before: Project) => backend.writes().map(w =>
-  w.method === 'PATCH' && /^projects\/[^/]+$/.test(w.path)
-    ? { PATCH: w.path, ...patchDiff(before, w.body as Record<string, unknown>) }
-    : { [w.method]: w.path, body: w.body });
+const sent = (before: Project) =>
+  backend
+    .writes()
+    .map(w =>
+      w.method === 'PATCH' && /^projects\/[^/]+$/.test(w.path)
+        ? { PATCH: w.path, ...patchDiff(before, w.body as Record<string, unknown>) }
+        : { [w.method]: w.path, body: w.body }
+    );
 
 /** The date button of the open dialog: what the dialog proposes as the action date */
-const proposedDate = () => dialog().getAllByRole('button').map(b => b.textContent!.trim()).find(t => /^\d{1,2} \S+ \d{4}$/.test(t));
+const proposedDate = () =>
+  dialog()
+    .getAllByRole('button')
+    .map(b => b.textContent!.trim())
+    .find(t => /^\d{1,2} \S+ \d{4}$/.test(t));
 
-beforeEach(() => { freezeClock(); installFetchStub(); });
-afterEach(() => { cleanup(); vi.useRealTimers(); vi.unstubAllGlobals(); });
+beforeEach(() => {
+  freezeClock();
+  installFetchStub();
+});
+afterEach(() => {
+  cleanup();
+  vi.useRealTimers();
+  vi.unstubAllGlobals();
+});
 
 /** [name, view, role, project at the stage where this role acts, trigger, confirm] */
 const ACTIONS: [string, View, User['role'], () => Project, string, string][] = [
   ['CE validate', CeDaoView as View, 'CE', () => projectAt('VALIDATION_CE'), "Valider l'Appel d'Offres", 'Confirmer'],
-  ['SB validate estimation', SbDaoView as View, 'SB', () => projectAt('VALIDATION_ESTIMATION_SB'), "Valider l'Estimation", 'Confirmer'],
-  ['SOR validate payment', SorDaoView as View, 'SOR', () => projectAt('LIQUIDATION', { payment: { status: 'En examen SOR', paymentFileUrl: '#' } } as Partial<Project>), 'Valider et Transmettre', 'Valider et Transmettre'],
-  ['TP approve payment', TpDaoView as View, 'TP', () => projectAt('LIQUIDATION', { payment: { status: 'En examen TP', paymentFileUrl: '#', paymentOrderUrl: '#' } } as Partial<Project>), 'Valider et Signer', 'Valider et Payer'],
+  [
+    'SB validate estimation',
+    SbDaoView as View,
+    'SB',
+    () => projectAt('VALIDATION_ESTIMATION_SB'),
+    "Valider l'Estimation",
+    'Confirmer',
+  ],
+  [
+    'SOR validate payment',
+    SorDaoView as View,
+    'SOR',
+    () => projectAt('LIQUIDATION', { payment: { status: 'En examen SOR', paymentFileUrl: '#' } } as Partial<Project>),
+    'Valider et Transmettre',
+    'Valider et Transmettre',
+  ],
+  [
+    'TP approve payment',
+    TpDaoView as View,
+    'TP',
+    () =>
+      projectAt('LIQUIDATION', {
+        payment: { status: 'En examen TP', paymentFileUrl: '#', paymentOrderUrl: '#' },
+      } as Partial<Project>),
+    'Valider et Signer',
+    'Valider et Payer',
+  ],
 ];
 
 describe('the date a confirm dialog proposes', () => {
-  it.each(ACTIONS)('%s: today when the history is in the past, the last action date when it is later, today when there is no history', async (_n, View, role, make, trigger, confirm) => {
-    const outcomes: Record<string, unknown> = {};
-    for (const [label, tweak] of [
-      ['history in the past', (p: Project) => p],
-      ['history dated after today', (p: Project) => { p.history.push({ id: 'h-future', timestamp: '2026-04-10T08:00:00Z', actionDate: '2026-05-02', userId: 'st1', action: 'X', stage: p.stage } as never); return p; }],
-      ['latest entry has only a timestamp', (p: Project) => { p.history = [{ id: 'h-ts', timestamp: '2026-06-01T08:00:00Z', userId: 'st1', action: 'X', stage: p.stage } as never]; return p; }],
-      ['no history', (p: Project) => { p.history = []; return p; }],
-    ] as [string, (p: Project) => Project][]) {
-      const p = tweak(make());
-      const viewer = user(role);
-      resetStores(viewer, [p]);
-      consult('p1', viewer.id, ['doc-1', 'doc-2']);
-      const { unmount } = render(<View project={p} user={viewer} />);
-      await userEvent.click(screen.getByRole('button', { name: trigger }));
-      outcomes[label] = proposedDate();
-      await userEvent.click(dialog().getByRole('button', { name: confirm }));
-      await settle();
-      outcomes[`${label} → sent actionDate`] = backend.writes().filter(w => w.method === 'PATCH').map(w => (w.body as { history: { actionDate?: string }[] }).history.at(-1)?.actionDate);
-      unmount(); cleanup();
+  it.each(ACTIONS)(
+    '%s: today when the history is in the past, the last action date when it is later, today when there is no history',
+    async (_n, View, role, make, trigger, confirm) => {
+      const outcomes: Record<string, unknown> = {};
+      for (const [label, tweak] of [
+        ['history in the past', (p: Project) => p],
+        [
+          'history dated after today',
+          (p: Project) => {
+            p.history.push({
+              id: 'h-future',
+              timestamp: '2026-04-10T08:00:00Z',
+              actionDate: '2026-05-02',
+              userId: 'st1',
+              action: 'X',
+              stage: p.stage,
+            } as never);
+            return p;
+          },
+        ],
+        [
+          'latest entry has only a timestamp',
+          (p: Project) => {
+            p.history = [
+              { id: 'h-ts', timestamp: '2026-06-01T08:00:00Z', userId: 'st1', action: 'X', stage: p.stage } as never,
+            ];
+            return p;
+          },
+        ],
+        [
+          'no history',
+          (p: Project) => {
+            p.history = [];
+            return p;
+          },
+        ],
+      ] as [string, (p: Project) => Project][]) {
+        const p = tweak(make());
+        const viewer = user(role);
+        resetStores(viewer, [p]);
+        consult('p1', viewer.id, ['doc-1', 'doc-2']);
+        const { unmount } = render(<View project={p} user={viewer} />);
+        await userEvent.click(screen.getByRole('button', { name: trigger }));
+        outcomes[label] = proposedDate();
+        await userEvent.click(dialog().getByRole('button', { name: confirm }));
+        await settle();
+        outcomes[`${label} → sent actionDate`] = backend
+          .writes()
+          .filter(w => w.method === 'PATCH')
+          .map(w => (w.body as { history: { actionDate?: string }[] }).history.at(-1)?.actionDate);
+        unmount();
+        cleanup();
+      }
+      expect(outcomes).toMatchSnapshot();
     }
-    expect(outcomes).toMatchSnapshot();
-  });
+  );
 });
 
 describe('revisions are marked treated by the action', () => {
@@ -99,7 +196,8 @@ describe('revisions are marked treated by the action', () => {
   it('CE validate: only the latest untreated revision is marked', async () => {
     const ce = user('CE');
     const p = withRevisions(projectAt('VALIDATION_CE'));
-    resetStores(ce, [p]); consult('p1', ce.id, ['doc-1', 'doc-2']);
+    resetStores(ce, [p]);
+    consult('p1', ce.id, ['doc-1', 'doc-2']);
     render(<CeDaoView project={p} user={ce} />);
     await userEvent.click(screen.getByRole('button', { name: "Valider l'Appel d'Offres" }));
     await userEvent.click(dialog().getByRole('button', { name: 'Confirmer' }));
@@ -110,7 +208,8 @@ describe('revisions are marked treated by the action', () => {
   it('CE request revisions: marks the latest untreated one and adds a CE revision with the comment', async () => {
     const ce = user('CE');
     const p = withRevisions(projectAt('VALIDATION_CE'));
-    resetStores(ce, [p]); consult('p1', ce.id, ['doc-1', 'doc-2']);
+    resetStores(ce, [p]);
+    consult('p1', ce.id, ['doc-1', 'doc-2']);
     render(<CeDaoView project={p} user={ce} />);
     await userEvent.type(screen.getByRole('textbox'), 'Corriger le CPS');
     await userEvent.click(screen.getByRole('button', { name: 'Demander des Révisions' }));
@@ -125,7 +224,8 @@ describe('revisions are marked treated by the action', () => {
   ])('%s', async (_n, trigger, confirm, needsComment) => {
     const sb = user('SB');
     const p = withRevisions(projectAt('VALIDATION_ESTIMATION_SB'));
-    resetStores(sb, [p]); consult('p1', sb.id, ['doc-1', 'doc-2']);
+    resetStores(sb, [p]);
+    consult('p1', sb.id, ['doc-1', 'doc-2']);
     render(<SbDaoView project={p} user={sb} />);
     if (needsComment) await userEvent.type(screen.getByRole('textbox'), 'Estimation à revoir');
     await userEvent.click(screen.getByRole('button', { name: trigger }));
@@ -144,7 +244,11 @@ describe('revisions are marked treated by the action', () => {
 
 describe('documents the project does not carry', () => {
   it.each([
-    ['fetched and used by the consultation gate', { '/api/documents/dao/p1': [{ id: 'doc-9', name: 'CPS.pdf', url: '#', category: 'CPS', uploadedBy: 'st1' }] }, false],
+    [
+      'fetched and used by the consultation gate',
+      { '/api/documents/dao/p1': [{ id: 'doc-9', name: 'CPS.pdf', url: '#', category: 'CPS', uploadedBy: 'st1' }] },
+      false,
+    ],
     ['the fetch fails: the gate refuses (B22: it used to pass)', {}, true],
   ])('CE: %s', async (_t, responses, failFetch) => {
     const ce = user('CE');
@@ -152,14 +256,21 @@ describe('documents the project does not carry', () => {
     p.dao.documents = [];
     resetStores(ce, [p]);
     Object.assign(backend.responses, responses);
-    if (failFetch) { backend.fail.add('/api/documents/dao/p1'); vi.spyOn(console, 'warn').mockImplementation(() => {}); }
+    if (failFetch) {
+      backend.fail.add('/api/documents/dao/p1');
+      vi.spyOn(console, 'warn').mockImplementation(() => {});
+    }
     render(<CeDaoView project={p} user={ce} />);
     await waitFor(() => expect(backend.calls.some(c => c.via === 'fetch')).toBe(true));
     await settle();
     await userEvent.click(screen.getByRole('button', { name: "Valider l'Appel d'Offres" }));
     await userEvent.click(dialog().getByRole('button', { name: 'Confirmer' }));
     await settle();
-    expect({ requests: backend.calls.filter(c => c.via === 'fetch').map(c => `${c.method} ${c.path}`), sent: sent(p), toasts: [...toastLog] }).toMatchSnapshot();
+    expect({
+      requests: backend.calls.filter(c => c.via === 'fetch').map(c => `${c.method} ${c.path}`),
+      sent: sent(p),
+      toasts: [...toastLog],
+    }).toMatchSnapshot();
   });
 });
 
@@ -172,13 +283,30 @@ describe('the awarded bid shown to SOR and TP', () => {
     const shown: Record<string, string> = {};
     for (const [label, tweak] of [
       ['awarded', (p: Project) => p],
-      ['none awarded', (p: Project) => { p.dao.lots.forEach(l => { l.awardedBidId = undefined; }); return p; }],
-      ['amount 0', (p: Project) => { p.dao.lots[0].bids![0].amount = 0; return p; }],
+      [
+        'none awarded',
+        (p: Project) => {
+          p.dao.lots.forEach(l => {
+            l.awardedBidId = undefined;
+          });
+          return p;
+        },
+      ],
+      [
+        'amount 0',
+        (p: Project) => {
+          p.dao.lots[0].bids![0].amount = 0;
+          return p;
+        },
+      ],
       ['two awarded lots: the first lot wins', (p: Project) => p],
     ] as [string, (p: Project) => Project][]) {
       const p = tweak(projectAt('LIQUIDATION', { payment } as Partial<Project>));
       show(View, p, user(role));
-      shown[label] = outline().split('\n').filter(l => /Attributaire|Montant|MAD|N\/A|Alpha|Beta|Gamma/.test(l)).join(' | ');
+      shown[label] = outline()
+        .split('\n')
+        .filter(l => /Attributaire|Montant|MAD|N\/A|Alpha|Beta|Gamma/.test(l))
+        .join(' | ');
       cleanup();
     }
     expect(shown).toMatchSnapshot();

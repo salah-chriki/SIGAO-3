@@ -28,29 +28,29 @@ export function AdminPasswordResetForm({ onSubmit, loading, error, success, user
 
     // Validation
     if (!selectedUserId) {
-      showErrorWithoutTitle("Veuillez sélectionner un utilisateur");
+      showErrorWithoutTitle('Veuillez sélectionner un utilisateur');
       return;
     }
 
     if (!newPassword) {
-      showErrorWithoutTitle("Le nouveau mot de passe est requis");
+      showErrorWithoutTitle('Le nouveau mot de passe est requis');
       return;
     }
 
     if (newPassword.length < 8) {
-      showErrorWithoutTitle("Le mot de passe doit contenir au moins 8 caractères");
+      showErrorWithoutTitle('Le mot de passe doit contenir au moins 8 caractères');
       return;
     }
 
     if (newPassword !== confirmPassword) {
-      showErrorWithoutTitle("Les mots de passe ne correspondent pas");
+      showErrorWithoutTitle('Les mots de passe ne correspondent pas');
       return;
     }
 
     try {
       const requestData: ResetPasswordRequest = {
         userId: selectedUserId,
-        newPassword
+        newPassword,
       };
 
       await onSubmit(requestData);
@@ -67,25 +67,25 @@ export function AdminPasswordResetForm({ onSubmit, loading, error, success, user
         <CardHeader className="text-center">
           <CheckCircle className="mx-auto h-12 w-12 text-primary" />
           <CardTitle className="font-headline text-3xl mt-4 text-primary">Mot de passe réinitialisé</CardTitle>
-          <CardDescription>
-            Le mot de passe de l'utilisateur a été réinitialisé avec succès.
-          </CardDescription>
+          <CardDescription>Le mot de passe de l'utilisateur a été réinitialisé avec succès.</CardDescription>
         </CardHeader>
         <CardContent>
           <Alert className="border-primary/20">
             <AlertTitle>Succès</AlertTitle>
             <AlertDescription>
-              Le mot de passe de {selectedUser?.fullName || 'l\'utilisateur'} a été mis à jour.
+              Le mot de passe de {selectedUser?.fullName || "l'utilisateur"} a été mis à jour.
             </AlertDescription>
           </Alert>
           <div className="mt-6 flex justify-center">
-            <Button onClick={() => {
-              setSelectedUserId('');
-              setNewPassword('');
-              setConfirmPassword('');
-              // Reset success state by calling onSubmit with empty data
-              onSubmit({} as ResetPasswordRequest);
-            }}>
+            <Button
+              onClick={() => {
+                setSelectedUserId('');
+                setNewPassword('');
+                setConfirmPassword('');
+                // Reset success state by calling onSubmit with empty data
+                onSubmit({} as ResetPasswordRequest);
+              }}
+            >
               Réinitialiser un autre utilisateur
             </Button>
           </div>
@@ -101,9 +101,7 @@ export function AdminPasswordResetForm({ onSubmit, loading, error, success, user
         <CardTitle className="font-headline text-3xl mt-4 text-primary">
           Réinitialisation de mot de passe (Admin)
         </CardTitle>
-        <CardDescription>
-          Réinitialisez le mot de passe d'un utilisateur en tant qu'administrateur
-        </CardDescription>
+        <CardDescription>Réinitialisez le mot de passe d'un utilisateur en tant qu'administrateur</CardDescription>
       </CardHeader>
       <CardContent className="pt-6">
         <form onSubmit={handleSubmit} className="space-y-6">
@@ -140,7 +138,7 @@ export function AdminPasswordResetForm({ onSubmit, loading, error, success, user
                 id="newPassword"
                 type={showPassword ? 'text' : 'password'}
                 value={newPassword}
-                onChange={(e) => setNewPassword(e.target.value)}
+                onChange={e => setNewPassword(e.target.value)}
                 required
                 disabled={loading || disabled}
                 className="pr-10"
@@ -153,14 +151,12 @@ export function AdminPasswordResetForm({ onSubmit, loading, error, success, user
                 className="absolute inset-y-0 right-0 h-full px-3 text-muted-foreground hover:bg-transparent"
                 onClick={() => setShowPassword(!showPassword)}
                 disabled={loading || disabled}
-                aria-label={showPassword ? "Cacher le mot de passe" : "Afficher le mot de passe"}
+                aria-label={showPassword ? 'Cacher le mot de passe' : 'Afficher le mot de passe'}
               >
                 {showPassword ? <KeyRound className="text-foreground" /> : <KeyRound className="text-foreground" />}
               </Button>
             </div>
-            <p className="text-sm text-muted-foreground">
-              Le mot de passe doit contenir au moins 8 caractères.
-            </p>
+            <p className="text-sm text-muted-foreground">Le mot de passe doit contenir au moins 8 caractères.</p>
           </div>
 
           <div className="space-y-2">
@@ -170,7 +166,7 @@ export function AdminPasswordResetForm({ onSubmit, loading, error, success, user
                 id="confirmPassword"
                 type={showConfirmPassword ? 'text' : 'password'}
                 value={confirmPassword}
-                onChange={(e) => setConfirmPassword(e.target.value)}
+                onChange={e => setConfirmPassword(e.target.value)}
                 required
                 disabled={loading || disabled}
                 className="pr-10"
@@ -183,9 +179,13 @@ export function AdminPasswordResetForm({ onSubmit, loading, error, success, user
                 className="absolute inset-y-0 right-0 h-full px-3 text-muted-foreground hover:bg-transparent"
                 onClick={() => setShowConfirmPassword(!showConfirmPassword)}
                 disabled={loading || disabled}
-                aria-label={showConfirmPassword ? "Cacher le mot de passe" : "Afficher le mot de passe"}
+                aria-label={showConfirmPassword ? 'Cacher le mot de passe' : 'Afficher le mot de passe'}
               >
-                {showConfirmPassword ? <KeyRound className="text-foreground" /> : <KeyRound className="text-foreground" />}
+                {showConfirmPassword ? (
+                  <KeyRound className="text-foreground" />
+                ) : (
+                  <KeyRound className="text-foreground" />
+                )}
               </Button>
             </div>
           </div>

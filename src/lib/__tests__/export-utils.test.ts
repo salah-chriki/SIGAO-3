@@ -26,8 +26,8 @@ describe('export-utils', () => {
     mockWriteBuffer.mockResolvedValue(new ArrayBuffer(8));
 
     clickSpy = vi.fn();
-    vi.spyOn(document.body, 'appendChild').mockImplementation((el) => el);
-    vi.spyOn(document.body, 'removeChild').mockImplementation((el) => el);
+    vi.spyOn(document.body, 'appendChild').mockImplementation(el => el);
+    vi.spyOn(document.body, 'removeChild').mockImplementation(el => el);
     vi.spyOn(document, 'createElement').mockReturnValue({
       setAttribute: vi.fn(),
       click: clickSpy,
@@ -52,7 +52,9 @@ describe('export-utils', () => {
     it('throws when data cannot be converted', () => {
       // exportToCSV uses require() internally — mock at the module level via spyOn
       const json2csv = require('json-2-csv');
-      vi.spyOn(json2csv, 'json2csv').mockImplementationOnce(() => { throw new Error('conversion failed'); });
+      vi.spyOn(json2csv, 'json2csv').mockImplementationOnce(() => {
+        throw new Error('conversion failed');
+      });
       expect(() => exportToCSV([{}], 'test')).toThrow('Failed to export data to CSV');
     });
   });

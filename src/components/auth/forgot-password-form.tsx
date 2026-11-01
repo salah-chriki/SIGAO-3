@@ -33,7 +33,7 @@ export function ForgotPasswordForm({ onSubmit, loading, error, success }: Forgot
     // Check if the user came from the profile page by checking URL parameters
     const urlParams = new URLSearchParams(window.location.search);
     const fromProfile = urlParams.get('from') === 'profile';
-    
+
     if (fromProfile) {
       // If coming from profile page, return to profile
       router.push('/profile');
@@ -57,7 +57,8 @@ export function ForgotPasswordForm({ onSubmit, loading, error, success }: Forgot
           <Alert className="border-primary/20">
             <AlertTitle>Instructions envoyées</AlertTitle>
             <AlertDescription>
-              Veuillez vérifier votre boîte de réception et suivez les instructions pour réinitialiser votre mot de passe.
+              Veuillez vérifier votre boîte de réception et suivez les instructions pour réinitialiser votre mot de
+              passe.
             </AlertDescription>
           </Alert>
         </CardContent>
@@ -88,21 +89,21 @@ export function ForgotPasswordForm({ onSubmit, loading, error, success }: Forgot
               <AlertDescription>{error}</AlertDescription>
             </Alert>
           )}
-          
+
           <div className="space-y-2">
             <Label htmlFor="email">Adresse email</Label>
-            <Input 
-              id="email" 
-              type="email" 
-              placeholder="utilisateur@onssa.gov.ma" 
+            <Input
+              id="email"
+              type="email"
+              placeholder="utilisateur@onssa.gov.ma"
               value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              required 
-              disabled={loading} 
-              aria-describedby={error ? "email-error" : undefined}
+              onChange={e => setEmail(e.target.value)}
+              required
+              disabled={loading}
+              aria-describedby={error ? 'email-error' : undefined}
             />
           </div>
-          
+
           <Button type="submit" className="w-full" loading={loading} disabled={loading || !email}>
             Envoyer le lien de réinitialisation
           </Button>

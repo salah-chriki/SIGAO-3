@@ -36,19 +36,30 @@ export const ProjectCard = React.memo(function ProjectCard({ project, highlight 
   const responsibleRole = useMemo(() => {
     let responsibleRole: UserRole | undefined;
     switch (project.stage) {
-      case PROJECT_STAGES.VALIDATION_SM: responsibleRole = 'SM'; break;
-      case PROJECT_STAGES.VALIDATION_CE: responsibleRole = 'CE'; break;
-      case PROJECT_STAGES.VALIDATION_ESTIMATION_SB: responsibleRole = 'SB'; break;
+      case PROJECT_STAGES.VALIDATION_SM:
+        responsibleRole = 'SM';
+        break;
+      case PROJECT_STAGES.VALIDATION_CE:
+        responsibleRole = 'CE';
+        break;
+      case PROJECT_STAGES.VALIDATION_ESTIMATION_SB:
+        responsibleRole = 'SB';
+        break;
       case PROJECT_STAGES.CONTRACTING:
         // Check markets for pending actions
         const pendingST = project.markets?.some(m => m.stage === PROJECT_STAGES.CONTRACTING && !m.contract?.signedByST);
-        const pendingSB = project.markets?.some(m => m.stage === PROJECT_STAGES.CONTRACTING && m.contract?.signedByST && !m.contract?.budgetApproved);
+        const pendingSB = project.markets?.some(
+          m => m.stage === PROJECT_STAGES.CONTRACTING && m.contract?.signedByST && !m.contract?.budgetApproved
+        );
         if (pendingST) responsibleRole = 'ST';
         else if (pendingSB) responsibleRole = 'SB';
         else responsibleRole = 'SM';
         break;
       case PROJECT_STAGES.RECEPTION:
-        if (project.execution?.status === 'En attente de réception' || (project.execution?.receptionCommission && !project.execution?.receptionReport)) {
+        if (
+          project.execution?.status === 'En attente de réception' ||
+          (project.execution?.receptionCommission && !project.execution?.receptionReport)
+        ) {
           responsibleRole = 'ST';
         }
         break;
@@ -57,7 +68,8 @@ export const ProjectCard = React.memo(function ProjectCard({ project, highlight 
         else if (project.payment?.status === 'En examen TP') responsibleRole = 'TP';
         else responsibleRole = 'SM';
         break;
-      default: return null;
+      default:
+        return null;
     }
 
     return responsibleRole;
@@ -71,16 +83,28 @@ export const ProjectCard = React.memo(function ProjectCard({ project, highlight 
     warning: 'border-t-warning',
     success: 'border-t-green-500',
     accent: 'border-t-accent',
-    outline: 'border-t-border'
+    outline: 'border-t-border',
   }[variant];
-
 
   return (
     <TransitionLink href={`/dao/${project.id}`} className="block h-full">
-      <Card className={cn("hover:shadow-xl transition-all duration-300 h-full flex flex-col shadow-md group border-t-4", borderColorClass, highlight && "border-2 ring-4 ring-accent/20")}>
+      <Card
+        className={cn(
+          'hover:shadow-xl transition-all duration-300 h-full flex flex-col shadow-md group border-t-4',
+          borderColorClass,
+          highlight && 'border-2 ring-4 ring-accent/20'
+        )}
+      >
         <CardHeader className="flex-shrink-0">
-          {project.dao.reference && <p className="text-xs font-mono text-muted-foreground break-words">{project.dao.reference}</p>}
-          <CardTitle className="font-headline text-lg leading-tight break-words truncate max-w-full block" title={project.name}>{project.name}</CardTitle>
+          {project.dao.reference && (
+            <p className="text-xs font-mono text-muted-foreground break-words">{project.dao.reference}</p>
+          )}
+          <CardTitle
+            className="font-headline text-lg leading-tight break-words truncate max-w-full block"
+            title={project.name}
+          >
+            {project.name}
+          </CardTitle>
           <CardDescription className="break-words">Initié par : {project.initiatorName}</CardDescription>
         </CardHeader>
         <CardContent className="flex-grow flex flex-col justify-end min-h-0">
@@ -88,7 +112,9 @@ export const ProjectCard = React.memo(function ProjectCard({ project, highlight 
             <div className="space-y-2 text-sm">
               <div className="flex items-center gap-2 text-muted-foreground">
                 <Banknote className="h-4 w-4 shrink-0" />
-                <span className="font-semibold text-foreground">{project.dao.estimatedBudget?.toLocaleString('fr-FR')} MAD</span>
+                <span className="font-semibold text-foreground">
+                  {project.dao.estimatedBudget?.toLocaleString('fr-FR')} MAD
+                </span>
               </div>
               {project.dao.lots && project.dao.lots.length > 0 && (
                 <div className="flex items-center gap-2 text-muted-foreground">
@@ -101,7 +127,9 @@ export const ProjectCard = React.memo(function ProjectCard({ project, highlight 
               {project.dao.expectedLaunchDate && (
                 <div className="flex items-center gap-2 text-muted-foreground">
                   <Calendar className="h-4 w-4 shrink-0" />
-                  <span className="font-semibold text-foreground">{formatDateTime(project.dao.expectedLaunchDate, 'd MMM yyyy', false)}</span>
+                  <span className="font-semibold text-foreground">
+                    {formatDateTime(project.dao.expectedLaunchDate, 'd MMM yyyy', false)}
+                  </span>
                 </div>
               )}
             </div>
@@ -109,13 +137,17 @@ export const ProjectCard = React.memo(function ProjectCard({ project, highlight 
             {responsibleRole && (
               <div className="flex items-center gap-2 text-xs text-muted-foreground mt-1">
                 <UserCheck className="h-3 w-3 shrink-0" />
-                <span>Action requise de: <span className="font-semibold text-foreground">{responsibleRole}</span></span>
+                <span>
+                  Action requise de: <span className="font-semibold text-foreground">{responsibleRole}</span>
+                </span>
               </div>
             )}
           </div>
         </CardContent>
         <CardFooter>
-          <Badge variant="secondary">{directionAbbr} &gt; {divisionAbbr}</Badge>
+          <Badge variant="secondary">
+            {directionAbbr} &gt; {divisionAbbr}
+          </Badge>
         </CardFooter>
       </Card>
     </TransitionLink>

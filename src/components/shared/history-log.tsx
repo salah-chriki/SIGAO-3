@@ -1,4 +1,3 @@
-
 'use client';
 
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
@@ -13,7 +12,12 @@ import { Badge, badgeVariants } from '@/components/ui/badge';
 import { cn } from '@/lib/utils';
 import React, { useMemo } from 'react';
 import type { VariantProps } from 'class-variance-authority';
-import { stageVariantMap, STAGE_DISPLAY_NAMES, HISTORY_ACTION_DISPLAY_NAMES, HISTORY_ACTIONS } from '@/lib/organization';
+import {
+  stageVariantMap,
+  STAGE_DISPLAY_NAMES,
+  HISTORY_ACTION_DISPLAY_NAMES,
+  HISTORY_ACTIONS,
+} from '@/lib/organization';
 import { formatDateTime } from '@/lib/formatDateTime';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
@@ -22,51 +26,57 @@ import { useAuthStore } from '@/stores/auth-store';
 import { hasUserPermission } from '@/lib/user-permissions';
 
 const roleVariantMap: Record<UserRole, VariantProps<typeof badgeVariants>['variant']> = {
-    "Admin": "destructive",
-    "FunctionalAdmin": "outline",
-    "Consultant": "outline",
-    "ST": "default",
-    "SM": "success",
-    "CE": "warning",
-    "SB": "warning",
-    "SOR": "secondary",
-    "TP": "secondary",
+  Admin: 'destructive',
+  FunctionalAdmin: 'outline',
+  Consultant: 'outline',
+  ST: 'default',
+  SM: 'success',
+  CE: 'warning',
+  SB: 'warning',
+  SOR: 'secondary',
+  TP: 'secondary',
 };
-
 
 function HistoryLogSkeleton() {
   return (
     <Card>
       <CardHeader>
         <CardTitle>Historique des Actions</CardTitle>
-        <CardDescription>Un journal d'audit détaillé de toutes les actions et changements de statut pour ce projet.</CardDescription>
+        <CardDescription>
+          Un journal d'audit détaillé de toutes les actions et changements de statut pour ce projet.
+        </CardDescription>
       </CardHeader>
       <CardContent>
         <div className="border rounded-md p-4">
           <div className="space-y-4">
             {[...Array(5)].map((_, i) => (
-                <div key={i} className="flex items-center space-x-4">
-                    <Skeleton className="h-5 w-32" />
-                    <Skeleton className="h-5 w-24" />
-                    <Skeleton className="h-5 w-16" />
-                    <Skeleton className="h-5 flex-1" />
-                </div>
+              <div key={i} className="flex items-center space-x-4">
+                <Skeleton className="h-5 w-32" />
+                <Skeleton className="h-5 w-24" />
+                <Skeleton className="h-5 w-16" />
+                <Skeleton className="h-5 flex-1" />
+              </div>
             ))}
           </div>
         </div>
       </CardContent>
     </Card>
-  )
+  );
 }
 
-
-export const HistoryLog = React.memo(function HistoryLog({ history, markets }: { history: HistoryEvent[], markets?: Market[] }) {
+export const HistoryLog = React.memo(function HistoryLog({
+  history,
+  markets,
+}: {
+  history: HistoryEvent[];
+  markets?: Market[];
+}) {
   const hasHydrated = useHasHydrated();
   const { user } = useAuthStore();
   const canAccessHistory = hasUserPermission(user, 'AccessAOHistory');
 
   const getActionDisplay = (action: string) => {
-    const [first, ...rest] = action.split(' ');    
+    const [first, ...rest] = action.split(' ');
     const displayFirst = HISTORY_ACTION_DISPLAY_NAMES[first as keyof typeof HISTORY_ACTIONS] || first;
     return rest.length > 0 ? `${displayFirst} ${rest.join(' ')}` : displayFirst;
   };
@@ -115,21 +125,40 @@ export const HistoryLog = React.memo(function HistoryLog({ history, markets }: {
         </TableHeader>
         <TableBody>
           {events.map((event, idx) => (
-            <TableRow key={event.id} className={cn(idx % 2 === 0 ? 'bg-background' : 'bg-muted/30', 'hover:bg-muted/50 transition-colors')}>
-              <TableCell className="whitespace-nowrap text-sm">{formatDateTime(event.timestamp, 'd MMMM yyyy HH:mm')}</TableCell>
-              <TableCell className="whitespace-nowrap text-sm">{event.actionDate ? formatDateTime(event.actionDate, 'd MMMM yyyy', false) : <span className="text-muted-foreground">—</span>}</TableCell>
+            <TableRow
+              key={event.id}
+              className={cn(idx % 2 === 0 ? 'bg-background' : 'bg-muted/30', 'hover:bg-muted/50 transition-colors')}
+            >
+              <TableCell className="whitespace-nowrap text-sm">
+                {formatDateTime(event.timestamp, 'd MMMM yyyy HH:mm')}
+              </TableCell>
+              <TableCell className="whitespace-nowrap text-sm">
+                {event.actionDate ? (
+                  formatDateTime(event.actionDate, 'd MMMM yyyy', false)
+                ) : (
+                  <span className="text-muted-foreground">—</span>
+                )}
+              </TableCell>
               <TableCell>
                 {event.stage && (
-                  <Badge variant={stageVariantMap[event.stage as ProjectStage] || 'secondary'} className="text-xs">{STAGE_DISPLAY_NAMES[event.stage as ProjectStage]}</Badge>
+                  <Badge variant={stageVariantMap[event.stage as ProjectStage] || 'secondary'} className="text-xs">
+                    {STAGE_DISPLAY_NAMES[event.stage as ProjectStage]}
+                  </Badge>
                 )}
               </TableCell>
               <TableCell className="text-sm font-medium">{event.userName}</TableCell>
               <TableCell>
-                <Badge variant={roleVariantMap[event.role as UserRole] || 'secondary'} className="text-xs">{event.role}</Badge>
+                <Badge variant={roleVariantMap[event.role as UserRole] || 'secondary'} className="text-xs">
+                  {event.role}
+                </Badge>
               </TableCell>
               <TableCell>
                 <div className="font-medium text-sm">{getActionDisplay(event.action)}</div>
-                {event.details && <blockquote className="mt-1.5 pl-2 border-l-2 border-primary/30 italic text-muted-foreground text-xs">{event.details}</blockquote>}
+                {event.details && (
+                  <blockquote className="mt-1.5 pl-2 border-l-2 border-primary/30 italic text-muted-foreground text-xs">
+                    {event.details}
+                  </blockquote>
+                )}
               </TableCell>
             </TableRow>
           ))}
@@ -150,7 +179,9 @@ export const HistoryLog = React.memo(function HistoryLog({ history, markets }: {
     <Card>
       <CardHeader>
         <CardTitle>Historique des Actions</CardTitle>
-        <CardDescription>Un journal d'audit détaillé de toutes les actions et changements de statut pour ce projet.</CardDescription>
+        <CardDescription>
+          Un journal d'audit détaillé de toutes les actions et changements de statut pour ce projet.
+        </CardDescription>
       </CardHeader>
       <CardContent>
         <Tabs defaultValue="project" className="w-full">
@@ -184,13 +215,15 @@ export const HistoryLog = React.memo(function HistoryLog({ history, markets }: {
                     <AccordionTrigger className="hover:no-underline py-3">
                       <div className="flex items-center gap-2">
                         <Package className="h-4 w-4 text-primary" />
-                        <span className="font-semibold text-sm text-primary">{getMarketReference(marketId, index)}</span>
-                        <Badge variant="secondary" className="ml-2 text-xs">{events.length}</Badge>
+                        <span className="font-semibold text-sm text-primary">
+                          {getMarketReference(marketId, index)}
+                        </span>
+                        <Badge variant="secondary" className="ml-2 text-xs">
+                          {events.length}
+                        </Badge>
                       </div>
                     </AccordionTrigger>
-                    <AccordionContent>
-                      {renderHistoryTable(events)}
-                    </AccordionContent>
+                    <AccordionContent>{renderHistoryTable(events)}</AccordionContent>
                   </AccordionItem>
                 ))}
               </Accordion>

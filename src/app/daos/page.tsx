@@ -6,7 +6,18 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
-import { FolderKanban, FileText, AlertCircle, RefreshCw, Database, PlusCircle, ArrowLeft, List, Download, Filter } from 'lucide-react';
+import {
+  FolderKanban,
+  FileText,
+  AlertCircle,
+  RefreshCw,
+  Database,
+  PlusCircle,
+  ArrowLeft,
+  List,
+  Download,
+  Filter,
+} from 'lucide-react';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { TransitionLink } from '@/components/shared/transition-link';
 import type { ProjectStage } from '@/lib/types';
@@ -36,11 +47,7 @@ function AdminDaosTableSkeleton() {
   const tableRows = 8;
 
   return (
-    <Table
-      role="status"
-      aria-busy="true"
-      aria-label="Chargement des données des appels d'offres"
-    >
+    <Table role="status" aria-busy="true" aria-label="Chargement des données des appels d'offres">
       {/* Table header skeleton */}
       <TableHeader className="bg-muted sticky top-0">
         <TableRow>
@@ -166,12 +173,7 @@ function AdminDaosError({ error, onRetry }: AdminDaosErrorProps) {
       <AlertTitle>Erreur de chargement</AlertTitle>
       <AlertDescription className="mt-2">
         <p className="mb-3">{error}</p>
-        <Button
-          variant="outline"
-          size="sm"
-          onClick={onRetry}
-          className="gap-2"
-        >
+        <Button variant="outline" size="sm" onClick={onRetry} className="gap-2">
           <RefreshCw className="h-4 w-4" />
           Réessayer
         </Button>
@@ -187,8 +189,8 @@ function AdminDaosEmptyState() {
       <Database className="h-12 w-12 text-muted-foreground mb-4" />
       <h3 className="text-lg font-semibold mb-2">Aucun appel d'offres disponible</h3>
       <p className="text-muted-foreground max-w-md">
-        Il n'y a actuellement aucun appel d'offres à afficher.
-        Les appels d'offres apparaîtront ici une fois qu'ils seront créés.
+        Il n'y a actuellement aucun appel d'offres à afficher. Les appels d'offres apparaîtront ici une fois qu'ils
+        seront créés.
       </p>
     </div>
   );
@@ -207,19 +209,29 @@ const DaoRow = memo(function DaoRow({ p }: { p: ProjectSummary }) {
       </TableCell>
       <TableCell className="text-xs text-muted-foreground">
         {p.projectMaster ? (
-          <TransitionLink href={`/projects-cadres/${p.projectMaster.id}`} className="hover:underline">{p.projectMaster.title}</TransitionLink>
-        ) : '-'}
+          <TransitionLink href={`/projects-cadres/${p.projectMaster.id}`} className="hover:underline">
+            {p.projectMaster.title}
+          </TransitionLink>
+        ) : (
+          '-'
+        )}
       </TableCell>
       <TableCell>
         <div className="flex flex-col">
           <span>{p.initiator.name}</span>
-          {p.initiator && <Badge variant="outline" className="w-fit mt-1">{p.initiator.role}</Badge>}
+          {p.initiator && (
+            <Badge variant="outline" className="w-fit mt-1">
+              {p.initiator.role}
+            </Badge>
+          )}
         </div>
       </TableCell>
       <TableCell className="text-xs">
         {p.directionAbbreviation} &gt; {p.divisionAbbreviation}
       </TableCell>
-      <TableCell><Badge variant={stageVariantMap[p.stage] || 'secondary'}>{STAGE_DISPLAY_NAMES[p.stage]}</Badge></TableCell>
+      <TableCell>
+        <Badge variant={stageVariantMap[p.stage] || 'secondary'}>{STAGE_DISPLAY_NAMES[p.stage]}</Badge>
+      </TableCell>
       <TableCell className="whitespace-nowrap">
         {p.dao.expectedLaunchDate ? formatDateTime(p.dao.expectedLaunchDate, 'dd/MM/yyyy', false) : '-'}
       </TableCell>
@@ -236,7 +248,9 @@ const DaoRow = memo(function DaoRow({ p }: { p: ProjectSummary }) {
           '-'
         )}
       </TableCell>
-      <TableCell className="text-right font-semibold whitespace-nowrap">{p.dao.estimatedBudget.toLocaleString('fr-FR')}</TableCell>
+      <TableCell className="text-right font-semibold whitespace-nowrap">
+        {p.dao.estimatedBudget.toLocaleString('fr-FR')}
+      </TableCell>
       <TableCell className="whitespace-nowrap">
         {p.createdAt ? formatDateTime(p.createdAt, 'dd/MM/yyyy') : '-'}
       </TableCell>
@@ -245,13 +259,7 @@ const DaoRow = memo(function DaoRow({ p }: { p: ProjectSummary }) {
 });
 
 function AdminDaosPage() {
-  const {
-    summaryProjects,
-    fetchSummary,
-    _summaryLoading,
-    _summaryError,
-    _summaryHydrated
-  } = useProjectStore();
+  const { summaryProjects, fetchSummary, _summaryLoading, _summaryError, _summaryHydrated } = useProjectStore();
   const { user, allUsers } = useAuthStore();
   const { projectMasters } = useProjectMasterStore();
   const { directions } = useDirectionStore();
@@ -297,7 +305,7 @@ function AdminDaosPage() {
     // Reset the hydrated state in the store to force a refetch
     useProjectStore.setState({
       _summaryHydrated: false,
-      _summaryError: null
+      _summaryError: null,
     });
     fetchSummary();
   };
@@ -347,43 +355,52 @@ function AdminDaosPage() {
   const filteredProjects = useMemo((): ProjectSummary[] => {
     if (!summaryProjects.length) return [];
 
-    return summaryProjects.filter((p: ProjectSummary) => {
-      // Search filtering - optimized for ProjectSummary structure
-      // Searches across project name, DAO reference, and initiator name
-      if (deferredFilters.search) {
-        const searchLower = deferredFilters.search.toLowerCase().trim();
-        if (searchLower) {
-          const nameMatch = p.name.toLowerCase().includes(searchLower);
-          const refMatch = p.dao.reference?.toLowerCase().includes(searchLower) || false;
-          const initiatorMatch = p.initiator?.name.toLowerCase().includes(searchLower) || false;
+    return summaryProjects
+      .filter((p: ProjectSummary) => {
+        // Search filtering - optimized for ProjectSummary structure
+        // Searches across project name, DAO reference, and initiator name
+        if (deferredFilters.search) {
+          const searchLower = deferredFilters.search.toLowerCase().trim();
+          if (searchLower) {
+            const nameMatch = p.name.toLowerCase().includes(searchLower);
+            const refMatch = p.dao.reference?.toLowerCase().includes(searchLower) || false;
+            const initiatorMatch = p.initiator?.name.toLowerCase().includes(searchLower) || false;
 
-          if (!nameMatch && !refMatch && !initiatorMatch) return false;
+            if (!nameMatch && !refMatch && !initiatorMatch) return false;
+          }
         }
-      }
 
-      // Direction filtering - using optimized data structure
-      if (deferredFilters.directionId !== 'all' && p.directionId !== deferredFilters.directionId) {
-        return false;
-      }
-
-      // Stage filtering - using optimized data structure
-      if (deferredFilters.stage !== 'all' && p.stage !== deferredFilters.stage) {
-        return false;
-      }
-
-      // Project master filtering - optimized for ProjectSummary structure
-      // Handles both "none" (no project master) and specific project master selection
-      if (deferredFilters.projectMaster !== 'all') {
-        if (deferredFilters.projectMaster === 'none') {
-          if (p.projectMasterId) return false;
-        } else {
-          if (p.projectMasterId !== deferredFilters.projectMaster) return false;
+        // Direction filtering - using optimized data structure
+        if (deferredFilters.directionId !== 'all' && p.directionId !== deferredFilters.directionId) {
+          return false;
         }
-      }
 
-      return true;
-    }).sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
-  }, [summaryProjects, deferredFilters.search, deferredFilters.directionId, deferredFilters.stage, deferredFilters.projectMaster, user]);
+        // Stage filtering - using optimized data structure
+        if (deferredFilters.stage !== 'all' && p.stage !== deferredFilters.stage) {
+          return false;
+        }
+
+        // Project master filtering - optimized for ProjectSummary structure
+        // Handles both "none" (no project master) and specific project master selection
+        if (deferredFilters.projectMaster !== 'all') {
+          if (deferredFilters.projectMaster === 'none') {
+            if (p.projectMasterId) return false;
+          } else {
+            if (p.projectMasterId !== deferredFilters.projectMaster) return false;
+          }
+        }
+
+        return true;
+      })
+      .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
+  }, [
+    summaryProjects,
+    deferredFilters.search,
+    deferredFilters.directionId,
+    deferredFilters.stage,
+    deferredFilters.projectMaster,
+    user,
+  ]);
 
   // Export functions
   const handleExportCSV = () => {
@@ -391,12 +408,12 @@ function AdminDaosPage() {
       const data = formatProjectDataForExport(filteredProjects);
       exportToCSV(data, 'daos-direction');
       toast({
-        title: "Export réussi",
-        description: "Les données ont été exportées au format CSV.",
+        title: 'Export réussi',
+        description: 'Les données ont été exportées au format CSV.',
       });
     } catch (error) {
       toast({
-        variant: "destructive",
+        variant: 'destructive',
         title: "Erreur d'export",
         description: "Impossible d'exporter les données au format CSV.",
       });
@@ -408,12 +425,12 @@ function AdminDaosPage() {
       const data = formatProjectDataForExport(filteredProjects);
       exportToExcel(data, 'daos-direction');
       toast({
-        title: "Export réussi",
-        description: "Les données ont été exportées au format Excel.",
+        title: 'Export réussi',
+        description: 'Les données ont été exportées au format Excel.',
       });
     } catch (error) {
       toast({
-        variant: "destructive",
+        variant: 'destructive',
         title: "Erreur d'export",
         description: "Impossible d'exporter les données au format Excel.",
       });
@@ -458,7 +475,9 @@ function AdminDaosPage() {
             </Button>
             <div className="space-y-1">
               <h1 className="text-3xl md:text-4xl font-bold font-headline">Appels d'Offres</h1>
-              <p className="text-lg text-muted-foreground">Liste de tous les appels d’offres pour vos directions et divisions.</p>
+              <p className="text-lg text-muted-foreground">
+                Liste de tous les appels d’offres pour vos directions et divisions.
+              </p>
             </div>
           </div>
           <Button asChild>
@@ -472,25 +491,30 @@ function AdminDaosPage() {
       <Card>
         <CardHeader>
           <div className="flex flex-col md:flex-row md:items-start md:justify-between gap-4">
-            {user?.role !== 'ST' ? <div className="flex items-center gap-4">
-              <FolderKanban className="w-8 h-8 text-primary" />
-              <div>
-                <CardTitle>
-                  Supervision des appels d’offres ({filteredProjects.length})
-                  {_summaryLoading && (
-                    <RefreshCw className="inline-block ml-2 h-4 w-4 animate-spin" />
-                  )}
-                </CardTitle>
-                <CardDescription>Vue d'ensemble de tous les appels d'offres. Utilisez les filtres pour affiner votre recherche.</CardDescription>
+            {user?.role !== 'ST' ? (
+              <div className="flex items-center gap-4">
+                <FolderKanban className="w-8 h-8 text-primary" />
+                <div>
+                  <CardTitle>
+                    Supervision des appels d’offres ({filteredProjects.length})
+                    {_summaryLoading && <RefreshCw className="inline-block ml-2 h-4 w-4 animate-spin" />}
+                  </CardTitle>
+                  <CardDescription>
+                    Vue d'ensemble de tous les appels d'offres. Utilisez les filtres pour affiner votre recherche.
+                  </CardDescription>
+                </div>
               </div>
-            </div> : <div className="flex items-center gap-4">
-              <List className="w-8 h-8 text-primary" />
-              <div>
-                <CardTitle>Appels d’offres de vos Directions et Divisions</CardTitle>
-                <CardDescription>Liste de tous les appels d’offres de vos directions et divisions, triés par date de création.</CardDescription>
+            ) : (
+              <div className="flex items-center gap-4">
+                <List className="w-8 h-8 text-primary" />
+                <div>
+                  <CardTitle>Appels d’offres de vos Directions et Divisions</CardTitle>
+                  <CardDescription>
+                    Liste de tous les appels d’offres de vos directions et divisions, triés par date de création.
+                  </CardDescription>
+                </div>
               </div>
-            </div>
-            }
+            )}
           </div>
         </CardHeader>
         <CardContent>
@@ -501,37 +525,62 @@ function AdminDaosPage() {
                 id="search-filter"
                 placeholder="Titre, référence..."
                 value={filters.search}
-                onChange={(e) => setFilters(prev => ({ ...prev, search: e.target.value }))}
+                onChange={e => setFilters(prev => ({ ...prev, search: e.target.value }))}
               />
             </div>
-            {user?.role !== 'ST' &&
+            {user?.role !== 'ST' && (
               <div className="grid gap-2 flex-1">
                 <Label htmlFor="direction-filter">Direction</Label>
-                <Select value={filters.directionId} onValueChange={(value) => setFilters(prev => ({ ...prev, directionId: value }))}>
-                  <SelectTrigger id="direction-filter"><SelectValue /></SelectTrigger>
+                <Select
+                  value={filters.directionId}
+                  onValueChange={value => setFilters(prev => ({ ...prev, directionId: value }))}
+                >
+                  <SelectTrigger id="direction-filter">
+                    <SelectValue />
+                  </SelectTrigger>
                   <SelectContent>
                     <SelectItem value="all">Toutes les directions</SelectItem>
-                    {availableDirections.map(d => <SelectItem key={d.id} value={d.id}>{d.name}</SelectItem>)}
+                    {availableDirections.map(d => (
+                      <SelectItem key={d.id} value={d.id}>
+                        {d.name}
+                      </SelectItem>
+                    ))}
                   </SelectContent>
                 </Select>
-              </div>}
+              </div>
+            )}
             <div className="grid gap-2 flex-1">
               <Label htmlFor="stage-filter">Étape</Label>
-              <Select value={filters.stage} onValueChange={(value) => setFilters(prev => ({ ...prev, stage: value }))}>
-                <SelectTrigger id="stage-filter"><SelectValue /></SelectTrigger>
+              <Select value={filters.stage} onValueChange={value => setFilters(prev => ({ ...prev, stage: value }))}>
+                <SelectTrigger id="stage-filter">
+                  <SelectValue />
+                </SelectTrigger>
                 <SelectContent>
                   <SelectItem value="all">Toutes les étapes</SelectItem>
-                  {availableStages.map(s => <SelectItem key={s} value={s}>{STAGE_DISPLAY_NAMES[s as ProjectStage]}</SelectItem>)}
+                  {availableStages.map(s => (
+                    <SelectItem key={s} value={s}>
+                      {STAGE_DISPLAY_NAMES[s as ProjectStage]}
+                    </SelectItem>
+                  ))}
                 </SelectContent>
               </Select>
             </div>
             <div className="grid gap-2 flex-1">
               <Label htmlFor="pm-filter">Projet</Label>
-              <Select value={filters.projectMaster} onValueChange={(value) => setFilters(prev => ({ ...prev, projectMaster: value }))}>
-                <SelectTrigger id="pm-filter"><SelectValue /></SelectTrigger>
+              <Select
+                value={filters.projectMaster}
+                onValueChange={value => setFilters(prev => ({ ...prev, projectMaster: value }))}
+              >
+                <SelectTrigger id="pm-filter">
+                  <SelectValue />
+                </SelectTrigger>
                 <SelectContent>
                   <SelectItem value="all">Tous les projets</SelectItem>
-                  {availableProjectMasters.map(pm => <SelectItem key={pm.id} value={pm.id}>{pm.title}</SelectItem>)}
+                  {availableProjectMasters.map(pm => (
+                    <SelectItem key={pm.id} value={pm.id}>
+                      {pm.title}
+                    </SelectItem>
+                  ))}
                 </SelectContent>
               </Select>
             </div>
@@ -568,7 +617,9 @@ function AdminDaosPage() {
                   </TableRow>
                 </TableHeader>
                 <TableBody>
-                  {filteredProjects.map((p: ProjectSummary) => <DaoRow key={p.id} p={p} />)}
+                  {filteredProjects.map((p: ProjectSummary) => (
+                    <DaoRow key={p.id} p={p} />
+                  ))}
                 </TableBody>
               </Table>
             </ScrollArea>
@@ -595,7 +646,7 @@ function toProjectSummaries(items: unknown[]): ProjectSummary[] {
     items.map(item => {
       const row = item as { projectMasterId?: string | null };
       return row.projectMasterId === null ? { ...row, projectMasterId: undefined } : row;
-    }),
+    })
   );
 }
 
@@ -608,12 +659,19 @@ function ServerPagedDaosPage() {
   const router = useRouter();
   const { toast } = useToast();
 
-  const [filters, setFilters] = useState<DaosFilters>({ search: '', directionId: 'all', stage: 'all', projectMaster: 'all' });
+  const [filters, setFilters] = useState<DaosFilters>({
+    search: '',
+    directionId: 'all',
+    stage: 'all',
+    projectMaster: 'all',
+  });
   const [search, setSearch] = useState(''); // the search the list follows, 300 ms behind the input
   const [result, setResult] = useState<{ items: ProjectSummary[]; total: number } | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [facets, setFacets] = useState<{ directionIds: string[]; stages: string[]; projectMasterIds: string[] } | null>(null);
+  const [facets, setFacets] = useState<{ directionIds: string[]; stages: string[]; projectMasterIds: string[] } | null>(
+    null
+  );
   const [reload, setReload] = useState(0);
   const requestId = useRef(0);
 
@@ -624,7 +682,7 @@ function ServerPagedDaosPage() {
 
   const query = useMemo(
     () => ({ search, directionId: filters.directionId, stage: filters.stage, projectMaster: filters.projectMaster }),
-    [search, filters.directionId, filters.stage, filters.projectMaster],
+    [search, filters.directionId, filters.stage, filters.projectMaster]
   );
 
   // The page number belongs to the query it was chosen for: a new query starts at page 1 in the same render,
@@ -651,7 +709,9 @@ function ServerPagedDaosPage() {
   }, [query, page, reload]);
 
   useEffect(() => {
-    getProjectsSummaryFacets().then(setFacets).catch(() => setFacets({ directionIds: [], stages: [], projectMasterIds: [] }));
+    getProjectsSummaryFacets()
+      .then(setFacets)
+      .catch(() => setFacets({ directionIds: [], stages: [], projectMasterIds: [] }));
   }, []);
 
   // Same dropdown rules as AdminDaosPage, applied to the values present in the user's whole scope
@@ -672,16 +732,23 @@ function ServerPagedDaosPage() {
     try {
       const all = await getProjectsSummaryPage({ ...query, pageSize: 0 });
       const data = formatProjectDataForExport(toProjectSummaries(all.items));
-      if (format === 'csv') exportToCSV(data, 'daos-direction'); else exportToExcel(data, 'daos-direction');
+      if (format === 'csv') exportToCSV(data, 'daos-direction');
+      else exportToExcel(data, 'daos-direction');
       toast({
-        title: "Export réussi",
-        description: format === 'csv' ? "Les données ont été exportées au format CSV." : "Les données ont été exportées au format Excel.",
+        title: 'Export réussi',
+        description:
+          format === 'csv'
+            ? 'Les données ont été exportées au format CSV.'
+            : 'Les données ont été exportées au format Excel.',
       });
     } catch {
       toast({
-        variant: "destructive",
+        variant: 'destructive',
         title: "Erreur d'export",
-        description: format === 'csv' ? "Impossible d'exporter les données au format CSV." : "Impossible d'exporter les données au format Excel.",
+        description:
+          format === 'csv'
+            ? "Impossible d'exporter les données au format CSV."
+            : "Impossible d'exporter les données au format Excel.",
       });
     }
   };
@@ -721,7 +788,9 @@ function ServerPagedDaosPage() {
             </Button>
             <div className="space-y-1">
               <h1 className="text-3xl md:text-4xl font-bold font-headline">Appels d'Offres</h1>
-              <p className="text-lg text-muted-foreground">Liste de tous les appels d’offres pour vos directions et divisions.</p>
+              <p className="text-lg text-muted-foreground">
+                Liste de tous les appels d’offres pour vos directions et divisions.
+              </p>
             </div>
           </div>
           <Button asChild>
@@ -735,23 +804,30 @@ function ServerPagedDaosPage() {
       <Card>
         <CardHeader>
           <div className="flex flex-col md:flex-row md:items-start md:justify-between gap-4">
-            {user?.role !== 'ST' ? <div className="flex items-center gap-4">
-              <FolderKanban className="w-8 h-8 text-primary" />
-              <div>
-                <CardTitle>
-                  Supervision des appels d’offres ({total})
-                  {loading && <RefreshCw className="inline-block ml-2 h-4 w-4 animate-spin" />}
-                </CardTitle>
-                <CardDescription>Vue d'ensemble de tous les appels d'offres. Utilisez les filtres pour affiner votre recherche.</CardDescription>
+            {user?.role !== 'ST' ? (
+              <div className="flex items-center gap-4">
+                <FolderKanban className="w-8 h-8 text-primary" />
+                <div>
+                  <CardTitle>
+                    Supervision des appels d’offres ({total})
+                    {loading && <RefreshCw className="inline-block ml-2 h-4 w-4 animate-spin" />}
+                  </CardTitle>
+                  <CardDescription>
+                    Vue d'ensemble de tous les appels d'offres. Utilisez les filtres pour affiner votre recherche.
+                  </CardDescription>
+                </div>
               </div>
-            </div> : <div className="flex items-center gap-4">
-              <List className="w-8 h-8 text-primary" />
-              <div>
-                <CardTitle>Appels d’offres de vos Directions et Divisions</CardTitle>
-                <CardDescription>Liste de tous les appels d’offres de vos directions et divisions, triés par date de création.</CardDescription>
+            ) : (
+              <div className="flex items-center gap-4">
+                <List className="w-8 h-8 text-primary" />
+                <div>
+                  <CardTitle>Appels d’offres de vos Directions et Divisions</CardTitle>
+                  <CardDescription>
+                    Liste de tous les appels d’offres de vos directions et divisions, triés par date de création.
+                  </CardDescription>
+                </div>
               </div>
-            </div>
-            }
+            )}
           </div>
         </CardHeader>
         <CardContent>
@@ -762,37 +838,62 @@ function ServerPagedDaosPage() {
                 id="search-filter"
                 placeholder="Titre, référence..."
                 value={filters.search}
-                onChange={(e) => setFilters(prev => ({ ...prev, search: e.target.value }))}
+                onChange={e => setFilters(prev => ({ ...prev, search: e.target.value }))}
               />
             </div>
-            {user?.role !== 'ST' &&
+            {user?.role !== 'ST' && (
               <div className="grid gap-2 flex-1">
                 <Label htmlFor="direction-filter">Direction</Label>
-                <Select value={filters.directionId} onValueChange={(value) => setFilters(prev => ({ ...prev, directionId: value }))}>
-                  <SelectTrigger id="direction-filter"><SelectValue /></SelectTrigger>
+                <Select
+                  value={filters.directionId}
+                  onValueChange={value => setFilters(prev => ({ ...prev, directionId: value }))}
+                >
+                  <SelectTrigger id="direction-filter">
+                    <SelectValue />
+                  </SelectTrigger>
                   <SelectContent>
                     <SelectItem value="all">Toutes les directions</SelectItem>
-                    {availableDirections.map(d => <SelectItem key={d.id} value={d.id}>{d.name}</SelectItem>)}
+                    {availableDirections.map(d => (
+                      <SelectItem key={d.id} value={d.id}>
+                        {d.name}
+                      </SelectItem>
+                    ))}
                   </SelectContent>
                 </Select>
-              </div>}
+              </div>
+            )}
             <div className="grid gap-2 flex-1">
               <Label htmlFor="stage-filter">Étape</Label>
-              <Select value={filters.stage} onValueChange={(value) => setFilters(prev => ({ ...prev, stage: value }))}>
-                <SelectTrigger id="stage-filter"><SelectValue /></SelectTrigger>
+              <Select value={filters.stage} onValueChange={value => setFilters(prev => ({ ...prev, stage: value }))}>
+                <SelectTrigger id="stage-filter">
+                  <SelectValue />
+                </SelectTrigger>
                 <SelectContent>
                   <SelectItem value="all">Toutes les étapes</SelectItem>
-                  {availableStages.map(s => <SelectItem key={s} value={s}>{STAGE_DISPLAY_NAMES[s as ProjectStage]}</SelectItem>)}
+                  {availableStages.map(s => (
+                    <SelectItem key={s} value={s}>
+                      {STAGE_DISPLAY_NAMES[s as ProjectStage]}
+                    </SelectItem>
+                  ))}
                 </SelectContent>
               </Select>
             </div>
             <div className="grid gap-2 flex-1">
               <Label htmlFor="pm-filter">Projet</Label>
-              <Select value={filters.projectMaster} onValueChange={(value) => setFilters(prev => ({ ...prev, projectMaster: value }))}>
-                <SelectTrigger id="pm-filter"><SelectValue /></SelectTrigger>
+              <Select
+                value={filters.projectMaster}
+                onValueChange={value => setFilters(prev => ({ ...prev, projectMaster: value }))}
+              >
+                <SelectTrigger id="pm-filter">
+                  <SelectValue />
+                </SelectTrigger>
                 <SelectContent>
                   <SelectItem value="all">Tous les projets</SelectItem>
-                  {availableProjectMasters.map(pm => <SelectItem key={pm.id} value={pm.id}>{pm.title}</SelectItem>)}
+                  {availableProjectMasters.map(pm => (
+                    <SelectItem key={pm.id} value={pm.id}>
+                      {pm.title}
+                    </SelectItem>
+                  ))}
                 </SelectContent>
               </Select>
             </div>
@@ -830,7 +931,9 @@ function ServerPagedDaosPage() {
                     </TableRow>
                   </TableHeader>
                   <TableBody>
-                    {result.items.map((p: ProjectSummary) => <DaoRow key={p.id} p={p} />)}
+                    {result.items.map((p: ProjectSummary) => (
+                      <DaoRow key={p.id} p={p} />
+                    ))}
                   </TableBody>
                 </Table>
               </ScrollArea>
@@ -842,8 +945,15 @@ function ServerPagedDaosPage() {
                   <Button variant="outline" size="sm" disabled={page <= 1 || loading} onClick={() => setPage(page - 1)}>
                     Précédent
                   </Button>
-                  <span>Page {page} / {pageCount}</span>
-                  <Button variant="outline" size="sm" disabled={page >= pageCount || loading} onClick={() => setPage(page + 1)}>
+                  <span>
+                    Page {page} / {pageCount}
+                  </span>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    disabled={page >= pageCount || loading}
+                    onClick={() => setPage(page + 1)}
+                  >
                     Suivant
                   </Button>
                 </div>

@@ -36,7 +36,7 @@ interface ErrorState extends OwnershipError {
 
 /**
  * Component for displaying ownership-related permission errors
- * 
+ *
  * This component listens for permission errors and displays them in a user-friendly way.
  * It handles different types of ownership errors with appropriate icons and messages.
  */
@@ -46,60 +46,69 @@ export function PermissionErrorHandler({
   autoDismissTimeout = 5000,
   className = '',
   onErrorDismissed,
-  onRetry
+  onRetry,
 }: PermissionErrorHandlerProps) {
   const [errors, setErrors] = useState<ErrorState[]>([]);
 
   /**
    * Handle new permission errors
    */
-  const handlePermissionError = useCallback((ownershipError: OwnershipError) => {
-    const errorState: ErrorState = {
-      ...ownershipError,
-      id: `${Date.now()}-${Math.random().toString(36).substr(2, 9)}`,
-      timestamp: Date.now(),
-      dismissed: false
-    };
+  const handlePermissionError = useCallback(
+    (ownershipError: OwnershipError) => {
+      const errorState: ErrorState = {
+        ...ownershipError,
+        id: `${Date.now()}-${Math.random().toString(36).substr(2, 9)}`,
+        timestamp: Date.now(),
+        dismissed: false,
+      };
 
-    setErrors(prevErrors => {
-      // Remove oldest errors if we exceed maxErrors
-      const newErrors = [...prevErrors, errorState];
-      if (newErrors.length > maxErrors) {
-        return newErrors.slice(-maxErrors);
+      setErrors(prevErrors => {
+        // Remove oldest errors if we exceed maxErrors
+        const newErrors = [...prevErrors, errorState];
+        if (newErrors.length > maxErrors) {
+          return newErrors.slice(-maxErrors);
+        }
+        return newErrors;
+      });
+
+      // Auto-dismiss if timeout is set
+      if (autoDismissTimeout > 0) {
+        setTimeout(() => {
+          dismissError(errorState.id);
+        }, autoDismissTimeout);
       }
-      return newErrors;
-    });
-
-    // Auto-dismiss if timeout is set
-    if (autoDismissTimeout > 0) {
-      setTimeout(() => {
-        dismissError(errorState.id);
-      }, autoDismissTimeout);
-    }
-  }, [maxErrors, autoDismissTimeout]);
+    },
+    [maxErrors, autoDismissTimeout]
+  );
 
   /**
    * Dismiss a specific error
    */
-  const dismissError = useCallback((errorId: string) => {
-    setErrors(prevErrors => {
-      const error = prevErrors.find(e => e.id === errorId);
-      if (error && onErrorDismissed) {
-        onErrorDismissed(error);
-      }
-      return prevErrors.filter(e => e.id !== errorId);
-    });
-  }, [onErrorDismissed]);
+  const dismissError = useCallback(
+    (errorId: string) => {
+      setErrors(prevErrors => {
+        const error = prevErrors.find(e => e.id === errorId);
+        if (error && onErrorDismissed) {
+          onErrorDismissed(error);
+        }
+        return prevErrors.filter(e => e.id !== errorId);
+      });
+    },
+    [onErrorDismissed]
+  );
 
   /**
    * Handle retry action
    */
-  const handleRetry = useCallback((error: ErrorState) => {
-    if (onRetry) {
-      onRetry(error);
-    }
-    dismissError(error.id);
-  }, [onRetry, dismissError]);
+  const handleRetry = useCallback(
+    (error: ErrorState) => {
+      if (onRetry) {
+        onRetry(error);
+      }
+      dismissError(error.id);
+    },
+    [onRetry, dismissError]
+  );
 
   /**
    * Clear all errors
@@ -148,8 +157,8 @@ export function PermissionErrorHandler({
    * Render individual error
    */
   const renderError = (error: ErrorState) => (
-    <Alert 
-      key={error.id} 
+    <Alert
+      key={error.id}
       variant={getErrorVariant(error.type)}
       className={`mb-2 ${showAsToast ? 'shadow-lg border' : ''}`}
     >
@@ -159,15 +168,11 @@ export function PermissionErrorHandler({
           <div className="flex-1">
             <AlertDescription className="text-sm">
               {error.userMessage}
-              {error.documentName && (
-                <div className="mt-1 text-xs opacity-75">
-                  Document: {error.documentName}
-                </div>
-              )}
+              {error.documentName && <div className="mt-1 text-xs opacity-75">Document: {error.documentName}</div>}
             </AlertDescription>
           </div>
         </div>
-        
+
         <div className="flex items-center space-x-1 ml-2">
           {/* Retry button for certain error types */}
           {(error.type === 'authentication' || error.type === 'general') && onRetry && (
@@ -181,7 +186,7 @@ export function PermissionErrorHandler({
               <RefreshCw className="h-3 w-3" />
             </Button>
           )}
-          
+
           {/* Dismiss button */}
           <Button
             variant="ghost"
@@ -207,21 +212,14 @@ export function PermissionErrorHandler({
       {/* Clear all button for multiple errors */}
       {errors.length > 1 && (
         <div className="flex justify-end mb-2">
-          <Button
-            variant="ghost"
-            size="sm"
-            onClick={clearAllErrors}
-            className="text-xs"
-          >
+          <Button variant="ghost" size="sm" onClick={clearAllErrors} className="text-xs">
             Tout effacer ({errors.length})
           </Button>
         </div>
       )}
-      
+
       {/* Render errors */}
-      <div className={showAsToast ? 'space-y-2' : ''}>
-        {errors.map(renderError)}
-      </div>
+      <div className={showAsToast ? 'space-y-2' : ''}>{errors.map(renderError)}</div>
     </div>
   );
 }
@@ -233,7 +231,7 @@ export function usePermissionErrors() {
   const [currentError, setCurrentError] = useState<OwnershipError | null>(null);
 
   useEffect(() => {
-    const unsubscribe = permissionErrorHandler.addListener((error) => {
+    const unsubscribe = permissionErrorHandler.addListener(error => {
       setCurrentError(error);
     });
 
@@ -247,19 +245,19 @@ export function usePermissionErrors() {
   return {
     currentError,
     clearError,
-    hasError: currentError !== null
+    hasError: currentError !== null,
   };
 }
 
 /**
  * Simplified error display component for inline use
  */
-export function InlinePermissionError({ 
-  error, 
-  onDismiss, 
-  className = '' 
-}: { 
-  error: OwnershipError | null; 
+export function InlinePermissionError({
+  error,
+  onDismiss,
+  className = '',
+}: {
+  error: OwnershipError | null;
   onDismiss?: () => void;
   className?: string;
 }) {
@@ -271,12 +269,7 @@ export function InlinePermissionError({
       <AlertDescription className="flex items-center justify-between">
         <span>{error.userMessage}</span>
         {onDismiss && (
-          <Button
-            variant="ghost"
-            size="sm"
-            onClick={onDismiss}
-            className="h-6 w-6 p-0 ml-2"
-          >
+          <Button variant="ghost" size="sm" onClick={onDismiss} className="h-6 w-6 p-0 ml-2">
             <X className="h-3 w-3" />
           </Button>
         )}

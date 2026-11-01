@@ -27,9 +27,15 @@ export function nodeText(node: ReactNode): string {
 
 type ToastProps = { title?: ReactNode; description?: ReactNode; variant?: string };
 
-export function recordingToastModule<M extends { toast: (p: ToastProps) => unknown; useToast: () => Record<string, unknown> }>(actual: M): M {
+export function recordingToastModule<
+  M extends { toast: (p: ToastProps) => unknown; useToast: () => Record<string, unknown> },
+>(actual: M): M {
   const toast = (props: ToastProps) => {
-    const text = [nodeText(props.title), nodeText(props.description)].filter(Boolean).join(' — ').replace(/\s+/g, ' ').trim();
+    const text = [nodeText(props.title), nodeText(props.description)]
+      .filter(Boolean)
+      .join(' — ')
+      .replace(/\s+/g, ' ')
+      .trim();
     toastLog.push(props.variant ? `[${props.variant}] ${text}` : text);
     return actual.toast(props);
   };

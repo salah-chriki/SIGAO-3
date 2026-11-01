@@ -79,11 +79,7 @@ export function DocumentOwnershipProvider({ children }: DocumentOwnershipProvide
     isReadOnly,
   };
 
-  return (
-    <DocumentOwnershipContext.Provider value={contextValue}>
-      {children}
-    </DocumentOwnershipContext.Provider>
-  );
+  return <DocumentOwnershipContext.Provider value={contextValue}>{children}</DocumentOwnershipContext.Provider>;
 }
 
 /**

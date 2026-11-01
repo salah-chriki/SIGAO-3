@@ -79,4 +79,3 @@ export interface AdminResetFormProps {
   users: User[];
   disabled?: boolean;
 }
-

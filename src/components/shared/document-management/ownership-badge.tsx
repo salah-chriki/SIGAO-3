@@ -22,7 +22,7 @@ export interface OwnershipBadgeProps {
 
 /**
  * Component to display document ownership information with visual indicators
- * 
+ *
  * Features:
  * - Shows "Votre" badge for documents owned by current user
  * - Displays owner name and email for documents owned by others
@@ -30,14 +30,10 @@ export interface OwnershipBadgeProps {
  * - Supports compact and detailed display variants
  * - Admin users get special crown indicator
  */
-export function OwnershipBadge({ 
-  document, 
-  variant = 'compact', 
-  className 
-}: OwnershipBadgeProps) {
+export function OwnershipBadge({ document, variant = 'compact', className }: OwnershipBadgeProps) {
   const { currentUser, isAdmin } = useDocumentOwnership();
   const { allUsers } = useAuthStore();
-  
+
   // Determine ownership status
   const isOwner = document.uploadedBy === currentUser?.id;
   const hasOwner = Boolean(document.uploadedBy);
@@ -46,11 +42,11 @@ export function OwnershipBadge({
   // Handle orphaned documents (no owner)
   if (!hasOwner) {
     return (
-      <Badge 
-        variant="outline" 
+      <Badge
+        variant="outline"
         className={cn(
-          "text-muted-foreground border-muted-foreground/30 bg-muted/20",
-          "flex items-center gap-1",
+          'text-muted-foreground border-muted-foreground/30 bg-muted/20',
+          'flex items-center gap-1',
           className
         )}
         aria-label="Document sans propriétaire"
@@ -64,24 +60,18 @@ export function OwnershipBadge({
   // Handle documents owned by current user
   if (isOwner) {
     return (
-      <Badge 
-        variant="success" 
+      <Badge
+        variant="success"
         className={cn(
-          "flex items-center gap-1",
-          isAdmin && "bg-amber-100 text-amber-800 border-amber-200 hover:bg-amber-200",
+          'flex items-center gap-1',
+          isAdmin && 'bg-amber-100 text-amber-800 border-amber-200 hover:bg-amber-200',
           className
         )}
         aria-label="Document que vous possédez"
       >
-        {isAdmin ? (
-          <Crown className="h-3 w-3" aria-hidden="true" />
-        ) : (
-          <User className="h-3 w-3" aria-hidden="true" />
-        )}
+        {isAdmin ? <Crown className="h-3 w-3" aria-hidden="true" /> : <User className="h-3 w-3" aria-hidden="true" />}
         Votre
-        {isAdmin && variant === 'detailed' && (
-          <span className="text-xs opacity-75">(Admin)</span>
-        )}
+        {isAdmin && variant === 'detailed' && <span className="text-xs opacity-75">(Admin)</span>}
       </Badge>
     );
   }
@@ -91,7 +81,7 @@ export function OwnershipBadge({
   let displayName = 'Unknown User';
   let displayRole = '';
   let displayEmail = ownerInfo?.email;
-  
+
   if (ownerInfo?.name) {
     // If we have the name directly, use it
     displayName = ownerInfo.name;
@@ -110,18 +100,13 @@ export function OwnershipBadge({
   }
 
   // Format display name with role if both are available
-  const fullDisplayName = displayRole 
-    ? `${displayName} (${displayRole})` 
-    : displayName;
+  const fullDisplayName = displayRole ? `${displayName} (${displayRole})` : displayName;
 
   if (variant === 'compact') {
     return (
-      <Badge 
-        variant="secondary" 
-        className={cn(
-          "flex items-center gap-1 max-w-32",
-          className
-        )}
+      <Badge
+        variant="secondary"
+        className={cn('flex items-center gap-1 max-w-32', className)}
         title={displayEmail ? `${fullDisplayName} (${displayEmail})` : fullDisplayName}
         aria-label={`Document possédé par ${fullDisplayName}`}
       >
@@ -133,9 +118,9 @@ export function OwnershipBadge({
 
   // Detailed variant
   return (
-    <div className={cn("flex flex-col gap-0.5", className)}>
-      <Badge 
-        variant="secondary" 
+    <div className={cn('flex flex-col gap-0.5', className)}>
+      <Badge
+        variant="secondary"
         className="flex items-center gap-1 w-fit"
         aria-label={`Document possédé par ${fullDisplayName}`}
       >
@@ -143,7 +128,7 @@ export function OwnershipBadge({
         <span>{fullDisplayName}</span>
       </Badge>
       {displayEmail && (
-        <span 
+        <span
           className="text-xs text-muted-foreground truncate max-w-48"
           title={displayEmail}
           aria-label={`Email du propriétaire: ${displayEmail}`}
@@ -162,15 +147,15 @@ export function OwnershipBadge({
 export function useOwnershipInfo(document: Document) {
   const { currentUser, isAdmin } = useDocumentOwnership();
   const { allUsers } = useAuthStore();
-  
+
   const isOwner = document.uploadedBy === currentUser?.id;
   const hasOwner = Boolean(document.uploadedBy);
   const ownerInfo = document.uploadedByUser;
-  
+
   // Get user info from uploadedByUser or from allUsers lookup
   let displayName = 'Utilisateur inconnu';
   let displayRole = '';
-  
+
   if (isOwner) {
     displayName = 'Votre';
   } else if (ownerInfo?.name) {
@@ -189,12 +174,10 @@ export function useOwnershipInfo(document: Document) {
       displayRole = user.role;
     }
   }
-  
+
   // Format display name with role if both are available
-  const fullDisplayName = displayRole 
-    ? `${displayName} (${displayRole})` 
-    : displayName;
-  
+  const fullDisplayName = displayRole ? `${displayName} (${displayRole})` : displayName;
+
   return {
     isOwner,
     hasOwner,

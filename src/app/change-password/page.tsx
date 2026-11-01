@@ -18,7 +18,11 @@ function ChangePasswordSkeleton() {
   return (
     <div className="flex min-h-screen flex-col items-center justify-center bg-background p-4">
       <div className="w-full max-w-md">
-        <Card className="shadow-xl border-primary/20 w-full max-w-md" role="status" aria-label="Chargement de la page de changement de mot de passe">
+        <Card
+          className="shadow-xl border-primary/20 w-full max-w-md"
+          role="status"
+          aria-label="Chargement de la page de changement de mot de passe"
+        >
           <CardHeader className="text-center pb-6">
             <div className="relative mx-auto mb-4">
               <div className="absolute inset-0 bg-primary/20 rounded-full blur-md animate-pulse"></div>
@@ -78,27 +82,27 @@ export default function ChangePasswordPage() {
   const handleSubmit = async (data: { currentPassword?: string; newPassword: string }) => {
     setLoading(true);
     setError(null);
-    
+
     try {
       if (!token) {
-        throw new Error('Token d\'authentification manquant');
+        throw new Error("Token d'authentification manquant");
       }
-      
+
       const requestData: ChangePasswordRequest = {
         currentPassword: data.currentPassword || '',
-        newPassword: data.newPassword
+        newPassword: data.newPassword,
       };
-      
+
       await passwordApiService.changePassword(requestData, token);
 
       setSuccess(true);
 
       // Show success toast (localized — ignore the backend's English message)
       toast({
-        title: "Succès",
-        description: "Votre mot de passe a été mis à jour avec succès.",
+        title: 'Succès',
+        description: 'Votre mot de passe a été mis à jour avec succès.',
       });
-      
+
       // Always perform logout to clear all stores and redirect to login for security
       setTimeout(async () => {
         try {
@@ -108,14 +112,13 @@ export default function ChangePasswordPage() {
           router.push('/login');
         }
       }, 2000);
-      
     } catch (err: any) {
       console.error('Change password error:', err);
-      
+
       // Use the error handling system to properly localize the error message
       const errorDetails = handleApiError(err, 'changement de mot de passe');
       setError(errorDetails.userMessage);
-      
+
       // Show only the error message without the "Erreur" title
       showErrorWithoutTitle(errorDetails.userMessage);
     } finally {
@@ -129,20 +132,14 @@ export default function ChangePasswordPage() {
   }
 
   // Don't render anything if not authenticated (will redirect)
-  if (!token ) {
+  if (!token) {
     return null;
   }
 
   return (
     <div className="flex min-h-screen flex-col items-center justify-center bg-background p-4">
       <div className="w-full max-w-md">
-        <ResetPasswordForm 
-          onSubmit={handleSubmit}
-          loading={loading}
-          error={error}
-          success={success}
-          mode="change"
-        />
+        <ResetPasswordForm onSubmit={handleSubmit} loading={loading} error={error} success={success} mode="change" />
       </div>
     </div>
   );

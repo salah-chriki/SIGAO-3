@@ -1,6 +1,6 @@
 /**
  * Gating utilities for phase transitions based on document requirements
- * 
+ *
  * Two separate concerns:
  * 1. Document PRESENCE: Are all required document categories uploaded? (REQUIRED_DOCUMENTS_BY_STAGE)
  * 2. Document CONSULTATION: Has the user downloaded/viewed all documents? (CONSULTATION_REQUIRED_BY_STAGE)
@@ -8,7 +8,12 @@
 
 import React, { type ReactNode } from 'react';
 import type { Document, ProjectStage } from '@/lib/types';
-import { getRequiredDocumentsForStage, areAllRequiredDocumentsPresent, isConsultationRequiredForStage, getConsultationDocumentsForStage } from './required-documents-config';
+import {
+  getRequiredDocumentsForStage,
+  areAllRequiredDocumentsPresent,
+  isConsultationRequiredForStage,
+  getConsultationDocumentsForStage,
+} from './required-documents-config';
 import type { DocumentValidationStatus } from '@/hooks/useDocumentValidation';
 
 export interface PhaseGatingCheck {
@@ -35,7 +40,6 @@ export function checkPhaseGating(
   validationStatus?: Map<string, DocumentValidationStatus>,
   currentUserId?: string
 ): PhaseGatingCheck {
-
   // ─── Check 1: Document PRESENCE ───
   // Are all required document categories uploaded for this stage?
   const requiredCategories = getRequiredDocumentsForStage(currentStage);
@@ -44,9 +48,7 @@ export function checkPhaseGating(
     const hasAllDocuments = areAllRequiredDocumentsPresent(currentStage, documents);
 
     if (!hasAllDocuments) {
-      const missingDocs = requiredCategories.filter(
-        cat => !documents.some(d => d.category === cat)
-      );
+      const missingDocs = requiredCategories.filter(cat => !documents.some(d => d.category === cat));
       return {
         canAdvance: false,
         reason: `Documents manquants: ${missingDocs.join(', ')}`,
@@ -72,9 +74,10 @@ export function checkPhaseGating(
     // Scope the consultation check to the categories relevant to this stage.
     // Empty list means "all documents" (legacy behavior, no category scoping).
     const consultCategories = getConsultationDocumentsForStage(currentStage);
-    const scopedDocuments = consultCategories.length > 0
-      ? documents.filter(doc => doc.category && consultCategories.includes(doc.category))
-      : documents;
+    const scopedDocuments =
+      consultCategories.length > 0
+        ? documents.filter(doc => doc.category && consultCategories.includes(doc.category))
+        : documents;
 
     const unconsuledDocs = scopedDocuments
       .filter(doc => {
@@ -127,28 +130,26 @@ export function getPhaseGatingErrorMessage(gatingCheck: PhaseGatingCheck): strin
     return `Veuillez consulter (ouvrir ou télécharger) les documents suivants avant de continuer: ${gatingCheck.unconsuledDocuments.join(', ')}.`;
   }
 
-  return gatingCheck.reason || 'Impossible de continuer à l\'étape suivante.';
+  return gatingCheck.reason || "Impossible de continuer à l'étape suivante.";
 }
 
 /**
  * Build a user-friendly warning message for blocked phase transitions.
  * Includes the stage requirements so the UI can explain what is missing.
  */
-export function getPhaseGatingWarningMessage(
-  gatingCheck: PhaseGatingCheck,
-  stage: ProjectStage
-): ReactNode {
+export function getPhaseGatingWarningMessage(gatingCheck: PhaseGatingCheck, stage: ProjectStage): ReactNode {
   if (gatingCheck.canAdvance) {
     return '';
   }
 
   const requiredDocuments = getRequiredDocumentsForStage(stage);
 
-  const renderList = (items: string[]) => React.createElement(
-    'ul',
-    { className: 'mt-1 list-disc space-y-1 pl-5' },
-    items.map(item => React.createElement('li', { key: item }, item))
-  );
+  const renderList = (items: string[]) =>
+    React.createElement(
+      'ul',
+      { className: 'mt-1 list-disc space-y-1 pl-5' },
+      items.map(item => React.createElement('li', { key: item }, item))
+    );
 
   const sections: ReactNode[] = [];
 
@@ -156,7 +157,7 @@ export function getPhaseGatingWarningMessage(
     React.createElement(
       'p',
       { key: 'intro', className: 'font-medium' },
-      'Avant de passer à l\'étape suivante, veuillez vérifier les éléments ci-dessous.'
+      "Avant de passer à l'étape suivante, veuillez vérifier les éléments ci-dessous."
     )
   );
 
@@ -188,7 +189,11 @@ export function getPhaseGatingWarningMessage(
         'div',
         { key: 'consult' },
         React.createElement('p', { className: 'text-sm font-medium' }, 'Documents à consulter'),
-        React.createElement('p', { className: 'text-sm text-muted-foreground' }, 'Veuillez consulter chaque document ci-dessous avant de continuer.'),
+        React.createElement(
+          'p',
+          { className: 'text-sm text-muted-foreground' },
+          'Veuillez consulter chaque document ci-dessous avant de continuer.'
+        ),
         renderList(gatingCheck.unconsuledDocuments)
       )
     );
@@ -196,4 +201,3 @@ export function getPhaseGatingWarningMessage(
 
   return React.createElement('div', { className: 'space-y-3' }, sections);
 }
-

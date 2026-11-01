@@ -1,6 +1,6 @@
 /**
  * Document API wrapper with permission error handling
- * 
+ *
  * This module provides wrapper functions for document-related API calls
  * that automatically handle ownership permission errors.
  */
@@ -27,13 +27,14 @@ export async function deleteDocumentWithPermissionHandling(
   documentName?: string
 ): Promise<void> {
   return fetchWithPermissionHandling(
-    () => fetchFromApi(`projects/${projectId}/documents/${documentId}`, {
-      method: 'DELETE'
-    }),
+    () =>
+      fetchFromApi(`projects/${projectId}/documents/${documentId}`, {
+        method: 'DELETE',
+      }),
     {
       documentId,
       documentName,
-      operation: 'delete'
+      operation: 'delete',
     }
   );
 }
@@ -48,14 +49,15 @@ export async function updateDocumentWithPermissionHandling(
   documentName?: string
 ): Promise<Document> {
   return fetchWithPermissionHandling(
-    () => fetchFromApi(`projects/${projectId}/documents/${documentId}`, {
-      method: 'PUT',
-      body: JSON.stringify(updateData)
-    }),
+    () =>
+      fetchFromApi(`projects/${projectId}/documents/${documentId}`, {
+        method: 'PUT',
+        body: JSON.stringify(updateData),
+      }),
     {
       documentId,
       documentName,
-      operation: 'edit'
+      operation: 'edit',
     }
   );
 }
@@ -73,25 +75,25 @@ export async function replaceDocumentWithPermissionHandling(
     async () => {
       const formData = new FormData();
       formData.append('file', file);
-      
+
       const response = await fetch(`/api/projects/${projectId}/documents/${documentId}/replace`, {
         method: 'POST',
-        body: formData
+        body: formData,
       });
-      
+
       if (!response.ok) {
         const errorData = await response.json().catch(() => ({ message: 'Unknown error' }));
         const error = new Error(`Document replacement failed: ${response.status}`);
         (error as any).response = { status: response.status, data: errorData };
         throw error;
       }
-      
+
       return response.json();
     },
     {
       documentId,
       documentName: documentName || file.name,
-      operation: 'replace'
+      operation: 'replace',
     }
   );
 }
@@ -116,7 +118,7 @@ export async function bulkDeleteDocumentsWithPermissionHandling(
       documentId: string;
       documentName?: string;
       error: any;
-    }>
+    }>,
   };
 
   // Process documents sequentially to provide better error handling
@@ -128,7 +130,7 @@ export async function bulkDeleteDocumentsWithPermissionHandling(
       results.failed.push({
         documentId: doc.id,
         documentName: doc.name,
-        error
+        error,
       });
     }
   }
@@ -151,24 +153,24 @@ export async function uploadDocumentWithPermissionHandling(
       formData.append('file', file);
       if (category) formData.append('category', category);
       if (description) formData.append('description', description);
-      
+
       const response = await fetch(`/api/projects/${projectId}/documents`, {
         method: 'POST',
-        body: formData
+        body: formData,
       });
-      
+
       if (!response.ok) {
         const errorData = await response.json().catch(() => ({ message: 'Unknown error' }));
         const error = new Error(`Document upload failed: ${response.status}`);
         (error as any).response = { status: response.status, data: errorData };
         throw error;
       }
-      
+
       return response.json();
     },
     {
       documentName: file.name,
-      operation: 'upload'
+      operation: 'upload',
     }
   );
 }
@@ -193,6 +195,6 @@ export function createDocumentContext(
   return {
     documentId: document?.id,
     documentName: document?.name,
-    operation
+    operation,
   };
 }

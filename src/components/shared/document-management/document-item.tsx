@@ -19,7 +19,7 @@ export function DocumentItem({
   onDownload,
   onEditMetadata,
   onUpdateFile,
-  onDelete
+  onDelete,
 }: DocumentItemProps) {
   const { getFileIcon, formatFileSize, getDocumentStatus } = useDocumentUtils();
   const status = getDocumentStatus(document);
@@ -39,11 +39,11 @@ export function DocumentItem({
   return (
     <article
       className={cn(
-        "group relative p-2 border rounded transition-all duration-200",
-        "hover:shadow-sm hover:border-primary/20 focus-within:ring-1 focus-within:ring-primary/20",
-        status.status === 'draft' && "border-dashed border-orange-200 bg-orange-50/30",
-        status.status === 'uploaded' && "border-green-200 bg-green-50/30",
-        status.status === 'pending' && "border-blue-200 bg-blue-50/30"
+        'group relative p-2 border rounded transition-all duration-200',
+        'hover:shadow-sm hover:border-primary/20 focus-within:ring-1 focus-within:ring-primary/20',
+        status.status === 'draft' && 'border-dashed border-orange-200 bg-orange-50/30',
+        status.status === 'uploaded' && 'border-green-200 bg-green-50/30',
+        status.status === 'pending' && 'border-blue-200 bg-blue-50/30'
       )}
       aria-labelledby={`document-${document.name}-title`}
     >
@@ -52,8 +52,8 @@ export function DocumentItem({
         <div className="relative flex-shrink-0">
           <div className="flex items-center justify-center w-8 h-8 rounded bg-white shadow-sm border">
             {React.createElement(getFileIcon(document.name), {
-              className: "h-4 w-4 text-muted-foreground",
-              'aria-hidden': true
+              className: 'h-4 w-4 text-muted-foreground',
+              'aria-hidden': true,
             })}
           </div>
           <div className="absolute -top-1 -right-1">
@@ -110,14 +110,8 @@ export function DocumentItem({
 
             {/* Ownership Badge and Action Buttons at the same level */}
             <div className="flex items-center gap-1 shrink-0">
-              <OwnershipBadge
-                document={document}
-                variant="compact"
-              />
-              <PermissionLoadingIndicator
-                isLoading={isCurrentDocumentLoading}
-                variant="overlay"
-              >
+              <OwnershipBadge document={document} variant="compact" />
+              <PermissionLoadingIndicator isLoading={isCurrentDocumentLoading} variant="overlay">
                 <DocumentActions
                   document={document}
                   managementMode={managementMode}

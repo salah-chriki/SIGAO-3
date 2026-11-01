@@ -46,7 +46,7 @@ export function PasswordStrengthIndicator({ password }: PasswordStrengthIndicato
 
   let strengthText = '';
   let strengthColor = '';
-  
+
   if (strength === 0) {
     strengthText = '';
     strengthColor = '';
@@ -67,30 +67,27 @@ export function PasswordStrengthIndicator({ password }: PasswordStrengthIndicato
         <div className="flex justify-between text-sm">
           <span className="text-muted-foreground">Force du mot de passe</span>
           {strengthText && (
-            <span className={`font-medium ${strengthColor.includes('red') ? 'text-red-500' : strengthColor.includes('orange') ? 'text-orange-500' : 'text-green-500'}`}>
+            <span
+              className={`font-medium ${strengthColor.includes('red') ? 'text-red-500' : strengthColor.includes('orange') ? 'text-orange-500' : 'text-green-500'}`}
+            >
               {strengthText}
             </span>
           )}
         </div>
         <div className="h-2 w-full bg-muted rounded-full overflow-hidden">
-          <div 
-            className={`h-full ${strengthColor} transition-all duration-300`}
-            style={{ width: `${strength}%` }}
-          />
+          <div className={`h-full ${strengthColor} transition-all duration-300`} style={{ width: `${strength}%` }} />
         </div>
       </div>
-      
+
       <div className="space-y-1">
-        {requirements.map((req) => (
+        {requirements.map(req => (
           <div key={req.id} className="flex items-center text-sm">
             {req.valid ? (
               <Check className="h-4 w-4 text-green-500 mr-2" />
             ) : (
               <X className="h-4 w-4 text-muted-foreground mr-2" />
             )}
-            <span className={req.valid ? 'text-green-500' : 'text-muted-foreground'}>
-              {req.text}
-            </span>
+            <span className={req.valid ? 'text-green-500' : 'text-muted-foreground'}>{req.text}</span>
           </div>
         ))}
       </div>

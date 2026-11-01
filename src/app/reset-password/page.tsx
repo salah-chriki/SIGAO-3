@@ -17,7 +17,11 @@ function ResetPasswordSkeleton() {
   return (
     <div className="flex min-h-screen flex-col items-center justify-center bg-background p-4">
       <div className="w-full max-w-md">
-        <Card className="shadow-xl border-primary/20 w-full max-w-md" role="status" aria-label="Chargement de la page de réinitialisation de mot de passe">
+        <Card
+          className="shadow-xl border-primary/20 w-full max-w-md"
+          role="status"
+          aria-label="Chargement de la page de réinitialisation de mot de passe"
+        >
           <CardHeader className="text-center pb-6">
             <div className="relative mx-auto mb-4">
               <div className="absolute inset-0 bg-primary/20 rounded-full blur-md animate-pulse"></div>
@@ -74,30 +78,30 @@ export default function ResetPasswordPage() {
   const handleSubmit = async (data: { newPassword: string; token?: string }) => {
     setLoading(true);
     setError(null);
-    
+
     try {
       if (!data.token) {
         throw new Error('Le token de réinitialisation est manquant ou invalide');
       }
-      
+
       // Check password length (backend requires at least 8 characters)
       if (data.newPassword.length < 8) {
         throw new Error('Le mot de passe doit contenir au moins 8 caractères');
       }
-      
-      const requestData: ResetPasswordWithTokenRequest = { 
-        token: data.token, 
-        newPassword: data.newPassword
+
+      const requestData: ResetPasswordWithTokenRequest = {
+        token: data.token,
+        newPassword: data.newPassword,
       };
-      
+
       await passwordApiService.resetPasswordWithToken(requestData);
 
       setSuccess(true);
-      
+
       // Always show the localized (French) message rather than the backend's
       // raw English response.message.
-      showSuccess("Succès", "Votre mot de passe a été réinitialisé avec succès.");
-      
+      showSuccess('Succès', 'Votre mot de passe a été réinitialisé avec succès.');
+
       // Perform logout to clear all stores and redirect to login
       setTimeout(async () => {
         try {
@@ -109,14 +113,14 @@ export default function ResetPasswordPage() {
       }, 2000);
     } catch (err: any) {
       console.error('Password reset error:', err);
-      
+
       // Use the error handling system to properly localize the error message
       const errorDetails = handleApiError(err, 'réinitialisation du mot de passe');
       setError(errorDetails.userMessage);
-      
+
       toast({
-        variant: "destructive",
-        title: "Erreur",
+        variant: 'destructive',
+        title: 'Erreur',
         description: errorDetails.userMessage,
       });
     } finally {
@@ -136,7 +140,7 @@ export default function ResetPasswordPage() {
   return (
     <div className="flex min-h-screen flex-col items-center justify-center bg-background p-4">
       <div className="w-full max-w-md">
-        <ResetPasswordForm 
+        <ResetPasswordForm
           onSubmit={handleSubmit}
           loading={loading}
           error={error}

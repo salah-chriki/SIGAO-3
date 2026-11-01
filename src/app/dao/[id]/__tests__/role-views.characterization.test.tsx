@@ -12,21 +12,48 @@ import { act, cleanup, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { Project, ProjectStage, User } from '@/lib/types';
 import { backend, installFetchStub } from '@/test/characterization/fake-backend';
-import { ALL_STAGES, consult, dialog, freezeClock, outline, patchDiff, projectAt, resetStores, user } from '@/test/characterization/dao-harness';
+import {
+  ALL_STAGES,
+  consult,
+  dialog,
+  freezeClock,
+  outline,
+  patchDiff,
+  projectAt,
+  resetStores,
+  user,
+} from '@/test/characterization/dao-harness';
 import { toastLog } from '@/test/characterization/toast-log';
 
 vi.mock('@/lib/api', async () => (await import('@/test/characterization/fake-backend')).apiMock());
-vi.mock('@/hooks/use-toast', async (importOriginal) =>
-  (await import('@/test/characterization/toast-log')).recordingToastModule(await importOriginal()));
+vi.mock('@/hooks/use-toast', async importOriginal =>
+  (await import('@/test/characterization/toast-log')).recordingToastModule(await importOriginal())
+);
 vi.mock('@/hooks/use-password-status', () => ({ usePasswordStatus: () => undefined }));
-vi.mock('@/app/dao/[id]/components/dao-details', async () => (await import('@/test/characterization/stubs')).stubModule('DaoDetails'));
-vi.mock('@/app/dao/[id]/components/provisional-timeline', async () => (await import('@/test/characterization/stubs')).stubModule('ProvisionalTimeline'));
-vi.mock('@/app/dao/[id]/components/lots-list', async () => (await import('@/test/characterization/stubs')).stubModule('LotsList'));
-vi.mock('@/app/dao/[id]/components/markets-list', async () => (await import('@/test/characterization/stubs')).stubModule('MarketsList'));
-vi.mock('@/app/dao/[id]/components/ao-actors', async () => (await import('@/test/characterization/stubs')).stubModule('AoActors'));
-vi.mock('@/components/shared/history-log', async () => (await import('@/test/characterization/stubs')).stubModule('HistoryLog'));
-vi.mock('@/components/shared/editable-dao-documents', async () => (await import('@/test/characterization/stubs')).stubModule('EditableDaoDocuments'));
-vi.mock('@/components/shared/dao-document-list', async () => (await import('@/test/characterization/stubs')).stubModule('DaoDocumentList'));
+vi.mock('@/app/dao/[id]/components/dao-details', async () =>
+  (await import('@/test/characterization/stubs')).stubModule('DaoDetails')
+);
+vi.mock('@/app/dao/[id]/components/provisional-timeline', async () =>
+  (await import('@/test/characterization/stubs')).stubModule('ProvisionalTimeline')
+);
+vi.mock('@/app/dao/[id]/components/lots-list', async () =>
+  (await import('@/test/characterization/stubs')).stubModule('LotsList')
+);
+vi.mock('@/app/dao/[id]/components/markets-list', async () =>
+  (await import('@/test/characterization/stubs')).stubModule('MarketsList')
+);
+vi.mock('@/app/dao/[id]/components/ao-actors', async () =>
+  (await import('@/test/characterization/stubs')).stubModule('AoActors')
+);
+vi.mock('@/components/shared/history-log', async () =>
+  (await import('@/test/characterization/stubs')).stubModule('HistoryLog')
+);
+vi.mock('@/components/shared/editable-dao-documents', async () =>
+  (await import('@/test/characterization/stubs')).stubModule('EditableDaoDocuments')
+);
+vi.mock('@/components/shared/dao-document-list', async () =>
+  (await import('@/test/characterization/stubs')).stubModule('DaoDocumentList')
+);
 
 import CeDaoView from '../components/ce-dao-view';
 import SbDaoView from '../components/sb-dao-view';
@@ -36,8 +63,11 @@ import AdminDaoView from '../components/admin-dao-view';
 
 type View = (props: { project: Project; user: User }) => JSX.Element;
 const VIEWS: [string, View, User['role']][] = [
-  ['CE', CeDaoView as View, 'CE'], ['SB', SbDaoView as View, 'SB'], ['SOR', SorDaoView as View, 'SOR'],
-  ['TP', TpDaoView as View, 'TP'], ['Admin', AdminDaoView as View, 'Admin'],
+  ['CE', CeDaoView as View, 'CE'],
+  ['SB', SbDaoView as View, 'SB'],
+  ['SOR', SorDaoView as View, 'SOR'],
+  ['TP', TpDaoView as View, 'TP'],
+  ['Admin', AdminDaoView as View, 'Admin'],
 ];
 
 function show(View: View, project: Project, viewer: User) {
@@ -55,11 +85,16 @@ async function confirmAction(trigger: string | RegExp, confirm: string | RegExp)
 async function sent(before: Project, expectedWrites: number) {
   await waitFor(() => expect(backend.writes().length).toBeGreaterThanOrEqual(expectedWrites));
   // let trailing awaits (notifications, toasts) settle
-  await act(async () => { await new Promise(r => setTimeout(r, 0)); });
-  return backend.writes().map(w =>
-    w.method === 'PATCH' && /^projects\/[^/]+$/.test(w.path)
-      ? { PATCH: w.path, ...patchDiff(before, w.body as Record<string, unknown>) }
-      : { [w.method]: w.path, body: w.body });
+  await act(async () => {
+    await new Promise(r => setTimeout(r, 0));
+  });
+  return backend
+    .writes()
+    .map(w =>
+      w.method === 'PATCH' && /^projects\/[^/]+$/.test(w.path)
+        ? { PATCH: w.path, ...patchDiff(before, w.body as Record<string, unknown>) }
+        : { [w.method]: w.path, body: w.body }
+    );
 }
 
 const toasts = () => [...toastLog];
@@ -75,7 +110,7 @@ afterEach(() => {
 });
 
 describe.each(VIEWS)('%s view', (name, View, role) => {
-  it.each(ALL_STAGES)('Actions tab at %s', (stage) => {
+  it.each(ALL_STAGES)('Actions tab at %s', stage => {
     show(View, projectAt(stage as ProjectStage), user(role));
     expect(outline()).toMatchSnapshot();
   });
@@ -109,14 +144,17 @@ describe('CE actions (VALIDATION_CE)', () => {
     const p = projectAt('VALIDATION_CE');
     show(CeDaoView as View, p, ce);
     await confirmAction("Valider l'Appel d'Offres", 'Confirmer');
-    await act(async () => { await new Promise(r => setTimeout(r, 0)); });
+    await act(async () => {
+      await new Promise(r => setTimeout(r, 0));
+    });
     expect(backend.writes()).toEqual([]);
     expect(toasts()).toMatchSnapshot();
   });
 
   it('validate, after consulting the documents', async () => {
     const p = projectAt('VALIDATION_CE');
-    resetStores(ce, [p]); consult('p1', ce.id, ['doc-1', 'doc-2']);
+    resetStores(ce, [p]);
+    consult('p1', ce.id, ['doc-1', 'doc-2']);
     render(<CeDaoView project={p} user={ce} />);
     await confirmAction("Valider l'Appel d'Offres", 'Confirmer');
     expect(await sent(p, 2)).toMatchSnapshot();
@@ -125,7 +163,8 @@ describe('CE actions (VALIDATION_CE)', () => {
 
   it('request revisions needs a comment; with one, it sends the project back to SM', async () => {
     const p = projectAt('VALIDATION_CE');
-    resetStores(ce, [p]); consult('p1', ce.id, ['doc-1', 'doc-2']);
+    resetStores(ce, [p]);
+    consult('p1', ce.id, ['doc-1', 'doc-2']);
     render(<CeDaoView project={p} user={ce} />);
     expect((screen.getByRole('button', { name: 'Demander des Révisions' }) as HTMLButtonElement).disabled).toBe(true);
     await userEvent.type(screen.getByRole('textbox'), 'Revoir le CPS');
@@ -139,7 +178,8 @@ describe('SB actions', () => {
 
   it('validate the estimation (VALIDATION_ESTIMATION_SB)', async () => {
     const p = projectAt('VALIDATION_ESTIMATION_SB');
-    resetStores(sb, [p]); consult('p1', sb.id, ['doc-1', 'doc-2']);
+    resetStores(sb, [p]);
+    consult('p1', sb.id, ['doc-1', 'doc-2']);
     render(<SbDaoView project={p} user={sb} />);
     await confirmAction("Valider l'Estimation", 'Confirmer');
     expect(await sent(p, 2)).toMatchSnapshot();
@@ -185,7 +225,8 @@ describe('SB actions', () => {
 
 describe('SOR actions (payment "En examen SOR")', () => {
   const sor = user('SOR');
-  const atReview = () => projectAt('LIQUIDATION', { payment: { status: 'En examen SOR', paymentFileUrl: '#' } } as Partial<Project>);
+  const atReview = () =>
+    projectAt('LIQUIDATION', { payment: { status: 'En examen SOR', paymentFileUrl: '#' } } as Partial<Project>);
 
   it('shows the payment file panel', () => {
     show(SorDaoView as View, atReview(), sor);
@@ -211,7 +252,10 @@ describe('SOR actions (payment "En examen SOR")', () => {
 
 describe('TP actions (payment "En examen TP")', () => {
   const tp = user('TP');
-  const atReview = () => projectAt('LIQUIDATION', { payment: { status: 'En examen TP', paymentFileUrl: '#', paymentOrderUrl: '#' } } as Partial<Project>);
+  const atReview = () =>
+    projectAt('LIQUIDATION', {
+      payment: { status: 'En examen TP', paymentFileUrl: '#', paymentOrderUrl: '#' },
+    } as Partial<Project>);
 
   it('shows the payment approval panel', () => {
     show(TpDaoView as View, atReview(), tp);
@@ -237,7 +281,10 @@ describe('TP actions (payment "En examen TP")', () => {
 describe('Admin view', () => {
   it('names the responsible actor per contracting market', () => {
     const p = projectAt('CONTRACTING');
-    p.markets = p.markets!.map((m, i) => ({ ...m, contract: { ...m.contract!, signedByHolder: true, signedByST: i === 0, budgetApproved: false } }));
+    p.markets = p.markets!.map((m, i) => ({
+      ...m,
+      contract: { ...m.contract!, signedByHolder: true, signedByST: i === 0, budgetApproved: false },
+    }));
     show(AdminDaoView as View, p, user('Admin'));
     expect(outline()).toMatchSnapshot();
   });

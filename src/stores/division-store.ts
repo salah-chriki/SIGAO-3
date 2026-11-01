@@ -12,22 +12,22 @@ interface DivisionState {
 }
 
 const initialState = {
-    divisions: [],
-    _hydrated: false,
+  divisions: [],
+  _hydrated: false,
 };
 
 export const useDivisionStore = create<DivisionState>((set, get) => ({
   ...initialState,
-  fetchDivisions: async (preloaded) => {
+  fetchDivisions: async preloaded => {
     if (get()._hydrated) return;
     try {
       const divisions = await (preloaded ?? getDivisions());
       set({ divisions, _hydrated: true });
     } catch (error) {
-      console.error("Error in fetchDivisions:", error);
+      console.error('Error in fetchDivisions:', error);
       // If it's an authentication error, don't mark as hydrated so it can retry later
       if (error instanceof Error && error.message.includes('401')) {
-        console.warn("Authentication required for divisions. Will retry when authenticated.");
+        console.warn('Authentication required for divisions. Will retry when authenticated.');
         return;
       }
       // For other errors, still mark as hydrated to prevent infinite retries
@@ -39,5 +39,5 @@ export const useDivisionStore = create<DivisionState>((set, get) => ({
     set({ _hydrated: false });
     await get().fetchDivisions();
   },
-  reset: () => set(initialState)
+  reset: () => set(initialState),
 }));

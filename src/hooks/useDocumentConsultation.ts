@@ -114,9 +114,7 @@ export function useDocumentConsultation(projectId: string) {
       // their in-memory Set from localStorage. Cross-tab updates are handled
       // by the native `storage` event listener in the mount effect.
       if (isNewRecord) {
-        window.dispatchEvent(
-          new CustomEvent(CONSULTATION_UPDATE_EVENT, { detail: { storageKey } })
-        );
+        window.dispatchEvent(new CustomEvent(CONSULTATION_UPDATE_EVENT, { detail: { storageKey } }));
       }
     },
     [user, getStorageKey]
@@ -149,9 +147,7 @@ export function useDocumentConsultation(projectId: string) {
    */
   const areAllConsulted = useCallback(
     (documents: Document[]): boolean => {
-      return documents.every(doc => 
-        isConsulted(doc.id || doc.name || '')
-      );
+      return documents.every(doc => isConsulted(doc.id || doc.name || ''));
     },
     [isConsulted]
   );
@@ -163,9 +159,7 @@ export function useDocumentConsultation(projectId: string) {
    */
   const getUnConsultedDocuments = useCallback(
     (documents: Document[]): Document[] => {
-      return documents.filter(doc => 
-        !isConsulted(doc.id || doc.name || '')
-      );
+      return documents.filter(doc => !isConsulted(doc.id || doc.name || ''));
     },
     [isConsulted]
   );
@@ -177,9 +171,7 @@ export function useDocumentConsultation(projectId: string) {
     const storageKey = getStorageKey();
     localStorage.removeItem(storageKey);
     setConsultedDocumentIds(new Set());
-    window.dispatchEvent(
-      new CustomEvent(CONSULTATION_UPDATE_EVENT, { detail: { storageKey } })
-    );
+    window.dispatchEvent(new CustomEvent(CONSULTATION_UPDATE_EVENT, { detail: { storageKey } }));
   }, [getStorageKey]);
 
   return {

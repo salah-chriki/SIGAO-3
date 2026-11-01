@@ -1,19 +1,27 @@
-
 'use client';
 
-import { Button } from "@/components/ui/button";
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger, DialogClose } from "@/components/ui/dialog";
-import { Label } from "@/components/ui/label";
-import { CreditCard, Repeat, AlertTriangle, CalendarIcon } from "lucide-react";
-import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
-import type { Project } from "@/lib/types";
-import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
-import { Calendar } from "@/components/ui/calendar";
-import { useState, useMemo } from "react";
-import { cn } from "@/lib/utils";
-import { format } from "date-fns";
-import { fr } from "date-fns/locale";
-import { formatDateTime } from "@/lib/formatDateTime";
+import { Button } from '@/components/ui/button';
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+  DialogClose,
+} from '@/components/ui/dialog';
+import { Label } from '@/components/ui/label';
+import { CreditCard, Repeat, AlertTriangle, CalendarIcon } from 'lucide-react';
+import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
+import type { Project } from '@/lib/types';
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
+import { Calendar } from '@/components/ui/calendar';
+import { useState, useMemo } from 'react';
+import { cn } from '@/lib/utils';
+import { format } from 'date-fns';
+import { fr } from 'date-fns/locale';
+import { formatDateTime } from '@/lib/formatDateTime';
 
 interface LiquidationActionsProps {
   project: Project;
@@ -25,12 +33,12 @@ export function LiquidationActions({ project, handleInitiatePayment, handleResub
   const [actionDate, setActionDate] = useState<Date | undefined>();
   const [isDatePickerOpen, setIsDatePickerOpen] = useState(false);
   const isRejected = project.payment?.status === 'Rejeté par SOR' || project.payment?.status === 'Rejeté par TP';
-  
+
   const lastActionDate = useMemo(() => {
     if (project.history.length === 0) return new Date();
     const dates = project.history
-        .map(h => new Date(h.actionDate ?? h.timestamp))
-        .sort((a, b) => b.getTime() - a.getTime());
+      .map(h => new Date(h.actionDate ?? h.timestamp))
+      .sort((a, b) => b.getTime() - a.getTime());
     return dates[0];
   }, [project.history]);
 
@@ -40,18 +48,18 @@ export function LiquidationActions({ project, handleInitiatePayment, handleResub
     const ceEvents = project.history
       .filter(h => h.action.includes('DAO_VALIDATED_CE') && h.details)
       .sort((a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime());
-    
+
     return ceEvents.length > 0 ? ceEvents[0] : null;
   }, [project.history]);
-  
+
   const handleDialogOpen = (open: boolean) => {
-      if (!open) {
-        setIsDatePickerOpen(false);
-        return;
-      }
-      const today = new Date();
-      const defaultDate = lastActionDate > today ? lastActionDate : today;
-      setActionDate(defaultDate);
+    if (!open) {
+      setIsDatePickerOpen(false);
+      return;
+    }
+    const today = new Date();
+    const defaultDate = lastActionDate > today ? lastActionDate : today;
+    setActionDate(defaultDate);
   };
 
   if (project.execution?.invoice?.isCertified && project.payment?.status === 'À traiter') {
@@ -69,7 +77,7 @@ export function LiquidationActions({ project, handleInitiatePayment, handleResub
             </AlertDescription>
           </Alert>
         )} */}
-        
+
         <Dialog onOpenChange={handleDialogOpen}>
           <DialogTrigger asChild>
             <Button>
@@ -81,27 +89,31 @@ export function LiquidationActions({ project, handleInitiatePayment, handleResub
             <DialogHeader>
               <DialogTitle>Initier le paiement ?</DialogTitle>
               <DialogDescription>
-                Le dossier de paiement sera transmis au Service Ordonnateur pour examen et validation. Assurez-vous que tous les documents sont en règle.
+                Le dossier de paiement sera transmis au Service Ordonnateur pour examen et validation. Assurez-vous que
+                tous les documents sont en règle.
               </DialogDescription>
             </DialogHeader>
             <div className="space-y-2 py-4">
               <Label>Date de l'action</Label>
               <Popover open={isDatePickerOpen} onOpenChange={setIsDatePickerOpen}>
                 <PopoverTrigger asChild>
-                  <Button 
-                    variant={"outline"} 
-                    className={cn("w-full justify-start text-left font-normal", !actionDate && "text-muted-foreground")}
+                  <Button
+                    variant={'outline'}
+                    className={cn('w-full justify-start text-left font-normal', !actionDate && 'text-muted-foreground')}
                   >
                     <CalendarIcon className="mr-2 h-4 w-4" />
                     {actionDate ? format(actionDate, 'd MMMM yyyy', { locale: fr }) : <span>Choisir une date</span>}
                   </Button>
                 </PopoverTrigger>
                 <PopoverContent className="w-auto p-0">
-                  <Calendar 
-                    mode="single" 
-                    selected={actionDate} 
-                    onSelect={(d) => {setActionDate(d); setIsDatePickerOpen(false);}} 
-                    initialFocus                    
+                  <Calendar
+                    mode="single"
+                    selected={actionDate}
+                    onSelect={d => {
+                      setActionDate(d);
+                      setIsDatePickerOpen(false);
+                    }}
+                    initialFocus
                   />
                 </PopoverContent>
               </Popover>
@@ -137,12 +149,13 @@ export function LiquidationActions({ project, handleInitiatePayment, handleResub
             </AlertDescription>
           </Alert>
         )} */}
-        
+
         <Alert variant="destructive">
           <AlertTriangle className="h-4 w-4" />
           <AlertTitle>Dossier de Paiement Rejeté</AlertTitle>
           <AlertDescription>
-            Le dossier a été rejeté. Le ST doit apporter les corrections nécessaires avant que vous ne puissiez le resoumettre.
+            Le dossier a été rejeté. Le ST doit apporter les corrections nécessaires avant que vous ne puissiez le
+            resoumettre.
           </AlertDescription>
         </Alert>
         <Dialog onOpenChange={handleDialogOpen}>
@@ -156,27 +169,31 @@ export function LiquidationActions({ project, handleInitiatePayment, handleResub
             <DialogHeader>
               <DialogTitle>Resoumettre le dossier ?</DialogTitle>
               <DialogDescription>
-                Le dossier de paiement corrigé sera à nouveau envoyé au Service Ordonnateur. Assurez-vous que les modifications demandées par le ST ont été effectuées.
+                Le dossier de paiement corrigé sera à nouveau envoyé au Service Ordonnateur. Assurez-vous que les
+                modifications demandées par le ST ont été effectuées.
               </DialogDescription>
             </DialogHeader>
             <div className="space-y-2 py-4">
               <Label>Date de l'action</Label>
               <Popover open={isDatePickerOpen} onOpenChange={setIsDatePickerOpen}>
                 <PopoverTrigger asChild>
-                  <Button 
-                    variant={"outline"} 
-                    className={cn("w-full justify-start text-left font-normal", !actionDate && "text-muted-foreground")}
+                  <Button
+                    variant={'outline'}
+                    className={cn('w-full justify-start text-left font-normal', !actionDate && 'text-muted-foreground')}
                   >
                     <CalendarIcon className="mr-2 h-4 w-4" />
                     {actionDate ? format(actionDate, 'd MMMM yyyy', { locale: fr }) : <span>Choisir une date</span>}
                   </Button>
                 </PopoverTrigger>
                 <PopoverContent className="w-auto p-0">
-                  <Calendar 
-                    mode="single" 
-                    selected={actionDate} 
-                    onSelect={(d) => {setActionDate(d); setIsDatePickerOpen(false);}} 
-                    initialFocus                    
+                  <Calendar
+                    mode="single"
+                    selected={actionDate}
+                    onSelect={d => {
+                      setActionDate(d);
+                      setIsDatePickerOpen(false);
+                    }}
+                    initialFocus
                   />
                 </PopoverContent>
               </Popover>

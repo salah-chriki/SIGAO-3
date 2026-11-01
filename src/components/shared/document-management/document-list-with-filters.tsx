@@ -29,17 +29,17 @@ export function DocumentListWithFilters({
   onDelete,
   showFilters = true,
   allDocuments,
-  isLoading = false
+  isLoading = false,
 }: DocumentListWithFiltersProps) {
   const { getManagementContent } = useDocumentUtils();
   const content = getManagementContent(managementMode);
 
   // Use filter state with session persistence
   const [filter, setFilter] = useDocumentFilterState('all');
-  
+
   // Filter documents based on ownership
   const filteredDocuments = useDocumentFilter(documents, filter);
-  
+
   // Use allDocuments for filter calculations if provided, otherwise use documents
   const documentsForFilterCounts = allDocuments || documents;
 
@@ -68,12 +68,10 @@ export function DocumentListWithFilters({
               <Skeleton className="h-5 w-12" />
             </div>
           </div>
-          
-          {showFilters && (
-            <Skeleton className="h-8 w-32" />
-          )}
+
+          {showFilters && <Skeleton className="h-8 w-32" />}
         </div>
-        
+
         <div className="space-y-2">
           {Array.from({ length: 5 }).map((_, i) => (
             <div key={i} className="flex items-center justify-between gap-4 p-3 border rounded">
@@ -102,14 +100,11 @@ export function DocumentListWithFilters({
         {/* Header with statistics and filters */}
         <header className="flex items-center justify-between gap-4 flex-wrap">
           <div className="flex items-center gap-4">
-            <h2 
-              id="documents-list-heading"
-              className="text-base font-medium flex items-center gap-1.5 text-gray-900"
-            >
+            <h2 id="documents-list-heading" className="text-base font-medium flex items-center gap-1.5 text-gray-900">
               <FileText className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
               Documents
             </h2>
-            
+
             <div className="flex items-center gap-2 flex-wrap">
               <div className="text-xs text-muted-foreground">
                 <span aria-label={`${filteredStats.total} documents affichés`}>
@@ -117,11 +112,11 @@ export function DocumentListWithFilters({
                   {filter === 'mine' ? ' (mes documents)' : ''}
                 </span>
               </div>
-              
+
               {/* Status badges with proper labels */}
               {stats.uploaded > 0 && (
-                <Badge 
-                  variant="success" 
+                <Badge
+                  variant="success"
                   className="text-xs px-1.5 py-0.5 flex items-center gap-1"
                   aria-label={`${stats.uploaded} documents enregistrés`}
                 >
@@ -129,10 +124,10 @@ export function DocumentListWithFilters({
                   {stats.uploaded}
                 </Badge>
               )}
-              
+
               {stats.pending > 0 && (
-                <Badge 
-                  variant="warning" 
+                <Badge
+                  variant="warning"
                   className="text-xs px-1.5 py-0.5 flex items-center gap-1"
                   aria-label={`${stats.pending} documents en attente`}
                 >
@@ -140,10 +135,10 @@ export function DocumentListWithFilters({
                   {stats.pending}
                 </Badge>
               )}
-              
+
               {stats.drafts > 0 && (
-                <Badge 
-                  variant="outline" 
+                <Badge
+                  variant="outline"
                   className="text-xs px-1.5 py-0.5 flex items-center gap-1"
                   aria-label={`${stats.drafts} brouillons`}
                 >
@@ -153,7 +148,7 @@ export function DocumentListWithFilters({
               )}
             </div>
           </div>
-          
+
           {/* Document filters */}
           {showFilters && (
             <DocumentFilters
@@ -164,33 +159,25 @@ export function DocumentListWithFilters({
             />
           )}
         </header>
-        
+
         {/* Documents grid with improved responsiveness */}
         {filteredDocuments.length === 0 ? (
           <div className="text-center py-8 text-muted-foreground">
             <FileText className="h-12 w-12 mx-auto mb-2 opacity-50" />
             <div className="space-y-1">
               <p className="font-medium">
-                {filter === 'mine' 
-                  ? "Aucun de vos documents trouvé"
-                  : "Aucun document trouvé"
-                }
+                {filter === 'mine' ? 'Aucun de vos documents trouvé' : 'Aucun document trouvé'}
               </p>
               <p className="text-sm">
-                {filter === 'mine' 
+                {filter === 'mine'
                   ? "Vous n'avez pas encore uploadé de documents pour ce projet."
-                  : "Aucun document n'a été ajouté à ce projet."
-                }
+                  : "Aucun document n'a été ajouté à ce projet."}
               </p>
             </div>
           </div>
         ) : (
-          <div 
-            className="space-y-2"
-            role="list"
-            aria-label="Liste des documents"
-          >
-            {filteredDocuments.map((document) => (
+          <div className="space-y-2" role="list" aria-label="Liste des documents">
+            {filteredDocuments.map(document => (
               <div key={`${document.name}-${document.id || 'local'}`} role="listitem">
                 <DocumentItem
                   document={document}

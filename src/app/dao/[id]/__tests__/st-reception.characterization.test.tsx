@@ -15,14 +15,25 @@ import { freezeClock, outline, patchDiff, projectAt, resetStores, user } from '@
 import { toastLog } from '@/test/characterization/toast-log';
 
 vi.mock('@/lib/api', async () => (await import('@/test/characterization/fake-backend')).apiMock());
-vi.mock('@/hooks/use-toast', async (importOriginal) =>
-  (await import('@/test/characterization/toast-log')).recordingToastModule(await importOriginal()));
+vi.mock('@/hooks/use-toast', async importOriginal =>
+  (await import('@/test/characterization/toast-log')).recordingToastModule(await importOriginal())
+);
 vi.mock('@/hooks/use-password-status', () => ({ usePasswordStatus: () => undefined }));
-vi.mock('@/app/dao/[id]/components/dao-details', async () => (await import('@/test/characterization/stubs')).stubModule('DaoDetails'));
-vi.mock('@/app/dao/[id]/components/provisional-timeline', async () => (await import('@/test/characterization/stubs')).stubModule('ProvisionalTimeline'));
-vi.mock('@/components/shared/history-log', async () => (await import('@/test/characterization/stubs')).stubModule('HistoryLog'));
-vi.mock('@/components/shared/editable-dao-documents', async () => (await import('@/test/characterization/stubs')).stubModule('EditableDaoDocuments'));
-vi.mock('@/components/shared/document-checklist', async () => (await import('@/test/characterization/stubs')).stubModule('DocumentChecklist'));
+vi.mock('@/app/dao/[id]/components/dao-details', async () =>
+  (await import('@/test/characterization/stubs')).stubModule('DaoDetails')
+);
+vi.mock('@/app/dao/[id]/components/provisional-timeline', async () =>
+  (await import('@/test/characterization/stubs')).stubModule('ProvisionalTimeline')
+);
+vi.mock('@/components/shared/history-log', async () =>
+  (await import('@/test/characterization/stubs')).stubModule('HistoryLog')
+);
+vi.mock('@/components/shared/editable-dao-documents', async () =>
+  (await import('@/test/characterization/stubs')).stubModule('EditableDaoDocuments')
+);
+vi.mock('@/components/shared/document-checklist', async () =>
+  (await import('@/test/characterization/stubs')).stubModule('DocumentChecklist')
+);
 
 import StDaoView from '../components/st-dao-view';
 
@@ -31,10 +42,13 @@ vi.setConfig({ testTimeout: 60_000 });
 const st = user('ST', { id: 'st1' });
 
 /** The innermost open dialog: dialogs nest (an alert dialog opens over the form dialog) */
-const top = () => within(Array.from(document.querySelectorAll('[role="dialog"], [role="alertdialog"]')).pop() as HTMLElement);
+const top = () =>
+  within(Array.from(document.querySelectorAll('[role="dialog"], [role="alertdialog"]')).pop() as HTMLElement);
 
 async function settle() {
-  await act(async () => { for (let i = 0; i < 5; i++) await new Promise(r => setTimeout(r, 0)); });
+  await act(async () => {
+    for (let i = 0; i < 5; i++) await new Promise(r => setTimeout(r, 0));
+  });
 }
 
 function show(project: Project) {
@@ -43,14 +57,22 @@ function show(project: Project) {
   render(<StDaoView project={project} user={st} />);
 }
 
-const sent = (before: Project) => backend.writes().map(w =>
-  w.method === 'PATCH' && /^projects\/[^/]+$/.test(w.path)
-    ? { PATCH: w.path, ...patchDiff(before, w.body as Record<string, unknown>) }
-    : { [w.method]: w.path, body: w.body });
+const sent = (before: Project) =>
+  backend
+    .writes()
+    .map(w =>
+      w.method === 'PATCH' && /^projects\/[^/]+$/.test(w.path)
+        ? { PATCH: w.path, ...patchDiff(before, w.body as Record<string, unknown>) }
+        : { [w.method]: w.path, body: w.body }
+    );
 
 /** the per-member remove buttons are icon-only: the dialog's buttons without a text label, minus the close X */
-const removeButtons = () => top().getAllByRole('button')
-  .filter(b => !(b.textContent || '').trim() && b.getAttribute('aria-label') !== 'Close' && !b.querySelector('.sr-only')) as HTMLButtonElement[];
+const removeButtons = () =>
+  top()
+    .getAllByRole('button')
+    .filter(
+      b => !(b.textContent || '').trim() && b.getAttribute('aria-label') !== 'Close' && !b.querySelector('.sr-only')
+    ) as HTMLButtonElement[];
 
 const click = (name: string | RegExp) => userEvent.click(screen.getByRole('button', { name }));
 const clickTop = (name: string | RegExp) => userEvent.click(top().getByRole('button', { name }));
@@ -58,8 +80,15 @@ const result = (before: Project) => ({ sent: sent(before), toasts: [...toastLog]
 
 const atReception = (execution: Project['execution']) => projectAt('RECEPTION', { execution } as Partial<Project>);
 
-beforeEach(() => { freezeClock(); installFetchStub(); });
-afterEach(() => { cleanup(); vi.useRealTimers(); vi.unstubAllGlobals(); });
+beforeEach(() => {
+  freezeClock();
+  installFetchStub();
+});
+afterEach(() => {
+  cleanup();
+  vi.useRealTimers();
+  vi.unstubAllGlobals();
+});
 
 describe('execution → reception', () => {
   it('request reception', async () => {
@@ -100,7 +129,9 @@ describe('the reception commission', () => {
     show(p);
     await click('Désigner la Commission de Réception');
     const state = () => ({
-      fields: top().getAllByRole('textbox').map(e => `${(e as HTMLInputElement).id}=${(e as HTMLInputElement).value}`),
+      fields: top()
+        .getAllByRole('textbox')
+        .map(e => `${(e as HTMLInputElement).id}=${(e as HTMLInputElement).value}`),
       save: (top().getByRole('button', { name: 'Enregistrer' }) as HTMLButtonElement).disabled,
       removeEnabled: removeButtons().filter(b => !b.disabled).length,
     });
@@ -123,8 +154,10 @@ describe('the reception commission', () => {
     await userEvent.type(top().getByLabelText('Prénom'), 'Karim');
     await userEvent.type(top().getByLabelText('Nom'), 'Alaoui');
     await clickTop(/Ajouter un membre/);
-    const firstNames = top().getAllByLabelText('Prénom'); const lastNames = top().getAllByLabelText('Nom');
-    await userEvent.type(firstNames[1], 'Sara'); await userEvent.type(lastNames[1], 'Benali');
+    const firstNames = top().getAllByLabelText('Prénom');
+    const lastNames = top().getAllByLabelText('Nom');
+    await userEvent.type(firstNames[1], 'Sara');
+    await userEvent.type(lastNames[1], 'Benali');
     await clickTop(/Ajouter un membre/);
     await userEvent.type(top().getAllByLabelText('Prénom')[2], 'Sans nom');
     await clickTop('Enregistrer');
@@ -144,15 +177,23 @@ describe('the reception commission', () => {
     await userEvent.type(top().getAllByLabelText('Prénom')[2], 'Trois');
     const trash = removeButtons;
     fireEvent.click(trash()[1]); // userEvent refuses: Radix leaves pointer-events: none on the icon button's ancestors
-    const afterMiddle = top().getAllByLabelText('Prénom').map(e => (e as HTMLInputElement).value);
+    const afterMiddle = top()
+      .getAllByLabelText('Prénom')
+      .map(e => (e as HTMLInputElement).value);
     fireEvent.click(trash()[0]);
-    const afterFirst = top().getAllByLabelText('Prénom').map(e => (e as HTMLInputElement).value);
+    const afterFirst = top()
+      .getAllByLabelText('Prénom')
+      .map(e => (e as HTMLInputElement).value);
     expect({ afterMiddle, afterFirst, lastRemovable: !trash()[0].disabled }).toMatchSnapshot();
   });
 });
 
 describe('validate or reject the reception', () => {
-  const withCommission = () => atReception({ status: 'En attente de réception', receptionCommission: { members: ['Karim Alaoui'], date: '2026-04-10' as never } });
+  const withCommission = () =>
+    atReception({
+      status: 'En attente de réception',
+      receptionCommission: { members: ['Karim Alaoui'], date: '2026-04-10' as never },
+    });
 
   it('shown when a commission exists and there is no report yet', () => {
     show(withCommission());
@@ -212,13 +253,20 @@ describe('invoice and closure', () => {
     expect({ shown: !!button, ...result(p) }).toMatchSnapshot();
   });
 
-  it.each(['LIQUIDATION', 'CLOSED'] as ProjectStage[])('payment corrections after a rejection at %s', async (stage) => {
-    const p = projectAt(stage, { payment: { status: 'Rejeté par TP', tpRemarks: 'Montant erroné' } } as Partial<Project>);
+  it.each(['LIQUIDATION', 'CLOSED'] as ProjectStage[])('payment corrections after a rejection at %s', async stage => {
+    const p = projectAt(stage, {
+      payment: { status: 'Rejeté par TP', tpRemarks: 'Montant erroné' },
+    } as Partial<Project>);
     show(p);
     const button = screen.queryByRole('button', { name: /Corrections|Resoumettre|corrections/ });
     if (button) {
       await userEvent.click(button);
-      const confirm = Array.from(document.querySelectorAll('[role="alertdialog"], [role="dialog"]')).length ? top().queryAllByRole('button').filter(b => !/Annuler|Close/.test(b.textContent || '')).pop() : undefined;
+      const confirm = Array.from(document.querySelectorAll('[role="alertdialog"], [role="dialog"]')).length
+        ? top()
+            .queryAllByRole('button')
+            .filter(b => !/Annuler|Close/.test(b.textContent || ''))
+            .pop()
+        : undefined;
       if (confirm) await userEvent.click(confirm);
       await settle();
     }

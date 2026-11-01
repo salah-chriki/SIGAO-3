@@ -83,13 +83,13 @@ export async function uploadDocumentToDao(
   const formData = new FormData();
   formData.append('File', request.file);
   formData.append('Name', request.name);
-  
+
   // Convert frontend category to backend enum value
   const backendCategory = mapCategoryToBackend(request.category);
   formData.append('Category', backendCategory);
-  
+
   formData.append('DaoId', request.daoId);
-  
+
   // Only append description if it exists
   if (request.description) {
     formData.append('Description', request.description);
@@ -101,16 +101,16 @@ export async function uploadDocumentToDao(
     Name: request.name,
     Category: backendCategory, // Log the backend category value
     DaoId: request.daoId,
-    Description: request.description || 'Not provided'
+    Description: request.description || 'Not provided',
   });
 
   // Create XMLHttpRequest for progress tracking
   return new Promise((resolve, reject) => {
     const xhr = new XMLHttpRequest();
-    
+
     // Setup progress tracking
     if (onProgress) {
-      xhr.upload.addEventListener('progress', (event) => {
+      xhr.upload.addEventListener('progress', event => {
         if (event.lengthComputable) {
           onProgress(event.loaded, event.total);
         }
@@ -157,20 +157,20 @@ export async function uploadDocumentToDao(
 
     // Configure and send request to Next.js API proxy
     xhr.open('POST', `${apiBaseUrl}/documents/upload`);
-    
+
     // Add authentication headers (but not content-type for FormData)
     Object.entries(authHeaders).forEach(([key, value]) => {
       if (key.toLowerCase() !== 'content-type') {
         xhr.setRequestHeader(key, value);
       }
     });
-    
+
     // Set timeout (30 seconds)
     xhr.timeout = 30000;
-    
+
     // Log the request being sent
     console.log('Sending upload request to:', `${apiBaseUrl}/documents/upload`);
-    
+
     xhr.send(formData);
   });
 }
@@ -190,19 +190,18 @@ export async function uploadMultipleDocumentsToDao(
 
   for (let i = 0; i < requests.length; i++) {
     const request = requests[i];
-    
+
     try {
       // Update progress
       onProgress?.(i, requests.length, request.name);
-      
+
       const result = await uploadDocumentToDao(request);
       successful.push(result);
-      
     } catch (error) {
       console.error('Failed to upload document:', request.name, error);
       failed.push({
         request,
-        error: error instanceof Error ? error : new Error('Unknown error occurred')
+        error: error instanceof Error ? error : new Error('Unknown error occurred'),
       });
     }
   }
@@ -236,9 +235,9 @@ export function validateUploadRequest(request: StandaloneUploadRequest): string[
       'application/msword',
       'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
       'application/vnd.ms-excel',
-      'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+      'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
     ];
-    
+
     if (!allowedTypes.includes(request.file.type)) {
       errors.push('File type not allowed. Only PDF, DOC, DOCX, XLS, and XLSX files are permitted.');
     }

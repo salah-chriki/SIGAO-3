@@ -12,19 +12,40 @@ import { act, cleanup, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { Project, ProjectStage } from '@/lib/types';
 import { backend, installFetchStub } from '@/test/characterization/fake-backend';
-import { ALL_STAGES, consult, dialog, freezeClock, outline, patchDiff, projectAt, resetStores, user } from '@/test/characterization/dao-harness';
+import {
+  ALL_STAGES,
+  consult,
+  dialog,
+  freezeClock,
+  outline,
+  patchDiff,
+  projectAt,
+  resetStores,
+  user,
+} from '@/test/characterization/dao-harness';
 import { crawl, mountWith } from '@/test/characterization/crawl';
 import { toastLog } from '@/test/characterization/toast-log';
 
 vi.mock('@/lib/api', async () => (await import('@/test/characterization/fake-backend')).apiMock());
-vi.mock('@/hooks/use-toast', async (importOriginal) =>
-  (await import('@/test/characterization/toast-log')).recordingToastModule(await importOriginal()));
+vi.mock('@/hooks/use-toast', async importOriginal =>
+  (await import('@/test/characterization/toast-log')).recordingToastModule(await importOriginal())
+);
 vi.mock('@/hooks/use-password-status', () => ({ usePasswordStatus: () => undefined }));
-vi.mock('@/app/dao/[id]/components/dao-details', async () => (await import('@/test/characterization/stubs')).stubModule('DaoDetails'));
-vi.mock('@/app/dao/[id]/components/provisional-timeline', async () => (await import('@/test/characterization/stubs')).stubModule('ProvisionalTimeline'));
-vi.mock('@/components/shared/history-log', async () => (await import('@/test/characterization/stubs')).stubModule('HistoryLog'));
-vi.mock('@/components/shared/editable-dao-documents', async () => (await import('@/test/characterization/stubs')).stubModule('EditableDaoDocuments'));
-vi.mock('@/components/shared/document-checklist', async () => (await import('@/test/characterization/stubs')).stubModule('DocumentChecklist'));
+vi.mock('@/app/dao/[id]/components/dao-details', async () =>
+  (await import('@/test/characterization/stubs')).stubModule('DaoDetails')
+);
+vi.mock('@/app/dao/[id]/components/provisional-timeline', async () =>
+  (await import('@/test/characterization/stubs')).stubModule('ProvisionalTimeline')
+);
+vi.mock('@/components/shared/history-log', async () =>
+  (await import('@/test/characterization/stubs')).stubModule('HistoryLog')
+);
+vi.mock('@/components/shared/editable-dao-documents', async () =>
+  (await import('@/test/characterization/stubs')).stubModule('EditableDaoDocuments')
+);
+vi.mock('@/components/shared/document-checklist', async () =>
+  (await import('@/test/characterization/stubs')).stubModule('DocumentChecklist')
+);
 
 import StDaoView from '../components/st-dao-view';
 
@@ -42,19 +63,32 @@ function view(project: Project) {
 }
 
 async function settle() {
-  await act(async () => { for (let i = 0; i < 5; i++) await new Promise(r => setTimeout(r, 0)); });
+  await act(async () => {
+    for (let i = 0; i < 5; i++) await new Promise(r => setTimeout(r, 0));
+  });
 }
 
-const sent = (before: Project) => backend.writes().map(w =>
-  w.method === 'PATCH' && /^projects\/[^/]+$/.test(w.path)
-    ? { PATCH: w.path, ...patchDiff(before, w.body as Record<string, unknown>) }
-    : { [w.method]: w.path, body: w.body });
+const sent = (before: Project) =>
+  backend
+    .writes()
+    .map(w =>
+      w.method === 'PATCH' && /^projects\/[^/]+$/.test(w.path)
+        ? { PATCH: w.path, ...patchDiff(before, w.body as Record<string, unknown>) }
+        : { [w.method]: w.path, body: w.body }
+    );
 
-beforeEach(() => { freezeClock(); installFetchStub(); });
-afterEach(() => { cleanup(); vi.useRealTimers(); vi.unstubAllGlobals(); });
+beforeEach(() => {
+  freezeClock();
+  installFetchStub();
+});
+afterEach(() => {
+  cleanup();
+  vi.useRealTimers();
+  vi.unstubAllGlobals();
+});
 
 describe('StDaoView: outline per stage', () => {
-  it.each(ALL_STAGES)('at %s', (stage) => {
+  it.each(ALL_STAGES)('at %s', stage => {
     const p = projectAt(stage as ProjectStage);
     prepare(p);
     view(p);
@@ -63,7 +97,9 @@ describe('StDaoView: outline per stage', () => {
 
   it('with SM revisions on the draft', () => {
     const p = projectAt('ELABORATION');
-    p.dao.revisions = [{ userId: 'sm1', from: 'SM', comment: 'Compléter le CPS', date: '2026-02-05T10:00:00Z' as never, treated: false }];
+    p.dao.revisions = [
+      { userId: 'sm1', from: 'SM', comment: 'Compléter le CPS', date: '2026-02-05T10:00:00Z' as never, treated: false },
+    ];
     prepare(p);
     view(p);
     expect(outline()).toMatchSnapshot();
@@ -85,20 +121,48 @@ describe('StDaoView: outline per stage', () => {
 describe('StDaoView: every button (crawler)', () => {
   const scenarios: [string, () => Project][] = [
     ['ELABORATION draft', () => projectAt('ELABORATION')],
-    ['a market waiting for the ST signature', () => {
-      const p = projectAt('CONTRACTING');
-      p.markets![0].contract!.signedByHolder = true;
-      return p;
-    }],
+    [
+      'a market waiting for the ST signature',
+      () => {
+        const p = projectAt('CONTRACTING');
+        p.markets![0].contract!.signedByHolder = true;
+        return p;
+      },
+    ],
     ['EXECUTION running', () => projectAt('EXECUTION')],
-    ['EXECUTION waiting for reception', () => projectAt('EXECUTION', { execution: { status: 'En attente de réception' } } as Partial<Project>)],
-    ['RECEPTION with reserves', () => projectAt('RECEPTION', { execution: { status: 'Réception avec réserves', receptionCommission: { members: ['A B'], date: '2026-04-10' as never } } } as Partial<Project>)],
-    ['LIQUIDATION invoice to certify', () => projectAt('LIQUIDATION', { execution: { status: 'Terminé', invoice: { url: '#' } } } as Partial<Project>)],
-    ['payment rejected by SOR', () => projectAt('LIQUIDATION', { payment: { status: 'Rejeté par SOR', sorRemarks: 'Facture manquante' } } as Partial<Project>)],
+    [
+      'EXECUTION waiting for reception',
+      () => projectAt('EXECUTION', { execution: { status: 'En attente de réception' } } as Partial<Project>),
+    ],
+    [
+      'RECEPTION with reserves',
+      () =>
+        projectAt('RECEPTION', {
+          execution: {
+            status: 'Réception avec réserves',
+            receptionCommission: { members: ['A B'], date: '2026-04-10' as never },
+          },
+        } as Partial<Project>),
+    ],
+    [
+      'LIQUIDATION invoice to certify',
+      () => projectAt('LIQUIDATION', { execution: { status: 'Terminé', invoice: { url: '#' } } } as Partial<Project>),
+    ],
+    [
+      'payment rejected by SOR',
+      () =>
+        projectAt('LIQUIDATION', {
+          payment: { status: 'Rejeté par SOR', sorRemarks: 'Facture manquante' },
+        } as Partial<Project>),
+    ],
   ];
   it.each(scenarios)('%s', async (_t, make) => {
     const p = make();
-    const mount = () => { prepare(p); consult('p1', st.id, ['doc-1', 'doc-2']); return view(p); };
+    const mount = () => {
+      prepare(p);
+      consult('p1', st.id, ['doc-1', 'doc-2']);
+      return view(p);
+    };
     expect({
       asRendered: await crawl(mount, { before: p }),
       withFieldsFilled: await crawl(mount, { prefill: true, before: p }),
@@ -111,14 +175,19 @@ describe('StDaoView: the draft form', () => {
     const p = projectAt('ELABORATION');
     prepare(p);
     view(p);
-    const saveButtons = () => screen.getAllByRole('button').filter(b => /Enregistrer/.test(b.textContent || ''))
-      .map(b => `${b.textContent?.trim()} disabled=${(b as HTMLButtonElement).disabled}`);
+    const saveButtons = () =>
+      screen
+        .getAllByRole('button')
+        .filter(b => /Enregistrer/.test(b.textContent || ''))
+        .map(b => `${b.textContent?.trim()} disabled=${(b as HTMLButtonElement).disabled}`);
     const before = saveButtons();
     const [titleBox] = screen.getAllByRole('textbox') as HTMLInputElement[];
     await userEvent.clear(titleBox);
     await userEvent.type(titleBox, 'Nouveau titre');
     const after = saveButtons();
-    const save = screen.getAllByRole('button').find(b => /Enregistrer/.test(b.textContent || '') && !(b as HTMLButtonElement).disabled)!;
+    const save = screen
+      .getAllByRole('button')
+      .find(b => /Enregistrer/.test(b.textContent || '') && !(b as HTMLButtonElement).disabled)!;
     await userEvent.click(save);
     await settle();
     expect({ before, after, sent: sent(p), toasts: [...toastLog], afterSave: saveButtons() }).toMatchSnapshot();
@@ -129,7 +198,14 @@ describe('StDaoView: the draft form', () => {
     ['with every required document: the payload, the notification, and the revision marked treated', true],
   ])('submit for validation %s', async (_t, allDocs) => {
     const p = projectAt('ELABORATION');
-    if (allDocs) p.dao.documents.push({ id: 'doc-3', name: 'Avis.pdf', url: '#', category: 'Avis de l’appel d’offre', uploadedBy: 'st1' });
+    if (allDocs)
+      p.dao.documents.push({
+        id: 'doc-3',
+        name: 'Avis.pdf',
+        url: '#',
+        category: 'Avis de l’appel d’offre',
+        uploadedBy: 'st1',
+      });
     p.dao.revisions = [
       { userId: 'sm1', from: 'SM', comment: 'old', date: '2026-02-04T10:00:00Z' as never, treated: false },
       { userId: 'sm1', from: 'SM', comment: 'new', date: '2026-02-05T10:00:00Z' as never, treated: false },
@@ -138,16 +214,34 @@ describe('StDaoView: the draft form', () => {
     view(p);
     const submit = screen.getAllByRole('button').find(b => /Soumettre/.test(b.textContent || ''))!;
     await userEvent.click(submit);
-    const confirm = dialog().getAllByRole('button').filter(b => !/Annuler|Close/.test(b.textContent || '') && !(b as HTMLButtonElement).disabled).pop()!;
+    const confirm = dialog()
+      .getAllByRole('button')
+      .filter(b => !/Annuler|Close/.test(b.textContent || '') && !(b as HTMLButtonElement).disabled)
+      .pop()!;
     await userEvent.click(confirm);
     await settle();
     expect({ sent: sent(p), toasts: [...toastLog] }).toMatchSnapshot();
   });
 
   it.each([
-    ['without a launch date', (p: Project) => { p.dao.expectedLaunchDate = undefined; }],
-    ['with a lot missing its title', (p: Project) => { p.dao.lots[1].title = ''; }],
-    ['with a lot budget of 0', (p: Project) => { p.dao.lots[0].estimatedBudget = 0; }],
+    [
+      'without a launch date',
+      (p: Project) => {
+        p.dao.expectedLaunchDate = undefined;
+      },
+    ],
+    [
+      'with a lot missing its title',
+      (p: Project) => {
+        p.dao.lots[1].title = '';
+      },
+    ],
+    [
+      'with a lot budget of 0',
+      (p: Project) => {
+        p.dao.lots[0].estimatedBudget = 0;
+      },
+    ],
   ])('submit is refused %s', async (_t, tweak) => {
     const p = projectAt('ELABORATION');
     tweak(p);
@@ -157,7 +251,10 @@ describe('StDaoView: the draft form', () => {
     const disabled = (submit as HTMLButtonElement).disabled;
     if (!disabled) {
       await userEvent.click(submit);
-      const confirm = dialog().getAllByRole('button').filter(b => !/Annuler|Close/.test(b.textContent || '') && !(b as HTMLButtonElement).disabled).pop();
+      const confirm = dialog()
+        .getAllByRole('button')
+        .filter(b => !/Annuler|Close/.test(b.textContent || '') && !(b as HTMLButtonElement).disabled)
+        .pop();
       if (confirm) await userEvent.click(confirm);
       await settle();
     }
@@ -168,10 +265,19 @@ describe('StDaoView: the draft form', () => {
     const p = projectAt('ELABORATION');
     prepare(p);
     const { useProjectMasterStore } = await import('@/stores/project-master-store');
-    useProjectMasterStore.setState({ projectMasters: [
-      { id: 'pm1', title: 'Programme froid 2026' },
-      { id: 'pm2', title: 'Programme eau 2026', priority: 'Élevée', nature: 'Fournitures', passationMode: 'Consultation', expectedLaunchDate: '2026-09-01' },
-    ] } as never);
+    useProjectMasterStore.setState({
+      projectMasters: [
+        { id: 'pm1', title: 'Programme froid 2026' },
+        {
+          id: 'pm2',
+          title: 'Programme eau 2026',
+          priority: 'Élevée',
+          nature: 'Fournitures',
+          passationMode: 'Consultation',
+          expectedLaunchDate: '2026-09-01',
+        },
+      ],
+    } as never);
     view(p);
     const before = outline();
     const combos = screen.queryAllByRole('combobox');

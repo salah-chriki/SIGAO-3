@@ -1,6 +1,6 @@
 /**
  * API interceptor for handling document ownership permission errors
- * 
+ *
  * This module provides interceptor functionality to catch 403 Forbidden responses
  * and convert them to user-friendly ownership error messages.
  */
@@ -37,7 +37,7 @@ class PermissionErrorHandler {
    */
   addListener(callback: (error: OwnershipError) => void): () => void {
     this.listeners.add(callback);
-    
+
     // Return unsubscribe function
     return () => {
       this.listeners.delete(callback);
@@ -49,7 +49,7 @@ class PermissionErrorHandler {
    */
   handleError(originalError: any, documentId?: string, documentName?: string): OwnershipError {
     const { documentId: extractedDocId, documentName: extractedDocName } = extractDocumentInfoFromError(originalError);
-    
+
     const ownershipError = mapToOwnershipError(
       originalError.response?.data || originalError,
       documentId || extractedDocId,
@@ -71,10 +71,10 @@ class PermissionErrorHandler {
         detail: {
           error: ownershipError,
           originalError,
-          timestamp: Date.now()
-        }
+          timestamp: Date.now(),
+        },
       }) as PermissionErrorEvent;
-      
+
       window.dispatchEvent(event);
     }
 
@@ -103,14 +103,14 @@ export async function interceptPermissionErrors<T>(
     if (error.response?.status === 403 || error.status === 403) {
       const handler = PermissionErrorHandler.getInstance();
       const ownershipError = handler.handleError(error, context?.documentId, context?.documentName);
-      
+
       // Re-throw with enhanced error information
       const enhancedError = new Error(ownershipError.userMessage);
       (enhancedError as any).ownershipError = ownershipError;
       (enhancedError as any).originalError = error;
       throw enhancedError;
     }
-    
+
     // Re-throw non-permission errors as-is
     throw error;
   }
@@ -123,10 +123,10 @@ export function usePermissionErrorHandler(callback: (error: OwnershipError) => v
   if (typeof window === 'undefined') return;
 
   const handler = PermissionErrorHandler.getInstance();
-  
+
   // Set up listener
   const unsubscribe = handler.addListener(callback);
-  
+
   // Clean up on unmount (this should be called in useEffect cleanup)
   return unsubscribe;
 }

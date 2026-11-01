@@ -1,7 +1,7 @@
 import type { Metadata, Viewport } from 'next';
 import { Inter, JetBrains_Mono } from 'next/font/google';
 import './globals.css';
-import { Toaster } from "@/components/ui/toaster";
+import { Toaster } from '@/components/ui/toaster';
 import { StoreProvider } from '@/components/shared/store-provider';
 import { PageTransitionManager } from '@/components/layout/page-transition-manager';
 import AuthErrorHandler from '@/components/auth/auth-error-handler';
@@ -15,12 +15,12 @@ export const viewport: Viewport = {
   maximumScale: 5,
 };
 export const metadata: Metadata = {
-  title: "SIGAO",
+  title: 'SIGAO',
   description: "Système Informatique de Gestion d'Appels d'Offres",
   keywords: "Tenders Manager, appels d'offres, gestion, tenders, procurement",
-  authors: [{ name: "Tenders Manager" }],
-  viewport: "width=device-width, initial-scale=1, maximum-scale=5",
-  robots: "noindex, nofollow", // Since this is internal
+  authors: [{ name: 'Tenders Manager' }],
+  viewport: 'width=device-width, initial-scale=1, maximum-scale=5',
+  robots: 'noindex, nofollow', // Since this is internal
 };
 
 const inter = Inter({
@@ -52,18 +52,16 @@ export default async function RootLayout({
         <meta name="color-scheme" content="light dark" />
         <meta name="theme-color" content="#1a2332" />
       </head>
-      <body className={cn("font-body antialiased", inter.variable, jetbrainsMono.variable)} suppressHydrationWarning>
+      <body className={cn('font-body antialiased', inter.variable, jetbrainsMono.variable)} suppressHydrationWarning>
         <StoreProvider>
           <AuthErrorHandler>
-            <PermissionErrorHandler 
+            <PermissionErrorHandler
               showAsToast={true}
               maxErrors={3}
               autoDismissTimeout={8000}
               className="fixed top-4 right-4 z-50 max-w-md"
             />
-            <PageTransitionManager>
-              {children}
-            </PageTransitionManager>
+            <PageTransitionManager>{children}</PageTransitionManager>
           </AuthErrorHandler>
         </StoreProvider>
         <Toaster />

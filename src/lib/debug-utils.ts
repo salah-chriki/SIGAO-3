@@ -10,7 +10,7 @@ export function debugRequest(url: string, options: RequestInit) {
   console.log('URL:', url);
   console.log('Method:', options.method || 'GET');
   console.log('Headers:', Object.fromEntries(new Headers(options.headers || {})));
-  
+
   if (options.body) {
     try {
       const body = JSON.parse(options.body.toString());
@@ -19,7 +19,7 @@ export function debugRequest(url: string, options: RequestInit) {
       console.log('Body (raw):', options.body);
     }
   }
-  
+
   console.log('====================');
 }
 
@@ -31,7 +31,7 @@ export async function debugResponse(response: Response) {
   console.log('Status:', response.status);
   console.log('Status Text:', response.statusText);
   console.log('Headers:', Object.fromEntries(response.headers));
-  
+
   try {
     const text = await response.clone().text();
     try {
@@ -43,6 +43,6 @@ export async function debugResponse(response: Response) {
   } catch (e) {
     console.log('Could not read response body');
   }
-  
+
   console.log('=====================');
 }

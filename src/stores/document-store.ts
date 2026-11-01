@@ -56,5 +56,5 @@ export const useDocumentStore = create<DocumentStoreState>((set, get) => ({
       delete copy[daoId];
       return { byDaoId: copy };
     });
-  }
+  },
 }));

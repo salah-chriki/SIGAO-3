@@ -16,7 +16,7 @@ export function FormSkeleton({ fields = 5 }: FormSkeletonProps) {
           <Skeleton className="h-10 w-full rounded-md" />
         </div>
       ))}
-      
+
       <div className="flex justify-end gap-3 pt-6">
         <Skeleton className="h-10 w-24 rounded-full" />
         <Skeleton className="h-10 w-24 rounded-full" />

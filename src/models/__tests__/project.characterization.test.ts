@@ -13,9 +13,15 @@ import {
 
 function summary(overrides: Record<string, unknown> = {}, dao: Record<string, unknown> = {}) {
   return {
-    id: 'p1', name: 'Nettoyage', initiatorId: 'st1', divisionId: 'div-a', directionId: 'dir-a', stage: 'TENDERING',
+    id: 'p1',
+    name: 'Nettoyage',
+    initiatorId: 'st1',
+    divisionId: 'div-a',
+    directionId: 'dir-a',
+    stage: 'TENDERING',
     initiator: { name: 'ST One' },
-    createdAt: '2026-01-02T08:00:00Z', updatedAt: '2026-01-03T08:00:00Z',
+    createdAt: '2026-01-02T08:00:00Z',
+    updatedAt: '2026-01-03T08:00:00Z',
     dao: { estimatedBudget: 1000, documentsCount: 2, lotsCount: 1, ...dao },
     ...overrides,
   };
@@ -28,18 +34,20 @@ describe('isProjectSummary', () => {
     expect(isProjectSummary(summary())).toBe(true);
   });
 
-  it.each([undefined, null, 0, 'p1', true])('rejects a non-object (%s)', (value) => {
+  it.each([undefined, null, 0, 'p1', true])('rejects a non-object (%s)', value => {
     expect(isProjectSummary(value)).toBe(false);
   });
 
   it.each(['id', 'name', 'initiatorId', 'divisionId', 'directionId', 'stage'])(
-    'rejects when the required string %s is missing or not a string', (field) => {
+    'rejects when the required string %s is missing or not a string',
+    field => {
       expect(isProjectSummary(summary({ [field]: undefined }))).toBe(false);
       expect(isProjectSummary(summary({ [field]: 42 }))).toBe(false);
       expect(isProjectSummary(summary({ [field]: '' }))).toBe(true); // empty strings pass
-    });
+    }
+  );
 
-  it.each(['createdAt', 'updatedAt'])('%s: accepts a parseable string or a Date, rejects the rest', (field) => {
+  it.each(['createdAt', 'updatedAt'])('%s: accepts a parseable string or a Date, rejects the rest', field => {
     expect(isProjectSummary(summary({ [field]: new Date('2026-01-01') }))).toBe(true);
     expect(isProjectSummary(summary({ [field]: '2026-01-01' }))).toBe(true);
     expect(isProjectSummary(summary({ [field]: 'not a date' }))).toBe(false);
@@ -101,8 +109,11 @@ describe('isProjectSummary', () => {
 
   it('rejects functions that carry the right properties (the typeof "object" checks)', () => {
     // defineProperty, not Object.assign: a function's own `name` is read-only
-    const fn = (props: Record<string, unknown>) => Object.entries(props).reduce(
-      (f, [k, value]) => Object.defineProperty(f, k, { value, enumerable: true }), (() => {}) as object);
+    const fn = (props: Record<string, unknown>) =>
+      Object.entries(props).reduce(
+        (f, [k, value]) => Object.defineProperty(f, k, { value, enumerable: true }),
+        (() => {}) as object
+      );
     const s = summary();
     expect(isProjectSummary(fn(s))).toBe(false);
     expect(isProjectSummary(summary({ dao: fn(s.dao) }))).toBe(false);
@@ -172,8 +183,9 @@ describe('transformAndValidateProjectSummaryArray', () => {
   it('throws on the first invalid item, with its index, and logs it', () => {
     const log = vi.spyOn(console, 'error').mockImplementation(() => {});
     const bad = summary({ id: 3 });
-    expect(() => transformAndValidateProjectSummaryArray([summary(), bad, summary({ stage: 1 })]))
-      .toThrow('Invalid data format at index 1 - data does not match ProjectSummary interface');
+    expect(() => transformAndValidateProjectSummaryArray([summary(), bad, summary({ stage: 1 })])).toThrow(
+      'Invalid data format at index 1 - data does not match ProjectSummary interface'
+    );
     expect(log).toHaveBeenCalledTimes(1);
     expect(log).toHaveBeenCalledWith('Invalid ProjectSummary at index 1:', bad);
   });

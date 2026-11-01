@@ -78,8 +78,8 @@ export interface CreateProjectWithDocumentsResponse {
 export interface ProjectStoreWithDocuments {
   // Existing ProjectStore methods would be here...
   addProjectWithDocuments: (
-    project: Project, 
-    files: File[], 
+    project: Project,
+    files: File[],
     categories: DocumentCategory[]
   ) => Promise<Project | undefined>;
 }

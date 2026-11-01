@@ -1,11 +1,11 @@
 'use client';
 
 import { useState, useEffect } from 'react';
-import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Button } from '@/components/ui/button';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
-import { ShieldAlert, ArrowLeft } from "lucide-react";
-import Link from "next/link";
+import { ShieldAlert, ArrowLeft } from 'lucide-react';
+import Link from 'next/link';
 
 // Loading skeleton component that follows UI/UX best practices
 function UnauthorizedPageSkeleton() {
@@ -56,9 +56,7 @@ export default function UnauthorizedPage() {
             <ShieldAlert className="h-12 w-12 text-destructive" />
           </div>
           <CardTitle className="mt-4">Accès non autorisé</CardTitle>
-          <CardDescription>
-            Vous n'avez pas les permissions nécessaires pour accéder à cette page.
-          </CardDescription>
+          <CardDescription>Vous n'avez pas les permissions nécessaires pour accéder à cette page.</CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
           <Button asChild className="w-full">
@@ -70,5 +68,5 @@ export default function UnauthorizedPage() {
         </CardContent>
       </Card>
     </main>
-  )
+  );
 }

@@ -23,7 +23,7 @@ export function PermissionLoadingIndicator({
   errorMessage,
   variant = 'inline',
   className,
-  children
+  children,
 }: PermissionLoadingIndicatorProps) {
   if (!isLoading && !hasError) {
     return <>{children}</>;
@@ -63,10 +63,7 @@ export function PermissionLoadingIndicator({
   switch (variant) {
     case 'badge':
       return (
-        <Badge 
-          variant={hasError ? 'destructive' : 'secondary'} 
-          className={cn('flex items-center gap-1', className)}
-        >
+        <Badge variant={hasError ? 'destructive' : 'secondary'} className={cn('flex items-center gap-1', className)}>
           {renderContent()}
         </Badge>
       );
@@ -110,7 +107,7 @@ export function PermissionValidationStatus({
   hasPermission,
   isAdmin = false,
   errorMessage,
-  className
+  className,
 }: PermissionValidationStatusProps) {
   if (isValidating) {
     return (

@@ -39,8 +39,8 @@ export function DgApprovalCard({ documents, onGoToDocuments }: DgApprovalCardPro
       <AlertTitle>Accord du Directeur Général requis</AlertTitle>
       <AlertDescription className="space-y-3">
         <p>
-          Le document d'accord du Directeur Général doit être téléversé avant la publication de l'appel d'offres.
-          Il peut être ajouté à n'importe quelle étape via l'onglet des documents.
+          Le document d'accord du Directeur Général doit être téléversé avant la publication de l'appel d'offres. Il
+          peut être ajouté à n'importe quelle étape via l'onglet des documents.
         </p>
         <Button variant="outline" size="sm" onClick={onGoToDocuments}>
           <Upload className="mr-2 h-4 w-4" />

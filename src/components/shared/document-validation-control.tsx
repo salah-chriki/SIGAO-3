@@ -3,7 +3,14 @@
 import React, { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog';
 import { Textarea } from '@/components/ui/textarea';
 import { Label } from '@/components/ui/label';
 import { Check, X, AlertCircle } from 'lucide-react';
@@ -29,7 +36,8 @@ export function DocumentValidationControl({
   onStatusChange,
   compact = false,
 }: DocumentValidationControlProps) {
-  const { getStatus, validateDocument, rejectDocument, clearValidation, getValidationStatus } = useDocumentValidation(projectId);
+  const { getStatus, validateDocument, rejectDocument, clearValidation, getValidationStatus } =
+    useDocumentValidation(projectId);
   const [isRejectDialogOpen, setIsRejectDialogOpen] = useState(false);
   const [rejectionReason, setRejectionReason] = useState('');
 
@@ -37,7 +45,7 @@ export function DocumentValidationControl({
   const status = getStatus(documentId);
   const validation = getValidationStatus(documentId);
   const currentUser = useCurrentUser();
-  
+
   const isOwner = document.uploadedBy === currentUser?.id;
 
   const handleValidate = () => {
@@ -122,9 +130,7 @@ export function DocumentValidationControl({
         <Button
           size="sm"
           variant={status === 'validated' ? 'default' : 'outline'}
-          className={cn(
-            status === 'validated' && 'bg-green-600 hover:bg-green-700'
-          )}
+          className={cn(status === 'validated' && 'bg-green-600 hover:bg-green-700')}
           onClick={handleValidate}
         >
           <Check className="h-4 w-4 mr-1" />
@@ -134,9 +140,7 @@ export function DocumentValidationControl({
         <Button
           size="sm"
           variant={status === 'rejected' ? 'default' : 'outline'}
-          className={cn(
-            status === 'rejected' && 'bg-red-600 hover:bg-red-700'
-          )}
+          className={cn(status === 'rejected' && 'bg-red-600 hover:bg-red-700')}
           onClick={handleRejectClick}
         >
           <X className="h-4 w-4 mr-1" />
@@ -144,11 +148,7 @@ export function DocumentValidationControl({
         </Button>
 
         {status !== 'pending' && (
-          <Button
-            size="sm"
-            variant="outline"
-            onClick={handleClear}
-          >
+          <Button size="sm" variant="outline" onClick={handleClear}>
             Effacer
           </Button>
         )}
@@ -159,9 +159,7 @@ export function DocumentValidationControl({
         <DialogContent>
           <DialogHeader>
             <DialogTitle>Rejeter le document</DialogTitle>
-            <DialogDescription>
-              Veuillez fournir une raison pour le rejet de {document.name}
-            </DialogDescription>
+            <DialogDescription>Veuillez fournir une raison pour le rejet de {document.name}</DialogDescription>
           </DialogHeader>
 
           <div className="space-y-3">
@@ -171,7 +169,7 @@ export function DocumentValidationControl({
                 id="rejection-reason"
                 placeholder="Expliquez pourquoi ce document est rejeté..."
                 value={rejectionReason}
-                onChange={(e) => setRejectionReason(e.target.value)}
+                onChange={e => setRejectionReason(e.target.value)}
                 rows={4}
                 className="mt-1"
               />
@@ -179,16 +177,10 @@ export function DocumentValidationControl({
           </div>
 
           <DialogFooter>
-            <Button
-              variant="outline"
-              onClick={() => setIsRejectDialogOpen(false)}
-            >
+            <Button variant="outline" onClick={() => setIsRejectDialogOpen(false)}>
               Annuler
             </Button>
-            <Button
-              className="bg-red-600 hover:bg-red-700"
-              onClick={handleConfirmReject}
-            >
+            <Button className="bg-red-600 hover:bg-red-700" onClick={handleConfirmReject}>
               <X className="h-4 w-4 mr-1" />
               Confirmer le rejet
             </Button>

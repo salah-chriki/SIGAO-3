@@ -65,10 +65,19 @@ const fixtures = {
   passwordExpired: { needsChange: true, isExpired: true, daysUntilExpiration: 0 },
   directions: [{ id: 'dir-1', name: 'Direction 1', abbreviation: 'D1' }],
   divisions: [{ id: 'div-1', name: 'Division 1', abbreviation: 'DV1', directionId: 'dir-1' }],
-  users: [{ id: 'u-sm', fullName: 'Perf SM', role: 'SM' }, { id: 'u-st', fullName: 'Perf ST', role: 'ST' }],
-  projects: [{ id: 'p-1', title: 'Projet 1', history: [] }, { id: 'p-2', title: 'Projet 2', history: [] }],
+  users: [
+    { id: 'u-sm', fullName: 'Perf SM', role: 'SM' },
+    { id: 'u-st', fullName: 'Perf ST', role: 'ST' },
+  ],
+  projects: [
+    { id: 'p-1', title: 'Projet 1', history: [] },
+    { id: 'p-2', title: 'Projet 2', history: [] },
+  ],
   projectMasters: [{ id: 'pm-1', title: 'Cadre 1' }],
-  notifications: [{ id: 'n-1', isRead: false, message: 'a' }, { id: 'n-2', isRead: true, message: 'b' }],
+  notifications: [
+    { id: 'n-1', isRead: false, message: 'a' },
+    { id: 'n-2', isRead: true, message: 'b' },
+  ],
 };
 
 function healthyBackend() {
@@ -119,8 +128,16 @@ const loaded = {
   notifications: fixtures.notifications,
   unreadCount: 1,
 };
-const empty = { allUsers: [], directions: [], divisions: [], projects: [], projectMasters: [], notifications: [], unreadCount: 0 };
-const requestedDatasets = () => DATASETS.filter((d) => backend.requested.includes(d));
+const empty = {
+  allUsers: [],
+  directions: [],
+  divisions: [],
+  projects: [],
+  projectMasters: [],
+  notifications: [],
+  unreadCount: 0,
+};
+const requestedDatasets = () => DATASETS.filter(d => backend.requested.includes(d));
 
 const assignMock = vi.fn();
 
@@ -135,7 +152,10 @@ describe.each([
     resetStores();
     localStorage.clear();
     vi.stubGlobal('fetch', fetchMock);
-    Object.defineProperty(window, 'location', { configurable: true, value: { ...window.location, pathname: '/daos', assign: assignMock } });
+    Object.defineProperty(window, 'location', {
+      configurable: true,
+      value: { ...window.location, pathname: '/daos', assign: assignMock },
+    });
     assignMock.mockClear();
     vi.spyOn(console, 'warn').mockImplementation(() => {});
     vi.spyOn(console, 'error').mockImplementation(() => {});
@@ -151,7 +171,13 @@ describe.each([
       const token = jwt(3600);
       useAuthStore.setState({ token });
       await expect(useAuthStore.getState().restoreSession()).resolves.toBe(true);
-      expect(state()).toEqual({ user: fixtures.user, token, isAuthenticated: true, passwordStatus: fixtures.passwordOk, ...loaded });
+      expect(state()).toEqual({
+        user: fixtures.user,
+        token,
+        isAuthenticated: true,
+        passwordStatus: fixtures.passwordOk,
+        ...loaded,
+      });
       expect(assignMock).not.toHaveBeenCalled();
     });
 
@@ -192,7 +218,13 @@ describe.each([
       useAuthStore.setState({ token });
       await expect(useAuthStore.getState().restoreSession()).resolves.toBe(true);
       expect(assignMock).toHaveBeenCalledWith('/change-password');
-      expect(state()).toEqual({ user: fixtures.user, token, isAuthenticated: true, passwordStatus: fixtures.passwordExpired, ...empty });
+      expect(state()).toEqual({
+        user: fixtures.user,
+        token,
+        isAuthenticated: true,
+        passwordStatus: fixtures.passwordExpired,
+        ...empty,
+      });
       expect(requestedDatasets()).toEqual([]);
     });
 
@@ -209,7 +241,14 @@ describe.each([
       const token = jwt(3600);
       useAuthStore.setState({ token });
       await expect(useAuthStore.getState().restoreSession()).resolves.toBe(true);
-      expect(state()).toEqual({ user: fixtures.user, token, isAuthenticated: true, passwordStatus: fixtures.passwordOk, ...loaded, projects: [] });
+      expect(state()).toEqual({
+        user: fixtures.user,
+        token,
+        isAuthenticated: true,
+        passwordStatus: fixtures.passwordOk,
+        ...loaded,
+        projects: [],
+      });
     });
 
     it('backend unreachable during validation: logs out', async () => {
@@ -226,19 +265,29 @@ describe.each([
       const token = (backend.routes.get('auth/login') as { body: { token: string } }).body.token;
       expect(result).toEqual({ user: fixtures.user, token });
       expect(localStorage.getItem('token')).toBe(token);
-      expect(state()).toEqual({ user: fixtures.user, token, isAuthenticated: true, passwordStatus: fixtures.passwordOk, ...loaded });
+      expect(state()).toEqual({
+        user: fixtures.user,
+        token,
+        isAuthenticated: true,
+        passwordStatus: fixtures.passwordOk,
+        ...loaded,
+      });
     });
 
     it('invalid credentials: throws the backend message and loads nothing', async () => {
       backend.routes.set('auth/login', { status: 401, body: { message: 'Identifiants invalides' } });
-      await expect(useAuthStore.getState().login({ email: 'sm@example.test', password: 'bad' })).rejects.toThrow('Identifiants invalides');
+      await expect(useAuthStore.getState().login({ email: 'sm@example.test', password: 'bad' })).rejects.toThrow(
+        'Identifiants invalides'
+      );
       expect(state()).toEqual({ user: null, token: null, isAuthenticated: false, passwordStatus: null, ...empty });
       expect(requestedDatasets()).toEqual([]);
     });
 
     it('password must be changed: redirects, throws PASSWORD_EXPIRED_REDIRECT, loads no data', async () => {
       backend.routes.set('auth/password-status', { status: 200, body: fixtures.passwordExpired });
-      await expect(useAuthStore.getState().login({ email: 'sm@example.test', password: 'x' })).rejects.toThrow('PASSWORD_EXPIRED_REDIRECT');
+      await expect(useAuthStore.getState().login({ email: 'sm@example.test', password: 'x' })).rejects.toThrow(
+        'PASSWORD_EXPIRED_REDIRECT'
+      );
       expect(assignMock).toHaveBeenCalledWith('/change-password');
       expect(useAuthStore.getState().passwordStatus).toEqual(fixtures.passwordExpired);
       expect(requestedDatasets()).toEqual([]);

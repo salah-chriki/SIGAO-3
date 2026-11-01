@@ -18,13 +18,13 @@ export function DocumentSkeleton({ showUploader = false, documentCount = 5 }: Do
             <Skeleton className="h-6 w-48" />
             <Skeleton className="h-4 w-32 mt-2" />
           </div>
-          
+
           <div className="flex items-center gap-4 flex-wrap">
             <div className="flex items-center gap-2">
               <Skeleton className="h-8 w-8 rounded-full" />
               <Skeleton className="h-4 w-16" />
             </div>
-            
+
             <div className="flex gap-2 flex-wrap">
               <Skeleton className="h-5 w-12" />
               <Skeleton className="h-5 w-12" />
@@ -33,7 +33,7 @@ export function DocumentSkeleton({ showUploader = false, documentCount = 5 }: Do
           </div>
         </div>
       </CardHeader>
-      
+
       <CardContent className="space-y-6">
         {showUploader && (
           <>
@@ -41,7 +41,7 @@ export function DocumentSkeleton({ showUploader = false, documentCount = 5 }: Do
               <Skeleton className="h-5 w-40" />
               <Skeleton className="h-12 w-full" />
             </div>
-            
+
             <div className="space-y-4 p-4 border rounded-lg">
               <div className="flex items-center gap-3">
                 <Skeleton className="h-10 w-10 rounded-full" />
@@ -54,7 +54,7 @@ export function DocumentSkeleton({ showUploader = false, documentCount = 5 }: Do
             </div>
           </>
         )}
-        
+
         {/* Document list skeleton */}
         <div className="space-y-3">
           <div className="flex items-center justify-between">
@@ -64,7 +64,7 @@ export function DocumentSkeleton({ showUploader = false, documentCount = 5 }: Do
               <Skeleton className="h-8 w-8 rounded-full" />
             </div>
           </div>
-          
+
           <div className="space-y-2">
             {Array.from({ length: documentCount }).map((_, i) => (
               <div key={i} className="flex items-center justify-between gap-4 p-3 border rounded">

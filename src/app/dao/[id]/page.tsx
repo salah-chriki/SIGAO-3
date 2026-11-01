@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useProjectStore } from '@/stores/project-store';
@@ -22,7 +21,6 @@ import { RefreshCw } from 'lucide-react';
 import { isFlagOn } from '@/lib/feature-flags';
 import type { User } from '@/lib/types';
 
-
 function DaoLoadingSkeleton() {
   return (
     <div className="space-y-8">
@@ -36,14 +34,27 @@ function DaoLoadingSkeleton() {
   );
 }
 
-const AdminDaoView = dynamic(() => import('@/app/dao/[id]/components/admin-dao-view'), { loading: () => <DaoLoadingSkeleton /> });
-const StDaoView = dynamic(() => import('@/app/dao/[id]/components/st-dao-view'), { loading: () => <DaoLoadingSkeleton /> });
-const SmDaoView = dynamic(() => import('@/app/dao/[id]/components/sm-dao-view'), { loading: () => <DaoLoadingSkeleton /> });
-const CeDaoView = dynamic(() => import('@/app/dao/[id]/components/ce-dao-view'), { loading: () => <DaoLoadingSkeleton /> });
-const SbDaoView = dynamic(() => import('@/app/dao/[id]/components/sb-dao-view'), { loading: () => <DaoLoadingSkeleton /> });
-const SorDaoView = dynamic(() => import('@/app/dao/[id]/components/sor-dao-view'), { loading: () => <DaoLoadingSkeleton /> });
-const TpDaoView = dynamic(() => import('@/app/dao/[id]/components/tp-dao-view'), { loading: () => <DaoLoadingSkeleton /> });
-
+const AdminDaoView = dynamic(() => import('@/app/dao/[id]/components/admin-dao-view'), {
+  loading: () => <DaoLoadingSkeleton />,
+});
+const StDaoView = dynamic(() => import('@/app/dao/[id]/components/st-dao-view'), {
+  loading: () => <DaoLoadingSkeleton />,
+});
+const SmDaoView = dynamic(() => import('@/app/dao/[id]/components/sm-dao-view'), {
+  loading: () => <DaoLoadingSkeleton />,
+});
+const CeDaoView = dynamic(() => import('@/app/dao/[id]/components/ce-dao-view'), {
+  loading: () => <DaoLoadingSkeleton />,
+});
+const SbDaoView = dynamic(() => import('@/app/dao/[id]/components/sb-dao-view'), {
+  loading: () => <DaoLoadingSkeleton />,
+});
+const SorDaoView = dynamic(() => import('@/app/dao/[id]/components/sor-dao-view'), {
+  loading: () => <DaoLoadingSkeleton />,
+});
+const TpDaoView = dynamic(() => import('@/app/dao/[id]/components/tp-dao-view'), {
+  loading: () => <DaoLoadingSkeleton />,
+});
 
 function NotFoundAlert({ id }: { id: string }) {
   return (
@@ -80,7 +91,7 @@ function ListDaoDetailsPage() {
   }, [fetchProjects, user]);
 
   const project = projects.find(p => p.id === id);
-  
+
   // Cache the last known project so re-fetches don't unmount the view
   const cachedProjectRef = useRef<typeof project>(project);
   if (project) {
@@ -146,7 +157,9 @@ function PerViewDaoDetailsPage() {
         <AlertTitle>Erreur</AlertTitle>
         <AlertDescription className="space-y-3">
           <p>L'appel d'offres n'a pas pu être chargé.</p>
-          <Button variant="outline" size="sm" onClick={() => fetchProjectDetail(id)}>Réessayer</Button>
+          <Button variant="outline" size="sm" onClick={() => fetchProjectDetail(id)}>
+            Réessayer
+          </Button>
         </AlertDescription>
       </Alert>
     </main>
@@ -178,11 +191,11 @@ function DaoDetailsContent({ project: displayProject, user }: { project: Project
           stage: previousStage,
           dao: {
             ...reset.dao,
-            stage: previousStage
+            stage: previousStage,
           },
           // No history entries: the forward transition's records are deleted above,
           // and we don't want to record the revert itself for a clean full reverse.
-          history: []
+          history: [],
         };
         await useProjectStore.getState().updateProject(updatedProject);
         alert(`Succès! Le projet a été reculé à l'étape: ${previousStage}`);
@@ -190,7 +203,7 @@ function DaoDetailsContent({ project: displayProject, user }: { project: Project
         alert(`Erreur lors du recul de l'étape: ${e.message}`);
       }
     } else {
-      alert("Ce projet est déjà à la première étape.");
+      alert('Ce projet est déjà à la première étape.');
     }
   };
 
@@ -215,7 +228,7 @@ function DaoDetailsContent({ project: displayProject, user }: { project: Project
       default:
         return <div>Aucune vue disponible pour votre rôle.</div>;
     }
-  }
+  };
 
   return (
     <main className="flex-1 space-y-8 p-4 md:p-8">
@@ -227,7 +240,11 @@ function DaoDetailsContent({ project: displayProject, user }: { project: Project
         <div className="space-y-1 flex-1">
           <div className="flex items-center gap-4">
             <h1 className="text-3xl md:text-4xl font-bold font-headline">{displayProject.name}</h1>
-            {displayProject.dao.reference && <Badge variant="outline" className="text-base font-mono">{displayProject.dao.reference}</Badge>}
+            {displayProject.dao.reference && (
+              <Badge variant="outline" className="text-base font-mono">
+                {displayProject.dao.reference}
+              </Badge>
+            )}
 
             {/* Dev Only: Go Back Button */}
             {process.env.NODE_ENV === 'development' && (
@@ -255,7 +272,7 @@ function DaoDetailsContent({ project: displayProject, user }: { project: Project
       )}
       {renderView()}
     </main>
-  )
+  );
 }
 
 function DaoDetailsPage() {

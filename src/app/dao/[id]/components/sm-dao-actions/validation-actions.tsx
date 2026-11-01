@@ -1,12 +1,21 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Button } from "@/components/ui/button";
-import { Textarea } from "@/components/ui/textarea";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
-import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
-import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
-import { Calendar } from "@/components/ui/calendar";
+import { Button } from '@/components/ui/button';
+import { Textarea } from '@/components/ui/textarea';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
+import {
+  Dialog,
+  DialogClose,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from '@/components/ui/dialog';
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
+import { Calendar } from '@/components/ui/calendar';
 import { cn } from '@/lib/utils';
 import { CalendarIcon, Send, X, AlertTriangle } from 'lucide-react';
 import { Project } from '@/models/project';
@@ -43,10 +52,7 @@ export function ValidationActions({ project, handleSendToCE, handleReturnToST }:
   const recentCeComment = useMemo(() => {
     // Look for the most recent CE validation or revision request with details
     const ceEvents = project.history
-      .filter(h =>
-        (h.action.includes('DAO_VALIDATED_CE') || h.action.includes('DAO_REVISION_REQUEST_CE')) &&
-        h.details
-      )
+      .filter(h => (h.action.includes('DAO_VALIDATED_CE') || h.action.includes('DAO_REVISION_REQUEST_CE')) && h.details)
       .sort((a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime());
 
     return ceEvents.length > 0 ? ceEvents[0] : null;
@@ -98,7 +104,11 @@ export function ValidationActions({ project, handleSendToCE, handleReturnToST }:
 
   // Mark the last user required action comment as viewed when it's displayed
   useEffect(() => {
-    if (lastUserRequiredActionComment && lastUserRequiredActionComment.id && !viewedComments.has(lastUserRequiredActionComment.id)) {
+    if (
+      lastUserRequiredActionComment &&
+      lastUserRequiredActionComment.id &&
+      !viewedComments.has(lastUserRequiredActionComment.id)
+    ) {
       markCommentAsViewed(lastUserRequiredActionComment);
     }
   }, [lastUserRequiredActionComment, viewedComments]);
@@ -176,23 +186,29 @@ export function ValidationActions({ project, handleSendToCE, handleReturnToST }:
       <div className="flex flex-wrap gap-4 items-center">
         <Dialog onOpenChange={handleDialogOpen}>
           <DialogTrigger asChild>
-            <Button><Send className="mr-2 h-4 w-4" />Transmettre à la CE pour Validation</Button>
+            <Button>
+              <Send className="mr-2 h-4 w-4" />
+              Transmettre à la CE pour Validation
+            </Button>
           </DialogTrigger>
           <DialogContent className="sm:max-w-xl">
             <DialogHeader>
               <DialogTitle>Transmettre à la CE ?</DialogTitle>
               <DialogDescription>
-                Le DAO sera envoyé à la Commission d'Évaluation pour approbation finale avant l'appel d'offres. Assurez-vous que toutes les corrections du ST ont été intégrées.
+                Le DAO sera envoyé à la Commission d'Évaluation pour approbation finale avant l'appel d'offres.
+                Assurez-vous que toutes les corrections du ST ont été intégrées.
               </DialogDescription>
             </DialogHeader>
             <div className="py-4 space-y-4">
               {!project.dao.reference && (
                 <div className="space-y-2">
-                  <Label htmlFor="dao-reference">Référence du DAO <span className="text-destructive">*</span></Label>
+                  <Label htmlFor="dao-reference">
+                    Référence du DAO <span className="text-destructive">*</span>
+                  </Label>
                   <Input
                     id="dao-reference"
                     value={daoReference}
-                    onChange={(e) => setDaoReference(e.target.value)}
+                    onChange={e => setDaoReference(e.target.value)}
                     placeholder="Ex: 05/2025"
                     aria-describedby="reference-help"
                     required
@@ -207,8 +223,11 @@ export function ValidationActions({ project, handleSendToCE, handleReturnToST }:
                 <Popover open={isSendDatePickerOpen} onOpenChange={setIsSendDatePickerOpen}>
                   <PopoverTrigger asChild>
                     <Button
-                      variant={"outline"}
-                      className={cn("w-full justify-start text-left font-normal", !actionDate && "text-muted-foreground")}
+                      variant={'outline'}
+                      className={cn(
+                        'w-full justify-start text-left font-normal',
+                        !actionDate && 'text-muted-foreground'
+                      )}
                       aria-label="Sélectionner une date"
                     >
                       <CalendarIcon className="mr-2 h-4 w-4" />
@@ -219,7 +238,10 @@ export function ValidationActions({ project, handleSendToCE, handleReturnToST }:
                     <Calendar
                       mode="single"
                       selected={actionDate}
-                      onSelect={(d) => { setActionDate(d); setIsSendDatePickerOpen(false); }}
+                      onSelect={d => {
+                        setActionDate(d);
+                        setIsSendDatePickerOpen(false);
+                      }}
                       initialFocus
                     />
                   </PopoverContent>
@@ -245,7 +267,10 @@ export function ValidationActions({ project, handleSendToCE, handleReturnToST }:
 
         <Dialog onOpenChange={handleDialogOpen}>
           <DialogTrigger asChild>
-            <Button variant="outline"><X className="mr-2 h-4 w-4" />Retourner au ST pour Corrections</Button>
+            <Button variant="outline">
+              <X className="mr-2 h-4 w-4" />
+              Retourner au ST pour Corrections
+            </Button>
           </DialogTrigger>
           <DialogContent className="sm:max-w-xl">
             <DialogHeader>
@@ -258,7 +283,7 @@ export function ValidationActions({ project, handleSendToCE, handleReturnToST }:
                 <Textarea
                   id="rejection-comments"
                   value={comments}
-                  onChange={(e) => setComments(e.target.value)}
+                  onChange={e => setComments(e.target.value)}
                   placeholder="Les spécifications techniques manquent de clarté..."
                   aria-describedby="comments-help"
                 />
@@ -271,8 +296,11 @@ export function ValidationActions({ project, handleSendToCE, handleReturnToST }:
                 <Popover open={isReturnDatePickerOpen} onOpenChange={setIsReturnDatePickerOpen}>
                   <PopoverTrigger asChild>
                     <Button
-                      variant={"outline"}
-                      className={cn("w-full justify-start text-left font-normal", !actionDate && "text-muted-foreground")}
+                      variant={'outline'}
+                      className={cn(
+                        'w-full justify-start text-left font-normal',
+                        !actionDate && 'text-muted-foreground'
+                      )}
                       aria-label="Sélectionner une date"
                     >
                       <CalendarIcon className="mr-2 h-4 w-4" />
@@ -283,7 +311,10 @@ export function ValidationActions({ project, handleSendToCE, handleReturnToST }:
                     <Calendar
                       mode="single"
                       selected={actionDate}
-                      onSelect={(d) => { setActionDate(d); setIsReturnDatePickerOpen(false); }}
+                      onSelect={d => {
+                        setActionDate(d);
+                        setIsReturnDatePickerOpen(false);
+                      }}
                       initialFocus
                     />
                   </PopoverContent>

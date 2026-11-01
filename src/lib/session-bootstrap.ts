@@ -30,7 +30,9 @@ export interface SessionBootstrap {
 
 // Next.js signals redirect() / notFound() with errors whose digest starts with "NEXT_"
 const isNextControlFlow = (error: unknown) =>
-  typeof error === 'object' && error !== null && String((error as { digest?: unknown }).digest ?? '').startsWith('NEXT_');
+  typeof error === 'object' &&
+  error !== null &&
+  String((error as { digest?: unknown }).digest ?? '').startsWith('NEXT_');
 
 const loaders: Record<StartupDataset, () => Promise<unknown>> = {
   directions: getDirections,
@@ -52,7 +54,7 @@ export async function getStartupData(datasets: StartupDataset[]): Promise<Startu
         if (isNextControlFlow(error)) throw error;
         return [name, { ok: false, error: error instanceof Error ? error.message : String(error) }];
       }
-    }),
+    })
   );
   return Object.fromEntries(results);
 }
@@ -67,15 +69,22 @@ export async function getSessionBootstrap(token: string, datasets: StartupDatase
 
   let validate: SessionBootstrap['validate'];
   try {
-    const response = await fetch(`${API_URL}/auth/validate`, { headers: { ...auth, 'Content-Type': 'application/json' } });
+    const response = await fetch(`${API_URL}/auth/validate`, {
+      headers: { ...auth, 'Content-Type': 'application/json' },
+    });
     const text = await response.text();
     let body: unknown = text;
-    try { body = JSON.parse(text); } catch { /* keep the text */ }
+    try {
+      body = JSON.parse(text);
+    } catch {
+      /* keep the text */
+    }
     validate = { status: response.status, body };
   } catch {
     return { validate: null };
   }
-  const validated = validate.status >= 200 && validate.status < 300 && (validate.body as { valid?: boolean })?.valid === true;
+  const validated =
+    validate.status >= 200 && validate.status < 300 && (validate.body as { valid?: boolean })?.valid === true;
   if (!validated) return { validate };
 
   let passwordStatus: Outcome<PasswordStatus>;

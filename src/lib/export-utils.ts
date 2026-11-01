@@ -10,10 +10,10 @@ export function exportToCSV(data: any[], filename: string): void {
   try {
     // Import json-2-csv dynamically to avoid server-side issues
     const json2csv = require('json-2-csv');
-    
+
     // Convert data to CSV
     const csv = json2csv.json2csv(data);
-    
+
     // Create blob and download
     const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
     const url = URL.createObjectURL(blob);
@@ -36,28 +36,30 @@ export function exportToCSV(data: any[], filename: string): void {
  * @param filename - Name of the exported file (without extension)
  */
 export function exportToExcel(data: any[], filename: string): void {
-  import('exceljs').then(({ default: ExcelJS }) => {
-    const wb = new ExcelJS.Workbook();
-    const ws = wb.addWorksheet('Data');
+  import('exceljs')
+    .then(({ default: ExcelJS }) => {
+      const wb = new ExcelJS.Workbook();
+      const ws = wb.addWorksheet('Data');
 
-    if (data.length > 0) {
-      ws.columns = Object.keys(data[0]).map(key => ({ header: key, key }));
-      data.forEach(row => ws.addRow(row));
-    }
+      if (data.length > 0) {
+        ws.columns = Object.keys(data[0]).map(key => ({ header: key, key }));
+        data.forEach(row => ws.addRow(row));
+      }
 
-    wb.xlsx.writeBuffer().then(buffer => {
-      const blob = new Blob([buffer], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
-      const url = URL.createObjectURL(blob);
-      const link = document.createElement('a');
-      link.href = url;
-      link.download = `${filename}.xlsx`;
-      link.click();
-      URL.revokeObjectURL(url);
+      wb.xlsx.writeBuffer().then(buffer => {
+        const blob = new Blob([buffer], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement('a');
+        link.href = url;
+        link.download = `${filename}.xlsx`;
+        link.click();
+        URL.revokeObjectURL(url);
+      });
+    })
+    .catch(error => {
+      console.error('Error exporting to Excel:', error);
+      throw new Error('Failed to export data to Excel');
     });
-  }).catch(error => {
-    console.error('Error exporting to Excel:', error);
-    throw new Error('Failed to export data to Excel');
-  });
 }
 
 /**
@@ -67,21 +69,19 @@ export function exportToExcel(data: any[], filename: string): void {
  */
 export function formatProjectDataForExport(projects: ProjectSummary[]): any[] {
   return projects.map(project => ({
-    'Référence': project.dao.reference || '-',
-    'Titre de l\'appel d\'offres': project.name,
-    'Projet': project.projectMaster?.title || '-',
-    'Initiateur': project.initiator.name,
-    'Rôle de l\'initiateur': project.initiator.role || '-',
-    'Direction': project.directionAbbreviation || '-',
-    'Division': project.divisionAbbreviation || '-',
+    Référence: project.dao.reference || '-',
+    "Titre de l'appel d'offres": project.name,
+    Projet: project.projectMaster?.title || '-',
+    Initiateur: project.initiator.name,
+    "Rôle de l'initiateur": project.initiator.role || '-',
+    Direction: project.directionAbbreviation || '-',
+    Division: project.divisionAbbreviation || '-',
     'Étape Actuelle': project.stage,
     'Date prévue pour le lancement': project.dao.expectedLaunchDate
       ? formatDateTime(project.dao.expectedLaunchDate, 'dd/MM/yyyy', false)
       : '-',
     'Nombre de Documents': project.dao.documentsCount,
     'Budget (MAD)': project.dao.estimatedBudget.toLocaleString('fr-FR'),
-    'Date de Création': project.createdAt 
-      ? new Date(project.createdAt).toLocaleDateString('fr-FR') 
-      : '-'
+    'Date de Création': project.createdAt ? new Date(project.createdAt).toLocaleDateString('fr-FR') : '-',
   }));
 }

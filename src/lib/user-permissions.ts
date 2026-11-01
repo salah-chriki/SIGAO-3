@@ -41,7 +41,7 @@ export function hasUserPermission(user: User | null | undefined, permission: Use
 
 export function getPermissionGrantsForRole(
   role: UserRole,
-  user?: Pick<User, 'permissions'> | null,
+  user?: Pick<User, 'permissions'> | null
 ): Record<UserPermission, boolean> {
   if (user) {
     return {
@@ -58,11 +58,11 @@ export function getPermissionGrantsForRole(
 
 export function buildPermissionPayload(
   _role: UserRole,
-  grants: Record<UserPermission, boolean>,
+  grants: Record<UserPermission, boolean>
 ): Pick<User, 'permissions'> {
   const permissions: UserPermission[] = [];
 
-  MANAGEABLE_PERMISSIONS.forEach((permission) => {
+  MANAGEABLE_PERMISSIONS.forEach(permission => {
     const isGranted = grants[permission];
 
     if (isGranted) {

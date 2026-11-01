@@ -1,21 +1,39 @@
 'use client';
 
-import { Button } from "@/components/ui/button";
-import { Check, Send, CheckSquare, ShieldCheck, CheckCheck, FileSignature, AlertTriangle, CalendarIcon } from "lucide-react";
-import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
-import { cn } from "@/lib/utils";
-import type { Project } from "@/lib/types";
-import { PROJECT_STAGES, HISTORY_ACTIONS } from "@/lib/organization";
-import { useMemo, useState } from "react";
-import { ActionDialogWithDate } from "@/components/shared/action-dialog-with-date";
-import { format } from "date-fns";
-import { fr } from "date-fns/locale";
-import { formatDateTime } from "@/lib/formatDateTime";
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger, DialogClose } from "@/components/ui/dialog";
-import { Label } from "@/components/ui/label";
-import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
-import { Calendar } from "@/components/ui/calendar";
-import { Input } from "@/components/ui/input";
+import { Button } from '@/components/ui/button';
+import {
+  Check,
+  Send,
+  CheckSquare,
+  ShieldCheck,
+  CheckCheck,
+  FileSignature,
+  AlertTriangle,
+  CalendarIcon,
+} from 'lucide-react';
+import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
+import { cn } from '@/lib/utils';
+import type { Project } from '@/lib/types';
+import { PROJECT_STAGES, HISTORY_ACTIONS } from '@/lib/organization';
+import { useMemo, useState } from 'react';
+import { ActionDialogWithDate } from '@/components/shared/action-dialog-with-date';
+import { format } from 'date-fns';
+import { fr } from 'date-fns/locale';
+import { formatDateTime } from '@/lib/formatDateTime';
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+  DialogClose,
+} from '@/components/ui/dialog';
+import { Label } from '@/components/ui/label';
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
+import { Calendar } from '@/components/ui/calendar';
+import { Input } from '@/components/ui/input';
 interface ContractingActionsProps {
   project: Project;
   handleHolderSignature: (actionDate: Date, marketId: string, reference?: string) => void;
@@ -37,7 +55,13 @@ interface OsActionDialogProps {
   isLoading: boolean;
 }
 
-function OsActionDialog({ marketReference, marketId, handleStartExecution, lastActionDate, isLoading }: OsActionDialogProps) {
+function OsActionDialog({
+  marketReference,
+  marketId,
+  handleStartExecution,
+  lastActionDate,
+  isLoading,
+}: OsActionDialogProps) {
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [osNotificationDate, setOsNotificationDate] = useState<Date | undefined>();
   const [osEffectiveDate, setOsEffectiveDate] = useState<Date | undefined>();
@@ -65,13 +89,16 @@ function OsActionDialog({ marketReference, marketId, handleStartExecution, lastA
     <Dialog open={isDialogOpen} onOpenChange={handleDialogOpen}>
       <DialogTrigger asChild>
         <Button size="sm" variant="success" loading={isLoading}>
-          <CheckCheck className="mr-1 h-3 w-3" />Émettre Ordre Service
+          <CheckCheck className="mr-1 h-3 w-3" />
+          Émettre Ordre Service
         </Button>
       </DialogTrigger>
       <DialogContent>
         <DialogHeader>
           <DialogTitle>Démarrer exécution {marketReference} ?</DialogTitle>
-          <DialogDescription>Un ordre de service sera émis pour ce marché. Veuillez renseigner les dates.</DialogDescription>
+          <DialogDescription>
+            Un ordre de service sera émis pour ce marché. Veuillez renseigner les dates.
+          </DialogDescription>
         </DialogHeader>
         <div className="space-y-4 py-4">
           <div className="space-y-2">
@@ -79,19 +106,26 @@ function OsActionDialog({ marketReference, marketId, handleStartExecution, lastA
             <Popover open={isNotificationDatePickerOpen} onOpenChange={setIsNotificationDatePickerOpen}>
               <PopoverTrigger asChild>
                 <Button
-                  variant={"outline"}
-                  className={cn("w-full justify-start text-left font-normal", !osNotificationDate && "text-muted-foreground")}
+                  variant={'outline'}
+                  className={cn(
+                    'w-full justify-start text-left font-normal',
+                    !osNotificationDate && 'text-muted-foreground'
+                  )}
                   disabled={isLoading}
                 >
                   <CalendarIcon className="mr-2 h-4 w-4" />
-                  {osNotificationDate ? format(osNotificationDate, 'd MMMM yyyy', { locale: fr }) : <span>Choisir une date</span>}
+                  {osNotificationDate ? (
+                    format(osNotificationDate, 'd MMMM yyyy', { locale: fr })
+                  ) : (
+                    <span>Choisir une date</span>
+                  )}
                 </Button>
               </PopoverTrigger>
               <PopoverContent className="w-auto p-0">
                 <Calendar
                   mode="single"
                   selected={osNotificationDate}
-                  onSelect={(d) => {
+                  onSelect={d => {
                     if (d) setOsNotificationDate(d);
                     setIsNotificationDatePickerOpen(false);
                   }}
@@ -105,19 +139,26 @@ function OsActionDialog({ marketReference, marketId, handleStartExecution, lastA
             <Popover open={isEffectiveDatePickerOpen} onOpenChange={setIsEffectiveDatePickerOpen}>
               <PopoverTrigger asChild>
                 <Button
-                  variant={"outline"}
-                  className={cn("w-full justify-start text-left font-normal", !osEffectiveDate && "text-muted-foreground")}
+                  variant={'outline'}
+                  className={cn(
+                    'w-full justify-start text-left font-normal',
+                    !osEffectiveDate && 'text-muted-foreground'
+                  )}
                   disabled={isLoading}
                 >
                   <CalendarIcon className="mr-2 h-4 w-4" />
-                  {osEffectiveDate ? format(osEffectiveDate, 'd MMMM yyyy', { locale: fr }) : <span>Choisir une date</span>}
+                  {osEffectiveDate ? (
+                    format(osEffectiveDate, 'd MMMM yyyy', { locale: fr })
+                  ) : (
+                    <span>Choisir une date</span>
+                  )}
                 </Button>
               </PopoverTrigger>
               <PopoverContent className="w-auto p-0">
                 <Calendar
                   mode="single"
                   selected={osEffectiveDate}
-                  onSelect={(d) => {
+                  onSelect={d => {
                     if (d) setOsEffectiveDate(d);
                     setIsEffectiveDatePickerOpen(false);
                   }}
@@ -129,9 +170,16 @@ function OsActionDialog({ marketReference, marketId, handleStartExecution, lastA
         </div>
         <DialogFooter>
           <DialogClose asChild>
-            <Button variant="outline" disabled={isLoading}>Annuler</Button>
+            <Button variant="outline" disabled={isLoading}>
+              Annuler
+            </Button>
           </DialogClose>
-          <Button onClick={handleConfirm} variant="success" loading={isLoading} disabled={!osNotificationDate || !osEffectiveDate || isLoading}>
+          <Button
+            onClick={handleConfirm}
+            variant="success"
+            loading={isLoading}
+            disabled={!osNotificationDate || !osEffectiveDate || isLoading}
+          >
             Confirmer
           </Button>
         </DialogFooter>
@@ -149,7 +197,7 @@ export function ContractingActions({
   handleConfirmMarketHandover,
   handleConfirmFinalGuarantee,
   handleStartExecution,
-  isLoading
+  isLoading,
 }: ContractingActionsProps) {
   // State for holder signature dialog
   const [holderSignatureDialogOpen, setHolderSignatureDialogOpen] = useState(false);
@@ -182,7 +230,7 @@ export function ContractingActions({
   }, [project.history]);
 
   // Calculate if visa is required based on awarded bid amounts (>= 1,000,000)
-  const getVisaRequired = (market: typeof activeMarkets[0]): boolean => {
+  const getVisaRequired = (market: (typeof activeMarkets)[0]): boolean => {
     const marketLots = market.lots || [];
     const totalAwarded = marketLots.reduce((sum, lot) => {
       const bid = lot.bids?.find(b => b.id === lot.awardedBidId);
@@ -198,7 +246,13 @@ export function ContractingActions({
     return event?.actionDate || event?.timestamp;
   };
 
-  const ContractStepsList = ({ steps, listClassName = "list-disc pl-5 space-y-0.5 text-xs" }: { steps: any[], listClassName?: string }) => (
+  const ContractStepsList = ({
+    steps,
+    listClassName = 'list-disc pl-5 space-y-0.5 text-xs',
+  }: {
+    steps: any[];
+    listClassName?: string;
+  }) => (
     <ul className={listClassName}>
       {steps.map(step => (
         <li
@@ -218,9 +272,7 @@ export function ContractingActions({
             )}
           </div>
           {step.rejected && (
-            <span className="ml-5 text-xs bg-destructive/10 text-destructive px-1.5 py-0.5 rounded">
-              Rejeté
-            </span>
+            <span className="ml-5 text-xs bg-destructive/10 text-destructive px-1.5 py-0.5 rounded">Rejeté</span>
           )}
         </li>
       ))}
@@ -228,18 +280,42 @@ export function ContractingActions({
   );
 
   const contractSteps = [
-    { label: "Signature Technique (ST)", completed: !!project.contract?.signedByST, date: getActionDate(HISTORY_ACTIONS.CONTRACT_SIGNED_ST) },
     {
-      label: "Engagement Budgétaire (SB)",
+      label: 'Signature Technique (ST)',
+      completed: !!project.contract?.signedByST,
+      date: getActionDate(HISTORY_ACTIONS.CONTRACT_SIGNED_ST),
+    },
+    {
+      label: 'Engagement Budgétaire (SB)',
       completed: !!project.contract?.budgetApproved,
       rejected: project.contract?.budgetApproved === false,
-      date: getActionDate(HISTORY_ACTIONS.BUDGET_APPROVED) || getActionDate('Engagement budgétaire approuvé')
+      date: getActionDate(HISTORY_ACTIONS.BUDGET_APPROVED) || getActionDate('Engagement budgétaire approuvé'),
     },
-    { label: "Approbation Marché (SM)", completed: !!project.contract?.marketApproved, date: getActionDate(HISTORY_ACTIONS.MARKET_APPROVED_SM) },
-    { label: "Notification au Prestataire (SM)", completed: !!project.contract?.approvalNotified, date: getActionDate(HISTORY_ACTIONS.APPROVAL_NOTIFIED_PROVIDER) },
-    { label: "Remise du Marché (SM)", completed: !!project.contract?.prestataireSigned, date: getActionDate(HISTORY_ACTIONS.MARKET_HANDOVER_CONFIRMED) },
-    { label: "Dépôt Caution Définitive (SM)", completed: !!project.contract?.finalGuaranteeUrl, date: getActionDate(HISTORY_ACTIONS.FINAL_GUARANTEE_CONFIRMED) },
-    { label: "Ordre de Service (SM)", completed: !!project.contract?.serviceOrderUrl, date: getActionDate(HISTORY_ACTIONS.SERVICE_ORDER_ISSUED) },
+    {
+      label: 'Approbation Marché (SM)',
+      completed: !!project.contract?.marketApproved,
+      date: getActionDate(HISTORY_ACTIONS.MARKET_APPROVED_SM),
+    },
+    {
+      label: 'Notification au Prestataire (SM)',
+      completed: !!project.contract?.approvalNotified,
+      date: getActionDate(HISTORY_ACTIONS.APPROVAL_NOTIFIED_PROVIDER),
+    },
+    {
+      label: 'Remise du Marché (SM)',
+      completed: !!project.contract?.prestataireSigned,
+      date: getActionDate(HISTORY_ACTIONS.MARKET_HANDOVER_CONFIRMED),
+    },
+    {
+      label: 'Dépôt Caution Définitive (SM)',
+      completed: !!project.contract?.finalGuaranteeUrl,
+      date: getActionDate(HISTORY_ACTIONS.FINAL_GUARANTEE_CONFIRMED),
+    },
+    {
+      label: 'Ordre de Service (SM)',
+      completed: !!project.contract?.serviceOrderUrl,
+      date: getActionDate(HISTORY_ACTIONS.SERVICE_ORDER_ISSUED),
+    },
   ].filter(Boolean) as { label: string; completed: boolean; rejected?: boolean; date?: Date | string }[];
 
   return (
@@ -258,27 +334,30 @@ export function ContractingActions({
       )} */}
 
       {/* Display SB revision comments if budget was rejected */}
-      {project.contract?.budgetApproved === false && project.dao.revisions && project.dao.revisions.length > 0 && (() => {
-        // Find the latest SB revision
-        const sbRevisions = project.dao.revisions.filter(r => r.from === 'SB');
-        if (sbRevisions.length > 0) {
-          // Get the most recent SB revision (last in the array since they're added chronologically)
-          const latestSbRevision = sbRevisions[sbRevisions.length - 1];
+      {project.contract?.budgetApproved === false &&
+        project.dao.revisions &&
+        project.dao.revisions.length > 0 &&
+        (() => {
+          // Find the latest SB revision
+          const sbRevisions = project.dao.revisions.filter(r => r.from === 'SB');
+          if (sbRevisions.length > 0) {
+            // Get the most recent SB revision (last in the array since they're added chronologically)
+            const latestSbRevision = sbRevisions[sbRevisions.length - 1];
 
-          return (
-            <Alert variant="destructive" className="border-l-4 border-l-destructive">
-              <AlertTitle>Commentaires du Service Budgétaire (SB)</AlertTitle>
-              <AlertDescription>
-                <p className="mt-2 italic">"{latestSbRevision.comment}"</p>
-                <p className="text-xs mt-2 text-muted-foreground">
-                  Posté le {formatDateTime(latestSbRevision.date, 'd MMMM yyyy')}
-                </p>
-              </AlertDescription>
-            </Alert>
-          );
-        }
-        return null;
-      })()}
+            return (
+              <Alert variant="destructive" className="border-l-4 border-l-destructive">
+                <AlertTitle>Commentaires du Service Budgétaire (SB)</AlertTitle>
+                <AlertDescription>
+                  <p className="mt-2 italic">"{latestSbRevision.comment}"</p>
+                  <p className="text-xs mt-2 text-muted-foreground">
+                    Posté le {formatDateTime(latestSbRevision.date, 'd MMMM yyyy')}
+                  </p>
+                </AlertDescription>
+              </Alert>
+            );
+          }
+          return null;
+        })()}
 
       {/* <h4 className="font-semibold">Workflow de Contractualisation</h4> */}
       <div className="p-4 border rounded-lg space-y-4">
@@ -289,33 +368,74 @@ export function ContractingActions({
               <div className="mt-2 space-y-4">
                 {activeMarkets.map(market => {
                   const marketLots = market.lots || [];
-                  const awardedCompanies = Array.from(new Set(
-                    marketLots.map(lot => {
-                      const bid = lot.bids?.find(b => b.id === lot.awardedBidId);
-                      return bid?.companyName || 'N/A';
-                    })
-                  )).join(', ');
-
-
+                  const awardedCompanies = Array.from(
+                    new Set(
+                      marketLots.map(lot => {
+                        const bid = lot.bids?.find(b => b.id === lot.awardedBidId);
+                        return bid?.companyName || 'N/A';
+                      })
+                    )
+                  ).join(', ');
 
                   const marketId = market.id || market.reference || '';
 
                   const marketSteps = [
-                    { label: "Signature du Titulaire (SM)", completed: !!market.contract?.signedByHolder, date: getActionDate(HISTORY_ACTIONS.MARKET_SIGNED_HOLDER, market.id) },
-                    { label: "Signature Technique (ST)", completed: !!market.contract?.signedByST, date: getActionDate(HISTORY_ACTIONS.CONTRACT_SIGNED_ST, market.id) },
-                    { label: "Approbation Marché (SM)", completed: !!market.contract?.marketApproved, date: getActionDate(HISTORY_ACTIONS.MARKET_APPROVED_SM, market.id) },
                     {
-                      label: "Engagement Budgétaire (SB)",
+                      label: 'Signature du Titulaire (SM)',
+                      completed: !!market.contract?.signedByHolder,
+                      date: getActionDate(HISTORY_ACTIONS.MARKET_SIGNED_HOLDER, market.id),
+                    },
+                    {
+                      label: 'Signature Technique (ST)',
+                      completed: !!market.contract?.signedByST,
+                      date: getActionDate(HISTORY_ACTIONS.CONTRACT_SIGNED_ST, market.id),
+                    },
+                    {
+                      label: 'Approbation Marché (SM)',
+                      completed: !!market.contract?.marketApproved,
+                      date: getActionDate(HISTORY_ACTIONS.MARKET_APPROVED_SM, market.id),
+                    },
+                    {
+                      label: 'Engagement Budgétaire (SB)',
                       completed: !!market.contract?.budgetApproved,
                       rejected: market.contract?.budgetApproved === false && !!market.contract?.budgetRejectionReason,
-                      date: getActionDate(HISTORY_ACTIONS.BUDGET_APPROVED, market.id) || getActionDate('Engagement budgétaire approuvé', market.id)
+                      date:
+                        getActionDate(HISTORY_ACTIONS.BUDGET_APPROVED, market.id) ||
+                        getActionDate('Engagement budgétaire approuvé', market.id),
                     },
-                    getVisaRequired(market) ? { label: "Visa Marché (SM)", completed: !!market.contract?.marketVisa, date: getActionDate(HISTORY_ACTIONS.MARKET_VISA_SM, market.id) } : null,
-                    { label: "Notification au Prestataire (SM)", completed: !!market.contract?.approvalNotified, date: getActionDate(HISTORY_ACTIONS.APPROVAL_NOTIFIED_PROVIDER, market.id) },
-                    { label: "Remise du Marché (SM)", completed: !!market.contract?.prestataireSigned, date: getActionDate(HISTORY_ACTIONS.MARKET_HANDOVER_CONFIRMED, market.id) },
-                    { label: "Dépôt Caution Définitive (SM)", completed: !!market.contract?.finalGuaranteeUrl, date: getActionDate(HISTORY_ACTIONS.FINAL_GUARANTEE_CONFIRMED, market.id) },
-                    { label: "Ordre de Service (SM)", completed: !!market.contract?.serviceOrderUrl, date: getActionDate(HISTORY_ACTIONS.SERVICE_ORDER_ISSUED, market.id) },
-                  ].filter(Boolean) as { label: string; completed: boolean; rejected?: boolean; date?: Date | string }[];
+                    getVisaRequired(market)
+                      ? {
+                          label: 'Visa Marché (SM)',
+                          completed: !!market.contract?.marketVisa,
+                          date: getActionDate(HISTORY_ACTIONS.MARKET_VISA_SM, market.id),
+                        }
+                      : null,
+                    {
+                      label: 'Notification au Prestataire (SM)',
+                      completed: !!market.contract?.approvalNotified,
+                      date: getActionDate(HISTORY_ACTIONS.APPROVAL_NOTIFIED_PROVIDER, market.id),
+                    },
+                    {
+                      label: 'Remise du Marché (SM)',
+                      completed: !!market.contract?.prestataireSigned,
+                      date: getActionDate(HISTORY_ACTIONS.MARKET_HANDOVER_CONFIRMED, market.id),
+                    },
+                    {
+                      label: 'Dépôt Caution Définitive (SM)',
+                      completed: !!market.contract?.finalGuaranteeUrl,
+                      date: getActionDate(HISTORY_ACTIONS.FINAL_GUARANTEE_CONFIRMED, market.id),
+                    },
+                    {
+                      label: 'Ordre de Service (SM)',
+                      completed: !!market.contract?.serviceOrderUrl,
+                      date: getActionDate(HISTORY_ACTIONS.SERVICE_ORDER_ISSUED, market.id),
+                    },
+                  ].filter(Boolean) as {
+                    label: string;
+                    completed: boolean;
+                    rejected?: boolean;
+                    date?: Date | string;
+                  }[];
 
                   // Determine which action is next for this market
                   const contract = market.contract;
@@ -324,15 +444,26 @@ export function ContractingActions({
                   const visaRequired = getVisaRequired(market);
                   const needsBudgetApproval = contract?.marketApproved && !contract?.budgetApproved;
                   const needsVisa = visaRequired && contract?.budgetApproved && !contract?.marketVisa;
-                  const needsNotification = !contract?.approvalNotified &&
+                  const needsNotification =
+                    !contract?.approvalNotified &&
                     ((visaRequired && contract?.marketVisa) || (!visaRequired && contract?.budgetApproved));
                   const needsHandover = contract?.approvalNotified && !contract?.prestataireSigned;
                   const needsGuarantee = contract?.prestataireSigned && !contract?.finalGuaranteeUrl;
                   const needsServiceOrder = contract?.finalGuaranteeUrl && !contract?.serviceOrderUrl;
-                  const hasAction = needsHolderSignature || needsApproval || needsVisa || needsNotification || needsHandover || needsGuarantee || needsServiceOrder;
+                  const hasAction =
+                    needsHolderSignature ||
+                    needsApproval ||
+                    needsVisa ||
+                    needsNotification ||
+                    needsHandover ||
+                    needsGuarantee ||
+                    needsServiceOrder;
 
                   return (
-                    <div key={market.id || market.reference} className="border-l-2 border-primary/30 pl-3 pb-3 space-y-2">
+                    <div
+                      key={market.id || market.reference}
+                      className="border-l-2 border-primary/30 pl-3 pb-3 space-y-2"
+                    >
                       <div>
                         <p className="font-medium text-sm">{market.reference}</p>
                         <p className="text-xs text-muted-foreground">{awardedCompanies}</p>
@@ -341,66 +472,105 @@ export function ContractingActions({
                       {hasAction && (
                         <div className="flex flex-wrap gap-2 pt-2">
                           {needsHolderSignature && (
-                            <Dialog open={holderSignatureDialogOpen && holderSignatureMarketId === marketId} onOpenChange={(open) => {
-                              setHolderSignatureDialogOpen(open);
-                              if (open) {
-                                const today = new Date();
-                                setHolderSignatureDate(lastActionDate > today ? lastActionDate : today);
-                              }
-                              if (!open) {
-                                setHolderSignatureDate(new Date());
-                                setHolderSignatureReference('');
-                                setIsDatePickerOpen(false);
-                              }
-                            }}>
+                            <Dialog
+                              open={holderSignatureDialogOpen && holderSignatureMarketId === marketId}
+                              onOpenChange={open => {
+                                setHolderSignatureDialogOpen(open);
+                                if (open) {
+                                  const today = new Date();
+                                  setHolderSignatureDate(lastActionDate > today ? lastActionDate : today);
+                                }
+                                if (!open) {
+                                  setHolderSignatureDate(new Date());
+                                  setHolderSignatureReference('');
+                                  setIsDatePickerOpen(false);
+                                }
+                              }}
+                            >
                               <DialogTrigger asChild>
-                                <Button size="sm" loading={isLoading} onClick={() => {
-                                  setHolderSignatureMarketId(marketId);
-                                  setHolderSignatureDialogOpen(true);
-                                }}>
-                                  <FileSignature className="mr-1 h-3 w-3" />Signer par le Titulaire
+                                <Button
+                                  size="sm"
+                                  loading={isLoading}
+                                  onClick={() => {
+                                    setHolderSignatureMarketId(marketId);
+                                    setHolderSignatureDialogOpen(true);
+                                  }}
+                                >
+                                  <FileSignature className="mr-1 h-3 w-3" />
+                                  Signer par le Titulaire
                                 </Button>
                               </DialogTrigger>
                               <DialogContent>
                                 <DialogHeader>
                                   <DialogTitle>Signature du Titulaire {market.reference}</DialogTitle>
-                                  <DialogDescription>Vous êtes sur le point de valider la signature du titulaire et d'assigner la référence de marché.</DialogDescription>
+                                  <DialogDescription>
+                                    Vous êtes sur le point de valider la signature du titulaire et d'assigner la
+                                    référence de marché.
+                                  </DialogDescription>
                                 </DialogHeader>
                                 <div className="space-y-4">
                                   <div className="space-y-1">
-                                    <Label htmlFor="market-reference">Référence du marché <span className="text-destructive">*</span></Label>
+                                    <Label htmlFor="market-reference">
+                                      Référence du marché <span className="text-destructive">*</span>
+                                    </Label>
                                     <Input
                                       id="market-reference"
                                       placeholder="Entrez la référence du marché"
                                       value={holderSignatureReference}
-                                      onChange={(e) => setHolderSignatureReference(e.target.value)}
+                                      onChange={e => setHolderSignatureReference(e.target.value)}
                                       required
                                     />
-                                    <p className="text-xs text-muted-foreground">La référence du marché est obligatoire.</p>
+                                    <p className="text-xs text-muted-foreground">
+                                      La référence du marché est obligatoire.
+                                    </p>
                                   </div>
                                   <div className="space-y-1">
                                     <Label>Date de l'action</Label>
                                     <Popover open={isDatePickerOpen} onOpenChange={setIsDatePickerOpen}>
                                       <PopoverTrigger asChild>
-                                        <Button variant="outline" className={cn("w-full justify-start text-left font-normal", !holderSignatureDate && "text-muted-foreground")}>
+                                        <Button
+                                          variant="outline"
+                                          className={cn(
+                                            'w-full justify-start text-left font-normal',
+                                            !holderSignatureDate && 'text-muted-foreground'
+                                          )}
+                                        >
                                           <CalendarIcon className="mr-2 h-4 w-4" />
-                                          {holderSignatureDate ? format(holderSignatureDate, 'd MMMM yyyy', { locale: fr }) : <span>Choisir une date</span>}
+                                          {holderSignatureDate ? (
+                                            format(holderSignatureDate, 'd MMMM yyyy', { locale: fr })
+                                          ) : (
+                                            <span>Choisir une date</span>
+                                          )}
                                         </Button>
                                       </PopoverTrigger>
                                       <PopoverContent className="w-auto p-0">
-                                        <Calendar mode="single" selected={holderSignatureDate || undefined} onSelect={(d) => { if (d) setHolderSignatureDate(d); setIsDatePickerOpen(false); }} initialFocus />
+                                        <Calendar
+                                          mode="single"
+                                          selected={holderSignatureDate || undefined}
+                                          onSelect={d => {
+                                            if (d) setHolderSignatureDate(d);
+                                            setIsDatePickerOpen(false);
+                                          }}
+                                          initialFocus
+                                        />
                                       </PopoverContent>
                                     </Popover>
                                   </div>
                                 </div>
                                 <DialogFooter>
-                                  <DialogClose asChild><Button variant="outline">Annuler</Button></DialogClose>
+                                  <DialogClose asChild>
+                                    <Button variant="outline">Annuler</Button>
+                                  </DialogClose>
                                   <DialogClose asChild>
                                     <Button
                                       disabled={!holderSignatureDate || !holderSignatureReference.trim() || isLoading}
                                       onClick={() => {
                                         if (holderSignatureDate && holderSignatureReference.trim()) {
-                                          handleHolderSignature(holderSignatureDate, marketId, holderSignatureReference);
+                                          handleHolderSignature(
+                                            holderSignatureDate,
+                                            marketId,
+                                            holderSignatureReference
+                                          );
                                         }
                                       }}
                                     >
@@ -414,10 +584,15 @@ export function ContractingActions({
 
                           {needsApproval && (
                             <ActionDialogWithDate
-                              triggerButton={<Button size="sm" loading={isLoading}><Check className="mr-1 h-3 w-3" />Approuver le Marché</Button>}
+                              triggerButton={
+                                <Button size="sm" loading={isLoading}>
+                                  <Check className="mr-1 h-3 w-3" />
+                                  Approuver le Marché
+                                </Button>
+                              }
                               title={`Approuver ${market.reference} ?`}
                               description="Vous êtes sur le point d'approuver ce marché."
-                              onConfirm={(date) => handleApproveMarket(date, marketId)}
+                              onConfirm={date => handleApproveMarket(date, marketId)}
                               lastActionDate={lastActionDate}
                               isLoading={isLoading}
                             />
@@ -425,10 +600,15 @@ export function ContractingActions({
 
                           {needsVisa && (
                             <ActionDialogWithDate
-                              triggerButton={<Button size="sm" loading={isLoading}><CheckSquare className="mr-1 h-3 w-3" />Viser le Marché</Button>}
+                              triggerButton={
+                                <Button size="sm" loading={isLoading}>
+                                  <CheckSquare className="mr-1 h-3 w-3" />
+                                  Viser le Marché
+                                </Button>
+                              }
                               title={`Viser ${market.reference} ?`}
                               description="Vous êtes sur le point d'appliquer un visa."
-                              onConfirm={(date) => handleVisaMarket(date, marketId)}
+                              onConfirm={date => handleVisaMarket(date, marketId)}
                               lastActionDate={lastActionDate}
                               isLoading={isLoading}
                             />
@@ -436,10 +616,15 @@ export function ContractingActions({
 
                           {needsNotification && (
                             <ActionDialogWithDate
-                              triggerButton={<Button size="sm" loading={isLoading}><Send className="mr-1 h-3 w-3" />Notifier l'Approbation</Button>}
+                              triggerButton={
+                                <Button size="sm" loading={isLoading}>
+                                  <Send className="mr-1 h-3 w-3" />
+                                  Notifier l'Approbation
+                                </Button>
+                              }
                               title={`Notifier ${market.reference} ?`}
                               description="Une notification sera envoyée au titulaire."
-                              onConfirm={(date) => handleNotifyApproval(date, marketId)}
+                              onConfirm={date => handleNotifyApproval(date, marketId)}
                               lastActionDate={lastActionDate}
                               isLoading={isLoading}
                             />
@@ -447,10 +632,15 @@ export function ContractingActions({
 
                           {needsHandover && (
                             <ActionDialogWithDate
-                              triggerButton={<Button size="sm" loading={isLoading}><FileSignature className="mr-1 h-3 w-3" />Confirmer Remise Marché</Button>}
+                              triggerButton={
+                                <Button size="sm" loading={isLoading}>
+                                  <FileSignature className="mr-1 h-3 w-3" />
+                                  Confirmer Remise Marché
+                                </Button>
+                              }
                               title={`Confirmer remise ${market.reference} ?`}
                               description="Vous confirmez que le marché a été remis au prestataire."
-                              onConfirm={(date) => handleConfirmMarketHandover(date, marketId)}
+                              onConfirm={date => handleConfirmMarketHandover(date, marketId)}
                               lastActionDate={lastActionDate}
                               isLoading={isLoading}
                             />
@@ -458,10 +648,15 @@ export function ContractingActions({
 
                           {needsGuarantee && (
                             <ActionDialogWithDate
-                              triggerButton={<Button size="sm" loading={isLoading}><ShieldCheck className="mr-1 h-3 w-3" />Confirmer Dépôt Caution</Button>}
+                              triggerButton={
+                                <Button size="sm" loading={isLoading}>
+                                  <ShieldCheck className="mr-1 h-3 w-3" />
+                                  Confirmer Dépôt Caution
+                                </Button>
+                              }
                               title={`Confirmer caution ${market.reference} ?`}
                               description="Vous confirmez le dépôt de la caution définitive."
-                              onConfirm={(date) => handleConfirmFinalGuarantee(date, marketId)}
+                              onConfirm={date => handleConfirmFinalGuarantee(date, marketId)}
                               lastActionDate={lastActionDate}
                               isLoading={isLoading}
                             />

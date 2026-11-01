@@ -10,7 +10,11 @@ export interface PermissionLoadingState {
 export interface UsePermissionLoadingReturn {
   loadingStates: PermissionLoadingState;
   setPermissionLoading: (loading: boolean, documentId?: string) => void;
-  setActionLoading: (loading: boolean, actionType?: 'edit' | 'delete' | 'download' | 'view', documentId?: string) => void;
+  setActionLoading: (
+    loading: boolean,
+    actionType?: 'edit' | 'delete' | 'download' | 'view',
+    documentId?: string
+  ) => void;
   clearLoading: (documentId?: string) => void;
   isDocumentLoading: (documentId: string) => boolean;
 }
@@ -33,18 +37,17 @@ export function usePermissionLoading(): UsePermissionLoadingReturn {
     }));
   }, []);
 
-  const setActionLoading = useCallback((
-    loading: boolean, 
-    actionType?: 'edit' | 'delete' | 'download' | 'view', 
-    documentId?: string
-  ) => {
-    setLoadingStates(prev => ({
-      ...prev,
-      isPerformingAction: loading,
-      actionType: loading ? actionType : undefined,
-      documentId: loading ? documentId : undefined,
-    }));
-  }, []);
+  const setActionLoading = useCallback(
+    (loading: boolean, actionType?: 'edit' | 'delete' | 'download' | 'view', documentId?: string) => {
+      setLoadingStates(prev => ({
+        ...prev,
+        isPerformingAction: loading,
+        actionType: loading ? actionType : undefined,
+        documentId: loading ? documentId : undefined,
+      }));
+    },
+    []
+  );
 
   const clearLoading = useCallback((documentId?: string) => {
     setLoadingStates(prev => {
@@ -52,7 +55,7 @@ export function usePermissionLoading(): UsePermissionLoadingReturn {
       if (documentId && prev.documentId !== documentId) {
         return prev;
       }
-      
+
       return {
         isCheckingPermissions: false,
         isPerformingAction: false,
@@ -62,10 +65,15 @@ export function usePermissionLoading(): UsePermissionLoadingReturn {
     });
   }, []);
 
-  const isDocumentLoading = useCallback((documentId: string) => {
-    return loadingStates.documentId === documentId && 
-           (loadingStates.isCheckingPermissions || loadingStates.isPerformingAction);
-  }, [loadingStates]);
+  const isDocumentLoading = useCallback(
+    (documentId: string) => {
+      return (
+        loadingStates.documentId === documentId &&
+        (loadingStates.isCheckingPermissions || loadingStates.isPerformingAction)
+      );
+    },
+    [loadingStates]
+  );
 
   return {
     loadingStates,
@@ -120,10 +128,7 @@ export function useBulkPermissionLoading(): UseBulkPermissionLoadingReturn {
     });
   }, []);
 
-  const startBulkAction = useCallback((
-    actionType: 'delete' | 'download' | 'edit', 
-    totalDocuments: number
-  ) => {
+  const startBulkAction = useCallback((actionType: 'delete' | 'download' | 'edit', totalDocuments: number) => {
     setBulkLoadingState(prev => ({
       ...prev,
       isValidatingPermissions: false,
@@ -134,11 +139,7 @@ export function useBulkPermissionLoading(): UseBulkPermissionLoadingReturn {
     }));
   }, []);
 
-  const updateProgress = useCallback((
-    processed: number, 
-    failed: string[] = [], 
-    skipped: string[] = []
-  ) => {
+  const updateProgress = useCallback((processed: number, failed: string[] = [], skipped: string[] = []) => {
     setBulkLoadingState(prev => ({
       ...prev,
       processedDocuments: processed,

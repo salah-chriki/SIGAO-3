@@ -51,8 +51,14 @@ describe('/dao/[id] (PER_VIEW_DATA on: the project from /projects/{id}/full)', (
   });
 
   it.each([
-    ['Admin', 'Admin'], ['Consultant', 'Admin'], ['ST', 'ST'], ['SM', 'SM'],
-    ['CE', 'CE'], ['SB', 'SB'], ['SOR', 'SOR'], ['TP', 'TP'],
+    ['Admin', 'Admin'],
+    ['Consultant', 'Admin'],
+    ['ST', 'ST'],
+    ['SM', 'SM'],
+    ['CE', 'CE'],
+    ['SB', 'SB'],
+    ['SOR', 'SOR'],
+    ['TP', 'TP'],
   ])('a %s user gets the %s view', async (role, view) => {
     resetDetailStores(role);
     render(<DaoDetailsPage />);
@@ -83,10 +89,14 @@ describe('/dao/[id] (PER_VIEW_DATA on: the project from /projects/{id}/full)', (
     expect(backend.patches).toEqual([{ id: 'p1', stage: 'VALIDATION_CE' }]);
     expect(backend.gets).toEqual(['projects/p1/full', 'projects/p1/full']);
     // every other dataset is re-fetched by the next page that reads it
-    expect(useProjectStore.getState()).toMatchObject({ _hydrated: false, _summaryHydrated: false, _projectsForKpisHydrated: false });
+    expect(useProjectStore.getState()).toMatchObject({
+      _hydrated: false,
+      _summaryHydrated: false,
+      _projectsForKpisHydrated: false,
+    });
   });
 
-  it('keeps the list\'s copy of the project as fresh as the detail', async () => {
+  it("keeps the list's copy of the project as fresh as the detail", async () => {
     useProjectStore.setState({ projects: structuredClone(backend.projects), _hydrated: true });
     backend.projects[0] = { ...backend.projects[0], stage: 'VALIDATION_CE' } as never;
     render(<DaoDetailsPage />);
@@ -105,10 +115,15 @@ describe('/dao/[id] (PER_VIEW_DATA on: the project from /projects/{id}/full)', (
 
   it('ignores a late answer for a project the user has left', async () => {
     let release!: () => void;
-    backend.hold['projects/p1/full'] = new Promise<void>(r => { release = r; });
+    backend.hold['projects/p1/full'] = new Promise<void>(r => {
+      release = r;
+    });
     const first = useProjectStore.getState().fetchProjectDetail('p1');
     await useProjectStore.getState().fetchProjectDetail('p2');
-    await act(async () => { release(); await first; });
+    await act(async () => {
+      release();
+      await first;
+    });
     expect(useProjectStore.getState().detail).toMatchObject({ id: 'p2', project: { id: 'p2' } });
     expect(detailProject().id).toBe('p1');
   });

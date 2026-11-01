@@ -1,6 +1,6 @@
 /**
  * Bulk Operations Component with Ownership Validation
- * 
+ *
  * This component provides bulk document operations with proper ownership validation,
  * UI feedback for which documents will be affected vs skipped, and admin override support.
  */
@@ -12,22 +12,22 @@ import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Badge } from '@/components/ui/badge';
 import { Alert, AlertDescription } from '@/components/ui/alert';
-import { 
-  Dialog, 
-  DialogContent, 
-  DialogDescription, 
-  DialogFooter, 
-  DialogHeader, 
-  DialogTitle 
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
 } from '@/components/ui/dialog';
-import { 
-  Trash2, 
-  AlertTriangle, 
-  Shield, 
-  CircleCheckBig as CheckCircle, 
+import {
+  Trash2,
+  AlertTriangle,
+  Shield,
+  CircleCheckBig as CheckCircle,
   CircleX as XCircle,
   Users,
-  User
+  User,
 } from 'lucide-react';
 import { useDocumentOwnership } from '@/lib/document-ownership-context';
 import { useDocumentOperations } from '@/lib/api-middleware/document-operations';
@@ -52,15 +52,10 @@ interface BulkSelectionState {
   restrictedDocuments: Document[];
 }
 
-export function BulkOperations({ 
-  documents, 
-  projectId, 
-  onDocumentsUpdated,
-  className 
-}: BulkOperationsProps) {
+export function BulkOperations({ documents, projectId, onDocumentsUpdated, className }: BulkOperationsProps) {
   const { currentUser, calculatePermissions, isAdmin } = useDocumentOwnership();
   const { bulkDeleteDocuments } = useDocumentOperations();
-  
+
   const [selectedDocuments, setSelectedDocuments] = useState<Set<string>>(new Set());
   const [showConfirmDialog, setShowConfirmDialog] = useState(false);
   const [isProcessing, setIsProcessing] = useState(false);
@@ -83,15 +78,13 @@ export function BulkOperations({
     return {
       selectedDocuments,
       selectableDocuments,
-      restrictedDocuments
+      restrictedDocuments,
     };
   }, [documents, calculatePermissions, selectedDocuments]);
 
   // Get selected documents that can actually be operated on
   const operableSelectedDocuments = useMemo(() => {
-    return bulkSelectionState.selectableDocuments.filter(doc => 
-      selectedDocuments.has(doc.id!)
-    );
+    return bulkSelectionState.selectableDocuments.filter(doc => selectedDocuments.has(doc.id!));
   }, [bulkSelectionState.selectableDocuments, selectedDocuments]);
 
   // Handle individual document selection
@@ -109,9 +102,7 @@ export function BulkOperations({
   const handleSelectAll = (checked: boolean) => {
     if (checked) {
       const allSelectableIds = new Set(
-        bulkSelectionState.selectableDocuments
-          .filter(doc => doc.id)
-          .map(doc => doc.id!)
+        bulkSelectionState.selectableDocuments.filter(doc => doc.id).map(doc => doc.id!)
       );
       setSelectedDocuments(allSelectableIds);
     } else {
@@ -120,15 +111,12 @@ export function BulkOperations({
   };
 
   // Check if all selectable documents are selected
-  const isAllSelected = bulkSelectionState.selectableDocuments.length > 0 && 
-    bulkSelectionState.selectableDocuments.every(doc => 
-      doc.id && selectedDocuments.has(doc.id)
-    );
+  const isAllSelected =
+    bulkSelectionState.selectableDocuments.length > 0 &&
+    bulkSelectionState.selectableDocuments.every(doc => doc.id && selectedDocuments.has(doc.id));
 
   // Check if some selectable documents are selected
-  const isSomeSelected = bulkSelectionState.selectableDocuments.some(doc => 
-    doc.id && selectedDocuments.has(doc.id)
-  );
+  const isSomeSelected = bulkSelectionState.selectableDocuments.some(doc => doc.id && selectedDocuments.has(doc.id));
 
   // Handle bulk delete operation
   const handleBulkDelete = async () => {
@@ -140,25 +128,21 @@ export function BulkOperations({
     try {
       const documentsToDelete = operableSelectedDocuments.map(doc => ({
         id: doc.id!,
-        name: doc.name
+        name: doc.name,
       }));
 
       const result = await bulkDeleteDocuments(projectId, documentsToDelete);
-      
+
       // Transform result to our format
       const operationResult: BulkOperationResult = {
-        successful: operableSelectedDocuments.filter(doc => 
-          result.successful.includes(doc.id!)
-        ),
+        successful: operableSelectedDocuments.filter(doc => result.successful.includes(doc.id!)),
         skipped: [], // No skipped documents in this case since we pre-filter
-        failed: operableSelectedDocuments.filter(doc => 
-          result.failed.some(f => f.documentId === doc.id)
-        )
+        failed: operableSelectedDocuments.filter(doc => result.failed.some(f => f.documentId === doc.id)),
       };
 
       setLastOperationResult(operationResult);
       setSelectedDocuments(new Set());
-      
+
       // Notify parent component to refresh
       if (onDocumentsUpdated) {
         onDocumentsUpdated();
@@ -173,7 +157,7 @@ export function BulkOperations({
   // Get admin override documents (documents not owned by current user but selected)
   const adminOverrideDocuments = useMemo(() => {
     if (!isAdmin) return [];
-    
+
     return operableSelectedDocuments.filter(doc => {
       const permissions = calculatePermissions(doc);
       return !permissions.isOwner && permissions.isAdmin;
@@ -198,22 +182,13 @@ export function BulkOperations({
               Sélectionner tout
             </label>
           </div>
-          
-          {selectedDocuments.size > 0 && (
-            <Badge variant="secondary">
-              {selectedDocuments.size} sélectionné(s)
-            </Badge>
-          )}
+
+          {selectedDocuments.size > 0 && <Badge variant="secondary">{selectedDocuments.size} sélectionné(s)</Badge>}
         </div>
 
         <div className="flex items-center space-x-2">
           {operableSelectedDocuments.length > 0 && (
-            <Button
-              variant="destructive"
-              size="sm"
-              onClick={() => setShowConfirmDialog(true)}
-              disabled={isProcessing}
-            >
+            <Button variant="destructive" size="sm" onClick={() => setShowConfirmDialog(true)} disabled={isProcessing}>
               <Trash2 className="h-4 w-4 mr-1" />
               Supprimer ({operableSelectedDocuments.length})
             </Button>
@@ -232,7 +207,7 @@ export function BulkOperations({
                 <strong>{bulkSelectionState.selectableDocuments.length}</strong> document(s) modifiable(s)
               </span>
             </div>
-            
+
             {bulkSelectionState.restrictedDocuments.length > 0 && (
               <div className="flex items-center space-x-2">
                 <XCircle className="h-4 w-4 text-red-600" />
@@ -241,7 +216,7 @@ export function BulkOperations({
                 </span>
               </div>
             )}
-            
+
             {adminOverrideDocuments.length > 0 && (
               <div className="flex items-center space-x-2">
                 <Shield className="h-4 w-4 text-amber-600" />
@@ -257,8 +232,8 @@ export function BulkOperations({
             <Alert>
               <AlertTriangle className="h-4 w-4" />
               <AlertDescription>
-                {bulkSelectionState.restrictedDocuments.length} document(s) ne peuvent pas être sélectionnés 
-                car vous n'en êtes pas le propriétaire. Vous ne pouvez modifier que les documents que vous avez téléchargés.
+                {bulkSelectionState.restrictedDocuments.length} document(s) ne peuvent pas être sélectionnés car vous
+                n'en êtes pas le propriétaire. Vous ne pouvez modifier que les documents que vous avez téléchargés.
               </AlertDescription>
             </Alert>
           )}
@@ -268,8 +243,8 @@ export function BulkOperations({
             <Alert className="border-amber-200 bg-amber-50">
               <Shield className="h-4 w-4 text-amber-600" />
               <AlertDescription className="text-amber-800">
-                En tant qu'administrateur, vous allez modifier {adminOverrideDocuments.length} document(s) 
-                appartenant à d'autres utilisateurs. Cette action sera enregistrée.
+                En tant qu'administrateur, vous allez modifier {adminOverrideDocuments.length} document(s) appartenant à
+                d'autres utilisateurs. Cette action sera enregistrée.
               </AlertDescription>
             </Alert>
           )}
@@ -278,14 +253,14 @@ export function BulkOperations({
 
       {/* Document List with Selection */}
       <div className="space-y-2">
-        {documents.map((doc) => {
+        {documents.map(doc => {
           const permissions = calculatePermissions(doc);
           const isSelectable = permissions.canDelete;
           const isSelected = doc.id ? selectedDocuments.has(doc.id) : false;
-          
+
           return (
-            <div 
-              key={doc.id} 
+            <div
+              key={doc.id}
               className={`flex items-center justify-between p-3 border rounded-lg ${
                 isSelectable ? 'hover:bg-muted/50' : 'bg-muted/20'
               }`}
@@ -293,22 +268,18 @@ export function BulkOperations({
               <div className="flex items-center space-x-3">
                 <Checkbox
                   checked={isSelected}
-                  onCheckedChange={(checked) => 
-                    doc.id && handleDocumentSelect(doc.id, checked as boolean)
-                  }
+                  onCheckedChange={checked => doc.id && handleDocumentSelect(doc.id, checked as boolean)}
                   disabled={!isSelectable}
                   aria-label={`Sélectionner ${doc.name}`}
                 />
-                
+
                 <div className="flex-1">
                   <div className="font-medium">{doc.name}</div>
                   <div className="text-sm text-muted-foreground">
                     {doc.uploadedByUser?.name ? (
                       <span className="flex items-center space-x-1">
                         <User className="h-3 w-3" />
-                        <span>
-                          {permissions.isOwner ? 'Vous' : doc.uploadedByUser.name}
-                        </span>
+                        <span>{permissions.isOwner ? 'Vous' : doc.uploadedByUser.name}</span>
                       </span>
                     ) : (
                       <span className="flex items-center space-x-1">
@@ -326,14 +297,14 @@ export function BulkOperations({
                     Vôtre
                   </Badge>
                 )}
-                
+
                 {permissions.isAdmin && !permissions.isOwner && (
                   <Badge variant="secondary" className="text-xs">
                     <Shield className="h-3 w-3 mr-1" />
                     Admin
                   </Badge>
                 )}
-                
+
                 {!isSelectable && (
                   <Badge variant="outline" className="text-xs text-muted-foreground">
                     Restreint
@@ -356,7 +327,7 @@ export function BulkOperations({
                 <span>{lastOperationResult.successful.length} document(s) supprimé(s) avec succès</span>
               </div>
             )}
-            
+
             {lastOperationResult.failed.length > 0 && (
               <div className="flex items-center space-x-2 text-red-700">
                 <XCircle className="h-4 w-4" />
@@ -376,8 +347,8 @@ export function BulkOperations({
               <span>Confirmer la suppression en lot</span>
             </DialogTitle>
             <DialogDescription>
-              Vous êtes sur le point de supprimer {operableSelectedDocuments.length} document(s).
-              Cette action est irréversible.
+              Vous êtes sur le point de supprimer {operableSelectedDocuments.length} document(s). Cette action est
+              irréversible.
             </DialogDescription>
           </DialogHeader>
 
@@ -399,26 +370,18 @@ export function BulkOperations({
               <Alert className="border-amber-200 bg-amber-50">
                 <Shield className="h-4 w-4 text-amber-600" />
                 <AlertDescription className="text-amber-800">
-                  <strong>Action administrateur :</strong> Vous allez supprimer {adminOverrideDocuments.length} document(s) 
-                  appartenant à d'autres utilisateurs. Cette action sera enregistrée dans les logs d'audit.
+                  <strong>Action administrateur :</strong> Vous allez supprimer {adminOverrideDocuments.length}{' '}
+                  document(s) appartenant à d'autres utilisateurs. Cette action sera enregistrée dans les logs d'audit.
                 </AlertDescription>
               </Alert>
             )}
           </div>
 
           <DialogFooter>
-            <Button 
-              variant="outline" 
-              onClick={() => setShowConfirmDialog(false)}
-              disabled={isProcessing}
-            >
+            <Button variant="outline" onClick={() => setShowConfirmDialog(false)} disabled={isProcessing}>
               Annuler
             </Button>
-            <Button 
-              variant="destructive" 
-              onClick={handleBulkDelete}
-              disabled={isProcessing}
-            >
+            <Button variant="destructive" onClick={handleBulkDelete} disabled={isProcessing}>
               {isProcessing ? 'Suppression...' : 'Supprimer'}
             </Button>
           </DialogFooter>

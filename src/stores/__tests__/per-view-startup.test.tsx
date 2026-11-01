@@ -19,7 +19,8 @@ const ok: Record<string, unknown> = {
   projectMasters: [],
   'notifications/my-notifications': [],
 };
-const jwtFor = () => `${btoa(JSON.stringify({ alg: 'HS256' }))}.${btoa(JSON.stringify({ sub: 'u-sm', exp: Math.floor(Date.now() / 1000) + 3600 }))}.sig`;
+const jwtFor = () =>
+  `${btoa(JSON.stringify({ alg: 'HS256' }))}.${btoa(JSON.stringify({ sub: 'u-sm', exp: Math.floor(Date.now() / 1000) + 3600 }))}.sig`;
 ok['auth/login'] = { user: (ok['auth/validate'] as { user: unknown }).user, token: jwtFor() };
 
 vi.mock('@/lib/api', () => ({
@@ -41,11 +42,19 @@ const jwt = `${btoa(JSON.stringify({ alg: 'HS256' }))}.${btoa(JSON.stringify({ s
 
 beforeEach(() => {
   backend.requested = [];
-  vi.stubGlobal('fetch', vi.fn(async (url: RequestInfo | URL) => {
-    const p = String(url).replace(/^.*?\/api\//, '').split('?')[0];
-    backend.requested.push(p);
-    return new Response(JSON.stringify(ok[p] ?? {}), { status: p in ok ? 200 : 404, headers: { 'Content-Type': 'application/json' } });
-  }));
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(async (url: RequestInfo | URL) => {
+      const p = String(url)
+        .replace(/^.*?\/api\//, '')
+        .split('?')[0];
+      backend.requested.push(p);
+      return new Response(JSON.stringify(ok[p] ?? {}), {
+        status: p in ok ? 200 : 404,
+        headers: { 'Content-Type': 'application/json' },
+      });
+    })
+  );
   useProjectStore.getState().reset();
   useDirectionStore.getState().reset();
   useAuthStore.getState().reset();
@@ -58,7 +67,7 @@ afterEach(() => {
   delete window.__SIGAO_FLAGS__;
 });
 
-describe.each([false, true])('start-up with PER_VIEW_DATA on (SESSION_BOOTSTRAP %s)', (bootstrap) => {
+describe.each([false, true])('start-up with PER_VIEW_DATA on (SESSION_BOOTSTRAP %s)', bootstrap => {
   it('restoreSession loads the other datasets but not the project list', async () => {
     window.__SIGAO_FLAGS__ = { PER_VIEW_DATA: true, SESSION_BOOTSTRAP: bootstrap };
     expect(await useAuthStore.getState().restoreSession()).toBe(true);
@@ -91,7 +100,10 @@ describe.each([false, true])('start-up with PER_VIEW_DATA on (SESSION_BOOTSTRAP 
   it('a page using useProjectsDataset loads the project list itself', async () => {
     window.__SIGAO_FLAGS__ = { PER_VIEW_DATA: true, SESSION_BOOTSTRAP: bootstrap };
     await useAuthStore.getState().restoreSession();
-    const Page = () => { useProjectsDataset(); return null; };
+    const Page = () => {
+      useProjectsDataset();
+      return null;
+    };
     render(<Page />);
     await waitFor(() => expect(useProjectStore.getState().projects).toEqual(ok.projects));
   });
@@ -101,7 +113,10 @@ describe('useProjectsDataset with PER_VIEW_DATA off', () => {
   it('does nothing (start-up loads the list)', async () => {
     window.__SIGAO_FLAGS__ = { PER_VIEW_DATA: false };
     useAuthStore.setState({ user: { id: 'u-sm', role: 'SM' } as never });
-    const Page = () => { useProjectsDataset(); return null; };
+    const Page = () => {
+      useProjectsDataset();
+      return null;
+    };
     render(<Page />);
     await new Promise(r => setTimeout(r, 20));
     expect(backend.requested).not.toContain('projects');

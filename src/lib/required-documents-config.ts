@@ -11,11 +11,7 @@ import { PROJECT_STAGES } from './organization';
  * Empty array means no specific document requirements for that stage
  */
 export const REQUIRED_DOCUMENTS_BY_STAGE: Record<ProjectStage, DocumentCategory[]> = {
-  [PROJECT_STAGES.ELABORATION]: [
-    'CPS',
-    'RC',
-    "Avis de l’appel d’offre",
-  ],
+  [PROJECT_STAGES.ELABORATION]: ['CPS', 'RC', 'Avis de l’appel d’offre'],
   [PROJECT_STAGES.VALIDATION_SM]: [],
   [PROJECT_STAGES.VALIDATION_CE]: [],
   [PROJECT_STAGES.VALIDATION_ESTIMATION_SB]: [],
@@ -44,10 +40,7 @@ export function getRequiredDocumentsForStage(stage: ProjectStage): DocumentCateg
  * @param documents - Array of documents or document categories to check
  * @returns true if all required document categories are present
  */
-export function areAllRequiredDocumentsPresent(
-  stage: ProjectStage,
-  documents: any[] = []
-): boolean {
+export function areAllRequiredDocumentsPresent(stage: ProjectStage, documents: any[] = []): boolean {
   const requiredCategories = getRequiredDocumentsForStage(stage);
 
   if (requiredCategories.length === 0) {
@@ -56,7 +49,7 @@ export function areAllRequiredDocumentsPresent(
 
   // Handle both document objects and category strings
   const documentCategories = new Set(
-    documents.map(doc => typeof doc === 'string' ? doc : doc.category).filter(Boolean)
+    documents.map(doc => (typeof doc === 'string' ? doc : doc.category)).filter(Boolean)
   );
 
   return requiredCategories.every(category => documentCategories.has(category));
@@ -68,15 +61,12 @@ export function areAllRequiredDocumentsPresent(
  * @param documents - Array of documents or document categories to check
  * @returns Array of missing required document categories
  */
-export function getMissingRequiredDocuments(
-  stage: ProjectStage,
-  documents: any[] = []
-): DocumentCategory[] {
+export function getMissingRequiredDocuments(stage: ProjectStage, documents: any[] = []): DocumentCategory[] {
   const requiredCategories = getRequiredDocumentsForStage(stage);
 
   // Handle both document objects and category strings
   const documentCategories = new Set(
-    documents.map(doc => typeof doc === 'string' ? doc : doc.category).filter(Boolean)
+    documents.map(doc => (typeof doc === 'string' ? doc : doc.category)).filter(Boolean)
   );
 
   return requiredCategories.filter(category => !documentCategories.has(category));
@@ -85,11 +75,11 @@ export function getMissingRequiredDocuments(
 /**
  * Configuration for which stages require the user to consult (download/view)
  * ALL existing documents before advancing.
- * 
+ *
  * This is SEPARATE from REQUIRED_DOCUMENTS_BY_STAGE:
  * - REQUIRED_DOCUMENTS_BY_STAGE = which categories must be *uploaded/present*
  * - CONSULTATION_REQUIRED_BY_STAGE = must the user *download/view* documents before advancing
- * 
+ *
  * When true, the user must have consulted every document in the project
  * (except documents they uploaded themselves).
  */

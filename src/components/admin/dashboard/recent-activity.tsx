@@ -15,42 +15,48 @@ interface RecentActivityProps {
 }
 
 export function RecentActivity({ history }: RecentActivityProps) {
-    const recentHistory = useMemo(() => {
-        return history
-            .sort((a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime())
-            .slice(0, 5);
-    }, [history]);
+  const recentHistory = useMemo(() => {
+    return history.sort((a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime()).slice(0, 5);
+  }, [history]);
 
-    return (
-        <Card>
-            <CardHeader>
-                <CardTitle>Activité Récente</CardTitle>
-                <CardDescription>Les 5 dernières actions sur l'ensemble des projets.</CardDescription>
-            </CardHeader>
-            <CardContent className="space-y-4">
-                {recentHistory.length > 0 ? recentHistory.map((event) => {
-                    const actionKey = event.action as keyof typeof HISTORY_ACTIONS;
-                    const actionText = (HISTORY_ACTION_DISPLAY_NAMES[actionKey] || event.action).toLowerCase();
-                    return (
-                    <div key={event.id} className="flex items-center gap-4">
-                        <Avatar className="h-9 w-9">
-                            <AvatarFallback>{event.userName?.charAt(0) || '?'}</AvatarFallback>
-                        </Avatar>
-                        <div className="grid gap-1 text-sm">
-                           <p className="font-medium">
-                                <span className="font-bold">{event.userName}</span> ({event.role}) a {actionText} pour le projet <TransitionLink href={`/dao/${event.projectId}`} className="text-primary hover:underline">{event.projectName}</TransitionLink>.
-                           </p>
-                           <p className="text-xs text-muted-foreground">
-                               {formatDistanceToNow(new Date(event.timestamp), { addSuffix: true, locale: fr })}
-                           </p>
-                        </div>
-                    </div>
-                )}) : 
-                <div className="flex flex-col items-center justify-center h-[280px] text-muted-foreground">
-                    <ListX className="w-12 h-12 mb-4" />
-                    <p className="font-medium">Aucune activité récente.</p>
-                </div>}
-            </CardContent>
-        </Card>
-    );
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle>Activité Récente</CardTitle>
+        <CardDescription>Les 5 dernières actions sur l'ensemble des projets.</CardDescription>
+      </CardHeader>
+      <CardContent className="space-y-4">
+        {recentHistory.length > 0 ? (
+          recentHistory.map(event => {
+            const actionKey = event.action as keyof typeof HISTORY_ACTIONS;
+            const actionText = (HISTORY_ACTION_DISPLAY_NAMES[actionKey] || event.action).toLowerCase();
+            return (
+              <div key={event.id} className="flex items-center gap-4">
+                <Avatar className="h-9 w-9">
+                  <AvatarFallback>{event.userName?.charAt(0) || '?'}</AvatarFallback>
+                </Avatar>
+                <div className="grid gap-1 text-sm">
+                  <p className="font-medium">
+                    <span className="font-bold">{event.userName}</span> ({event.role}) a {actionText} pour le projet{' '}
+                    <TransitionLink href={`/dao/${event.projectId}`} className="text-primary hover:underline">
+                      {event.projectName}
+                    </TransitionLink>
+                    .
+                  </p>
+                  <p className="text-xs text-muted-foreground">
+                    {formatDistanceToNow(new Date(event.timestamp), { addSuffix: true, locale: fr })}
+                  </p>
+                </div>
+              </div>
+            );
+          })
+        ) : (
+          <div className="flex flex-col items-center justify-center h-[280px] text-muted-foreground">
+            <ListX className="w-12 h-12 mb-4" />
+            <p className="font-medium">Aucune activité récente.</p>
+          </div>
+        )}
+      </CardContent>
+    </Card>
+  );
 }

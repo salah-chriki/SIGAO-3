@@ -49,8 +49,12 @@ function startupProjects(origin: StartupOrigin, fetchProjects: () => Promise<voi
 }
 
 // Hands each dataset's outcome to its store's usual fetch, so success and error handling stay the stores' own
-function applyStartupData(data: StartupData, fetchUsers: (preloaded?: Promise<User[]>) => Promise<void>, origin: StartupOrigin) {
-  const preloaded = <T,>(name: StartupDataset): Promise<T> | undefined => {
+function applyStartupData(
+  data: StartupData,
+  fetchUsers: (preloaded?: Promise<User[]>) => Promise<void>,
+  origin: StartupOrigin
+) {
+  const preloaded = <T>(name: StartupDataset): Promise<T> | undefined => {
     const outcome = data[name];
     if (!outcome) return undefined;
     const promise = outcome.ok ? Promise.resolve(outcome.data as T) : Promise.reject(new Error(outcome.error));
@@ -73,7 +77,7 @@ interface AuthState {
   isAuthenticated: boolean;
   allUsers: User[]; // This will now serve as the 'users' array
   passwordStatus: PasswordStatus | null;
-  login: (credentials: { email: string; password: string }) => Promise<{user: User, token: string}>;
+  login: (credentials: { email: string; password: string }) => Promise<{ user: User; token: string }>;
   logout: () => void;
   logoutAction: () => Promise<void>;
   restoreSession: () => Promise<boolean>;
@@ -96,28 +100,28 @@ export const useAuthStore = create<AuthState>()(
       allUsers: [],
       passwordStatus: null,
 
-      fetchUsers: async (preloaded) => {
+      fetchUsers: async preloaded => {
         // Renamed from fetchAllUsers
         try {
-          const users = await (preloaded ?? fetchFromApi<User[]>("users"));
+          const users = await (preloaded ?? fetchFromApi<User[]>('users'));
           if (Array.isArray(users)) {
             set({ allUsers: users });
           }
         } catch (error) {
-          console.error("Error fetching users:", error);
+          console.error('Error fetching users:', error);
         }
       },
 
-      addUser: async (userData) => {
+      addUser: async userData => {
         try {
-          const response = await fetchFromApi("users", {
-            method: "POST",
+          const response = await fetchFromApi('users', {
+            method: 'POST',
             body: JSON.stringify(userData),
           });
           get().fetchUsers(); // Re-fetch users to update the store
           return response as User;
         } catch (error) {
-          console.error("Error adding user:", error);
+          console.error('Error adding user:', error);
           return null;
         }
       },
@@ -125,23 +129,23 @@ export const useAuthStore = create<AuthState>()(
       updateUser: async (id, userData) => {
         try {
           await fetchFromApi(`users/${id}`, {
-            method: "PATCH",
+            method: 'PATCH',
             body: JSON.stringify(userData),
           });
           get().fetchUsers(); // Re-fetch users to update the store
         } catch (error) {
-          console.error("Error updating user:", error);
+          console.error('Error updating user:', error);
         }
       },
 
-      deleteUser: async (id) => {
+      deleteUser: async id => {
         try {
           await fetchFromApi(`users/${id}`, {
-            method: "DELETE",
+            method: 'DELETE',
           });
           get().fetchUsers(); // Re-fetch users to update the store
         } catch (error) {
-          console.error("Error deleting user:", error);
+          console.error('Error deleting user:', error);
         }
       },
 
@@ -154,7 +158,7 @@ export const useAuthStore = create<AuthState>()(
           set({ passwordStatus });
           return passwordStatus;
         } catch (error) {
-          console.error("Failed to check password status:", error);
+          console.error('Failed to check password status:', error);
           return null;
         }
       },
@@ -162,16 +166,16 @@ export const useAuthStore = create<AuthState>()(
       handlePasswordExpiration: (passwordStatus: PasswordStatus) => {
         if (passwordStatus.needsChange || passwordStatus.isExpired) {
           // Only redirect if not already on the change-password page
-          if (window.location.pathname !== "/change-password") {
-            window.location.assign("/change-password");
+          if (window.location.pathname !== '/change-password') {
+            window.location.assign('/change-password');
           }
         }
       },
 
-      login: async (credentials) => {
+      login: async credentials => {
         const response = await fetch(`${API_URL}/auth/login`, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify(credentials),
         });
 
@@ -179,9 +183,9 @@ export const useAuthStore = create<AuthState>()(
           const errorText = await response.text();
           try {
             const errorData = JSON.parse(errorText);
-            throw new Error(errorData.message || "Identifiants invalides");
+            throw new Error(errorData.message || 'Identifiants invalides');
           } catch (e) {
-            throw new Error(errorText || "Identifiants invalides");
+            throw new Error(errorText || 'Identifiants invalides');
           }
         }
 
@@ -191,7 +195,7 @@ export const useAuthStore = create<AuthState>()(
         document.cookie = `token=${token}; path=/; max-age=604800; SameSite=Lax`;
 
         // Also ensure localStorage is updated for consistency
-        localStorage.setItem("token", token);
+        localStorage.setItem('token', token);
 
         set({ user, token, isAuthenticated: true });
 
@@ -199,25 +203,25 @@ export const useAuthStore = create<AuthState>()(
         try {
           const passwordStatus = await passwordApiService.getPasswordStatus(token);
           set({ passwordStatus });
-          
+
           // Handle password expiration redirect logic
           if (passwordStatus.needsChange || passwordStatus.isExpired) {
             get().handlePasswordExpiration(passwordStatus);
             // Return a special indicator that redirect has been handled
-            throw new Error("PASSWORD_EXPIRED_REDIRECT");
+            throw new Error('PASSWORD_EXPIRED_REDIRECT');
           }
         } catch (error) {
           // If it's our special redirect error, rethrow it
-          if (error instanceof Error && error.message === "PASSWORD_EXPIRED_REDIRECT") {
+          if (error instanceof Error && error.message === 'PASSWORD_EXPIRED_REDIRECT') {
             throw error;
           }
-          console.warn("Failed to check password status:", error);
+          console.warn('Failed to check password status:', error);
         }
 
         // Fetch user-specific and global data after login
         // Add a small delay to ensure cookie is set before making API calls
         await new Promise(resolve => setTimeout(resolve, 100));
-        
+
         try {
           if (isFlagOn('SESSION_BOOTSTRAP')) {
             await applyStartupData(await getStartupData(pendingStartupDatasets('login')), get().fetchUsers, 'login');
@@ -233,19 +237,18 @@ export const useAuthStore = create<AuthState>()(
             ]);
           }
         } catch (error) {
-          console.warn("Some data fetching failed after login:", error);
+          console.warn('Some data fetching failed after login:', error);
         }
-        
+
         // Return user and token for the login form to access
         return { user, token };
       },
 
       logout: () => {
         // Clear cookie
-        document.cookie =
-          "token=; path=/; expires=Thu, 01 Jan 1970 00:00:00 GMT";
+        document.cookie = 'token=; path=/; expires=Thu, 01 Jan 1970 00:00:00 GMT';
         // Clear localStorage for consistency
-        localStorage.removeItem("token");
+        localStorage.removeItem('token');
         // Clear all stores on logout
         useProjectStore.getState().reset();
         useProjectMasterStore.getState().reset();
@@ -257,26 +260,26 @@ export const useAuthStore = create<AuthState>()(
 
       async logoutAction() {
         const { startLoading, stopLoading } = useLoadingStore.getState();
-        
+
         // Start loading indicator
         startLoading();
-        
+
         try {
           // Call logout using the get() function to ensure proper context
           get().logout();
-          
+
           // Small delay to ensure all cleanup is done
           await new Promise(resolve => setTimeout(resolve, 100));
-          
+
           // Stop loading before redirect
           stopLoading();
-          
+
           // Redirect to login page
-          redirect("/login");
+          redirect('/login');
         } catch (error) {
           // Stop loading in case of error
           stopLoading();
-          console.error("Logout error:", error);
+          console.error('Logout error:', error);
           throw error;
         }
       },
@@ -291,7 +294,7 @@ export const useAuthStore = create<AuthState>()(
 
         // Check if token has expired before attempting to validate
         if (isTokenExpired(token)) {
-          console.warn("Session token has expired. Logging out.");
+          console.warn('Session token has expired. Logging out.');
           get().logout();
           return false;
         }
@@ -302,29 +305,32 @@ export const useAuthStore = create<AuthState>()(
           try {
             boot = await getSessionBootstrap(token, pendingStartupDatasets('restore'));
           } catch (error) {
-            console.error("Failed to restore session due to network error:", error);
+            console.error('Failed to restore session due to network error:', error);
             get().logout();
             return false;
           }
           const { validate } = boot;
           if (!validate) {
-            console.error("Failed to restore session due to network error: backend unreachable");
+            console.error('Failed to restore session due to network error: backend unreachable');
             get().logout();
             return false;
           }
           if (validate.status < 200 || validate.status >= 300) {
-            if (validate.status === 401 && (validate.body as { message?: string } | null)?.message === "Password has expired") {
+            if (
+              validate.status === 401 &&
+              (validate.body as { message?: string } | null)?.message === 'Password has expired'
+            ) {
               // Token is valid but password is expired, redirect to change password
-              window.location.assign("/change-password");
+              window.location.assign('/change-password');
               return false;
             }
-            console.warn("Session token is invalid. Logging out.");
+            console.warn('Session token is invalid. Logging out.');
             get().logout();
             return false;
           }
           const validationResult = validate.body as { valid?: boolean; user?: User } | null;
           if (!validationResult?.valid) {
-            console.warn("Session token is invalid. Logging out.");
+            console.warn('Session token is invalid. Logging out.');
             get().logout();
             return false;
           }
@@ -338,13 +344,13 @@ export const useAuthStore = create<AuthState>()(
               return true;
             }
           } else {
-            console.warn("Failed to check password status during session restore:", boot.passwordStatus?.error);
+            console.warn('Failed to check password status during session restore:', boot.passwordStatus?.error);
           }
 
           try {
             await applyStartupData(boot.data ?? {}, get().fetchUsers, 'restore');
           } catch (error) {
-            console.warn("Some data fetching failed during session restore:", error);
+            console.warn('Some data fetching failed during session restore:', error);
           }
           return true;
         }
@@ -360,16 +366,16 @@ export const useAuthStore = create<AuthState>()(
             if (response.status === 401) {
               try {
                 const errorData = await response.json();
-                if (errorData.message === "Password has expired") {
+                if (errorData.message === 'Password has expired') {
                   // Token is valid but password is expired, redirect to change password
-                  window.location.assign("/change-password");
+                  window.location.assign('/change-password');
                   return false;
                 }
               } catch {
                 // If we can't parse the error, treat as invalid token
               }
             }
-            console.warn("Session token is invalid. Logging out.");
+            console.warn('Session token is invalid. Logging out.');
             get().logout();
             return false;
           }
@@ -378,7 +384,7 @@ export const useAuthStore = create<AuthState>()(
 
           // Check if token is valid
           if (!validationResult.valid) {
-            console.warn("Session token is invalid. Logging out.");
+            console.warn('Session token is invalid. Logging out.');
             get().logout();
             return false;
           }
@@ -390,14 +396,14 @@ export const useAuthStore = create<AuthState>()(
           try {
             const passwordStatus = await passwordApiService.getPasswordStatus(token);
             set({ passwordStatus });
-            
+
             // Handle expired passwords during session restore
             if (passwordStatus.needsChange || passwordStatus.isExpired) {
               get().handlePasswordExpiration(passwordStatus);
               return true;
             }
           } catch (error) {
-            console.warn("Failed to check password status during session restore:", error);
+            console.warn('Failed to check password status during session restore:', error);
           }
 
           // Fetch other data
@@ -412,24 +418,21 @@ export const useAuthStore = create<AuthState>()(
               useNotificationStore.getState().fetchNotifications(),
             ]);
           } catch (error) {
-            console.warn("Some data fetching failed during session restore:", error);
+            console.warn('Some data fetching failed during session restore:', error);
           }
 
           return true;
         } catch (error) {
-          console.error(
-            "Failed to restore session due to network error:",
-            error
-          );
+          console.error('Failed to restore session due to network error:', error);
           get().logout(); // Clear invalid session
           return false;
         }
       },
     }),
     {
-      name: "auth-storage",
+      name: 'auth-storage',
       storage: createJSONStorage(() => localStorage),
-      partialize: (state) => ({ token: state.token }), // Only persist the token
+      partialize: state => ({ token: state.token }), // Only persist the token
     }
   )
 );

@@ -71,7 +71,7 @@ function getTooltipMessage(
       return 'Vous ne pouvez modifier que les documents que vous avez téléchargés';
 
     case 'admin_override':
-      return 'Action d\'administrateur - Document appartenant à un autre utilisateur';
+      return "Action d'administrateur - Document appartenant à un autre utilisateur";
 
     case 'authentication_required':
       return 'Vous devez être connecté pour effectuer cette action';
@@ -80,7 +80,7 @@ function getTooltipMessage(
       return 'Action désactivée en mode lecture seule (rôle Auditeur)';
 
     case 'general_permission_denied':
-      return 'Vous n\'avez pas les permissions nécessaires pour cette action';
+      return "Vous n'avez pas les permissions nécessaires pour cette action";
 
     case 'custom':
       return customMessage || 'Action non autorisée';
@@ -92,21 +92,21 @@ function getTooltipMessage(
 
 /**
  * PermissionTooltip component that displays contextual messages for disabled actions
- * 
+ *
  * This component wraps any child element and shows a tooltip on hover explaining
  * why certain actions are disabled based on document ownership and user permissions.
- * 
+ *
  * @example
  * ```tsx
  * <PermissionTooltip scenario="ownership_required">
  *   <Button disabled>Edit Document</Button>
  * </PermissionTooltip>
  * ```
- * 
+ *
  * @example
  * ```tsx
- * <PermissionTooltip 
- *   scenario="custom" 
+ * <PermissionTooltip
+ *   scenario="custom"
  *   customMessage="This document is locked for editing"
  * >
  *   <Button disabled>Edit Document</Button>
@@ -121,7 +121,7 @@ export function PermissionTooltip({
   show = true,
   className,
   side = 'top',
-  align = 'center'
+  align = 'center',
 }: PermissionTooltipProps) {
   // Don't render tooltip if show is false
   if (!show) {
@@ -134,15 +134,9 @@ export function PermissionTooltip({
     <TooltipProvider>
       <Tooltip>
         <TooltipTrigger asChild>
-          <span className="inline-block">
-            {children}
-          </span>
+          <span className="inline-block">{children}</span>
         </TooltipTrigger>
-        <TooltipContent
-          side={side}
-          align={align}
-          className={className}
-        >
+        <TooltipContent side={side} align={align} className={className}>
           <p>{message}</p>
         </TooltipContent>
       </Tooltip>
@@ -208,11 +202,7 @@ export function createPermissionTooltip(
 
   return function PermissionTooltipWrapper({ children }: { children: React.ReactNode }) {
     return (
-      <PermissionTooltip
-        scenario={scenario}
-        permissions={permissions || undefined}
-        {...customProps}
-      >
+      <PermissionTooltip scenario={scenario} permissions={permissions || undefined} {...customProps}>
         {children}
       </PermissionTooltip>
     );

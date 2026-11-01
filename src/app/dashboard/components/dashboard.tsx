@@ -20,12 +20,26 @@ const KpisSkeleton = () => (
 const ChartSkeleton = () => <Skeleton className="h-[400px]" />;
 
 // Dynamic imports for better performance
-const DashboardKpis = dynamic(() => import('@/components/admin/dashboard/dashboard-kpis').then(mod => mod.DashboardKpis), { loading: () => <KpisSkeleton />, ssr: false });
-const RecentActivity = dynamic(() => import('@/components/admin/dashboard/recent-activity').then(mod => mod.RecentActivity), { loading: () => <ChartSkeleton />, ssr: false });
-const ProjectsByStageChart = dynamic(() => import('@/components/admin/reports/projects-by-stage-chart'), { loading: () => <ChartSkeleton />, ssr: false });
-const ProjectsByDirectionChart = dynamic(() => import('@/components/admin/reports/projects-by-direction-chart'), { loading: () => <ChartSkeleton />, ssr: false });
-const PendingActionsWidget = dynamic(() => import('@/components/admin/dashboard/pending-actions-widget').then(mod => mod.PendingActionsWidget), { loading: () => <ChartSkeleton />, ssr: false });
-
+const DashboardKpis = dynamic(
+  () => import('@/components/admin/dashboard/dashboard-kpis').then(mod => mod.DashboardKpis),
+  { loading: () => <KpisSkeleton />, ssr: false }
+);
+const RecentActivity = dynamic(
+  () => import('@/components/admin/dashboard/recent-activity').then(mod => mod.RecentActivity),
+  { loading: () => <ChartSkeleton />, ssr: false }
+);
+const ProjectsByStageChart = dynamic(() => import('@/components/admin/reports/projects-by-stage-chart'), {
+  loading: () => <ChartSkeleton />,
+  ssr: false,
+});
+const ProjectsByDirectionChart = dynamic(() => import('@/components/admin/reports/projects-by-direction-chart'), {
+  loading: () => <ChartSkeleton />,
+  ssr: false,
+});
+const PendingActionsWidget = dynamic(
+  () => import('@/components/admin/dashboard/pending-actions-widget').then(mod => mod.PendingActionsWidget),
+  { loading: () => <ChartSkeleton />, ssr: false }
+);
 
 interface AdminDashboardProps {
   user: User;
@@ -41,10 +55,7 @@ export default function Dashboard({ user }: AdminDashboardProps) {
     const loadData = async () => {
       try {
         setIsLoading(true);
-        await Promise.all([
-          fetchProjectsForKpis(),
-          fetchRecentHistory(),
-        ]);
+        await Promise.all([fetchProjectsForKpis(), fetchRecentHistory()]);
       } catch (error) {
         console.error('Failed to fetch dashboard data:', error);
       } finally {
@@ -77,12 +88,20 @@ export default function Dashboard({ user }: AdminDashboardProps) {
         </div>
         <div className="flex items-center gap-4">
           <div className="flex items-center gap-2">
-            <label htmlFor="direction-filter" className="text-sm font-medium">Direction</label>
+            <label htmlFor="direction-filter" className="text-sm font-medium">
+              Direction
+            </label>
             <Select value={directionFilter} onValueChange={setDirectionFilter}>
-              <SelectTrigger id="direction-filter" className="w-[200px]"><SelectValue /></SelectTrigger>
+              <SelectTrigger id="direction-filter" className="w-[200px]">
+                <SelectValue />
+              </SelectTrigger>
               <SelectContent>
                 <SelectItem value="all">Toutes</SelectItem>
-                {directions.map(d => <SelectItem key={d.id} value={d.id}>{d.name}</SelectItem>)}
+                {directions.map(d => (
+                  <SelectItem key={d.id} value={d.id}>
+                    {d.name}
+                  </SelectItem>
+                ))}
               </SelectContent>
             </Select>
           </div>

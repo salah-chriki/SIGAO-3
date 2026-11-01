@@ -47,8 +47,14 @@ describe('/dao/[id] (old path: the project is found in the full project list)', 
   });
 
   it.each([
-    ['Admin', 'Admin'], ['Consultant', 'Admin'], ['ST', 'ST'], ['SM', 'SM'],
-    ['CE', 'CE'], ['SB', 'SB'], ['SOR', 'SOR'], ['TP', 'TP'],
+    ['Admin', 'Admin'],
+    ['Consultant', 'Admin'],
+    ['ST', 'ST'],
+    ['SM', 'SM'],
+    ['CE', 'CE'],
+    ['SB', 'SB'],
+    ['SOR', 'SOR'],
+    ['TP', 'TP'],
   ])('a %s user gets the %s view', async (role, view) => {
     resetDetailStores(role);
     render(<DaoDetailsPage />);

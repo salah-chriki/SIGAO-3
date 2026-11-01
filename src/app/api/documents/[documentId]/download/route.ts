@@ -13,11 +13,11 @@ export async function GET(req: NextRequest, { params }: { params: { documentId: 
   // Validate document ID
   if (!documentId || documentId.trim() === '') {
     return new Response(
-      JSON.stringify({ 
-        error: { 
-          code: 'INVALID_DOCUMENT_ID', 
-          message: 'Document ID is required' 
-        } 
+      JSON.stringify({
+        error: {
+          code: 'INVALID_DOCUMENT_ID',
+          message: 'Document ID is required',
+        },
       }),
       {
         status: 400,
@@ -30,7 +30,7 @@ export async function GET(req: NextRequest, { params }: { params: { documentId: 
     // Get authentication token from multiple sources
     const cookieStore = await cookies();
     let token = cookieStore.get('token')?.value;
-    
+
     // Fallback: check Authorization header from frontend
     if (!token) {
       const authHeader = req.headers.get('authorization');
@@ -43,13 +43,13 @@ export async function GET(req: NextRequest, { params }: { params: { documentId: 
     const requestHeaders: Record<string, string> = {
       'User-Agent': 'SIGAO-3-Frontend/1.0',
     };
-    
+
     if (token) {
       requestHeaders['Authorization'] = `Bearer ${token}`;
     }
 
     console.log(`[Download] Attempting to download document ${documentId}`);
-    
+
     const upstream = await fetch(`${API_URL}/documents/${encodeURIComponent(documentId)}/download`, {
       method: 'GET',
       headers: requestHeaders,
@@ -60,9 +60,9 @@ export async function GET(req: NextRequest, { params }: { params: { documentId: 
     // Handle non-successful responses
     if (!upstream.ok) {
       console.error(`[Download] Upstream error: ${upstream.status} ${upstream.statusText}`);
-      
+
       const contentType = upstream.headers.get('content-type') || '';
-      
+
       if (contentType.includes('application/json')) {
         try {
           const errorBody = await upstream.json();
@@ -73,11 +73,11 @@ export async function GET(req: NextRequest, { params }: { params: { documentId: 
         } catch {
           // Fallback if JSON parsing fails
           return new Response(
-            JSON.stringify({ 
-              error: { 
-                code: 'UPSTREAM_ERROR', 
-                message: `Download failed with status ${upstream.status}` 
-              } 
+            JSON.stringify({
+              error: {
+                code: 'UPSTREAM_ERROR',
+                message: `Download failed with status ${upstream.status}`,
+              },
             }),
             {
               status: upstream.status,
@@ -86,15 +86,15 @@ export async function GET(req: NextRequest, { params }: { params: { documentId: 
           );
         }
       }
-      
+
       // Handle non-JSON error responses
       const errorText = await upstream.text().catch(() => 'Unknown error');
       return new Response(
-        JSON.stringify({ 
-          error: { 
-            code: 'UPSTREAM_ERROR', 
-            message: errorText || `Download failed with status ${upstream.status}` 
-          } 
+        JSON.stringify({
+          error: {
+            code: 'UPSTREAM_ERROR',
+            message: errorText || `Download failed with status ${upstream.status}`,
+          },
         }),
         {
           status: upstream.status,
@@ -105,7 +105,7 @@ export async function GET(req: NextRequest, { params }: { params: { documentId: 
 
     // Successful response - prepare download headers
     const responseHeaders = new Headers();
-    
+
     // Essential headers for file downloads
     const passThroughHeaders = [
       'content-type',
@@ -115,8 +115,8 @@ export async function GET(req: NextRequest, { params }: { params: { documentId: 
       'last-modified',
       'cache-control',
     ];
-    
-    passThroughHeaders.forEach((headerName) => {
+
+    passThroughHeaders.forEach(headerName => {
       const headerValue = upstream.headers.get(headerName);
       if (headerValue) {
         responseHeaders.set(headerName, headerValue);
@@ -127,28 +127,28 @@ export async function GET(req: NextRequest, { params }: { params: { documentId: 
     responseHeaders.set('x-content-type-options', 'nosniff');
     responseHeaders.set('x-download-options', 'noopen');
     responseHeaders.set('x-permitted-cross-domain-policies', 'none');
-    
+
     // If no content-disposition header, create one
     if (!responseHeaders.has('content-disposition')) {
       responseHeaders.set('content-disposition', `attachment; filename="document-${documentId}"`);
     }
 
     console.log(`[Download] Successfully streaming document ${documentId}`);
-    
+
     return new Response(upstream.body, {
       status: 200,
       headers: responseHeaders,
     });
-    
   } catch (error) {
     console.error(`[Download] Error downloading document ${documentId}:`, error);
-    
+
     // Handle different types of errors
     let errorMessage = 'Failed to download document';
     let errorCode = 'DOWNLOAD_ERROR';
-    
+
     if (error instanceof Error) {
-      if (error.name === 'AbortError' || error.name === 'TimeoutError') { // AbortSignal.timeout() rejects with TimeoutError
+      if (error.name === 'AbortError' || error.name === 'TimeoutError') {
+        // AbortSignal.timeout() rejects with TimeoutError
         errorMessage = 'Download request timed out';
         errorCode = 'TIMEOUT_ERROR';
       } else if (error.message.includes('fetch')) {
@@ -158,13 +158,13 @@ export async function GET(req: NextRequest, { params }: { params: { documentId: 
         errorMessage = error.message;
       }
     }
-    
+
     return new Response(
-      JSON.stringify({ 
-        error: { 
-          code: errorCode, 
-          message: errorMessage 
-        } 
+      JSON.stringify({
+        error: {
+          code: errorCode,
+          message: errorMessage,
+        },
       }),
       {
         status: 500,
@@ -173,5 +173,3 @@ export async function GET(req: NextRequest, { params }: { params: { documentId: 
     );
   }
 }
-
-

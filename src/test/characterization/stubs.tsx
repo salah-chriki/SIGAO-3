@@ -21,7 +21,8 @@ function summarize(value: unknown, depth = 0): string {
   if (value instanceof Date) return `Date(${isNaN(value.getTime()) ? 'invalid' : value.toISOString()})`;
   if (value instanceof Set) return `Set(${value.size})`;
   if (value instanceof Map) return `Map(${value.size})`;
-  if (Array.isArray(value)) return depth > 0 ? `[${value.length}]` : `[${value.map(v => summarize(v, depth + 1)).join(', ')}]`;
+  if (Array.isArray(value))
+    return depth > 0 ? `[${value.length}]` : `[${value.map(v => summarize(v, depth + 1)).join(', ')}]`;
   if (typeof value === 'object') {
     const v = value as Record<string, unknown>;
     // a domain object is identified, not dumped: the parent's job is to pass the right one
@@ -29,20 +30,32 @@ function summarize(value: unknown, depth = 0): string {
     if (typeof v.id === 'string' && ('dao' in v || 'stage' in v)) return `Project#${v.id}@${String(v.stage)}`;
     if (typeof v.id === 'string' && 'role' in v) return `User#${v.id}(${String(v.role)})`;
     if (depth > 0) return '{…}';
-    return `{${Object.keys(v).sort().map(k => `${k}: ${summarize(v[k], depth + 1)}`).join(', ')}}`;
+    return `{${Object.keys(v)
+      .sort()
+      .map(k => `${k}: ${summarize(v[k], depth + 1)}`)
+      .join(', ')}}`;
   }
   return JSON.stringify(value);
 }
 
 export function stubComponent(name: string) {
   function Stub(props: Record<string, unknown>) {
-    const keys = Object.keys(props).filter(k => k !== 'children').sort();
+    const keys = Object.keys(props)
+      .filter(k => k !== 'children')
+      .sort();
     const fns = keys.filter(k => typeof props[k] === 'function');
     return (
       <div data-stub={name}>
-        {`<${name} ${keys.filter(k => !fns.includes(k)).map(k => `${k}=${summarize(props[k])}`).join(' ')}${fns.length ? ` callbacks=${fns.join(',')}` : ''}>`}
+        {`<${name} ${keys
+          .filter(k => !fns.includes(k))
+          .map(k => `${k}=${summarize(props[k])}`)
+          .join(' ')}${fns.length ? ` callbacks=${fns.join(',')}` : ''}>`}
         {fns.map(k => (
-          <button key={k} type="button" onClick={() => (props[k] as (...a: unknown[]) => unknown)(...(stubArgs[`${name}.${k}`] ?? [ACTION_DATE]))}>
+          <button
+            key={k}
+            type="button"
+            onClick={() => (props[k] as (...a: unknown[]) => unknown)(...(stubArgs[`${name}.${k}`] ?? [ACTION_DATE]))}
+          >
             {`${name}.${k}`}
           </button>
         ))}

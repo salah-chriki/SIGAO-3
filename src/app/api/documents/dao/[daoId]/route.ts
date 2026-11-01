@@ -13,11 +13,11 @@ export async function GET(req: NextRequest, { params }: { params: { daoId: strin
   // Validate DAO ID
   if (!daoId || daoId.trim() === '') {
     return new Response(
-      JSON.stringify({ 
-        error: { 
-          code: 'INVALID_DAO_ID', 
-          message: 'DAO ID is required' 
-        } 
+      JSON.stringify({
+        error: {
+          code: 'INVALID_DAO_ID',
+          message: 'DAO ID is required',
+        },
       }),
       {
         status: 400,
@@ -30,7 +30,7 @@ export async function GET(req: NextRequest, { params }: { params: { daoId: strin
     // Get authentication token from multiple sources
     const cookieStore = await cookies();
     let token = cookieStore.get('token')?.value;
-    
+
     // Fallback: check Authorization header from frontend
     if (!token) {
       const authHeader = req.headers.get('authorization');
@@ -44,13 +44,13 @@ export async function GET(req: NextRequest, { params }: { params: { daoId: strin
       'content-type': 'application/json',
       'User-Agent': 'SIGAO-3-Frontend/1.0',
     };
-    
+
     if (token) {
       requestHeaders['Authorization'] = `Bearer ${token}`;
     }
 
     console.log(`[DAO Documents] Fetching documents for DAO ${daoId}`);
-    
+
     const upstream = await fetch(`${API_URL}/documents/dao/${encodeURIComponent(daoId)}`, {
       method: 'GET',
       headers: requestHeaders,
@@ -60,9 +60,9 @@ export async function GET(req: NextRequest, { params }: { params: { daoId: strin
 
     if (!upstream.ok) {
       console.error(`[DAO Documents] Upstream error: ${upstream.status} ${upstream.statusText}`);
-      
+
       const contentType = upstream.headers.get('content-type') || '';
-      
+
       if (contentType.includes('application/json')) {
         try {
           const errorBody = await upstream.json();
@@ -73,11 +73,11 @@ export async function GET(req: NextRequest, { params }: { params: { daoId: strin
         } catch {
           // Fallback if JSON parsing fails
           return new Response(
-            JSON.stringify({ 
-              error: { 
-                code: 'UPSTREAM_ERROR', 
-                message: `Failed to fetch documents with status ${upstream.status}` 
-              } 
+            JSON.stringify({
+              error: {
+                code: 'UPSTREAM_ERROR',
+                message: `Failed to fetch documents with status ${upstream.status}`,
+              },
             }),
             {
               status: upstream.status,
@@ -86,15 +86,15 @@ export async function GET(req: NextRequest, { params }: { params: { daoId: strin
           );
         }
       }
-      
+
       // Handle non-JSON error responses
       const errorText = await upstream.text().catch(() => 'Unknown error');
       return new Response(
-        JSON.stringify({ 
-          error: { 
-            code: 'UPSTREAM_ERROR', 
-            message: errorText || `Failed to fetch documents with status ${upstream.status}` 
-          } 
+        JSON.stringify({
+          error: {
+            code: 'UPSTREAM_ERROR',
+            message: errorText || `Failed to fetch documents with status ${upstream.status}`,
+          },
         }),
         {
           status: upstream.status,
@@ -105,27 +105,27 @@ export async function GET(req: NextRequest, { params }: { params: { daoId: strin
 
     // Successful response
     console.log(`[DAO Documents] Successfully fetched documents for DAO ${daoId}`);
-    
+
     const data = await upstream.text();
     const responseContentType = upstream.headers.get('content-type') || 'application/json';
-    
-    return new Response(data, { 
-      status: 200, 
-      headers: { 
+
+    return new Response(data, {
+      status: 200,
+      headers: {
         'content-type': responseContentType,
         'cache-control': 'no-cache, no-store, must-revalidate',
-      } 
+      },
     });
-    
   } catch (error) {
     console.error(`[DAO Documents] Error fetching documents for DAO ${daoId}:`, error);
-    
+
     // Handle different types of errors
     let errorMessage = 'Failed to fetch DAO documents';
     let errorCode = 'FETCH_ERROR';
-    
+
     if (error instanceof Error) {
-      if (error.name === 'AbortError' || error.name === 'TimeoutError') { // AbortSignal.timeout() rejects with TimeoutError
+      if (error.name === 'AbortError' || error.name === 'TimeoutError') {
+        // AbortSignal.timeout() rejects with TimeoutError
         errorMessage = 'Request timed out while fetching documents';
         errorCode = 'TIMEOUT_ERROR';
       } else if (error.message.includes('fetch')) {
@@ -135,13 +135,13 @@ export async function GET(req: NextRequest, { params }: { params: { daoId: strin
         errorMessage = error.message;
       }
     }
-    
+
     return new Response(
-      JSON.stringify({ 
-        error: { 
-          code: errorCode, 
-          message: errorMessage 
-        } 
+      JSON.stringify({
+        error: {
+          code: errorCode,
+          message: errorMessage,
+        },
       }),
       {
         status: 500,
@@ -161,11 +161,11 @@ export async function PATCH(req: NextRequest, { params }: { params: { daoId: str
   // Validate DAO ID
   if (!daoId || daoId.trim() === '') {
     return new Response(
-      JSON.stringify({ 
-        error: { 
-          code: 'INVALID_DAO_ID', 
-          message: 'DAO ID is required' 
-        } 
+      JSON.stringify({
+        error: {
+          code: 'INVALID_DAO_ID',
+          message: 'DAO ID is required',
+        },
       }),
       {
         status: 400,
@@ -184,8 +184,8 @@ export async function PATCH(req: NextRequest, { params }: { params: { daoId: str
         JSON.stringify({
           error: {
             code: 'INVALID_REQUEST',
-            message: 'Invalid request format'
-          }
+            message: 'Invalid request format',
+          },
         }),
         {
           status: 400,
@@ -197,11 +197,11 @@ export async function PATCH(req: NextRequest, { params }: { params: { daoId: str
 
     if (!Array.isArray(documents)) {
       return new Response(
-        JSON.stringify({ 
-          error: { 
-            code: 'INVALID_DOCUMENTS', 
-            message: 'Documents must be an array' 
-          } 
+        JSON.stringify({
+          error: {
+            code: 'INVALID_DOCUMENTS',
+            message: 'Documents must be an array',
+          },
         }),
         {
           status: 400,
@@ -213,7 +213,7 @@ export async function PATCH(req: NextRequest, { params }: { params: { daoId: str
     // Get authentication token from multiple sources
     const cookieStore = await cookies();
     let token = cookieStore.get('token')?.value;
-    
+
     // Fallback: check Authorization header from frontend
     if (!token) {
       const authHeader = req.headers.get('authorization');
@@ -224,11 +224,11 @@ export async function PATCH(req: NextRequest, { params }: { params: { daoId: str
 
     if (!token) {
       return new Response(
-        JSON.stringify({ 
-          error: { 
-            code: 'UNAUTHORIZED', 
-            message: 'Authentication token is required' 
-          } 
+        JSON.stringify({
+          error: {
+            code: 'UNAUTHORIZED',
+            message: 'Authentication token is required',
+          },
         }),
         {
           status: 401,
@@ -241,11 +241,11 @@ export async function PATCH(req: NextRequest, { params }: { params: { daoId: str
     const requestHeaders: Record<string, string> = {
       'content-type': 'application/json',
       'User-Agent': 'SIGAO-3-Frontend/1.0',
-      'Authorization': `Bearer ${token}`,
+      Authorization: `Bearer ${token}`,
     };
 
     console.log(`[DAO Documents] Updating documents for DAO ${daoId}`);
-    
+
     const upstream = await fetch(`${API_URL}/documents/dao/${encodeURIComponent(daoId)}`, {
       method: 'PATCH',
       headers: requestHeaders,
@@ -255,9 +255,9 @@ export async function PATCH(req: NextRequest, { params }: { params: { daoId: str
 
     if (!upstream.ok) {
       console.error(`[DAO Documents] Upstream update error: ${upstream.status} ${upstream.statusText}`);
-      
+
       const contentType = upstream.headers.get('content-type') || '';
-      
+
       if (contentType.includes('application/json')) {
         try {
           const errorBody = await upstream.json();
@@ -268,11 +268,11 @@ export async function PATCH(req: NextRequest, { params }: { params: { daoId: str
         } catch {
           // Fallback if JSON parsing fails
           return new Response(
-            JSON.stringify({ 
-              error: { 
-                code: 'UPSTREAM_ERROR', 
-                message: `Failed to update documents with status ${upstream.status}` 
-              } 
+            JSON.stringify({
+              error: {
+                code: 'UPSTREAM_ERROR',
+                message: `Failed to update documents with status ${upstream.status}`,
+              },
             }),
             {
               status: upstream.status,
@@ -281,15 +281,15 @@ export async function PATCH(req: NextRequest, { params }: { params: { daoId: str
           );
         }
       }
-      
+
       // Handle non-JSON error responses
       const errorText = await upstream.text().catch(() => 'Unknown error');
       return new Response(
-        JSON.stringify({ 
-          error: { 
-            code: 'UPSTREAM_ERROR', 
-            message: errorText || `Failed to update documents with status ${upstream.status}` 
-          } 
+        JSON.stringify({
+          error: {
+            code: 'UPSTREAM_ERROR',
+            message: errorText || `Failed to update documents with status ${upstream.status}`,
+          },
         }),
         {
           status: upstream.status,
@@ -300,27 +300,27 @@ export async function PATCH(req: NextRequest, { params }: { params: { daoId: str
 
     // Successful response
     console.log(`[DAO Documents] Successfully updated documents for DAO ${daoId}`);
-    
+
     const data = await upstream.text();
     const responseContentType = upstream.headers.get('content-type') || 'application/json';
-    
-    return new Response(data, { 
-      status: 200, 
-      headers: { 
+
+    return new Response(data, {
+      status: 200,
+      headers: {
         'content-type': responseContentType,
         'cache-control': 'no-cache, no-store, must-revalidate',
-      } 
+      },
     });
-    
   } catch (error) {
     console.error(`[DAO Documents] Error updating documents for DAO ${daoId}:`, error);
-    
+
     // Handle different types of errors
     let errorMessage = 'Failed to update DAO documents';
     let errorCode = 'UPDATE_ERROR';
-    
+
     if (error instanceof Error) {
-      if (error.name === 'AbortError' || error.name === 'TimeoutError') { // AbortSignal.timeout() rejects with TimeoutError
+      if (error.name === 'AbortError' || error.name === 'TimeoutError') {
+        // AbortSignal.timeout() rejects with TimeoutError
         errorMessage = 'Request timed out while updating documents';
         errorCode = 'TIMEOUT_ERROR';
       } else if (error.message.includes('fetch')) {
@@ -333,13 +333,13 @@ export async function PATCH(req: NextRequest, { params }: { params: { daoId: str
         errorMessage = error.message;
       }
     }
-    
+
     return new Response(
-      JSON.stringify({ 
-        error: { 
-          code: errorCode, 
-          message: errorMessage 
-        } 
+      JSON.stringify({
+        error: {
+          code: errorCode,
+          message: errorMessage,
+        },
       }),
       {
         status: 500,
@@ -348,5 +348,3 @@ export async function PATCH(req: NextRequest, { params }: { params: { daoId: str
     );
   }
 }
-
-

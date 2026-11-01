@@ -1,16 +1,24 @@
-
 'use client';
 
-import { Button, type ButtonProps } from "@/components/ui/button";
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger, DialogClose } from "@/components/ui/dialog";
-import { Label } from "@/components/ui/label";
-import { CalendarIcon } from "lucide-react";
-import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
-import { Calendar } from "@/components/ui/calendar";
-import { useState } from "react";
-import { cn } from "@/lib/utils";
-import { format } from "date-fns";
-import { fr } from "date-fns/locale";
+import { Button, type ButtonProps } from '@/components/ui/button';
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+  DialogClose,
+} from '@/components/ui/dialog';
+import { Label } from '@/components/ui/label';
+import { CalendarIcon } from 'lucide-react';
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
+import { Calendar } from '@/components/ui/calendar';
+import { useState } from 'react';
+import { cn } from '@/lib/utils';
+import { format } from 'date-fns';
+import { fr } from 'date-fns/locale';
 
 interface ActionDialogWithDateProps {
   triggerButton: React.ReactNode;
@@ -31,7 +39,7 @@ export function ActionDialogWithDate({
   lastActionDate,
   isLoading = false,
   confirmButtonText = 'Confirmer',
-  confirmButtonVariant = 'default'
+  confirmButtonVariant = 'default',
 }: ActionDialogWithDateProps) {
   const [actionDate, setActionDate] = useState<Date | undefined>();
   const [isDatePickerOpen, setIsDatePickerOpen] = useState(false);
@@ -45,12 +53,12 @@ export function ActionDialogWithDate({
     }
     setIsDialogOpen(open);
   };
-  
+
   const handleConfirm = () => {
     if (actionDate) {
       onConfirm(actionDate);
     }
-  }
+  };
 
   return (
     <Dialog open={isDialogOpen} onOpenChange={handleDialogOpen}>
@@ -65,8 +73,8 @@ export function ActionDialogWithDate({
           <Popover open={isDatePickerOpen} onOpenChange={setIsDatePickerOpen}>
             <PopoverTrigger asChild>
               <Button
-                variant={"outline"}
-                className={cn("w-full justify-start text-left font-normal", !actionDate && "text-muted-foreground")}
+                variant={'outline'}
+                className={cn('w-full justify-start text-left font-normal', !actionDate && 'text-muted-foreground')}
                 disabled={isLoading}
               >
                 <CalendarIcon className="mr-2 h-4 w-4" />
@@ -77,21 +85,28 @@ export function ActionDialogWithDate({
               <Calendar
                 mode="single"
                 selected={actionDate}
-                onSelect={(d) => {
+                onSelect={d => {
                   if (d) setActionDate(d);
                   setIsDatePickerOpen(false);
                 }}
-                initialFocus                
+                initialFocus
               />
             </PopoverContent>
           </Popover>
         </div>
         <DialogFooter>
           <DialogClose asChild>
-            <Button variant="outline" disabled={isLoading}>Annuler</Button>
+            <Button variant="outline" disabled={isLoading}>
+              Annuler
+            </Button>
           </DialogClose>
           <DialogClose asChild>
-            <Button onClick={handleConfirm} variant={confirmButtonVariant} loading={isLoading} disabled={!actionDate || isLoading}>
+            <Button
+              onClick={handleConfirm}
+              variant={confirmButtonVariant}
+              loading={isLoading}
+              disabled={!actionDate || isLoading}
+            >
               {confirmButtonText}
             </Button>
           </DialogClose>
@@ -100,5 +115,3 @@ export function ActionDialogWithDate({
     </Dialog>
   );
 }
-
-    

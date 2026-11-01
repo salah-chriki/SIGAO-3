@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useEffect, type PropsWithChildren, useState } from 'react';

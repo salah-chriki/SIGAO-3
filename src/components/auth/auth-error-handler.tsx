@@ -12,7 +12,7 @@ interface AuthErrorHandlerProps {
 /**
  * Client component that handles authentication errors
  * and clears invalid tokens
- * 
+ *
  * This component listens for authentication errors from API calls
  * and handles token expiration by automatically logging out the user
  * and redirecting to the login page.

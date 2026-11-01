@@ -17,7 +17,7 @@ export interface ProjectStoreState {
   summaryProjects: ProjectSummary[];
   projectsForKpis: ProjectKpis[];
   recentHistory: HistoryEvent[];
-  
+
   // Hydration and loading states
   _hydrated: boolean;
   _summaryHydrated: boolean;
@@ -35,11 +35,11 @@ export interface ProjectStoreState {
   // Project manipulation methods
   updateProject: (project: Project) => Promise<void>;
   addProject: (project: Project) => Promise<Project | undefined>;
-  
+
   /**
    * Creates a new project with document attachments
    * This method handles multipart/form-data upload to the backend
-   * 
+   *
    * @param project - Project data to create
    * @param files - Array of File objects to upload as attachments
    * @param categories - Array of document categories corresponding to files
@@ -47,8 +47,8 @@ export interface ProjectStoreState {
    * @throws Error with user-friendly message on validation or upload failure
    */
   addProjectWithDocuments: (
-    project: Project, 
-    files: File[], 
+    project: Project,
+    files: File[],
     categories: DocumentCategory[]
   ) => Promise<Project | undefined>;
 
@@ -66,9 +66,10 @@ export type ProjectStore = ProjectStoreState;
  * Type for ProjectStore actions (methods only)
  * Useful for extracting just the action methods from the store
  */
-export type ProjectStoreActions = Pick<ProjectStoreState, 
+export type ProjectStoreActions = Pick<
+  ProjectStoreState,
   | 'fetchProjects'
-  | 'fetchProjectsSummary' 
+  | 'fetchProjectsSummary'
   | 'fetchProjectsForKpis'
   | 'fetchRecentHistory'
   | 'updateProject'
@@ -81,7 +82,8 @@ export type ProjectStoreActions = Pick<ProjectStoreState,
  * Type for ProjectStore state properties (data only)
  * Useful for extracting just the state data from the store
  */
-export type ProjectStoreData = Pick<ProjectStoreState,
+export type ProjectStoreData = Pick<
+  ProjectStoreState,
   | 'projects'
   | 'summaryProjects'
   | 'projectsForKpis'

@@ -7,9 +7,13 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('@/lib/api', () => ({ fetchFromApi: vi.fn(async () => []) }));
 vi.mock('next/navigation', () => ({ redirect: vi.fn() }));
-vi.mock('@/lib/session-bootstrap', async (importOriginal) => {
+vi.mock('@/lib/session-bootstrap', async importOriginal => {
   const actual = await importOriginal<typeof import('@/lib/session-bootstrap')>();
-  return { ...actual, getSessionBootstrap: vi.fn(actual.getSessionBootstrap), getStartupData: vi.fn(actual.getStartupData) };
+  return {
+    ...actual,
+    getSessionBootstrap: vi.fn(actual.getSessionBootstrap),
+    getStartupData: vi.fn(actual.getStartupData),
+  };
 });
 
 import { getSessionBootstrap, getStartupData } from '@/lib/session-bootstrap';
@@ -29,17 +33,27 @@ function json(body: unknown) {
 }
 
 beforeEach(() => {
-  [useProjectStore, useProjectMasterStore, useNotificationStore, useDirectionStore, useDivisionStore, useAuthStore].forEach((s) => s.getState().reset());
+  [
+    useProjectStore,
+    useProjectMasterStore,
+    useNotificationStore,
+    useDirectionStore,
+    useDivisionStore,
+    useAuthStore,
+  ].forEach(s => s.getState().reset());
   vi.mocked(getSessionBootstrap).mockClear();
   vi.mocked(getStartupData).mockClear();
   vi.mocked(fetchFromApi).mockClear();
-  vi.stubGlobal('fetch', vi.fn(async (url: RequestInfo | URL) => {
-    const u = String(url);
-    if (u.endsWith('/auth/validate')) return json({ valid: true, user });
-    if (u.endsWith('/auth/password-status')) return json({ needsChange: false, isExpired: false });
-    if (u.endsWith('/auth/login')) return json({ user, token });
-    return json([]);
-  }));
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(async (url: RequestInfo | URL) => {
+      const u = String(url);
+      if (u.endsWith('/auth/validate')) return json({ valid: true, user });
+      if (u.endsWith('/auth/password-status')) return json({ needsChange: false, isExpired: false });
+      if (u.endsWith('/auth/login')) return json({ user, token });
+      return json([]);
+    })
+  );
   vi.spyOn(console, 'warn').mockImplementation(() => {});
 });
 
@@ -54,7 +68,14 @@ describe('start-up path selection', () => {
     useAuthStore.setState({ token });
     await useAuthStore.getState().restoreSession();
     expect(getSessionBootstrap).toHaveBeenCalledTimes(1);
-    expect(vi.mocked(getSessionBootstrap).mock.calls[0][1].sort()).toEqual(['directions', 'divisions', 'notifications', 'projectMasters', 'projects', 'users']);
+    expect(vi.mocked(getSessionBootstrap).mock.calls[0][1].sort()).toEqual([
+      'directions',
+      'divisions',
+      'notifications',
+      'projectMasters',
+      'projects',
+      'users',
+    ]);
   });
 
   it('flag on: datasets whose store is already loaded are not requested again', async () => {
@@ -63,7 +84,12 @@ describe('start-up path selection', () => {
     useProjectStore.setState({ _hydrated: true });
     useAuthStore.setState({ token });
     await useAuthStore.getState().restoreSession();
-    expect(vi.mocked(getSessionBootstrap).mock.calls[0][1].sort()).toEqual(['divisions', 'notifications', 'projectMasters', 'users']);
+    expect(vi.mocked(getSessionBootstrap).mock.calls[0][1].sort()).toEqual([
+      'divisions',
+      'notifications',
+      'projectMasters',
+      'users',
+    ]);
   });
 
   it('flag on: login() loads the datasets with one batched call', async () => {

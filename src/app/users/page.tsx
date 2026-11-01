@@ -13,7 +13,17 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { PlusCircle, Edit, Trash2, Users as UsersIcon, KeyRound, Search } from 'lucide-react';
-import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@/components/ui/alert-dialog';
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from '@/components/ui/alert-dialog';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Badge } from '@/components/ui/badge';
 import { ScrollArea } from '@/components/ui/scroll-area';
@@ -186,7 +196,9 @@ function UsersPage() {
               <UsersIcon className="w-8 h-8 text-primary" />
               <div>
                 <CardTitle>Liste des Utilisateurs ({filteredUsers.length})</CardTitle>
-                <CardDescription>Liste de tous les utilisateurs du système. Utilisez les filtres pour affiner votre recherche.</CardDescription>
+                <CardDescription>
+                  Liste de tous les utilisateurs du système. Utilisez les filtres pour affiner votre recherche.
+                </CardDescription>
               </div>
             </div>
             {canManageUsers && (
@@ -213,7 +225,7 @@ function UsersPage() {
                 id="search-filter"
                 placeholder="Rechercher par nom..."
                 value={searchTerm}
-                onChange={(e) => setSearchTerm(e.target.value)}
+                onChange={e => setSearchTerm(e.target.value)}
               />
             </div>
             <div className="grid gap-2 flex-1">
@@ -225,7 +237,9 @@ function UsersPage() {
                 <SelectContent>
                   <SelectItem value="all">Tous les rôles</SelectItem>
                   {uniqueRoles.map(role => (
-                    <SelectItem key={role} value={role}>{getRoleLabel(role)}</SelectItem>
+                    <SelectItem key={role} value={role}>
+                      {getRoleLabel(role)}
+                    </SelectItem>
                   ))}
                 </SelectContent>
               </Select>
@@ -239,7 +253,9 @@ function UsersPage() {
                 <SelectContent>
                   <SelectItem value="all">Toutes les directions</SelectItem>
                   {directions.map(dir => (
-                    <SelectItem key={dir.id} value={dir.id}>{dir.abbreviation}</SelectItem>
+                    <SelectItem key={dir.id} value={dir.id}>
+                      {dir.abbreviation}
+                    </SelectItem>
                   ))}
                 </SelectContent>
               </Select>
@@ -253,7 +269,9 @@ function UsersPage() {
                 <SelectContent>
                   <SelectItem value="all">Toutes les divisions</SelectItem>
                   {divisions.map(div => (
-                    <SelectItem key={div.id} value={div.id}>{div.abbreviation}</SelectItem>
+                    <SelectItem key={div.id} value={div.id}>
+                      {div.abbreviation}
+                    </SelectItem>
                   ))}
                 </SelectContent>
               </Select>
@@ -271,15 +289,22 @@ function UsersPage() {
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {filteredUsers.map((u) => {
+                {filteredUsers.map(u => {
                   const isSelf = user && u.id === user.id;
                   return (
                     <TableRow key={u.id}>
                       <TableCell className="font-medium">{u.fullName}</TableCell>
-                      <TableCell><Badge variant="secondary">{getRoleLabel(u.role)}</Badge></TableCell>
+                      <TableCell>
+                        <Badge variant="secondary">{getRoleLabel(u.role)}</Badge>
+                      </TableCell>
                       <TableCell>
                         {u.directionAbbreviation}
-                        {u.divisionAbbreviation && <span className="text-muted-foreground text-xs"> {'>'} {u.divisionAbbreviation}</span>}
+                        {u.divisionAbbreviation && (
+                          <span className="text-muted-foreground text-xs">
+                            {' '}
+                            {'>'} {u.divisionAbbreviation}
+                          </span>
+                        )}
                       </TableCell>
                       <TableCell>{u.email}</TableCell>
                       {!isSelf && canManageUsers && (
@@ -287,20 +312,28 @@ function UsersPage() {
                           <div className="flex items-center justify-end gap-2">
                             <Button variant="ghost" size="icon" asChild>
                               <Link href={`/users/manage?id=${u.id}`}>
-                                <Edit className="h-4 w-4" /><span className="sr-only">Modifier</span>
+                                <Edit className="h-4 w-4" />
+                                <span className="sr-only">Modifier</span>
                               </Link>
                             </Button>
-                            <AlertDialog onOpenChange={(open) => !open && setDeletingUser(null)}>
+                            <AlertDialog onOpenChange={open => !open && setDeletingUser(null)}>
                               <AlertDialogTrigger asChild>
-                                <Button variant="ghost" size="icon" className="text-destructive hover:text-destructive" onClick={() => setDeletingUser(u)}>
-                                  <Trash2 className="h-4 w-4" /><span className="sr-only">Supprimer</span>
+                                <Button
+                                  variant="ghost"
+                                  size="icon"
+                                  className="text-destructive hover:text-destructive"
+                                  onClick={() => setDeletingUser(u)}
+                                >
+                                  <Trash2 className="h-4 w-4" />
+                                  <span className="sr-only">Supprimer</span>
                                 </Button>
                               </AlertDialogTrigger>
                               <AlertDialogContent>
                                 <AlertDialogHeader>
                                   <AlertDialogTitle>Êtes-vous sûr?</AlertDialogTitle>
                                   <AlertDialogDescription>
-                                    Cette action est irréversible. L'utilisateur "{deletingUser?.fullName}" sera définitivement supprimé.
+                                    Cette action est irréversible. L'utilisateur "{deletingUser?.fullName}" sera
+                                    définitivement supprimé.
                                   </AlertDialogDescription>
                                 </AlertDialogHeader>
                                 <AlertDialogFooter>
@@ -317,10 +350,12 @@ function UsersPage() {
                           {isSelf && (
                             <>
                               <Button variant="ghost" size="icon" disabled>
-                                <Edit className="h-4 w-4" /><span className="sr-only">Modifier</span>
+                                <Edit className="h-4 w-4" />
+                                <span className="sr-only">Modifier</span>
                               </Button>
                               <Button variant="ghost" size="icon" disabled>
-                                <Trash2 className="h-4 w-4" /><span className="sr-only">Supprimer</span>
+                                <Trash2 className="h-4 w-4" />
+                                <span className="sr-only">Supprimer</span>
                               </Button>
                             </>
                           )}

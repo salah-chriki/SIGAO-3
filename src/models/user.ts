@@ -1,5 +1,4 @@
-
-import type { UserPermission, UserRole } from "@/lib/types";
+import type { UserPermission, UserRole } from '@/lib/types';
 
 export interface ProjectAccess {
   id?: string;
@@ -13,7 +12,7 @@ export interface User {
   id: string;
   fullName: string;
   email: string;
-  password: string
+  password: string;
   role: UserRole;
   directionId?: string;
   directionAbbreviation?: string;

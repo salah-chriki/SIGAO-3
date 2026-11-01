@@ -17,7 +17,7 @@ export function DocumentList({
   onDownload,
   onEditMetadata,
   onUpdateFile,
-  onDelete
+  onDelete,
 }: DocumentListProps) {
   const { getManagementContent } = useDocumentUtils();
   const content = getManagementContent(managementMode);
@@ -33,25 +33,22 @@ export function DocumentList({
       <section className="space-y-3" aria-labelledby="documents-list-heading">
         {/* Header with statistics */}
         <header className="flex items-center justify-between gap-2 flex-wrap">
-          <h2 
-            id="documents-list-heading"
-            className="text-base font-medium flex items-center gap-1.5 text-gray-900"
-          >
+          <h2 id="documents-list-heading" className="text-base font-medium flex items-center gap-1.5 text-gray-900">
             <FileText className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
             Documents
           </h2>
-          
+
           <div className="flex items-center gap-2 flex-wrap">
             <div className="text-xs text-muted-foreground">
               <span aria-label={`${stats.total} documents au total`}>
                 {stats.total} document{stats.total > 1 ? 's' : ''}
               </span>
             </div>
-            
+
             {/* Status badges with proper labels */}
             {stats.uploaded > 0 && (
-              <Badge 
-                variant="success" 
+              <Badge
+                variant="success"
                 className="text-xs px-1.5 py-0.5 flex items-center gap-1"
                 aria-label={`${stats.uploaded} documents enregistrés`}
               >
@@ -59,10 +56,10 @@ export function DocumentList({
                 {stats.uploaded}
               </Badge>
             )}
-            
+
             {stats.pending > 0 && (
-              <Badge 
-                variant="warning" 
+              <Badge
+                variant="warning"
                 className="text-xs px-1.5 py-0.5 flex items-center gap-1"
                 aria-label={`${stats.pending} documents en attente`}
               >
@@ -70,10 +67,10 @@ export function DocumentList({
                 {stats.pending}
               </Badge>
             )}
-            
+
             {stats.drafts > 0 && (
-              <Badge 
-                variant="outline" 
+              <Badge
+                variant="outline"
                 className="text-xs px-1.5 py-0.5 flex items-center gap-1"
                 aria-label={`${stats.drafts} brouillons`}
               >
@@ -83,14 +80,10 @@ export function DocumentList({
             )}
           </div>
         </header>
-        
+
         {/* Documents grid with improved responsiveness */}
-        <div 
-          className="space-y-2"
-          role="list"
-          aria-label="Liste des documents"
-        >
-          {documents.map((document) => (
+        <div className="space-y-2" role="list" aria-label="Liste des documents">
+          {documents.map(document => (
             <div key={`${document.name}-${document.id || 'local'}`} role="listitem">
               <DocumentItem
                 document={document}

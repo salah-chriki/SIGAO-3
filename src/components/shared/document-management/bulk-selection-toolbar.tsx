@@ -1,6 +1,6 @@
 /**
  * Bulk Selection Toolbar Component
- * 
+ *
  * A compact toolbar component that provides bulk selection controls and actions
  * for document lists with ownership validation.
  */
@@ -12,22 +12,15 @@ import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Badge } from '@/components/ui/badge';
 import { Alert, AlertDescription } from '@/components/ui/alert';
-import { 
-  Dialog, 
-  DialogContent, 
-  DialogDescription, 
-  DialogFooter, 
-  DialogHeader, 
-  DialogTitle 
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
 } from '@/components/ui/dialog';
-import { 
-  Trash2, 
-  AlertTriangle, 
-  Shield, 
-  CheckCircle, 
-  XCircle,
-  Edit
-} from 'lucide-react';
+import { Trash2, AlertTriangle, Shield, CheckCircle, XCircle, Edit } from 'lucide-react';
 import { useBulkDocumentSelection } from '@/hooks/use-bulk-document-selection';
 import { useDocumentOperations } from '@/lib/api-middleware/document-operations';
 import type { Document } from '@/models/project';
@@ -40,21 +33,15 @@ interface BulkSelectionToolbarProps {
   showEditAction?: boolean;
 }
 
-export function BulkSelectionToolbar({ 
-  documents, 
-  projectId, 
+export function BulkSelectionToolbar({
+  documents,
+  projectId,
   onDocumentsUpdated,
   className,
-  showEditAction = false
+  showEditAction = false,
 }: BulkSelectionToolbarProps) {
   const { bulkDeleteDocuments } = useDocumentOperations();
-  const {
-    state,
-    actions,
-    stats,
-    getOperableDocuments,
-    validateBulkOperation
-  } = useBulkDocumentSelection(documents);
+  const { state, actions, stats, getOperableDocuments, validateBulkOperation } = useBulkDocumentSelection(documents);
 
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
   const [isProcessing, setIsProcessing] = useState(false);
@@ -70,12 +57,12 @@ export function BulkSelectionToolbar({
     try {
       const documentsToDelete = operableDocuments.map(doc => ({
         id: doc.id!,
-        name: doc.name
+        name: doc.name,
       }));
 
       await bulkDeleteDocuments(projectId, documentsToDelete);
       actions.clearSelection();
-      
+
       if (onDocumentsUpdated) {
         onDocumentsUpdated();
       }
@@ -110,7 +97,7 @@ export function BulkSelectionToolbar({
             <Checkbox
               id="bulk-select-all"
               checked={stats.isAllSelected}
-              onCheckedChange={(checked) => {
+              onCheckedChange={checked => {
                 if (checked) {
                   actions.selectAll();
                 } else {
@@ -126,18 +113,12 @@ export function BulkSelectionToolbar({
           </div>
 
           {/* Selection Count */}
-          {stats.selectedCount > 0 && (
-            <Badge variant="secondary">
-              {stats.selectedCount} sélectionné(s)
-            </Badge>
-          )}
+          {stats.selectedCount > 0 && <Badge variant="secondary">{stats.selectedCount} sélectionné(s)</Badge>}
 
           {/* Selectable/Restricted Count */}
           <div className="text-xs text-muted-foreground">
             {stats.selectableCount} modifiable(s)
-            {stats.restrictedCount > 0 && (
-              <span>, {stats.restrictedCount} restreint(s)</span>
-            )}
+            {stats.restrictedCount > 0 && <span>, {stats.restrictedCount} restreint(s)</span>}
           </div>
         </div>
 
@@ -177,8 +158,8 @@ export function BulkSelectionToolbar({
             <Alert className="border-amber-200 bg-amber-50">
               <Shield className="h-4 w-4 text-amber-600" />
               <AlertDescription className="text-amber-800 text-sm">
-                {stats.adminOverrideCount} document(s) appartiennent à d'autres utilisateurs. 
-                Actions administrateur enregistrées.
+                {stats.adminOverrideCount} document(s) appartiennent à d'autres utilisateurs. Actions administrateur
+                enregistrées.
               </AlertDescription>
             </Alert>
           )}
@@ -187,9 +168,7 @@ export function BulkSelectionToolbar({
           {deleteValidation.warnings.map((warning, index) => (
             <Alert key={index} className="border-yellow-200 bg-yellow-50">
               <AlertTriangle className="h-4 w-4 text-yellow-600" />
-              <AlertDescription className="text-yellow-800 text-sm">
-                {warning}
-              </AlertDescription>
+              <AlertDescription className="text-yellow-800 text-sm">{warning}</AlertDescription>
             </Alert>
           ))}
 
@@ -197,9 +176,7 @@ export function BulkSelectionToolbar({
           {deleteValidation.errors.map((error, index) => (
             <Alert key={index} variant="destructive">
               <XCircle className="h-4 w-4" />
-              <AlertDescription className="text-sm">
-                {error}
-              </AlertDescription>
+              <AlertDescription className="text-sm">{error}</AlertDescription>
             </Alert>
           ))}
         </div>
@@ -214,8 +191,7 @@ export function BulkSelectionToolbar({
               <span>Confirmer la suppression</span>
             </DialogTitle>
             <DialogDescription>
-              Vous allez supprimer {operableDocuments.length} document(s). 
-              Cette action est irréversible.
+              Vous allez supprimer {operableDocuments.length} document(s). Cette action est irréversible.
             </DialogDescription>
           </DialogHeader>
 
@@ -242,26 +218,18 @@ export function BulkSelectionToolbar({
               <Alert className="border-amber-200 bg-amber-50">
                 <Shield className="h-4 w-4 text-amber-600" />
                 <AlertDescription className="text-amber-800">
-                  <strong>Action administrateur :</strong> {stats.adminOverrideCount} document(s) 
-                  appartiennent à d'autres utilisateurs.
+                  <strong>Action administrateur :</strong> {stats.adminOverrideCount} document(s) appartiennent à
+                  d'autres utilisateurs.
                 </AlertDescription>
               </Alert>
             )}
           </div>
 
           <DialogFooter>
-            <Button 
-              variant="outline" 
-              onClick={() => setShowDeleteConfirm(false)}
-              disabled={isProcessing}
-            >
+            <Button variant="outline" onClick={() => setShowDeleteConfirm(false)} disabled={isProcessing}>
               Annuler
             </Button>
-            <Button 
-              variant="destructive" 
-              onClick={handleBulkDelete}
-              disabled={isProcessing}
-            >
+            <Button variant="destructive" onClick={handleBulkDelete} disabled={isProcessing}>
               {isProcessing ? 'Suppression...' : 'Supprimer'}
             </Button>
           </DialogFooter>
@@ -273,7 +241,7 @@ export function BulkSelectionToolbar({
 
 /**
  * Individual Document Selection Checkbox
- * 
+ *
  * Component for individual document selection within a document list
  */
 interface DocumentSelectionCheckboxProps {
@@ -289,16 +257,14 @@ export function DocumentSelectionCheckbox({
   isSelected,
   onSelectionChange,
   disabled = false,
-  className
+  className,
 }: DocumentSelectionCheckboxProps) {
   if (!document.id) return null;
 
   return (
     <Checkbox
       checked={isSelected}
-      onCheckedChange={(checked) => 
-        onSelectionChange(document.id!, checked as boolean)
-      }
+      onCheckedChange={checked => onSelectionChange(document.id!, checked as boolean)}
       disabled={disabled}
       className={className}
       aria-label={`Sélectionner ${document.name}`}

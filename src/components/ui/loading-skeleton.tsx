@@ -9,15 +9,7 @@ interface LoadingSkeletonProps extends React.HTMLAttributes<HTMLDivElement> {
 }
 
 export function LoadingSkeleton({ className, ...props }: LoadingSkeletonProps) {
-  return (
-    <div
-      className={cn(
-        "animate-pulse rounded-md bg-muted/70",
-        className
-      )}
-      {...props}
-    />
-  );
+  return <div className={cn('animate-pulse rounded-md bg-muted/70', className)} {...props} />;
 }
 
 // Enhanced skeleton components
@@ -27,19 +19,13 @@ interface TextSkeletonProps {
   width?: string | number;
 }
 
-export function TextSkeleton({ className, lines = 1, width = "full" }: TextSkeletonProps) {
-  const widthClass = width === "full" ? "w-full" : `w-${width}`;
-  
+export function TextSkeleton({ className, lines = 1, width = 'full' }: TextSkeletonProps) {
+  const widthClass = width === 'full' ? 'w-full' : `w-${width}`;
+
   return (
-    <div className={cn("space-y-2", className)}>
+    <div className={cn('space-y-2', className)}>
       {Array.from({ length: lines }).map((_, i) => (
-        <Skeleton 
-          key={i} 
-          className={cn(
-            "h-4 rounded-full",
-            i === lines - 1 ? widthClass : "w-full"
-          )} 
-        />
+        <Skeleton key={i} className={cn('h-4 rounded-full', i === lines - 1 ? widthClass : 'w-full')} />
       ))}
     </div>
   );
@@ -52,11 +38,11 @@ interface CardSkeletonProps {
   contentLines?: number;
 }
 
-export function CardSkeleton({ 
-  className, 
-  showHeader = false, 
+export function CardSkeleton({
+  className,
+  showHeader = false,
   showFooter = false,
-  contentLines = 3 
+  contentLines = 3,
 }: CardSkeletonProps) {
   return (
     <Card className={className}>

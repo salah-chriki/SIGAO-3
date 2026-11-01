@@ -12,7 +12,7 @@ import { isFlagOn } from '@/lib/feature-flags';
  * the list (the dashboard, depending on the role) skip it.
  */
 export function useProjectsDataset(enabled = true) {
-  const user = useAuthStore((state) => state.user);
+  const user = useAuthStore(state => state.user);
   useEffect(() => {
     if (enabled && user && isFlagOn('PER_VIEW_DATA')) useProjectStore.getState().fetchProjects();
   }, [enabled, user]);

@@ -1,6 +1,6 @@
 'use client';
 
-import { formatDateTime, toApiDate } from "@/lib/formatDateTime";
+import { formatDateTime, toApiDate } from '@/lib/formatDateTime';
 import { usePasswordStatus } from '@/hooks/use-password-status';
 import { useState, useMemo, useEffect } from 'react';
 import dynamic from 'next/dynamic';
@@ -13,7 +13,14 @@ import { Button } from '@/components/ui/button';
 import { Trophy, Download, UserCheck, Hash, AlertTriangle, FileText } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { useErrorHandler } from '@/hooks/useErrorHandler';
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from '@/components/ui/dialog';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { format } from 'date-fns';
 import { fr } from 'date-fns/locale';
@@ -39,15 +46,31 @@ import { checkPhaseGating, getPhaseGatingWarningMessage } from '@/lib/phase-gati
 import { DocumentChecklist } from '@/components/shared/document-checklist';
 
 // Dynamic imports for action components
-const ValidationActions = dynamic(() => import('./sm-dao-actions/validation-actions').then(m => m.ValidationActions), { loading: () => <Skeleton className="h-24" /> });
-const PublicationActions = dynamic(() => import('./sm-dao-actions/publication-actions').then(m => m.PublicationActions), { loading: () => <Skeleton className="h-32" /> });
-const BiddingActions = dynamic(() => import('./sm-dao-actions/bidding-actions').then(m => m.BiddingActions), { loading: () => <Skeleton className="h-24" /> });
+const ValidationActions = dynamic(() => import('./sm-dao-actions/validation-actions').then(m => m.ValidationActions), {
+  loading: () => <Skeleton className="h-24" />,
+});
+const PublicationActions = dynamic(
+  () => import('./sm-dao-actions/publication-actions').then(m => m.PublicationActions),
+  { loading: () => <Skeleton className="h-32" /> }
+);
+const BiddingActions = dynamic(() => import('./sm-dao-actions/bidding-actions').then(m => m.BiddingActions), {
+  loading: () => <Skeleton className="h-24" />,
+});
 // OLD: const AwardActions = dynamic(() => import('./sm-dao-actions/award-actions').then(m => m.AwardActions), { loading: () => <Skeleton className="h-24" /> });
-const NewAwardActions = dynamic(() => import('./sm-dao-actions/new-award-actions').then(m => m.NewAwardActions), { loading: () => <Skeleton className="h-24" /> });
-const ContractingActions = dynamic(() => import('./sm-dao-actions/contracting-actions').then(m => m.ContractingActions), { loading: () => <Skeleton className="h-48" /> });
-const ExecutionActions = dynamic(() => import('./sm-dao-actions/execution-actions').then(m => m.ExecutionActions), { loading: () => <Skeleton className="h-24" /> });
-const LiquidationActions = dynamic(() => import('./sm-dao-actions/liquidation-actions').then(m => m.LiquidationActions), { loading: () => <Skeleton className="h-24" /> });
-
+const NewAwardActions = dynamic(() => import('./sm-dao-actions/new-award-actions').then(m => m.NewAwardActions), {
+  loading: () => <Skeleton className="h-24" />,
+});
+const ContractingActions = dynamic(
+  () => import('./sm-dao-actions/contracting-actions').then(m => m.ContractingActions),
+  { loading: () => <Skeleton className="h-48" /> }
+);
+const ExecutionActions = dynamic(() => import('./sm-dao-actions/execution-actions').then(m => m.ExecutionActions), {
+  loading: () => <Skeleton className="h-24" />,
+});
+const LiquidationActions = dynamic(
+  () => import('./sm-dao-actions/liquidation-actions').then(m => m.LiquidationActions),
+  { loading: () => <Skeleton className="h-24" /> }
+);
 
 interface SmDaoViewProps {
   project: Project;
@@ -58,7 +81,7 @@ export default function SmDaoView({ project, user }: SmDaoViewProps) {
   // Check password status
   usePasswordStatus();
 
-  const { updateProject } = useProjectStore((state) => ({
+  const { updateProject } = useProjectStore(state => ({
     updateProject: state.updateProject,
   }));
   const { projectMasters } = useProjectMasterStore();
@@ -83,7 +106,7 @@ export default function SmDaoView({ project, user }: SmDaoViewProps) {
   const { handleApiError, showSuccess } = useErrorHandler();
   const [selectedBidId, setSelectedBidId] = useState<string | null>(null);
   const [isActionLoading, setIsActionLoading] = useState(false);
-  const [activeTab, setActiveTab] = useState("actions");
+  const [activeTab, setActiveTab] = useState('actions');
   const canViewHistory = user.role === 'Admin' || hasUserPermission(user, 'AccessAOHistory');
 
   // Document consultation and validation hooks (must be at top level)
@@ -93,9 +116,7 @@ export default function SmDaoView({ project, user }: SmDaoViewProps) {
   // Local documents state kept in sync with EditableDaoDocuments
   const sourceDocuments = useMemo(() => {
     const projectDocuments = project.dao.documents;
-    return Array.isArray(projectDocuments) && projectDocuments.length > 0
-      ? projectDocuments
-      : storedDocuments;
+    return Array.isArray(projectDocuments) && projectDocuments.length > 0 ? projectDocuments : storedDocuments;
   }, [project.dao.documents, storedDocuments]);
 
   const [documents, setDocuments] = useState<Document[]>(sourceDocuments);
@@ -146,65 +167,81 @@ export default function SmDaoView({ project, user }: SmDaoViewProps) {
   const isBiddingStage = project.stage === PROJECT_STAGES.TENDERING;
   const isAwardStage = project.stage === PROJECT_STAGES.AWARDING;
   const isContractingStage = project.stage === PROJECT_STAGES.CONTRACTING;
-  const isExecutionPhase = project.stage ? ([PROJECT_STAGES.EXECUTION, PROJECT_STAGES.RECEPTION] as ProjectStage[]).includes(project.stage) : false;
+  const isExecutionPhase = project.stage
+    ? ([PROJECT_STAGES.EXECUTION, PROJECT_STAGES.RECEPTION] as ProjectStage[]).includes(project.stage)
+    : false;
   const isLiquidationStage = project.stage === PROJECT_STAGES.LIQUIDATION;
   const currentStage = project.stage || PROJECT_STAGES.ELABORATION;
   const revisions = project.dao.revisions?.filter(r => r.from === 'CE') || [];
   // Get the latest CE revision for displaying the alert (sorted by date)
-  const latestCeRevision = revisions.length > 0
-    ? [...revisions].sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime())[0]
-    : null;
-
+  const latestCeRevision =
+    revisions.length > 0
+      ? [...revisions].sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime())[0]
+      : null;
 
   const runAction = async (action: () => Promise<any>) => {
     setIsActionLoading(true);
     try {
       await action();
     } catch (error) {
-      handleApiError(error, 'exécution de l\'action');
+      handleApiError(error, "exécution de l'action");
     } finally {
       setIsActionLoading(false);
     }
   };
 
-   const handleSendToCE = async (actionDate: Date, reference?: string) => {
-     await runAction(async () => {
-       // Check document requirements and consultation before sending to CE
-       if (documentsLoadFailed) {
-        toast({ title: 'Avertissement', description: "Les documents n'ont pas pu être chargés : leur consultation ne peut pas être vérifiée. Veuillez recharger la page.", duration: 10000 });
+  const handleSendToCE = async (actionDate: Date, reference?: string) => {
+    await runAction(async () => {
+      // Check document requirements and consultation before sending to CE
+      if (documentsLoadFailed) {
+        toast({
+          title: 'Avertissement',
+          description:
+            "Les documents n'ont pas pu être chargés : leur consultation ne peut pas être vérifiée. Veuillez recharger la page.",
+          duration: 10000,
+        });
         return;
       }
       const validationMap = new Map(
-         Array.from(getAllValidations().entries()).map(([docId, validation]) => [docId, validation.status])
-       );
-      const gatingCheck = checkPhaseGating(documents || [], PROJECT_STAGES.VALIDATION_SM, getConsultedIds(), validationMap);
-       if (!gatingCheck.canAdvance) {
-           toast({
-             title: 'Avertissement',
-             description: getPhaseGatingWarningMessage(gatingCheck, PROJECT_STAGES.VALIDATION_SM),
-             duration: 10000,
-           });
-           return;
-       }
+        Array.from(getAllValidations().entries()).map(([docId, validation]) => [docId, validation.status])
+      );
+      const gatingCheck = checkPhaseGating(
+        documents || [],
+        PROJECT_STAGES.VALIDATION_SM,
+        getConsultedIds(),
+        validationMap
+      );
+      if (!gatingCheck.canAdvance) {
+        toast({
+          title: 'Avertissement',
+          description: getPhaseGatingWarningMessage(gatingCheck, PROJECT_STAGES.VALIDATION_SM),
+          duration: 10000,
+        });
+        return;
+      }
 
-       // Require reference to be provided manually (AUTO_GENERATE temporarily disabled)
-       let updatedDao = { ...project.dao };
-       if (!updatedDao.reference) {
-         if (!reference?.trim()) {
-           throw new Error('La référence du DAO est obligatoire.');
-         }
-         updatedDao = {
-           ...updatedDao,
-           reference: reference.trim()
-         };
-       }
+      // Require reference to be provided manually (AUTO_GENERATE temporarily disabled)
+      let updatedDao = { ...project.dao };
+      if (!updatedDao.reference) {
+        if (!reference?.trim()) {
+          throw new Error('La référence du DAO est obligatoire.');
+        }
+        updatedDao = {
+          ...updatedDao,
+          reference: reference.trim(),
+        };
+      }
 
       // Mark the latest untreated revision as treated (sorted by date)
       let updatedRevisions = [...(project.dao.revisions || [])];
-      const sortedRevisions = [...updatedRevisions].sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
+      const sortedRevisions = [...updatedRevisions].sort(
+        (a, b) => new Date(b.date).getTime() - new Date(a.date).getTime()
+      );
       const latestUntreated = sortedRevisions.find(r => r.treated === false);
       if (latestUntreated) {
-        const indexToUpdate = updatedRevisions.findIndex(r => r.date === latestUntreated.date && r.userId === latestUntreated.userId);
+        const indexToUpdate = updatedRevisions.findIndex(
+          r => r.date === latestUntreated.date && r.userId === latestUntreated.userId
+        );
         if (indexToUpdate >= 0) {
           updatedRevisions[indexToUpdate] = { ...updatedRevisions[indexToUpdate], treated: true };
         }
@@ -215,7 +252,7 @@ export default function SmDaoView({ project, user }: SmDaoViewProps) {
         dao: {
           ...updatedDao,
           stage: PROJECT_STAGES.VALIDATION_CE,
-          revisions: updatedRevisions
+          revisions: updatedRevisions,
         },
         history: [
           {
@@ -223,9 +260,9 @@ export default function SmDaoView({ project, user }: SmDaoViewProps) {
             actionDate: toApiDate(actionDate),
             userId: user.id,
             action: `${HISTORY_ACTIONS.DAO_SENT_TO_CE}${updatedDao.reference ? ` Référence: ${updatedDao.reference}` : ''}`,
-            stage: PROJECT_STAGES.VALIDATION_CE
-          }
-        ]
+            stage: PROJECT_STAGES.VALIDATION_CE,
+          },
+        ],
       };
       await updateProject(updatedProject);
 
@@ -250,13 +287,23 @@ export default function SmDaoView({ project, user }: SmDaoViewProps) {
 
       // SM must consult the required documents before returning the DAO to ST
       if (documentsLoadFailed) {
-        toast({ title: 'Avertissement', description: "Les documents n'ont pas pu être chargés : leur consultation ne peut pas être vérifiée. Veuillez recharger la page.", duration: 10000 });
+        toast({
+          title: 'Avertissement',
+          description:
+            "Les documents n'ont pas pu être chargés : leur consultation ne peut pas être vérifiée. Veuillez recharger la page.",
+          duration: 10000,
+        });
         return;
       }
       const validationMap = new Map(
         Array.from(getAllValidations().entries()).map(([docId, validation]) => [docId, validation.status])
       );
-      const gatingCheck = checkPhaseGating(documents || [], PROJECT_STAGES.VALIDATION_SM, getConsultedIds(), validationMap);
+      const gatingCheck = checkPhaseGating(
+        documents || [],
+        PROJECT_STAGES.VALIDATION_SM,
+        getConsultedIds(),
+        validationMap
+      );
       if (!gatingCheck.canAdvance) {
         toast({
           title: 'Avertissement',
@@ -271,7 +318,10 @@ export default function SmDaoView({ project, user }: SmDaoViewProps) {
         dao: {
           ...project.dao,
           stage: PROJECT_STAGES.ELABORATION,
-          revisions: [...(project.dao.revisions || []), { userId: user.id, from: user.role, comment: comments, date: new Date(), treated: false }]
+          revisions: [
+            ...(project.dao.revisions || []),
+            { userId: user.id, from: user.role, comment: comments, date: new Date(), treated: false },
+          ],
         },
         history: [
           {
@@ -280,9 +330,9 @@ export default function SmDaoView({ project, user }: SmDaoViewProps) {
             userId: user.id,
             action: `${HISTORY_ACTIONS.DAO_RETURNED_TO_ST}`,
             details: comments,
-            stage: PROJECT_STAGES.ELABORATION
-          }
-        ]
+            stage: PROJECT_STAGES.ELABORATION,
+          },
+        ],
       };
       await updateProject(updatedProject);
 
@@ -317,7 +367,15 @@ export default function SmDaoView({ project, user }: SmDaoViewProps) {
       const updatedProject: Project = {
         ...project,
         dao: { ...project.dao, daoSigned: true },
-        history: [{ timestamp: new Date(), actionDate: toApiDate(actionDate), userId: user.id, action: HISTORY_ACTIONS.DAO_SIGNED_SM, stage: project.stage }]
+        history: [
+          {
+            timestamp: new Date(),
+            actionDate: toApiDate(actionDate),
+            userId: user.id,
+            action: HISTORY_ACTIONS.DAO_SIGNED_SM,
+            stage: project.stage,
+          },
+        ],
       };
       await updateProject(updatedProject);
       toast({ title: 'Signé!', description: "L'appel d'offres a été signé par le Service Marché." });
@@ -329,7 +387,15 @@ export default function SmDaoView({ project, user }: SmDaoViewProps) {
       const updatedProject: Project = {
         ...project,
         dao: { ...project.dao, isPublished: true },
-        history: [{ timestamp: new Date(), actionDate: toApiDate(actionDate), userId: user.id, action: HISTORY_ACTIONS.TENDER_PUBLISHED, stage: PROJECT_STAGES.TENDERING }]
+        history: [
+          {
+            timestamp: new Date(),
+            actionDate: toApiDate(actionDate),
+            userId: user.id,
+            action: HISTORY_ACTIONS.TENDER_PUBLISHED,
+            stage: PROJECT_STAGES.TENDERING,
+          },
+        ],
       };
       await updateProject(updatedProject);
 
@@ -340,7 +406,7 @@ export default function SmDaoView({ project, user }: SmDaoViewProps) {
       //   message: `Votre DAO "${project.name}" a été publié et est maintenant en phase d'attribution.`,
       // });
 
-      toast({ title: 'Appel d\'Offres Publié!', description: "Le projet est maintenant visible publiquement." });
+      toast({ title: "Appel d'Offres Publié!", description: 'Le projet est maintenant visible publiquement.' });
     });
   };
 
@@ -349,7 +415,15 @@ export default function SmDaoView({ project, user }: SmDaoViewProps) {
       const updatedProject: Project = {
         ...project,
         dao: { ...project.dao, commissionTransmission: true, stage: PROJECT_STAGES.TENDERING },
-        history: [{ timestamp: new Date(), actionDate: toApiDate(actionDate), userId: user.id, action: HISTORY_ACTIONS.DAO_TRANSMITTED_COMMISSION, stage: project.stage }]
+        history: [
+          {
+            timestamp: new Date(),
+            actionDate: toApiDate(actionDate),
+            userId: user.id,
+            action: HISTORY_ACTIONS.DAO_TRANSMITTED_COMMISSION,
+            stage: project.stage,
+          },
+        ],
       };
       await updateProject(updatedProject);
       toast({ title: 'Transmis!', description: "L'appel d'offres a été transmis à la commission." });
@@ -361,7 +435,15 @@ export default function SmDaoView({ project, user }: SmDaoViewProps) {
       const updatedProject: Project = {
         ...project,
         dao: { ...project.dao, stage: PROJECT_STAGES.AWARDING },
-        history: [{ timestamp: new Date(), actionDate: toApiDate(actionDate), userId: user.id, action: HISTORY_ACTIONS.BIDDING_CLOSED_OPENING_PLIS, stage: PROJECT_STAGES.AWARDING }]
+        history: [
+          {
+            timestamp: new Date(),
+            actionDate: toApiDate(actionDate),
+            userId: user.id,
+            action: HISTORY_ACTIONS.BIDDING_CLOSED_OPENING_PLIS,
+            stage: PROJECT_STAGES.AWARDING,
+          },
+        ],
       };
       await updateProject(updatedProject);
       toast({ title: 'Étape suivante', description: "Le projet est maintenant en phase d'attribution." });
@@ -389,7 +471,7 @@ export default function SmDaoView({ project, user }: SmDaoViewProps) {
           return {
             ...m,
             reference: generatedReference,
-            contract: { ...m.contract, signedByHolder: true }
+            contract: { ...m.contract, signedByHolder: true },
           };
         }
         return m;
@@ -397,7 +479,16 @@ export default function SmDaoView({ project, user }: SmDaoViewProps) {
       const updatedProject: Project = {
         ...project,
         markets: updatedMarkets,
-        history: [{ timestamp: new Date(), actionDate: toApiDate(actionDate), userId: user.id, action: `${HISTORY_ACTIONS.MARKET_SIGNED_HOLDER}`, stage: PROJECT_STAGES.CONTRACTING, marketId: targetMarket.id }]
+        history: [
+          {
+            timestamp: new Date(),
+            actionDate: toApiDate(actionDate),
+            userId: user.id,
+            action: `${HISTORY_ACTIONS.MARKET_SIGNED_HOLDER}`,
+            stage: PROJECT_STAGES.CONTRACTING,
+            marketId: targetMarket.id,
+          },
+        ],
       };
       await updateProject(updatedProject);
       // the reference just saved: the market in `project` still has the old one, which was undefined for a market
@@ -410,7 +501,7 @@ export default function SmDaoView({ project, user }: SmDaoViewProps) {
           message: `Le marché ${generatedReference} a été signé par le titulaire.`,
         });
       }
-      toast({ title: "Signature Titulaire", description: `Le titulaire a signé le marché ${generatedReference}.` });
+      toast({ title: 'Signature Titulaire', description: `Le titulaire a signé le marché ${generatedReference}.` });
     });
   };
 
@@ -431,10 +522,19 @@ export default function SmDaoView({ project, user }: SmDaoViewProps) {
       const updatedProject: Project = {
         ...project,
         markets: updatedMarkets,
-        history: [{ timestamp: new Date(), actionDate: toApiDate(actionDate), userId: user.id, action: `${HISTORY_ACTIONS.MARKET_APPROVED_SM}`, stage: PROJECT_STAGES.CONTRACTING, marketId: targetMarket.id }]
+        history: [
+          {
+            timestamp: new Date(),
+            actionDate: toApiDate(actionDate),
+            userId: user.id,
+            action: `${HISTORY_ACTIONS.MARKET_APPROVED_SM}`,
+            stage: PROJECT_STAGES.CONTRACTING,
+            marketId: targetMarket.id,
+          },
+        ],
       };
       await updateProject(updatedProject);
-      toast({ title: "Marché Approuvé", description: `${targetMarket.reference} est prêt pour la suite.` });
+      toast({ title: 'Marché Approuvé', description: `${targetMarket.reference} est prêt pour la suite.` });
     });
   };
 
@@ -455,10 +555,19 @@ export default function SmDaoView({ project, user }: SmDaoViewProps) {
       const updatedProject: Project = {
         ...project,
         markets: updatedMarkets,
-        history: [{ timestamp: new Date(), actionDate: toApiDate(actionDate), userId: user.id, action: `${HISTORY_ACTIONS.MARKET_VISA_SM}`, stage: PROJECT_STAGES.CONTRACTING, marketId: targetMarket.id }]
+        history: [
+          {
+            timestamp: new Date(),
+            actionDate: toApiDate(actionDate),
+            userId: user.id,
+            action: `${HISTORY_ACTIONS.MARKET_VISA_SM}`,
+            stage: PROJECT_STAGES.CONTRACTING,
+            marketId: targetMarket.id,
+          },
+        ],
       };
       await updateProject(updatedProject);
-      toast({ title: "Marché Visé", description: `${targetMarket.reference} est prêt pour la notification.` });
+      toast({ title: 'Marché Visé', description: `${targetMarket.reference} est prêt pour la notification.` });
     });
   };
 
@@ -479,10 +588,22 @@ export default function SmDaoView({ project, user }: SmDaoViewProps) {
       const updatedProject: Project = {
         ...project,
         markets: updatedMarkets,
-        history: [{ timestamp: new Date(), actionDate: toApiDate(actionDate), userId: user.id, action: `${HISTORY_ACTIONS.APPROVAL_NOTIFIED_PROVIDER}`, stage: PROJECT_STAGES.CONTRACTING, marketId: targetMarket.id }]
+        history: [
+          {
+            timestamp: new Date(),
+            actionDate: toApiDate(actionDate),
+            userId: user.id,
+            action: `${HISTORY_ACTIONS.APPROVAL_NOTIFIED_PROVIDER}`,
+            stage: PROJECT_STAGES.CONTRACTING,
+            marketId: targetMarket.id,
+          },
+        ],
       };
       await updateProject(updatedProject);
-      toast({ title: "Approbation Notifiée", description: `Le prestataire de ${targetMarket.reference} a été notifié.` });
+      toast({
+        title: 'Approbation Notifiée',
+        description: `Le prestataire de ${targetMarket.reference} a été notifié.`,
+      });
     });
   };
 
@@ -503,10 +624,22 @@ export default function SmDaoView({ project, user }: SmDaoViewProps) {
       const updatedProject: Project = {
         ...project,
         markets: updatedMarkets,
-        history: [{ timestamp: new Date(), actionDate: toApiDate(actionDate), userId: user.id, action: `${HISTORY_ACTIONS.MARKET_HANDOVER_CONFIRMED}`, stage: PROJECT_STAGES.CONTRACTING, marketId: targetMarket.id }]
+        history: [
+          {
+            timestamp: new Date(),
+            actionDate: toApiDate(actionDate),
+            userId: user.id,
+            action: `${HISTORY_ACTIONS.MARKET_HANDOVER_CONFIRMED}`,
+            stage: PROJECT_STAGES.CONTRACTING,
+            marketId: targetMarket.id,
+          },
+        ],
       };
       await updateProject(updatedProject);
-      toast({ title: "Remise confirmée", description: `La remise de ${targetMarket.reference} au prestataire a été enregistrée.` });
+      toast({
+        title: 'Remise confirmée',
+        description: `La remise de ${targetMarket.reference} au prestataire a été enregistrée.`,
+      });
     });
   };
 
@@ -527,10 +660,22 @@ export default function SmDaoView({ project, user }: SmDaoViewProps) {
       const updatedProject: Project = {
         ...project,
         markets: updatedMarkets,
-        history: [{ timestamp: new Date(), actionDate: toApiDate(actionDate), userId: user.id, action: `${HISTORY_ACTIONS.FINAL_GUARANTEE_CONFIRMED}`, stage: PROJECT_STAGES.CONTRACTING, marketId: targetMarket.id }]
+        history: [
+          {
+            timestamp: new Date(),
+            actionDate: toApiDate(actionDate),
+            userId: user.id,
+            action: `${HISTORY_ACTIONS.FINAL_GUARANTEE_CONFIRMED}`,
+            stage: PROJECT_STAGES.CONTRACTING,
+            marketId: targetMarket.id,
+          },
+        ],
       };
       await updateProject(updatedProject);
-      toast({ title: "Caution confirmée", description: `Le dépôt de la caution pour ${targetMarket.reference} a été enregistré.` });
+      toast({
+        title: 'Caution confirmée',
+        description: `Le dépôt de la caution pour ${targetMarket.reference} a été enregistré.`,
+      });
     });
   };
 
@@ -551,9 +696,9 @@ export default function SmDaoView({ project, user }: SmDaoViewProps) {
               ...m.contract!,
               serviceOrderUrl: '#',
               osNotificationDate: toApiDate(osNotificationDate),
-              osEffectiveDate: toApiDate(osEffectiveDate)
+              osEffectiveDate: toApiDate(osEffectiveDate),
             },
-            execution: { status: 'En cours' as const }
+            execution: { status: 'En cours' as const },
           };
         }
         return m;
@@ -562,19 +707,24 @@ export default function SmDaoView({ project, user }: SmDaoViewProps) {
       const updatedProject: Project = {
         ...project,
         markets: updatedMarkets,
-        history: [{
-          timestamp: new Date(),
-          actionDate: toApiDate(osNotificationDate),
-          userId: user.id,
-          action: `${HISTORY_ACTIONS.SERVICE_ORDER_ISSUED}`,
-          stage: PROJECT_STAGES.EXECUTION,
-          marketId: targetMarket.id,
-          details: `Date de notification OS: ${format(osNotificationDate, 'dd/MM/yyyy', { locale: fr })}, Date de commencement des travaux (effet de service): ${format(osEffectiveDate, 'dd/MM/yyyy', { locale: fr })}`
-        }]
+        history: [
+          {
+            timestamp: new Date(),
+            actionDate: toApiDate(osNotificationDate),
+            userId: user.id,
+            action: `${HISTORY_ACTIONS.SERVICE_ORDER_ISSUED}`,
+            stage: PROJECT_STAGES.EXECUTION,
+            marketId: targetMarket.id,
+            details: `Date de notification OS: ${format(osNotificationDate, 'dd/MM/yyyy', { locale: fr })}, Date de commencement des travaux (effet de service): ${format(osEffectiveDate, 'dd/MM/yyyy', { locale: fr })}`,
+          },
+        ],
       };
       await updateProject(updatedProject);
 
-      toast({ title: 'Exécution Démarrée!', description: `${targetMarket.reference} est officiellement en phase d'exécution.` });
+      toast({
+        title: 'Exécution Démarrée!',
+        description: `${targetMarket.reference} est officiellement en phase d'exécution.`,
+      });
     });
   };
 
@@ -589,12 +739,25 @@ export default function SmDaoView({ project, user }: SmDaoViewProps) {
       const updatedProject: Project = {
         ...project,
         execution: { ...project.execution, status: 'Suspendu', stopOrder },
-        history: [{ timestamp: new Date(), actionDate: toApiDate(actionDate), userId: user.id, action: HISTORY_ACTIONS.EXECUTION_STOP_ORDER, details: reason, stage: project.stage }]
+        history: [
+          {
+            timestamp: new Date(),
+            actionDate: toApiDate(actionDate),
+            userId: user.id,
+            action: HISTORY_ACTIONS.EXECUTION_STOP_ORDER,
+            details: reason,
+            stage: project.stage,
+          },
+        ],
       };
       await updateProject(updatedProject);
-      toast({ variant: 'destructive', title: "Exécution Suspendue", description: "Un ordre d'arrêt a été transmis au prestataire." });
+      toast({
+        variant: 'destructive',
+        title: 'Exécution Suspendue',
+        description: "Un ordre d'arrêt a été transmis au prestataire.",
+      });
     });
-  }
+  };
 
   const handleResumeOrder = async (actionDate: Date) => {
     await runAction(async () => {
@@ -604,12 +767,20 @@ export default function SmDaoView({ project, user }: SmDaoViewProps) {
       const updatedProject: Project = {
         ...project,
         execution: { ...project.execution, status: 'En cours', resumeOrder: { date: new Date() } },
-        history: [{ timestamp: new Date(), actionDate: toApiDate(actionDate), userId: user.id, action: HISTORY_ACTIONS.EXECUTION_RESUME_ORDER, stage: project.stage }]
+        history: [
+          {
+            timestamp: new Date(),
+            actionDate: toApiDate(actionDate),
+            userId: user.id,
+            action: HISTORY_ACTIONS.EXECUTION_RESUME_ORDER,
+            stage: project.stage,
+          },
+        ],
       };
       await updateProject(updatedProject);
-      toast({ title: "Exécution Reprise", description: "Un ordre de reprise a été transmis au prestataire." });
+      toast({ title: 'Exécution Reprise', description: 'Un ordre de reprise a été transmis au prestataire.' });
     });
-  }
+  };
 
   const handleMiseEnDemeure = async (reason: string, actionDate: Date) => {
     await runAction(async () => {
@@ -619,12 +790,25 @@ export default function SmDaoView({ project, user }: SmDaoViewProps) {
       const updatedProject: Project = {
         ...project,
         execution: { ...project.execution, status: 'En mise en demeure', miseEnDemeure: { date: new Date(), reason } },
-        history: [{ timestamp: new Date(), actionDate: toApiDate(actionDate), userId: user.id, action: HISTORY_ACTIONS.MISE_EN_DEMEURE, details: reason, stage: project.stage }]
+        history: [
+          {
+            timestamp: new Date(),
+            actionDate: toApiDate(actionDate),
+            userId: user.id,
+            action: HISTORY_ACTIONS.MISE_EN_DEMEURE,
+            details: reason,
+            stage: project.stage,
+          },
+        ],
       };
       await updateProject(updatedProject);
-      toast({ variant: 'destructive', title: "Mise en Demeure Envoyée", description: "Le prestataire a été formellement mis en demeure." });
+      toast({
+        variant: 'destructive',
+        title: 'Mise en Demeure Envoyée',
+        description: 'Le prestataire a été formellement mis en demeure.',
+      });
     });
-  }
+  };
 
   const handleInitiatePayment = async (actionDate: Date) => {
     await runAction(async () => {
@@ -632,7 +816,15 @@ export default function SmDaoView({ project, user }: SmDaoViewProps) {
         ...project,
         stage: PROJECT_STAGES.LIQUIDATION,
         payment: { status: 'En examen SOR', paymentFileUrl: '#' },
-        history: [{ timestamp: new Date(), actionDate: toApiDate(actionDate), userId: user.id, action: HISTORY_ACTIONS.PAYMENT_FILE_SENT_TO_SOR, stage: PROJECT_STAGES.LIQUIDATION }]
+        history: [
+          {
+            timestamp: new Date(),
+            actionDate: toApiDate(actionDate),
+            userId: user.id,
+            action: HISTORY_ACTIONS.PAYMENT_FILE_SENT_TO_SOR,
+            stage: PROJECT_STAGES.LIQUIDATION,
+          },
+        ],
       };
       await updateProject(updatedProject);
 
@@ -645,16 +837,30 @@ export default function SmDaoView({ project, user }: SmDaoViewProps) {
         });
       }
 
-      toast({ title: "Dossier Transmis", description: "Le dossier de paiement a été envoyé au Service Ordonnateur." });
+      toast({ title: 'Dossier Transmis', description: 'Le dossier de paiement a été envoyé au Service Ordonnateur.' });
     });
-  }
+  };
 
   const handleResubmitToSor = async (actionDate: Date) => {
     await runAction(async () => {
       const updatedProject: Project = {
         ...project,
-        payment: { ...(project.payment || {}), status: 'En examen SOR', correctionsSubmitted: false, sorRemarks: '', tpRemarks: '' },
-        history: [{ timestamp: new Date(), actionDate: toApiDate(actionDate), userId: user.id, action: HISTORY_ACTIONS.PAYMENT_FILE_RESUBMITTED_TO_SOR, stage: project.stage }]
+        payment: {
+          ...(project.payment || {}),
+          status: 'En examen SOR',
+          correctionsSubmitted: false,
+          sorRemarks: '',
+          tpRemarks: '',
+        },
+        history: [
+          {
+            timestamp: new Date(),
+            actionDate: toApiDate(actionDate),
+            userId: user.id,
+            action: HISTORY_ACTIONS.PAYMENT_FILE_RESUBMITTED_TO_SOR,
+            stage: project.stage,
+          },
+        ],
       };
       await updateProject(updatedProject);
 
@@ -667,9 +873,9 @@ export default function SmDaoView({ project, user }: SmDaoViewProps) {
         });
       }
 
-      toast({ title: "Dossier Resoumis", description: "Le dossier de paiement a été renvoyé au Service Ordonnateur." });
+      toast({ title: 'Dossier Resoumis', description: 'Le dossier de paiement a été renvoyé au Service Ordonnateur.' });
     });
-  }
+  };
 
   // const handleAssignReference = async (reference: string, actionDate: Date) => {
   //   await runAction(async () => {
@@ -696,12 +902,12 @@ export default function SmDaoView({ project, user }: SmDaoViewProps) {
   //       },
   //       history: [
   //         ...project.history,
-  //         { 
-  //           timestamp: new Date(), 
-  //           actionDate: toApiDate(actionDate), 
-  //           userId: user.id, 
-  //           action: `${HISTORY_ACTIONS.DAO_VALIDATED_CE} Référence assignée: ${referenceToUse}`, 
-  //           stage: project.stage 
+  //         {
+  //           timestamp: new Date(),
+  //           actionDate: toApiDate(actionDate),
+  //           userId: user.id,
+  //           action: `${HISTORY_ACTIONS.DAO_VALIDATED_CE} Référence assignée: ${referenceToUse}`,
+  //           stage: project.stage
   //         },
   //       ]
   //     };
@@ -713,10 +919,21 @@ export default function SmDaoView({ project, user }: SmDaoViewProps) {
 
   const renderActions = () => {
     if (isValidationSmStage) {
-      return <ValidationActions project={project} handleSendToCE={handleSendToCE} handleReturnToST={handleReturnToST} />;
+      return (
+        <ValidationActions project={project} handleSendToCE={handleSendToCE} handleReturnToST={handleReturnToST} />
+      );
     }
     if (isReadyToPublish) {
-      return <PublicationActions project={project} documents={documents} onGoToDocuments={() => setActiveTab('dao')} handleTransmitToCommission={handleTransmitToCommission} handleSignDao={handleSignDao} handlePublishTender={handlePublishTender} />;
+      return (
+        <PublicationActions
+          project={project}
+          documents={documents}
+          onGoToDocuments={() => setActiveTab('dao')}
+          handleTransmitToCommission={handleTransmitToCommission}
+          handleSignDao={handleSignDao}
+          handlePublishTender={handlePublishTender}
+        />
+      );
     }
     if (isBiddingStage) {
       return <BiddingActions project={project} user={user} handleEndBidding={handleEndBidding} />;
@@ -726,13 +943,40 @@ export default function SmDaoView({ project, user }: SmDaoViewProps) {
       return <NewAwardActions project={project} />;
     }
     if (isContractingStage) {
-      return <ContractingActions project={project} handleHolderSignature={handleHolderSignature} handleApproveMarket={handleApproveMarket} handleVisaMarket={handleVisaMarket} handleNotifyApproval={handleNotifyApproval} handleConfirmMarketHandover={handleConfirmMarketHandover} handleConfirmFinalGuarantee={handleConfirmFinalGuarantee} handleStartExecution={handleStartExecution} isLoading={isActionLoading} />;
+      return (
+        <ContractingActions
+          project={project}
+          handleHolderSignature={handleHolderSignature}
+          handleApproveMarket={handleApproveMarket}
+          handleVisaMarket={handleVisaMarket}
+          handleNotifyApproval={handleNotifyApproval}
+          handleConfirmMarketHandover={handleConfirmMarketHandover}
+          handleConfirmFinalGuarantee={handleConfirmFinalGuarantee}
+          handleStartExecution={handleStartExecution}
+          isLoading={isActionLoading}
+        />
+      );
     }
     if (isExecutionPhase) {
-      return <ExecutionActions project={project} comments={comments} setComments={setComments} handleStopOrder={handleStopOrder} handleResumeOrder={handleResumeOrder} handleMiseEnDemeure={handleMiseEnDemeure} />;
+      return (
+        <ExecutionActions
+          project={project}
+          comments={comments}
+          setComments={setComments}
+          handleStopOrder={handleStopOrder}
+          handleResumeOrder={handleResumeOrder}
+          handleMiseEnDemeure={handleMiseEnDemeure}
+        />
+      );
     }
     if (isLiquidationStage) {
-      return <LiquidationActions project={project} handleInitiatePayment={handleInitiatePayment} handleResubmitToSor={handleResubmitToSor} />;
+      return (
+        <LiquidationActions
+          project={project}
+          handleInitiatePayment={handleInitiatePayment}
+          handleResubmitToSor={handleResubmitToSor}
+        />
+      );
     }
 
     // Fallback: Show who has the current action
@@ -760,14 +1004,20 @@ export default function SmDaoView({ project, user }: SmDaoViewProps) {
         actionDescription = `Le projet est en attente des actions de réception par le Service Technique.`;
         break;
       case 'CLOSED':
-        actionDescription = "Ce projet est terminé et archivé.";
+        actionDescription = 'Ce projet est terminé et archivé.';
         break;
       default:
         actionDescription = "Aucune action n'est requise de votre part pour le moment.";
     }
 
     // Calculate canEdit for current action context
-    const canEditDocuments = isValidationSmStage || isReadyToPublish || isBiddingStage || isAwardStage || isContractingStage || isLiquidationStage;
+    const canEditDocuments =
+      isValidationSmStage ||
+      isReadyToPublish ||
+      isBiddingStage ||
+      isAwardStage ||
+      isContractingStage ||
+      isLiquidationStage;
 
     return (
       <div className="space-y-4">
@@ -780,9 +1030,15 @@ export default function SmDaoView({ project, user }: SmDaoViewProps) {
                 </div>
                 <div className="flex-1">
                   <h4 className="font-semibold text-blue-900">Gestion des Documents</h4>
-                  <p className="text-sm text-blue-700 mt-1">Vous pouvez modifier les documents de l'appel d'offres avant de procéder à l'action requise.</p>
+                  <p className="text-sm text-blue-700 mt-1">
+                    Vous pouvez modifier les documents de l'appel d'offres avant de procéder à l'action requise.
+                  </p>
                 </div>
-                <Button variant="outline" className="border-blue-300 text-blue-700 hover:bg-blue-100 hover:text-blue-800" onClick={() => setActiveTab('dao')}>
+                <Button
+                  variant="outline"
+                  className="border-blue-300 text-blue-700 hover:bg-blue-100 hover:text-blue-800"
+                  onClick={() => setActiveTab('dao')}
+                >
                   Gérer les documents
                 </Button>
               </div>
@@ -796,17 +1052,21 @@ export default function SmDaoView({ project, user }: SmDaoViewProps) {
           <AlertDescription>
             {actionDescription}
             {responsibleRole && (
-              <p className="mt-2">Responsable: <span className="font-semibold">{responsibleRole}</span></p>
+              <p className="mt-2">
+                Responsable: <span className="font-semibold">{responsibleRole}</span>
+              </p>
             )}
             {plannedDate && (
-              <p className="text-xs mt-1">Date prévisionnelle: <span className="font-semibold">{format(plannedDate, 'd MMMM yyyy', { locale: fr })}</span></p>
+              <p className="text-xs mt-1">
+                Date prévisionnelle:{' '}
+                <span className="font-semibold">{format(plannedDate, 'd MMMM yyyy', { locale: fr })}</span>
+              </p>
             )}
           </AlertDescription>
         </Alert>
       </div>
     );
-  }
-
+  };
 
   return (
     <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
@@ -820,7 +1080,12 @@ export default function SmDaoView({ project, user }: SmDaoViewProps) {
         <Card>
           <CardHeader>
             <CardTitle>Actions Contextuelles</CardTitle>
-            <CardDescription>Effectuez des actions en fonction de l'étape actuelle du projet: <Badge variant={stageVariantMap[currentStage] || 'secondary'}>{STAGE_DISPLAY_NAMES[currentStage] || currentStage}</Badge></CardDescription>
+            <CardDescription>
+              Effectuez des actions en fonction de l'étape actuelle du projet:{' '}
+              <Badge variant={stageVariantMap[currentStage] || 'secondary'}>
+                {STAGE_DISPLAY_NAMES[currentStage] || currentStage}
+              </Badge>
+            </CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
             {/* CE Revision Alert */}
@@ -836,7 +1101,8 @@ export default function SmDaoView({ project, user }: SmDaoViewProps) {
                       <p className="font-medium">Remarques de la Commission d'Évaluation :</p>
                       <p className="mt-1 italic bg-white p-3 rounded border">"{latestCeRevision.comment}"</p>
                       <p className="mt-2 text-sm">
-                        L'appel d'offres n'a pas été validé par la CE. Veuillez apporter les corrections demandées avant de soumettre à nouveau pour validation.
+                        L'appel d'offres n'a pas été validé par la CE. Veuillez apporter les corrections demandées avant
+                        de soumettre à nouveau pour validation.
                       </p>
                     </AlertDescription>
                   </div>
@@ -851,11 +1117,18 @@ export default function SmDaoView({ project, user }: SmDaoViewProps) {
         <DaoDetails
           project={project}
           user={user}
-          canEditDocuments={isValidationSmStage || isReadyToPublish || isBiddingStage || isAwardStage || isContractingStage || isLiquidationStage}
+          canEditDocuments={
+            isValidationSmStage ||
+            isReadyToPublish ||
+            isBiddingStage ||
+            isAwardStage ||
+            isContractingStage ||
+            isLiquidationStage
+          }
           onDocumentsChange={setDocuments}
         />
         {/* Document Checklist for current phase */}
-        <DocumentChecklist 
+        <DocumentChecklist
           documents={documents}
           currentStage={currentStage}
           projectId={project.id || ''}
@@ -865,7 +1138,7 @@ export default function SmDaoView({ project, user }: SmDaoViewProps) {
       <TabsContent value="timeline">
         <ProvisionalTimeline project={project} />
       </TabsContent>
-            {canViewHistory && (
+      {canViewHistory && (
         <TabsContent value="history">
           <HistoryLog history={project.history} markets={project.markets} />
         </TabsContent>
