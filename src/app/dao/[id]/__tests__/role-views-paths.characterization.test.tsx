@@ -145,7 +145,7 @@ describe('revisions are marked treated by the action', () => {
 describe('documents the project does not carry', () => {
   it.each([
     ['fetched and used by the consultation gate', { '/api/documents/dao/p1': [{ id: 'doc-9', name: 'CPS.pdf', url: '#', category: 'CPS', uploadedBy: 'st1' }] }, false],
-    ['the fetch fails: the gate sees no documents', {}, true],
+    ['the fetch fails: the gate refuses (B22: it used to pass)', {}, true],
   ])('CE: %s', async (_t, responses, failFetch) => {
     const ce = user('CE');
     const p = projectAt('VALIDATION_CE');

@@ -76,6 +76,8 @@ export default function CeDaoView({ project, user }: CeDaoViewProps) {
     }, [project.dao.documents, storedDocuments]);
 
     const [documents, setDocuments] = useState<Document[]>(sourceDocuments);
+    // set when the documents could not be loaded: the consultation gate must then refuse, not pass on "no documents"
+    const [documentsLoadFailed, setDocumentsLoadFailed] = useState(false);
     useEffect(() => {
         setDocuments(sourceDocuments);
     }, [sourceDocuments]);
@@ -94,10 +96,12 @@ export default function CeDaoView({ project, user }: CeDaoViewProps) {
             .then(fetched => {
                 if (!cancelled) {
                     setDocuments(fetched);
+                    setDocumentsLoadFailed(false);
                 }
             })
             .catch(error => {
                 console.warn('Failed to prefetch DAO documents for gating:', error);
+                if (!cancelled) setDocumentsLoadFailed(true);
             });
 
         return () => {
@@ -107,6 +111,10 @@ export default function CeDaoView({ project, user }: CeDaoViewProps) {
 
     // Consultation gate shared by validate and return actions
     const passesConsultationGate = (): boolean => {
+        if (documentsLoadFailed) {
+            toast({ title: 'Avertissement', description: "Les documents n'ont pas pu être chargés : leur consultation ne peut pas être vérifiée. Veuillez recharger la page.", duration: 10000 });
+            return false;
+        }
         const validationMap = new Map(
             Array.from(getAllValidations().entries()).map(([docId, validation]) => [docId, validation.status])
         );

@@ -12,42 +12,14 @@ exports[`documents the project does not carry > CE: fetched and used by the cons
 }
 `;
 
-exports[`documents the project does not carry > CE: the fetch fails: the gate sees no documents 1`] = `
+exports[`documents the project does not carry > CE: the fetch fails: the gate refuses (B22: it used to pass) 1`] = `
 {
   "requests": [
     "GET /api/documents/dao/p1",
   ],
-  "sent": [
-    {
-      "PATCH": "projects/p1",
-      "changed": {
-        "dao.stage": [
-          "VALIDATION_CE",
-          "VALIDATION_ESTIMATION_SB",
-        ],
-      },
-      "history": [
-        {
-          "action": "DAO_VALIDATED_CE",
-          "actionDate": "2026-04-15",
-          "stage": "VALIDATION_ESTIMATION_SB",
-          "timestamp": "2026-04-15T10:00:00.000Z",
-          "userId": "ce1",
-        },
-      ],
-    },
-    {
-      "POST": "notifications",
-      "body": {
-        "actorId": "ce1",
-        "message": "L'appel d'offres "Nettoyage des chambres froides" a été validé par le CE et attend la validation de l'estimation par le SB.",
-        "projectId": "p1",
-        "userRole": "SB",
-      },
-    },
-  ],
+  "sent": [],
   "toasts": [
-    "[default] Validé! — L'appel d'offres a été validé et transmis au SB pour validation de l'estimation.",
+    "Avertissement — Les documents n'ont pas pu être chargés : leur consultation ne peut pas être vérifiée. Veuillez recharger la page.",
   ],
 }
 `;

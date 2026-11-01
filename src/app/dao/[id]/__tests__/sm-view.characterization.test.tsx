@@ -178,7 +178,7 @@ describe('SmDaoView: documents and permissions', () => {
       .toMatchSnapshot();
   });
 
-  it('a project without documents and a failing documents request: nothing is shown, the gate passes with none', async () => {
+  it('a project without documents and a failing documents request: the gate refuses (B22: it used to pass)', async () => {
     const p = projectAt('VALIDATION_SM');
     p.dao.documents = [];
     resetStores(sm, [p]);

@@ -99,6 +99,8 @@ export default function SmDaoView({ project, user }: SmDaoViewProps) {
   }, [project.dao.documents, storedDocuments]);
 
   const [documents, setDocuments] = useState<Document[]>(sourceDocuments);
+  // set when the documents could not be loaded: the consultation gate must then refuse, not pass on "no documents"
+  const [documentsLoadFailed, setDocumentsLoadFailed] = useState(false);
   useEffect(() => {
     setDocuments(sourceDocuments);
   }, [sourceDocuments]);
@@ -117,10 +119,12 @@ export default function SmDaoView({ project, user }: SmDaoViewProps) {
       .then(fetched => {
         if (!cancelled) {
           setDocuments(fetched);
+          setDocumentsLoadFailed(false);
         }
       })
       .catch(error => {
         console.warn('Failed to prefetch DAO documents for gating:', error);
+        if (!cancelled) setDocumentsLoadFailed(true);
       });
 
     return () => {
@@ -166,7 +170,11 @@ export default function SmDaoView({ project, user }: SmDaoViewProps) {
    const handleSendToCE = async (actionDate: Date, reference?: string) => {
      await runAction(async () => {
        // Check document requirements and consultation before sending to CE
-       const validationMap = new Map(
+       if (documentsLoadFailed) {
+        toast({ title: 'Avertissement', description: "Les documents n'ont pas pu être chargés : leur consultation ne peut pas être vérifiée. Veuillez recharger la page.", duration: 10000 });
+        return;
+      }
+      const validationMap = new Map(
          Array.from(getAllValidations().entries()).map(([docId, validation]) => [docId, validation.status])
        );
       const gatingCheck = checkPhaseGating(documents || [], PROJECT_STAGES.VALIDATION_SM, getConsultedIds(), validationMap);
@@ -241,6 +249,10 @@ export default function SmDaoView({ project, user }: SmDaoViewProps) {
       }
 
       // SM must consult the required documents before returning the DAO to ST
+      if (documentsLoadFailed) {
+        toast({ title: 'Avertissement', description: "Les documents n'ont pas pu être chargés : leur consultation ne peut pas être vérifiée. Veuillez recharger la page.", duration: 10000 });
+        return;
+      }
       const validationMap = new Map(
         Array.from(getAllValidations().entries()).map(([docId, validation]) => [docId, validation.status])
       );

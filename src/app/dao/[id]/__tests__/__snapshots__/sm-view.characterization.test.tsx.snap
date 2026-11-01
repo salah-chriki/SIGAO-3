@@ -1,38 +1,10 @@
 // Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
 
-exports[`SmDaoView: documents and permissions > a project without documents and a failing documents request: nothing is shown, the gate passes with none 1`] = `
+exports[`SmDaoView: documents and permissions > a project without documents and a failing documents request: the gate refuses (B22: it used to pass) 1`] = `
 {
-  "sent": [
-    {
-      "PATCH": "projects/p1",
-      "changed": {
-        "dao.stage": [
-          "VALIDATION_SM",
-          "VALIDATION_CE",
-        ],
-      },
-      "history": [
-        {
-          "action": "DAO_SENT_TO_CE Référence: 12/2026",
-          "actionDate": "2026-03-20",
-          "stage": "VALIDATION_CE",
-          "timestamp": "2026-04-15T10:00:00.000Z",
-          "userId": "sm1",
-        },
-      ],
-    },
-    {
-      "POST": "notifications",
-      "body": {
-        "actorId": "sm1",
-        "message": "L'appel d'offres "Nettoyage des chambres froides" vous a été soumis pour évaluation.",
-        "projectId": "p1",
-        "userRole": "CE",
-      },
-    },
-  ],
+  "sent": [],
   "toasts": [
-    "[default] Transmis! — L'appel d'offres a été envoyé au Contoleur d'état pour l'évaluation.",
+    "Avertissement — Les documents n'ont pas pu être chargés : leur consultation ne peut pas être vérifiée. Veuillez recharger la page.",
   ],
 }
 `;
