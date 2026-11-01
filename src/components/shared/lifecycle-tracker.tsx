@@ -97,6 +97,29 @@ export function LifecycleTracker({ currentStage, history, variant = 'full' }: Li
         return lastIndex;
     }, [isUnsuccessful, history, currentStageIndex]);
 
+    // Hooks stay above the compact variant's early return: moving them below made the number of hooks depend on
+    // `variant`, and React threw when it changed on a mounted instance.
+    // Builds a Map of stage → { start, end } dates from the history events.
+    // Used to display date ranges under each phase card.
+    const stageDates = useMemo(() => {
+        const dates = new Map<ProjectStage, { start?: Date, end?: Date }>();
+        history.forEach(event => {
+            if (event.stage) {
+                if (!dates.has(event.stage)) {
+                    dates.set(event.stage, {});
+                }
+                const entry = dates.get(event.stage)!;
+                if (event.actionDate && !entry.start) {
+                    entry.start = new Date(event.actionDate);
+                }
+                if (event.endDate) {
+                    entry.end = new Date(event.endDate);
+                }
+            }
+        });
+        return dates;
+    }, [history]);
+
     // ─── COMPACT VARIANT ─────────────────────────────────────────────────
     // Shows: [prev ✓] → [current ◎] → [next ○]
     // For completed/unsuccessful projects, shows a single status badge.
@@ -147,28 +170,8 @@ export function LifecycleTracker({ currentStage, history, variant = 'full' }: Li
         );
     }
 
-    // ─── FULL VARIANT ────────────────────────────────────────────────────
-    // Builds a Map of stage → { start, end } dates from the history events.
-    // Used to display date ranges under each phase card.
-    const stageDates = useMemo(() => {
-        const dates = new Map<ProjectStage, { start?: Date, end?: Date }>();
-        history.forEach(event => {
-            if (event.stage) {
-                if (!dates.has(event.stage)) {
-                    dates.set(event.stage, {});
-                }
-                const entry = dates.get(event.stage)!;
-                if (event.actionDate && !entry.start) {
-                    entry.start = new Date(event.actionDate);
-                }
-                if (event.endDate) {
-                    entry.end = new Date(event.endDate);
-                }
-            }
-        });
-        return dates;
-    }, [history]);
 
+    // ─── FULL VARIANT ────────────────────────────────────────────────────
     return (
         <div className="flex items-stretch justify-between gap-2 overflow-x-auto p-1 -mx-1">
             {PHASES.map((phase, phaseIndex) => {
