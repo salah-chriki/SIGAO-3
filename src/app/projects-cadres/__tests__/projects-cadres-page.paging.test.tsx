@@ -9,7 +9,6 @@ import type { ReactNode } from 'react';
 
 type Row = { id: string; identifier: string; title: string; directionId: string; divisionId: string; priority: string };
 
-const router = vi.hoisted(() => ({ push: vi.fn(), replace: vi.fn(), back: vi.fn(), prefetch: vi.fn() }));
 const backend = vi.hoisted(() => ({
   masters: [] as Row[],
   pageQueries: [] as Record<string, string>[],
@@ -35,8 +34,8 @@ vi.mock('@/lib/api', () => ({
 }));
 vi.mock('@/hooks/withAuth', () => ({ withAuth: (Component: unknown) => Component }));
 vi.mock('next/navigation', async () => ({
-  useRouter: () => router,
-  usePathname: () => '/projects-cadres',
+  useRouter: (await import('@/test/url-search-params')).useRouter,
+  usePathname: (await import('@/test/url-search-params')).usePathname,
   useSearchParams: (await import('@/test/url-search-params')).useSearchParams,
 }));
 vi.mock('@/components/shared/transition-link', () => ({

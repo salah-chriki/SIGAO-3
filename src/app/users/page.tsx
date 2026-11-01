@@ -142,7 +142,7 @@ function UsersPage() {
   // The list is filtered and paged on the server; the full list above only feeds the filter dropdowns
   const [total, setTotal] = useState<number | null>(null);
   const filterKey = JSON.stringify([search, selectedRole, selectedDirection, selectedDivision]);
-  const { page, pageSize, setPage, setPageSize } = useUrlPaging(filterKey, total);
+  const { page, pageSize, setPage, setPageSize, settled } = useUrlPaging(filterKey, total);
   const fetchPage = useCallback(
     () =>
       getUsersPage({
@@ -155,7 +155,7 @@ function UsersPage() {
       }),
     [search, selectedRole, selectedDirection, selectedDivision, page, pageSize]
   );
-  const { result, loading: pageLoading, reload } = useServerPage(fetchPage);
+  const { result, loading: pageLoading, reload } = useServerPage(fetchPage, settled);
   const pageUsers = result?.items ?? [];
   useEffect(() => setTotal(result?.total ?? null), [result]);
 

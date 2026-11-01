@@ -704,9 +704,10 @@ function ServerPagedDaosPage() {
 
   // Page and size live in the URL; a new query starts at page 1 in the same render, so it is fetched once
   // (resetting in an effect fetched the old page number first)
-  const { page, pageSize, setPage, setPageSize } = useUrlPaging(JSON.stringify(query), result?.total ?? null);
+  const { page, pageSize, setPage, setPageSize, settled } = useUrlPaging(JSON.stringify(query), result?.total ?? null);
 
   useEffect(() => {
+    if (!settled) return; // the URL is still catching up with the page (a fetch during a navigation can hang)
     const id = ++requestId.current;
     setLoading(true);
     getProjectsSummaryPage({ ...query, page, pageSize })
@@ -721,7 +722,7 @@ function ServerPagedDaosPage() {
       .finally(() => {
         if (id === requestId.current) setLoading(false);
       });
-  }, [query, page, pageSize, reload]);
+  }, [query, page, pageSize, settled, reload]);
 
   useEffect(() => {
     getProjectsSummaryFacets()

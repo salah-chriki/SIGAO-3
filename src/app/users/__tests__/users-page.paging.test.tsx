@@ -16,7 +16,6 @@ type Row = {
   directionAbbreviation: string;
 };
 
-const router = vi.hoisted(() => ({ push: vi.fn(), replace: vi.fn(), back: vi.fn(), prefetch: vi.fn() }));
 const backend = vi.hoisted(() => ({
   users: [] as Row[],
   pageQueries: [] as Record<string, string>[],
@@ -45,8 +44,8 @@ vi.mock('@/lib/api', () => ({
 }));
 vi.mock('@/hooks/withAuth', () => ({ withAuth: (Component: unknown) => Component }));
 vi.mock('next/navigation', async () => ({
-  useRouter: () => router, // one object: the page reloads its users whenever the router changes
-  usePathname: () => '/users',
+  useRouter: (await import('@/test/url-search-params')).useRouter,
+  usePathname: (await import('@/test/url-search-params')).usePathname,
   useSearchParams: (await import('@/test/url-search-params')).useSearchParams,
 }));
 vi.mock('next/link', () => ({

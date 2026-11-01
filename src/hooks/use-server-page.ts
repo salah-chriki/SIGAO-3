@@ -7,8 +7,9 @@ import type { PagedResult } from '@/lib/data';
  * Loads one page of a list the server pages. `fetchPage` must change (useCallback) exactly when the page, the page
  * size or a filter does. While the next page loads the previous rows stay (`loading` is true), and the answer to a
  * request that a newer one superseded is dropped. `reload()` fetches the current page again (after an edit or a delete).
+ * While `enabled` is false nothing is fetched (the URL is still catching up with the page, see useUrlPaging).
  */
-export function useServerPage<T>(fetchPage: () => Promise<PagedResult<T>>) {
+export function useServerPage<T>(fetchPage: () => Promise<PagedResult<T>>, enabled = true) {
   const [result, setResult] = useState<PagedResult<T> | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<unknown>(null);
@@ -16,6 +17,7 @@ export function useServerPage<T>(fetchPage: () => Promise<PagedResult<T>>) {
   const latest = useRef(0);
 
   useEffect(() => {
+    if (!enabled) return;
     const id = ++latest.current;
     setLoading(true);
     fetchPage()
@@ -30,7 +32,7 @@ export function useServerPage<T>(fetchPage: () => Promise<PagedResult<T>>) {
       .finally(() => {
         if (id === latest.current) setLoading(false);
       });
-  }, [fetchPage, reloads]);
+  }, [fetchPage, enabled, reloads]);
 
   const reload = useCallback(() => setReloads(n => n + 1), []);
 

@@ -24,8 +24,8 @@ vi.mock('@/lib/api', () => ({
 }));
 vi.mock('@/hooks/withAuth', () => ({ withAuth: (Component: unknown) => Component }));
 vi.mock('next/navigation', async () => ({
-  useRouter: () => ({ push: vi.fn(), replace: vi.fn(), back: vi.fn(), prefetch: vi.fn() }),
-  usePathname: () => '/daos',
+  useRouter: (await import('@/test/url-search-params')).useRouter,
+  usePathname: (await import('@/test/url-search-params')).usePathname,
   useSearchParams: (await import('@/test/url-search-params')).useSearchParams,
 }));
 vi.mock('@/components/shared/transition-link', () => ({

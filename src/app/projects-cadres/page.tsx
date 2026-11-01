@@ -203,7 +203,7 @@ function ProjectsCadresPage() {
 
   const [total, setTotal] = useState<number | null>(null);
   const filterKey = JSON.stringify([search, filters.direction, filters.priority]);
-  const { page, pageSize, setPage, setPageSize } = useUrlPaging(filterKey, total);
+  const { page, pageSize, setPage, setPageSize, settled } = useUrlPaging(filterKey, total);
   const fetchPage = useCallback(
     () =>
       getProjectMastersPage({
@@ -215,7 +215,7 @@ function ProjectsCadresPage() {
       }),
     [search, filters.direction, filters.priority, page, pageSize]
   );
-  const { result, loading: pageLoading, reload } = useServerPage(fetchPage);
+  const { result, loading: pageLoading, reload } = useServerPage(fetchPage, settled);
   const pageProjectMasters = result?.items ?? [];
   useEffect(() => setTotal(result?.total ?? null), [result]);
 
