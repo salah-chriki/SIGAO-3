@@ -2,6 +2,7 @@
 'use client';
 
 import { Button } from "@/components/ui/button";
+import { CE_FULL_NAME } from '@/lib/organization';
 import { actionDateDisabled } from '@/lib/action-date';
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle, DialogClose, DialogTrigger, DialogDescription } from "@/components/ui/dialog";
 import { Label } from "@/components/ui/label";
@@ -71,7 +72,7 @@ export function ExecutionActions({
     <div className="flex flex-col gap-4">
       {/* {recentCeComment && (
         <Alert variant="default" className="border-l-4 border-l-blue-500">
-          <AlertTitle>Commentaire de la Commission d'Évaluation</AlertTitle>
+          <AlertTitle>Commentaire de la {CE_FULL_NAME}</AlertTitle>
           <AlertDescription>
             <p className="font-medium">{recentCeComment.userName} ({recentCeComment.role})</p>
             <p className="mt-2 italic">"{recentCeComment.details}"</p>
@@ -120,7 +121,7 @@ export function ExecutionActions({
             </DialogContent>
         </Dialog>
       )}
-      {project.execution?.status === 'Réception avec réserves' && (
+      {(project.execution?.status === 'Réception avec réserves' || project.execution?.status === 'Réception non validée') && (
         <Dialog onOpenChange={handleDialogOpen}>
           <DialogTrigger asChild><Button variant="destructive"><AlertTriangle className="mr-2" />Élaborer une Mise en Demeure</Button></DialogTrigger>
           <DialogContent>

@@ -2,6 +2,7 @@
 'use client';
 
 import { Button } from "@/components/ui/button";
+import { CE_FULL_NAME } from '@/lib/organization';
 import { actionDateDisabled } from '@/lib/action-date';
 import { Send, FileSignature, Megaphone, CalendarIcon, CheckCircle2, AlertTriangle } from "lucide-react";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
@@ -78,7 +79,7 @@ export function PublicationActions({ project, documents, onGoToDocuments, handle
     <div className="space-y-4">
       {/* {recentCeComment && (
         <Alert variant="default" className="border-l-4 border-l-blue-500">
-          <AlertTitle>Commentaire de la Commission d'Évaluation</AlertTitle>
+          <AlertTitle>Commentaire de la {CE_FULL_NAME}</AlertTitle>
           <AlertDescription>
             <p className="font-medium">{recentCeComment.userName} ({recentCeComment.role})</p>
             <p className="mt-2 italic">"{recentCeComment.details}"</p>
@@ -149,7 +150,7 @@ export function PublicationActions({ project, documents, onGoToDocuments, handle
         <Dialog onOpenChange={handleDialogOpen}>
             <DialogTrigger asChild><Button variant="success" disabled={!hasDgApproval}><Megaphone className="mr-2 h-4 w-4" />Publier l'Appel d'Offres</Button></DialogTrigger>
             <DialogContent>
-                <DialogHeader><DialogTitle>Confirmer la publication ?</DialogTitle><DialogDescription>Cette action publiera l'appel d'offres. Le projet passera à l'étape "Appel d'Offres" et deviendra public. Cette action est irréversible.</DialogDescription></DialogHeader>
+                <DialogHeader><DialogTitle>Confirmer la publication ?</DialogTitle><DialogDescription>L'appel d'offres sera marqué comme publié. Il passera à l'étape « Appel d'Offres » lors de sa transmission à la commission. Cette action est irréversible.</DialogDescription></DialogHeader>
                 <div className="space-y-2 py-4">
                   <Label>Date de l'action</Label>
                   <Popover open={isDatePickerOpen} onOpenChange={setIsDatePickerOpen}><PopoverTrigger asChild><Button variant={"outline"} className={cn("w-full justify-start text-left font-normal", !actionDate && "text-muted-foreground")}><CalendarIcon className="mr-2 h-4 w-4" />{actionDate ? format(actionDate, 'd MMMM yyyy', { locale: fr }) : <span>Choisir une date</span>}</Button></PopoverTrigger><PopoverContent className="w-auto p-0"><Calendar disabled={actionDateDisabled(lastActionDate)} mode="single" selected={actionDate} onSelect={(d) => {setActionDate(d); setIsDatePickerOpen(false);}} initialFocus/></PopoverContent></Popover>

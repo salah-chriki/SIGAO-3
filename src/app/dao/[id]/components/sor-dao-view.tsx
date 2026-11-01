@@ -2,6 +2,7 @@
 'use client';
 
 import type { Project, User } from '@/lib/types';
+import { HISTORY_ACTIONS } from '@/lib/organization';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
@@ -80,7 +81,7 @@ export default function SorDaoView({ project, user }: SorDaoViewProps) {
                 ...project,
                 payment: { ...project.payment!, status: "En examen TP", paymentOrderUrl: '#' },
                 history: [
-                    { timestamp: new Date(), actionDate: toApiDate(submissionDate), userId: user.id, action: 'Dossier de paiement validé et transmis au TP', stage: project.stage },
+                    { timestamp: new Date(), actionDate: toApiDate(submissionDate), userId: user.id, action: HISTORY_ACTIONS.PAYMENT_FILE_VALIDATED_SOR, stage: project.stage },
                 ]
             };
             await updateProject(updatedProject);
@@ -112,7 +113,7 @@ export default function SorDaoView({ project, user }: SorDaoViewProps) {
                 ...project,
                 payment: { ...project.payment!, status: 'Rejeté par SOR', sorRemarks: comments },
                 history: [
-                    { timestamp: new Date(), actionDate: toApiDate(submissionDate), userId: user.id, action: 'Dossier de paiement rejeté', details: comments, stage: project.stage },
+                    { timestamp: new Date(), actionDate: toApiDate(submissionDate), userId: user.id, action: HISTORY_ACTIONS.PAYMENT_FILE_REJECTED_SOR, details: comments, stage: project.stage },
                 ]
             };
             await updateProject(updatedProject);

@@ -1,6 +1,7 @@
 'use client';
 
 import { Button } from "@/components/ui/button";
+import { CE_FULL_NAME } from '@/lib/organization';
 import { startOfDay } from 'date-fns';
 import { actionDateDisabled } from '@/lib/action-date';
 import { Check, Send, CheckSquare, ShieldCheck, CheckCheck, FileSignature, AlertTriangle, CalendarIcon } from "lucide-react";
@@ -248,7 +249,7 @@ export function ContractingActions({
     <div className="space-y-4">
       {/* {recentCeComment && (
         <Alert variant="default" className="border-l-4 border-l-blue-500">
-          <AlertTitle>Commentaire de la Commission d'Évaluation</AlertTitle>
+          <AlertTitle>Commentaire de la {CE_FULL_NAME}</AlertTitle>
           <AlertDescription>
             <p className="font-medium">{recentCeComment.userName} ({recentCeComment.role})</p>
             <p className="mt-2 italic">"{recentCeComment.details}"</p>

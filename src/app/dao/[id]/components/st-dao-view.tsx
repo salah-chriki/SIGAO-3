@@ -33,7 +33,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { DaoDetails } from './dao-details';
 import { HistoryLog } from '@/components/shared/history-log';
 import { ProvisionalTimeline } from './provisional-timeline';
-import { PROJECT_STAGES, HISTORY_ACTIONS } from '@/lib/organization';
+import { PROJECT_STAGES, HISTORY_ACTIONS, isClosedUnsuccessful } from '@/lib/organization';
 import { formatDateTime, toApiDate, parseApiDate } from '@/lib/formatDateTime';
 import { LotSection, areLotsValid } from '@/app/dao/new/components/lot-section';
 import type { FormLot } from '@/app/dao/new/components/lot-card';
@@ -523,7 +523,7 @@ export default function StDaoView({ project: initialProject, user }: StDaoViewPr
                 historyAction = HISTORY_ACTIONS.PROVISIONAL_RECEPTION_VALIDATED;
                 newHistory = completePreviousStage(project.history, actionDate);
             } else {
-                executionStatus = 'Réception avec réserves';
+                executionStatus = 'Réception non validée';
                 historyAction = HISTORY_ACTIONS.PROVISIONAL_RECEPTION_REJECTED;
             }
 
@@ -1172,12 +1172,17 @@ export default function StDaoView({ project: initialProject, user }: StDaoViewPr
                                     )}
 
                                 </div>
-                                {project.stage === PROJECT_STAGES.CLOSED && (
+                                {project.stage === PROJECT_STAGES.CLOSED && (isClosedUnsuccessful(project.history) ? (
+                                    <Alert variant="default" className="bg-amber-50 border-amber-200">
+                                        <AlertTitle>Appel d'offres infructueux</AlertTitle>
+                                        <AlertDescription>Le dossier est clôturé sans attribution. Ses documents et son historique sont conservés.</AlertDescription>
+                                    </Alert>
+                                ) : (
                                     <Alert variant="default" className="bg-green-50 border-green-200">
                                         <AlertTitle>Projet Clôturé</AlertTitle>
                                         <AlertDescription>Ce projet est terminé et archivé.</AlertDescription>
                                     </Alert>
-                                )}
+                                ))}
                             </CardContent>
                         </Card>
                     )}

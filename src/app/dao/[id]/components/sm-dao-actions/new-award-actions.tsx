@@ -193,7 +193,8 @@ export function NewAwardActions({ project }: NewAwardActionsProps) {
                         timestamp: new Date(), 
                         actionDate: toApiDate(actionDate), 
                         userId: user?.id!, 
-                        action: `Le lot n°${lotToMarkUnsuccessful.lotNumber} (${lotToMarkUnsuccessful.title}) a été déclaré infructueux.`, 
+                        action: HISTORY_ACTIONS.LOT_UNSUCCESSFUL,
+                        details: `Le lot n°${lotToMarkUnsuccessful.lotNumber} (${lotToMarkUnsuccessful.title}) a été déclaré infructueux.`, 
                         stage: project.stage 
                     },
                 ]
@@ -241,7 +242,7 @@ export function NewAwardActions({ project }: NewAwardActionsProps) {
             message: `L'appel d'offres pour "${project.name}" a été déclaré infructueux.`,
         });
 
-        toast({ variant: 'destructive', title: 'Déclaré Infructueux', description: "Le projet a été retourné à l'étape d'élaboration." });
+        toast({ variant: 'destructive', title: 'Déclaré Infructueux', description: "L'appel d'offres a été déclaré infructueux et le dossier est clôturé." });
     };
 
     const handleConfirmAward = async (newBid: Bid, lot: Lot, actionDate: Date) => {
@@ -263,7 +264,7 @@ export function NewAwardActions({ project }: NewAwardActionsProps) {
                 stage: PROJECT_STAGES.AWARDING
             },
             history: [
-                { timestamp: new Date(), actionDate: toApiDate(actionDate), userId: user?.id!, action: `Le marché du lot ${lot.lotNumber} a été attribué à ${newBid.companyName}.`, stage: PROJECT_STAGES.AWARDING },
+                { timestamp: new Date(), actionDate: toApiDate(actionDate), userId: user?.id!, action: HISTORY_ACTIONS.LOT_AWARDED, details: `Le marché du lot ${lot.lotNumber} a été attribué à ${newBid.companyName}.`, stage: PROJECT_STAGES.AWARDING },
             ]
         };
         console.log(updatedProject);
@@ -314,7 +315,8 @@ export function NewAwardActions({ project }: NewAwardActionsProps) {
                   timestamp: new Date(),
                   actionDate: toApiDate(contractDate),
                   userId: user?.id!,
-                  action: `Passage à la contractualisation. ${newMarkets.length} marché(s) créé(s).`,
+                  action: HISTORY_ACTIONS.PASS_TO_CONTRACTING,
+                  details: `${newMarkets.length} marché(s) créé(s).`,
                   stage: PROJECT_STAGES.CONTRACTING,
                 },
               ],

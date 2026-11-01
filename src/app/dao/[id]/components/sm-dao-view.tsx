@@ -26,7 +26,7 @@ import { cn, completePreviousStage } from '@/lib/utils';
 import { useDirectionStore } from '@/stores/direction-store';
 import { useDivisionStore } from '@/stores/division-store';
 import { Skeleton } from '@/components/ui/skeleton';
-import { STAGE_DISPLAY_NAMES, stageVariantMap, PROJECT_STAGES, HISTORY_ACTIONS } from '@/lib/organization';
+import { STAGE_DISPLAY_NAMES, stageVariantMap, PROJECT_STAGES, HISTORY_ACTIONS, CE_FULL_NAME, isClosedUnsuccessful } from '@/lib/organization';
 import { HistoryLog } from '@/components/shared/history-log';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { LotsList } from './lots-list';
@@ -230,7 +230,7 @@ export default function SmDaoView({ project, user }: SmDaoViewProps) {
         });
       }
 
-      showSuccess('Transmis!', "L'appel d'offres a été envoyé au Contoleur d'état pour l'évaluation.");
+      showSuccess('Transmis!', `L'appel d'offres a été envoyé à la ${CE_FULL_NAME} pour évaluation.`);
     });
   };
 
@@ -317,7 +317,7 @@ export default function SmDaoView({ project, user }: SmDaoViewProps) {
       const updatedProject: Project = {
         ...project,
         dao: { ...project.dao, isPublished: true },
-        history: [{ timestamp: new Date(), actionDate: toApiDate(actionDate), userId: user.id, action: HISTORY_ACTIONS.TENDER_PUBLISHED, stage: PROJECT_STAGES.TENDERING }]
+        history: [{ timestamp: new Date(), actionDate: toApiDate(actionDate), userId: user.id, action: HISTORY_ACTIONS.TENDER_PUBLISHED, stage: project.stage }]
       };
       await updateProject(updatedProject);
 
@@ -732,7 +732,7 @@ export default function SmDaoView({ project, user }: SmDaoViewProps) {
         break;
       case 'VALIDATION_CE':
         responsibleRole = 'CE';
-        actionDescription = `Le projet est en attente d'évaluation par la Commission d'Évaluation.`;
+        actionDescription = `Le projet est en attente d'évaluation par la ${CE_FULL_NAME}.`;
         break;
       case 'EXECUTION':
         if (project.execution?.status === 'En cours' || project.execution?.status === 'Suspendu') {
@@ -745,7 +745,9 @@ export default function SmDaoView({ project, user }: SmDaoViewProps) {
         actionDescription = `Le projet est en attente des actions de réception par le Service Technique.`;
         break;
       case 'CLOSED':
-        actionDescription = "Ce projet est terminé et archivé.";
+        actionDescription = isClosedUnsuccessful(project.history)
+          ? "Appel d'offres déclaré infructueux : le dossier est clôturé sans attribution."
+          : "Ce projet est terminé et archivé.";
         break;
       default:
         actionDescription = "Aucune action n'est requise de votre part pour le moment.";
@@ -818,7 +820,7 @@ export default function SmDaoView({ project, user }: SmDaoViewProps) {
                       Validation CE : Corrections demandées
                     </AlertTitle>
                     <AlertDescription className="text-red-700 mt-2">
-                      <p className="font-medium">Remarques de la Commission d'Évaluation :</p>
+                      <p className="font-medium">Remarques de la {CE_FULL_NAME} :</p>
                       <p className="mt-1 italic bg-white p-3 rounded border">"{latestCeRevision.comment}"</p>
                       <p className="mt-2 text-sm">
                         L'appel d'offres n'a pas été validé par la CE. Veuillez apporter les corrections demandées avant de soumettre à nouveau pour validation.

@@ -307,7 +307,7 @@ export default function CeDaoView({ project, user }: CeDaoViewProps) {
                                     </Button>
                                 }
                                 title="Confirmer la validation ?"
-                                description="L'appel d'offres sera officiellement validé et transmis au Service Marché pour publication. Une référence unique lui sera assignée. Cette action est irréversible."
+                                description="L'appel d'offres sera validé et transmis au Service Budget pour la validation de l'estimation. Cette action est irréversible."
                                 onConfirm={handleValidate}
                                 lastActionDate={lastActionDate}
                                 isLoading={isLoading}

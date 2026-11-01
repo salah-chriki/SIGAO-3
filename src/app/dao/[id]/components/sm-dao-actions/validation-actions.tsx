@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import { CE_FULL_NAME } from '@/lib/organization';
 import { actionDateDisabled } from '@/lib/action-date';
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
@@ -183,7 +184,7 @@ export function ValidationActions({ project, handleSendToCE, handleReturnToST }:
             <DialogHeader>
               <DialogTitle>Transmettre à la CE ?</DialogTitle>
               <DialogDescription>
-                Le DAO sera envoyé à la Commission d'Évaluation pour approbation finale avant l'appel d'offres. Assurez-vous que toutes les corrections du ST ont été intégrées.
+                Le DAO sera envoyé à la {CE_FULL_NAME} pour approbation finale avant l'appel d'offres. Assurez-vous que toutes les corrections du ST ont été intégrées.
               </DialogDescription>
             </DialogHeader>
             <div className="py-4 space-y-4">
@@ -235,7 +236,7 @@ export function ValidationActions({ project, handleSendToCE, handleReturnToST }:
                 <Button
                   onClick={() => handleSendToCE(actionDate!, daoReference || undefined)}
                   disabled={!actionDate || (!project.dao.reference && !daoReference.trim())}
-                  aria-label="Confirmer et transmettre le DAO à la Commission d'Évaluation"
+                  aria-label={`Confirmer et transmettre le DAO à la ${CE_FULL_NAME}`}
                 >
                   Confirmer et Transmettre
                 </Button>
