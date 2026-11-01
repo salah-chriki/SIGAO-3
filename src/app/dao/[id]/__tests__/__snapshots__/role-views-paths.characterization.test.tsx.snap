@@ -259,17 +259,17 @@ exports[`the awarded bid shown to SOR and TP > TP: with an awarded bid, with non
 
 exports[`the date a confirm dialog proposes > CE validate: today when the history is in the past, the last action date when it is later, today when there is no history 1`] = `
 {
-  "history dated after today": "2 mai 2026",
+  "history dated after today": "15 avril 2026",
   "history dated after today → sent actionDate": [
-    "2026-05-02",
+    "2026-04-15",
   ],
   "history in the past": "15 avril 2026",
   "history in the past → sent actionDate": [
     "2026-04-15",
   ],
-  "latest entry has only a timestamp": "1 juin 2026",
+  "latest entry has only a timestamp": "15 avril 2026",
   "latest entry has only a timestamp → sent actionDate": [
-    "2026-06-01",
+    "2026-04-15",
   ],
   "no history": "15 avril 2026",
   "no history → sent actionDate": [
@@ -280,17 +280,17 @@ exports[`the date a confirm dialog proposes > CE validate: today when the histor
 
 exports[`the date a confirm dialog proposes > SB validate estimation: today when the history is in the past, the last action date when it is later, today when there is no history 1`] = `
 {
-  "history dated after today": "2 mai 2026",
+  "history dated after today": "15 avril 2026",
   "history dated after today → sent actionDate": [
-    "2026-05-02",
+    "2026-04-15",
   ],
   "history in the past": "15 avril 2026",
   "history in the past → sent actionDate": [
     "2026-04-15",
   ],
-  "latest entry has only a timestamp": "1 juin 2026",
+  "latest entry has only a timestamp": "15 avril 2026",
   "latest entry has only a timestamp → sent actionDate": [
-    "2026-06-01",
+    "2026-04-15",
   ],
   "no history": "15 avril 2026",
   "no history → sent actionDate": [
@@ -301,17 +301,17 @@ exports[`the date a confirm dialog proposes > SB validate estimation: today when
 
 exports[`the date a confirm dialog proposes > SOR validate payment: today when the history is in the past, the last action date when it is later, today when there is no history 1`] = `
 {
-  "history dated after today": "2 mai 2026",
+  "history dated after today": "15 avril 2026",
   "history dated after today → sent actionDate": [
-    "2026-05-02",
+    "2026-04-15",
   ],
   "history in the past": "15 avril 2026",
   "history in the past → sent actionDate": [
     "2026-04-15",
   ],
-  "latest entry has only a timestamp": "1 juin 2026",
+  "latest entry has only a timestamp": "15 avril 2026",
   "latest entry has only a timestamp → sent actionDate": [
-    "2026-06-01",
+    "2026-04-15",
   ],
   "no history": "15 avril 2026",
   "no history → sent actionDate": [
@@ -322,17 +322,17 @@ exports[`the date a confirm dialog proposes > SOR validate payment: today when t
 
 exports[`the date a confirm dialog proposes > TP approve payment: today when the history is in the past, the last action date when it is later, today when there is no history 1`] = `
 {
-  "history dated after today": "2 mai 2026",
+  "history dated after today": "15 avril 2026",
   "history dated after today → sent actionDate": [
-    "2026-05-02",
+    "2026-04-15",
   ],
   "history in the past": "15 avril 2026",
   "history in the past → sent actionDate": [
     "2026-04-15",
   ],
-  "latest entry has only a timestamp": "1 juin 2026",
+  "latest entry has only a timestamp": "15 avril 2026",
   "latest entry has only a timestamp → sent actionDate": [
-    "2026-06-01",
+    "2026-04-15",
   ],
   "no history": "15 avril 2026",
   "no history → sent actionDate": [

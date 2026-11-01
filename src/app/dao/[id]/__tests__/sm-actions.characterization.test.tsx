@@ -18,6 +18,11 @@ vi.mock('@/hooks/use-toast', async importOriginal =>
   (await import('@/test/characterization/toast-log')).recordingToastModule(await importOriginal())
 );
 vi.mock('@/hooks/use-password-status', () => ({ usePasswordStatus: () => undefined }));
+// The reference check is debounced (audit R17); here it answers at once, or a confirm button would still be disabled when the test clicks it
+vi.mock('@/hooks/use-reference-check', async importOriginal => ({
+  ...(await importOriginal<typeof import('@/hooks/use-reference-check')>()),
+  useReferenceCheck: () => ({ status: 'available' }),
+}));
 
 import { ValidationActions } from '../components/sm-dao-actions/validation-actions';
 import { PublicationActions } from '../components/sm-dao-actions/publication-actions';

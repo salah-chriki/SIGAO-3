@@ -40,9 +40,9 @@ exports[`SmDaoView: the panel per stage > an untreated CE revision shows the cor
 ### Actions Contextuelles
 Effectuez des actions en fonction de l'étape actuelle du projet: Validation SM
 ##### Validation CE : Corrections demandées
-Remarques de la Commission d'Évaluation :
+Remarques du Contrôleur d'État :
 " Revoir le RC "
-L'appel d'offres n'a pas été validé par la CE. Veuillez apporter les corrections demandées avant de soumettre à nouveau pour validation.
+L'appel d'offres n'a pas été validé par le CE. Veuillez apporter les corrections demandées avant de soumettre à nouveau pour validation.
 <ValidationActions project=Project#p1@VALIDATION_SM callbacks=handleReturnToST,handleSendToCE>
   [ValidationActions.handleReturnToST]
   [ValidationActions.handleSendToCE]"
@@ -171,7 +171,7 @@ exports[`SmDaoView: the panel per stage > at VALIDATION_CE 1`] = `
 ### Actions Contextuelles
 Effectuez des actions en fonction de l'étape actuelle du projet: Validation CE
 ##### Action en Attente
-Le projet est en attente d'évaluation par la Commission d'Évaluation.
+Le projet est en attente d'évaluation par le Contrôleur d'État.
 Responsable: CE"
 `;
 
@@ -971,7 +971,7 @@ exports[`SmDaoView: what each handler sends > publish the tender 1`] = `
         {
           "action": "TENDER_PUBLISHED",
           "actionDate": "2026-03-20",
-          "stage": "TENDERING",
+          "stage": "READY_FOR_PUBLICATION",
           "timestamp": "2026-04-15T10:00:00.000Z",
           "userId": "sm1",
         },
@@ -1186,7 +1186,7 @@ exports[`SmDaoView: what each handler sends > send to CE (reference already set)
     },
   ],
   "toasts": [
-    "[default] Transmis! — L'appel d'offres a été envoyé au Contoleur d'état pour l'évaluation.",
+    "[default] Transmis! — L'appel d'offres a été envoyé au Contrôleur d'État pour évaluation.",
   ],
 }
 `;
@@ -1236,7 +1236,7 @@ exports[`SmDaoView: what each handler sends > send to CE marks the latest untrea
     },
   ],
   "toasts": [
-    "[default] Transmis! — L'appel d'offres a été envoyé au Contoleur d'état pour l'évaluation.",
+    "[default] Transmis! — L'appel d'offres a été envoyé au Contrôleur d'État pour évaluation.",
   ],
 }
 `;
@@ -1277,7 +1277,7 @@ exports[`SmDaoView: what each handler sends > send to CE with a typed reference 
     },
   ],
   "toasts": [
-    "[default] Transmis! — L'appel d'offres a été envoyé au Contoleur d'état pour l'évaluation.",
+    "[default] Transmis! — L'appel d'offres a été envoyé au Contrôleur d'État pour évaluation.",
   ],
 }
 `;
