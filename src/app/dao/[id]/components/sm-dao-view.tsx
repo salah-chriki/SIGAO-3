@@ -230,7 +230,7 @@ export default function SmDaoView({ project, user }: SmDaoViewProps) {
         });
       }
 
-      showSuccess('Transmis!', `L'appel d'offres a été envoyé à la ${CE_FULL_NAME} pour évaluation.`);
+      showSuccess('Transmis!', `L'appel d'offres a été envoyé au ${CE_FULL_NAME} pour évaluation.`);
     });
   };
 
@@ -752,7 +752,7 @@ export default function SmDaoView({ project, user }: SmDaoViewProps) {
         break;
       case 'VALIDATION_CE':
         responsibleRole = 'CE';
-        actionDescription = `Le projet est en attente d'évaluation par la ${CE_FULL_NAME}.`;
+        actionDescription = `Le projet est en attente d'évaluation par le ${CE_FULL_NAME}.`;
         break;
       case 'EXECUTION':
         if (project.execution?.status === 'En cours' || project.execution?.status === 'Suspendu') {
@@ -840,7 +840,7 @@ export default function SmDaoView({ project, user }: SmDaoViewProps) {
                       Validation CE : Corrections demandées
                     </AlertTitle>
                     <AlertDescription className="text-red-700 mt-2">
-                      <p className="font-medium">Remarques de la {CE_FULL_NAME} :</p>
+                      <p className="font-medium">Remarques du {CE_FULL_NAME} :</p>
                       <p className="mt-1 italic bg-white p-3 rounded border">"{latestCeRevision.comment}"</p>
                       <p className="mt-2 text-sm">
                         L'appel d'offres n'a pas été validé par la CE. Veuillez apporter les corrections demandées avant de soumettre à nouveau pour validation.

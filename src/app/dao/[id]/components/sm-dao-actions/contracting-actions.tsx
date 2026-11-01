@@ -252,7 +252,7 @@ export function ContractingActions({
     <div className="space-y-4">
       {/* {recentCeComment && (
         <Alert variant="default" className="border-l-4 border-l-blue-500">
-          <AlertTitle>Commentaire de la {CE_FULL_NAME}</AlertTitle>
+          <AlertTitle>Commentaire du {CE_FULL_NAME}</AlertTitle>
           <AlertDescription>
             <p className="font-medium">{recentCeComment.userName} ({recentCeComment.role})</p>
             <p className="mt-2 italic">"{recentCeComment.details}"</p>

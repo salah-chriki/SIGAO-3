@@ -42,7 +42,7 @@ export default function AdminDaoView({ project, user }: AdminDaoViewProps) {
                 break;
             case PROJECT_STAGES.VALIDATION_CE:
                 responsibleRole = 'CE';
-                actionDescription = `Le projet est en attente d'évaluation par la ${CE_FULL_NAME}.`;
+                actionDescription = `Le projet est en attente d'évaluation par le ${CE_FULL_NAME}.`;
                 break;
             case PROJECT_STAGES.VALIDATION_ESTIMATION_SB:
                 responsibleRole = 'SB';

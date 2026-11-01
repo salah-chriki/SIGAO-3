@@ -187,7 +187,7 @@ export function ValidationActions({ project, handleSendToCE, handleReturnToST }:
             <DialogHeader>
               <DialogTitle>Transmettre à la CE ?</DialogTitle>
               <DialogDescription>
-                Le DAO sera envoyé à la {CE_FULL_NAME} pour approbation finale avant l'appel d'offres. Assurez-vous que toutes les corrections du ST ont été intégrées.
+                Le DAO sera envoyé au {CE_FULL_NAME} pour approbation finale avant l'appel d'offres. Assurez-vous que toutes les corrections du ST ont été intégrées.
               </DialogDescription>
             </DialogHeader>
             <div className="py-4 space-y-4">
@@ -246,7 +246,7 @@ export function ValidationActions({ project, handleSendToCE, handleReturnToST }:
                 <Button
                   onClick={() => handleSendToCE(actionDate!, daoReference || undefined)}
                   disabled={!actionDate || (!project.dao.reference && (!daoReference.trim() || daoReferenceCheck.status === 'taken' || daoReferenceCheck.status === 'checking'))}
-                  aria-label={`Confirmer et transmettre le DAO à la ${CE_FULL_NAME}`}
+                  aria-label={`Confirmer et transmettre le DAO au ${CE_FULL_NAME}`}
                 >
                   Confirmer et Transmettre
                 </Button>

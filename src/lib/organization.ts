@@ -109,11 +109,11 @@ export const HISTORY_ACTIONS = {
 } as const;
 
 /**
- * Full name of the CE role, used wherever the UI spells it out. The application used two names for it
- * ("Commission d'Évaluation" in most screens, "Contrôleur d'État" in one toast); this is the majority
- * wording pending the business's confirmation (audit R9).
+ * Full name of the CE role, used wherever the UI spells it out: the Contrôleur d'État (confirmed by the
+ * business on 2026-11-01; the application had also called it "Commission d'Évaluation"). Masculine:
+ * sentences use "au", "du", "par le" (audit R9).
  */
-export const CE_FULL_NAME = "Commission d'Évaluation";
+export const CE_FULL_NAME = "Contrôleur d'État";
 
 
 export const HISTORY_ACTION_DISPLAY_NAMES: Record<keyof typeof HISTORY_ACTIONS, string> = {
