@@ -1,6 +1,8 @@
 'use client';
 
 import { Button } from "@/components/ui/button";
+import { startOfDay } from 'date-fns';
+import { actionDateDisabled } from '@/lib/action-date';
 import { Check, Send, CheckSquare, ShieldCheck, CheckCheck, FileSignature, AlertTriangle, CalendarIcon } from "lucide-react";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { cn } from "@/lib/utils";
@@ -47,7 +49,7 @@ function OsActionDialog({ marketReference, marketId, handleStartExecution, lastA
   const handleDialogOpen = (open: boolean) => {
     if (open) {
       const today = new Date();
-      const defaultDate = lastActionDate > today ? lastActionDate : today;
+      const defaultDate = today;
       setOsNotificationDate(defaultDate);
       setOsEffectiveDate(defaultDate);
     }
@@ -88,7 +90,7 @@ function OsActionDialog({ marketReference, marketId, handleStartExecution, lastA
                 </Button>
               </PopoverTrigger>
               <PopoverContent className="w-auto p-0">
-                <Calendar
+                <Calendar disabled={actionDateDisabled(lastActionDate)}
                   mode="single"
                   selected={osNotificationDate}
                   onSelect={(d) => {
@@ -114,7 +116,7 @@ function OsActionDialog({ marketReference, marketId, handleStartExecution, lastA
                 </Button>
               </PopoverTrigger>
               <PopoverContent className="w-auto p-0">
-                <Calendar
+                <Calendar disabled={(d: Date) => !!osNotificationDate && d < startOfDay(osNotificationDate)}
                   mode="single"
                   selected={osEffectiveDate}
                   onSelect={(d) => {
@@ -345,7 +347,7 @@ export function ContractingActions({
                               setHolderSignatureDialogOpen(open);
                               if (open) {
                                 const today = new Date();
-                                setHolderSignatureDate(lastActionDate > today ? lastActionDate : today);
+                                setHolderSignatureDate(today);
                               }
                               if (!open) {
                                 setHolderSignatureDate(new Date());
@@ -388,7 +390,7 @@ export function ContractingActions({
                                         </Button>
                                       </PopoverTrigger>
                                       <PopoverContent className="w-auto p-0">
-                                        <Calendar mode="single" selected={holderSignatureDate || undefined} onSelect={(d) => { if (d) setHolderSignatureDate(d); setIsDatePickerOpen(false); }} initialFocus />
+                                        <Calendar disabled={actionDateDisabled(lastActionDate)} mode="single" selected={holderSignatureDate || undefined} onSelect={(d) => { if (d) setHolderSignatureDate(d); setIsDatePickerOpen(false); }} initialFocus />
                                       </PopoverContent>
                                     </Popover>
                                   </div>

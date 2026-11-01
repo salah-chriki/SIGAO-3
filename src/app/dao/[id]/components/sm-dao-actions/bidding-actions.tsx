@@ -2,6 +2,7 @@
 'use client';
 
 import { Button } from "@/components/ui/button";
+import { actionDateDisabled } from '@/lib/action-date';
 import { FileClock, CalendarIcon } from "lucide-react";
 import type { Project, User } from "@/lib/types";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger, DialogClose } from "@/components/ui/dialog";
@@ -45,7 +46,7 @@ export function BiddingActions({ project, user, handleEndBidding }: BiddingActio
     const handleDialogOpen = (open: boolean) => {
         if (!open) return;
         const today = new Date();
-        const defaultDate = lastActionDate > today ? lastActionDate : today;
+        const defaultDate = today;
         setActionDate(defaultDate);
     };
 
@@ -72,7 +73,7 @@ export function BiddingActions({ project, user, handleEndBidding }: BiddingActio
                         <DialogHeader><DialogTitle>Clôturer l'appel d'offres ?</DialogTitle><DialogDescription>Cette action mettra fin à la période de soumission. Plus aucune offre ne pourra être reçue. Le projet passera à l'étape "Attribution".</DialogDescription></DialogHeader>
                         <div className="space-y-2 py-4">
                             <Label>Date de l'action</Label>
-                            <Popover open={isDatePickerOpen} onOpenChange={setIsDatePickerOpen}><PopoverTrigger asChild><Button variant={"outline"} className={cn("w-full justify-start text-left font-normal", !actionDate && "text-muted-foreground")}><CalendarIcon className="mr-2 h-4 w-4" />{actionDate ? format(actionDate, 'd MMMM yyyy', { locale: fr }) : <span>Choisir une date</span>}</Button></PopoverTrigger><PopoverContent className="w-auto p-0"><Calendar mode="single" selected={actionDate} onSelect={(d) => { setActionDate(d); setIsDatePickerOpen(false); }} initialFocus /></PopoverContent></Popover>
+                            <Popover open={isDatePickerOpen} onOpenChange={setIsDatePickerOpen}><PopoverTrigger asChild><Button variant={"outline"} className={cn("w-full justify-start text-left font-normal", !actionDate && "text-muted-foreground")}><CalendarIcon className="mr-2 h-4 w-4" />{actionDate ? format(actionDate, 'd MMMM yyyy', { locale: fr }) : <span>Choisir une date</span>}</Button></PopoverTrigger><PopoverContent className="w-auto p-0"><Calendar disabled={actionDateDisabled(lastActionDate)} mode="single" selected={actionDate} onSelect={(d) => { setActionDate(d); setIsDatePickerOpen(false); }} initialFocus /></PopoverContent></Popover>
                         </div>
                         <DialogFooter>
                             <DialogClose asChild><Button variant="outline">Annuler</Button></DialogClose>

@@ -2,6 +2,7 @@
 'use client';
 
 import { Button } from "@/components/ui/button";
+import { actionDateDisabled } from '@/lib/action-date';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger, DialogClose } from "@/components/ui/dialog";
 import { Label } from "@/components/ui/label";
 import { CreditCard, Repeat, AlertTriangle, CalendarIcon } from "lucide-react";
@@ -50,7 +51,7 @@ export function LiquidationActions({ project, handleInitiatePayment, handleResub
         return;
       }
       const today = new Date();
-      const defaultDate = lastActionDate > today ? lastActionDate : today;
+      const defaultDate = today;
       setActionDate(defaultDate);
   };
 
@@ -97,7 +98,7 @@ export function LiquidationActions({ project, handleInitiatePayment, handleResub
                   </Button>
                 </PopoverTrigger>
                 <PopoverContent className="w-auto p-0">
-                  <Calendar 
+                  <Calendar disabled={actionDateDisabled(lastActionDate)} 
                     mode="single" 
                     selected={actionDate} 
                     onSelect={(d) => {setActionDate(d); setIsDatePickerOpen(false);}} 
@@ -172,7 +173,7 @@ export function LiquidationActions({ project, handleInitiatePayment, handleResub
                   </Button>
                 </PopoverTrigger>
                 <PopoverContent className="w-auto p-0">
-                  <Calendar 
+                  <Calendar disabled={actionDateDisabled(lastActionDate)} 
                     mode="single" 
                     selected={actionDate} 
                     onSelect={(d) => {setActionDate(d); setIsDatePickerOpen(false);}} 

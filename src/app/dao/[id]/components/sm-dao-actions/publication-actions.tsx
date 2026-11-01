@@ -2,6 +2,7 @@
 'use client';
 
 import { Button } from "@/components/ui/button";
+import { actionDateDisabled } from '@/lib/action-date';
 import { Send, FileSignature, Megaphone, CalendarIcon, CheckCircle2, AlertTriangle } from "lucide-react";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import type { Project, Document } from "@/lib/types";
@@ -69,7 +70,7 @@ export function PublicationActions({ project, documents, onGoToDocuments, handle
   const handleDialogOpen = (open: boolean) => {
       if (!open) return;
       const today = new Date();
-      const defaultDate = lastActionDate > today ? lastActionDate : today;
+      const defaultDate = today;
       setActionDate(defaultDate);
   };
 
@@ -134,7 +135,7 @@ export function PublicationActions({ project, documents, onGoToDocuments, handle
                 <DialogHeader><DialogTitle>Confirmer la signature ?</DialogTitle><DialogDescription>Cette action enregistrera votre signature sur le Dossier d'Appel d'Offres.</DialogDescription></DialogHeader>
                 <div className="space-y-2 py-4">
                   <Label>Date de l'action</Label>
-                  <Popover open={isDatePickerOpen} onOpenChange={setIsDatePickerOpen}><PopoverTrigger asChild><Button variant={"outline"} className={cn("w-full justify-start text-left font-normal", !actionDate && "text-muted-foreground")}><CalendarIcon className="mr-2 h-4 w-4" />{actionDate ? format(actionDate, 'd MMMM yyyy', { locale: fr }) : <span>Choisir une date</span>}</Button></PopoverTrigger><PopoverContent className="w-auto p-0"><Calendar mode="single" selected={actionDate} onSelect={(d) => {setActionDate(d); setIsDatePickerOpen(false);}} initialFocus/></PopoverContent></Popover>
+                  <Popover open={isDatePickerOpen} onOpenChange={setIsDatePickerOpen}><PopoverTrigger asChild><Button variant={"outline"} className={cn("w-full justify-start text-left font-normal", !actionDate && "text-muted-foreground")}><CalendarIcon className="mr-2 h-4 w-4" />{actionDate ? format(actionDate, 'd MMMM yyyy', { locale: fr }) : <span>Choisir une date</span>}</Button></PopoverTrigger><PopoverContent className="w-auto p-0"><Calendar disabled={actionDateDisabled(lastActionDate)} mode="single" selected={actionDate} onSelect={(d) => {setActionDate(d); setIsDatePickerOpen(false);}} initialFocus/></PopoverContent></Popover>
                 </div>
                 <DialogFooter>
                     <DialogClose asChild><Button variant="outline">Annuler</Button></DialogClose>
@@ -151,7 +152,7 @@ export function PublicationActions({ project, documents, onGoToDocuments, handle
                 <DialogHeader><DialogTitle>Confirmer la publication ?</DialogTitle><DialogDescription>Cette action publiera l'appel d'offres. Le projet passera à l'étape "Appel d'Offres" et deviendra public. Cette action est irréversible.</DialogDescription></DialogHeader>
                 <div className="space-y-2 py-4">
                   <Label>Date de l'action</Label>
-                  <Popover open={isDatePickerOpen} onOpenChange={setIsDatePickerOpen}><PopoverTrigger asChild><Button variant={"outline"} className={cn("w-full justify-start text-left font-normal", !actionDate && "text-muted-foreground")}><CalendarIcon className="mr-2 h-4 w-4" />{actionDate ? format(actionDate, 'd MMMM yyyy', { locale: fr }) : <span>Choisir une date</span>}</Button></PopoverTrigger><PopoverContent className="w-auto p-0"><Calendar mode="single" selected={actionDate} onSelect={(d) => {setActionDate(d); setIsDatePickerOpen(false);}} initialFocus/></PopoverContent></Popover>
+                  <Popover open={isDatePickerOpen} onOpenChange={setIsDatePickerOpen}><PopoverTrigger asChild><Button variant={"outline"} className={cn("w-full justify-start text-left font-normal", !actionDate && "text-muted-foreground")}><CalendarIcon className="mr-2 h-4 w-4" />{actionDate ? format(actionDate, 'd MMMM yyyy', { locale: fr }) : <span>Choisir une date</span>}</Button></PopoverTrigger><PopoverContent className="w-auto p-0"><Calendar disabled={actionDateDisabled(lastActionDate)} mode="single" selected={actionDate} onSelect={(d) => {setActionDate(d); setIsDatePickerOpen(false);}} initialFocus/></PopoverContent></Popover>
                 </div>
                 <DialogFooter>
                     <DialogClose asChild><Button variant="outline">Annuler</Button></DialogClose>
@@ -168,7 +169,7 @@ export function PublicationActions({ project, documents, onGoToDocuments, handle
                 <DialogHeader><DialogTitle>Confirmer la transmission ?</DialogTitle><DialogDescription>Cette action enregistrera la transmission de l'appel d'offres à la commission.</DialogDescription></DialogHeader>
                 <div className="space-y-2 py-4">
                   <Label>Date de l'action</Label>
-                  <Popover open={isDatePickerOpen} onOpenChange={setIsDatePickerOpen}><PopoverTrigger asChild><Button variant={"outline"} className={cn("w-full justify-start text-left font-normal", !actionDate && "text-muted-foreground")}><CalendarIcon className="mr-2 h-4 w-4" />{actionDate ? format(actionDate, 'd MMMM yyyy', { locale: fr }) : <span>Choisir une date</span>}</Button></PopoverTrigger><PopoverContent className="w-auto p-0"><Calendar mode="single" selected={actionDate} onSelect={(d) => {setActionDate(d); setIsDatePickerOpen(false);}} initialFocus/></PopoverContent></Popover>
+                  <Popover open={isDatePickerOpen} onOpenChange={setIsDatePickerOpen}><PopoverTrigger asChild><Button variant={"outline"} className={cn("w-full justify-start text-left font-normal", !actionDate && "text-muted-foreground")}><CalendarIcon className="mr-2 h-4 w-4" />{actionDate ? format(actionDate, 'd MMMM yyyy', { locale: fr }) : <span>Choisir une date</span>}</Button></PopoverTrigger><PopoverContent className="w-auto p-0"><Calendar disabled={actionDateDisabled(lastActionDate)} mode="single" selected={actionDate} onSelect={(d) => {setActionDate(d); setIsDatePickerOpen(false);}} initialFocus/></PopoverContent></Popover>
                 </div>
                 <DialogFooter>
                     <DialogClose asChild><Button variant="outline">Annuler</Button></DialogClose>

@@ -2,6 +2,7 @@
 'use client';
 
 import { Button, type ButtonProps } from "@/components/ui/button";
+import { actionDateDisabled } from '@/lib/action-date';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger, DialogClose } from "@/components/ui/dialog";
 import { Label } from "@/components/ui/label";
 import { CalendarIcon } from "lucide-react";
@@ -40,7 +41,7 @@ export function ActionDialogWithDate({
   const handleDialogOpen = (open: boolean) => {
     if (open) {
       const today = new Date();
-      const defaultDate = lastActionDate > today ? lastActionDate : today;
+      const defaultDate = today;
       setActionDate(defaultDate);
     }
     setIsDialogOpen(open);
@@ -74,7 +75,7 @@ export function ActionDialogWithDate({
               </Button>
             </PopoverTrigger>
             <PopoverContent className="w-auto p-0">
-              <Calendar
+              <Calendar disabled={actionDateDisabled(lastActionDate)}
                 mode="single"
                 selected={actionDate}
                 onSelect={(d) => {

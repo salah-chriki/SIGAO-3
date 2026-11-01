@@ -2,6 +2,7 @@
 'use client';
 
 import { Button } from "@/components/ui/button";
+import { actionDateDisabled } from '@/lib/action-date';
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle, DialogClose, DialogTrigger, DialogDescription } from "@/components/ui/dialog";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
@@ -59,7 +60,7 @@ export function ExecutionActions({
         setComments('');
     } else {
         const today = new Date();
-        const defaultDate = lastActionDate > today ? lastActionDate : today;
+        const defaultDate = today;
         setActionDate(defaultDate);
     }
   };
@@ -91,7 +92,7 @@ export function ExecutionActions({
               <div className="py-4 space-y-4">
                  <div>
                   <Label>Date de l'action</Label>
-                  <Popover open={isDatePickerOpen} onOpenChange={setIsDatePickerOpen}><PopoverTrigger asChild><Button variant={"outline"} className={cn("w-full justify-start text-left font-normal", !actionDate && "text-muted-foreground")}><CalendarIcon className="mr-2 h-4 w-4" />{actionDate ? format(actionDate, 'd MMMM yyyy', { locale: fr }) : <span>Choisir une date</span>}</Button></PopoverTrigger><PopoverContent className="w-auto p-0"><Calendar mode="single" selected={actionDate} onSelect={(d) => {if(d) setActionDate(d); setIsDatePickerOpen(false);}} initialFocus/></PopoverContent></Popover>
+                  <Popover open={isDatePickerOpen} onOpenChange={setIsDatePickerOpen}><PopoverTrigger asChild><Button variant={"outline"} className={cn("w-full justify-start text-left font-normal", !actionDate && "text-muted-foreground")}><CalendarIcon className="mr-2 h-4 w-4" />{actionDate ? format(actionDate, 'd MMMM yyyy', { locale: fr }) : <span>Choisir une date</span>}</Button></PopoverTrigger><PopoverContent className="w-auto p-0"><Calendar disabled={actionDateDisabled(lastActionDate)} mode="single" selected={actionDate} onSelect={(d) => {if(d) setActionDate(d); setIsDatePickerOpen(false);}} initialFocus/></PopoverContent></Popover>
                 </div>
               </div>
               <DialogFooter>
@@ -110,7 +111,7 @@ export function ExecutionActions({
                 <DialogHeader><DialogTitle>Reprendre l'exécution ?</DialogTitle><DialogDescription>Un ordre de reprise sera transmis au prestataire. Le statut du projet redeviendra "En cours".</DialogDescription></DialogHeader>
                 <div className="space-y-2 py-4">
                   <Label>Date de l'action</Label>
-                  <Popover open={isDatePickerOpen} onOpenChange={setIsDatePickerOpen}><PopoverTrigger asChild><Button variant={"outline"} className={cn("w-full justify-start text-left font-normal", !actionDate && "text-muted-foreground")}><CalendarIcon className="mr-2 h-4 w-4" />{actionDate ? format(actionDate, 'd MMMM yyyy', { locale: fr }) : <span>Choisir une date</span>}</Button></PopoverTrigger><PopoverContent className="w-auto p-0"><Calendar mode="single" selected={actionDate} onSelect={(d) => {if(d) setActionDate(d); setIsDatePickerOpen(false);}} initialFocus/></PopoverContent></Popover>
+                  <Popover open={isDatePickerOpen} onOpenChange={setIsDatePickerOpen}><PopoverTrigger asChild><Button variant={"outline"} className={cn("w-full justify-start text-left font-normal", !actionDate && "text-muted-foreground")}><CalendarIcon className="mr-2 h-4 w-4" />{actionDate ? format(actionDate, 'd MMMM yyyy', { locale: fr }) : <span>Choisir une date</span>}</Button></PopoverTrigger><PopoverContent className="w-auto p-0"><Calendar disabled={actionDateDisabled(lastActionDate)} mode="single" selected={actionDate} onSelect={(d) => {if(d) setActionDate(d); setIsDatePickerOpen(false);}} initialFocus/></PopoverContent></Popover>
                 </div>
                 <DialogFooter>
                     <DialogClose asChild><Button variant="outline">Annuler</Button></DialogClose>
@@ -131,7 +132,7 @@ export function ExecutionActions({
               </div>
               <div>
                 <Label>Date de l'action</Label>
-                <Popover open={isDatePickerOpen} onOpenChange={setIsDatePickerOpen}><PopoverTrigger asChild><Button variant={"outline"} className={cn("w-full justify-start text-left font-normal", !actionDate && "text-muted-foreground")}><CalendarIcon className="mr-2 h-4 w-4" />{actionDate ? format(actionDate, 'd MMMM yyyy', { locale: fr }) : <span>Choisir une date</span>}</Button></PopoverTrigger><PopoverContent className="w-auto p-0"><Calendar mode="single" selected={actionDate} onSelect={(d) => {if(d) setActionDate(d); setIsDatePickerOpen(false);}} initialFocus/></PopoverContent></Popover>
+                <Popover open={isDatePickerOpen} onOpenChange={setIsDatePickerOpen}><PopoverTrigger asChild><Button variant={"outline"} className={cn("w-full justify-start text-left font-normal", !actionDate && "text-muted-foreground")}><CalendarIcon className="mr-2 h-4 w-4" />{actionDate ? format(actionDate, 'd MMMM yyyy', { locale: fr }) : <span>Choisir une date</span>}</Button></PopoverTrigger><PopoverContent className="w-auto p-0"><Calendar disabled={actionDateDisabled(lastActionDate)} mode="single" selected={actionDate} onSelect={(d) => {if(d) setActionDate(d); setIsDatePickerOpen(false);}} initialFocus/></PopoverContent></Popover>
               </div>
             </div>
             <DialogFooter>

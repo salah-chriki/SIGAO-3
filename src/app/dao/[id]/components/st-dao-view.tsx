@@ -2,6 +2,7 @@
 'use client';
 
 import type { Project, User, Document, ProjectStage, Priority, Nature, PassationMode } from '@/lib/types';
+import { actionDateDisabled } from '@/lib/action-date';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
@@ -163,7 +164,7 @@ export default function StDaoView({ project: initialProject, user }: StDaoViewPr
             return
         };
         const today = new Date();
-        const defaultDate = lastActionDate > today ? lastActionDate : today;
+        const defaultDate = today;
         setActionDate(defaultDate);
     };
 
@@ -838,7 +839,7 @@ export default function StDaoView({ project: initialProject, user }: StDaoViewPr
                                                     </Button>
                                                 </PopoverTrigger>
                                                 <PopoverContent className="w-auto p-0">
-                                                    <Calendar
+                                                    <Calendar disabled={actionDateDisabled(lastActionDate)}
                                                         mode="single"
                                                         selected={actionDate}
                                                         onSelect={(d) => { if (d) setActionDate(d); setIsActionDatePickerOpen(false); }}
@@ -931,7 +932,7 @@ export default function StDaoView({ project: initialProject, user }: StDaoViewPr
                                                                     </Button>
                                                                 </PopoverTrigger>
                                                                 <PopoverContent className="w-auto p-0">
-                                                                    <Calendar mode="single" selected={actionDate} onSelect={(d) => { if (d) setActionDate(d); setIsActionDatePickerOpen(false); }} initialFocus />
+                                                                    <Calendar disabled={actionDateDisabled(lastActionDate)} mode="single" selected={actionDate} onSelect={(d) => { if (d) setActionDate(d); setIsActionDatePickerOpen(false); }} initialFocus />
                                                                 </PopoverContent>
                                                             </Popover>
                                                         </div>

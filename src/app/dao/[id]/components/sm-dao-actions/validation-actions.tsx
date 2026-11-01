@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import { actionDateDisabled } from '@/lib/action-date';
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Input } from "@/components/ui/input";
@@ -93,7 +94,7 @@ export function ValidationActions({ project, handleSendToCE, handleReturnToST }:
       return;
     }
     const today = new Date();
-    setActionDate(today <= lastActionDate ? lastActionDate : today);
+    setActionDate(today);
   };
 
   // Mark the last user required action comment as viewed when it's displayed
@@ -216,7 +217,7 @@ export function ValidationActions({ project, handleSendToCE, handleReturnToST }:
                     </Button>
                   </PopoverTrigger>
                   <PopoverContent className="w-auto p-0" align="start">
-                    <Calendar
+                    <Calendar disabled={actionDateDisabled(lastActionDate)}
                       mode="single"
                       selected={actionDate}
                       onSelect={(d) => { setActionDate(d); setIsSendDatePickerOpen(false); }}
@@ -280,7 +281,7 @@ export function ValidationActions({ project, handleSendToCE, handleReturnToST }:
                     </Button>
                   </PopoverTrigger>
                   <PopoverContent className="w-auto p-0" align="start">
-                    <Calendar
+                    <Calendar disabled={actionDateDisabled(lastActionDate)}
                       mode="single"
                       selected={actionDate}
                       onSelect={(d) => { setActionDate(d); setIsReturnDatePickerOpen(false); }}

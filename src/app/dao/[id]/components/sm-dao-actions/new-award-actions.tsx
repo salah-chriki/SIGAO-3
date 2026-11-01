@@ -1,5 +1,6 @@
 "use client";
 import { Button } from "@/components/ui/button";
+import { actionDateDisabled } from '@/lib/action-date';
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
@@ -70,7 +71,7 @@ export function NewAwardActions({ project }: NewAwardActionsProps) {
         setIsInfructueuxDialogOpen(open);
         if (open) {
             const today = new Date();
-            const defaultDate = lastActionDate > today ? lastActionDate : today;
+            const defaultDate = today;
             setActionDate(defaultDate);
         } else {
             setActionDate(undefined);
@@ -81,7 +82,7 @@ export function NewAwardActions({ project }: NewAwardActionsProps) {
         setIsContractualizationDialogOpen(open);
         if (open) {
             const today = new Date();
-            const defaultDate = lastActionDate > today ? lastActionDate : today;
+            const defaultDate = today;
             setActionDate(defaultDate);
         } else {
             setActionDate(undefined);
@@ -114,7 +115,7 @@ export function NewAwardActions({ project }: NewAwardActionsProps) {
         if (open) {
             setSelectedLot(lot || null);
             const today = new Date();
-            const defaultDate = lastActionDate > today ? lastActionDate : today;
+            const defaultDate = today;
             setActionDate(defaultDate);
         } else {
             setSelectedLot(null);
@@ -163,7 +164,7 @@ export function NewAwardActions({ project }: NewAwardActionsProps) {
         if (open && lot) {
             setLotToMarkUnsuccessful(lot);
             const today = new Date();
-            const defaultDate = lastActionDate > today ? lastActionDate : today;
+            const defaultDate = today;
             setActionDate(defaultDate);
         } else {
             setLotToMarkUnsuccessful(null);
@@ -661,7 +662,7 @@ export function NewAwardActions({ project }: NewAwardActionsProps) {
                                         </Button>
                                     </PopoverTrigger>
                                     <PopoverContent className="w-auto p-0">
-                                        <Calendar
+                                        <Calendar disabled={actionDateDisabled(lastActionDate)}
                                             mode="single"
                                             selected={actionDate}
                                             onSelect={(d) => {
@@ -738,7 +739,7 @@ export function NewAwardActions({ project }: NewAwardActionsProps) {
                                 </Button>
                             </PopoverTrigger>
                             <PopoverContent className="w-auto p-0">
-                                <Calendar
+                                <Calendar disabled={actionDateDisabled(lastActionDate)}
                                     mode="single"
                                     selected={actionDate}
                                     onSelect={(d) => {
@@ -805,7 +806,7 @@ export function NewAwardActions({ project }: NewAwardActionsProps) {
                                     </Button>
                                 </PopoverTrigger>
                                 <PopoverContent className="w-auto p-0">
-                                    <Calendar
+                                    <Calendar disabled={actionDateDisabled(lastActionDate)}
                                         mode="single"
                                         selected={actionDate}
                                         onSelect={(d) => {
@@ -869,7 +870,7 @@ export function NewAwardActions({ project }: NewAwardActionsProps) {
                                     </Button>
                                 </PopoverTrigger>
                                 <PopoverContent className="w-auto p-0">
-                                    <Calendar
+                                    <Calendar disabled={actionDateDisabled(lastActionDate)}
                                         mode="single"
                                         selected={actionDate}
                                         onSelect={(d) => {
