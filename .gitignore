@@ -71,3 +71,6 @@ docker-compose_2.yml
 # Mutation testing (StrykerJS)
 .stryker-tmp/
 reports/mutation/
+
+# vitest run from src/ leaves its cache here
+src/node_modules/
