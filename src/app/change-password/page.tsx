@@ -1,7 +1,6 @@
 'use client';
 
 import { useState, useEffect } from 'react';
-// @ts-ignore
 import { useRouter, useSearchParams } from 'next/navigation';
 import { ResetPasswordForm } from '@/components/auth/reset-password-form';
 import { useAuthStore } from '@/stores/auth-store';
