@@ -15,9 +15,13 @@ export function useServerPage<T>(fetchPage: () => Promise<PagedResult<T>>, enabl
   const [error, setError] = useState<unknown>(null);
   const [reloads, setReloads] = useState(0);
   const latest = useRef(0);
+  const fetched = useRef<{ fetchPage: unknown; reloads: number } | null>(null);
 
   useEffect(() => {
     if (!enabled) return;
+    // enabling again after the same page was fetched is not a reason to fetch it twice
+    if (fetched.current?.fetchPage === fetchPage && fetched.current.reloads === reloads) return;
+    fetched.current = { fetchPage, reloads };
     const id = ++latest.current;
     setLoading(true);
     fetchPage()

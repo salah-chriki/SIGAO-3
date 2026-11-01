@@ -15,8 +15,9 @@ import { clampPage, parsePaging, withPaging, type Paging } from '@/lib/paginatio
  * The URL is written with the router (not history.pushState): the lists are fetched by server actions, and Next
  * queues router navigations and server actions together, while a bare history write can orphan one in flight.
  * The router answers a moment later, so the new value is also held here until the URL shows it (or moves on).
- * `settled` is false meanwhile: a server action started during a router navigation can hang, so the list waits
- * for it before it fetches (useServerPage's `enabled`).
+ * `settled` is false meanwhile, and in the render where a filter change or a clamp is still to be written to the
+ * URL: a server action started during a router navigation can hang, so the list waits for the URL before it
+ * fetches (useServerPage's `enabled`).
  */
 export function useUrlPaging(resetKey: string, total?: number | null) {
   const router = useRouter();
@@ -78,5 +79,7 @@ export function useUrlPaging(resetKey: string, total?: number | null) {
   const setPage = useCallback((next: number) => write({ page: next, pageSize }, 'push'), [write, pageSize]);
   const setPageSize = useCallback((next: number) => write({ page: 1, pageSize: next }, 'push'), [write]);
 
-  return { page, pageSize, setPage, setPageSize, settled: forced === null };
+  const settled = forced === null && resetKey === anchor && page === requested;
+
+  return { page, pageSize, setPage, setPageSize, settled };
 }
