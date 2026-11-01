@@ -14,7 +14,8 @@ import {
  *   ST   creates the draft, uploads CPS + RC + Avis, submits for validation
  *   SM   consults the documents, transmits to the CE
  *   CE   consults the documents, validates
- *   SM   signs, publishes, transmits to the commission (→ TENDERING)
+ *   SB   consults the documents, validates the estimation (→ READY_FOR_PUBLICATION)
+ *   SM   signs, uploads the DG agreement, publishes, transmits to the commission (→ TENDERING)
  *   SM   closes bidding (→ AWARDING)
  *   SM   awards the lot, passes to contractualization (→ CONTRACTING)
  *   SM   signs as titulaire
@@ -127,6 +128,31 @@ test('Full DAO journey: ST draft → SM/CE/SB handoffs → Ordre de Service', as
   });
 
   // ============================================================
+  // SB: validate the estimation (VALIDATION_ESTIMATION_SB → READY_FOR_PUBLICATION)
+  // ============================================================
+  const sbSession = await asRole('SB');
+  const sbPage = sbSession.page;
+
+  await test.step('SB opens the DAO and consults each required document', async () => {
+    await sbPage.goto(`/dao/${daoId}`);
+    await consultAllDocumentsViaUi(sbPage);
+  });
+
+  await test.step('SB validates the estimation', async () => {
+    const validate = sbPage.getByRole('button', { name: /Valider l'Estimation/i });
+    await expect(validate).toBeVisible({ timeout: 15_000 });
+    await validate.click();
+
+    const dialog = sbPage.getByRole('dialog');
+    await expect(dialog).toBeVisible();
+    const confirm = dialog.getByRole('button', { name: /^Confirmer$/i });
+    await expect(confirm).toBeEnabled({ timeout: 5_000 });
+    await confirm.click();
+
+    await expect(validate).toBeHidden({ timeout: 15_000 });
+  });
+
+  // ============================================================
   // SM (back): re-consult, sign, publish, transmit to commission → TENDERING
   // ============================================================
   await test.step('SM reopens the DAO and re-consults the documents', async () => {
@@ -137,6 +163,12 @@ test('Full DAO journey: ST draft → SM/CE/SB handoffs → Ordre de Service', as
   await test.step('SM signs the DAO', async () => {
     await smPage.getByRole('button', { name: /Signer l'Appel d'Offres/i }).click();
     await smPage.getByRole('button', { name: /Confirmer la Signature/i }).click();
+  });
+
+  await test.step('SM uploads the DG agreement (required before publication)', async () => {
+    await smPage.getByRole('tab', { name: /Détails de l'Appel d'Offres/i }).click();
+    await uploadDocumentViaUi(smPage, { fileName: 'accord-dg.pdf', category: 'Accord du DG' });
+    await smPage.getByRole('tab', { name: /Actions Contextuelles/i }).click();
   });
 
   await test.step('SM publishes the DAO', async () => {
@@ -179,7 +211,8 @@ test('Full DAO journey: ST draft → SM/CE/SB handoffs → Ordre de Service', as
     // Scope all form interactions to the dialog so we don't collide with
     // matching ids elsewhere in the page.
     await dialog.locator('#company-name').fill('Entreprise Test E2E');
-    await dialog.locator('#tax-id').fill('IF-E2E-001');
+    // ICE must be exactly 15 digits.
+    await dialog.locator('#tax-id').fill('001234567000089');
     await dialog.locator('#bid-amount').fill('95000');
     await dialog.locator('#execution-timeframe').fill('60');
     // Bid amount stays below 1 000 000 MAD so visa is NOT required later.
@@ -303,9 +336,6 @@ test('Full DAO journey: ST draft → SM/CE/SB handoffs → Ordre de Service', as
       smPage.getByRole('button', { name: /Approuver le Marché/i }),
     ).toBeHidden({ timeout: 20_000 });
   });
-
-  const sbSession = await asRole('SB');
-  const sbPage = sbSession.page;
 
   await test.step('SB approves the budget engagement', async () => {
     await sbPage.goto(`/dao/${daoId}`);
