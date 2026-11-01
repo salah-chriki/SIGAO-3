@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { CE_FULL_NAME } from '@/lib/organization';
 import { actionDateDisabled } from '@/lib/action-date';
+import { useReferenceCheck, referenceCheckMessage } from '@/hooks/use-reference-check';
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Input } from "@/components/ui/input";
@@ -31,6 +32,8 @@ export function ValidationActions({ project, handleSendToCE, handleReturnToST }:
   const [isSendDatePickerOpen, setIsSendDatePickerOpen] = useState(false);
   const [isReturnDatePickerOpen, setIsReturnDatePickerOpen] = useState(false);
   const [daoReference, setDaoReference] = useState('');
+  const daoReferenceCheck = useReferenceCheck('dao', daoReference, project.id);
+  const daoReferenceMessage = referenceCheckMessage(daoReferenceCheck, 'dao');
   const [viewedComments, setViewedComments] = useState<Set<string>>(new Set());
 
   const lastActionDate = useMemo(() => {
@@ -196,12 +199,19 @@ export function ValidationActions({ project, handleSendToCE, handleReturnToST }:
                     value={daoReference}
                     onChange={(e) => setDaoReference(e.target.value)}
                     placeholder="Ex: 05/2025"
-                    aria-describedby="reference-help"
+                    aria-describedby="reference-help reference-check"
+                    aria-invalid={daoReferenceCheck.status === 'taken'}
                     required
                   />
                   <p id="reference-help" className="text-xs text-muted-foreground">
-                    La référence du DAO est obligatoire (format: XX/YYYY)
+                    La référence du DAO est obligatoire et unique (format : numéro/année, ex. 05/2025)
                   </p>
+                  {daoReferenceMessage && (
+                    <p id="reference-check" role={daoReferenceCheck.status === 'taken' ? 'alert' : 'status'}
+                       className={cn("text-xs", daoReferenceCheck.status === 'taken' ? "text-destructive" : "text-muted-foreground")}>
+                      {daoReferenceMessage}
+                    </p>
+                  )}
                 </div>
               )}
               <div className="space-y-2">
@@ -235,7 +245,7 @@ export function ValidationActions({ project, handleSendToCE, handleReturnToST }:
               <DialogClose asChild>
                 <Button
                   onClick={() => handleSendToCE(actionDate!, daoReference || undefined)}
-                  disabled={!actionDate || (!project.dao.reference && !daoReference.trim())}
+                  disabled={!actionDate || (!project.dao.reference && (!daoReference.trim() || daoReferenceCheck.status === 'taken' || daoReferenceCheck.status === 'checking'))}
                   aria-label={`Confirmer et transmettre le DAO à la ${CE_FULL_NAME}`}
                 >
                   Confirmer et Transmettre

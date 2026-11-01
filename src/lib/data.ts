@@ -54,3 +54,7 @@ export const getPendingActionProjects = (): Promise<Project[]> =>
 
 export const getRecentHistory = (): Promise<HistoryEvent[]> => fetchFromApi<HistoryEvent[]>('projects/recent-history');
 export const getProjectActors = (projectId: string): Promise<User[]> => fetchFromApi<User[]>(`projects/${projectId}/access`);
+
+// Is a DAO / market reference free? (audit R17) excludeId: the DAO's project id, or the market id
+export const checkReference = (kind: 'dao' | 'market', reference: string, excludeId?: string): Promise<{ available: boolean; usedBy?: string | null }> =>
+  fetchFromApi(`projects/reference-check?kind=${kind}&reference=${encodeURIComponent(reference)}${excludeId ? `&excludeId=${encodeURIComponent(excludeId)}` : ''}`);
