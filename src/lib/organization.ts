@@ -97,7 +97,21 @@ export const HISTORY_ACTIONS = {
   PAYMENT_VALIDATED_TP: 'PAYMENT_VALIDATED_TP',
   PAYMENT_CORRECTIONS_SUBMITTED: 'PAYMENT_CORRECTIONS_SUBMITTED',
   DEFINITIVE_RECEPTION: 'DEFINITIVE_RECEPTION',
+  // Coded since audit R9 (these used to be written as free text; the sentence now goes in `details`)
+  LOT_AWARDED: 'LOT_AWARDED',
+  LOT_UNSUCCESSFUL: 'LOT_UNSUCCESSFUL',
+  PASS_TO_CONTRACTING: 'PASS_TO_CONTRACTING',
+  SB_COMMENT_ADDED: 'SB_COMMENT_ADDED',
+  // Publication decided by the SM although the SB's latest estimation verdict was a réserve (audit R6)
+  TENDER_PUBLISHED_OVER_SB_RESERVE: 'TENDER_PUBLISHED_OVER_SB_RESERVE',
 } as const;
+
+/**
+ * Full name of the CE role, used wherever the UI spells it out: the Contrôleur d'État (confirmed by the
+ * business on 2026-11-01; the application had also called it "Commission d'Évaluation"). Masculine:
+ * sentences use "au", "du", "par le" (audit R9).
+ */
+export const CE_FULL_NAME = "Contrôleur d'État";
 
 export const HISTORY_ACTION_DISPLAY_NAMES: Record<keyof typeof HISTORY_ACTIONS, string> = {
   [HISTORY_ACTIONS.DAO_CREATED]: "DAO créé et en cours d'élaboration",
@@ -139,13 +153,23 @@ export const HISTORY_ACTION_DISPLAY_NAMES: Record<keyof typeof HISTORY_ACTIONS, 
   [HISTORY_ACTIONS.RECEPTION_COMMISSION_DESIGNATED]: 'Désignation de commission de réception',
   [HISTORY_ACTIONS.PROVISIONAL_RECEPTION_VALIDATED]: 'Réception des prestations (Validé)',
   [HISTORY_ACTIONS.PROVISIONAL_RECEPTION_REJECTED]: 'Réception des prestations (Non validé)',
-  [HISTORY_ACTIONS.INVOICE_CERTIFIED]: 'Certification des Facture',
+  [HISTORY_ACTIONS.INVOICE_CERTIFIED]: 'Certification de la facture',
   [HISTORY_ACTIONS.PAYMENT_FILE_SENT_TO_SOR]: 'Dossier de paiement transmis au SOR',
   [HISTORY_ACTIONS.PAYMENT_FILE_RESUBMITTED_TO_SOR]: 'Dossier de paiement corrigé et resoumis au SOR',
-  [HISTORY_ACTIONS.PAYMENT_FILE_REJECTED_SOR]: 'Dossier de paiement rejeté',
+  [HISTORY_ACTIONS.PAYMENT_FILE_REJECTED_SOR]: 'Dossier de paiement rejeté par le SOR',
   [HISTORY_ACTIONS.PAYMENT_FILE_VALIDATED_SOR]: 'Dossier de paiement validé et transmis au TP',
-  [HISTORY_ACTIONS.PAYMENT_REJECTED_TP]: 'Dossier de paiement rejeté',
+  [HISTORY_ACTIONS.PAYMENT_REJECTED_TP]: 'Dossier de paiement rejeté par le TP',
   [HISTORY_ACTIONS.PAYMENT_VALIDATED_TP]: 'Paiement validé et signé',
   [HISTORY_ACTIONS.PAYMENT_CORRECTIONS_SUBMITTED]: 'Corrections du dossier de paiement soumises',
   [HISTORY_ACTIONS.DEFINITIVE_RECEPTION]: 'Réception Définitive',
+  [HISTORY_ACTIONS.LOT_AWARDED]: "Attribution d'un lot",
+  [HISTORY_ACTIONS.LOT_UNSUCCESSFUL]: 'Lot déclaré infructueux',
+  [HISTORY_ACTIONS.PASS_TO_CONTRACTING]: 'Passage à la contractualisation',
+  [HISTORY_ACTIONS.SB_COMMENT_ADDED]: 'Commentaire du SB',
+  [HISTORY_ACTIONS.TENDER_PUBLISHED_OVER_SB_RESERVE]: 'Publication malgré la réserve du SB',
 };
+
+/** A CLOSED dossier that was closed by a declaration of infructuosité rather than by completion. */
+export function isClosedUnsuccessful(history: { action: string }[] | undefined): boolean {
+  return !!history?.some(h => h.action.startsWith(HISTORY_ACTIONS.TENDER_UNSUCCESSFUL));
+}

@@ -4,7 +4,7 @@ import { useProjectStore } from '@/stores/project-store';
 import { ProjectCard } from '@/components/shared/project-card';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { ListChecks } from 'lucide-react';
-import { PROJECT_STAGES } from '@/lib/organization';
+import { PROJECT_STAGES, CE_FULL_NAME } from '@/lib/organization';
 
 interface CeDashboardProps {
   user: User;
@@ -18,7 +18,7 @@ export default function CeDashboard({ user }: CeDashboardProps) {
     <div className="space-y-8">
       <div>
         <h2 className="text-3xl font-bold tracking-tight font-headline">
-          Tableau de Bord d'Évaluation (Commission d'Évaluation)
+          Tableau de Bord d'Évaluation ({CE_FULL_NAME})
         </h2>
         <p className="text-muted-foreground">Examinez et validez les dossiers d'appel d'offres pour votre direction.</p>
       </div>

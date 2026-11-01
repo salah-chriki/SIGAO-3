@@ -1,5 +1,6 @@
 'use client';
 import { Button } from '@/components/ui/button';
+import { actionDateDisabled } from '@/lib/action-date';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
@@ -79,7 +80,7 @@ export function NewAwardActions({ project }: NewAwardActionsProps) {
     setIsInfructueuxDialogOpen(open);
     if (open) {
       const today = new Date();
-      const defaultDate = lastActionDate > today ? lastActionDate : today;
+      const defaultDate = today;
       setActionDate(defaultDate);
     } else {
       setActionDate(undefined);
@@ -90,7 +91,7 @@ export function NewAwardActions({ project }: NewAwardActionsProps) {
     setIsContractualizationDialogOpen(open);
     if (open) {
       const today = new Date();
-      const defaultDate = lastActionDate > today ? lastActionDate : today;
+      const defaultDate = today;
       setActionDate(defaultDate);
     } else {
       setActionDate(undefined);
@@ -123,7 +124,7 @@ export function NewAwardActions({ project }: NewAwardActionsProps) {
     if (open) {
       setSelectedLot(lot || null);
       const today = new Date();
-      const defaultDate = lastActionDate > today ? lastActionDate : today;
+      const defaultDate = today;
       setActionDate(defaultDate);
     } else {
       setSelectedLot(null);
@@ -168,7 +169,7 @@ export function NewAwardActions({ project }: NewAwardActionsProps) {
     if (open && lot) {
       setLotToMarkUnsuccessful(lot);
       const today = new Date();
-      const defaultDate = lastActionDate > today ? lastActionDate : today;
+      const defaultDate = today;
       setActionDate(defaultDate);
     } else {
       setLotToMarkUnsuccessful(null);
@@ -197,7 +198,8 @@ export function NewAwardActions({ project }: NewAwardActionsProps) {
             timestamp: new Date(),
             actionDate: toApiDate(actionDate),
             userId: user?.id!,
-            action: `Le lot n°${lotToMarkUnsuccessful.lotNumber} (${lotToMarkUnsuccessful.title}) a été déclaré infructueux.`,
+            action: HISTORY_ACTIONS.LOT_UNSUCCESSFUL,
+            details: `Le lot n°${lotToMarkUnsuccessful.lotNumber} (${lotToMarkUnsuccessful.title}) a été déclaré infructueux.`,
             stage: project.stage,
           },
         ],
@@ -254,7 +256,7 @@ export function NewAwardActions({ project }: NewAwardActionsProps) {
     toast({
       variant: 'destructive',
       title: 'Déclaré Infructueux',
-      description: "Le projet a été retourné à l'étape d'élaboration.",
+      description: "L'appel d'offres a été déclaré infructueux et le dossier est clôturé.",
     });
   };
 
@@ -281,7 +283,8 @@ export function NewAwardActions({ project }: NewAwardActionsProps) {
           timestamp: new Date(),
           actionDate: toApiDate(actionDate),
           userId: user?.id!,
-          action: `Le marché du lot ${lot.lotNumber} a été attribué à ${newBid.companyName}.`,
+          action: HISTORY_ACTIONS.LOT_AWARDED,
+          details: `Le marché du lot ${lot.lotNumber} a été attribué à ${newBid.companyName}.`,
           stage: PROJECT_STAGES.AWARDING,
         },
       ],
@@ -337,7 +340,8 @@ export function NewAwardActions({ project }: NewAwardActionsProps) {
             timestamp: new Date(),
             actionDate: toApiDate(contractDate),
             userId: user?.id!,
-            action: `Passage à la contractualisation. ${newMarkets.length} marché(s) créé(s).`,
+            action: HISTORY_ACTIONS.PASS_TO_CONTRACTING,
+            details: `${newMarkets.length} marché(s) créé(s).`,
             stage: PROJECT_STAGES.CONTRACTING,
           },
         ],
@@ -683,6 +687,7 @@ export function NewAwardActions({ project }: NewAwardActionsProps) {
                   </PopoverTrigger>
                   <PopoverContent className="w-auto p-0">
                     <Calendar
+                      disabled={actionDateDisabled(lastActionDate)}
                       mode="single"
                       selected={actionDate}
                       onSelect={d => {
@@ -751,6 +756,7 @@ export function NewAwardActions({ project }: NewAwardActionsProps) {
               </PopoverTrigger>
               <PopoverContent className="w-auto p-0">
                 <Calendar
+                  disabled={actionDateDisabled(lastActionDate)}
                   mode="single"
                   selected={actionDate}
                   onSelect={d => {
@@ -804,6 +810,7 @@ export function NewAwardActions({ project }: NewAwardActionsProps) {
                 </PopoverTrigger>
                 <PopoverContent className="w-auto p-0">
                   <Calendar
+                    disabled={actionDateDisabled(lastActionDate)}
                     mode="single"
                     selected={actionDate}
                     onSelect={d => {
@@ -858,6 +865,7 @@ export function NewAwardActions({ project }: NewAwardActionsProps) {
                 </PopoverTrigger>
                 <PopoverContent className="w-auto p-0">
                   <Calendar
+                    disabled={actionDateDisabled(lastActionDate)}
                     mode="single"
                     selected={actionDate}
                     onSelect={d => {

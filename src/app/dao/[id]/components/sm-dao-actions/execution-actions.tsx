@@ -1,6 +1,8 @@
 'use client';
 
 import { Button } from '@/components/ui/button';
+import { CE_FULL_NAME } from '@/lib/organization';
+import { actionDateDisabled } from '@/lib/action-date';
 import {
   Dialog,
   DialogContent,
@@ -66,7 +68,7 @@ export function ExecutionActions({
       setComments('');
     } else {
       const today = new Date();
-      const defaultDate = lastActionDate > today ? lastActionDate : today;
+      const defaultDate = today;
       setActionDate(defaultDate);
     }
   };
@@ -77,7 +79,7 @@ export function ExecutionActions({
     <div className="flex flex-col gap-4">
       {/* {recentCeComment && (
         <Alert variant="default" className="border-l-4 border-l-blue-500">
-          <AlertTitle>Commentaire de la Commission d'Évaluation</AlertTitle>
+          <AlertTitle>Commentaire du {CE_FULL_NAME}</AlertTitle>
           <AlertDescription>
             <p className="font-medium">{recentCeComment.userName} ({recentCeComment.role})</p>
             <p className="mt-2 italic">"{recentCeComment.details}"</p>
@@ -123,6 +125,7 @@ export function ExecutionActions({
                     </PopoverTrigger>
                     <PopoverContent className="w-auto p-0">
                       <Calendar
+                        disabled={actionDateDisabled(lastActionDate)}
                         mode="single"
                         selected={actionDate}
                         onSelect={d => {
@@ -186,6 +189,7 @@ export function ExecutionActions({
                   </PopoverTrigger>
                   <PopoverContent className="w-auto p-0">
                     <Calendar
+                      disabled={actionDateDisabled(lastActionDate)}
                       mode="single"
                       selected={actionDate}
                       onSelect={d => {
@@ -210,7 +214,8 @@ export function ExecutionActions({
             </DialogContent>
           </Dialog>
         )}
-        {project.execution?.status === 'Réception avec réserves' && (
+        {(project.execution?.status === 'Réception avec réserves' ||
+          project.execution?.status === 'Réception non validée') && (
           <Dialog onOpenChange={handleDialogOpen}>
             <DialogTrigger asChild>
               <Button variant="destructive">
@@ -252,6 +257,7 @@ export function ExecutionActions({
                     </PopoverTrigger>
                     <PopoverContent className="w-auto p-0">
                       <Calendar
+                        disabled={actionDateDisabled(lastActionDate)}
                         mode="single"
                         selected={actionDate}
                         onSelect={d => {

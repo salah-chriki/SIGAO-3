@@ -1,6 +1,7 @@
 'use client';
 
 import { Button, type ButtonProps } from '@/components/ui/button';
+import { actionDateDisabled } from '@/lib/action-date';
 import {
   Dialog,
   DialogContent,
@@ -48,7 +49,7 @@ export function ActionDialogWithDate({
   const handleDialogOpen = (open: boolean) => {
     if (open) {
       const today = new Date();
-      const defaultDate = lastActionDate > today ? lastActionDate : today;
+      const defaultDate = today;
       setActionDate(defaultDate);
     }
     setIsDialogOpen(open);
@@ -83,6 +84,7 @@ export function ActionDialogWithDate({
             </PopoverTrigger>
             <PopoverContent className="w-auto p-0">
               <Calendar
+                disabled={actionDateDisabled(lastActionDate)}
                 mode="single"
                 selected={actionDate}
                 onSelect={d => {

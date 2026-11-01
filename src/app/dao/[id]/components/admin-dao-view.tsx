@@ -9,7 +9,7 @@ import { AoActors } from './ao-actors';
 import { useMemo } from 'react';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { ProvisionalTimeline } from './provisional-timeline';
-import { PROJECT_STAGES } from '@/lib/organization';
+import { PROJECT_STAGES, CE_FULL_NAME, isClosedUnsuccessful } from '@/lib/organization';
 import { hasUserPermission } from '@/lib/user-permissions';
 
 interface AdminDaoViewProps {
@@ -21,7 +21,9 @@ export default function AdminDaoView({ project, user }: AdminDaoViewProps) {
   const pendingActionInfo = useMemo(() => {
     if (project.stage === PROJECT_STAGES.CLOSED) {
       return {
-        actionDescription: 'Ce projet est terminé et archivé.',
+        actionDescription: isClosedUnsuccessful(project.history)
+          ? "Appel d'offres déclaré infructueux : le dossier est clôturé sans attribution."
+          : 'Ce projet est terminé et archivé.',
         responsibleUser: null,
       };
     }
@@ -40,7 +42,7 @@ export default function AdminDaoView({ project, user }: AdminDaoViewProps) {
         break;
       case PROJECT_STAGES.VALIDATION_CE:
         responsibleRole = 'CE';
-        actionDescription = `Le projet est en attente d'évaluation par la Commission d'Évaluation.`;
+        actionDescription = `Le projet est en attente d'évaluation par le ${CE_FULL_NAME}.`;
         break;
       case PROJECT_STAGES.VALIDATION_ESTIMATION_SB:
         responsibleRole = 'SB';

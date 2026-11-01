@@ -1,6 +1,8 @@
 'use client';
 
 import { Button } from '@/components/ui/button';
+import { CE_FULL_NAME } from '@/lib/organization';
+import { actionDateDisabled } from '@/lib/action-date';
 import { Send, FileSignature, Megaphone, CalendarIcon, CheckCircle2, AlertTriangle } from 'lucide-react';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import type { Project, Document } from '@/lib/types';
@@ -15,6 +17,7 @@ import {
   DialogClose,
 } from '@/components/ui/dialog';
 import { Label } from '@/components/ui/label';
+import { Textarea } from '@/components/ui/textarea';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Calendar } from '@/components/ui/calendar';
 import { useState, useMemo } from 'react';
@@ -32,8 +35,11 @@ interface PublicationActionsProps {
   onGoToDocuments: () => void;
   handleTransmitToCommission: (actionDate: Date) => void;
   handleSignDao: (actionDate: Date) => void;
-  handlePublishTender: (actionDate: Date) => void;
+  handlePublishTender: (actionDate: Date, overrideJustification?: string) => void;
 }
+
+// Same minimum as the API (ProjectService.OverrideJustificationMinLength)
+const OVERRIDE_JUSTIFICATION_MIN = 20;
 
 export function PublicationActions({
   project,
@@ -45,6 +51,7 @@ export function PublicationActions({
 }: PublicationActionsProps) {
   const [actionDate, setActionDate] = useState<Date | undefined>();
   const [isDatePickerOpen, setIsDatePickerOpen] = useState(false);
+  const [overrideJustification, setOverrideJustification] = useState('');
 
   // DG approval is satisfied as soon as an "Accord du DG" document is present on the DAO.
   const hasDgApproval = useMemo(() => hasDgApprovalDocument(documents), [documents]);
@@ -76,11 +83,13 @@ export function PublicationActions({
     if (!sbEvent) return null;
     return { approved: sbEvent.action.includes('DAO_ESTIMATION_VALIDATED_SB'), comment: sbEvent.details };
   }, [project.history]);
+  // Publishing now would override the SB's réserve: a written justification is required (audit R6)
+  const sbReserveOpen = !!sbEstimationVerdict && !sbEstimationVerdict.approved;
 
   const handleDialogOpen = (open: boolean) => {
     if (!open) return;
     const today = new Date();
-    const defaultDate = lastActionDate > today ? lastActionDate : today;
+    const defaultDate = today;
     setActionDate(defaultDate);
   };
 
@@ -88,7 +97,7 @@ export function PublicationActions({
     <div className="space-y-4">
       {/* {recentCeComment && (
         <Alert variant="default" className="border-l-4 border-l-blue-500">
-          <AlertTitle>Commentaire de la Commission d'Évaluation</AlertTitle>
+          <AlertTitle>Commentaire du {CE_FULL_NAME}</AlertTitle>
           <AlertDescription>
             <p className="font-medium">{recentCeComment.userName} ({recentCeComment.role})</p>
             <p className="mt-2 italic">"{recentCeComment.details}"</p>
@@ -163,6 +172,7 @@ export function PublicationActions({
                 </PopoverTrigger>
                 <PopoverContent className="w-auto p-0">
                   <Calendar
+                    disabled={actionDateDisabled(lastActionDate)}
                     mode="single"
                     selected={actionDate}
                     onSelect={d => {
@@ -200,11 +210,45 @@ export function PublicationActions({
             <DialogHeader>
               <DialogTitle>Confirmer la publication ?</DialogTitle>
               <DialogDescription>
-                Cette action publiera l'appel d'offres. Le projet passera à l'étape "Appel d'Offres" et deviendra
-                public. Cette action est irréversible.
+                L'appel d'offres sera marqué comme publié. Il passera à l'étape « Appel d'Offres » lors de sa
+                transmission à la commission. Cette action est irréversible.
               </DialogDescription>
             </DialogHeader>
+            {sbReserveOpen && (
+              <Alert variant="destructive" className="border-l-4 border-l-amber-500">
+                <AlertTriangle className="h-4 w-4" />
+                <AlertTitle>Le SB a émis une réserve sur l'estimation</AlertTitle>
+                <AlertDescription>
+                  {sbEstimationVerdict?.comment ? (
+                    <span className="italic">« {sbEstimationVerdict.comment} »</span>
+                  ) : (
+                    'Aucun commentaire.'
+                  )}
+                  <br />
+                  Publier malgré cette réserve est une décision du Service Marché : elle sera enregistrée avec votre
+                  justification et le SB en sera informé.
+                </AlertDescription>
+              </Alert>
+            )}
             <div className="space-y-2 py-4">
+              {sbReserveOpen && (
+                <div className="space-y-2 pb-2">
+                  <Label htmlFor="override-justification">
+                    Justification de la publication malgré la réserve <span className="text-destructive">*</span>
+                  </Label>
+                  <Textarea
+                    id="override-justification"
+                    value={overrideJustification}
+                    onChange={e => setOverrideJustification(e.target.value)}
+                    aria-describedby="override-justification-help"
+                    placeholder="Pourquoi la publication est-elle maintenue ?"
+                  />
+                  <p id="override-justification-help" className="text-xs text-muted-foreground">
+                    Obligatoire, {OVERRIDE_JUSTIFICATION_MIN} caractères minimum ({overrideJustification.trim().length}/
+                    {OVERRIDE_JUSTIFICATION_MIN}).
+                  </p>
+                </div>
+              )}
               <Label>Date de l'action</Label>
               <Popover open={isDatePickerOpen} onOpenChange={setIsDatePickerOpen}>
                 <PopoverTrigger asChild>
@@ -218,6 +262,7 @@ export function PublicationActions({
                 </PopoverTrigger>
                 <PopoverContent className="w-auto p-0">
                   <Calendar
+                    disabled={actionDateDisabled(lastActionDate)}
                     mode="single"
                     selected={actionDate}
                     onSelect={d => {
@@ -234,8 +279,16 @@ export function PublicationActions({
                 <Button variant="outline">Annuler</Button>
               </DialogClose>
               <DialogClose asChild>
-                <Button onClick={() => handlePublishTender(actionDate!)} variant="success" disabled={!actionDate}>
-                  Confirmer et Publier
+                <Button
+                  onClick={() =>
+                    handlePublishTender(actionDate!, sbReserveOpen ? overrideJustification.trim() : undefined)
+                  }
+                  variant="success"
+                  disabled={
+                    !actionDate || (sbReserveOpen && overrideJustification.trim().length < OVERRIDE_JUSTIFICATION_MIN)
+                  }
+                >
+                  {sbReserveOpen ? 'Publier malgré la réserve' : 'Confirmer et Publier'}
                 </Button>
               </DialogClose>
             </DialogFooter>
@@ -272,6 +325,7 @@ export function PublicationActions({
                 </PopoverTrigger>
                 <PopoverContent className="w-auto p-0">
                   <Calendar
+                    disabled={actionDateDisabled(lastActionDate)}
                     mode="single"
                     selected={actionDate}
                     onSelect={d => {

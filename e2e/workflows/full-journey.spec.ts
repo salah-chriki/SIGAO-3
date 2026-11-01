@@ -84,7 +84,7 @@ test('Full DAO journey: ST draft → SM/CE/SB handoffs → Ordre de Service', as
 
   await test.step('SM transmits the DAO to the CE', async () => {
     await smPage
-      .getByRole('button', { name: /Transmettre à la CE pour Validation/i })
+      .getByRole('button', { name: /Transmettre (à la|au) CE pour Validation/i })
       .click();
     await smPage.locator('#dao-reference').fill(`E2E/${Date.now().toString().slice(-4)}`);
     await smPage.getByRole('button', { name: /Confirmer et Transmettre/i }).click();
@@ -102,7 +102,7 @@ test('Full DAO journey: ST draft → SM/CE/SB handoffs → Ordre de Service', as
     ).toBe(false);
 
     await expect(
-      smPage.getByRole('button', { name: /Transmettre à la CE pour Validation/i }),
+      smPage.getByRole('button', { name: /Transmettre (à la|au) CE pour Validation/i }),
     ).toBeHidden({ timeout: 15_000 });
   });
 

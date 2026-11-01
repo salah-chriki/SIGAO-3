@@ -1,6 +1,7 @@
 'use client';
 
 import type { Project, User, Document, ProjectStage, Priority, Nature, PassationMode } from '@/lib/types';
+import { actionDateDisabled } from '@/lib/action-date';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
@@ -64,7 +65,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { DaoDetails } from './dao-details';
 import { HistoryLog } from '@/components/shared/history-log';
 import { ProvisionalTimeline } from './provisional-timeline';
-import { PROJECT_STAGES, HISTORY_ACTIONS } from '@/lib/organization';
+import { PROJECT_STAGES, HISTORY_ACTIONS, isClosedUnsuccessful } from '@/lib/organization';
 import { formatDateTime, toApiDate, parseApiDate } from '@/lib/formatDateTime';
 import { LotSection, areLotsValid } from '@/app/dao/new/components/lot-section';
 import type { FormLot } from '@/app/dao/new/components/lot-card';
@@ -205,7 +206,7 @@ export default function StDaoView({ project: initialProject, user }: StDaoViewPr
       return;
     }
     const today = new Date();
-    const defaultDate = lastActionDate > today ? lastActionDate : today;
+    const defaultDate = today;
     setActionDate(defaultDate);
   };
 
@@ -648,7 +649,7 @@ export default function StDaoView({ project: initialProject, user }: StDaoViewPr
         historyAction = HISTORY_ACTIONS.PROVISIONAL_RECEPTION_VALIDATED;
         newHistory = completePreviousStage(project.history, actionDate);
       } else {
-        executionStatus = 'Réception avec réserves';
+        executionStatus = 'Réception non validée';
         historyAction = HISTORY_ACTIONS.PROVISIONAL_RECEPTION_REJECTED;
       }
 
@@ -1024,6 +1025,7 @@ export default function StDaoView({ project: initialProject, user }: StDaoViewPr
                         </PopoverTrigger>
                         <PopoverContent className="w-auto p-0">
                           <Calendar
+                            disabled={actionDateDisabled(lastActionDate)}
                             mode="single"
                             selected={actionDate}
                             onSelect={d => {
@@ -1155,6 +1157,7 @@ export default function StDaoView({ project: initialProject, user }: StDaoViewPr
                                 </PopoverTrigger>
                                 <PopoverContent className="w-auto p-0">
                                   <Calendar
+                                    disabled={actionDateDisabled(lastActionDate)}
                                     mode="single"
                                     selected={actionDate}
                                     onSelect={d => {
@@ -1553,12 +1556,20 @@ export default function StDaoView({ project: initialProject, user }: StDaoViewPr
                     </AlertDialog>
                   )}
                 </div>
-                {project.stage === PROJECT_STAGES.CLOSED && (
-                  <Alert variant="default" className="bg-green-50 border-green-200">
-                    <AlertTitle>Projet Clôturé</AlertTitle>
-                    <AlertDescription>Ce projet est terminé et archivé.</AlertDescription>
-                  </Alert>
-                )}
+                {project.stage === PROJECT_STAGES.CLOSED &&
+                  (isClosedUnsuccessful(project.history) ? (
+                    <Alert variant="default" className="bg-amber-50 border-amber-200">
+                      <AlertTitle>Appel d'offres infructueux</AlertTitle>
+                      <AlertDescription>
+                        Le dossier est clôturé sans attribution. Ses documents et son historique sont conservés.
+                      </AlertDescription>
+                    </Alert>
+                  ) : (
+                    <Alert variant="default" className="bg-green-50 border-green-200">
+                      <AlertTitle>Projet Clôturé</AlertTitle>
+                      <AlertDescription>Ce projet est terminé et archivé.</AlertDescription>
+                    </Alert>
+                  ))}
               </CardContent>
             </Card>
           )}

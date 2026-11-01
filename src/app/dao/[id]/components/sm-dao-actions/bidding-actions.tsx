@@ -1,6 +1,8 @@
 'use client';
 
 import { Button } from '@/components/ui/button';
+import { CE_FULL_NAME } from '@/lib/organization';
+import { actionDateDisabled } from '@/lib/action-date';
 import { FileClock, CalendarIcon } from 'lucide-react';
 import type { Project, User } from '@/lib/types';
 import {
@@ -51,7 +53,7 @@ export function BiddingActions({ project, user, handleEndBidding }: BiddingActio
   const handleDialogOpen = (open: boolean) => {
     if (!open) return;
     const today = new Date();
-    const defaultDate = lastActionDate > today ? lastActionDate : today;
+    const defaultDate = today;
     setActionDate(defaultDate);
   };
 
@@ -59,7 +61,7 @@ export function BiddingActions({ project, user, handleEndBidding }: BiddingActio
     <div className="space-y-4">
       {/* {recentCeComment && (
                 <Alert variant="default" className="border-l-4 border-l-blue-500">
-                    <AlertTitle>Commentaire de la Commission d'Évaluation</AlertTitle>
+                    <AlertTitle>Commentaire du {CE_FULL_NAME}</AlertTitle>
                     <AlertDescription>
                         <p className="font-medium">{recentCeComment.userName} ({recentCeComment.role})</p>
                         <p className="mt-2 italic">"{recentCeComment.details}"</p>
@@ -101,6 +103,7 @@ export function BiddingActions({ project, user, handleEndBidding }: BiddingActio
                 </PopoverTrigger>
                 <PopoverContent className="w-auto p-0">
                   <Calendar
+                    disabled={actionDateDisabled(lastActionDate)}
                     mode="single"
                     selected={actionDate}
                     onSelect={d => {

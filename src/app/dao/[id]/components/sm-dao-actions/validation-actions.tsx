@@ -1,4 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
+import { CE_FULL_NAME } from '@/lib/organization';
+import { actionDateDisabled } from '@/lib/action-date';
+import { useReferenceCheck, referenceCheckMessage } from '@/hooks/use-reference-check';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import { Input } from '@/components/ui/input';
@@ -34,6 +37,8 @@ export function ValidationActions({ project, handleSendToCE, handleReturnToST }:
   const [isSendDatePickerOpen, setIsSendDatePickerOpen] = useState(false);
   const [isReturnDatePickerOpen, setIsReturnDatePickerOpen] = useState(false);
   const [daoReference, setDaoReference] = useState('');
+  const daoReferenceCheck = useReferenceCheck('dao', daoReference, project.id);
+  const daoReferenceMessage = referenceCheckMessage(daoReferenceCheck, 'dao');
   const [viewedComments, setViewedComments] = useState<Set<string>>(new Set());
 
   const lastActionDate = useMemo(() => {
@@ -95,7 +100,7 @@ export function ValidationActions({ project, handleSendToCE, handleReturnToST }:
       return;
     }
     const today = new Date();
-    setActionDate(today <= lastActionDate ? lastActionDate : today);
+    setActionDate(today);
   };
 
   // Mark the last user required action comment as viewed when it's displayed
@@ -164,10 +169,10 @@ export function ValidationActions({ project, handleSendToCE, handleReturnToST }:
                         <p className="font-medium">
                           {revisionUser 
                             ? `${revisionUser.fullName} (${revisionUser.role})` 
-                            : 'Membre de la CE'} • {revisionDate}
+                            : 'Contrôleur d'État'} • {revisionDate}
                         </p>
                         <p className="text-muted-foreground italic">
-                          Veuillez corriger le DAO en le retournant au ST, ou le transmettre à nouveau à la CE si les remarques sont résolues.
+                          Veuillez corriger le DAO en le retournant au ST, ou le transmettre à nouveau au CE si les remarques sont résolues.
                         </p>
                       </div>
                     </div>
@@ -184,15 +189,15 @@ export function ValidationActions({ project, handleSendToCE, handleReturnToST }:
           <DialogTrigger asChild>
             <Button>
               <Send className="mr-2 h-4 w-4" />
-              Transmettre à la CE pour Validation
+              Transmettre au CE pour Validation
             </Button>
           </DialogTrigger>
           <DialogContent className="sm:max-w-xl">
             <DialogHeader>
-              <DialogTitle>Transmettre à la CE ?</DialogTitle>
+              <DialogTitle>Transmettre au CE ?</DialogTitle>
               <DialogDescription>
-                Le DAO sera envoyé à la Commission d'Évaluation pour approbation finale avant l'appel d'offres.
-                Assurez-vous que toutes les corrections du ST ont été intégrées.
+                Le DAO sera envoyé au {CE_FULL_NAME} pour approbation finale avant l'appel d'offres. Assurez-vous que
+                toutes les corrections du ST ont été intégrées.
               </DialogDescription>
             </DialogHeader>
             <div className="py-4 space-y-4">
@@ -206,12 +211,25 @@ export function ValidationActions({ project, handleSendToCE, handleReturnToST }:
                     value={daoReference}
                     onChange={e => setDaoReference(e.target.value)}
                     placeholder="Ex: 05/2025"
-                    aria-describedby="reference-help"
+                    aria-describedby="reference-help reference-check"
+                    aria-invalid={daoReferenceCheck.status === 'taken'}
                     required
                   />
                   <p id="reference-help" className="text-xs text-muted-foreground">
-                    La référence du DAO est obligatoire (format: XX/YYYY)
+                    La référence du DAO est obligatoire et unique (format : numéro/année, ex. 05/2025)
                   </p>
+                  {daoReferenceMessage && (
+                    <p
+                      id="reference-check"
+                      role={daoReferenceCheck.status === 'taken' ? 'alert' : 'status'}
+                      className={cn(
+                        'text-xs',
+                        daoReferenceCheck.status === 'taken' ? 'text-destructive' : 'text-muted-foreground'
+                      )}
+                    >
+                      {daoReferenceMessage}
+                    </p>
+                  )}
                 </div>
               )}
               <div className="space-y-2">
@@ -232,6 +250,7 @@ export function ValidationActions({ project, handleSendToCE, handleReturnToST }:
                   </PopoverTrigger>
                   <PopoverContent className="w-auto p-0" align="start">
                     <Calendar
+                      disabled={actionDateDisabled(lastActionDate)}
                       mode="single"
                       selected={actionDate}
                       onSelect={d => {
@@ -251,8 +270,14 @@ export function ValidationActions({ project, handleSendToCE, handleReturnToST }:
               <DialogClose asChild>
                 <Button
                   onClick={() => handleSendToCE(actionDate!, daoReference || undefined)}
-                  disabled={!actionDate || (!project.dao.reference && !daoReference.trim())}
-                  aria-label="Confirmer et transmettre le DAO à la Commission d'Évaluation"
+                  disabled={
+                    !actionDate ||
+                    (!project.dao.reference &&
+                      (!daoReference.trim() ||
+                        daoReferenceCheck.status === 'taken' ||
+                        daoReferenceCheck.status === 'checking'))
+                  }
+                  aria-label={`Confirmer et transmettre le DAO au ${CE_FULL_NAME}`}
                 >
                   Confirmer et Transmettre
                 </Button>
@@ -305,6 +330,7 @@ export function ValidationActions({ project, handleSendToCE, handleReturnToST }:
                   </PopoverTrigger>
                   <PopoverContent className="w-auto p-0" align="start">
                     <Calendar
+                      disabled={actionDateDisabled(lastActionDate)}
                       mode="single"
                       selected={actionDate}
                       onSelect={d => {

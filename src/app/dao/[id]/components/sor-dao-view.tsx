@@ -1,6 +1,7 @@
 'use client';
 
 import type { Project, User } from '@/lib/types';
+import { HISTORY_ACTIONS } from '@/lib/organization';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
@@ -75,7 +76,7 @@ export default function SorDaoView({ project, user }: SorDaoViewProps) {
             timestamp: new Date(),
             actionDate: toApiDate(submissionDate),
             userId: user.id,
-            action: 'Dossier de paiement validé et transmis au TP',
+            action: HISTORY_ACTIONS.PAYMENT_FILE_VALIDATED_SOR,
             stage: project.stage,
           },
         ],
@@ -116,7 +117,7 @@ export default function SorDaoView({ project, user }: SorDaoViewProps) {
             timestamp: new Date(),
             actionDate: toApiDate(submissionDate),
             userId: user.id,
-            action: 'Dossier de paiement rejeté',
+            action: HISTORY_ACTIONS.PAYMENT_FILE_REJECTED_SOR,
             details: comments,
             stage: project.stage,
           },

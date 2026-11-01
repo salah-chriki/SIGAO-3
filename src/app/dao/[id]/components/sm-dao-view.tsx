@@ -23,7 +23,14 @@ import { Badge } from '@/components/ui/badge';
 import { useDirectionStore } from '@/stores/direction-store';
 import { useDivisionStore } from '@/stores/division-store';
 import { Skeleton } from '@/components/ui/skeleton';
-import { STAGE_DISPLAY_NAMES, stageVariantMap, PROJECT_STAGES, HISTORY_ACTIONS } from '@/lib/organization';
+import {
+  STAGE_DISPLAY_NAMES,
+  stageVariantMap,
+  PROJECT_STAGES,
+  HISTORY_ACTIONS,
+  CE_FULL_NAME,
+  isClosedUnsuccessful,
+} from '@/lib/organization';
 import { HistoryLog } from '@/components/shared/history-log';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { DaoDetails } from './dao-details';
@@ -263,7 +270,7 @@ export default function SmDaoView({ project, user }: SmDaoViewProps) {
         });
       }
 
-      showSuccess('Transmis!', "L'appel d'offres a été envoyé au Contoleur d'état pour l'évaluation.");
+      showSuccess('Transmis!', `L'appel d'offres a été envoyé au ${CE_FULL_NAME} pour évaluation.`);
     });
   };
 
@@ -370,22 +377,49 @@ export default function SmDaoView({ project, user }: SmDaoViewProps) {
     });
   };
 
-  const handlePublishTender = async (actionDate: Date) => {
+  const handlePublishTender = async (actionDate: Date, overrideJustification?: string) => {
     await runAction(async () => {
+      // Publishing over the SB's réserve: its own history code with the justification, and the SB's réserve is
+      // closed (treated) by this decision (audit R6)
+      const overridesSbReserve = !!overrideJustification;
       const updatedProject: Project = {
         ...project,
-        dao: { ...project.dao, isPublished: true },
+        dao: {
+          ...project.dao,
+          isPublished: true,
+          revisions: overridesSbReserve
+            ? (project.dao.revisions || []).map(r => (r.from === 'SB' && !r.treated ? { ...r, treated: true } : r))
+            : project.dao.revisions,
+        },
         history: [
-          {
-            timestamp: new Date(),
-            actionDate: toApiDate(actionDate),
-            userId: user.id,
-            action: HISTORY_ACTIONS.TENDER_PUBLISHED,
-            stage: PROJECT_STAGES.TENDERING,
-          },
+          overridesSbReserve
+            ? {
+                timestamp: new Date(),
+                actionDate: toApiDate(actionDate),
+                userId: user.id,
+                action: HISTORY_ACTIONS.TENDER_PUBLISHED_OVER_SB_RESERVE,
+                details: overrideJustification,
+                stage: project.stage,
+              }
+            : {
+                timestamp: new Date(),
+                actionDate: toApiDate(actionDate),
+                userId: user.id,
+                action: HISTORY_ACTIONS.TENDER_PUBLISHED,
+                stage: project.stage,
+              },
         ],
       };
       await updateProject(updatedProject);
+
+      if (overridesSbReserve && project.id) {
+        await addNotification({
+          userRole: 'SB',
+          actorId: user.id,
+          projectId: project.id,
+          message: `Votre réserve sur l'estimation de "${project.name}" a été examinée : le Service Marché a décidé de publier l'appel d'offres. Justification : ${overrideJustification}`,
+        });
+      }
 
       // await addNotification({
       //   userRole: 'ST',
@@ -979,7 +1013,7 @@ export default function SmDaoView({ project, user }: SmDaoViewProps) {
         break;
       case 'VALIDATION_CE':
         responsibleRole = 'CE';
-        actionDescription = `Le projet est en attente d'évaluation par la Commission d'Évaluation.`;
+        actionDescription = `Le projet est en attente d'évaluation par le ${CE_FULL_NAME}.`;
         break;
       case 'EXECUTION':
         if (project.execution?.status === 'En cours' || project.execution?.status === 'Suspendu') {
@@ -992,7 +1026,9 @@ export default function SmDaoView({ project, user }: SmDaoViewProps) {
         actionDescription = `Le projet est en attente des actions de réception par le Service Technique.`;
         break;
       case 'CLOSED':
-        actionDescription = 'Ce projet est terminé et archivé.';
+        actionDescription = isClosedUnsuccessful(project.history)
+          ? "Appel d'offres déclaré infructueux : le dossier est clôturé sans attribution."
+          : 'Ce projet est terminé et archivé.';
         break;
       default:
         actionDescription = "Aucune action n'est requise de votre part pour le moment.";
@@ -1086,10 +1122,10 @@ export default function SmDaoView({ project, user }: SmDaoViewProps) {
                       Validation CE : Corrections demandées
                     </AlertTitle>
                     <AlertDescription className="text-red-700 mt-2">
-                      <p className="font-medium">Remarques de la Commission d'Évaluation :</p>
+                      <p className="font-medium">Remarques du {CE_FULL_NAME} :</p>
                       <p className="mt-1 italic bg-white p-3 rounded border">"{latestCeRevision.comment}"</p>
                       <p className="mt-2 text-sm">
-                        L'appel d'offres n'a pas été validé par la CE. Veuillez apporter les corrections demandées avant
+                        L'appel d'offres n'a pas été validé par le CE. Veuillez apporter les corrections demandées avant
                         de soumettre à nouveau pour validation.
                       </p>
                     </AlertDescription>

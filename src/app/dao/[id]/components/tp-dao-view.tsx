@@ -1,6 +1,7 @@
 'use client';
 
 import type { Project, User } from '@/lib/types';
+import { HISTORY_ACTIONS } from '@/lib/organization';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
@@ -75,7 +76,7 @@ export default function TpDaoView({ project, user }: TpDaoViewProps) {
             timestamp: new Date(),
             actionDate: toApiDate(submissionDate),
             userId: user.id,
-            action: 'Paiement validé et signé',
+            action: HISTORY_ACTIONS.PAYMENT_VALIDATED_TP,
             stage: project.stage,
           },
         ],
@@ -114,7 +115,7 @@ export default function TpDaoView({ project, user }: TpDaoViewProps) {
             timestamp: new Date(),
             actionDate: toApiDate(submissionDate),
             userId: user.id,
-            action: 'Dossier de paiement rejeté',
+            action: HISTORY_ACTIONS.PAYMENT_REJECTED_TP,
             details: comments,
             stage: project.stage,
           },

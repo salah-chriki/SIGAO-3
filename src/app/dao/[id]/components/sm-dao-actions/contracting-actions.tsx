@@ -1,7 +1,20 @@
 'use client';
 
 import { Button } from '@/components/ui/button';
-import { Check, Send, CheckSquare, ShieldCheck, CheckCheck, FileSignature, CalendarIcon } from 'lucide-react';
+import { CE_FULL_NAME } from '@/lib/organization';
+import { startOfDay } from 'date-fns';
+import { actionDateDisabled } from '@/lib/action-date';
+import { useReferenceCheck, referenceCheckMessage } from '@/hooks/use-reference-check';
+import {
+  Check,
+  Send,
+  CheckSquare,
+  ShieldCheck,
+  CheckCheck,
+  FileSignature,
+  AlertTriangle,
+  CalendarIcon,
+} from 'lucide-react';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { cn } from '@/lib/utils';
 import type { Project } from '@/lib/types';
@@ -62,7 +75,7 @@ function OsActionDialog({
   const handleDialogOpen = (open: boolean) => {
     if (open) {
       const today = new Date();
-      const defaultDate = lastActionDate > today ? lastActionDate : today;
+      const defaultDate = today;
       setOsNotificationDate(defaultDate);
       setOsEffectiveDate(defaultDate);
     }
@@ -114,6 +127,7 @@ function OsActionDialog({
               </PopoverTrigger>
               <PopoverContent className="w-auto p-0">
                 <Calendar
+                  disabled={actionDateDisabled(lastActionDate)}
                   mode="single"
                   selected={osNotificationDate}
                   onSelect={d => {
@@ -147,6 +161,7 @@ function OsActionDialog({
               </PopoverTrigger>
               <PopoverContent className="w-auto p-0">
                 <Calendar
+                  disabled={(d: Date) => !!osNotificationDate && d < startOfDay(osNotificationDate)}
                   mode="single"
                   selected={osEffectiveDate}
                   onSelect={d => {
@@ -195,6 +210,12 @@ export function ContractingActions({
   const [holderSignatureMarketId, setHolderSignatureMarketId] = useState<string | null>(null);
   const [holderSignatureDate, setHolderSignatureDate] = useState<Date | null>(new Date());
   const [holderSignatureReference, setHolderSignatureReference] = useState('');
+  const marketReferenceCheck = useReferenceCheck(
+    'market',
+    holderSignatureReference,
+    holderSignatureMarketId ?? undefined
+  );
+  const marketReferenceMessage = referenceCheckMessage(marketReferenceCheck, 'market');
   const [isDatePickerOpen, setIsDatePickerOpen] = useState(false);
 
   const activeMarkets = useMemo(
@@ -313,7 +334,7 @@ export function ContractingActions({
     <div className="space-y-4">
       {/* {recentCeComment && (
         <Alert variant="default" className="border-l-4 border-l-blue-500">
-          <AlertTitle>Commentaire de la Commission d'Évaluation</AlertTitle>
+          <AlertTitle>Commentaire du {CE_FULL_NAME}</AlertTitle>
           <AlertDescription>
             <p className="font-medium">{recentCeComment.userName} ({recentCeComment.role})</p>
             <p className="mt-2 italic">"{recentCeComment.details}"</p>
@@ -469,7 +490,7 @@ export function ContractingActions({
                                 setHolderSignatureDialogOpen(open);
                                 if (open) {
                                   const today = new Date();
-                                  setHolderSignatureDate(lastActionDate > today ? lastActionDate : today);
+                                  setHolderSignatureDate(today);
                                 }
                                 if (!open) {
                                   setHolderSignatureDate(new Date());
@@ -509,11 +530,27 @@ export function ContractingActions({
                                       placeholder="Entrez la référence du marché"
                                       value={holderSignatureReference}
                                       onChange={e => setHolderSignatureReference(e.target.value)}
+                                      aria-describedby="market-reference-help market-reference-check"
+                                      aria-invalid={marketReferenceCheck.status === 'taken'}
                                       required
                                     />
-                                    <p className="text-xs text-muted-foreground">
-                                      La référence du marché est obligatoire.
+                                    <p id="market-reference-help" className="text-xs text-muted-foreground">
+                                      La référence du marché est obligatoire et unique.
                                     </p>
+                                    {marketReferenceMessage && (
+                                      <p
+                                        id="market-reference-check"
+                                        role={marketReferenceCheck.status === 'taken' ? 'alert' : 'status'}
+                                        className={cn(
+                                          'text-xs',
+                                          marketReferenceCheck.status === 'taken'
+                                            ? 'text-destructive'
+                                            : 'text-muted-foreground'
+                                        )}
+                                      >
+                                        {marketReferenceMessage}
+                                      </p>
+                                    )}
                                   </div>
                                   <div className="space-y-1">
                                     <Label>Date de l'action</Label>
@@ -536,6 +573,7 @@ export function ContractingActions({
                                       </PopoverTrigger>
                                       <PopoverContent className="w-auto p-0">
                                         <Calendar
+                                          disabled={actionDateDisabled(lastActionDate)}
                                           mode="single"
                                           selected={holderSignatureDate || undefined}
                                           onSelect={d => {
@@ -554,7 +592,13 @@ export function ContractingActions({
                                   </DialogClose>
                                   <DialogClose asChild>
                                     <Button
-                                      disabled={!holderSignatureDate || !holderSignatureReference.trim() || isLoading}
+                                      disabled={
+                                        !holderSignatureDate ||
+                                        !holderSignatureReference.trim() ||
+                                        marketReferenceCheck.status === 'taken' ||
+                                        marketReferenceCheck.status === 'checking' ||
+                                        isLoading
+                                      }
                                       onClick={() => {
                                         if (holderSignatureDate && holderSignatureReference.trim()) {
                                           handleHolderSignature(
