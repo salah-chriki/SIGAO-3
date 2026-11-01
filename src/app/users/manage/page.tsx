@@ -167,7 +167,7 @@ function UserManagementPage() {
           // If "all divisions" is currently selected, clicking a specific division should:
           // 1. Remove the "all divisions" access
           // 2. Add individual access for all OTHER divisions (not the clicked one)
-          let newAccesses = prev.filter(pa => !(pa.directionId === directionId && pa.divisionId === undefined));
+          const newAccesses = prev.filter(pa => !(pa.directionId === directionId && pa.divisionId === undefined));
 
           // Get all divisions for this direction
           const directionDivisions = divisions.filter(d => d.directionId === directionId);
@@ -183,7 +183,7 @@ function UserManagementPage() {
         } else {
           // Normal toggle behavior when "all divisions" is not selected
           // First, remove any "all divisions" access for this direction (just in case)
-          let newAccesses = prev.filter(pa => !(pa.directionId === directionId && pa.divisionId === undefined));
+          const newAccesses = prev.filter(pa => !(pa.directionId === directionId && pa.divisionId === undefined));
 
           // Check if this direction+division combination already exists
           const existingIndex = newAccesses.findIndex(

@@ -104,7 +104,7 @@ export function ProcessOverview({ description, exportFileName }: ProcessOverview
       }
     });
 
-    let groupedData: DirectionGroup[] = Object.entries(data)
+    const groupedData: DirectionGroup[] = Object.entries(data)
       .filter(([dirId]) => selectedDirection === 'all' || selectedDirection === dirId)
       .map(([dirId, divisionsData]) => {
         const divisionData: DivisionData[] = Object.entries(divisionsData).map(([divId, counts]) => {

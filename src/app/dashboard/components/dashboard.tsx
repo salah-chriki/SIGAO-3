@@ -67,7 +67,7 @@ export default function Dashboard({ user }: AdminDashboardProps) {
   }, [fetchProjectsForKpis, fetchRecentHistory]);
 
   const filteredProjects = useMemo(() => {
-    let baseProjects = projectsForKpis;
+    const baseProjects = projectsForKpis;
 
     if (directionFilter === 'all') {
       return baseProjects;

@@ -43,7 +43,7 @@ export class PasswordApiService {
    */
   private async handleResponse<T>(response: Response): Promise<T> {
     if (!response.ok) {
-      let errorMessage = `Request failed with status ${response.status}`;
+      const errorMessage = `Request failed with status ${response.status}`;
       let apiError: ApiError = { message: errorMessage };
 
       try {

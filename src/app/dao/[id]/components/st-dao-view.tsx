@@ -365,7 +365,7 @@ export default function StDaoView({ project: initialProject, user }: StDaoViewPr
       }));
 
       // Mark the latest untreated revision as treated (sorted by date)
-      let updatedRevisions = [...(project.dao.revisions || [])];
+      const updatedRevisions = [...(project.dao.revisions || [])];
       const sortedRevisions = [...updatedRevisions].sort(
         (a, b) => new Date(b.date).getTime() - new Date(a.date).getTime()
       );

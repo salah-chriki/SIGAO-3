@@ -336,7 +336,7 @@ function AdminDaosPage() {
   // Optimized directions list for filtering
   const availableDirections = useMemo(() => {
     const usedDirectionIds = new Set(summaryProjects.map(p => p.directionId));
-    let baseDirections = directions.filter(d => d.id !== 'dir-admin' && usedDirectionIds.has(d.id));
+    const baseDirections = directions.filter(d => d.id !== 'dir-admin' && usedDirectionIds.has(d.id));
 
     return baseDirections;
   }, [summaryProjects, directions, user]);

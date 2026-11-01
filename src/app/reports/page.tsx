@@ -212,7 +212,7 @@ function MilestoneDelayReportPage() {
 
     // Filter and sort the reports
     const filteredReports = useMemo(() => {
-        let filtered = daoReports.filter(report => {
+        const filtered = daoReports.filter(report => {
             if (directionFilter !== 'all' && report.project.directionId !== directionFilter) return false;
             if (daoFilter !== 'all' && report.project.id !== daoFilter) return false;
 

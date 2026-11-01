@@ -260,8 +260,8 @@ export const DocumentUploader = React.forwardRef<DocumentUploaderRef, DocumentUp
         await simulateUploadProgress(fileArray);
 
         // Process valid files
-        let newDocs: Document[] = [...documents];
-        let newDocsWithFiles: DocumentWithFile[] = [...documentsWithFiles];
+        const newDocs: Document[] = [...documents];
+        const newDocsWithFiles: DocumentWithFile[] = [...documentsWithFiles];
 
         for (const file of fileArray) {
           const document: Document = {

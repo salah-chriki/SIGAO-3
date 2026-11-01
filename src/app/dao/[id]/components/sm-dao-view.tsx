@@ -221,7 +221,7 @@ export default function SmDaoView({ project, user }: SmDaoViewProps) {
       }
 
       // Mark the latest untreated revision as treated (sorted by date)
-      let updatedRevisions = [...(project.dao.revisions || [])];
+      const updatedRevisions = [...(project.dao.revisions || [])];
       const sortedRevisions = [...updatedRevisions].sort(
         (a, b) => new Date(b.date).getTime() - new Date(a.date).getTime()
       );
@@ -970,7 +970,7 @@ export default function SmDaoView({ project, user }: SmDaoViewProps) {
     // Fallback: Show who has the current action
     let responsibleRole: UserRole | undefined;
     let actionDescription = "Le projet est en attente d'une action.";
-    let plannedDate: Date | null = null;
+    const plannedDate: Date | null = null;
 
     switch (project.stage) {
       case 'ELABORATION':

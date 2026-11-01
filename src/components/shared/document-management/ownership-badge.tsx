@@ -80,7 +80,7 @@ export function OwnershipBadge({ document, variant = 'compact', className }: Own
   // Get user info from uploadedByUser or from allUsers lookup
   let displayName = 'Unknown User';
   let displayRole = '';
-  let displayEmail = ownerInfo?.email;
+  const displayEmail = ownerInfo?.email;
 
   if (ownerInfo?.name) {
     // If we have the name directly, use it
