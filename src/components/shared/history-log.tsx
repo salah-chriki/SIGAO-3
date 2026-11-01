@@ -3,8 +3,6 @@
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import type { HistoryEvent, ProjectStage, UserRole, Market } from '@/lib/types';
-import { format } from 'date-fns';
-import { fr } from 'date-fns/locale';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { useHasHydrated } from '@/hooks/use-has-hydrated';
 import { Skeleton } from '@/components/ui/skeleton';

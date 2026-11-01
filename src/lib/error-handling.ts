@@ -2,7 +2,7 @@
  * Error handling utilities for document upload, project creation, and permission errors
  */
 
-import { ERROR_DICTIONARY, DictionaryError } from '@/lib/error-dictionary';
+import { ERROR_DICTIONARY } from '@/lib/error-dictionary';
 
 export interface ErrorDetails {
   code: string;

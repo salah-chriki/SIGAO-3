@@ -20,7 +20,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog';
-import { Trash2, AlertTriangle, Shield, CheckCircle, XCircle, Edit } from 'lucide-react';
+import { Trash2, AlertTriangle, Shield, XCircle, Edit } from 'lucide-react';
 import { useBulkDocumentSelection } from '@/hooks/use-bulk-document-selection';
 import { useDocumentOperations } from '@/lib/api-middleware/document-operations';
 import type { Document } from '@/models/project';

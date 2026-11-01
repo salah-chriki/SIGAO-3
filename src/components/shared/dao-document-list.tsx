@@ -11,7 +11,6 @@ import { downloadFile, createAuthHeaders } from '@/lib/auth-utils';
 import { mapCategoryToFrontend } from '@/lib/document-category-mapping';
 import { DocumentOwnershipProvider } from '@/lib/document-ownership-context';
 import { OwnershipBadge } from '@/components/shared/document-management/ownership-badge';
-import { DocumentValidationControl } from '@/components/shared/document-validation-control';
 import { useDocumentConsultation } from '@/hooks/useDocumentConsultation';
 
 const getFileIcon = (fileName?: string) => {

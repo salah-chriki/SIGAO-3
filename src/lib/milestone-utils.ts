@@ -1,4 +1,4 @@
-import { addDays, differenceInCalendarDays, differenceInDays } from 'date-fns';
+import { addDays, differenceInCalendarDays } from 'date-fns';
 import type { HistoryEvent } from '@/lib/types';
 import { HISTORY_ACTIONS } from '@/lib/organization';
 import { formatDateTime } from '@/lib/formatDateTime';

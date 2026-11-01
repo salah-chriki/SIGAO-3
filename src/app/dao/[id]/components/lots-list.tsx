@@ -2,7 +2,6 @@
 
 import { useState } from 'react';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
-import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import type { Lot } from '@/models/project';
 import { ChevronDown, ChevronUp } from 'lucide-react';

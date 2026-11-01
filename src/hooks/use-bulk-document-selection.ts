@@ -7,7 +7,7 @@
 
 import { useState, useMemo, useCallback } from 'react';
 import { useDocumentOwnership } from '@/lib/document-ownership-context';
-import type { Document, DocumentPermissions } from '@/models/project';
+import type { Document } from '@/models/project';
 
 export interface BulkSelectionState {
   selectedDocuments: Set<string>;

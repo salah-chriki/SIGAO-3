@@ -3,12 +3,10 @@
 import { TransitionLink } from '@/components/shared/transition-link';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
-import type { Project, User, UserRole } from '@/lib/types';
+import type { Project, UserRole } from '@/lib/types';
 import { cn } from '@/lib/utils';
 import { LifecycleTracker } from './lifecycle-tracker';
 import { Banknote, Calendar, UserCheck, Layers } from 'lucide-react';
-import { format } from 'date-fns';
-import { fr } from 'date-fns/locale';
 import React, { useMemo } from 'react';
 import { useDirectionStore } from '@/stores/direction-store';
 import { useDivisionStore } from '@/stores/division-store';

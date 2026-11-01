@@ -21,8 +21,7 @@ import { Calendar } from '@/components/ui/calendar';
 import { format } from 'date-fns';
 import { fr } from 'date-fns/locale';
 import { cn } from '@/lib/utils';
-import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
-import { formatDateTime } from '@/lib/formatDateTime';
+import { Alert } from '@/components/ui/alert';
 
 interface ExecutionActionsProps {
   project: Project;

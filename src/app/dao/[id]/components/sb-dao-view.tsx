@@ -5,34 +5,19 @@ import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle }
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import { Label } from '@/components/ui/label';
-import { Check, Download, FileText, X } from 'lucide-react';
-import { useEffect, useMemo, useState } from 'react';
+import { Check, FileText, X } from 'lucide-react';
+import { useMemo, useState } from 'react';
 import { useToast } from '@/hooks/use-toast';
 import { useErrorHandler } from '@/hooks/useErrorHandler';
 import { useProjectStore } from '@/stores/project-store';
 import { useNotificationStore } from '@/stores/notification-store';
 import { useProjectMasterStore } from '@/stores/project-master-store';
-import { Table, TableBody, TableCell, TableRow } from '@/components/ui/table';
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-  DialogTrigger,
-} from '@/components/ui/dialog';
-import { format } from 'date-fns';
-import { fr } from 'date-fns/locale';
-import { Badge } from '@/components/ui/badge';
-import { DaoDocumentList } from '@/components/shared/dao-document-list';
-import { EditableDaoDocuments } from '@/components/shared/editable-dao-documents';
-import { LotsList } from './lots-list';
 import { useDirectionStore } from '@/stores/direction-store';
 import { useDivisionStore } from '@/stores/division-store';
 import { ActionDialogWithDate } from '@/components/shared/action-dialog-with-date';
 import { useAuthStore } from '@/stores/auth-store';
 import { HISTORY_ACTIONS, PROJECT_STAGES } from '@/lib/organization';
-import { formatDateTime, toApiDate } from '@/lib/formatDateTime';
+import { toApiDate } from '@/lib/formatDateTime';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { HistoryLog } from '@/components/shared/history-log';
 import { DaoDetails } from './dao-details';

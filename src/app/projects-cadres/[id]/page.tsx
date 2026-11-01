@@ -8,8 +8,6 @@ import { Button } from '@/components/ui/button';
 import { ArrowLeft, Building2, Calendar, FileText, ListChecks, Shapes, Handshake, CheckSquare } from 'lucide-react';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
-import { format } from 'date-fns';
-import { fr } from 'date-fns/locale';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import type { Priority, ProjectStage } from '@/lib/types';
 import { useMemo } from 'react';

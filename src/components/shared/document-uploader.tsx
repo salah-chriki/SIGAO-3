@@ -1,17 +1,15 @@
 'use client';
 
-import React, { useState, useCallback, useRef } from 'react';
+import React, { useState, useRef } from 'react';
 import {
   FileText,
   FileSpreadsheet,
-  FileUp,
   X,
   Paperclip,
   UploadCloud,
   AlertCircle,
   RefreshCw,
   Loader2,
-  CheckCircle2,
   XCircle,
   User,
 } from 'lucide-react';
@@ -24,7 +22,6 @@ import type {
   DocumentWithFile,
   DocumentUploaderRef,
   DocumentUploaderProps,
-  UploadProgress,
   UploadState,
 } from '@/lib/document-upload-types';
 import { cn } from '@/lib/utils';

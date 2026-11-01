@@ -1,4 +1,4 @@
-import type { Document, DocumentCategory, User } from '@/lib/types';
+import type { Document, User } from '@/lib/types';
 
 export type ManagementMode = 'overview' | 'add' | 'edit' | 'delete' | 'view';
 

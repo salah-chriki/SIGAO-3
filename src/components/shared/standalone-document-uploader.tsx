@@ -7,7 +7,6 @@ import {
   Paperclip,
   UploadCloud,
   AlertCircle,
-  RefreshCw,
   Loader2,
   CheckCircle2,
   XCircle,
@@ -20,17 +19,12 @@ import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Progress } from '@/components/ui/progress';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Textarea } from '@/components/ui/textarea';
 import type { Document, DocumentCategory } from '@/lib/types';
 import { cn } from '@/lib/utils';
 import { useToast } from '@/hooks/use-toast';
 import { useErrorHandler } from '@/hooks/useErrorHandler';
-import { validateFiles, formatMultipleErrors, type ErrorDetails } from '@/lib/error-handling';
-import {
-  uploadDocumentToDao,
-  uploadMultipleDocumentsToDao,
-  type StandaloneUploadRequest,
-} from '@/lib/standalone-document-upload-api';
+import { validateFiles, formatMultipleErrors } from '@/lib/error-handling';
+import { uploadMultipleDocumentsToDao, type StandaloneUploadRequest } from '@/lib/standalone-document-upload-api';
 import { useCurrentUser } from '@/lib/document-ownership-context';
 
 const MAX_SIZE_MB = 10;

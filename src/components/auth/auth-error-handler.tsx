@@ -3,7 +3,6 @@
 import { useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { useAuthStore } from '@/stores/auth-store';
-import { isTokenExpired } from '@/lib/auth-utils';
 
 interface AuthErrorHandlerProps {
   children: React.ReactNode;

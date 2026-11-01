@@ -9,9 +9,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { useToast } from '@/hooks/use-toast';
 import { useErrorHandler } from '@/hooks/useErrorHandler';
-import { passwordApiService } from '@/lib/password-api-service';
 import type { ResetPasswordRequest, AdminResetFormProps } from '@/models/password';
-import type { User } from '@/lib/types';
 import { AlertCircle, CheckCircle, KeyRound } from 'lucide-react';
 
 export function AdminPasswordResetForm({ onSubmit, loading, error, success, users, disabled }: AdminResetFormProps) {

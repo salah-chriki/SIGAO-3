@@ -3,7 +3,6 @@ import { usePermissionLoading, type UsePermissionLoadingReturn } from './use-per
 import { usePermissionErrors } from '@/components/shared/PermissionErrorHandler';
 import { permissionErrorHandler } from '@/lib/api-middleware/permission-interceptor';
 import type { Document } from '@/lib/types';
-import type { OwnershipError } from '@/lib/error-handling';
 
 interface DocumentOperationHandlers {
   onView: (doc: Document) => void | Promise<void>;

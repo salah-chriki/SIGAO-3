@@ -1,27 +1,18 @@
 'use client';
 
-import { formatDateTime, toApiDate } from '@/lib/formatDateTime';
+import { toApiDate } from '@/lib/formatDateTime';
 import { usePasswordStatus } from '@/hooks/use-password-status';
 import { useState, useMemo, useEffect } from 'react';
 import dynamic from 'next/dynamic';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import type { Project, User, Bid, ProjectStage, UserRole, Document } from '@/lib/types';
+import type { Project, User, ProjectStage, UserRole, Document } from '@/lib/types';
 import { useProjectStore } from '@/stores/project-store';
 import { useNotificationStore } from '@/stores/notification-store';
 import { Button } from '@/components/ui/button';
-import { Trophy, Download, UserCheck, Hash, AlertTriangle, FileText } from 'lucide-react';
+import { UserCheck, AlertTriangle, FileText } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { useErrorHandler } from '@/hooks/useErrorHandler';
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-  DialogTrigger,
-} from '@/components/ui/dialog';
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { format } from 'date-fns';
 import { fr } from 'date-fns/locale';
 import { ProvisionalTimeline } from './provisional-timeline';
@@ -29,15 +20,12 @@ import { useProjectMasterStore } from '@/stores/project-master-store';
 import { useAuthStore } from '@/stores/auth-store';
 import { useDocumentStore } from '@/stores/document-store';
 import { Badge } from '@/components/ui/badge';
-import { cn, completePreviousStage } from '@/lib/utils';
 import { useDirectionStore } from '@/stores/direction-store';
 import { useDivisionStore } from '@/stores/division-store';
 import { Skeleton } from '@/components/ui/skeleton';
 import { STAGE_DISPLAY_NAMES, stageVariantMap, PROJECT_STAGES, HISTORY_ACTIONS } from '@/lib/organization';
 import { HistoryLog } from '@/components/shared/history-log';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
-import { LotsList } from './lots-list';
-import { MarketsList } from './markets-list';
 import { DaoDetails } from './dao-details';
 import { hasUserPermission } from '@/lib/user-permissions';
 import { useDocumentConsultation } from '@/hooks/useDocumentConsultation';

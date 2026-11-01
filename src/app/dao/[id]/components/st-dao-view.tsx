@@ -69,7 +69,6 @@ import { formatDateTime, toApiDate, parseApiDate } from '@/lib/formatDateTime';
 import { LotSection, areLotsValid } from '@/app/dao/new/components/lot-section';
 import type { FormLot } from '@/app/dao/new/components/lot-card';
 import { hasUserPermission } from '@/lib/user-permissions';
-import { DocumentChecklist } from '@/components/shared/document-checklist';
 import { useDocumentConsultation } from '@/hooks/useDocumentConsultation';
 // import { useDocumentValidation } from '@/hooks/useDocumentValidation'; // Disabled — validation feature turned off
 import { checkPhaseGating, getPhaseGatingWarningMessage } from '@/lib/phase-gating';

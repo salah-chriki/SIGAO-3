@@ -10,7 +10,6 @@ import {
   DialogTrigger,
 } from '@/components/ui/dialog';
 import { Project, User } from '@/lib/types';
-import { useProjectStore } from '@/stores/project-store';
 import { useProjectMasterStore } from '@/stores/project-master-store';
 import { useDirectionStore } from '@/stores/direction-store';
 import { useDivisionStore } from '@/stores/division-store';

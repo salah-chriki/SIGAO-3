@@ -1,7 +1,6 @@
 import { create } from 'zustand';
 import type { ProjectMaster } from '@/models/project-master';
 import { getProjectMasters } from '@/lib/data';
-import { useAuthStore } from './auth-store';
 import { fetchFromApi } from '@/lib/api';
 
 interface ProjectMasterState {

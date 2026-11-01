@@ -3,7 +3,7 @@
 import { formatDateTime } from '@/lib/formatDateTime';
 import React, { useEffect, useMemo, useState, useCallback } from 'react';
 import { useParams } from 'next/navigation';
-import type { Project, User, Document, DocumentCategory } from '@/lib/types';
+import type { Project, Document, DocumentCategory } from '@/lib/types';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Separator } from '@/components/ui/separator';
@@ -32,7 +32,6 @@ import {
   Settings,
   Trash2,
   Edit,
-  Eye,
   Replace,
   RotateCcw,
 } from 'lucide-react';
@@ -42,7 +41,6 @@ import { useDocumentStore } from '@/stores/document-store';
 import { useToast } from '@/hooks/use-toast';
 import { useErrorHandler } from '@/hooks/useErrorHandler';
 import { DaoDocumentList } from '@/components/shared/dao-document-list';
-import { DocumentUploader } from '@/components/shared/document-uploader';
 import { StandaloneDocumentUploader } from '@/components/shared/standalone-document-uploader';
 import { downloadFile, createAuthHeaders } from '@/lib/auth-utils';
 import { getApiBaseUrl } from '@/lib/api-config';
@@ -60,7 +58,6 @@ import { DocumentOwnershipProvider } from '@/lib/document-ownership-context';
 import type { EditableDaoDocumentsProps, ManagementMode } from './document-management/types';
 import { DocumentSkeleton } from '@/components/shared/document-management/document-skeleton';
 import { useDocumentConsultation } from '@/hooks/useDocumentConsultation';
-import { DocumentValidationControl } from '@/components/shared/document-validation-control';
 import { DocumentChecklist } from '@/components/shared/document-checklist';
 import { PROJECT_STAGES } from '@/lib/types';
 

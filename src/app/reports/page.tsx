@@ -29,8 +29,6 @@ import {
     findEventDateForMarket,
     processTimelineSteps,
     getMarketAwardedAmount,
-    type AoMilestone,
-    type MarketMilestone,
     type TimelineMilestone
 } from '@/lib/milestone-utils';
 import { useProjectsDataset } from '@/hooks/use-projects-dataset';

@@ -3,7 +3,7 @@
  * Used for multipart/form-data requests when uploading projects with documents
  */
 
-import type { FormDataPreparationParams, PrepareFormDataFunction } from '@/lib/document-upload-types';
+import type { PrepareFormDataFunction } from '@/lib/document-upload-types';
 import { FORM_DATA_FIELDS } from '@/lib/document-upload-types';
 
 /**

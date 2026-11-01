@@ -3,7 +3,6 @@ import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import {
   Dialog,
   DialogClose,
@@ -17,14 +16,11 @@ import {
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Calendar } from '@/components/ui/calendar';
 import { cn } from '@/lib/utils';
-import { CalendarIcon, Send, X, AlertTriangle } from 'lucide-react';
+import { CalendarIcon, Send, X } from 'lucide-react';
 import { Project } from '@/models/project';
 import { useAuthStore } from '@/stores/auth-store';
-import { useProjectStore } from '@/stores/project-store';
 import { format } from 'date-fns';
 import { fr } from 'date-fns/locale';
-import { PROJECT_STAGES } from '@/lib/types';
-import { formatDateTime } from '@/lib/formatDateTime';
 interface ValidationActionsProps {
   project: Project;
   handleSendToCE: (actionDate: Date, reference?: string) => void;

@@ -8,7 +8,7 @@
  * Snapshots are the current behavior; never update them to make a refactoring pass.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { act, cleanup, render, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { Project, ProjectStage } from '@/lib/types';
 import { backend, installFetchStub } from '@/test/characterization/fake-backend';

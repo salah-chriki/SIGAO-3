@@ -5,7 +5,7 @@
  * automatically rolling back changes when permission errors occur.
  */
 
-import React, { useState, useCallback, useRef, useContext, createContext, useEffect } from 'react';
+import React, { useState, useCallback, useRef, useContext, createContext } from 'react';
 import { useDocumentOperations } from '@/lib/api-middleware/document-operations';
 import { useToast } from '@/hooks/use-toast';
 import { isOwnershipError } from '@/lib/api-middleware/permission-interceptor';

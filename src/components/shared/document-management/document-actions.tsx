@@ -7,8 +7,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
-import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
-import { Download, Settings, Edit, Trash2, MoreVertical, RotateCcw, Shield, Loader2 } from 'lucide-react';
+import { Download, Settings, Trash2, MoreVertical, RotateCcw, Loader2 } from 'lucide-react';
 import { useDocumentPermissions, useCurrentUser } from '@/lib/document-ownership-context';
 import { PermissionTooltip, usePermissionScenario } from './permission-tooltip';
 import { AdminOverrideDialog, useAdminOverrideDialog } from './admin-override-dialog';

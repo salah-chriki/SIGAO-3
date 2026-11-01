@@ -13,7 +13,7 @@ import {
   uploadDocumentWithPermissionHandling,
 } from './document-api-wrapper';
 import { useToast } from '@/hooks/use-toast';
-import { getOwnershipError, isOwnershipError } from './permission-interceptor';
+import { isOwnershipError } from './permission-interceptor';
 import type { Document } from '@/models/project';
 
 /**

@@ -5,7 +5,7 @@ import { useProjectStore } from '@/stores/project-store';
 import { ProjectCard } from '@/components/shared/project-card';
 import { Card, CardContent } from '@/components/ui/card';
 import useEmblaCarousel from 'embla-carousel-react';
-import { ChevronLeft, ChevronRight, X } from 'lucide-react';
+import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import React, { useCallback, useEffect, useState, useMemo } from 'react';
 import { useHasHydrated } from '@/hooks/use-has-hydrated';
@@ -14,8 +14,6 @@ import { useDirectionStore } from '@/stores/direction-store';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { PROJECT_STAGES } from '@/lib/organization';
 import { Input } from '@/components/ui/input';
-import { Search } from 'lucide-react';
-import { SmDelayAlert } from './sm-delay-alert';
 
 interface SmDashboardProps {
   user: User;

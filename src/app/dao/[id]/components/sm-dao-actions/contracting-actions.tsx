@@ -1,16 +1,7 @@
 'use client';
 
 import { Button } from '@/components/ui/button';
-import {
-  Check,
-  Send,
-  CheckSquare,
-  ShieldCheck,
-  CheckCheck,
-  FileSignature,
-  AlertTriangle,
-  CalendarIcon,
-} from 'lucide-react';
+import { Check, Send, CheckSquare, ShieldCheck, CheckCheck, FileSignature, CalendarIcon } from 'lucide-react';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { cn } from '@/lib/utils';
 import type { Project } from '@/lib/types';

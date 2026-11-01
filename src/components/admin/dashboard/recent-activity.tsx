@@ -1,6 +1,6 @@
 'use client';
 
-import type { HistoryEvent, ProjectKpis } from '@/lib/types';
+import type { HistoryEvent } from '@/lib/types';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { useMemo } from 'react';
 import { formatDistanceToNow } from 'date-fns';

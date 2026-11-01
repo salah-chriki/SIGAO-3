@@ -11,7 +11,6 @@ import { Badge } from '@/components/ui/badge';
 import { useRouter } from 'next/navigation';
 import { useMemo } from 'react';
 import { Edit, Mail, MapPin, User as UserIcon } from 'lucide-react';
-import { GeneralSkeleton } from '@/components/ui/loading-skeletons/general-skeleton';
 import { useHasHydrated } from '@/hooks/use-has-hydrated';
 import { Skeleton } from '@/components/ui/skeleton';
 

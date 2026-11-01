@@ -21,7 +21,6 @@ import { useState, useMemo } from 'react';
 import { cn } from '@/lib/utils';
 import { format } from 'date-fns';
 import { fr } from 'date-fns/locale';
-import { formatDateTime } from '@/lib/formatDateTime';
 import { hasDgApprovalDocument } from './dg-approval';
 import { DgApprovalCard } from './dg-approval-card';
 

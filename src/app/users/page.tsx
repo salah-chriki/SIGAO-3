@@ -12,7 +12,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { PlusCircle, Edit, Trash2, Users as UsersIcon, KeyRound, Search } from 'lucide-react';
+import { PlusCircle, Edit, Trash2, Users as UsersIcon, KeyRound } from 'lucide-react';
 import {
   AlertDialog,
   AlertDialogAction,

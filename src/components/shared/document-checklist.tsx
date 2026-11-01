@@ -1,13 +1,11 @@
 'use client';
 
 import React, { useMemo } from 'react';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { Badge } from '@/components/ui/badge';
-import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
+import { Card } from '@/components/ui/card';
 import { CheckCircle2, AlertTriangle, Clock } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import type { Document, ProjectStage } from '@/lib/types';
-import { getRequiredDocumentsForStage, getMissingRequiredDocuments } from '@/lib/required-documents-config';
+import { getRequiredDocumentsForStage } from '@/lib/required-documents-config';
 import { useDocumentConsultation } from '@/hooks/useDocumentConsultation';
 
 interface DocumentChecklistProps {
