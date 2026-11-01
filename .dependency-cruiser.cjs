@@ -44,7 +44,8 @@ module.exports = {
         'perf/adr/0002: pages fetch what they show. Only the listed legacy modules may read the global project list.',
       from: {
         path: '^src/',
-        pathNot: ['/__tests__/', '\\.test\\.tsx?$', `^(${PROJECT_LIST_READERS.join('|')})`],
+        // src/test/ is shared test support (fake backend, harnesses), not a page reading the global list
+        pathNot: ['/__tests__/', '\\.test\\.tsx?$', '^src/test/', `^(${PROJECT_LIST_READERS.join('|')})`],
       },
       to: { path: '^src/stores/project-store\\.ts$' },
     },
