@@ -312,14 +312,34 @@ export default function SmDaoView({ project, user }: SmDaoViewProps) {
     });
   };
 
-  const handlePublishTender = async (actionDate: Date) => {
+  const handlePublishTender = async (actionDate: Date, overrideJustification?: string) => {
     await runAction(async () => {
+      // Publishing over the SB's réserve: its own history code with the justification, and the SB's réserve is
+      // closed (treated) by this decision (audit R6)
+      const overridesSbReserve = !!overrideJustification;
       const updatedProject: Project = {
         ...project,
-        dao: { ...project.dao, isPublished: true },
-        history: [{ timestamp: new Date(), actionDate: toApiDate(actionDate), userId: user.id, action: HISTORY_ACTIONS.TENDER_PUBLISHED, stage: project.stage }]
+        dao: {
+          ...project.dao,
+          isPublished: true,
+          revisions: overridesSbReserve
+            ? (project.dao.revisions || []).map(r => (r.from === 'SB' && !r.treated ? { ...r, treated: true } : r))
+            : project.dao.revisions,
+        },
+        history: [overridesSbReserve
+          ? { timestamp: new Date(), actionDate: toApiDate(actionDate), userId: user.id, action: HISTORY_ACTIONS.TENDER_PUBLISHED_OVER_SB_RESERVE, details: overrideJustification, stage: project.stage }
+          : { timestamp: new Date(), actionDate: toApiDate(actionDate), userId: user.id, action: HISTORY_ACTIONS.TENDER_PUBLISHED, stage: project.stage }]
       };
       await updateProject(updatedProject);
+
+      if (overridesSbReserve && project.id) {
+        await addNotification({
+          userRole: 'SB',
+          actorId: user.id,
+          projectId: project.id,
+          message: `Votre réserve sur l'estimation de "${project.name}" a été examinée : le Service Marché a décidé de publier l'appel d'offres. Justification : ${overrideJustification}`,
+        });
+      }
 
       // await addNotification({
       //   userRole: 'ST',

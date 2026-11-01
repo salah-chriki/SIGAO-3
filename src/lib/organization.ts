@@ -104,6 +104,8 @@ export const HISTORY_ACTIONS = {
   LOT_UNSUCCESSFUL: "LOT_UNSUCCESSFUL",
   PASS_TO_CONTRACTING: "PASS_TO_CONTRACTING",
   SB_COMMENT_ADDED: "SB_COMMENT_ADDED",
+  // Publication decided by the SM although the SB's latest estimation verdict was a réserve (audit R6)
+  TENDER_PUBLISHED_OVER_SB_RESERVE: "TENDER_PUBLISHED_OVER_SB_RESERVE",
 } as const;
 
 /**
@@ -165,6 +167,7 @@ export const HISTORY_ACTION_DISPLAY_NAMES: Record<keyof typeof HISTORY_ACTIONS, 
   [HISTORY_ACTIONS.LOT_UNSUCCESSFUL]: "Lot déclaré infructueux",
   [HISTORY_ACTIONS.PASS_TO_CONTRACTING]: "Passage à la contractualisation",
   [HISTORY_ACTIONS.SB_COMMENT_ADDED]: "Commentaire du SB",
+  [HISTORY_ACTIONS.TENDER_PUBLISHED_OVER_SB_RESERVE]: "Publication malgré la réserve du SB",
 };
 
 /** A CLOSED dossier that was closed by a declaration of infructuosité rather than by completion. */
