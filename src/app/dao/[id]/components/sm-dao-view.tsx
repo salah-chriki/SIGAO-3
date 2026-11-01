@@ -357,18 +357,20 @@ export default function SmDaoView({ project, user }: SmDaoViewProps) {
   };
 
   const handleHolderSignature = async (actionDate: Date, marketId: string, providedReference?: string) => {
-    let targetMarket = project.markets?.find(m => m.id === marketId);
+    // by id or reference, like every other market handler (this one used to match the id only)
+    const isTarget = (m: { id?: string; reference?: string }) => m.id === marketId || m.reference === marketId;
+    const targetMarket = project.markets?.find(isTarget);
     if (!targetMarket) return;
 
     await runAction(async () => {
       // Require reference to be provided manually (AUTO_GENERATE temporarily disabled)
-      if (!providedReference?.trim() && !targetMarket?.reference) {
+      if (!providedReference?.trim() && !targetMarket.reference) {
         throw new Error('La référence du marché est obligatoire.');
       }
-      const generatedReference = providedReference?.trim() || targetMarket?.reference || 'AUTO_GENERATE';
+      const generatedReference = providedReference?.trim() || targetMarket.reference || 'AUTO_GENERATE';
 
       const updatedMarkets = (project.markets || []).map(m => {
-        if (m.id === marketId) {
+        if (isTarget(m)) {
           if (!m.contract) {
             return { ...m, reference: generatedReference };
           }
@@ -383,19 +385,20 @@ export default function SmDaoView({ project, user }: SmDaoViewProps) {
       const updatedProject: Project = {
         ...project,
         markets: updatedMarkets,
-        history: [{ timestamp: new Date(), actionDate: toApiDate(actionDate), userId: user.id, action: `${HISTORY_ACTIONS.MARKET_SIGNED_HOLDER}`, stage: PROJECT_STAGES.CONTRACTING, marketId: targetMarket?.id }]
+        history: [{ timestamp: new Date(), actionDate: toApiDate(actionDate), userId: user.id, action: `${HISTORY_ACTIONS.MARKET_SIGNED_HOLDER}`, stage: PROJECT_STAGES.CONTRACTING, marketId: targetMarket.id }]
       };
       await updateProject(updatedProject);
-      targetMarket = project.markets?.find(m => m.id === marketId);
+      // the reference just saved: the market in `project` still has the old one, which was undefined for a market
+      // that got its reference at this signature
       if (project.id) {
         await addNotification({
           userRole: 'ST',
           actorId: user.id,
           projectId: project.id,
-          message: `Le marché ${targetMarket?.reference} a été signé par le titulaire.`,
+          message: `Le marché ${generatedReference} a été signé par le titulaire.`,
         });
       }
-      toast({ title: "Signature Titulaire", description: `Le titulaire a signé le marché ${targetMarket?.reference}.` });
+      toast({ title: "Signature Titulaire", description: `Le titulaire a signé le marché ${generatedReference}.` });
     });
   };
 

@@ -779,10 +779,41 @@ exports[`SmDaoView: what each handler sends > holder signature (market has a ref
 }
 `;
 
-exports[`SmDaoView: what each handler sends > holder signature looked up by reference: ignored (id only) 1`] = `
+exports[`SmDaoView: what each handler sends > holder signature looked up by reference (B11: this did nothing) 1`] = `
 {
-  "sent": [],
-  "toasts": [],
+  "sent": [
+    {
+      "PATCH": "projects/p1",
+      "changed": {
+        "markets.0.contract.signedByHolder": [
+          false,
+          true,
+        ],
+      },
+      "history": [
+        {
+          "action": "MARKET_SIGNED_HOLDER",
+          "actionDate": "2026-03-20",
+          "marketId": "m-1",
+          "stage": "CONTRACTING",
+          "timestamp": "2026-04-15T10:00:00.000Z",
+          "userId": "sm1",
+        },
+      ],
+    },
+    {
+      "POST": "notifications",
+      "body": {
+        "actorId": "sm1",
+        "message": "Le marché M-001/2026 a été signé par le titulaire.",
+        "projectId": "p1",
+        "userRole": "ST",
+      },
+    },
+  ],
+  "toasts": [
+    "Signature Titulaire — Le titulaire a signé le marché M-001/2026.",
+  ],
 }
 `;
 
@@ -816,14 +847,14 @@ exports[`SmDaoView: what each handler sends > holder signature with a typed refe
       "POST": "notifications",
       "body": {
         "actorId": "sm1",
-        "message": "Le marché undefined a été signé par le titulaire.",
+        "message": "Le marché M-099/2026 a été signé par le titulaire.",
         "projectId": "p1",
         "userRole": "ST",
       },
     },
   ],
   "toasts": [
-    "Signature Titulaire — Le titulaire a signé le marché undefined.",
+    "Signature Titulaire — Le titulaire a signé le marché M-099/2026.",
   ],
 }
 `;

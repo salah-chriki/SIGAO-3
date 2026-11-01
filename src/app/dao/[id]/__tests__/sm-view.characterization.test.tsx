@@ -124,7 +124,7 @@ const CASES: Case[] = [
   ['holder signature (market has a reference)', 'CONTRACTING', 'ContractingActions.handleHolderSignature', [ACTION_DATE, 'm-1']],
   ['holder signature with a typed reference', 'CONTRACTING', 'ContractingActions.handleHolderSignature', [ACTION_DATE, 'm-1', ' M-099/2026 '], marketWithoutRef],
   ['holder signature without any reference: refused', 'CONTRACTING', 'ContractingActions.handleHolderSignature', [ACTION_DATE, 'm-1', ''], marketWithoutRef],
-  ['holder signature looked up by reference: ignored (id only)', 'CONTRACTING', 'ContractingActions.handleHolderSignature', [ACTION_DATE, 'M-001/2026']],
+  ['holder signature looked up by reference (B11: this did nothing)', 'CONTRACTING', 'ContractingActions.handleHolderSignature', [ACTION_DATE, 'M-001/2026']],
   ['approve market', 'CONTRACTING', 'ContractingActions.handleApproveMarket', [ACTION_DATE, 'm-2']],
   ['approve market looked up by reference', 'CONTRACTING', 'ContractingActions.handleApproveMarket', [ACTION_DATE, 'M-002/2026']],
   ['approve an unknown market: nothing', 'CONTRACTING', 'ContractingActions.handleApproveMarket', [ACTION_DATE, 'nope']],
