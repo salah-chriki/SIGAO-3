@@ -42,9 +42,10 @@ vi.mock('@/lib/api', () => ({
   }),
 }));
 vi.mock('@/hooks/withAuth', () => ({ withAuth: (Component: unknown) => Component }));
-vi.mock('next/navigation', () => ({
-  useRouter: () => ({ push: vi.fn(), replace: vi.fn(), back: vi.fn(), prefetch: vi.fn() }),
-  usePathname: () => '/daos',
+vi.mock('next/navigation', async () => ({
+  useRouter: (await import('@/test/url-search-params')).useRouter,
+  usePathname: (await import('@/test/url-search-params')).usePathname,
+  useSearchParams: (await import('@/test/url-search-params')).useSearchParams,
 }));
 vi.mock('@/components/shared/transition-link', () => ({
   TransitionLink: ({ href, children }: { href: string; children: ReactNode }) => <a href={href}>{children}</a>,
@@ -56,6 +57,7 @@ vi.mock('@/lib/export-utils', async importOriginal => {
 });
 
 import DaosPage from '../page';
+import { setUrl } from '@/test/url-search-params';
 import { useAuthStore } from '@/stores/auth-store';
 import { useDirectionStore } from '@/stores/direction-store';
 import { useProjectMasterStore } from '@/stores/project-master-store';
@@ -99,7 +101,8 @@ function names() {
     .map(r => within(r).getAllByRole('cell')[1].textContent);
 }
 
-beforeEach(() => {
+beforeEach(async () => {
+  (await import('@/test/url-search-params')).setUrl('/daos');
   window.__SIGAO_FLAGS__ = { PER_VIEW_DATA: true } as never;
   backend.rows = Array.from({ length: 120 }, (_, i) => row(i + 1, i < 70 ? 'dir-a' : 'dir-b'));
   backend.facets = {
@@ -134,16 +137,16 @@ afterEach(() => {
 });
 
 describe('/daos (PER_VIEW_DATA on)', () => {
-  it('shows the first page of 50 and the server total, and asks for page 1 with the default filters', async () => {
+  it('shows the first page of 20 and the server total, and asks for page 1 with the default filters', async () => {
     render(<DaosPage />);
     await screen.findByRole('table');
-    expect(names()).toHaveLength(50);
+    expect(names()).toHaveLength(20);
     expect(names()[0]).toBe('DAO 001');
     expect(screen.getByText(/Supervision des appels d’offres \(120\)/)).toBeInTheDocument();
-    expect(screen.getByText('Page 1 / 3')).toBeInTheDocument();
+    expect(screen.getByText('Page 1 sur 6')).toBeInTheDocument();
     expect(backend.queries[0]).toMatchObject({
       page: '1',
-      pageSize: '50',
+      pageSize: '20',
       directionId: 'all',
       stage: 'all',
       projectMaster: 'all',
@@ -155,9 +158,12 @@ describe('/daos (PER_VIEW_DATA on)', () => {
     render(<DaosPage />);
     await screen.findByRole('table');
     await user.click(screen.getByRole('button', { name: 'Suivant' }));
-    await waitFor(() => expect(names()[0]).toBe('DAO 051'));
-    await user.click(screen.getByRole('button', { name: 'Suivant' }));
-    await waitFor(() => expect(names()).toHaveLength(20));
+    await waitFor(() => expect(names()[0]).toBe('DAO 021'));
+    for (let page = 3; page <= 6; page++) {
+      await user.click(screen.getByRole('button', { name: 'Suivant' }));
+      await waitFor(() => expect(screen.getByText(`Page ${page} sur 6`)).toBeInTheDocument());
+    }
+    expect(names()[0]).toBe('DAO 101');
     expect(screen.getByRole('button', { name: 'Suivant' })).toBeDisabled();
     expect(screen.getByText('101–120 sur 120')).toBeInTheDocument();
   });
@@ -167,7 +173,7 @@ describe('/daos (PER_VIEW_DATA on)', () => {
     render(<DaosPage />);
     await screen.findByRole('table');
     await user.click(screen.getByRole('button', { name: 'Suivant' }));
-    await waitFor(() => expect(screen.getByText('Page 2 / 3')).toBeInTheDocument());
+    await waitFor(() => expect(screen.getByText('Page 2 sur 6')).toBeInTheDocument());
     const before = backend.queries.length;
     await user.type(screen.getByPlaceholderText('Titre, référence...'), 'lab');
     await waitFor(() => expect(backend.queries.at(-1)).toMatchObject({ search: 'lab', page: '1' }), { timeout: 2000 });
@@ -218,6 +224,54 @@ describe('/daos (PER_VIEW_DATA on)', () => {
     await user.click(screen.getByRole('button', { name: /Réessayer/ }));
     await screen.findByRole('table');
     await act(async () => {});
-    expect(names()).toHaveLength(50);
+    expect(names()).toHaveLength(20);
+  });
+
+  describe('page and size in the URL', () => {
+    it('opens on the page and size the URL names', async () => {
+      setUrl('/daos?page=3&pageSize=50');
+      render(<DaosPage />);
+      await screen.findByRole('table');
+      expect(names()[0]).toBe('DAO 101');
+      expect(backend.queries[0]).toMatchObject({ page: '3', pageSize: '50' });
+      expect(screen.getByText('101–120 sur 120')).toBeInTheDocument();
+    });
+
+    it('writes the page to the URL, and drops it again on page 1', async () => {
+      const user = userEvent.setup();
+      render(<DaosPage />);
+      await screen.findByRole('table');
+      await user.click(screen.getByRole('button', { name: 'Suivant' }));
+      await waitFor(() => expect(window.location.search).toBe('?page=2'));
+      await user.click(screen.getByRole('button', { name: 'Précédent' }));
+      await waitFor(() => expect(window.location.search).toBe(''));
+    });
+
+    it('changing the page size goes back to page 1 and is written to the URL', async () => {
+      setUrl('/daos?page=3');
+      const user = userEvent.setup();
+      render(<DaosPage />);
+      await screen.findByRole('table');
+      await user.click(screen.getByRole('combobox', { name: 'Lignes par page' }));
+      await user.click(await screen.findByRole('option', { name: '100' }));
+      await waitFor(() => expect(names()).toHaveLength(100));
+      expect(window.location.search).toBe('?pageSize=100');
+      expect(backend.queries.at(-1)).toMatchObject({ page: '1', pageSize: '100' });
+    });
+
+    it('a page past the end goes to the last page', async () => {
+      setUrl('/daos?page=99');
+      render(<DaosPage />);
+      await waitFor(() => expect(screen.getByText('Page 6 sur 6')).toBeInTheDocument());
+      expect(names()[0]).toBe('DAO 101');
+      expect(window.location.search).toBe('?page=6');
+    });
+
+    it('an invalid page or size falls back to page 1 of 20', async () => {
+      setUrl('/daos?page=abc&pageSize=37');
+      render(<DaosPage />);
+      await screen.findByRole('table');
+      expect(backend.queries[0]).toMatchObject({ page: '1', pageSize: '20' });
+    });
   });
 });

@@ -395,7 +395,7 @@ exports[`validate or reject the reception > reject: remarks are required, then r
         ],
         "execution.status": [
           "En attente de réception",
-          "Réception avec réserves",
+          "Réception non validée",
         ],
       },
       "history": [
