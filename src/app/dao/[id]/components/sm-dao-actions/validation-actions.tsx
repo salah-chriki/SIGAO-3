@@ -163,10 +163,10 @@ export function ValidationActions({ project, handleSendToCE, handleReturnToST }:
                         <p className="font-medium">
                           {revisionUser 
                             ? `${revisionUser.fullName} (${revisionUser.role})` 
-                            : 'Membre de la CE'} • {revisionDate}
+                            : 'Contrôleur d'État'} • {revisionDate}
                         </p>
                         <p className="text-muted-foreground italic">
-                          Veuillez corriger le DAO en le retournant au ST, ou le transmettre à nouveau à la CE si les remarques sont résolues.
+                          Veuillez corriger le DAO en le retournant au ST, ou le transmettre à nouveau au CE si les remarques sont résolues.
                         </p>
                       </div>
                     </div>
@@ -181,11 +181,11 @@ export function ValidationActions({ project, handleSendToCE, handleReturnToST }:
       <div className="flex flex-wrap gap-4 items-center">
         <Dialog onOpenChange={handleDialogOpen}>
           <DialogTrigger asChild>
-            <Button><Send className="mr-2 h-4 w-4" />Transmettre à la CE pour Validation</Button>
+            <Button><Send className="mr-2 h-4 w-4" />Transmettre au CE pour Validation</Button>
           </DialogTrigger>
           <DialogContent className="sm:max-w-xl">
             <DialogHeader>
-              <DialogTitle>Transmettre à la CE ?</DialogTitle>
+              <DialogTitle>Transmettre au CE ?</DialogTitle>
               <DialogDescription>
                 Le DAO sera envoyé au {CE_FULL_NAME} pour approbation finale avant l'appel d'offres. Assurez-vous que toutes les corrections du ST ont été intégrées.
               </DialogDescription>

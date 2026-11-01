@@ -843,7 +843,7 @@ export default function SmDaoView({ project, user }: SmDaoViewProps) {
                       <p className="font-medium">Remarques du {CE_FULL_NAME} :</p>
                       <p className="mt-1 italic bg-white p-3 rounded border">"{latestCeRevision.comment}"</p>
                       <p className="mt-2 text-sm">
-                        L'appel d'offres n'a pas été validé par la CE. Veuillez apporter les corrections demandées avant de soumettre à nouveau pour validation.
+                        L'appel d'offres n'a pas été validé par le CE. Veuillez apporter les corrections demandées avant de soumettre à nouveau pour validation.
                       </p>
                     </AlertDescription>
                   </div>
