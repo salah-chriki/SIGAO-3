@@ -23,9 +23,10 @@ vi.mock('@/lib/api', () => ({
   }),
 }));
 vi.mock('@/hooks/withAuth', () => ({ withAuth: (Component: unknown) => Component }));
-vi.mock('next/navigation', () => ({
+vi.mock('next/navigation', async () => ({
   useRouter: () => ({ push: vi.fn(), replace: vi.fn(), back: vi.fn(), prefetch: vi.fn() }),
   usePathname: () => '/daos',
+  useSearchParams: (await import('@/test/url-search-params')).useSearchParams,
 }));
 vi.mock('@/components/shared/transition-link', () => ({
   TransitionLink: ({ href, children, className }: { href: string; children: ReactNode; className?: string }) => (
@@ -41,6 +42,7 @@ vi.mock('@/lib/export-utils', async importOriginal => {
 });
 
 import DaosPage from '../page';
+import { setUrl } from '@/test/url-search-params';
 import { useAuthStore } from '@/stores/auth-store';
 import { useProjectStore } from '@/stores/project-store';
 import { useDirectionStore } from '@/stores/direction-store';
@@ -215,7 +217,8 @@ async function optionsOf(label: string) {
   return names;
 }
 
-beforeEach(() => {
+beforeEach(async () => {
+  (await import('@/test/url-search-params')).setUrl('/daos');
   window.__SIGAO_FLAGS__ = { PER_VIEW_DATA: false } as never;
   useProjectStore.setState({
     summaryProjects: [],
@@ -324,5 +327,79 @@ describe('/daos list (PER_VIEW_DATA off)', () => {
     expect(screen.queryByRole('combobox', { name: 'Direction' })).not.toBeInTheDocument();
     expect(screen.getByText('Appels d’offres de vos Directions et Divisions')).toBeInTheDocument();
     expect(visibleNames()).toEqual(['Maintenance réseau', 'Achat de vaccins']);
+  });
+});
+
+describe('/daos list paging (PER_VIEW_DATA off)', () => {
+  // 45 projects, the newest first: "Projet 45" … "Projet 01"
+  const many = Array.from({ length: 45 }, (_, i) => ({
+    ...(P1 as object),
+    id: `many-${i + 1}`,
+    name: `Projet ${String(i + 1).padStart(2, '0')}`,
+    createdAt: new Date(Date.UTC(2026, 0, 1, 0, i)).toISOString(),
+  }));
+  const next = () => screen.getByRole('button', { name: 'Suivant' });
+
+  it('shows the first 20, with the range, the match count in the title and the total', async () => {
+    await renderPage(many);
+    expect(visibleNames()).toHaveLength(20);
+    expect(visibleNames()[0]).toBe('Projet 45');
+    expect(visibleNames()[19]).toBe('Projet 26');
+    expect(screen.getByText('1–20 sur 45')).toBeInTheDocument();
+    expect(screen.getByText(/Supervision des appels d’offres \(45\)/)).toBeInTheDocument();
+  });
+
+  it('goes to the next page and keeps the page in the URL', async () => {
+    await renderPage(many);
+    await userEvent.setup().click(next());
+    await waitFor(() => expect(visibleNames()[0]).toBe('Projet 25'));
+    expect(screen.getByText('21–40 sur 45')).toBeInTheDocument();
+    expect(window.location.search).toBe('?page=2');
+  });
+
+  it('opens on the page the URL names, and the last page holds the remainder', async () => {
+    setUrl('/daos?page=3');
+    await renderPage(many);
+    expect(visibleNames()).toEqual(['Projet 05', 'Projet 04', 'Projet 03', 'Projet 02', 'Projet 01']);
+    expect(next()).toBeDisabled();
+  });
+
+  it('a page past the end goes to the last page once the list is loaded', async () => {
+    setUrl('/daos?page=99');
+    await renderPage(many);
+    await waitFor(() => expect(screen.getByText('Page 3 sur 3')).toBeInTheDocument());
+    expect(window.location.search).toBe('?page=3');
+  });
+
+  it('a filter goes back to page 1', async () => {
+    setUrl('/daos?page=2');
+    await renderPage(many);
+    expect(screen.getByText('Page 2 sur 3')).toBeInTheDocument();
+    await userEvent.setup().type(screen.getByPlaceholderText('Titre, référence...'), 'Projet 4');
+    await waitFor(() => expect(screen.getByText(/Supervision des appels d’offres \(6\)/)).toBeInTheDocument());
+    expect(visibleNames()).toHaveLength(6);
+    expect(window.location.search).toBe('');
+  });
+
+  it('changing the page size shows more rows and goes back to page 1', async () => {
+    setUrl('/daos?page=2');
+    await renderPage(many);
+    const user = userEvent.setup();
+    await user.click(screen.getByRole('combobox', { name: 'Lignes par page' }));
+    await user.click(await screen.findByRole('option', { name: '50' }));
+    await waitFor(() => expect(visibleNames()).toHaveLength(45));
+    expect(window.location.search).toBe('?pageSize=50');
+  });
+
+  it('Export still receives every filtered row, not just the page', async () => {
+    await renderPage(many);
+    await userEvent.setup().click(screen.getByRole('button', { name: /CSV/ }));
+    expect(exports.csv.mock.calls[0][0]).toHaveLength(45);
+  });
+
+  it('shows no pager when the list fits the smallest page size', async () => {
+    await renderPage([P1, P2, P3, P4, P5]);
+    expect(screen.queryByText('Lignes par page')).not.toBeInTheDocument();
+    expect(screen.queryByRole('navigation', { name: 'Pagination' })).not.toBeInTheDocument();
   });
 });

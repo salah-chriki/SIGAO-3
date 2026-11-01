@@ -24,7 +24,7 @@ import type { ProjectStage } from '@/lib/types';
 import type { ProjectSummary } from '@/models/project';
 import { useAuthStore } from '@/stores/auth-store';
 import { useProjectMasterStore } from '@/stores/project-master-store';
-import { memo, useMemo, useState, useEffect, useRef, useDeferredValue } from 'react';
+import { Suspense, memo, useMemo, useState, useEffect, useRef, useDeferredValue } from 'react';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
@@ -40,6 +40,9 @@ import { exportToCSV, exportToExcel, formatProjectDataForExport } from '@/lib/ex
 import { formatDateTime } from '@/lib/formatDateTime';
 import { isFlagOn } from '@/lib/feature-flags';
 import { getProjectsSummaryPage, getProjectsSummaryFacets } from '@/lib/data';
+import { useUrlPaging } from '@/hooks/use-url-paging';
+import { Pagination } from '@/components/shared/pagination';
+import { paginate } from '@/lib/pagination';
 import { transformAndValidateProjectSummaryArray } from '@/models/project';
 
 // Loading skeleton component for the table that matches the actual table structure
@@ -402,6 +405,13 @@ function AdminDaosPage() {
     user,
   ]);
 
+  // The whole filtered list is in memory: the page is a slice of it (the exports below keep every match)
+  const { page, pageSize, setPage, setPageSize } = useUrlPaging(
+    JSON.stringify(deferredFilters),
+    _summaryHydrated ? filteredProjects.length : null
+  );
+  const pageProjects = useMemo(() => paginate(filteredProjects, page, pageSize), [filteredProjects, page, pageSize]);
+
   // Export functions
   const handleExportCSV = () => {
     try {
@@ -599,30 +609,39 @@ function AdminDaosPage() {
             </div>
           </div>
           {filteredProjects.length > 0 ? (
-            <ScrollArea className="h-[520px]">
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead>Référence</TableHead>
-                    <TableHead>Titre de l'appel d'offres</TableHead>
-                    <TableHead>Projet</TableHead>
-                    <TableHead>Initiateur</TableHead>
-                    <TableHead>Direction / Division</TableHead>
-                    <TableHead>Étape Actuelle</TableHead>
-                    <TableHead>Date prévue pour le lancement</TableHead>
-                    <TableHead>Lots</TableHead>
-                    <TableHead>Documents</TableHead>
-                    <TableHead className="text-right">Budget (MAD)</TableHead>
-                    <TableHead>Créé le</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {filteredProjects.map((p: ProjectSummary) => (
-                    <DaoRow key={p.id} p={p} />
-                  ))}
-                </TableBody>
-              </Table>
-            </ScrollArea>
+            <>
+              <ScrollArea className="h-[520px]">
+                <Table>
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead>Référence</TableHead>
+                      <TableHead>Titre de l'appel d'offres</TableHead>
+                      <TableHead>Projet</TableHead>
+                      <TableHead>Initiateur</TableHead>
+                      <TableHead>Direction / Division</TableHead>
+                      <TableHead>Étape Actuelle</TableHead>
+                      <TableHead>Date prévue pour le lancement</TableHead>
+                      <TableHead>Lots</TableHead>
+                      <TableHead>Documents</TableHead>
+                      <TableHead className="text-right">Budget (MAD)</TableHead>
+                      <TableHead>Créé le</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {pageProjects.map((p: ProjectSummary) => (
+                      <DaoRow key={p.id} p={p} />
+                    ))}
+                  </TableBody>
+                </Table>
+              </ScrollArea>
+              <Pagination
+                page={page}
+                pageSize={pageSize}
+                total={filteredProjects.length}
+                onPageChange={setPage}
+                onPageSizeChange={setPageSize}
+              />
+            </>
           ) : (
             <div className="text-center py-16 border-2 border-dashed rounded-lg">
               <h3 className="text-xl font-semibold">Aucun Résultat</h3>
@@ -634,8 +653,6 @@ function AdminDaosPage() {
     </div>
   );
 }
-
-const PAGE_SIZE = 50;
 
 type DaosFilters = { search: string; directionId: string; stage: string; projectMaster: string };
 
@@ -685,16 +702,14 @@ function ServerPagedDaosPage() {
     [search, filters.directionId, filters.stage, filters.projectMaster]
   );
 
-  // The page number belongs to the query it was chosen for: a new query starts at page 1 in the same render,
-  // so it is fetched once (resetting in an effect fetched the old page number first)
-  const [paging, setPaging] = useState({ query, page: 1 });
-  const page = paging.query === query ? paging.page : 1;
-  const setPage = (next: number) => setPaging({ query, page: next });
+  // Page and size live in the URL; a new query starts at page 1 in the same render, so it is fetched once
+  // (resetting in an effect fetched the old page number first)
+  const { page, pageSize, setPage, setPageSize } = useUrlPaging(JSON.stringify(query), result?.total ?? null);
 
   useEffect(() => {
     const id = ++requestId.current;
     setLoading(true);
-    getProjectsSummaryPage({ ...query, page, pageSize: PAGE_SIZE })
+    getProjectsSummaryPage({ ...query, page, pageSize })
       .then(r => {
         if (id !== requestId.current) return; // a newer request superseded this one
         setResult({ items: toProjectSummaries(r.items), total: r.total });
@@ -706,7 +721,7 @@ function ServerPagedDaosPage() {
       .finally(() => {
         if (id === requestId.current) setLoading(false);
       });
-  }, [query, page, reload]);
+  }, [query, page, pageSize, reload]);
 
   useEffect(() => {
     getProjectsSummaryFacets()
@@ -775,7 +790,6 @@ function ServerPagedDaosPage() {
   }
 
   const total = result?.total ?? 0;
-  const pageCount = Math.max(1, Math.ceil(total / PAGE_SIZE));
 
   return (
     <div className="space-y-6">
@@ -937,27 +951,14 @@ function ServerPagedDaosPage() {
                   </TableBody>
                 </Table>
               </ScrollArea>
-              <div className="flex items-center justify-between pt-4 text-sm text-muted-foreground">
-                <span>
-                  {(page - 1) * PAGE_SIZE + 1}–{Math.min(page * PAGE_SIZE, total)} sur {total}
-                </span>
-                <div className="flex items-center gap-2">
-                  <Button variant="outline" size="sm" disabled={page <= 1 || loading} onClick={() => setPage(page - 1)}>
-                    Précédent
-                  </Button>
-                  <span>
-                    Page {page} / {pageCount}
-                  </span>
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    disabled={page >= pageCount || loading}
-                    onClick={() => setPage(page + 1)}
-                  >
-                    Suivant
-                  </Button>
-                </div>
-              </div>
+              <Pagination
+                page={page}
+                pageSize={pageSize}
+                total={total}
+                onPageChange={setPage}
+                onPageSizeChange={setPageSize}
+                loading={loading}
+              />
             </>
           ) : (
             <div className="flex flex-col items-center justify-center h-64 border-2 border-dashed rounded-lg">
@@ -976,4 +977,13 @@ function DaosPage() {
   return isFlagOn('PER_VIEW_DATA') ? <ServerPagedDaosPage /> : <AdminDaosPage />;
 }
 
-export default withAuth(DaosPage, ['Admin', 'ST', 'SM', 'Consultant']);
+const AuthedDaosPage = withAuth(DaosPage, ['Admin', 'ST', 'SM', 'Consultant']);
+
+// useSearchParams (the page and size live in the URL) needs a Suspense boundary
+export default function DaosRoute() {
+  return (
+    <Suspense fallback={<AdminDaosPageSkeleton />}>
+      <AuthedDaosPage />
+    </Suspense>
+  );
+}

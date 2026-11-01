@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useMemo } from 'react';
+import { Suspense, useState, useMemo, useEffect, useCallback } from 'react';
 import type { ProjectMaster, Priority, Nature, PassationMode } from '@/lib/types';
 import { useProjectMasterStore } from '@/stores/project-master-store';
 import { useToast } from '@/hooks/use-toast';
@@ -40,6 +40,10 @@ import { FilterSkeleton } from '@/components/ui/loading-skeletons/filter-skeleto
 import { Skeleton } from '@/components/ui/skeleton';
 import { formatDateTime, toApiDate, parseApiDate } from '@/lib/formatDateTime';
 import { isRedirectError } from 'next/dist/client/components/redirect-error';
+import { getProjectMastersPage } from '@/lib/data';
+import { useUrlPaging } from '@/hooks/use-url-paging';
+import { useServerPage } from '@/hooks/use-server-page';
+import { Pagination } from '@/components/shared/pagination';
 
 const priorities: Priority[] = ['Faible', 'Moyenne', 'Élevée'];
 const natures: Nature[] = ['Fournitures', 'Services', 'Travaux'];
@@ -190,20 +194,30 @@ function ProjectsCadresPage() {
   //     return projectMasters.filter(pm => pm.directionId === currentUser.directionId);
   // }, [projectMasters, currentUser]);
 
-  const filteredProjectMasters = useMemo(() => {
-    return projectMasters.filter((pm: ProjectMaster) => {
-      const searchLower = filters.search.toLowerCase();
-      const textMatch =
-        filters.search === '' ||
-        pm.title.toLowerCase().includes(searchLower) ||
-        pm.identifier.toLowerCase().includes(searchLower);
+  // The list is filtered and paged on the server (the store keeps the full list, which other pages read)
+  const [search, setSearch] = useState(''); // the search the list follows, 300 ms behind the input
+  useEffect(() => {
+    const timer = setTimeout(() => setSearch(filters.search), 300);
+    return () => clearTimeout(timer);
+  }, [filters.search]);
 
-      const directionMatch = filters.direction === 'all' || pm.directionId === filters.direction;
-      const priorityMatch = filters.priority === 'all' || pm.priority === filters.priority;
-
-      return textMatch && directionMatch && priorityMatch;
-    });
-  }, [projectMasters, filters, currentUser]);
+  const [total, setTotal] = useState<number | null>(null);
+  const filterKey = JSON.stringify([search, filters.direction, filters.priority]);
+  const { page, pageSize, setPage, setPageSize } = useUrlPaging(filterKey, total);
+  const fetchPage = useCallback(
+    () =>
+      getProjectMastersPage({
+        search,
+        directionId: filters.direction,
+        priority: filters.priority,
+        page,
+        pageSize,
+      }),
+    [search, filters.direction, filters.priority, page, pageSize]
+  );
+  const { result, loading: pageLoading, reload } = useServerPage(fetchPage);
+  const pageProjectMasters = result?.items ?? [];
+  useEffect(() => setTotal(result?.total ?? null), [result]);
 
   const handleDirectionChange = (newDirectionId: string) => {
     setDirectionId(newDirectionId);
@@ -286,9 +300,11 @@ function ProjectsCadresPage() {
     try {
       if (editingProject) {
         await updateProjectMaster(editingProject.id, projectData);
+        reload();
         showSuccess('Succès', 'Projet mis à jour.');
       } else {
         await addProjectMaster(projectData);
+        reload();
         showSuccess('Succès', 'Projet créé avec succès.');
       }
     } catch (error) {
@@ -311,6 +327,7 @@ function ProjectsCadresPage() {
 
     try {
       await deleteProjectMaster(deletingProject.id);
+      reload();
       showSuccess('Supprimé', 'Le projet a été supprimé.');
     } catch (error) {
       console.error('Error deleting project:', error);
@@ -349,7 +366,7 @@ function ProjectsCadresPage() {
             <div className="flex items-center gap-4">
               <Library className="w-8 h-8 text-primary" />
               <div>
-                <CardTitle>Liste des projets ({filteredProjectMasters.length})</CardTitle>
+                <CardTitle>Liste des projets ({total ?? pageProjectMasters.length})</CardTitle>
                 <CardDescription>
                   Ces projets servent à regrouper plusieurs appels d'offres sous une même entité thématique ou
                   budgétaire.
@@ -587,66 +604,78 @@ function ProjectsCadresPage() {
               </Select>
             </div>
           </div>
-          {filteredProjectMasters.length > 0 ? (
-            <ScrollArea className="h-[520px]">
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead className="text-center">Identifiant</TableHead>
-                    <TableHead className="text-center">Titre</TableHead>
-                    <TableHead className="text-center">Direction / Division</TableHead>
-                    <TableHead className="text-center">Priorité</TableHead>
-                    <TableHead className="text-center">Date prévue pour le lancement</TableHead>
-                    <TableHead className="text-center">Nature des travaux</TableHead>
-                    <TableHead className="text-center">Mode passation</TableHead>
-                    <TableHead className="text-center">Projet PPM</TableHead>
-                    <TableHead className="text-center">Créé le</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {filteredProjectMasters.map((project: ProjectMaster) => (
-                    <TableRow key={project.id}>
-                      <TableCell className="font-mono text-xs text-center">{project.identifier}</TableCell>
-                      <TableCell className="font-medium text-center">
-                        <TransitionLink href={`/projects-cadres/${project.id}`} className="hover:underline">
-                          {project.title}
-                        </TransitionLink>
-                      </TableCell>
-                      <TableCell className="text-center">
-                        {directionMap.get(project.directionId) || project.directionId} &gt;{' '}
-                        {divisionMap.get(project.divisionId) || project.divisionId}
-                      </TableCell>
-                      <TableCell className="text-center">
-                        <Badge className={cn(priorityColor[project.priority as keyof typeof priorityColor])}>
-                          {project.priority}
-                        </Badge>
-                      </TableCell>
-                      <TableCell className="text-center">
-                        {project.expectedLaunchDate
-                          ? formatDateTime(project.expectedLaunchDate, 'dd/MM/yyyy', false)
-                          : ''}
-                      </TableCell>
-                      <TableCell className="text-center">{project.nature}</TableCell>
-                      <TableCell className="text-center">{project.passationMode}</TableCell>
-                      <TableCell className="text-center">
-                        <Badge
-                          className={
-                            project.isPpm
-                              ? 'bg-green-100 text-green-800 border-green-200'
-                              : 'bg-gray-100 text-gray-800 border-gray-200'
-                          }
-                        >
-                          {project.isPpm ? 'Oui' : 'Non'}
-                        </Badge>
-                      </TableCell>
-                      <TableCell className="text-center">
-                        {project.createdAt ? formatDateTime(project.createdAt, 'dd/MM/yyyy') : ''}
-                      </TableCell>
+          {result === null ? (
+            <ProjectsCadresTableSkeleton />
+          ) : pageProjectMasters.length > 0 ? (
+            <>
+              <ScrollArea className={pageLoading ? 'h-[520px] opacity-60 transition-opacity' : 'h-[520px]'}>
+                <Table>
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead className="text-center">Identifiant</TableHead>
+                      <TableHead className="text-center">Titre</TableHead>
+                      <TableHead className="text-center">Direction / Division</TableHead>
+                      <TableHead className="text-center">Priorité</TableHead>
+                      <TableHead className="text-center">Date prévue pour le lancement</TableHead>
+                      <TableHead className="text-center">Nature des travaux</TableHead>
+                      <TableHead className="text-center">Mode passation</TableHead>
+                      <TableHead className="text-center">Projet PPM</TableHead>
+                      <TableHead className="text-center">Créé le</TableHead>
                     </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
-            </ScrollArea>
+                  </TableHeader>
+                  <TableBody>
+                    {pageProjectMasters.map((project: ProjectMaster) => (
+                      <TableRow key={project.id}>
+                        <TableCell className="font-mono text-xs text-center">{project.identifier}</TableCell>
+                        <TableCell className="font-medium text-center">
+                          <TransitionLink href={`/projects-cadres/${project.id}`} className="hover:underline">
+                            {project.title}
+                          </TransitionLink>
+                        </TableCell>
+                        <TableCell className="text-center">
+                          {directionMap.get(project.directionId) || project.directionId} &gt;{' '}
+                          {divisionMap.get(project.divisionId) || project.divisionId}
+                        </TableCell>
+                        <TableCell className="text-center">
+                          <Badge className={cn(priorityColor[project.priority as keyof typeof priorityColor])}>
+                            {project.priority}
+                          </Badge>
+                        </TableCell>
+                        <TableCell className="text-center">
+                          {project.expectedLaunchDate
+                            ? formatDateTime(project.expectedLaunchDate, 'dd/MM/yyyy', false)
+                            : ''}
+                        </TableCell>
+                        <TableCell className="text-center">{project.nature}</TableCell>
+                        <TableCell className="text-center">{project.passationMode}</TableCell>
+                        <TableCell className="text-center">
+                          <Badge
+                            className={
+                              project.isPpm
+                                ? 'bg-green-100 text-green-800 border-green-200'
+                                : 'bg-gray-100 text-gray-800 border-gray-200'
+                            }
+                          >
+                            {project.isPpm ? 'Oui' : 'Non'}
+                          </Badge>
+                        </TableCell>
+                        <TableCell className="text-center">
+                          {project.createdAt ? formatDateTime(project.createdAt, 'dd/MM/yyyy') : ''}
+                        </TableCell>
+                      </TableRow>
+                    ))}
+                  </TableBody>
+                </Table>
+              </ScrollArea>
+              <Pagination
+                page={page}
+                pageSize={pageSize}
+                total={total ?? 0}
+                onPageChange={setPage}
+                onPageSizeChange={setPageSize}
+                loading={pageLoading}
+              />
+            </>
           ) : (
             <div className="text-center py-16 border-2 border-dashed rounded-lg">
               <h3 className="text-xl font-semibold">Aucun Résultat</h3>
@@ -659,4 +688,13 @@ function ProjectsCadresPage() {
   );
 }
 
-export default withAuth(ProjectsCadresPage, ['Admin', 'ST', 'Consultant']);
+const AuthedProjectsCadresPage = withAuth(ProjectsCadresPage, ['Admin', 'ST', 'Consultant']);
+
+// useSearchParams (the page and size live in the URL) needs a Suspense boundary
+export default function ProjectsCadresRoute() {
+  return (
+    <Suspense fallback={<ProjectsCadresPageSkeleton />}>
+      <AuthedProjectsCadresPage />
+    </Suspense>
+  );
+}

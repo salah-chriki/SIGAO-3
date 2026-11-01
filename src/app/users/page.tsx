@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useMemo, useEffect } from 'react';
+import { Suspense, useState, useMemo, useEffect, useCallback } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useAuthStore } from '@/stores/auth-store';
@@ -34,6 +34,10 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { useHasHydrated } from '@/hooks/use-has-hydrated';
 import { ALL_USER_ROLES, hasUserPermission } from '@/lib/user-permissions';
 import { getRoleLabel } from '@/lib/role-labels';
+import { getUsersPage } from '@/lib/data';
+import { useUrlPaging } from '@/hooks/use-url-paging';
+import { useServerPage } from '@/hooks/use-server-page';
+import { Pagination } from '@/components/shared/pagination';
 
 // Loading skeleton component that follows UI/UX best practices
 function UsersPageSkeleton() {
@@ -119,6 +123,7 @@ function UsersPage() {
 
   const [deletingUser, setDeletingUser] = useState<User | null>(null);
   const [searchTerm, setSearchTerm] = useState('');
+  const [search, setSearch] = useState(''); // the search the list follows, 300 ms behind the input
   const [selectedRole, setSelectedRole] = useState('all');
   const [selectedDirection, setSelectedDirection] = useState('all');
   const [selectedDivision, setSelectedDivision] = useState('all');
@@ -129,15 +134,30 @@ function UsersPage() {
     return Array.from(roles).sort();
   }, [allUsers]);
 
-  const filteredUsers = useMemo(() => {
-    return allUsers.filter(u => {
-      const matchesSearch = searchTerm === '' || u.fullName.toLowerCase().includes(searchTerm.toLowerCase());
-      const matchesRole = selectedRole === 'all' || u.role === selectedRole;
-      const matchesDirection = selectedDirection === 'all' || u.directionId === selectedDirection;
-      const matchesDivision = selectedDivision === 'all' || u.divisionId === selectedDivision;
-      return matchesSearch && matchesRole && matchesDirection && matchesDivision;
-    });
-  }, [allUsers, searchTerm, selectedRole, selectedDirection, selectedDivision]);
+  useEffect(() => {
+    const timer = setTimeout(() => setSearch(searchTerm), 300);
+    return () => clearTimeout(timer);
+  }, [searchTerm]);
+
+  // The list is filtered and paged on the server; the full list above only feeds the filter dropdowns
+  const [total, setTotal] = useState<number | null>(null);
+  const filterKey = JSON.stringify([search, selectedRole, selectedDirection, selectedDivision]);
+  const { page, pageSize, setPage, setPageSize } = useUrlPaging(filterKey, total);
+  const fetchPage = useCallback(
+    () =>
+      getUsersPage({
+        search,
+        role: selectedRole,
+        directionId: selectedDirection,
+        divisionId: selectedDivision,
+        page,
+        pageSize,
+      }),
+    [search, selectedRole, selectedDirection, selectedDivision, page, pageSize]
+  );
+  const { result, loading: pageLoading, reload } = useServerPage(fetchPage);
+  const pageUsers = result?.items ?? [];
+  useEffect(() => setTotal(result?.total ?? null), [result]);
 
   // Fetch users when component mounts
   useEffect(() => {
@@ -168,6 +188,7 @@ function UsersPage() {
       const { deleteUser } = useAuthStore.getState();
       await deleteUser(deletingUser.id);
       await fetchUsers(); // Re-fetch users to update the store
+      reload();
       showSuccess('Supprimé', "L'utilisateur a été supprimé.");
     } catch (error) {
       console.error('Error deleting user:', error);
@@ -195,7 +216,7 @@ function UsersPage() {
             <div className="flex items-center gap-4">
               <UsersIcon className="w-8 h-8 text-primary" />
               <div>
-                <CardTitle>Liste des Utilisateurs ({filteredUsers.length})</CardTitle>
+                <CardTitle>Liste des Utilisateurs ({total ?? pageUsers.length})</CardTitle>
                 <CardDescription>
                   Liste de tous les utilisateurs du système. Utilisez les filtres pour affiner votre recherche.
                 </CardDescription>
@@ -277,7 +298,7 @@ function UsersPage() {
               </Select>
             </div>
           </div>
-          <ScrollArea className="h-[600px]">
+          <ScrollArea className={pageLoading ? 'h-[600px] opacity-60 transition-opacity' : 'h-[600px]'}>
             <Table>
               <TableHeader>
                 <TableRow>
@@ -289,7 +310,7 @@ function UsersPage() {
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {filteredUsers.map(u => {
+                {pageUsers.map(u => {
                   const isSelf = user && u.id === user.id;
                   return (
                     <TableRow key={u.id}>
@@ -367,10 +388,27 @@ function UsersPage() {
               </TableBody>
             </Table>
           </ScrollArea>
+          <Pagination
+            page={page}
+            pageSize={pageSize}
+            total={total ?? 0}
+            onPageChange={setPage}
+            onPageSizeChange={setPageSize}
+            loading={pageLoading}
+          />
         </CardContent>
       </Card>
     </div>
   );
 }
 
-export default withAuth(UsersPage, ALL_USER_ROLES);
+const AuthedUsersPage = withAuth(UsersPage, ALL_USER_ROLES);
+
+// useSearchParams (the page and size live in the URL) needs a Suspense boundary
+export default function UsersRoute() {
+  return (
+    <Suspense fallback={<UsersPageSkeleton />}>
+      <AuthedUsersPage />
+    </Suspense>
+  );
+}

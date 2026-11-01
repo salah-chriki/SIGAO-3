@@ -24,6 +24,46 @@ export const getProjectsForKpis = (): Promise<ProjectKpis[]> => fetchFromApi<Pro
 
 export const getProjectMasters = (): Promise<ProjectMaster[]> => fetchFromApi<ProjectMaster[]>('projectMasters');
 
+/** One page of a list the server filters and pages ({ items, total }) */
+export interface PagedResult<T> {
+  items: T[];
+  total: number;
+}
+
+export interface UsersPageQuery {
+  search?: string;
+  role?: string;
+  directionId?: string;
+  divisionId?: string;
+  page: number;
+  pageSize: number;
+}
+
+export interface ProjectMastersPageQuery {
+  search?: string;
+  directionId?: string;
+  priority?: string;
+  page: number;
+  pageSize: number;
+}
+
+// 'all' is the filter dropdowns' "no filter"; the server takes it as such, so it is not sent
+function pageQueryString(query: object): string {
+  const params = new URLSearchParams();
+  for (const [key, value] of Object.entries(query)) {
+    if (value !== undefined && value !== '' && value !== 'all') params.set(key, String(value));
+  }
+  return params.toString();
+}
+
+// The /users page's list, filtered and paged on the server (same scope and order as getUsers)
+export const getUsersPage = (query: UsersPageQuery): Promise<PagedResult<User>> =>
+  fetchFromApi<PagedResult<User>>(`users/page?${pageQueryString(query)}`, { cache: 'no-store' });
+
+// The /projects-cadres page's list, filtered and paged on the server (same scope and order as getProjectMasters)
+export const getProjectMastersPage = (query: ProjectMastersPageQuery): Promise<PagedResult<ProjectMaster>> =>
+  fetchFromApi<PagedResult<ProjectMaster>>(`projectMasters/page?${pageQueryString(query)}`, { cache: 'no-store' });
+
 export const getNotifications = (): Promise<Notification[]> =>
   fetchFromApi<Notification[]>(`notifications/my-notifications`);
 
