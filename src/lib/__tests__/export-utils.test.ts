@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { exportToCSV, exportToExcel, formatProjectDataForExport } from '../export-utils';
+import { exportToCSV, exportToExcel, formatProjectDataForExport, neutralizeFormula } from '../export-utils';
 
 const mockWriteBuffer = vi.fn().mockResolvedValue(new ArrayBuffer(8));
 const mockAddRow = vi.fn();
@@ -125,5 +125,32 @@ describe('export-utils', () => {
     it('returns empty array for empty input', () => {
       expect(formatProjectDataForExport([])).toEqual([]);
     });
+  });
+});
+
+describe('neutralizeFormula (CSV injection)', () => {
+  it('prefixes cells a spreadsheet would evaluate', () => {
+    expect(neutralizeFormula('=HYPERLINK("http://x.test","a")')).toBe("'=HYPERLINK(\"http://x.test\",\"a\")");
+    expect(neutralizeFormula('+1+1')).toBe("'+1+1");
+    expect(neutralizeFormula('@SUM(1)')).toBe("'@SUM(1)");
+    expect(neutralizeFormula('-2+3')).toBe("'-2+3");
+    expect(neutralizeFormula('	=1')).toBe("'	=1");
+  });
+
+  it('leaves ordinary values alone', () => {
+    expect(neutralizeFormula('-')).toBe('-');
+    expect(neutralizeFormula('-12,5')).toBe('-12,5');
+    expect(neutralizeFormula("Appel d'offres")).toBe("Appel d'offres");
+    expect(neutralizeFormula(42)).toBe(42);
+    expect(neutralizeFormula(null)).toBeNull();
+  });
+
+  it('reaches nested values and is applied by exportToCSV', () => {
+    expect(neutralizeFormula([{ a: { b: '=1' } }])).toEqual([{ a: { b: "'=1" } }]);
+    vi.spyOn(URL, 'createObjectURL').mockReturnValue('blob:x');
+    // exportToCSV uses require(), which bypasses vi.mock: spy on the real module, as the test above does
+    const spy = vi.spyOn(require('json-2-csv'), 'json2csv');
+    exportToCSV([{ titre: '=1+1' }], 'f');
+    expect(spy).toHaveBeenCalledWith([{ titre: "'=1+1" }]);
   });
 });

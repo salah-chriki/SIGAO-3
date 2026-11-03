@@ -2,6 +2,23 @@ import { ProjectSummary } from '@/models/project';
 import { formatDateTime } from '@/lib/formatDateTime';
 
 /**
+ * Neutralise spreadsheet formulas (CSV injection, CWE-1236): a text cell that starts with = + - @ tab or CR is
+ * evaluated as a formula when the file is opened in Excel, so it gets a leading apostrophe. Numbers, plain
+ * numeric strings and the '-' placeholder are left alone.
+ */
+export function neutralizeFormula<T>(value: T): T {
+  if (typeof value === 'string') {
+    const risky = /^[=+\-@\t\r]/.test(value) && value !== '-' && !/^[+-]?\d+([.,]\d+)?$/.test(value);
+    return (risky ? `'${value}` : value) as T;
+  }
+  if (Array.isArray(value)) return value.map(neutralizeFormula) as T;
+  if (value && typeof value === 'object' && !(value instanceof Date)) {
+    return Object.fromEntries(Object.entries(value).map(([k, v]) => [k, neutralizeFormula(v)])) as T;
+  }
+  return value;
+}
+
+/**
  * Export data to CSV format
  * @param data - Array of objects to export
  * @param filename - Name of the exported file (without extension)
@@ -12,7 +29,7 @@ export function exportToCSV(data: any[], filename: string): void {
     const json2csv = require('json-2-csv');
 
     // Convert data to CSV
-    const csv = json2csv.json2csv(data);
+    const csv = json2csv.json2csv(neutralizeFormula(data));
 
     // Create blob and download
     const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
