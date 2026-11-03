@@ -184,14 +184,16 @@ describe.each([
     it('no token: returns false and loads nothing', async () => {
       await expect(useAuthStore.getState().restoreSession()).resolves.toBe(false);
       expect(state()).toEqual({ user: null, token: null, isAuthenticated: false, passwordStatus: null, ...empty });
-      expect(backend.requested).toEqual([]);
+      // logging out also asks our own server to clear the HttpOnly session cookie
+      expect(backend.requested.filter(r => r !== 'auth/logout')).toEqual([]);
     });
 
     it('expired token: logs out without calling the backend', async () => {
       useAuthStore.setState({ token: jwt(-60) });
       await expect(useAuthStore.getState().restoreSession()).resolves.toBe(false);
       expect(state()).toEqual({ user: null, token: null, isAuthenticated: false, passwordStatus: null, ...empty });
-      expect(backend.requested).toEqual([]);
+      // logging out also asks our own server to clear the HttpOnly session cookie
+      expect(backend.requested.filter(r => r !== 'auth/logout')).toEqual([]);
     });
 
     it('token rejected by the backend: logs out and loads no data', async () => {

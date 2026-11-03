@@ -201,10 +201,12 @@ export function logoutAndRedirect() {
   if (typeof window !== 'undefined') {
     // Clear any stored authentication data
     localStorage.removeItem('token');
-    document.cookie = 'token=; path=/; expires=Thu, 01 Jan 1970 00:00:00 GMT';
-
-    // Redirect to login
-    window.location.href = '/login';
+    // The session cookie is HttpOnly: the server clears it, then we leave
+    fetch('/api/auth/logout', { method: 'POST', credentials: 'include', keepalive: true })
+      .catch(() => {})
+      .finally(() => {
+        window.location.href = '/login';
+      });
   }
 }
 

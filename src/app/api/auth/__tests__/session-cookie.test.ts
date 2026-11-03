@@ -1,0 +1,69 @@
+// @vitest-environment node
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import { NextRequest } from 'next/server';
+import { POST as login } from '../login/route';
+import { POST as logout } from '../logout/route';
+import { middleware } from '@/middleware';
+
+const b64 = (o: object) => Buffer.from(JSON.stringify(o)).toString('base64url');
+const exp = Math.floor(Date.now() / 1000) + 3600;
+const REAL = `${b64({ alg: 'HS256' })}.${b64({ exp })}.real-signature`;
+
+const request = (url: string, init: RequestInit & { headers?: Record<string, string> } = {}) => new NextRequest(url, init as never);
+
+describe('login route', () => {
+  beforeEach(() => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => Response.json({ token: REAL, user: { id: 'u1', role: 'Admin' }, expiresAt: new Date(exp * 1000).toISOString() }))
+    );
+  });
+  afterEach(() => vi.unstubAllGlobals());
+
+  it('keeps the JWT in an HttpOnly SameSite=Strict cookie and out of the response body', async () => {
+    const response = await login(request('http://app.test/api/auth/login', { method: 'POST', body: '{}' }));
+    const body = await response.json();
+    expect(JSON.stringify(body)).not.toContain('real-signature');
+    expect(body.user.id).toBe('u1');
+    const cookie = response.headers.get('set-cookie')!;
+    expect(cookie).toContain(`token=${REAL}`);
+    expect(cookie).toMatch(/HttpOnly/i);
+    expect(cookie).toMatch(/SameSite=strict/i);
+    expect(cookie).not.toMatch(/;\s*Secure/i); // plain http in this request
+  });
+
+  it('marks the cookie Secure behind https', async () => {
+    const response = await login(request('http://app.test/api/auth/login', { method: 'POST', body: '{}', headers: { 'x-forwarded-proto': 'https' } }));
+    expect(response.headers.get('set-cookie')).toMatch(/;\s*Secure/i);
+  });
+
+  it('passes a refusal through and sets no cookie', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => Response.json({ message: 'Invalid email or password' }, { status: 401 })));
+    const response = await login(request('http://app.test/api/auth/login', { method: 'POST', body: '{}' }));
+    expect(response.status).toBe(401);
+    expect(response.headers.get('set-cookie')).toBeNull();
+  });
+});
+
+describe('logout route', () => {
+  it('expires the cookie', async () => {
+    const cookie = (await logout()).headers.get('set-cookie')!;
+    expect(cookie).toMatch(/token=;/);
+    expect(cookie).toMatch(/Max-Age=0/i);
+    expect(cookie).toMatch(/HttpOnly/i);
+  });
+});
+
+describe('middleware', () => {
+  const forwarded = (req: NextRequest) => middleware(req).headers.get('x-middleware-request-authorization');
+
+  it('replaces whatever Authorization the page sent with the cookie token', () => {
+    const req = request('http://app.test/api/projects', { headers: { authorization: 'Bearer placeholder', cookie: `token=${REAL}` } });
+    expect(forwarded(req)).toBe(`Bearer ${REAL}`);
+  });
+
+  it('drops a page-supplied Authorization when there is no session cookie', () => {
+    const req = request('http://app.test/api/projects', { headers: { authorization: 'Bearer forged' } });
+    expect(forwarded(req)).toBeNull();
+  });
+});

@@ -189,12 +189,10 @@ export const useAuthStore = create<AuthState>()(
           }
         }
 
+        // `token` is a placeholder with the real token's expiry: the JWT itself is in an HttpOnly cookie that the
+        // server set (src/app/api/auth/login/route.ts) and scripts cannot read
         const { user, token } = await response.json();
 
-        // Manually set cookie for server components with secure settings
-        document.cookie = `token=${token}; path=/; max-age=604800; SameSite=Lax`;
-
-        // Also ensure localStorage is updated for consistency
         localStorage.setItem('token', token);
 
         set({ user, token, isAuthenticated: true });
@@ -245,8 +243,8 @@ export const useAuthStore = create<AuthState>()(
       },
 
       logout: () => {
-        // Clear cookie
-        document.cookie = 'token=; path=/; expires=Thu, 01 Jan 1970 00:00:00 GMT';
+        // The session cookie is HttpOnly: only the server can clear it
+        void fetch('/api/auth/logout', { method: 'POST', credentials: 'include', keepalive: true }).catch(() => {});
         // Clear localStorage for consistency
         localStorage.removeItem('token');
         // Clear all stores on logout

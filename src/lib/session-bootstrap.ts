@@ -9,6 +9,7 @@
  * stores apply it with their unchanged success and error handling.
  */
 import type { PasswordStatus } from '@/models/password';
+import { cookies } from 'next/headers';
 import { getApiBaseUrl } from './api-config';
 import { fetchFromApi } from './api';
 import { getDirections, getDivisions, getNotifications, getProjectMasters, getProjects } from './data';
@@ -65,7 +66,14 @@ export async function getStartupData(datasets: StartupDataset[]): Promise<Startu
  */
 export async function getSessionBootstrap(token: string, datasets: StartupDataset[]): Promise<SessionBootstrap> {
   const API_URL = getApiBaseUrl();
-  const auth = { Authorization: `Bearer ${token}` };
+  // The page only holds a placeholder: the real token is in the HttpOnly cookie
+  let sessionToken = token;
+  try {
+    sessionToken = (await cookies()).get('token')?.value ?? token;
+  } catch {
+    /* not inside a request (tests, scripts): keep the token we were given */
+  }
+  const auth = { Authorization: `Bearer ${sessionToken}` };
 
   let validate: SessionBootstrap['validate'];
   try {
