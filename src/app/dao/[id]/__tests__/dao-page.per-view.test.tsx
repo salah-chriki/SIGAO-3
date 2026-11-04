@@ -1,5 +1,5 @@
 /**
- * /dao/[id] with PER_VIEW_DATA on (perf/adr/0002 step 3): the page fetches only its project from
+ * /dao/[id] (perf/adr/0002 step 3): the page fetches only its project from
  * GET /projects/{id}/full. Same expectations as the characterization (role views, header, not found, mutation),
  * plus what the new path adds: no full-list request, 403 shown as access denied, retry on errors, no stale result
  * when the user switches project, and the list's copy kept fresh for the next page.
@@ -34,11 +34,10 @@ import DaoDetailsPage from '../page';
 import { useProjectStore } from '@/stores/project-store';
 
 beforeEach(() => {
-  window.__SIGAO_FLAGS__ = { PER_VIEW_DATA: true } as never;
   resetDetailStores('SM');
 });
 
-describe('/dao/[id] (PER_VIEW_DATA on: the project from /projects/{id}/full)', () => {
+describe('/dao/[id] (the project from /projects/{id}/full)', () => {
   it('shows the skeleton, then the header and the role view, without requesting the full list', async () => {
     render(<DaoDetailsPage />);
     expect(screen.queryByRole('heading', { level: 1 })).toBeNull();

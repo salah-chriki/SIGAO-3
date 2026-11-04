@@ -5,27 +5,21 @@
  *   → stores/auth-store.ts, SIGAO-API/perf/raw/architecture/web-deps.md) are recorded in
  *   .dependency-cruiser-known-violations.json and tolerated; any new cycle fails. When one of the known
  *   cycles is removed, regenerate the file with `npm run check:deps:baseline` so it can't come back.
- * - no-new-project-list-readers: perf/adr/0002 (PER_VIEW_DATA) moves pages off the global "all projects" store.
- *   Only the modules that read it today may import stores/project-store; a new page or component has to fetch
- *   the data it shows. Remove a module from the list when it is migrated (steps 3–4) — never add one.
+ * - no-new-project-list-readers: perf/adr/0002 moved pages off the global "all projects" store. Only the modules
+ *   below may import stores/project-store; a new page or component has to fetch the data it shows. Never add one.
  */
 const PROJECT_LIST_READERS = [
-  // still on the old path until ADR 0002 steps 3–4
-  'src/app/dao/\\[id\\]/',
+  // the pages that analyse every project, which ADR 0002 keeps on the full list
   'src/app/dao/new/page\\.tsx',
-  // the Admin dashboard: the store's KPI and recent-history datasets, not the project list (pinned by
-  // per-view-data.arch.test.ts); the role dashboards left the list in step 4
-  'src/app/dashboard/components/dashboard\\.tsx',
-  'src/app/overview/components/process-overview\\.tsx',
   'src/app/projects-cadres/\\[id\\]/page\\.tsx',
   'src/app/reports/page\\.tsx',
+  // the store's other datasets and its writes, not the project list (the per-view parts are pinned by
+  // src/test/architecture/per-view-data.arch.test.ts): the detail page and its role views (detail slot,
+  // updateProject), the Admin dashboard (KPIs, recent history), /overview (summary), document editing
+  'src/app/dao/\\[id\\]/',
+  'src/app/dashboard/components/dashboard\\.tsx',
+  'src/app/overview/components/process-overview\\.tsx',
   'src/components/shared/editable-dao-documents\\.tsx',
-  // both paths behind PER_VIEW_DATA; the per-view parts are pinned by src/test/architecture/per-view-data.arch.test.ts
-  'src/app/daos/page\\.tsx',
-  // the seam the Admin/Consultant supervision inbox reads through (pinned by per-view-data.arch.test.ts)
-  'src/hooks/use-pending-action-input\\.ts',
-  // the seam the role home pages read through (step 4, pinned by per-view-data.arch.test.ts)
-  'src/hooks/use-dashboard-projects\\.tsx',
   // the store's own plumbing
   'src/hooks/use-projects-dataset\\.ts',
   'src/stores/',

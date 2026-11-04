@@ -53,8 +53,7 @@ vi.setConfig({ testTimeout: 120_000 });
 
 const st = user('ST', { id: 'st1' });
 
-function prepare(project: Project, perViewData = false) {
-  window.__SIGAO_FLAGS__ = { PER_VIEW_DATA: perViewData } as never;
+function prepare(project: Project) {
   resetStores(st, [project]);
 }
 
@@ -103,18 +102,6 @@ describe('StDaoView: outline per stage', () => {
     prepare(p);
     view(p);
     expect(outline()).toMatchSnapshot();
-  });
-
-  it('PER_VIEW_DATA off reads the project from the store list, on uses the prop', () => {
-    const prop = projectAt('ELABORATION', { name: 'Version passée en prop' });
-    const listed = projectAt('ELABORATION', { name: 'Version de la liste' });
-    for (const flag of [false, true]) {
-      window.__SIGAO_FLAGS__ = { PER_VIEW_DATA: flag } as never;
-      resetStores(st, [listed]);
-      view(prop);
-      expect([flag, (screen.getAllByRole('textbox')[0] as HTMLInputElement).value]).toMatchSnapshot();
-      cleanup();
-    }
   });
 });
 

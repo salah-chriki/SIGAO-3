@@ -11,7 +11,7 @@
  * Server Action (the large `projects` load) finishes (SIGAO-API perf/diagnosis/s3-mount-probe.md). That timing comes
  * from the Server Action path, not from withAuth, and isn't reproducible without the Next.js router.
  *
- * Written before ADR 0002 is implemented and not to be edited while it is. They run with PER_VIEW_DATA off.
+ * Since ADR 0002 the session start-up doesn't load the project list at all; the first case pins that.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, render, screen, waitFor } from '@testing-library/react';
@@ -50,7 +50,7 @@ function gate() {
 const ADMIN = { id: 'u1', fullName: 'Admin', email: 'a@x', role: 'Admin' };
 
 beforeEach(() => {
-  window.__SIGAO_FLAGS__ = { PER_VIEW_DATA: false, SESSION_BOOTSTRAP: false } as never;
+  window.__SIGAO_FLAGS__ = { SESSION_BOOTSTRAP: false } as never;
   backend.projectsGate = null;
   backend.validate = { status: 200, body: { valid: true, user: ADMIN } };
   vi.stubGlobal(
@@ -83,15 +83,15 @@ afterEach(() => {
 
 const Page = () => <p>protected page</p>;
 
-describe('withAuth on a hard load (PER_VIEW_DATA off)', () => {
-  it('renders the page once the session is validated, without waiting for the projects dataset', async () => {
+describe('withAuth on a hard load', () => {
+  it('renders the page once the session is validated; the start-up never loads the project list', async () => {
     backend.projectsGate = gate();
     const Protected = withAuth(Page);
     render(<Protected />);
     expect(await screen.findByText('protected page')).toBeInTheDocument();
-    expect(useProjectStore.getState()._hydrated).toBe(false);
     await act(async () => backend.projectsGate!.release());
-    await waitFor(() => expect(useProjectStore.getState()._hydrated).toBe(true));
+    await new Promise(r => setTimeout(r, 20));
+    expect(useProjectStore.getState()._hydrated).toBe(false);
   });
 
   it('shows the skeleton, not the page, until validation returns', async () => {

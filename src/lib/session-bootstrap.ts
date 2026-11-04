@@ -12,11 +12,11 @@ import type { PasswordStatus } from '@/models/password';
 import { cookies } from 'next/headers';
 import { getApiBaseUrl } from './api-config';
 import { fetchFromApi } from './api';
-import { getDirections, getDivisions, getNotifications, getProjectMasters, getProjects } from './data';
+import { getDirections, getDivisions, getNotifications, getProjectMasters } from './data';
 
 export type Outcome<T> = { ok: true; data: T } | { ok: false; error: string };
 
-export type StartupDataset = 'directions' | 'divisions' | 'users' | 'projects' | 'projectMasters' | 'notifications';
+export type StartupDataset = 'directions' | 'divisions' | 'users' | 'projectMasters' | 'notifications';
 
 export type StartupData = Partial<Record<StartupDataset, Outcome<unknown>>>;
 
@@ -39,7 +39,6 @@ const loaders: Record<StartupDataset, () => Promise<unknown>> = {
   directions: getDirections,
   divisions: getDivisions,
   users: () => fetchFromApi('users'),
-  projects: getProjects,
   projectMasters: getProjectMasters,
   notifications: getNotifications,
 };

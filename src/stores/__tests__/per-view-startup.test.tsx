@@ -1,9 +1,8 @@
 /**
- * Session start-up with PER_VIEW_DATA on (perf/adr/0002): on a hard page load (restoreSession) the full project
- * list is no longer a start-up dataset, and pages that read it load it through useProjectsDataset. login() doesn't
- * load it either: since step 4 no dashboard reads it. For the role dashboards it starts their slim list instead
- * (lib/dashboard-projects), which the dashboard picks up when it mounts. With the flag off, start-up is pinned by
- * session-startup.characterization.test.ts (unchanged).
+ * Session start-up and the full project list (perf/adr/0002): neither restoreSession (a hard page load) nor login()
+ * loads it; the pages that read it load it through useProjectsDataset. For the role dashboards login() starts their
+ * slim list instead (lib/dashboard-projects), which the dashboard picks up when it mounts. The other start-up
+ * datasets are pinned by session-startup.characterization.test.ts.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { render, waitFor } from '@testing-library/react';
@@ -69,9 +68,9 @@ afterEach(() => {
   delete window.__SIGAO_FLAGS__;
 });
 
-describe.each([false, true])('start-up with PER_VIEW_DATA on (SESSION_BOOTSTRAP %s)', bootstrap => {
+describe.each([false, true])('start-up (SESSION_BOOTSTRAP %s)', bootstrap => {
   it('restoreSession loads the other datasets but not the project list', async () => {
-    window.__SIGAO_FLAGS__ = { PER_VIEW_DATA: true, SESSION_BOOTSTRAP: bootstrap };
+    window.__SIGAO_FLAGS__ = { SESSION_BOOTSTRAP: bootstrap };
     expect(await useAuthStore.getState().restoreSession()).toBe(true);
     expect(useDirectionStore.getState().directions).toEqual(ok.directions);
     expect(useProjectStore.getState()._hydrated).toBe(false);
@@ -79,7 +78,7 @@ describe.each([false, true])('start-up with PER_VIEW_DATA on (SESSION_BOOTSTRAP 
   });
 
   it('login() as SM skips the project list and starts the slim dashboard list, used once by the dashboard (step 4)', async () => {
-    window.__SIGAO_FLAGS__ = { PER_VIEW_DATA: true, SESSION_BOOTSTRAP: bootstrap };
+    window.__SIGAO_FLAGS__ = { SESSION_BOOTSTRAP: bootstrap };
     useAuthStore.setState({ token: null });
     await useAuthStore.getState().login({ email: 'sm@x', password: 'x' } as never);
     expect(useProjectStore.getState()._hydrated).toBe(false);
@@ -94,7 +93,7 @@ describe.each([false, true])('start-up with PER_VIEW_DATA on (SESSION_BOOTSTRAP 
   });
 
   it('login() as Admin skips the project list: its dashboard no longer reads it (step 2)', async () => {
-    window.__SIGAO_FLAGS__ = { PER_VIEW_DATA: true, SESSION_BOOTSTRAP: bootstrap };
+    window.__SIGAO_FLAGS__ = { SESSION_BOOTSTRAP: bootstrap };
     useAuthStore.setState({ token: null });
     const admin = { id: 'u-admin', fullName: 'Admin', email: 'a@x', role: 'Admin' };
     ok['auth/login'] = { user: admin, token: jwtFor() };
@@ -109,7 +108,7 @@ describe.each([false, true])('start-up with PER_VIEW_DATA on (SESSION_BOOTSTRAP 
   });
 
   it('a page using useProjectsDataset loads the project list itself', async () => {
-    window.__SIGAO_FLAGS__ = { PER_VIEW_DATA: true, SESSION_BOOTSTRAP: bootstrap };
+    window.__SIGAO_FLAGS__ = { SESSION_BOOTSTRAP: bootstrap };
     await useAuthStore.getState().restoreSession();
     const Page = () => {
       useProjectsDataset();
@@ -117,19 +116,5 @@ describe.each([false, true])('start-up with PER_VIEW_DATA on (SESSION_BOOTSTRAP 
     };
     render(<Page />);
     await waitFor(() => expect(useProjectStore.getState().projects).toEqual(ok.projects));
-  });
-});
-
-describe('useProjectsDataset with PER_VIEW_DATA off', () => {
-  it('does nothing (start-up loads the list)', async () => {
-    window.__SIGAO_FLAGS__ = { PER_VIEW_DATA: false };
-    useAuthStore.setState({ user: { id: 'u-sm', role: 'SM' } as never });
-    const Page = () => {
-      useProjectsDataset();
-      return null;
-    };
-    render(<Page />);
-    await new Promise(r => setTimeout(r, 20));
-    expect(backend.requested).not.toContain('projects');
   });
 });

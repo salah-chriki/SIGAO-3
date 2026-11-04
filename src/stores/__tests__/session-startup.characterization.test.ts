@@ -19,6 +19,7 @@ const backend = vi.hoisted(() => ({
   requested: [] as string[],
 }));
 
+// The full project list is not a start-up dataset (perf/adr/0002): `projects` is served but never requested
 const DATASETS = ['directions', 'divisions', 'users', 'projects', 'projectMasters', 'notifications/my-notifications'];
 
 function reply(path: string): Reply {
@@ -123,7 +124,7 @@ const loaded = {
   allUsers: fixtures.users,
   directions: fixtures.directions,
   divisions: fixtures.divisions,
-  projects: fixtures.projects,
+  projects: [],
   projectMasters: fixtures.projectMasters,
   notifications: fixtures.notifications,
   unreadCount: 1,
@@ -239,7 +240,7 @@ describe.each([
     });
 
     it('one dataset fails: that store stays empty, the others are filled', async () => {
-      backend.routes.set('projects', { status: 500, body: { message: 'timeout' } });
+      backend.routes.set('projectMasters', { status: 500, body: { message: 'timeout' } });
       const token = jwt(3600);
       useAuthStore.setState({ token });
       await expect(useAuthStore.getState().restoreSession()).resolves.toBe(true);
@@ -249,7 +250,7 @@ describe.each([
         isAuthenticated: true,
         passwordStatus: fixtures.passwordOk,
         ...loaded,
-        projects: [],
+        projectMasters: [],
       });
     });
 

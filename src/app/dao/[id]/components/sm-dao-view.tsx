@@ -86,7 +86,6 @@ export default function SmDaoView({ project, user }: SmDaoViewProps) {
   const { addNotification } = useNotificationStore();
   const { directions } = useDirectionStore();
   const { divisions } = useDivisionStore();
-  const { projects: allProjects } = useProjectStore();
   const fetchDocuments = useDocumentStore(state => state.fetchDocuments);
   const storedDocuments = useDocumentStore(state => state.getDocuments(project.id || ''));
 
@@ -345,19 +344,6 @@ export default function SmDaoView({ project, user }: SmDaoViewProps) {
 
       showSuccess('Retourné', 'DAO a été retourné au ST pour corrections.');
     });
-  };
-
-  const generateReference = (): string => {
-    const year = new Date().getFullYear();
-
-    // Filter projects with references that match the pattern "number/year"
-    const projectsWithRefForYear = allProjects.filter(
-      p => p.dao.reference && /^\d{1,2}\/\d{4}$/.test(p.dao.reference) && p.dao.reference.endsWith(`/${year}`)
-    );
-
-    const orderNumber = projectsWithRefForYear.length + 1;
-    const paddedOrderNumber = String(orderNumber).padStart(2, '0');
-    return `${paddedOrderNumber}/${year}`;
   };
 
   const handleSignDao = async (actionDate: Date) => {

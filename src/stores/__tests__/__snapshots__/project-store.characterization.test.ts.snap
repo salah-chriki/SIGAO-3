@@ -63,21 +63,21 @@ exports[`addProjectWithDocuments (bare fetch, not fetchFromApi) > without a toke
 }
 `;
 
-exports[`fetchProjectDetail (PER_VIEW_DATA detail page) > reports a "(404)" error as 1`] = `
+exports[`fetchProjectDetail (the detail page) > reports a "(404)" error as 1`] = `
 {
   "id": "p1",
   "status": 404,
 }
 `;
 
-exports[`fetchProjectDetail (PER_VIEW_DATA detail page) > reports a status-403 error as 1`] = `
+exports[`fetchProjectDetail (the detail page) > reports a status-403 error as 1`] = `
 {
   "id": "p1",
   "status": 403,
 }
 `;
 
-exports[`fetchProjectDetail (PER_VIEW_DATA detail page) > reports the real failure (generic network error) as 1`] = `
+exports[`fetchProjectDetail (the detail page) > reports the real failure (generic network error) as 1`] = `
 {
   "id": "p1",
   "status": "error",

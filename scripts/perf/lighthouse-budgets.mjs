@@ -11,7 +11,7 @@
 // full puppeteer download; the assertion it would make is the one below.
 //
 // Env: BASE_URL (http://localhost:3000), API_URL (http://localhost:5010/api), PERF_PASSWORD (the perf users'
-// password), FLAGS='{"PER_VIEW_DATA":true}' to set window.__SIGAO_FLAGS__ when the build doesn't have the flag.
+// password), FLAGS='{"SESSION_BOOTSTRAP":true}' to set window.__SIGAO_FLAGS__ when the build doesn't have a flag.
 // Writes one Lighthouse JSON report per run and SUMMARY.md to outDir (default .lighthouse/). Exit 1 = over budget.
 import fs from 'node:fs';
 import path from 'node:path';

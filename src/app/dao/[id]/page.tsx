@@ -13,14 +13,13 @@ import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import dynamic from 'next/dynamic';
 import Link from 'next/link';
-import { useEffect, useRef, type ReactNode } from 'react';
+import { useEffect, type ReactNode } from 'react';
 import { useAuthStore } from '@/stores/auth-store';
 import { withAuth } from '@/hooks/withAuth';
 import { PROJECT_STAGES } from '@/lib/types';
 import type { Project, ProjectStage } from '@/lib/types';
 import { resetFlagsForStage } from '@/lib/dev-stage-utils';
 import { RefreshCw } from 'lucide-react';
-import { isFlagOn } from '@/lib/feature-flags';
 import type { User } from '@/lib/types';
 
 // The page's frame in every state (loading, error, content), so nothing jumps when the dossier arrives
@@ -85,46 +84,9 @@ function LoadingPage() {
   );
 }
 
-// Old path: the project is found in the full project list the page loads
-function ListDaoDetailsPage() {
-  const params = useParams();
-  const id = params.id as string;
-
-  const { user } = useAuthStore();
-  const { projects, fetchProjects, _hydrated } = useProjectStore();
-
-  useEffect(() => {
-    if (user) {
-      fetchProjects();
-    }
-  }, [fetchProjects, user]);
-
-  const project = projects.find(p => p.id === id);
-
-  // Cache the last known project so re-fetches don't unmount the view
-  const cachedProjectRef = useRef<typeof project>(project);
-  if (project) {
-    cachedProjectRef.current = project;
-  }
-  const displayProject = project || cachedProjectRef.current;
-
-  // Only show loading skeleton on initial load (never had data yet)
-  const isInitialLoading = !user || (!_hydrated && !displayProject);
-
-  if (isInitialLoading) {
-    return <LoadingPage />;
-  }
-
-  if (!displayProject) {
-    return <NotFoundAlert />;
-  }
-
-  return <DaoDetailsContent project={displayProject} user={user} />;
-}
-
-// perf/adr/0002 step 3 (PER_VIEW_DATA): only this project, from GET /projects/{id}/full (the same Project as its
+// perf/adr/0002 step 3: only this project, from GET /projects/{id}/full (the same Project as its
 // element of the full list). A project outside the user's scope answers 403, shown as "access denied".
-function PerViewDaoDetailsPage() {
+function DaoDetailsPage() {
   const params = useParams();
   const id = params.id as string;
 
@@ -299,10 +261,6 @@ function DaoDetailsContent({ project: displayProject, user }: { project: Project
       {renderView()}
     </main>
   );
-}
-
-function DaoDetailsPage() {
-  return isFlagOn('PER_VIEW_DATA') ? <PerViewDaoDetailsPage /> : <ListDaoDetailsPage />;
 }
 
 export default withAuth(DaoDetailsPage);

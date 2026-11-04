@@ -27,23 +27,14 @@ function pendingStartupDatasets(): StartupDataset[] {
   const pending: StartupDataset[] = ['users', 'notifications'];
   if (!useDirectionStore.getState()._hydrated) pending.push('directions');
   if (!useDivisionStore.getState()._hydrated) pending.push('divisions');
-  if (!useProjectStore.getState()._hydrated && projectsAtStartup()) pending.push('projects');
   if (!useProjectMasterStore.getState()._hydrated) pending.push('projectMasters');
   return pending;
 }
 
-// perf/adr/0002 (PER_VIEW_DATA): the full project list is not a start-up dataset; the pages that read it
-// (/reports, /projects-cadres/[id], /dao/new) load it themselves (hooks/use-projects-dataset), so a page that
-// doesn't use it isn't held back by it. No dashboard reads it since step 4: login() instead starts the role home's
-// slim list (lib/dashboard-projects), because loading a list only after the dashboard mounts was slower
-// (SM login 0.73 -> 1.28 s, perf/migration/step1-journeys-off-vs-on.md).
-function projectsAtStartup(): boolean {
-  return !isFlagOn('PER_VIEW_DATA');
-}
-
-function startupProjects(fetchProjects: () => Promise<void>): Promise<void> {
-  return projectsAtStartup() ? fetchProjects() : Promise.resolve();
-}
+// perf/adr/0002: the full project list is not a start-up dataset. The pages that read it (/reports,
+// /projects-cadres/[id], /dao/new) load it themselves (hooks/use-projects-dataset); every other page fetches the
+// data it shows. login() starts the role home's slim list (lib/dashboard-projects), because loading a list only
+// after the dashboard mounts was slower (SM login 0.73 -> 1.28 s, perf/migration/step1-journeys-off-vs-on.md).
 
 // Hands each dataset's outcome to its store's usual fetch, so success and error handling stay the stores' own
 function applyStartupData(
@@ -61,7 +52,6 @@ function applyStartupData(
     useDirectionStore.getState().fetchDirections(preloaded('directions')),
     useDivisionStore.getState().fetchDivisions(preloaded('divisions')),
     fetchUsers(preloaded('users')),
-    startupProjects(() => useProjectStore.getState().fetchProjects(preloaded('projects'))),
     useProjectMasterStore.getState().fetchProjectMasters(preloaded('projectMasters')),
     useNotificationStore.getState().fetchNotifications(preloaded('notifications')),
   ]);
@@ -232,7 +222,7 @@ export const useAuthStore = create<AuthState>()(
         await new Promise(resolve => setTimeout(resolve, 100));
 
         // In flight while the start-up datasets load; the dashboard picks it up when it mounts
-        if (!projectsAtStartup() && homeReadsDashboardProjects(user?.role)) prefetchDashboardProjects();
+        if (homeReadsDashboardProjects(user?.role)) prefetchDashboardProjects();
 
         try {
           if (isFlagOn('SESSION_BOOTSTRAP')) {
@@ -243,7 +233,6 @@ export const useAuthStore = create<AuthState>()(
               useDirectionStore.getState().fetchDirections(),
               useDivisionStore.getState().fetchDivisions(),
               get().fetchUsers(),
-              startupProjects(() => useProjectStore.getState().fetchProjects()),
               useProjectMasterStore.getState().fetchProjectMasters(),
               useNotificationStore.getState().fetchNotifications(),
             ]);
@@ -403,7 +392,6 @@ export const useAuthStore = create<AuthState>()(
               useDirectionStore.getState().fetchDirections(),
               useDivisionStore.getState().fetchDivisions(),
               get().fetchUsers(),
-              startupProjects(() => useProjectStore.getState().fetchProjects()),
               useProjectMasterStore.getState().fetchProjectMasters(),
               useNotificationStore.getState().fetchNotifications(),
             ]);

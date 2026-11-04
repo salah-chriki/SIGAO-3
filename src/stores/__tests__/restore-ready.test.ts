@@ -71,7 +71,6 @@ afterEach(() => {
 
 describe('restoreSession onReady', () => {
   it('fires once the user is validated, before the start-up datasets have loaded', async () => {
-    window.__SIGAO_FLAGS__ = { PER_VIEW_DATA: false };
     backend.holdPaths.add('directions');
     const onReady = vi.fn(() => {
       expect(useAuthStore.getState().user?.id).toBe('u-sm');
@@ -90,14 +89,13 @@ describe('restoreSession onReady', () => {
   });
 
   it('fires with SESSION_BOOTSTRAP on too, once the user is set', async () => {
-    window.__SIGAO_FLAGS__ = { PER_VIEW_DATA: true, SESSION_BOOTSTRAP: true };
+    window.__SIGAO_FLAGS__ = { SESSION_BOOTSTRAP: true };
     const onReady = vi.fn(() => expect(useAuthStore.getState().isAuthenticated).toBe(true));
     expect(await useAuthStore.getState().restoreSession({ onReady })).toBe(true);
     expect(onReady).toHaveBeenCalledTimes(1);
   });
 
   it('does not fire when the password must be changed', async () => {
-    window.__SIGAO_FLAGS__ = { PER_VIEW_DATA: false };
     const original = ok['auth/password-status'];
     ok['auth/password-status'] = { needsChange: true, isExpired: false, daysUntilExpiration: 0 };
     const handle = vi.fn();

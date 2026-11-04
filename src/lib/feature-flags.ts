@@ -8,8 +8,6 @@
 export interface RuntimeFlags {
   /** perf/adr/0001: load session start-up data with one server action instead of six */
   SESSION_BOOTSTRAP?: boolean;
-  /** perf/adr/0002: pages fetch the data they show (/daos paged on the server) instead of the start-up loading every project */
-  PER_VIEW_DATA?: boolean;
 }
 
 declare global {
@@ -20,7 +18,6 @@ declare global {
 
 const buildTimeFlags: RuntimeFlags = {
   SESSION_BOOTSTRAP: process.env.NEXT_PUBLIC_SESSION_BOOTSTRAP === '1',
-  PER_VIEW_DATA: process.env.NEXT_PUBLIC_PER_VIEW_DATA === '1',
 };
 
 export function isFlagOn(name: keyof RuntimeFlags): boolean {

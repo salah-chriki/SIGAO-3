@@ -24,7 +24,7 @@ export default function DashboardPage() {
   // FunctionalAdmin has no dossiers: straight to user management
   if (user.role === 'FunctionalAdmin') redirect('/users');
 
-  // perf/adr/0002 step 4: with PER_VIEW_DATA on, the role home loads its own slim list instead of the full one
+  // perf/adr/0002 step 4: the role home loads its own slim list
   return (
     <DashboardProjectsProvider enabled={homeReadsDashboardProjects(user.role)}>
       <RoleHome user={user}>{renderRoleDashboard(user)}</RoleHome>

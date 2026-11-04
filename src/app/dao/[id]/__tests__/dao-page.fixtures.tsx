@@ -1,5 +1,5 @@
 /**
- * Shared by the /dao/[id] characterization (old path) and per-view (PER_VIEW_DATA, perf/adr/0002 step 3) tests:
+ * Used by the /dao/[id] tests (perf/adr/0002 step 3):
  * an in-memory API, stubs for the role views, and store resets.
  */
 import type { Project } from '@/lib/types';

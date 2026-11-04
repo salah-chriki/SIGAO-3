@@ -5,7 +5,7 @@
 #   Vitest (includes src/test/architecture: migrated pages stay off the global project list, and
 #   src/test/a11y: axe WCAG 2.1 AA on every Storybook story),
 #   dependency-cruiser (no new import cycles, no new readers of stores/project-store),
-#   next build with PER_VIEW_DATA on, and the First Load JS budget per route.
+#   next build, and the First Load JS budget per route.
 # The Lighthouse budgets (LCP + accessibility score) and the e2e accessibility suite (axe on real pages, fails on
 # violations not in e2e/a11y-baseline.json) need the API and the perf database; they run in SIGAO-API's pipeline
 # (Perf stage).
@@ -21,8 +21,6 @@ pool:
   vmImage: ubuntu-latest
 
 variables:
-  # The target state measured in the engagement. Drop when the flag is removed (SIGAO-API/perf/migration/CLEANUP.md).
-  NEXT_PUBLIC_PER_VIEW_DATA: '1'
   npm_config_cache: $(Pipeline.Workspace)/.npm
 
 steps:
@@ -50,7 +48,7 @@ steps:
     displayName: Dependency rules (dependency-cruiser)
 
   - script: npm run build
-    displayName: next build (PER_VIEW_DATA on)
+    displayName: next build
 
   - script: npm run check:bundle
     displayName: Bundle budget per route (First Load JS)

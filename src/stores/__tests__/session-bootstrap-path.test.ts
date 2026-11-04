@@ -73,7 +73,6 @@ describe('start-up path selection', () => {
       'divisions',
       'notifications',
       'projectMasters',
-      'projects',
       'users',
     ]);
   });

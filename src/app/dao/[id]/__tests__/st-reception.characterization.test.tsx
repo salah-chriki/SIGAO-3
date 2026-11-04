@@ -57,7 +57,6 @@ async function settle() {
 }
 
 function show(project: Project) {
-  window.__SIGAO_FLAGS__ = { PER_VIEW_DATA: false } as never;
   resetStores(st, [project]);
   render(<StDaoView project={project} user={st} />);
 }

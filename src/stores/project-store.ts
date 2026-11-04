@@ -15,7 +15,6 @@ import { retryWithBackoff, categorizeError, DEFAULT_RETRY_CONFIG } from '@/lib/e
 import { prepareFormData } from '@/lib/form-data-utils';
 import { fetchFromApi } from '@/lib/api';
 import { getProjectInScope } from '@/lib/project-detail';
-import { isFlagOn } from '@/lib/feature-flags';
 
 const API_URL = getApiBaseUrl();
 
@@ -73,7 +72,7 @@ interface ProjectState {
   fetchRecentHistory: () => Promise<void>;
   updateProject: (project: Project) => Promise<void>;
   /**
-   * perf/adr/0002 step 3 (PER_VIEW_DATA): the detail page's project, from GET /projects/{id}/full instead of the
+   * perf/adr/0002 step 3: the detail page's project, from GET /projects/{id}/full instead of the
    * full list. `detail` is the last result for `detail.id`; it is replaced only when a newer one for the id still
    * open arrives, so a re-fetch after a mutation keeps the view mounted.
    */
@@ -273,25 +272,15 @@ export const useProjectStore = create<ProjectState>((set, get) => ({
         method: 'PATCH',
         body: JSON.stringify(project),
       });
-      if (isFlagOn('PER_VIEW_DATA')) {
-        // perf/adr/0002 step 3: re-read the saved project for the detail page; every other dataset, the full
-        // list included, is re-fetched by the next page that reads it
-        set({
-          _hydrated: false,
-          _summaryHydrated: false,
-          _recentHistoryHydrated: false,
-          _projectsForKpisHydrated: false,
-        });
-        if (project.id) await get().fetchProjectDetail(project.id);
-        return;
-      }
+      // perf/adr/0002 step 3: re-read the saved project for the detail page; every other dataset, the full
+      // list included, is re-fetched by the next page that reads it
       set({
         _hydrated: false,
         _summaryHydrated: false,
         _recentHistoryHydrated: false,
         _projectsForKpisHydrated: false,
-      }); // force re-fetch for all datasets
-      await get().fetchProjects();
+      });
+      if (project.id) await get().fetchProjectDetail(project.id);
     } catch (error) {
       console.error(error);
       throw error;

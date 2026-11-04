@@ -7,7 +7,7 @@ import { fetchFromApi } from './api';
 export type ProjectDetailResult<P> = { project: P } | { status: 403 | 404 };
 
 /**
- * perf/adr/0002 step 3 (PER_VIEW_DATA): the detail page's project from GET /projects/{id}/full, the same ProjectDto
+ * perf/adr/0002 step 3: the detail page's project from GET /projects/{id}/full, the same ProjectDto
  * as its element of GET /projects. Runs on the server so 403 (out of scope) and 404 come back as values: in a
  * production build, errors thrown by a server action reach the client without their message.
  */

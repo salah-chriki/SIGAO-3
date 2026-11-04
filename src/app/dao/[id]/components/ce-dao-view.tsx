@@ -35,7 +35,7 @@ interface CeDaoViewProps {
 }
 
 export default function CeDaoView({ project, user }: CeDaoViewProps) {
-  const { projects: allProjects, updateProject } = useProjectStore();
+  const { updateProject } = useProjectStore();
   const { addNotification } = useNotificationStore();
   const { projectMasters } = useProjectMasterStore();
   const { directions } = useDirectionStore();

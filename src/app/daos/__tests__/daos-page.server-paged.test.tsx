@@ -1,5 +1,5 @@
 /**
- * /daos with PER_VIEW_DATA on (perf/adr/0002 step 1): the page asks the server for one filtered page at a time.
+ * /daos (perf/adr/0002 step 1): the page asks the server for one filtered page at a time.
  *
  * The filtering rules themselves are checked against the API by SIGAO-API perf/scripts/compare_summary_paged.py;
  * these tests check what the page sends and shows: query parameters, debounced search, paging, total, dropdown
@@ -103,7 +103,6 @@ function names() {
 
 beforeEach(async () => {
   (await import('@/test/url-search-params')).setUrl('/daos');
-  window.__SIGAO_FLAGS__ = { PER_VIEW_DATA: true } as never;
   backend.rows = Array.from({ length: 120 }, (_, i) => row(i + 1, i < 70 ? 'dir-a' : 'dir-b'));
   backend.facets = {
     directionIds: ['dir-a', 'dir-b', 'dir-admin'],
@@ -133,10 +132,9 @@ beforeEach(async () => {
 afterEach(() => {
   vi.restoreAllMocks();
   exports.csv.mockReset();
-  delete window.__SIGAO_FLAGS__;
 });
 
-describe('/daos (PER_VIEW_DATA on)', () => {
+describe('/daos', () => {
   it('shows the first page of 20 and the server total, and asks for page 1 with the default filters', async () => {
     render(<DaosPage />);
     await screen.findByRole('table');

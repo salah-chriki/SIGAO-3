@@ -1307,20 +1307,6 @@ Remarques SOR: Facture manquante
 }
 `;
 
-exports[`StDaoView: outline per stage > PER_VIEW_DATA off reads the project from the store list, on uses the prop 1`] = `
-[
-  false,
-  "Version de la liste",
-]
-`;
-
-exports[`StDaoView: outline per stage > PER_VIEW_DATA off reads the project from the store list, on uses the prop 2`] = `
-[
-  true,
-  "Version passée en prop",
-]
-`;
-
 exports[`StDaoView: outline per stage > at AWARDING 1`] = `
 "[tab: Action (selected)]
 [tab: Dossier]

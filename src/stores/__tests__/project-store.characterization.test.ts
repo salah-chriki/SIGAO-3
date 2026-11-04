@@ -40,7 +40,6 @@ const reads = () => backend.calls.filter(c => c.method === 'GET').map(c => c.pat
 beforeEach(() => {
   backend.reset();
   store().reset();
-  window.__SIGAO_FLAGS__ = { PER_VIEW_DATA: false } as never;
   vi.spyOn(console, 'error').mockImplementation(() => {});
 });
 afterEach(() => {
@@ -146,7 +145,7 @@ describe('reads and their hydration flags', () => {
   });
 });
 
-describe('fetchProjectDetail (PER_VIEW_DATA detail page)', () => {
+describe('fetchProjectDetail (the detail page)', () => {
   it('stores the project and refreshes its copy in the list', async () => {
     useProjectStore.setState({ projects: [project('p1') as never, project('p2') as never] });
     backend.responses['projects/p1/full'] = project('p1', 'TENDERING');
@@ -193,31 +192,23 @@ describe('fetchProjectDetail (PER_VIEW_DATA detail page)', () => {
 });
 
 describe('writes', () => {
-  it('updateProject (PER_VIEW_DATA off): PATCH the whole project, invalidate everything, re-read the list', async () => {
+  it('updateProject: PATCH the whole project, invalidate every dataset, re-read only the detail', async () => {
     useProjectStore.setState({
       _hydrated: true,
       _summaryHydrated: true,
       _recentHistoryHydrated: true,
       _projectsForKpisHydrated: true,
     });
-    backend.responses.projects = [project('p1', 'VALIDATION_CE')];
+    backend.responses['projects/p1/full'] = project('p1', 'VALIDATION_CE');
     await store().updateProject(project('p1', 'VALIDATION_CE') as never);
-    expect(backend.calls.map(c => `${c.method} ${c.path}`)).toEqual(['PATCH projects/p1', 'GET projects']);
+    expect(backend.calls.map(c => `${c.method} ${c.path}`)).toEqual(['PATCH projects/p1', 'GET projects/p1/full']);
     expect(backend.calls[0].body).toEqual(project('p1', 'VALIDATION_CE'));
     expect([
       store()._hydrated,
       store()._summaryHydrated,
       store()._recentHistoryHydrated,
       store()._projectsForKpisHydrated,
-    ]).toEqual([true, false, false, false]);
-  });
-
-  it('updateProject (PER_VIEW_DATA on): PATCH then re-read only the detail', async () => {
-    window.__SIGAO_FLAGS__ = { PER_VIEW_DATA: true } as never;
-    backend.responses['projects/p1/full'] = project('p1', 'VALIDATION_CE');
-    await store().updateProject(project('p1', 'VALIDATION_CE') as never);
-    expect(backend.calls.map(c => `${c.method} ${c.path}`)).toEqual(['PATCH projects/p1', 'GET projects/p1/full']);
-    expect(store()._hydrated).toBe(false);
+    ]).toEqual([false, false, false, false]);
   });
 
   it('updateProject: a failed PATCH is logged and re-thrown, nothing is invalidated', async () => {
