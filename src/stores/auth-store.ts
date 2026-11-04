@@ -15,43 +15,40 @@ import { passwordApiService } from '@/lib/password-api-service';
 import { useLoadingStore } from './loading-store';
 import { isTokenExpired } from '../lib/auth-utils';
 import { isFlagOn } from '@/lib/feature-flags';
-import { dashboardReadsProjectList } from '@/lib/per-view-data';
+import { homeReadsDashboardProjects } from '@/lib/per-view-data';
+import { prefetchDashboardProjects } from '@/lib/dashboard-projects';
 import { getSessionBootstrap, getStartupData, type StartupData, type StartupDataset } from '@/lib/session-bootstrap';
 
 const API_URL = getApiBaseUrl();
 
 // perf/adr/0001 (SESSION_BOOTSTRAP): the start-up datasets come from one server action instead of six.
 // Datasets whose store is already loaded aren't requested, as each store's own fetch guard would skip them.
-function pendingStartupDatasets(origin: StartupOrigin): StartupDataset[] {
+function pendingStartupDatasets(): StartupDataset[] {
   const pending: StartupDataset[] = ['users', 'notifications'];
   if (!useDirectionStore.getState()._hydrated) pending.push('directions');
   if (!useDivisionStore.getState()._hydrated) pending.push('divisions');
-  if (!useProjectStore.getState()._hydrated && projectsAtStartup(origin)) pending.push('projects');
+  if (!useProjectStore.getState()._hydrated && projectsAtStartup()) pending.push('projects');
   if (!useProjectMasterStore.getState()._hydrated) pending.push('projectMasters');
   return pending;
 }
 
-type StartupOrigin = 'login' | 'restore';
-
-// perf/adr/0002 (PER_VIEW_DATA): on a hard page load (restore) the full project list is not a start-up dataset;
-// the pages that read it load it themselves (hooks/use-projects-dataset), so a page that doesn't use it (/daos)
-// isn't held back by it. login() still loads it when the dashboard it lands on reads it (the role dashboards,
-// until step 4): loading it after the dashboard mounts was slower (SM login 0.73 -> 1.28 s,
-// perf/migration/step1-journeys-off-vs-on.md). The Admin/Consultant dashboard doesn't read it since step 2.
-function projectsAtStartup(origin: StartupOrigin): boolean {
-  if (!isFlagOn('PER_VIEW_DATA')) return true;
-  return origin === 'login' && dashboardReadsProjectList(useAuthStore.getState().user?.role);
+// perf/adr/0002 (PER_VIEW_DATA): the full project list is not a start-up dataset; the pages that read it
+// (/reports, /projects-cadres/[id], /dao/new) load it themselves (hooks/use-projects-dataset), so a page that
+// doesn't use it isn't held back by it. No dashboard reads it since step 4: login() instead starts the role home's
+// slim list (lib/dashboard-projects), because loading a list only after the dashboard mounts was slower
+// (SM login 0.73 -> 1.28 s, perf/migration/step1-journeys-off-vs-on.md).
+function projectsAtStartup(): boolean {
+  return !isFlagOn('PER_VIEW_DATA');
 }
 
-function startupProjects(origin: StartupOrigin, fetchProjects: () => Promise<void>): Promise<void> {
-  return projectsAtStartup(origin) ? fetchProjects() : Promise.resolve();
+function startupProjects(fetchProjects: () => Promise<void>): Promise<void> {
+  return projectsAtStartup() ? fetchProjects() : Promise.resolve();
 }
 
 // Hands each dataset's outcome to its store's usual fetch, so success and error handling stay the stores' own
 function applyStartupData(
   data: StartupData,
-  fetchUsers: (preloaded?: Promise<User[]>) => Promise<void>,
-  origin: StartupOrigin
+  fetchUsers: (preloaded?: Promise<User[]>) => Promise<void>
 ) {
   const preloaded = <T>(name: StartupDataset): Promise<T> | undefined => {
     const outcome = data[name];
@@ -64,7 +61,7 @@ function applyStartupData(
     useDirectionStore.getState().fetchDirections(preloaded('directions')),
     useDivisionStore.getState().fetchDivisions(preloaded('divisions')),
     fetchUsers(preloaded('users')),
-    startupProjects(origin, () => useProjectStore.getState().fetchProjects(preloaded('projects'))),
+    startupProjects(() => useProjectStore.getState().fetchProjects(preloaded('projects'))),
     useProjectMasterStore.getState().fetchProjectMasters(preloaded('projectMasters')),
     useNotificationStore.getState().fetchNotifications(preloaded('notifications')),
   ]);
@@ -234,16 +231,19 @@ export const useAuthStore = create<AuthState>()(
         // Add a small delay to ensure cookie is set before making API calls
         await new Promise(resolve => setTimeout(resolve, 100));
 
+        // In flight while the start-up datasets load; the dashboard picks it up when it mounts
+        if (!projectsAtStartup() && homeReadsDashboardProjects(user?.role)) prefetchDashboardProjects();
+
         try {
           if (isFlagOn('SESSION_BOOTSTRAP')) {
-            await applyStartupData(await getStartupData(pendingStartupDatasets('login')), get().fetchUsers, 'login');
+            await applyStartupData(await getStartupData(pendingStartupDatasets()), get().fetchUsers);
           } else {
             // Independent fetches, run in parallel: each one is a round trip through a server action
             await Promise.all([
               useDirectionStore.getState().fetchDirections(),
               useDivisionStore.getState().fetchDivisions(),
               get().fetchUsers(),
-              startupProjects('login', () => useProjectStore.getState().fetchProjects()),
+              startupProjects(() => useProjectStore.getState().fetchProjects()),
               useProjectMasterStore.getState().fetchProjectMasters(),
               useNotificationStore.getState().fetchNotifications(),
             ]);
@@ -291,7 +291,7 @@ export const useAuthStore = create<AuthState>()(
           // Same steps and decisions as below, from one server action (perf/adr/0001)
           let boot;
           try {
-            boot = await getSessionBootstrap(token, pendingStartupDatasets('restore'));
+            boot = await getSessionBootstrap(token, pendingStartupDatasets());
           } catch (error) {
             console.error('Failed to restore session due to network error:', error);
             get().logout();
@@ -337,7 +337,7 @@ export const useAuthStore = create<AuthState>()(
           options?.onReady?.();
 
           try {
-            await applyStartupData(boot.data ?? {}, get().fetchUsers, 'restore');
+            await applyStartupData(boot.data ?? {}, get().fetchUsers);
           } catch (error) {
             console.warn('Some data fetching failed during session restore:', error);
           }
@@ -403,7 +403,7 @@ export const useAuthStore = create<AuthState>()(
               useDirectionStore.getState().fetchDirections(),
               useDivisionStore.getState().fetchDivisions(),
               get().fetchUsers(),
-              startupProjects('restore', () => useProjectStore.getState().fetchProjects()),
+              startupProjects(() => useProjectStore.getState().fetchProjects()),
               useProjectMasterStore.getState().fetchProjectMasters(),
               useNotificationStore.getState().fetchNotifications(),
             ]);

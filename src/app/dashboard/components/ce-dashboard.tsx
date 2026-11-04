@@ -1,6 +1,6 @@
 'use client';
 import type { User } from '@/lib/types';
-import { useProjectStore } from '@/stores/project-store';
+import { useDashboardProjects } from '@/hooks/use-dashboard-projects';
 import { ProjectCard } from '@/components/shared/project-card';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { ListChecks } from 'lucide-react';
@@ -11,7 +11,7 @@ interface CeDashboardProps {
 }
 
 export default function CeDashboard({ user }: CeDashboardProps) {
-  const allProjects = useProjectStore(state => state.projects);
+  const { projects: allProjects } = useDashboardProjects();
   const projectsForEvaluation = allProjects.filter(p => p.stage === PROJECT_STAGES.VALIDATION_CE);
 
   return (

@@ -11,12 +11,11 @@ import Dashboard from '@/app/dashboard/components/dashboard';
 import { RoleHome } from '@/app/dashboard/components/role-home';
 import { useAuthStore } from '@/stores/auth-store';
 import type { User } from '@/lib/types';
-import { useProjectsDataset } from '@/hooks/use-projects-dataset';
-import { dashboardReadsProjectList } from '@/lib/per-view-data';
+import { DashboardProjectsProvider } from '@/hooks/use-dashboard-projects';
+import { homeReadsDashboardProjects } from '@/lib/per-view-data';
 
 export default function DashboardPage() {
   const user = useAuthStore.getState().user;
-  useProjectsDataset(dashboardReadsProjectList(user?.role));
 
   if (!user) {
     redirect('/login');
@@ -25,7 +24,12 @@ export default function DashboardPage() {
   // FunctionalAdmin has no dossiers: straight to user management
   if (user.role === 'FunctionalAdmin') redirect('/users');
 
-  return <RoleHome user={user}>{renderRoleDashboard(user)}</RoleHome>;
+  // perf/adr/0002 step 4: with PER_VIEW_DATA on, the role home loads its own slim list instead of the full one
+  return (
+    <DashboardProjectsProvider enabled={homeReadsDashboardProjects(user.role)}>
+      <RoleHome user={user}>{renderRoleDashboard(user)}</RoleHome>
+    </DashboardProjectsProvider>
+  );
 }
 
 function renderRoleDashboard(user: User) {

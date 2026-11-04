@@ -1,7 +1,7 @@
 'use client';
 
 import type { User } from '@/lib/types';
-import { useProjectStore } from '@/stores/project-store';
+import { useDashboardProjects } from '@/hooks/use-dashboard-projects';
 import { ProjectCard } from '@/components/shared/project-card';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Landmark } from 'lucide-react';
@@ -11,7 +11,7 @@ interface TpDashboardProps {
 }
 
 export default function TpDashboard({ user }: TpDashboardProps) {
-  const allProjects = useProjectStore(state => state.projects);
+  const { projects: allProjects } = useDashboardProjects();
   const projectsForPayment = allProjects.filter(
     p => p.payment?.status === 'En examen TP' && p.directionId === user.directionId
   );

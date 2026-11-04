@@ -1,8 +1,8 @@
 /**
  * Session start-up with PER_VIEW_DATA on (perf/adr/0002): on a hard page load (restoreSession) the full project
- * list is no longer a start-up dataset, and pages that read it load it through useProjectsDataset. login() still
- * loads it when the dashboard it lands on reads it: the role dashboards, until step 4; not the Admin dashboard
- * since step 2. With the flag off, start-up is pinned by
+ * list is no longer a start-up dataset, and pages that read it load it through useProjectsDataset. login() doesn't
+ * load it either: since step 4 no dashboard reads it. For the role dashboards it starts their slim list instead
+ * (lib/dashboard-projects), which the dashboard picks up when it mounts. With the flag off, start-up is pinned by
  * session-startup.characterization.test.ts (unchanged).
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -16,6 +16,7 @@ const ok: Record<string, unknown> = {
   divisions: [],
   users: [],
   projects: [{ id: 'p-1', title: 'Projet 1', history: [] }],
+  'projects/dashboard-projects': [{ id: 'p-1', name: 'Projet 1', history: [] }],
   projectMasters: [],
   'notifications/my-notifications': [],
 };
@@ -37,6 +38,7 @@ import { useAuthStore } from '@/stores/auth-store';
 import { useProjectStore } from '@/stores/project-store';
 import { useDirectionStore } from '@/stores/direction-store';
 import { useProjectsDataset } from '@/hooks/use-projects-dataset';
+import { takeDashboardProjects } from '@/lib/dashboard-projects';
 
 const jwt = `${btoa(JSON.stringify({ alg: 'HS256' }))}.${btoa(JSON.stringify({ sub: 'u-sm', exp: Math.floor(Date.now() / 1000) + 3600 }))}.sig`;
 
@@ -76,11 +78,19 @@ describe.each([false, true])('start-up with PER_VIEW_DATA on (SESSION_BOOTSTRAP 
     expect(backend.requested).not.toContain('projects');
   });
 
-  it('login() still loads the project list for a role dashboard that reads it (SM)', async () => {
+  it('login() as SM skips the project list and starts the slim dashboard list, used once by the dashboard (step 4)', async () => {
     window.__SIGAO_FLAGS__ = { PER_VIEW_DATA: true, SESSION_BOOTSTRAP: bootstrap };
     useAuthStore.setState({ token: null });
     await useAuthStore.getState().login({ email: 'sm@x', password: 'x' } as never);
-    expect(useProjectStore.getState().projects).toEqual(ok.projects);
+    expect(useProjectStore.getState()._hydrated).toBe(false);
+    expect(backend.requested).not.toContain('projects');
+    expect(backend.requested.filter(p => p === 'projects/dashboard-projects')).toHaveLength(1);
+
+    // the dashboard takes that request instead of sending its own; the next visit sends a new one
+    expect(await takeDashboardProjects()).toEqual(ok['projects/dashboard-projects']);
+    expect(backend.requested.filter(p => p === 'projects/dashboard-projects')).toHaveLength(1);
+    await takeDashboardProjects();
+    expect(backend.requested.filter(p => p === 'projects/dashboard-projects')).toHaveLength(2);
   });
 
   it('login() as Admin skips the project list: its dashboard no longer reads it (step 2)', async () => {
@@ -95,6 +105,7 @@ describe.each([false, true])('start-up with PER_VIEW_DATA on (SESSION_BOOTSTRAP 
     }
     expect(useProjectStore.getState()._hydrated).toBe(false);
     expect(backend.requested).not.toContain('projects');
+    expect(backend.requested).not.toContain('projects/dashboard-projects');
   });
 
   it('a page using useProjectsDataset loads the project list itself', async () => {

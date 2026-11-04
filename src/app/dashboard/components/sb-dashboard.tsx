@@ -1,7 +1,7 @@
 'use client';
 
 import type { User } from '@/lib/types';
-import { useProjectStore } from '@/stores/project-store';
+import { useDashboardProjects } from '@/hooks/use-dashboard-projects';
 import { ProjectCard } from '@/components/shared/project-card';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Banknote, FileCheck2 } from 'lucide-react';
@@ -12,7 +12,7 @@ interface SbDashboardProps {
 }
 
 export default function SbDashboard({ user }: SbDashboardProps) {
-  const allProjects = useProjectStore(state => state.projects);
+  const { projects: allProjects } = useDashboardProjects();
   // Projects with markets that have: holder signed, ST signed, market approved, but budget not yet approved
   const projectsForBudgetApproval = allProjects.filter(
     p =>

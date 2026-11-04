@@ -2,7 +2,7 @@
 
 import { useMemo, type ReactNode } from 'react';
 import type { User } from '@/lib/types';
-import { useProjectStore } from '@/stores/project-store';
+import { useDashboardProjects } from '@/hooks/use-dashboard-projects';
 import { useDirectionStore } from '@/stores/direction-store';
 import { usePendingActionInput } from '@/hooks/use-pending-action-input';
 import { useHasHydrated } from '@/hooks/use-has-hydrated';
@@ -17,10 +17,9 @@ function greeting(user: User) {
   return user.fullName ? `Bonjour, ${user.fullName}.` : 'Bonjour.';
 }
 
-/** Inbox of the user's own tasks, from the project list the role dashboards already load. */
+/** Inbox of the user's own tasks, from the list the role dashboard below it reads too. */
 function MyTasks({ user }: { user: User }) {
-  const projects = useProjectStore(state => state.projects);
-  const projectsLoaded = useProjectStore(state => state._hydrated);
+  const { projects, loaded: projectsLoaded } = useDashboardProjects();
   const tasks = useMemo(() => getTasksForUser(projects, user), [projects, user]);
   // An empty inbox before the list has loaded would wrongly say there is nothing to do
   if (!projectsLoaded) return <DashboardPageSkeleton sections={1} />;

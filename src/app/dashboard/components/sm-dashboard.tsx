@@ -1,7 +1,7 @@
 'use client';
 
 import type { User, ProjectStage } from '@/lib/types';
-import { useProjectStore } from '@/stores/project-store';
+import { useDashboardProjects } from '@/hooks/use-dashboard-projects';
 import { ProjectCard } from '@/components/shared/project-card';
 import { Card, CardContent } from '@/components/ui/card';
 import useEmblaCarousel from 'embla-carousel-react';
@@ -38,7 +38,7 @@ function SmDashboardSkeleton() {
 
 export default function SmDashboard({ user }: SmDashboardProps) {
   const hasHydrated = useHasHydrated();
-  const allProjects = useProjectStore(state => state.projects);
+  const { projects: allProjects } = useDashboardProjects();
   const { directions } = useDirectionStore();
   const [emblaRef, emblaApi] = useEmblaCarousel({
     align: 'start',

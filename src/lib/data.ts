@@ -104,6 +104,11 @@ export const getProjectsSummaryFacets = (): Promise<{
 export const getPendingActionProjects = (): Promise<Project[]> =>
   fetchFromApi<Project[]>('projects/pending-action-projects', { cache: 'no-store' });
 
+// perf/adr/0002 step 4: the input of the role dashboards and the "Mes tâches" inbox, instead of the full project list.
+// Every project in the user's scope with only the fields those views read (same values as GET /projects).
+export const getDashboardProjects = (): Promise<Project[]> =>
+  fetchFromApi<Project[]>('projects/dashboard-projects', { cache: 'no-store' });
+
 export const getRecentHistory = (): Promise<HistoryEvent[]> => fetchFromApi<HistoryEvent[]>('projects/recent-history');
 export const getProjectActors = (projectId: string): Promise<User[]> =>
   fetchFromApi<User[]>(`projects/${projectId}/access`);

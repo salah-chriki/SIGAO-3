@@ -13,7 +13,9 @@ const PROJECT_LIST_READERS = [
   // still on the old path until ADR 0002 steps 3–4
   'src/app/dao/\\[id\\]/',
   'src/app/dao/new/page\\.tsx',
-  'src/app/dashboard/components/',
+  // the Admin dashboard: the store's KPI and recent-history datasets, not the project list (pinned by
+  // per-view-data.arch.test.ts); the role dashboards left the list in step 4
+  'src/app/dashboard/components/dashboard\\.tsx',
   'src/app/overview/components/process-overview\\.tsx',
   'src/app/projects-cadres/\\[id\\]/page\\.tsx',
   'src/app/reports/page\\.tsx',
@@ -22,6 +24,8 @@ const PROJECT_LIST_READERS = [
   'src/app/daos/page\\.tsx',
   // the seam the Admin/Consultant supervision inbox reads through (pinned by per-view-data.arch.test.ts)
   'src/hooks/use-pending-action-input\\.ts',
+  // the seam the role home pages read through (step 4, pinned by per-view-data.arch.test.ts)
+  'src/hooks/use-dashboard-projects\\.tsx',
   // the store's own plumbing
   'src/hooks/use-projects-dataset\\.ts',
   'src/stores/',

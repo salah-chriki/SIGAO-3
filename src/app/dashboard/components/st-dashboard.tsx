@@ -1,7 +1,7 @@
 'use client';
 
 import type { User } from '@/lib/types';
-import { useProjectStore } from '@/stores/project-store';
+import { useDashboardProjects } from '@/hooks/use-dashboard-projects';
 import { ProjectCard } from '@/components/shared/project-card';
 import { Button } from '@/components/ui/button';
 import { AlertCircle, Edit, List, PlusCircle } from 'lucide-react';
@@ -18,7 +18,7 @@ interface StDashboardProps {
 
 export default function StDashboard({ user }: StDashboardProps) {
   const hasHydrated = useHasHydrated();
-  const allProjects = useProjectStore(state => state.projects);
+  const { projects: allProjects } = useDashboardProjects();
 
   const actionsRequis = useMemo(
     () =>

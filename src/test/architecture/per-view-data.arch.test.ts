@@ -130,20 +130,33 @@ describe('ADR 0002 step 2: Admin dashboard with PER_VIEW_DATA', () => {
     ).toEqual([]);
   });
 
-  it('(detector check) the role inbox, which still reads the project list, is flagged', () => {
-    expect(projectListReads(reachable('app/dashboard/components/role-home.tsx', 'MyTasks'))).not.toEqual([]);
-  });
-
   it('the Admin dashboard does not read the project list', () => {
     expect(projectListReads(reachable('app/dashboard/components/dashboard.tsx', 'Dashboard'))).toEqual([]);
   });
 
-  it('(detector check) a role dashboard that still reads it is flagged', () => {
-    const fns = reachable(
-      'app/dashboard/components/sm-dashboard.tsx',
-      topLevelDefaultName('app/dashboard/components/sm-dashboard.tsx')
-    );
-    expect(projectListReads(fns)).not.toEqual([]);
+});
+
+describe('ADR 0002 step 4: the role home pages with PER_VIEW_DATA', () => {
+  it('(detector check) the seam holds the old path', () => {
+    expect(projectListReads(reachable('hooks/use-dashboard-projects.tsx', 'useDashboardProjects'))).not.toEqual([]);
+  });
+
+  it('the provider of the seam (the flag-on path) does not read the project list', () => {
+    expect(storeUses(reachable('hooks/use-dashboard-projects.tsx', 'DashboardProjectsProvider'))).toEqual([]);
+  });
+
+  it('the role inbox reads it only through the seam', () => {
+    expect(storeUses(reachable('app/dashboard/components/role-home.tsx', 'MyTasks'))).toEqual([]);
+  });
+
+  it.each(['st', 'sm', 'ce', 'sb', 'sor', 'tp'])('the %s dashboard reads it only through the seam', role => {
+    const file = `app/dashboard/components/${role}-dashboard.tsx`;
+    expect(storeUses(reachable(file, topLevelDefaultName(file)))).toEqual([]);
+  });
+
+  it('the dashboard page does not load the project list', () => {
+    expect(storeUses(reachable('app/dashboard/page.tsx', 'DashboardPage'))).toEqual([]);
+    expect(fs.readFileSync(path.join(SRC, 'app/dashboard/page.tsx'), 'utf8')).not.toContain('useProjectsDataset');
   });
 });
 
