@@ -4,6 +4,8 @@ import * as React from 'react';
 import { ArrowDown, ArrowUp, ArrowUpDown } from 'lucide-react';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { cn } from '@/lib/utils';
+import { Pagination } from '@/components/shared/pagination';
+import { clampPage, pageCount, pageRange, paginate } from '@/lib/pagination';
 
 export interface DataTableColumn<T> {
   id: string;
@@ -40,6 +42,18 @@ export interface DataTableProps<T> {
   /** Highlights a row (e.g. overdue) with more than colour: also pass a status badge in a cell. */
   rowClassName?: (row: T) => string | undefined;
   className?: string;
+  /**
+   * Pages the rows (after sorting, so a sort applies to the whole list) with the shared Pagination footer.
+   * The initial page size; the user can change it. Omit to show every row.
+   */
+  pageSize?: number;
+  /** Notified when the page or page size changes, e.g. to keep them in the URL. */
+  onPageChange?: (page: number, pageSize: number) => void;
+  /**
+   * Below the `md` breakpoint, show each row as a card instead of a table that would scroll sideways. Same rows,
+   * same order and pages; the list is labelled with the caption.
+   */
+  renderCard?: (row: T) => React.ReactNode;
 }
 
 const alignClass = { left: 'text-left', right: 'text-right', center: 'text-center' } as const;
@@ -69,8 +83,16 @@ export function DataTable<T>({
   emptyState,
   rowClassName,
   className,
+  pageSize: initialPageSize,
+  onPageChange,
+  renderCard,
 }: DataTableProps<T>) {
   const [sort, setSort] = React.useState<SortState | undefined>(defaultSort);
+  const [page, setPage] = React.useState(1);
+  const [pageSize, setPageSize] = React.useState(initialPageSize ?? 0);
+  const [announcement, setAnnouncement] = React.useState('');
+  const regionRef = React.useRef<HTMLDivElement>(null);
+  const paged = !!initialPageSize;
   const headerColumnId = rowHeaderColumnId ?? columns[0]?.id;
 
   const sortedRows = React.useMemo(() => {
@@ -81,6 +103,23 @@ export function DataTable<T>({
     return [...rows].sort((a, b) => factor * compare(column.sortValue!(a), column.sortValue!(b)));
   }, [rows, columns, sort]);
 
+  // A filter or a new list can leave the current page past the end: stay on the last page that exists
+  const currentPage = paged ? clampPage(page, sortedRows.length, pageSize) : 1;
+  const visibleRows = paged ? paginate(sortedRows, currentPage, pageSize) : sortedRows;
+
+  const goTo = (nextPage: number, nextSize = pageSize) => {
+    setPage(nextPage);
+    setPageSize(nextSize);
+    onPageChange?.(nextPage, nextSize);
+    const { from, to } = pageRange(nextPage, nextSize, sortedRows.length);
+    setAnnouncement(
+      `Page ${nextPage} sur ${pageCount(sortedRows.length, nextSize)}, lignes ${from} à ${to} sur ${sortedRows.length}.`
+    );
+    // Keep keyboard and screen-reader users at the top of the new rows instead of on a pager button
+    regionRef.current?.focus({ preventScroll: true });
+    regionRef.current?.scrollIntoView({ block: 'nearest' });
+  };
+
   const toggleSort = (columnId: string) => {
     const next: SortState =
       sort?.columnId === columnId
@@ -88,76 +127,114 @@ export function DataTable<T>({
         : { columnId, direction: 'asc' };
     setSort(next);
     onSortChange?.(next);
+    if (paged && page !== 1) goTo(1); // a new order starts from its first rows
   };
 
   return (
-    <div className={cn('rounded-md border', className)}>
-      <Table>
-        <caption className={cn(showCaption ? 'p-3 text-left text-sm text-muted-foreground' : 'sr-only')}>
-          {caption}
-        </caption>
-        <TableHeader className="bg-muted/60">
-          <TableRow>
-            {columns.map(column => {
-              const isSorted = sort?.columnId === column.id;
-              const ariaSort = isSorted ? (sort!.direction === 'asc' ? 'ascending' : 'descending') : undefined;
-              const label = column.headerLabel ?? (typeof column.header === 'string' ? column.header : column.id);
-              const SortIcon = !isSorted ? ArrowUpDown : sort!.direction === 'asc' ? ArrowUp : ArrowDown;
-              return (
-                <TableHead
-                  key={column.id}
-                  scope="col"
-                  aria-sort={column.sortValue ? (ariaSort ?? 'none') : undefined}
-                  className={cn('text-foreground', alignClass[column.align ?? 'left'], column.className)}
-                >
-                  {column.sortValue ? (
-                    <button
-                      type="button"
-                      onClick={() => toggleSort(column.id)}
-                      className={cn(
-                        '-mx-2 inline-flex items-center gap-1 rounded-sm px-2 py-1 font-medium hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
-                        column.align === 'right' && 'flex-row-reverse'
-                      )}
-                      aria-label={`Trier par ${label}`}
-                    >
-                      {column.header}
-                      <SortIcon className={cn('h-4 w-4', !isSorted && 'opacity-60')} aria-hidden="true" />
-                    </button>
-                  ) : (
-                    column.header
-                  )}
-                </TableHead>
-              );
-            })}
-          </TableRow>
-        </TableHeader>
-        <TableBody>
-          {sortedRows.length === 0 ? (
-            <TableRow>
-              <TableCell colSpan={columns.length} className="py-10 text-center text-muted-foreground">
+    <div className={className}>
+      <div
+        ref={regionRef}
+        tabIndex={paged ? -1 : undefined}
+        className="rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+      >
+        {renderCard && (
+          <ul aria-label={caption} className="space-y-3 md:hidden">
+            {visibleRows.length === 0 ? (
+              <li className="rounded-md border py-10 text-center text-muted-foreground">
                 {emptyState ?? 'Aucun élément à afficher.'}
-              </TableCell>
-            </TableRow>
-          ) : (
-            sortedRows.map(row => (
-              <TableRow key={getRowId(row)} className={rowClassName?.(row)}>
+              </li>
+            ) : (
+              visibleRows.map(row => (
+                <li key={getRowId(row)} className={cn('rounded-md border p-4 text-sm', rowClassName?.(row))}>
+                  {renderCard(row)}
+                </li>
+              ))
+            )}
+          </ul>
+        )}
+        <div className={cn('rounded-md border', renderCard && 'hidden md:block')}>
+          <Table>
+            <caption className={cn(showCaption ? 'p-3 text-left text-sm text-muted-foreground' : 'sr-only')}>
+              {caption}
+            </caption>
+            <TableHeader className="bg-muted/60">
+              <TableRow>
                 {columns.map(column => {
-                  const cellClass = cn('text-sm', alignClass[column.align ?? 'left'], column.className);
-                  return column.id === headerColumnId ? (
-                    <th key={column.id} scope="row" className={cn('p-4 align-middle font-medium', cellClass)}>
-                      {column.cell(row)}
-                    </th>
-                  ) : (
-                    <TableCell key={column.id} className={cellClass}>
-                      {column.cell(row)}
-                    </TableCell>
+                  const isSorted = sort?.columnId === column.id;
+                  const ariaSort = isSorted ? (sort!.direction === 'asc' ? 'ascending' : 'descending') : undefined;
+                  const label = column.headerLabel ?? (typeof column.header === 'string' ? column.header : column.id);
+                  const SortIcon = !isSorted ? ArrowUpDown : sort!.direction === 'asc' ? ArrowUp : ArrowDown;
+                  return (
+                    <TableHead
+                      key={column.id}
+                      scope="col"
+                      aria-sort={column.sortValue ? (ariaSort ?? 'none') : undefined}
+                      className={cn('text-foreground', alignClass[column.align ?? 'left'], column.className)}
+                    >
+                      {column.sortValue ? (
+                        <button
+                          type="button"
+                          onClick={() => toggleSort(column.id)}
+                          className={cn(
+                            '-mx-2 inline-flex items-center gap-1 rounded-sm px-2 py-1 font-medium hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
+                            column.align === 'right' && 'flex-row-reverse'
+                          )}
+                          aria-label={`Trier par ${label}`}
+                        >
+                          {column.header}
+                          <SortIcon className={cn('h-4 w-4', !isSorted && 'opacity-60')} aria-hidden="true" />
+                        </button>
+                      ) : (
+                        column.header
+                      )}
+                    </TableHead>
                   );
                 })}
               </TableRow>
-            ))
-          )}
-        </TableBody>
-      </Table>
+            </TableHeader>
+            <TableBody>
+              {sortedRows.length === 0 ? (
+                <TableRow>
+                  <TableCell colSpan={columns.length} className="py-10 text-center text-muted-foreground">
+                    {emptyState ?? 'Aucun élément à afficher.'}
+                  </TableCell>
+                </TableRow>
+              ) : (
+                visibleRows.map(row => (
+                  <TableRow key={getRowId(row)} className={rowClassName?.(row)}>
+                    {columns.map(column => {
+                      const cellClass = cn('text-sm', alignClass[column.align ?? 'left'], column.className);
+                      return column.id === headerColumnId ? (
+                        <th key={column.id} scope="row" className={cn('p-4 align-middle font-medium', cellClass)}>
+                          {column.cell(row)}
+                        </th>
+                      ) : (
+                        <TableCell key={column.id} className={cellClass}>
+                          {column.cell(row)}
+                        </TableCell>
+                      );
+                    })}
+                  </TableRow>
+                ))
+              )}
+            </TableBody>
+          </Table>
+        </div>
+      </div>
+      {paged && (
+        <>
+          <Pagination
+            page={currentPage}
+            pageSize={pageSize}
+            total={sortedRows.length}
+            onPageChange={p => goTo(p)}
+            onPageSizeChange={size => goTo(1, size)}
+          />
+          <p className="sr-only" aria-live="polite">
+            {announcement}
+          </p>
+        </>
+      )}
     </div>
   );
 }

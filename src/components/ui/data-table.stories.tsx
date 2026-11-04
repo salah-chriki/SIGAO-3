@@ -103,6 +103,18 @@ export const Default: Story = {};
 
 export const VisibleCaption: Story = { args: { showCaption: true } };
 
+/** 4 rows shown 10 at a time would need no pager: this one repeats the rows to show it. */
+export const Paged: Story = {
+  args: {
+    rows: Array.from({ length: 34 }, (_, i) => ({
+      ...rows[i % rows.length],
+      id: `r${i}`,
+      reference: `AO-2026-${String(i + 1).padStart(3, '0')}`,
+    })),
+    pageSize: 10,
+  },
+};
+
 export const Empty: Story = {
   args: { rows: [], emptyState: 'Aucun dossier ne correspond à vos filtres.' },
 };

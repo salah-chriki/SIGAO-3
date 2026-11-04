@@ -1,5 +1,6 @@
 'use client';
 
+import { useId } from 'react';
 import { Button } from '@/components/ui/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { PAGE_SIZE_OPTIONS, needsPager, pageCount, pageRange } from '@/lib/pagination';
@@ -16,6 +17,8 @@ type PaginationProps = {
 
 /** The footer of a paged list: "21–40 sur 143", the page size, Précédent / Page 2 sur 8 / Suivant */
 export function Pagination({ page, pageSize, total, onPageChange, onPageSizeChange, loading }: PaginationProps) {
+  // One id per pager: two lists on a page must not share the page-size label
+  const sizeLabelId = `${useId()}-page-size`;
   if (!needsPager(total)) return null;
 
   const count = pageCount(total, pageSize);
@@ -28,9 +31,9 @@ export function Pagination({ page, pageSize, total, onPageChange, onPageSizeChan
       </span>
       <div className="flex flex-wrap items-center gap-4">
         <div className="flex items-center gap-2">
-          <span id="pagination-page-size">Lignes par page</span>
+          <span id={sizeLabelId}>Lignes par page</span>
           <Select value={String(pageSize)} onValueChange={value => onPageSizeChange(Number(value))}>
-            <SelectTrigger className="h-8 w-[72px]" aria-labelledby="pagination-page-size">
+            <SelectTrigger className="h-8 w-[72px]" aria-labelledby={sizeLabelId}>
               <SelectValue />
             </SelectTrigger>
             <SelectContent>

@@ -1,0 +1,129 @@
+import { describe, expect, it, vi } from 'vitest';
+import { render, screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import type { ReactNode } from 'react';
+import { TaskInbox } from '../task-inbox';
+import type { InboxTask } from '@/lib/task-inbox';
+
+vi.mock('@/components/shared/transition-link', () => ({
+  TransitionLink: ({ href, children, className }: { href: string; children: ReactNode; className?: string }) => (
+    <a href={href} className={className}>
+      {children}
+    </a>
+  ),
+}));
+
+const task = (i: number, extra: Partial<InboxTask> = {}): InboxTask => ({
+  id: `t${i}`,
+  projectId: `p${i}`,
+  reference: `AO-2026-${String(i).padStart(3, '0')}`,
+  title: `Dossier ${i}`,
+  stage: 'VALIDATION_SM',
+  action: 'Valider le DAO',
+  waitingFor: 'SM',
+  kind: 'action',
+  waitingDays: i % 10,
+  ...extra,
+});
+
+// 23 tasks: 2 returned, 3 drafts, some long waits (waitingDays 7–9)
+const TASKS: InboxTask[] = [
+  task(1, { kind: 'correction', title: 'Réseau informatique', action: 'Corriger le DAO retourné' }),
+  task(2, { kind: 'correction' }),
+  ...[3, 4, 5].map(i => task(i, { kind: 'draft', action: 'Compléter et soumettre le brouillon' })),
+  ...Array.from({ length: 18 }, (_, k) => task(k + 6)),
+];
+
+const refs = () => screen.getAllByRole('rowheader').map(c => within(c).getByRole('link').textContent);
+const show = () => render(<TaskInbox title="Dossiers en attente de votre action" tasks={TASKS} />);
+
+describe('TaskInbox', () => {
+  it('shows 10 rows per page with the shared pager, and announces page changes', async () => {
+    show();
+    expect(screen.getAllByRole('rowheader')).toHaveLength(10);
+    expect(screen.getByText('1–10 sur 23')).toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole('button', { name: 'Suivant' }));
+    expect(refs()[0]).toBe('AO-2026-011');
+    expect(screen.getByText('Page 2 sur 3, lignes 11 à 20 sur 23.')).toBeInTheDocument();
+    // focus moves to the rows, not left on the pager button
+    expect(screen.getByRole('table').closest('[tabindex="-1"]')).toHaveFocus();
+  });
+
+  it('sorts the whole list, not just the page, and goes back to page 1', async () => {
+    show();
+    await userEvent.click(screen.getByRole('button', { name: 'Suivant' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Trier par Dossier' }));
+    expect(screen.getByText('1–10 sur 23')).toBeInTheDocument();
+    expect(refs()[0]).toBe('AO-2026-001');
+    await userEvent.click(screen.getByRole('button', { name: 'Trier par Dossier' }));
+    expect(refs()[0]).toBe('AO-2026-023');
+  });
+
+  it('filters with toggle buttons that show their counts and pressed state', async () => {
+    show();
+    const group = screen.getByRole('group', { name: 'Filtrer les dossiers' });
+    const returned = within(group).getByRole('button', { name: /Retournés/ });
+    expect(returned).toHaveTextContent('Retournés2');
+    expect(returned).toHaveAttribute('aria-pressed', 'false');
+
+    await userEvent.click(returned);
+    expect(returned).toHaveAttribute('aria-pressed', 'true');
+    expect(refs()).toEqual(['AO-2026-001', 'AO-2026-002']);
+    expect(screen.getByText('2 dossiers affichés sur 23')).toBeInTheDocument();
+    // no pager for 2 rows
+    expect(screen.queryByRole('navigation', { name: 'Pagination' })).toBeNull();
+  });
+
+  it('hides filters that would show nothing', () => {
+    render(<TaskInbox title="Inbox" tasks={[task(1), task(2)]} />);
+    const group = screen.getByRole('group', { name: 'Filtrer les dossiers' });
+    expect(
+      within(group)
+        .getAllByRole('button')
+        .map(b => b.textContent)
+    ).toEqual(['Tous2']);
+  });
+
+  it('searches reference, title and action, ignoring accents and case', async () => {
+    show();
+    await userEvent.type(screen.getByRole('searchbox', { name: 'Rechercher' }), 'reseau');
+    expect(refs()).toEqual(['AO-2026-001']);
+    await userEvent.clear(screen.getByRole('searchbox', { name: 'Rechercher' }));
+    await userEvent.type(screen.getByRole('searchbox', { name: 'Rechercher' }), 'ao-2026-02');
+    expect(refs()).toEqual(['AO-2026-020', 'AO-2026-021', 'AO-2026-022', 'AO-2026-023']);
+  });
+
+  it('offers to clear the filters when nothing matches', async () => {
+    show();
+    await userEvent.type(screen.getByRole('searchbox', { name: 'Rechercher' }), 'introuvable');
+    // jsdom applies no CSS: the phone card list and the table both render, so the empty state shows twice
+    expect(screen.getAllByText('Aucun dossier ne correspond à ces filtres.')).toHaveLength(2);
+    await userEvent.click(screen.getAllByRole('button', { name: 'Effacer les filtres' })[0]);
+    expect(screen.getAllByRole('rowheader')).toHaveLength(10);
+    expect(screen.getByRole('searchbox', { name: 'Rechercher' })).toHaveValue('');
+  });
+
+  it('stays on a page that exists when a filter shortens the list', async () => {
+    show();
+    await userEvent.click(screen.getByRole('button', { name: 'Suivant' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Suivant' }));
+    expect(screen.getByText('21–23 sur 23')).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: /Brouillons/ }));
+    expect(refs()).toEqual(['AO-2026-003', 'AO-2026-004', 'AO-2026-005']);
+  });
+
+  it('shows no filters or search when there is nothing to do', () => {
+    render(<TaskInbox title="Inbox" tasks={[]} />);
+    expect(screen.queryByRole('group')).toBeNull();
+    expect(screen.queryByRole('searchbox')).toBeNull();
+    expect(screen.getAllByText('Aucun dossier n’attend votre action pour le moment.').length).toBeGreaterThan(0);
+  });
+
+  it('also lists the same page as cards for small screens', () => {
+    show();
+    const cards = screen.getByRole('list', { name: 'Dossiers en attente de votre action' });
+    expect(within(cards).getAllByRole('listitem')).toHaveLength(10);
+    expect(within(cards).getAllByRole('link')[0]).toHaveTextContent(refs()[0]!);
+  });
+});

@@ -90,3 +90,30 @@ export const Supervision: Story = {
 };
 
 export const Empty: Story = { args: { tasks: [] } };
+
+const ACTIONS = [
+  'Valider le DAO',
+  'Examiner et valider le DAO',
+  "Valider l'estimation",
+  'Examiner le dossier de paiement',
+];
+const many: InboxTask[] = Array.from({ length: 37 }, (_, i) => ({
+  id: `m${i}`,
+  projectId: `pm${i}`,
+  reference: `AO-2026-${String(100 + i)}`,
+  title: ['Maintenance des chambres froides', 'Achat de licences logicielles', 'Réactifs de laboratoire'][i % 3],
+  stage: (['VALIDATION_SM', 'VALIDATION_CE', 'VALIDATION_ESTIMATION_SB', 'LIQUIDATION'] as const)[i % 4],
+  action: ACTIONS[i % 4],
+  waitingFor: (['SM', 'CE', 'SB', 'SOR'] as const)[i % 4],
+  kind: i % 9 === 0 ? 'correction' : i % 11 === 0 ? 'draft' : 'action',
+  since: daysAgo(i % 15),
+  waitingDays: i % 15,
+  directionId: i % 2 ? 'd1' : 'd2',
+}));
+
+/** A long inbox: 10 rows per page, filters with counts, search. */
+export const LongList: Story = { args: { tasks: many } };
+
+export const LongSupervisionList: Story = {
+  args: { ...Supervision.args, tasks: many.filter(t => t.kind !== 'draft'), pageSize: 20 },
+};
