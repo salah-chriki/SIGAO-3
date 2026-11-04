@@ -1,0 +1,4 @@
+{
+  "$comment": "Known axe violations per page and rule (count of elements). The e2e build fails when a count goes up or a new rule appears. See e2e/helpers/a11y.ts.",
+  "pages": {}
+}

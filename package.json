@@ -17,6 +17,8 @@
     "test:e2e:ui": "playwright test --ui",
     "test:e2e:debug": "playwright test --debug",
     "test:e2e:report": "playwright show-report",
+    "test:a11y": "playwright test e2e/scenarios/accessibility.spec.ts",
+    "test:a11y:baseline": "node -e \"process.env.A11Y_BASELINE='update';require('child_process').execSync('npx playwright test e2e/scenarios/accessibility.spec.ts',{stdio:'inherit'})\"",
     "perf:lighthouse": "npx lighthouse http://localhost:3000 --output=html --output-path=./lighthouse-report.html",
     "perf:bundle": "npx @next/bundle-analyzer",
     "check:deps": "depcruise src --config .dependency-cruiser.cjs --ignore-known --output-type err",
@@ -66,6 +68,7 @@
     "zustand": "^4.5.7"
   },
   "devDependencies": {
+    "@axe-core/playwright": "4.10.2",
     "@playwright/test": "^1.60.0",
     "@storybook/addon-a11y": "9.1.10",
     "@storybook/addon-docs": "9.1.10",
