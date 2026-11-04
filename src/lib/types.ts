@@ -15,9 +15,6 @@ export * from '@/lib/document-upload-types';
 // Project store types and interfaces
 export * from '@/types/project-store';
 
-// Document ownership context
-export * from '@/lib/document-ownership-context';
-
 export type UserRole = 'Admin' | 'FunctionalAdmin' | 'Consultant' | 'ST' | 'SM' | 'CE' | 'SOR' | 'TP' | 'SB';
 
 export type UserPermission = 'ManageUsers' | 'AccessAOHistory';

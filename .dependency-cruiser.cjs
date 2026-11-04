@@ -20,7 +20,8 @@ const PROJECT_LIST_READERS = [
   'src/components/shared/editable-dao-documents\\.tsx',
   // both paths behind PER_VIEW_DATA; the per-view parts are pinned by src/test/architecture/per-view-data.arch.test.ts
   'src/app/daos/page\\.tsx',
-  'src/components/admin/dashboard/pending-actions-widget\\.tsx',
+  // the seam the Admin/Consultant supervision inbox reads through (pinned by per-view-data.arch.test.ts)
+  'src/hooks/use-pending-action-input\\.ts',
   // the store's own plumbing
   'src/hooks/use-projects-dataset\\.ts',
   'src/stores/',

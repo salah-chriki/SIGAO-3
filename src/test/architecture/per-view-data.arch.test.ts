@@ -118,12 +118,6 @@ describe('ADR 0002 step 1: /daos with PER_VIEW_DATA', () => {
 });
 
 describe('ADR 0002 step 2: Admin dashboard with PER_VIEW_DATA', () => {
-  const widget = 'components/admin/dashboard/pending-actions-widget.tsx';
-
-  it('the pending-actions widget reads the project list only through its input seam', () => {
-    expect(projectListReads(reachable(widget, 'PendingActionsWidget', ['usePendingActionInput']))).toEqual([]);
-  });
-
   it('(detector check) the seam holds the old path', () => {
     expect(projectListReads(reachable('hooks/use-pending-action-input.ts', 'usePendingActionInput'))).not.toEqual([]);
   });

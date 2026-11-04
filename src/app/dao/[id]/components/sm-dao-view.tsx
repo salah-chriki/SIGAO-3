@@ -54,7 +54,6 @@ const PublicationActions = dynamic(
 const BiddingActions = dynamic(() => import('./sm-dao-actions/bidding-actions').then(m => m.BiddingActions), {
   loading: () => <Skeleton className="h-24" />,
 });
-// OLD: const AwardActions = dynamic(() => import('./sm-dao-actions/award-actions').then(m => m.AwardActions), { loading: () => <Skeleton className="h-24" /> });
 const NewAwardActions = dynamic(() => import('./sm-dao-actions/new-award-actions').then(m => m.NewAwardActions), {
   loading: () => <Skeleton className="h-24" />,
 });
@@ -1134,7 +1133,9 @@ export default function SmDaoView({ project, user }: SmDaoViewProps) {
                       </AlertTitle>
                       <AlertDescription className="text-destructive mt-2">
                         <p className="font-medium">Remarques du {CE_FULL_NAME} :</p>
-                        <p className="mt-1 italic bg-card text-card-foreground p-3 rounded border">"{latestCeRevision.comment}"</p>
+                        <p className="mt-1 italic bg-card text-card-foreground p-3 rounded border">
+                          "{latestCeRevision.comment}"
+                        </p>
                         <p className="mt-2 text-sm">
                           L'appel d'offres n'a pas été validé par le CE. Veuillez apporter les corrections demandées
                           avant de soumettre à nouveau pour validation.

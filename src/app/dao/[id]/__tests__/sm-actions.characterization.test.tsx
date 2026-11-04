@@ -3,7 +3,6 @@
  * panel and project state, every enabled button is clicked on a fresh render, its dialog confirmed, and the
  * callback calls, requests and toasts recorded. A second pass pre-fills the panel's own fields (comments).
  *
- * award-actions.tsx is not covered: SmDaoView no longer renders it (knip: unused file, Phase 5 candidate).
  * Snapshots are the current behavior; never update them to make a refactoring pass.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
