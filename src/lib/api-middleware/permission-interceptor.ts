@@ -119,7 +119,7 @@ export async function interceptPermissionErrors<T>(
 /**
  * Hook for React components to listen to permission errors
  */
-export function usePermissionErrorHandler(callback: (error: OwnershipError) => void): void {
+export function usePermissionErrorHandler(callback: (error: OwnershipError) => void): (() => void) | void {
   if (typeof window === 'undefined') return;
 
   const handler = PermissionErrorHandler.getInstance();

@@ -7,7 +7,8 @@ import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { DaoDetails } from './dao-details';
 import { AoActors } from './ao-actors';
 import { useMemo } from 'react';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { Tabs } from '@/components/ui/tabs';
+import { DaoTabPanel, DaoTabsList, useDaoTab, type DaoTab } from './dao-tabs';
 import { ProvisionalTimeline } from './provisional-timeline';
 import { PROJECT_STAGES, CE_FULL_NAME, isClosedUnsuccessful } from '@/lib/organization';
 import { hasUserPermission } from '@/lib/user-permissions';
@@ -117,18 +118,14 @@ export default function AdminDaoView({ project, user }: AdminDaoViewProps) {
   }, [project]);
 
   const canViewHistory = user.role === 'Admin' || hasUserPermission(user, 'AccessAOHistory');
+  // The Soumissionnaires and Contrat tabs below are commented out
+  const tabs: DaoTab[] = canViewHistory ? ['dao', 'timeline', 'actors', 'history'] : ['dao', 'timeline', 'actors'];
+  const [activeTab, setActiveTab] = useDaoTab(tabs);
 
   return (
-    <Tabs defaultValue="details" className="w-full">
-      <TabsList className={`grid w-full ${canViewHistory ? 'grid-cols-4' : 'grid-cols-3'}`}>
-        <TabsTrigger value="details">Détails</TabsTrigger>
-        <TabsTrigger value="timeline">Échéancier</TabsTrigger>
-        {/* <TabsTrigger value="bidders">Soumissionnaires</TabsTrigger> */}
-        {/* <TabsTrigger value="contract">Contrat</TabsTrigger> */}
-        <TabsTrigger value="actors">Les acteurs</TabsTrigger>
-        {canViewHistory && <TabsTrigger value="history">Historique</TabsTrigger>}
-      </TabsList>
-      <TabsContent value="details" className="mt-4">
+    <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
+      <DaoTabsList tabs={tabs} />
+      <DaoTabPanel value="dao">
         <DaoDetails project={project} user={user} canEditDocuments={false}>
           <Alert variant="default" className="bg-primary/5 border-primary/20 mt-6">
             <UserCheck className="h-4 w-4" />
@@ -143,11 +140,11 @@ export default function AdminDaoView({ project, user }: AdminDaoViewProps) {
             </AlertDescription>
           </Alert>
         </DaoDetails>
-      </TabsContent>
-      <TabsContent value="timeline" className="mt-4">
+      </DaoTabPanel>
+      <DaoTabPanel value="timeline">
         <ProvisionalTimeline project={project} />
-      </TabsContent>
-      {/* <TabsContent value="bidders" className="mt-4">
+      </DaoTabPanel>
+      {/* <TabsContent value="bidders" className="mt-6">
                 <Card>
                     <CardHeader>
                         <CardTitle>Soumissionnaires</CardTitle>
@@ -230,7 +227,7 @@ export default function AdminDaoView({ project, user }: AdminDaoViewProps) {
                     </CardContent>
                 </Card>
             </TabsContent> */}
-      {/* <TabsContent value="contract" className="mt-4">
+      {/* <TabsContent value="contract" className="mt-6">
                 {project.contract && (
                     <Card>
                         <CardHeader>
@@ -287,13 +284,13 @@ export default function AdminDaoView({ project, user }: AdminDaoViewProps) {
                     </Card>
                 )}
             </TabsContent> */}
-      <TabsContent value="actors" className="mt-4">
+      <DaoTabPanel value="actors">
         <AoActors project={project} />
-      </TabsContent>
+      </DaoTabPanel>
       {canViewHistory && (
-        <TabsContent value="history" className="mt-4">
+        <DaoTabPanel value="history">
           <HistoryLog history={project.history} markets={project.markets} />
-        </TabsContent>
+        </DaoTabPanel>
       )}
     </Tabs>
   );

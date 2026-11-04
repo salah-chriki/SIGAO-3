@@ -11,7 +11,7 @@
  *   never reached are shown with red ✗ icons instead of green ✓ icons.
  *
  * Used in:
- *   - `/dao/[id]/page.tsx` (full variant — project detail page header)
+ *   - `stage-progress.tsx` (full variant — behind "Voir le détail des étapes" on the DAO page)
  *   - `project-card.tsx`   (compact variant — dashboard card footer)
  */
 
@@ -20,10 +20,11 @@
 import { cn } from '@/lib/utils';
 import type { ProjectStage, HistoryEvent } from '@/lib/types';
 import { CheckCircle, CircleDotDashed, Circle, ChevronRight, XCircle } from 'lucide-react';
-import React, { useMemo } from 'react';
+import React, { useEffect, useMemo, useRef } from 'react';
 import { format } from 'date-fns';
 import { fr } from 'date-fns/locale';
 import { STAGES, STAGE_DISPLAY_NAMES, PROJECT_STAGES, HISTORY_ACTIONS } from '@/lib/organization';
+import { PHASES } from '@/lib/lifecycle-phases';
 
 /**
  * Props for the LifecycleTracker component.
@@ -36,58 +37,6 @@ interface LifecycleTrackerProps {
   history: HistoryEvent[];
   variant?: 'full' | 'compact';
 }
-
-/**
- * The 4 macro-phases of the project lifecycle.
- * Each phase groups several sequential stages and has its own color theme.
- *
- * Phase 1: Préparation        → ELABORATION → READY_FOR_PUBLICATION
- * Phase 2: Passation Marché   → TENDERING → CONTRACTING
- * Phase 3: Exécution          → EXECUTION → RECEPTION
- * Phase 4: Paiement & Clôture → LIQUIDATION → CLOSED
- */
-const PHASES: {
-  title: string;
-  stages: ProjectStage[];
-  colorClass: string;
-  borderColorClass: string;
-  textColorClass: string;
-}[] = [
-  {
-    title: "Préparation de l'appel d'offres",
-    stages: [
-      PROJECT_STAGES.ELABORATION,
-      PROJECT_STAGES.VALIDATION_SM,
-      PROJECT_STAGES.VALIDATION_CE,
-      PROJECT_STAGES.VALIDATION_ESTIMATION_SB,
-      PROJECT_STAGES.READY_FOR_PUBLICATION,
-    ],
-    colorClass: 'bg-phase-preparation/5',
-    borderColorClass: 'border-phase-preparation/50',
-    textColorClass: 'text-phase-preparation',
-  },
-  {
-    title: 'Passation Marché',
-    stages: [PROJECT_STAGES.TENDERING, PROJECT_STAGES.AWARDING, PROJECT_STAGES.CONTRACTING],
-    colorClass: 'bg-phase-passation/5',
-    borderColorClass: 'border-phase-passation/50',
-    textColorClass: 'text-phase-passation',
-  },
-  {
-    title: 'Exécution',
-    stages: [PROJECT_STAGES.EXECUTION, PROJECT_STAGES.RECEPTION],
-    colorClass: 'bg-phase-execution/10',
-    borderColorClass: 'border-phase-execution/50',
-    textColorClass: 'text-phase-execution',
-  },
-  {
-    title: 'Paiement & Clôture',
-    stages: [PROJECT_STAGES.LIQUIDATION, PROJECT_STAGES.CLOSED],
-    colorClass: 'bg-phase-payment/5',
-    borderColorClass: 'border-phase-payment/50',
-    textColorClass: 'text-phase-payment',
-  },
-];
 
 export function LifecycleTracker({ currentStage, history, variant = 'full' }: LifecycleTrackerProps) {
   const currentStageIndex = STAGES.indexOf(currentStage);
@@ -157,6 +106,15 @@ export function LifecycleTracker({ currentStage, history, variant = 'full' }: Li
     return dates;
   }, [history]);
 
+  // The full variant scrolls sideways on narrow screens: bring the current phase into view, without moving the page
+  const scrollerRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const scroller = scrollerRef.current;
+    const active = scroller?.querySelector<HTMLElement>('[data-active-phase="true"]');
+    if (!scroller || !active) return;
+    scroller.scrollLeft = active.offsetLeft - 8; // the scroller is `relative`, so this offset is inside it
+  }, [currentStage, variant]);
+
   // ─── COMPACT VARIANT ─────────────────────────────────────────────────
   // Shows: [prev ✓] → [current ◎] → [next ○]
   // For completed/unsuccessful projects, shows a single status badge.
@@ -194,7 +152,7 @@ export function LifecycleTracker({ currentStage, history, variant = 'full' }: Li
             <ChevronRight className="h-4 w-4 shrink-0 text-border" />
           </>
         )}
-        <CircleDotDashed className="h-3 w-3 text-primary shrink-0 animate-spin" />
+        <CircleDotDashed className="h-3 w-3 text-primary shrink-0" aria-hidden="true" />
         <span className="font-bold text-primary truncate">{stageText(currentStage)}</span>
         {nextStage && (
           <>
@@ -209,7 +167,13 @@ export function LifecycleTracker({ currentStage, history, variant = 'full' }: Li
 
   // ─── FULL VARIANT ────────────────────────────────────────────────────
   return (
-    <div className="flex items-stretch justify-between gap-2 overflow-x-auto p-1 -mx-1">
+    <div
+      ref={scrollerRef}
+      role="region"
+      aria-label="Détail des étapes du dossier"
+      tabIndex={0}
+      className="scrollbar-themed relative flex items-stretch justify-between gap-2 overflow-x-auto p-1 -mx-1"
+    >
       {PHASES.map((phase, phaseIndex) => {
         const phaseStagesIndices = phase.stages.map(s => STAGES.indexOf(s));
         const isPhaseActive = phaseStagesIndices.includes(currentStageIndex);
@@ -233,12 +197,12 @@ export function LifecycleTracker({ currentStage, history, variant = 'full' }: Li
         let dateRange = '';
         if (phaseDates.length > 0) {
           const startDate = new Date(Math.min(...phaseDates.map(d => d.getTime())));
-          dateRange = format(startDate, 'dd MMM yyyy', { locale: fr });
+          dateRange = format(startDate, 'd MMMM yyyy', { locale: fr });
 
           if (isPhaseCompleted && phaseEndDates.length > 0) {
             const endDate = new Date(Math.max(...phaseEndDates.map(d => d.getTime())));
             if (startDate.getTime() !== endDate.getTime()) {
-              dateRange += ` - ${format(endDate, 'dd MMM yyyy', { locale: fr })}`;
+              dateRange += ` - ${format(endDate, 'd MMMM yyyy', { locale: fr })}`;
             }
           } else if (isPhaseActive) {
             dateRange += ` - en cours`;
@@ -248,6 +212,7 @@ export function LifecycleTracker({ currentStage, history, variant = 'full' }: Li
         return (
           <React.Fragment key={phase.title}>
             <div
+              data-active-phase={isPhaseActive ? 'true' : undefined}
               className={cn(
                 'flex-1 min-w-[280px] p-4 rounded-xl border',
                 isPhaseSkipped ? 'border-destructive/30' : isPhaseActive ? phase.borderColorClass : 'border-border',
@@ -289,7 +254,7 @@ export function LifecycleTracker({ currentStage, history, variant = 'full' }: Li
                   const iconColor = isSkipped
                     ? 'text-destructive'
                     : isActive
-                      ? 'text-primary animate-spin'
+                      ? 'text-primary'
                       : isCompleted
                         ? 'text-success'
                         : 'text-muted-foreground/30';
@@ -301,15 +266,28 @@ export function LifecycleTracker({ currentStage, history, variant = 'full' }: Li
                         ? 'text-muted-foreground'
                         : '';
 
+                  const stateText = isSkipped
+                    ? 'non atteinte'
+                    : isActive
+                      ? 'en cours'
+                      : isCompleted
+                        ? 'terminée'
+                        : 'à venir';
+
                   return (
-                    <li key={stage} className="flex justify-between items-center text-sm">
+                    <li
+                      key={stage}
+                      aria-current={isActive ? 'step' : undefined}
+                      className="flex justify-between items-center text-sm"
+                    >
                       <div className={cn('flex items-center gap-2', textColor)}>
-                        <Icon className={cn('w-4 h-4', iconColor)} />
+                        <Icon className={cn('w-4 h-4', iconColor)} aria-hidden="true" />
                         {stageText}
+                        <span className="sr-only">, {stateText}</span>
                       </div>
                       {stageEndDate && isCompleted && (
-                        <span className="text-xs text-muted-foreground font-mono">
-                          {format(stageEndDate, 'dd/MM/yy')}
+                        <span className="shrink-0 whitespace-nowrap text-xs tabular-nums text-muted-foreground">
+                          {format(stageEndDate, 'd MMMM yyyy', { locale: fr })}
                         </span>
                       )}
                     </li>

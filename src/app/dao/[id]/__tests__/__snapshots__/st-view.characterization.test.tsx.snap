@@ -3,10 +3,11 @@
 exports[`StDaoView: every button (crawler) > ELABORATION draft 1`] = `
 {
   "asRendered": {
-    "initial": "[tab: Actions Contextuelles (selected)]
-[tab: Détails du DAO]
+    "initial": "[tab: Action (selected)]
+[tab: Dossier]
 [tab: Échéancier]
 [tab: Historique]
+## Action
 ### Élaboration du DAO
 Modifiez les détails du Dossier d'Appel d'Offres.
 Titre de l'appel d'offres *
@@ -127,10 +128,11 @@ Date de soumission
     },
   },
   "withFieldsFilled": {
-    "initial": "[tab: Actions Contextuelles (selected)]
-[tab: Détails du DAO]
+    "initial": "[tab: Action (selected)]
+[tab: Dossier]
 [tab: Échéancier]
 [tab: Historique]
+## Action
 ### Élaboration du DAO
 Modifiez les détails du Dossier d'Appel d'Offres.
 Titre de l'appel d'offres *
@@ -256,10 +258,11 @@ Date de soumission
 exports[`StDaoView: every button (crawler) > EXECUTION running 1`] = `
 {
   "asRendered": {
-    "initial": "[tab: Actions Contextuelles (selected)]
-[tab: Détails du DAO]
+    "initial": "[tab: Action (selected)]
+[tab: Dossier]
 [tab: Échéancier]
 [tab: Historique]
+## Action
 ### Suivi de l'Exécution et du Paiement
 Actions relatives à la phase d'exécution et de paiement du projet.
 #### Gestion des Documents
@@ -402,10 +405,11 @@ Une demande sera envoyée au Service Marché pour émettre un ordre d'arrêt.
     },
   },
   "withFieldsFilled": {
-    "initial": "[tab: Actions Contextuelles (selected)]
-[tab: Détails du DAO]
+    "initial": "[tab: Action (selected)]
+[tab: Dossier]
 [tab: Échéancier]
 [tab: Historique]
+## Action
 ### Suivi de l'Exécution et du Paiement
 Actions relatives à la phase d'exécution et de paiement du projet.
 #### Gestion des Documents
@@ -553,10 +557,11 @@ Une demande sera envoyée au Service Marché pour émettre un ordre d'arrêt.
 exports[`StDaoView: every button (crawler) > EXECUTION waiting for reception 1`] = `
 {
   "asRendered": {
-    "initial": "[tab: Actions Contextuelles (selected)]
-[tab: Détails du DAO]
+    "initial": "[tab: Action (selected)]
+[tab: Dossier]
 [tab: Échéancier]
 [tab: Historique]
+## Action
 ### Suivi de l'Exécution et du Paiement
 Actions relatives à la phase d'exécution et de paiement du projet.
 #### Gestion des Documents
@@ -695,10 +700,11 @@ Une demande sera envoyée au Service Marché pour émettre un ordre d'arrêt.
     },
   },
   "withFieldsFilled": {
-    "initial": "[tab: Actions Contextuelles (selected)]
-[tab: Détails du DAO]
+    "initial": "[tab: Action (selected)]
+[tab: Dossier]
 [tab: Échéancier]
 [tab: Historique]
+## Action
 ### Suivi de l'Exécution et du Paiement
 Actions relatives à la phase d'exécution et de paiement du projet.
 #### Gestion des Documents
@@ -842,10 +848,11 @@ Une demande sera envoyée au Service Marché pour émettre un ordre d'arrêt.
 exports[`StDaoView: every button (crawler) > LIQUIDATION invoice to certify 1`] = `
 {
   "asRendered": {
-    "initial": "[tab: Actions Contextuelles (selected)]
-[tab: Détails du DAO]
+    "initial": "[tab: Action (selected)]
+[tab: Dossier]
 [tab: Échéancier]
 [tab: Historique]
+## Action
 ### Suivi de l'Exécution et du Paiement
 Actions relatives à la phase d'exécution et de paiement du projet.
 #### Gestion des Documents
@@ -900,10 +907,11 @@ Vous confirmez que les prestations facturées ont été réalisées conformémen
     },
   },
   "withFieldsFilled": {
-    "initial": "[tab: Actions Contextuelles (selected)]
-[tab: Détails du DAO]
+    "initial": "[tab: Action (selected)]
+[tab: Dossier]
 [tab: Échéancier]
 [tab: Historique]
+## Action
 ### Suivi de l'Exécution et du Paiement
 Actions relatives à la phase d'exécution et de paiement du projet.
 #### Gestion des Documents
@@ -963,10 +971,11 @@ Vous confirmez que les prestations facturées ont été réalisées conformémen
 exports[`StDaoView: every button (crawler) > RECEPTION with reserves 1`] = `
 {
   "asRendered": {
-    "initial": "[tab: Actions Contextuelles (selected)]
-[tab: Détails du DAO]
+    "initial": "[tab: Action (selected)]
+[tab: Dossier]
 [tab: Échéancier]
 [tab: Historique]
+## Action
 ### Suivi de l'Exécution et du Paiement
 Actions relatives à la phase d'exécution et de paiement du projet.
 #### Gestion des Documents
@@ -995,10 +1004,11 @@ Non validé (Constatation des manquements)
     },
   },
   "withFieldsFilled": {
-    "initial": "[tab: Actions Contextuelles (selected)]
-[tab: Détails du DAO]
+    "initial": "[tab: Action (selected)]
+[tab: Dossier]
 [tab: Échéancier]
 [tab: Historique]
+## Action
 ### Suivi de l'Exécution et du Paiement
 Actions relatives à la phase d'exécution et de paiement du projet.
 #### Gestion des Documents
@@ -1032,10 +1042,11 @@ Non validé (Constatation des manquements)
 exports[`StDaoView: every button (crawler) > a market waiting for the ST signature 1`] = `
 {
   "asRendered": {
-    "initial": "[tab: Actions Contextuelles (selected)]
-[tab: Détails du DAO]
+    "initial": "[tab: Action (selected)]
+[tab: Dossier]
 [tab: Échéancier]
 [tab: Historique]
+## Action
 ### Signature des Marchés
 1 marché(s) en attente de votre signature technique.
 #### Gestion des Documents
@@ -1103,10 +1114,11 @@ Montant attribué: 180 000 MAD
     },
   },
   "withFieldsFilled": {
-    "initial": "[tab: Actions Contextuelles (selected)]
-[tab: Détails du DAO]
+    "initial": "[tab: Action (selected)]
+[tab: Dossier]
 [tab: Échéancier]
 [tab: Historique]
+## Action
 ### Signature des Marchés
 1 marché(s) en attente de votre signature technique.
 #### Gestion des Documents
@@ -1179,10 +1191,11 @@ Montant attribué: 180 000 MAD
 exports[`StDaoView: every button (crawler) > payment rejected by SOR 1`] = `
 {
   "asRendered": {
-    "initial": "[tab: Actions Contextuelles (selected)]
-[tab: Détails du DAO]
+    "initial": "[tab: Action (selected)]
+[tab: Dossier]
 [tab: Échéancier]
 [tab: Historique]
+## Action
 ### Suivi de l'Exécution et du Paiement
 Actions relatives à la phase d'exécution et de paiement du projet.
 #### Gestion des Documents
@@ -1235,10 +1248,11 @@ Remarques SOR: Facture manquante
     },
   },
   "withFieldsFilled": {
-    "initial": "[tab: Actions Contextuelles (selected)]
-[tab: Détails du DAO]
+    "initial": "[tab: Action (selected)]
+[tab: Dossier]
 [tab: Échéancier]
 [tab: Historique]
+## Action
 ### Suivi de l'Exécution et du Paiement
 Actions relatives à la phase d'exécution et de paiement du projet.
 #### Gestion des Documents
@@ -1308,19 +1322,21 @@ exports[`StDaoView: outline per stage > PER_VIEW_DATA off reads the project from
 `;
 
 exports[`StDaoView: outline per stage > at AWARDING 1`] = `
-"[tab: Actions Contextuelles (selected)]
-[tab: Détails du DAO]
+"[tab: Action (selected)]
+[tab: Dossier]
 [tab: Échéancier]
 [tab: Historique]
+## Action
 Aucune action requise
 Votre intervention n'est pas requise à ce stade du projet."
 `;
 
 exports[`StDaoView: outline per stage > at CLOSED 1`] = `
-"[tab: Actions Contextuelles (selected)]
-[tab: Détails du DAO]
+"[tab: Action (selected)]
+[tab: Dossier]
 [tab: Échéancier]
 [tab: Historique]
+## Action
 ### Suivi de l'Exécution et du Paiement
 Actions relatives à la phase d'exécution et de paiement du projet.
 #### Gestion des Documents
@@ -1331,19 +1347,21 @@ Ce projet est terminé et archivé."
 `;
 
 exports[`StDaoView: outline per stage > at CONTRACTING 1`] = `
-"[tab: Actions Contextuelles (selected)]
-[tab: Détails du DAO]
+"[tab: Action (selected)]
+[tab: Dossier]
 [tab: Échéancier]
 [tab: Historique]
+## Action
 Aucune action requise
 Votre intervention n'est pas requise à ce stade du projet."
 `;
 
 exports[`StDaoView: outline per stage > at ELABORATION 1`] = `
-"[tab: Actions Contextuelles (selected)]
-[tab: Détails du DAO]
+"[tab: Action (selected)]
+[tab: Dossier]
 [tab: Échéancier]
 [tab: Historique]
+## Action
 ### Élaboration du DAO
 Modifiez les détails du Dossier d'Appel d'Offres.
 Titre de l'appel d'offres *
@@ -1390,10 +1408,11 @@ Description détaillée
 `;
 
 exports[`StDaoView: outline per stage > at EXECUTION 1`] = `
-"[tab: Actions Contextuelles (selected)]
-[tab: Détails du DAO]
+"[tab: Action (selected)]
+[tab: Dossier]
 [tab: Échéancier]
 [tab: Historique]
+## Action
 ### Suivi de l'Exécution et du Paiement
 Actions relatives à la phase d'exécution et de paiement du projet.
 #### Gestion des Documents
@@ -1405,10 +1424,11 @@ Vous pouvez consulter ou ajouter des documents relatifs à l'exécution.
 `;
 
 exports[`StDaoView: outline per stage > at LIQUIDATION 1`] = `
-"[tab: Actions Contextuelles (selected)]
-[tab: Détails du DAO]
+"[tab: Action (selected)]
+[tab: Dossier]
 [tab: Échéancier]
 [tab: Historique]
+## Action
 ### Suivi de l'Exécution et du Paiement
 Actions relatives à la phase d'exécution et de paiement du projet.
 #### Gestion des Documents
@@ -1417,19 +1437,21 @@ Vous pouvez consulter ou ajouter des documents relatifs à l'exécution.
 `;
 
 exports[`StDaoView: outline per stage > at READY_FOR_PUBLICATION 1`] = `
-"[tab: Actions Contextuelles (selected)]
-[tab: Détails du DAO]
+"[tab: Action (selected)]
+[tab: Dossier]
 [tab: Échéancier]
 [tab: Historique]
+## Action
 Aucune action requise
 Votre intervention n'est pas requise à ce stade du projet."
 `;
 
 exports[`StDaoView: outline per stage > at RECEPTION 1`] = `
-"[tab: Actions Contextuelles (selected)]
-[tab: Détails du DAO]
+"[tab: Action (selected)]
+[tab: Dossier]
 [tab: Échéancier]
 [tab: Historique]
+## Action
 ### Suivi de l'Exécution et du Paiement
 Actions relatives à la phase d'exécution et de paiement du projet.
 #### Gestion des Documents
@@ -1439,46 +1461,51 @@ Vous pouvez consulter ou ajouter des documents relatifs à l'exécution.
 `;
 
 exports[`StDaoView: outline per stage > at TENDERING 1`] = `
-"[tab: Actions Contextuelles (selected)]
-[tab: Détails du DAO]
+"[tab: Action (selected)]
+[tab: Dossier]
 [tab: Échéancier]
 [tab: Historique]
+## Action
 Aucune action requise
 Votre intervention n'est pas requise à ce stade du projet."
 `;
 
 exports[`StDaoView: outline per stage > at VALIDATION_CE 1`] = `
-"[tab: Actions Contextuelles (selected)]
-[tab: Détails du DAO]
+"[tab: Action (selected)]
+[tab: Dossier]
 [tab: Échéancier]
 [tab: Historique]
+## Action
 Aucune action requise
 Votre intervention n'est pas requise à ce stade du projet."
 `;
 
 exports[`StDaoView: outline per stage > at VALIDATION_ESTIMATION_SB 1`] = `
-"[tab: Actions Contextuelles (selected)]
-[tab: Détails du DAO]
+"[tab: Action (selected)]
+[tab: Dossier]
 [tab: Échéancier]
 [tab: Historique]
+## Action
 Aucune action requise
 Votre intervention n'est pas requise à ce stade du projet."
 `;
 
 exports[`StDaoView: outline per stage > at VALIDATION_SM 1`] = `
-"[tab: Actions Contextuelles (selected)]
-[tab: Détails du DAO]
+"[tab: Action (selected)]
+[tab: Dossier]
 [tab: Échéancier]
 [tab: Historique]
+## Action
 Aucune action requise
 Votre intervention n'est pas requise à ce stade du projet."
 `;
 
 exports[`StDaoView: outline per stage > with SM revisions on the draft 1`] = `
-"[tab: Actions Contextuelles (selected)]
-[tab: Détails du DAO]
+"[tab: Action (selected)]
+[tab: Dossier]
 [tab: Échéancier]
 [tab: Historique]
+## Action
 ### Élaboration du DAO
 Modifiez les détails du Dossier d'Appel d'Offres.
 ##### Corrections requises
@@ -1579,10 +1606,11 @@ exports[`StDaoView: the draft form > Save is disabled until something changes, t
 
 exports[`StDaoView: the draft form > choosing another project master copies its priority, nature, mode and launch date 1`] = `
 {
-  "changed": "[tab: Actions Contextuelles (selected)]
-[tab: Détails du DAO]
+  "changed": "[tab: Action (selected)]
+[tab: Dossier]
 [tab: Échéancier]
 [tab: Historique]
+## Action
 ### Élaboration du DAO
 Modifiez les détails du Dossier d'Appel d'Offres.
 Titre de l'appel d'offres *

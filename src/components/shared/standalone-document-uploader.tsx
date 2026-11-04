@@ -98,9 +98,16 @@ interface StandaloneDocumentUploaderProps {
   daoId: string;
   onDocumentAdded?: (document: Document) => void;
   onError?: (error: string) => void;
+  /** Category given to added files instead of the one guessed from their name (still editable before upload) */
+  defaultCategory?: DocumentCategory;
 }
 
-export function StandaloneDocumentUploader({ daoId, onDocumentAdded, onError }: StandaloneDocumentUploaderProps) {
+export function StandaloneDocumentUploader({
+  daoId,
+  onDocumentAdded,
+  onError,
+  defaultCategory,
+}: StandaloneDocumentUploaderProps) {
   const { toast } = useToast();
   const { handleApiError, showSuccess } = useErrorHandler();
 
@@ -159,7 +166,7 @@ export function StandaloneDocumentUploader({ daoId, onDocumentAdded, onError }: 
       const newPendingUploads: PendingUpload[] = fileArray.map(file => ({
         file,
         name: file.name,
-        category: detectCategoryFromFileName(file.name),
+        category: defaultCategory ?? detectCategoryFromFileName(file.name),
         status: 'pending',
       }));
 

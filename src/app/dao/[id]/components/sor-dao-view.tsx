@@ -17,7 +17,8 @@ import { useDirectionStore } from '@/stores/direction-store';
 import { useDivisionStore } from '@/stores/division-store';
 import { ActionDialogWithDate } from '@/components/shared/action-dialog-with-date';
 import { toApiDate } from '@/lib/formatDateTime';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { Tabs } from '@/components/ui/tabs';
+import { DaoTabPanel, DaoTabsList, useDaoTab, type DaoTab } from './dao-tabs';
 import { HistoryLog } from '@/components/shared/history-log';
 import { DaoDetails } from './dao-details';
 import { ProvisionalTimeline } from './provisional-timeline';
@@ -49,8 +50,9 @@ export default function SorDaoView({ project, user }: SorDaoViewProps) {
   }, [project.dao.lots]);
   const awardedBid = awardedBids[0]; // For backwards compatibility
   const [comments, setComments] = useState('');
-  const [activeTab, setActiveTab] = useState('actions');
   const canViewHistory = user.role === 'Admin' || hasUserPermission(user, 'AccessAOHistory');
+  const tabs: DaoTab[] = canViewHistory ? ['actions', 'dao', 'timeline', 'history'] : ['actions', 'dao', 'timeline'];
+  const [activeTab, setActiveTab] = useDaoTab(tabs);
   const [isLoading, setIsLoading] = useState(false);
   const { toast } = useToast();
   const { handleApiError, showSuccess } = useErrorHandler();
@@ -86,7 +88,7 @@ export default function SorDaoView({ project, user }: SorDaoViewProps) {
       await addNotification({
         userRole: 'TP',
         actorId: user.id,
-        projectId: project.id,
+        projectId: project.id!,
         message: `Le dossier de paiement pour "${project.name}" attend votre approbation finale.`,
       });
 
@@ -128,7 +130,7 @@ export default function SorDaoView({ project, user }: SorDaoViewProps) {
       await addNotification({
         userRole: 'SM',
         actorId: user.id,
-        projectId: project.id,
+        projectId: project.id!,
         message: `Le dossier de paiement pour "${project.name}" a été rejeté.`,
       });
 
@@ -142,14 +144,9 @@ export default function SorDaoView({ project, user }: SorDaoViewProps) {
 
   return (
     <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
-      <TabsList className={`grid w-full grid-cols-2 ${canViewHistory ? 'md:grid-cols-4' : 'md:grid-cols-3'}`}>
-        <TabsTrigger value="actions">Actions Contextuelles</TabsTrigger>
-        <TabsTrigger value="dao">Détails de l'Appel d'Offres</TabsTrigger>
-        <TabsTrigger value="timeline">Échéancier</TabsTrigger>
-        {canViewHistory && <TabsTrigger value="history">Historique</TabsTrigger>}
-      </TabsList>
+      <DaoTabsList tabs={tabs} />
 
-      <TabsContent value="actions">
+      <DaoTabPanel value="actions">
         {!isPaymentReviewStage ? (
           <Card>
             <CardHeader>
@@ -189,21 +186,21 @@ export default function SorDaoView({ project, user }: SorDaoViewProps) {
             </Card>
 
             <div className="space-y-6">
-              <Card className="border-blue-200 bg-blue-50/50">
+              <Card className="border-info/30 bg-info/5">
                 <CardContent className="pt-6">
                   <div className="flex items-start gap-4">
-                    <div className="p-2 bg-blue-100 rounded-full">
-                      <FileText className="h-5 w-5 text-blue-600" />
+                    <div className="p-2 bg-info/10 rounded-full">
+                      <FileText className="h-5 w-5 text-info" />
                     </div>
                     <div className="flex-1">
-                      <h4 className="font-semibold text-blue-900">Gestion des Documents</h4>
-                      <p className="text-sm text-blue-700 mt-1">
+                      <h4 className="font-semibold text-info-text">Gestion des Documents</h4>
+                      <p className="text-sm text-info-text mt-1">
                         Vous pouvez consulter ou ajouter des documents liés au paiement.
                       </p>
                     </div>
                     <Button
                       variant="outline"
-                      className="border-blue-300 text-blue-700 hover:bg-blue-100 hover:text-blue-800"
+                      className="border-info/40 text-info-text hover:bg-info/10 hover:text-info-text"
                       onClick={() => setActiveTab('dao')}
                     >
                       Gérer les documents
@@ -241,7 +238,7 @@ export default function SorDaoView({ project, user }: SorDaoViewProps) {
                       disabled={isLoading}
                     />
                     {!comments && (
-                      <div className="flex items-center gap-1.5 text-xs text-amber-600 font-medium">
+                      <div className="flex items-center gap-1.5 text-xs text-warning-text font-medium">
                         <AlertCircle className="h-3.5 w-3.5" />
                         <span>Saisissez un commentaire pour rejeter le dossier</span>
                       </div>
@@ -289,20 +286,20 @@ export default function SorDaoView({ project, user }: SorDaoViewProps) {
             </div>
           </div>
         )}
-      </TabsContent>
+      </DaoTabPanel>
 
-      <TabsContent value="dao">
+      <DaoTabPanel value="dao">
         <DaoDetails project={project} user={user} canEditDocuments={isPaymentReviewStage} />
-      </TabsContent>
+      </DaoTabPanel>
 
-      <TabsContent value="timeline">
+      <DaoTabPanel value="timeline">
         <ProvisionalTimeline project={project} />
-      </TabsContent>
+      </DaoTabPanel>
 
       {canViewHistory && (
-        <TabsContent value="history">
+        <DaoTabPanel value="history">
           <HistoryLog history={project.history} markets={project.markets} />
-        </TabsContent>
+        </DaoTabPanel>
       )}
     </Tabs>
   );

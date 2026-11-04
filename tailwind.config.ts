@@ -41,6 +41,10 @@ export default {
           DEFAULT: 'hsl(var(--success))',
           foreground: 'hsl(var(--success-foreground))',
         },
+        info: {
+          DEFAULT: 'hsl(var(--info))',
+          text: 'hsl(var(--info-text))',
+        },
         muted: {
           DEFAULT: 'hsl(var(--muted))',
           foreground: 'hsl(var(--muted-foreground))',
@@ -107,11 +111,17 @@ export default {
           '0%': { transform: 'translateX(-100%)' },
           '100%': { transform: 'translateX(100%)' },
         },
+        'skeleton-reveal': {
+          from: { opacity: '0' },
+          to: { opacity: '1' },
+        },
       },
       animation: {
         'accordion-down': 'accordion-down 0.2s ease-out',
         'accordion-up': 'accordion-up 0.2s ease-out',
         'page-loader': 'page-loader 1.5s ease-in-out infinite',
+        // Held invisible for 150 ms, so a load that ends sooner never flashes a skeleton
+        'skeleton-reveal': 'skeleton-reveal 200ms ease-out 150ms both',
       },
     },
   },

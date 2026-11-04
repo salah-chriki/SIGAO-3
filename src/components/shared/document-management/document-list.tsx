@@ -6,6 +6,8 @@ import { DocumentItem } from './document-item';
 import { useDocumentUtils } from './hooks';
 import type { DocumentListProps } from './types';
 
+const noop = () => {};
+
 /**
  * Document list component with improved layout and accessibility
  */
@@ -13,11 +15,11 @@ export function DocumentList({
   documents,
   managementMode,
   stats,
-  onView,
-  onDownload,
-  onEditMetadata,
-  onUpdateFile,
-  onDelete,
+  onView = noop,
+  onDownload = noop,
+  onEditMetadata = noop,
+  onUpdateFile = noop,
+  onDelete = noop,
 }: DocumentListProps) {
   const { getManagementContent } = useDocumentUtils();
   const content = getManagementContent(managementMode);

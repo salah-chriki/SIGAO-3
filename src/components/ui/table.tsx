@@ -81,7 +81,7 @@ const Table = React.forwardRef<HTMLTableElement, TableProps>(
     return (
       <div
         ref={containerRef}
-        className={cn('relative w-full overflow-auto', containerClassName)}
+        className={cn('scrollbar-themed relative w-full overflow-auto', containerClassName)}
         {...(scrollLabel ? { role: 'region', 'aria-label': scrollLabel, tabIndex: 0 } : {})}
       >
         <table ref={ref} className={cn('w-full caption-bottom text-sm', className)} {...props} />

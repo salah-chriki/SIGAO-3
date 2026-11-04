@@ -10,7 +10,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { useMemo } from 'react';
 import { PROJECT_STAGES } from '@/lib/organization';
 import { useHasHydrated } from '@/hooks/use-has-hydrated';
-import { DashboardSkeleton } from '@/components/ui/loading-skeletons/dashboard-skeleton';
+import { DashboardPageSkeleton } from '@/components/ui/loading-skeletons';
 
 interface StDashboardProps {
   user: User;
@@ -74,7 +74,7 @@ export default function StDashboard({ user }: StDashboardProps) {
   }, [allProjects, actionsRequis, brouillons]);
 
   if (!hasHydrated) {
-    return <DashboardSkeleton sections={3} />;
+    return <DashboardPageSkeleton sections={3} />;
   }
 
   return (

@@ -36,6 +36,10 @@
     --success: 152 76% 28%; /* green — 5.1:1 with white text (WCAG 1.4.3) */
     --success-foreground: 0 0% 100%;
 
+    /* Informational boxes: tint with info/5–10, border with info/30, text in text-info-text (8.6:1 on white) */
+    --info: 221.2 83.2% 53.3%;
+    --info-text: 224 76% 33%;
+
     --border: 220 13% 91%; /* medium-gray */
     --input: 220 9% 58%; /* field boundary — 3.2:1 on white (WCAG 1.4.11) */
     --ring: 221.2 83.2% 53.3%;
@@ -87,6 +91,8 @@
     --warning-text: 38.8 92.1% 50.2%;
     --success: 151.2 82.2% 36.3%;
     --success-foreground: 0 0% 100%;
+    --info: 213 94% 68%;
+    --info-text: 213 97% 87%;
     --border: 220 13% 18%;
     --input: 220 10% 45%;
     --ring: 221.2 83.2% 53.3%;
@@ -124,6 +130,38 @@
    */
   .table-fit-screen {
     max-height: max(24rem, calc(100dvh - var(--table-offset, 21rem)));
+  }
+
+  /*
+   * A slim scrollbar that follows the theme: always visible (users see that there is more to scroll to), not
+   * heavier than the content, with a transparent track and a rounded thumb.
+   * The standard properties cover Firefox and Chromium 121+; the -webkit rules are the fallback for older Safari
+   * and also darken the thumb on hover.
+   */
+  .scrollbar-themed {
+    scrollbar-width: thin;
+    scrollbar-color: hsl(var(--muted-foreground) / 0.45) transparent;
+  }
+
+  @supports not (scrollbar-color: auto) {
+    .scrollbar-themed::-webkit-scrollbar {
+      width: 12px;
+      height: 12px;
+    }
+    .scrollbar-themed::-webkit-scrollbar-track,
+    .scrollbar-themed::-webkit-scrollbar-corner {
+      background: transparent;
+    }
+    .scrollbar-themed::-webkit-scrollbar-thumb {
+      background-color: hsl(var(--muted-foreground) / 0.45);
+      border: 3px solid transparent;
+      border-radius: 9999px;
+      background-clip: content-box;
+    }
+    .scrollbar-themed::-webkit-scrollbar-thumb:hover,
+    .scrollbar-themed::-webkit-scrollbar-thumb:active {
+      background-color: hsl(var(--muted-foreground) / 0.7);
+    }
   }
 
   .container-responsive {

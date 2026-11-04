@@ -279,7 +279,7 @@ export function ContractingActions({
             <span>{step.label}</span>
             {step.completed && step.date && (
               <span className="text-muted-foreground font-normal ml-2 italic">
-                (le {formatDateTime(step.date, 'dd/MM/yyyy')})
+                (le {formatDateTime(step.date, 'd MMMM yyyy')})
               </span>
             )}
           </div>
@@ -333,7 +333,7 @@ export function ContractingActions({
   return (
     <div className="space-y-4">
       {/* {recentCeComment && (
-        <Alert variant="default" className="border-l-4 border-l-blue-500">
+        <Alert variant="default" className="border-l-4 border-l-info">
           <AlertTitle>Commentaire du {CE_FULL_NAME}</AlertTitle>
           <AlertDescription>
             <p className="font-medium">{recentCeComment.userName} ({recentCeComment.role})</p>

@@ -30,7 +30,7 @@ import { Badge } from '@/components/ui/badge';
 import { useDirectionStore } from '@/stores/direction-store';
 import { useDivisionStore } from '@/stores/division-store';
 import { withAuth } from '@/hooks/withAuth';
-import { Skeleton } from '@/components/ui/skeleton';
+import { UsersPageSkeleton } from '@/components/ui/loading-skeletons';
 import { useHasHydrated } from '@/hooks/use-has-hydrated';
 import { ALL_USER_ROLES, hasUserPermission } from '@/lib/user-permissions';
 import { getRoleLabel } from '@/lib/role-labels';
@@ -38,65 +38,6 @@ import { getUsersPage } from '@/lib/data';
 import { useUrlPaging } from '@/hooks/use-url-paging';
 import { useServerPage } from '@/hooks/use-server-page';
 import { Pagination } from '@/components/shared/pagination';
-
-// Loading skeleton component that follows UI/UX best practices
-function UsersPageSkeleton() {
-  return (
-    <div className="space-y-6">
-      <Card>
-        <CardHeader>
-          <div className="flex flex-col md:flex-row md:items-start md:justify-between gap-4">
-            <div className="flex items-center gap-4">
-              <Skeleton className="h-8 w-8 rounded-full" />
-              <div className="space-y-2">
-                <Skeleton className="h-6 w-48" />
-                <Skeleton className="h-4 w-64" />
-              </div>
-            </div>
-            <div className="flex gap-2">
-              <Skeleton className="h-10 w-48 rounded-md" />
-              <Skeleton className="h-10 w-48 rounded-md" />
-            </div>
-          </div>
-        </CardHeader>
-        <CardContent>
-          <div className="flex flex-col md:flex-row gap-4 mb-4 p-4 border rounded-lg bg-muted/50">
-            {Array.from({ length: 4 }).map((_, i) => (
-              <div key={i} className="grid gap-2 flex-1">
-                <Skeleton className="h-4 w-16" />
-                <Skeleton className="h-10 w-full" />
-              </div>
-            ))}
-          </div>
-          <div className="rounded-md border">
-            <Table>
-              <TableHeader className="bg-muted">
-                <TableRow>
-                  {Array.from({ length: 4 }).map((_, i) => (
-                    <TableHead key={i} className="p-4">
-                      <Skeleton className="h-4 w-20 rounded-full" />
-                    </TableHead>
-                  ))}
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {Array.from({ length: 5 }).map((_, i) => (
-                  <TableRow key={i}>
-                    {Array.from({ length: 4 }).map((_, j) => (
-                      <TableCell key={j} className="p-4">
-                        <Skeleton className="h-4 w-16 rounded-full" />
-                      </TableCell>
-                    ))}
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
-          </div>
-        </CardContent>
-      </Card>
-    </div>
-  );
-}
 
 function UsersPage() {
   const router = useRouter();

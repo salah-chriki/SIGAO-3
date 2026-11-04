@@ -4,8 +4,9 @@ export interface SkeletonProps extends React.HTMLAttributes<HTMLDivElement> {
   variant?: 'default' | 'circle' | 'rect' | 'text';
 }
 
+// A placeholder shape: hidden from assistive technology, which hears the surrounding LoadingRegion instead
 function Skeleton({ className, variant = 'default', ...props }: SkeletonProps) {
-  const baseClasses = 'animate-pulse rounded-md bg-muted';
+  const baseClasses = 'animate-pulse motion-reduce:animate-none rounded-md bg-muted';
 
   const variantClasses = {
     default: '',
@@ -14,7 +15,7 @@ function Skeleton({ className, variant = 'default', ...props }: SkeletonProps) {
     text: 'rounded-full h-4',
   };
 
-  return <div className={cn(baseClasses, variantClasses[variant], className)} {...props} />;
+  return <div aria-hidden="true" className={cn(baseClasses, variantClasses[variant], className)} {...props} />;
 }
 
 export { Skeleton };

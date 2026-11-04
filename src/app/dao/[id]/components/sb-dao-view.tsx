@@ -1,12 +1,12 @@
 'use client';
 
-import type { Project, User } from '@/lib/types';
+import type { Document, Project, User } from '@/lib/types';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import { Label } from '@/components/ui/label';
 import { Check, FileText, X } from 'lucide-react';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useToast } from '@/hooks/use-toast';
 import { useErrorHandler } from '@/hooks/useErrorHandler';
 import { useProjectStore } from '@/stores/project-store';
@@ -18,9 +18,12 @@ import { ActionDialogWithDate } from '@/components/shared/action-dialog-with-dat
 import { useAuthStore } from '@/stores/auth-store';
 import { HISTORY_ACTIONS, PROJECT_STAGES } from '@/lib/organization';
 import { toApiDate } from '@/lib/formatDateTime';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { Tabs } from '@/components/ui/tabs';
+import { DaoTabPanel, DaoTabsList, useDaoTab, type DaoTab } from './dao-tabs';
 import { HistoryLog } from '@/components/shared/history-log';
 import { DaoDetails } from './dao-details';
+import { ConsultationChecklist } from './consultation-checklist';
+import { useDocumentStore } from '@/stores/document-store';
 import { ProvisionalTimeline } from './provisional-timeline';
 import { hasUserPermission } from '@/lib/user-permissions';
 
@@ -40,8 +43,9 @@ export default function SbDaoView({ project, user }: SbDaoViewProps) {
   const projectMaster = projectMasters.find(pm => pm.id === project.projectMasterId);
   const [comments, setComments] = useState('');
   const [sbComments, setSbComments] = useState('');
-  const [activeTab, setActiveTab] = useState('actions');
   const canViewHistory = user.role === 'Admin' || hasUserPermission(user, 'AccessAOHistory');
+  const tabs: DaoTab[] = canViewHistory ? ['actions', 'dao', 'timeline', 'history'] : ['actions', 'dao', 'timeline'];
+  const [activeTab, setActiveTab] = useDaoTab(tabs);
   const [isLoading, setIsLoading] = useState(false);
   const { toast } = useToast();
   const { handleApiError, showSuccess } = useErrorHandler();
@@ -58,6 +62,31 @@ export default function SbDaoView({ project, user }: SbDaoViewProps) {
 
   // SB estimation validation step (Préparation phase, after CE validation)
   const isEstimationStage = project.stage === PROJECT_STAGES.VALIDATION_ESTIMATION_SB;
+
+  // The tender documents the estimation is read from, listed beside the decision (as the SM and CE views do)
+  const fetchDocuments = useDocumentStore(state => state.fetchDocuments);
+  const storedDocuments = useDocumentStore(state => state.getDocuments(project.id || ''));
+  const documents = useMemo<Document[]>(() => {
+    const projectDocuments = project.dao.documents;
+    return Array.isArray(projectDocuments) && projectDocuments.length > 0 ? projectDocuments : storedDocuments;
+  }, [project.dao.documents, storedDocuments]);
+  const [documentsLoadFailed, setDocumentsLoadFailed] = useState(false);
+  useEffect(() => {
+    const daoId = project.id || '';
+    if (!isEstimationStage || !daoId || documents.length > 0) return;
+    let cancelled = false;
+    fetchDocuments(daoId)
+      .then(() => {
+        if (!cancelled) setDocumentsLoadFailed(false);
+      })
+      .catch(error => {
+        console.warn('Failed to load DAO documents for the estimation:', error);
+        if (!cancelled) setDocumentsLoadFailed(true);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [isEstimationStage, project.id, documents.length, fetchDocuments]);
 
   const lastActionDate = useMemo(() => {
     if (project.history.length === 0) return new Date();
@@ -103,7 +132,7 @@ export default function SbDaoView({ project, user }: SbDaoViewProps) {
       await addNotification({
         userRole: 'SM',
         actorId: user.id,
-        projectId: project.id,
+        projectId: project.id!,
         message: `Le budget pour le marché "${targetMarket.reference}" a été approuvé.`,
       });
 
@@ -161,7 +190,7 @@ export default function SbDaoView({ project, user }: SbDaoViewProps) {
       await addNotification({
         userRole: 'SM',
         actorId: user.id,
-        projectId: project.id,
+        projectId: project.id!,
         message: `Le budget pour le marché "${targetMarket.reference}" a été rejeté.`,
       });
 
@@ -214,7 +243,7 @@ export default function SbDaoView({ project, user }: SbDaoViewProps) {
       await addNotification({
         userRole: 'SM',
         actorId: user.id,
-        projectId: project.id,
+        projectId: project.id!,
         message: `L'estimation de l'appel d'offres "${project.name}" a été validée par le SB. Prêt pour publication.`,
       });
 
@@ -266,7 +295,7 @@ export default function SbDaoView({ project, user }: SbDaoViewProps) {
       await addNotification({
         userRole: 'SM',
         actorId: user.id,
-        projectId: project.id,
+        projectId: project.id!,
         message: `Le SB a émis une réserve sur l'estimation de l'appel d'offres "${project.name}". À examiner avant publication.`,
       });
 
@@ -326,91 +355,96 @@ export default function SbDaoView({ project, user }: SbDaoViewProps) {
 
   return (
     <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
-      <TabsList className={`grid w-full grid-cols-2 ${canViewHistory ? 'md:grid-cols-4' : 'md:grid-cols-3'}`}>
-        <TabsTrigger value="actions">Actions Contextuelles</TabsTrigger>
-        <TabsTrigger value="dao">Détails de l'appel d'offres</TabsTrigger>
-        <TabsTrigger value="timeline">Échéancier</TabsTrigger>
-        {canViewHistory && <TabsTrigger value="history">Historique</TabsTrigger>}
-      </TabsList>
+      <DaoTabsList tabs={tabs} />
 
-      <TabsContent value="actions">
+      <DaoTabPanel value="actions">
         {isEstimationStage ? (
-          <Card className="overflow-hidden shadow-lg bg-card/50 backdrop-blur-sm">
-            <CardHeader className="pb-4">
-              <CardTitle className="text-xl font-bold">Validation de l'Estimation</CardTitle>
-              <CardDescription>
-                Validez l'estimation ou émettez une réserve. Dans les deux cas, l'appel d'offres est transmis au Service
-                Marché, qui décide de la suite.
-              </CardDescription>
-            </CardHeader>
-            <CardContent className="space-y-4">
-              <div className="bg-blue-50/50 border border-blue-200 rounded-lg p-4 flex items-start gap-4 mb-4">
-                <div className="p-2 bg-blue-100 rounded-full flex-shrink-0">
-                  <FileText className="h-5 w-5 text-blue-600" />
-                </div>
-                <div className="flex-1">
-                  <h4 className="font-semibold text-blue-900 text-sm">Gestion des Documents</h4>
-                  <p className="text-xs text-blue-700 mt-1">
-                    Vous pouvez consulter les documents avant de valider l'estimation.
-                  </p>
-                </div>
-                <Button
-                  size="sm"
-                  variant="outline"
-                  className="border-blue-300 text-blue-700 hover:bg-blue-100 hover:text-blue-800"
-                  onClick={() => setActiveTab('dao')}
-                >
-                  Gérer les documents
-                </Button>
-              </div>
-              <div className="space-y-2">
-                <Label htmlFor="estimation-comments">Commentaires/Remarques (obligatoire pour une réserve)</Label>
-                <Textarea
-                  id="estimation-comments"
-                  placeholder="Motif de la réserve... Vos remarques seront transmises au Service Marché."
-                  className="min-h-[120px] resize-none"
-                  value={comments}
-                  onChange={e => setComments(e.target.value)}
-                  disabled={isLoading}
-                />
-              </div>
-            </CardContent>
-            <CardFooter className="flex flex-row justify-end gap-4 pt-6 bg-secondary/5 border-t">
-              <ActionDialogWithDate
-                triggerButton={
-                  <Button className="h-11 font-bold shadow-sm" variant="success" loading={isLoading}>
-                    <Check className="mr-2 h-5 w-5" />
-                    Valider l'Estimation
-                  </Button>
-                }
-                title="Confirmer la validation de l'estimation ?"
-                description="L'estimation sera validée et l'appel d'offres transmis au Service Marché pour publication."
-                onConfirm={handleValidateEstimation}
-                lastActionDate={lastActionDate}
-                isLoading={isLoading}
-              />
-              <ActionDialogWithDate
-                triggerButton={
+          // The documents to read sit beside the decision; SB's decision is not gated on them
+          <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(18rem,22rem)]">
+            <Card className="overflow-hidden shadow-lg bg-card/50 backdrop-blur-sm">
+              <CardHeader className="pb-4">
+                <CardTitle className="text-xl font-bold">Validation de l'Estimation</CardTitle>
+                <CardDescription>
+                  Validez l'estimation ou émettez une réserve. Dans les deux cas, l'appel d'offres est transmis au
+                  Service Marché, qui décide de la suite.
+                </CardDescription>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                <div className="bg-info/5 border border-info/30 rounded-lg p-4 flex items-start gap-4 mb-4">
+                  <div className="p-2 bg-info/10 rounded-full flex-shrink-0">
+                    <FileText className="h-5 w-5 text-info" />
+                  </div>
+                  <div className="flex-1">
+                    <h4 className="font-semibold text-info-text text-sm">Gestion des Documents</h4>
+                    <p className="text-xs text-info-text mt-1">
+                      Vous pouvez consulter les documents avant de valider l'estimation.
+                    </p>
+                  </div>
                   <Button
-                    variant="destructive"
-                    className="h-11 font-bold shadow-sm"
-                    disabled={!comments}
-                    loading={isLoading}
+                    size="sm"
+                    variant="outline"
+                    className="border-info/40 text-info-text hover:bg-info/10 hover:text-info-text"
+                    onClick={() => setActiveTab('dao')}
                   >
-                    <X className="mr-2 h-5 w-5" />
-                    Émettre une Réserve
+                    Gérer les documents
                   </Button>
-                }
-                title="Émettre une réserve sur l'estimation ?"
-                description="Votre réserve et vos commentaires seront transmis au Service Marché, qui décidera de publier ou non l'appel d'offres."
-                onConfirm={handleRejectEstimation}
-                lastActionDate={lastActionDate}
-                isLoading={isLoading}
-                confirmButtonVariant="destructive"
-                confirmButtonText="Confirmer la Réserve"
-              />
-            </CardFooter>
-          </Card>
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="estimation-comments">Commentaires/Remarques (obligatoire pour une réserve)</Label>
+                  <Textarea
+                    id="estimation-comments"
+                    placeholder="Motif de la réserve... Vos remarques seront transmises au Service Marché."
+                    className="min-h-[120px] resize-none"
+                    value={comments}
+                    onChange={e => setComments(e.target.value)}
+                    disabled={isLoading}
+                  />
+                </div>
+              </CardContent>
+              <CardFooter className="flex flex-row justify-end gap-4 pt-6 bg-secondary/5 border-t">
+                <ActionDialogWithDate
+                  triggerButton={
+                    <Button className="h-11 font-bold shadow-sm" variant="success" loading={isLoading}>
+                      <Check className="mr-2 h-5 w-5" />
+                      Valider l'Estimation
+                    </Button>
+                  }
+                  title="Confirmer la validation de l'estimation ?"
+                  description="L'estimation sera validée et l'appel d'offres transmis au Service Marché pour publication."
+                  onConfirm={handleValidateEstimation}
+                  lastActionDate={lastActionDate}
+                  isLoading={isLoading}
+                />
+                <ActionDialogWithDate
+                  triggerButton={
+                    <Button
+                      variant="destructive"
+                      className="h-11 font-bold shadow-sm"
+                      disabled={!comments}
+                      loading={isLoading}
+                    >
+                      <X className="mr-2 h-5 w-5" />
+                      Émettre une Réserve
+                    </Button>
+                  }
+                  title="Émettre une réserve sur l'estimation ?"
+                  description="Votre réserve et vos commentaires seront transmis au Service Marché, qui décidera de publier ou non l'appel d'offres."
+                  onConfirm={handleRejectEstimation}
+                  lastActionDate={lastActionDate}
+                  isLoading={isLoading}
+                  confirmButtonVariant="destructive"
+                  confirmButtonText="Confirmer la Réserve"
+                />
+              </CardFooter>
+            </Card>
+            <ConsultationChecklist
+              projectId={project.id || ''}
+              stage={PROJECT_STAGES.VALIDATION_ESTIMATION_SB}
+              documents={documents}
+              loadFailed={documentsLoadFailed}
+              gated={false}
+            />
+          </div>
         ) : !isApprovalStage ? (
           <Card>
             <CardHeader>
@@ -429,20 +463,20 @@ export default function SbDaoView({ project, user }: SbDaoViewProps) {
               </CardDescription>
             </CardHeader>
             <CardContent className="space-y-4">
-              <div className="bg-blue-50/50 border border-blue-200 rounded-lg p-4 flex items-start gap-4 mb-4">
-                <div className="p-2 bg-blue-100 rounded-full flex-shrink-0">
-                  <FileText className="h-5 w-5 text-blue-600" />
+              <div className="bg-info/5 border border-info/30 rounded-lg p-4 flex items-start gap-4 mb-4">
+                <div className="p-2 bg-info/10 rounded-full flex-shrink-0">
+                  <FileText className="h-5 w-5 text-info" />
                 </div>
                 <div className="flex-1">
-                  <h4 className="font-semibold text-blue-900 text-sm">Gestion des Documents</h4>
-                  <p className="text-xs text-blue-700 mt-1">
+                  <h4 className="font-semibold text-info-text text-sm">Gestion des Documents</h4>
+                  <p className="text-xs text-info-text mt-1">
                     Vous pouvez consulter ou ajouter des documents avant l'approbation.
                   </p>
                 </div>
                 <Button
                   size="sm"
                   variant="outline"
-                  className="border-blue-300 text-blue-700 hover:bg-blue-100 hover:text-blue-800"
+                  className="border-info/40 text-info-text hover:bg-info/10 hover:text-info-text"
                   onClick={() => setActiveTab('dao')}
                 >
                   Gérer les documents
@@ -482,14 +516,14 @@ export default function SbDaoView({ project, user }: SbDaoViewProps) {
                     <div className="flex gap-2">
                       <ActionDialogWithDate
                         triggerButton={
-                          <Button size="sm" className="bg-green-600 hover:bg-green-700" loading={isLoading}>
+                          <Button size="sm" variant="success" loading={isLoading}>
                             <Check className="mr-2 h-4 w-4" />
                             Approuver
                           </Button>
                         }
                         title={`Approuver ${market.reference} ?`}
                         description="Vous êtes sur le point d'approuver l'engagement budgétaire pour ce marché."
-                        onConfirm={date => handleApprove(date, market.id || market.reference)}
+                        onConfirm={date => handleApprove(date, (market.id || market.reference)!)}
                         lastActionDate={lastActionDate}
                         isLoading={isLoading}
                       />
@@ -502,7 +536,7 @@ export default function SbDaoView({ project, user }: SbDaoViewProps) {
                         }
                         title={`Rejeter ${market.reference} ?`}
                         description="L'engagement budgétaire sera rejeté avec vos commentaires."
-                        onConfirm={date => handleReject(date, market.id || market.reference)}
+                        onConfirm={date => handleReject(date, (market.id || market.reference)!)}
                         lastActionDate={lastActionDate}
                         isLoading={isLoading}
                         confirmButtonVariant="destructive"
@@ -515,20 +549,20 @@ export default function SbDaoView({ project, user }: SbDaoViewProps) {
             </CardContent>
           </Card>
         )}
-      </TabsContent>
+      </DaoTabPanel>
 
-      <TabsContent value="dao">
+      <DaoTabPanel value="dao">
         <DaoDetails project={project} user={user} canEditDocuments={isApprovalStage || isEstimationStage} />
-      </TabsContent>
+      </DaoTabPanel>
 
-      <TabsContent value="timeline">
+      <DaoTabPanel value="timeline">
         <ProvisionalTimeline project={project} />
-      </TabsContent>
+      </DaoTabPanel>
 
       {canViewHistory && (
-        <TabsContent value="history">
+        <DaoTabPanel value="history">
           <HistoryLog history={project.history} markets={project.markets} />
-        </TabsContent>
+        </DaoTabPanel>
       )}
     </Tabs>
   );

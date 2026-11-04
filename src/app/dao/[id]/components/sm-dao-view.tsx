@@ -4,7 +4,8 @@ import { toApiDate } from '@/lib/formatDateTime';
 import { usePasswordStatus } from '@/hooks/use-password-status';
 import { useState, useMemo, useEffect } from 'react';
 import dynamic from 'next/dynamic';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { Tabs } from '@/components/ui/tabs';
+import { DaoTabPanel, DaoTabsList, useDaoTab, type DaoTab } from './dao-tabs';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import type { Project, User, ProjectStage, UserRole, Document } from '@/lib/types';
 import { useProjectStore } from '@/stores/project-store';
@@ -39,6 +40,8 @@ import { useDocumentConsultation } from '@/hooks/useDocumentConsultation';
 import { useDocumentValidation } from '@/hooks/useDocumentValidation';
 import { checkPhaseGating, getPhaseGatingWarningMessage } from '@/lib/phase-gating';
 import { DocumentChecklist } from '@/components/shared/document-checklist';
+import { ConsultationChecklist } from './consultation-checklist';
+import { mapCategoryToFrontend } from '@/lib/document-category-mapping';
 
 // Dynamic imports for action components
 const ValidationActions = dynamic(() => import('./sm-dao-actions/validation-actions').then(m => m.ValidationActions), {
@@ -101,8 +104,9 @@ export default function SmDaoView({ project, user }: SmDaoViewProps) {
   const { handleApiError, showSuccess } = useErrorHandler();
   const [selectedBidId, setSelectedBidId] = useState<string | null>(null);
   const [isActionLoading, setIsActionLoading] = useState(false);
-  const [activeTab, setActiveTab] = useState('actions');
   const canViewHistory = user.role === 'Admin' || hasUserPermission(user, 'AccessAOHistory');
+  const tabs: DaoTab[] = canViewHistory ? ['actions', 'dao', 'timeline', 'history'] : ['actions', 'dao', 'timeline'];
+  const [activeTab, setActiveTab] = useDaoTab(tabs);
 
   // Document consultation and validation hooks (must be at top level)
   const { getConsultedIds } = useDocumentConsultation(project.id || '');
@@ -951,6 +955,12 @@ export default function SmDaoView({ project, user }: SmDaoViewProps) {
           project={project}
           documents={documents}
           onGoToDocuments={() => setActiveTab('dao')}
+          onDocumentAdded={document =>
+            setDocuments(previous => [
+              ...previous,
+              { ...document, category: document.category ? mapCategoryToFrontend(document.category) : undefined },
+            ])
+          }
           handleTransmitToCommission={handleTransmitToCommission}
           handleSignDao={handleSignDao}
           handlePublishTender={handlePublishTender}
@@ -1046,21 +1056,21 @@ export default function SmDaoView({ project, user }: SmDaoViewProps) {
     return (
       <div className="space-y-4">
         {canEditDocuments && (
-          <Card className="border-blue-200 bg-blue-50/50">
+          <Card className="border-info/30 bg-info/5">
             <CardContent className="pt-6">
               <div className="flex items-start gap-4">
-                <div className="p-2 bg-blue-100 rounded-full">
-                  <FileText className="h-5 w-5 text-blue-600" />
+                <div className="p-2 bg-info/10 rounded-full">
+                  <FileText className="h-5 w-5 text-info" />
                 </div>
                 <div className="flex-1">
-                  <h4 className="font-semibold text-blue-900">Gestion des Documents</h4>
-                  <p className="text-sm text-blue-700 mt-1">
+                  <h4 className="font-semibold text-info-text">Gestion des Documents</h4>
+                  <p className="text-sm text-info-text mt-1">
                     Vous pouvez modifier les documents de l'appel d'offres avant de procéder à l'action requise.
                   </p>
                 </div>
                 <Button
                   variant="outline"
-                  className="border-blue-300 text-blue-700 hover:bg-blue-100 hover:text-blue-800"
+                  className="border-info/40 text-info-text hover:bg-info/10 hover:text-info-text"
                   onClick={() => setActiveTab('dao')}
                 >
                   Gérer les documents
@@ -1094,50 +1104,60 @@ export default function SmDaoView({ project, user }: SmDaoViewProps) {
 
   return (
     <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
-      <TabsList className={`grid w-full grid-cols-2 ${canViewHistory ? 'md:grid-cols-4' : 'md:grid-cols-3'}`}>
-        <TabsTrigger value="actions">Actions Contextuelles</TabsTrigger>
-        <TabsTrigger value="dao">Détails de l'Appel d'Offres</TabsTrigger>
-        <TabsTrigger value="timeline">Échéancier</TabsTrigger>
-        {canViewHistory && <TabsTrigger value="history">Historique</TabsTrigger>}
-      </TabsList>
-      <TabsContent value="actions">
-        <Card>
-          <CardHeader>
-            <CardTitle>Actions Contextuelles</CardTitle>
-            <CardDescription>
-              Effectuez des actions en fonction de l'étape actuelle du projet:{' '}
-              <Badge variant={stageVariantMap[currentStage] || 'secondary'}>
-                {STAGE_DISPLAY_NAMES[currentStage] || currentStage}
-              </Badge>
-            </CardDescription>
-          </CardHeader>
-          <CardContent className="space-y-4">
-            {/* CE Revision Alert */}
-            {latestCeRevision !== null && latestCeRevision.treated === false && (
-              <Alert variant="destructive" className="border-red-300 bg-red-50">
-                <div className="flex items-start">
-                  <AlertTriangle className="h-5 w-5 text-red-600 mt-0.5 flex-shrink-0" />
-                  <div className="ml-3">
-                    <AlertTitle className="text-red-800 font-semibold">
-                      Validation CE : Corrections demandées
-                    </AlertTitle>
-                    <AlertDescription className="text-red-700 mt-2">
-                      <p className="font-medium">Remarques du {CE_FULL_NAME} :</p>
-                      <p className="mt-1 italic bg-white p-3 rounded border">"{latestCeRevision.comment}"</p>
-                      <p className="mt-2 text-sm">
-                        L'appel d'offres n'a pas été validé par le CE. Veuillez apporter les corrections demandées avant
-                        de soumettre à nouveau pour validation.
-                      </p>
-                    </AlertDescription>
+      <DaoTabsList tabs={tabs} />
+      <DaoTabPanel value="actions">
+        {/* At validation the documents to consult sit beside the action they gate */}
+        <div
+          className={
+            isValidationSmStage ? 'grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(18rem,22rem)]' : undefined
+          }
+        >
+          <Card>
+            <CardHeader>
+              <CardTitle>Actions Contextuelles</CardTitle>
+              <CardDescription>
+                Effectuez des actions en fonction de l'étape actuelle du projet:{' '}
+                <Badge variant={stageVariantMap[currentStage] || 'secondary'}>
+                  {STAGE_DISPLAY_NAMES[currentStage] || currentStage}
+                </Badge>
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              {/* CE Revision Alert */}
+              {latestCeRevision !== null && latestCeRevision.treated === false && (
+                <Alert variant="destructive" className="border-destructive/50 bg-destructive/5">
+                  <div className="flex items-start">
+                    <AlertTriangle className="h-5 w-5 text-destructive mt-0.5 flex-shrink-0" />
+                    <div className="ml-3">
+                      <AlertTitle className="text-destructive font-semibold">
+                        Validation CE : Corrections demandées
+                      </AlertTitle>
+                      <AlertDescription className="text-destructive mt-2">
+                        <p className="font-medium">Remarques du {CE_FULL_NAME} :</p>
+                        <p className="mt-1 italic bg-card text-card-foreground p-3 rounded border">"{latestCeRevision.comment}"</p>
+                        <p className="mt-2 text-sm">
+                          L'appel d'offres n'a pas été validé par le CE. Veuillez apporter les corrections demandées
+                          avant de soumettre à nouveau pour validation.
+                        </p>
+                      </AlertDescription>
+                    </div>
                   </div>
-                </div>
-              </Alert>
-            )}
-            {renderActions()}
-          </CardContent>
-        </Card>
-      </TabsContent>
-      <TabsContent value="dao">
+                </Alert>
+              )}
+              {renderActions()}
+            </CardContent>
+          </Card>
+          {isValidationSmStage && (
+            <ConsultationChecklist
+              projectId={project.id || ''}
+              stage={PROJECT_STAGES.VALIDATION_SM}
+              documents={documents || []}
+              loadFailed={documentsLoadFailed}
+            />
+          )}
+        </div>
+      </DaoTabPanel>
+      <DaoTabPanel value="dao">
         <DaoDetails
           project={project}
           user={user}
@@ -1158,14 +1178,14 @@ export default function SmDaoView({ project, user }: SmDaoViewProps) {
           projectId={project.id || ''}
           className="mt-6"
         />
-      </TabsContent>
-      <TabsContent value="timeline">
+      </DaoTabPanel>
+      <DaoTabPanel value="timeline">
         <ProvisionalTimeline project={project} />
-      </TabsContent>
+      </DaoTabPanel>
       {canViewHistory && (
-        <TabsContent value="history">
+        <DaoTabPanel value="history">
           <HistoryLog history={project.history} markets={project.markets} />
-        </TabsContent>
+        </DaoTabPanel>
       )}
     </Tabs>
   );

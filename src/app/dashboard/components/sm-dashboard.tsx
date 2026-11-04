@@ -9,7 +9,7 @@ import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import React, { useCallback, useEffect, useState, useMemo } from 'react';
 import { useHasHydrated } from '@/hooks/use-has-hydrated';
-import { DashboardSkeleton } from '@/components/ui/loading-skeletons/dashboard-skeleton';
+import { DashboardPageSkeleton } from '@/components/ui/loading-skeletons';
 import { useDirectionStore } from '@/stores/direction-store';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { PROJECT_STAGES } from '@/lib/organization';
@@ -33,7 +33,7 @@ const columns: { title: string; stages: ProjectStage[] }[] = [
 ];
 
 function SmDashboardSkeleton() {
-  return <DashboardSkeleton sections={3} />;
+  return <DashboardPageSkeleton sections={3} />;
 }
 
 export default function SmDashboard({ user }: SmDashboardProps) {
@@ -157,7 +157,7 @@ export default function SmDashboard({ user }: SmDashboardProps) {
         <div className="overflow-hidden cursor-grab active:cursor-grabbing" ref={emblaRef}>
           <div className="flex space-x-6 py-4">
             {columns.map(column => {
-              const columnProjects = searchFilteredProjects.filter(p => column.stages.includes(p.stage));
+              const columnProjects = searchFilteredProjects.filter(p => column.stages.includes(p.stage!));
               return (
                 <div key={column.title} className="flex-shrink-0 w-[320px] flex flex-col">
                   <div className="flex items-center mb-3 px-1">

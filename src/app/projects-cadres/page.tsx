@@ -38,8 +38,7 @@ import { useDivisionStore } from '@/stores/division-store';
 import { Switch } from '@/components/ui/switch';
 import { withAuth } from '@/hooks/withAuth';
 import { useAuthStore } from '@/stores/auth-store';
-import { FilterSkeleton } from '@/components/ui/loading-skeletons/filter-skeleton';
-import { Skeleton } from '@/components/ui/skeleton';
+import { ProjectsCadresPageSkeleton, ProjectsCadresTableSkeleton } from '@/components/ui/loading-skeletons';
 import { formatDateTime, toApiDate, parseApiDate } from '@/lib/formatDateTime';
 import { isRedirectError } from 'next/dist/client/components/redirect-error';
 import { getProjectMastersPage } from '@/lib/data';
@@ -50,105 +49,6 @@ import { Pagination } from '@/components/shared/pagination';
 const priorities: Priority[] = ['Faible', 'Moyenne', 'Élevée'];
 const natures: Nature[] = ['Fournitures', 'Services', 'Travaux'];
 const passationModes: PassationMode[] = ['AO', 'BC'];
-
-// Loading skeleton component for the table that matches the actual table structure
-function ProjectsCadresTableSkeleton() {
-  const tableRows = 5;
-
-  return (
-    <Table role="status" aria-busy="true" aria-label="Chargement des données des projets">
-      <TableHeader className="bg-muted sticky top-0">
-        <TableRow>
-          <TableHead className="text-center">
-            <Skeleton className="h-4 w-16 rounded-full mx-auto" />
-          </TableHead>
-          <TableHead className="text-center">
-            <Skeleton className="h-4 w-20 rounded-full mx-auto" />
-          </TableHead>
-          <TableHead className="text-center">
-            <Skeleton className="h-4 w-24 rounded-full mx-auto" />
-          </TableHead>
-          <TableHead className="text-center">
-            <Skeleton className="h-4 w-16 rounded-full mx-auto" />
-          </TableHead>
-          <TableHead className="text-center">
-            <Skeleton className="h-4 w-24 rounded-full mx-auto" />
-          </TableHead>
-          <TableHead className="text-center">
-            <Skeleton className="h-4 w-20 rounded-full mx-auto" />
-          </TableHead>
-          <TableHead className="text-center">
-            <Skeleton className="h-4 w-20 rounded-full mx-auto" />
-          </TableHead>
-          <TableHead className="text-center">
-            <Skeleton className="h-4 w-16 rounded-full mx-auto" />
-          </TableHead>
-          <TableHead className="text-center">
-            <Skeleton className="h-4 w-16 rounded-full mx-auto" />
-          </TableHead>
-        </TableRow>
-      </TableHeader>
-      <TableBody>
-        {Array.from({ length: tableRows }).map((_, rowIndex) => (
-          <TableRow key={rowIndex} className="hover:bg-muted/50">
-            <TableCell className="text-center">
-              <Skeleton className="h-4 w-16 rounded-full mx-auto" />
-            </TableCell>
-            <TableCell className="text-center">
-              <Skeleton className="h-4 w-24 rounded-full mx-auto" />
-            </TableCell>
-            <TableCell className="text-center">
-              <Skeleton className="h-4 w-20 rounded-full mx-auto" />
-            </TableCell>
-            <TableCell className="text-center">
-              <Skeleton className="h-6 w-16 rounded-full mx-auto" />
-            </TableCell>
-            <TableCell className="text-center">
-              <Skeleton className="h-4 w-20 rounded-full mx-auto" />
-            </TableCell>
-            <TableCell className="text-center">
-              <Skeleton className="h-4 w-16 rounded-full mx-auto" />
-            </TableCell>
-            <TableCell className="text-center">
-              <Skeleton className="h-4 w-16 rounded-full mx-auto" />
-            </TableCell>
-            <TableCell className="text-center">
-              <Skeleton className="h-6 w-12 rounded-full mx-auto" />
-            </TableCell>
-            <TableCell className="text-center">
-              <Skeleton className="h-4 w-16 rounded-full mx-auto" />
-            </TableCell>
-          </TableRow>
-        ))}
-      </TableBody>
-    </Table>
-  );
-}
-
-// Combined loading skeleton for the entire page
-function ProjectsCadresPageSkeleton() {
-  return (
-    <div className="space-y-6">
-      <Card>
-        <CardHeader>
-          <div className="flex items-center gap-4">
-            <Library className="w-8 h-8 text-primary" />
-            <div>
-              <CardTitle>Liste des projets</CardTitle>
-              <CardDescription>Chargement des données...</CardDescription>
-            </div>
-          </div>
-        </CardHeader>
-        <CardContent>
-          <FilterSkeleton filters={3} />
-          <div className="rounded-md border">
-            <ProjectsCadresTableSkeleton />
-          </div>
-        </CardContent>
-      </Card>
-    </div>
-  );
-}
 
 function ProjectsCadresPage() {
   const { toast } = useToast();
@@ -372,13 +272,6 @@ function ProjectsCadresPage() {
 
   const canCreateProject =
     currentUser?.role === 'ST' && currentUser.projectAccesses && currentUser.projectAccesses.length > 0;
-
-  // At the beginning of the component, add a loading state
-  const [isLoading, setIsLoading] = useState(false);
-
-  if (isLoading) {
-    return <ProjectsCadresPageSkeleton />;
-  }
 
   return (
     <div>

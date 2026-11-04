@@ -67,7 +67,7 @@ export function LiquidationActions({ project, handleInitiatePayment, handleResub
     return (
       <div className="w-full space-y-4">
         {/* {recentCeComment && (
-          <Alert variant="default" className="border-l-4 border-l-blue-500">
+          <Alert variant="default" className="border-l-4 border-l-info">
             <AlertTitle>Commentaire du {CE_FULL_NAME}</AlertTitle>
             <AlertDescription>
               <p className="font-medium">{recentCeComment.userName} ({recentCeComment.role})</p>
@@ -140,7 +140,7 @@ export function LiquidationActions({ project, handleInitiatePayment, handleResub
     return (
       <div className="w-full space-y-4">
         {/* {recentCeComment && (
-          <Alert variant="default" className="border-l-4 border-l-blue-500">
+          <Alert variant="default" className="border-l-4 border-l-info">
             <AlertTitle>Commentaire du {CE_FULL_NAME}</AlertTitle>
             <AlertDescription>
               <p className="font-medium">{recentCeComment.userName} ({recentCeComment.role})</p>

@@ -12,6 +12,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { withAuth } from '@/hooks/withAuth';
+import { FormSkeleton, LoadingRegion } from '@/components/ui/loading-skeletons';
 import { useDirectionStore } from '@/stores/direction-store';
 import { useDivisionStore } from '@/stores/division-store';
 import { ArrowLeft, Eye, EyeOff } from 'lucide-react';
@@ -373,16 +374,15 @@ function UserManagementPage() {
             <h1 className="text-3xl md:text-4xl font-bold font-headline">
               {isEditMode ? 'Modifier un Utilisateur' : 'Créer un Nouvel Utilisateur'}
             </h1>
-            <p className="text-lg text-muted-foreground">Chargement des données...</p>
           </div>
         </div>
-        <Card>
-          <CardContent className="p-6">
-            <div className="flex items-center justify-center h-32">
-              <div className="text-muted-foreground">Chargement...</div>
-            </div>
-          </CardContent>
-        </Card>
+        <LoadingRegion label="Chargement du formulaire utilisateur">
+          <Card>
+            <CardContent className="p-6">
+              <FormSkeleton fields={8} columns={2} />
+            </CardContent>
+          </Card>
+        </LoadingRegion>
       </div>
     );
   }

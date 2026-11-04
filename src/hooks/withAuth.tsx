@@ -4,7 +4,7 @@ import { useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { useAuthStore } from '@/stores/auth-store';
 import type { UserRole } from '@/lib/types';
-import { DashboardPageSkeleton } from '@/components/ui/loading-skeletons';
+import { RouteSkeleton } from '@/components/ui/loading-skeletons';
 import { usePasswordStatus } from '@/hooks/use-password-status';
 
 export function withAuth<P extends object>(WrappedComponent: React.ComponentType<P>, allowedRoles?: UserRole[]) {
@@ -49,12 +49,10 @@ export function withAuth<P extends object>(WrappedComponent: React.ComponentType
       }
     }, [user, isAuthenticated, router, restoreSession, token, allowedRoles]);
 
-    if (!isAuthenticated || !user) {
-      return <DashboardPageSkeleton />;
-    }
-
-    if (allowedRoles && !allowedRoles.includes(user.role)) {
-      return <DashboardPageSkeleton />; // Or unauthorized component
+    // While the session is checked, or the redirect to /login or /unauthorized runs: the skeleton of the page that
+    // was asked for, so it doesn't turn into another page's placeholder first
+    if (!isAuthenticated || !user || (allowedRoles && !allowedRoles.includes(user.role))) {
+      return <RouteSkeleton />;
     }
 
     return <WrappedComponent {...props} />;

@@ -64,7 +64,7 @@ describe('/dao/[id] (old path: the project is found in the full project list)', 
   it('shows "non trouvé" for an id that is not in the list', async () => {
     backend.routeId = 'missing';
     render(<DaoDetailsPage />);
-    expect(await screen.findByText("Appel d'offres avec l'ID 'missing' non trouvé.")).toBeTruthy();
+    expect(await screen.findByText("Cet appel d'offres n'existe pas ou a été supprimé.")).toBeTruthy();
     expect(screen.queryByTestId('view')).toBeNull();
   });
 

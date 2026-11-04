@@ -68,14 +68,14 @@ describe('/dao/[id] (PER_VIEW_DATA on: the project from /projects/{id}/full)', (
   it('shows "non trouvé" for an id that does not exist (404)', async () => {
     backend.routeId = 'missing';
     render(<DaoDetailsPage />);
-    expect(await screen.findByText("Appel d'offres avec l'ID 'missing' non trouvé.")).toBeTruthy();
+    expect(await screen.findByText("Cet appel d'offres n'existe pas ou a été supprimé.")).toBeTruthy();
     expect(screen.queryByTestId('view')).toBeNull();
   });
 
   it('shows "accès refusé" for a project outside the user\'s scope (403; the old path said "non trouvé")', async () => {
     backend.scope = ['p2'];
     render(<DaoDetailsPage />);
-    expect(await screen.findByText("Vous n'avez pas accès à l'appel d'offres avec l'ID 'p1'.")).toBeTruthy();
+    expect(await screen.findByText("Vous n'avez pas accès à cet appel d'offres.")).toBeTruthy();
     expect(screen.queryByTestId('view')).toBeNull();
   });
 

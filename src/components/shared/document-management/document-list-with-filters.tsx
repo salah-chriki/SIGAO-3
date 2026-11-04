@@ -14,6 +14,8 @@ interface DocumentListWithFiltersProps extends DocumentListProps {
   isLoading?: boolean;
 }
 
+const noop = () => {};
+
 /**
  * Enhanced DocumentList component with integrated ownership-based filtering
  * This component combines the existing DocumentList functionality with DocumentFilters
@@ -22,11 +24,11 @@ export function DocumentListWithFilters({
   documents,
   managementMode,
   stats,
-  onView,
-  onDownload,
-  onEditMetadata,
-  onUpdateFile,
-  onDelete,
+  onView = noop,
+  onDownload = noop,
+  onEditMetadata = noop,
+  onUpdateFile = noop,
+  onDelete = noop,
   showFilters = true,
   allDocuments,
   isLoading = false,

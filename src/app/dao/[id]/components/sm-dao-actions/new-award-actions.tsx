@@ -418,7 +418,7 @@ export function NewAwardActions({ project }: NewAwardActionsProps) {
                     </TableCell>
                     <TableCell>
                       {lotStatus === 'awarded' && (
-                        <Badge variant="default" className="bg-green-600">
+                        <Badge variant="success">
                           <Trophy className="mr-1 h-3 w-3" />
                           Attribué
                         </Badge>
@@ -515,7 +515,7 @@ export function NewAwardActions({ project }: NewAwardActionsProps) {
                         <p className="text-muted-foreground">Date de soumission</p>
                         <p className="font-medium">
                           {awardedBid.submissionDate
-                            ? formatDateTime(awardedBid.submissionDate, 'd MMM yyyy', false)
+                            ? formatDateTime(awardedBid.submissionDate, 'd MMMM yyyy', false)
                             : '-'}
                         </p>
                       </div>

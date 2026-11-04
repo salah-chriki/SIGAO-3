@@ -144,6 +144,10 @@ const initialState: Pick<
   _projectActorsHydrated: false,
 };
 
+// The full list request in flight, so a page that asks for it while the session start-up is still loading it
+// waits for that request instead of starting a second one
+let projectsRequest: Promise<void> | null = null;
+
 export const useProjectStore = create<ProjectState>((set, get) => ({
   ...initialState,
   fetchProjectActors: async (projectId: string) => {
@@ -174,14 +178,20 @@ export const useProjectStore = create<ProjectState>((set, get) => ({
   },
   fetchProjects: async preloaded => {
     if (get()._hydrated) return;
-    try {
-      const projects = await (preloaded ?? getProjects());
-      if (Array.isArray(projects)) {
-        set({ projects, _hydrated: true });
+    if (projectsRequest) return projectsRequest;
+    projectsRequest = (async () => {
+      try {
+        const projects = await (preloaded ?? getProjects());
+        if (Array.isArray(projects)) {
+          set({ projects, _hydrated: true });
+        }
+      } catch (error) {
+        console.error('Error in fetchProjects:', error);
+      } finally {
+        projectsRequest = null;
       }
-    } catch (error) {
-      console.error('Error in fetchProjects:', error);
-    }
+    })();
+    return projectsRequest;
   },
   fetchSummary: async () => {
     if (get()._summaryHydrated) return;

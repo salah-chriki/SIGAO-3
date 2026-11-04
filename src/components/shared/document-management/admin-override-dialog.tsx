@@ -16,8 +16,7 @@ import type { Document } from '@/lib/types';
 const defaultDocument: Document = {
   id: '',
   name: '',
-  category: '',
-  uploadedAt: '',
+  category: undefined,
   url: '',
   size: 0,
   type: '',

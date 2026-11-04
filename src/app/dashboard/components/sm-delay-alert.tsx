@@ -43,7 +43,7 @@ export function SmDelayAlert({ projects }: SmDelayAlertProps) {
       .filter(project => {
         // Only consider projects in relevant stages
         const relevantStages = ['TENDERING', 'AWARDING', 'CONTRACTING', 'EXECUTION', 'RECEPTION', 'LIQUIDATION'];
-        if (!relevantStages.includes(project.stage)) return false;
+        if (!relevantStages.includes(project.stage!)) return false;
 
         // Check if we have a launch date
         const launchDate = parseApiDate(project.dao.expectedLaunchDate);

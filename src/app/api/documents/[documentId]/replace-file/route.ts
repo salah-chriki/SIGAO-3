@@ -5,9 +5,9 @@ import { cookies } from 'next/headers';
  * API route for replacing document files
  * Proxies requests to the C# backend's /documents/{documentId}/replace-file endpoint
  */
-export async function PUT(request: NextRequest, { params }: { params: { documentId: string } }) {
+export async function PUT(request: NextRequest, { params }: { params: Promise<{ documentId: string }> }) {
   try {
-    const { documentId } = params;
+    const { documentId } = await params;
 
     if (!documentId) {
       return NextResponse.json(

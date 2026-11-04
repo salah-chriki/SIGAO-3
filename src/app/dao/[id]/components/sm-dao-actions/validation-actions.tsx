@@ -78,7 +78,7 @@ export function ValidationActions({ project, handleSendToCE, handleReturnToST }:
 
     // Return the most recent one that hasn't been viewed
     for (const event of eventsWithDetails) {
-      if (!viewedComments.has(event.id)) {
+      if (!viewedComments.has(event.id!)) {
         return event;
       }
     }
@@ -120,13 +120,13 @@ export function ValidationActions({ project, handleSendToCE, handleReturnToST }:
   return (
     <div className="space-y-4">
       {/* {lastUserRequiredActionComment && (
-        <Alert variant="default" className="border-l-4 border-l-blue-500">
+        <Alert variant="default" className="border-l-4 border-l-info">
           <AlertTitle>Commentaire de l'action précédente</AlertTitle>
           <AlertDescription>
             <p className="font-medium">{lastUserRequiredActionComment.userName} ({lastUserRequiredActionComment.role})</p>
             <p className="mt-2 italic">"{lastUserRequiredActionComment.details}"</p>
             <p className="text-xs mt-2 text-muted-foreground">
-              Posté le {formatDateTime(lastUserRequiredActionComment.timestamp)}
+              Posté le {formatDateTime(lastUserRequiredActionComment.timestamp, 'd MMMM yyyy')}
             </p>
           </AlertDescription>
         </Alert>

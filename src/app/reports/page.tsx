@@ -1,7 +1,7 @@
 
 'use client';
 
-import { useMemo, useState, useEffect } from 'react';
+import { Suspense, useMemo, useState, useEffect } from 'react';
 import { useProjectStore } from '@/stores/project-store';
 import { useAuthStore } from '@/stores/auth-store';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -19,6 +19,7 @@ import { useDirectionStore } from '@/stores/direction-store';
 import { useDivisionStore } from '@/stores/division-store';
 import { TransitionLink } from '@/components/shared/transition-link';
 import { withAuth } from '@/hooks/withAuth';
+import { ReportsPageSkeleton } from '@/components/ui/loading-skeletons';
 import { formatDateTime } from '@/lib/formatDateTime';
 import { getProjectLaunchDateInfo } from '@/lib/launch-date';
 import { calculateTimelineDates } from '@/lib/timeline-logic';
@@ -32,6 +33,9 @@ import {
     type TimelineMilestone
 } from '@/lib/milestone-utils';
 import { useProjectsDataset } from '@/hooks/use-projects-dataset';
+import { useUrlPaging } from '@/hooks/use-url-paging';
+import { Pagination } from '@/components/shared/pagination';
+import { paginate } from '@/lib/pagination';
 
 type MilestoneItem = {
     label: string;
@@ -75,7 +79,8 @@ const KpiCard = ({ title, value, icon: Icon, description }: { title: string; val
 function MilestoneDelayReportPage() {
     useProjectsDataset();
     const { user } = useAuthStore();
-    const { projects } = useProjectStore();
+    const projects = useProjectStore(state => state.projects);
+    const projectsLoaded = useProjectStore(state => state._hydrated);
     const { directions: allDirections } = useDirectionStore();
     const { divisions: allDivisions } = useDivisionStore();
     const directionMap = useMemo(() => new Map(allDirections.map(d => [d.id, d.abbreviation])), [allDirections]);
@@ -236,10 +241,13 @@ function MilestoneDelayReportPage() {
 
             return true;
         });
-        console.log(filtered);
-
         return filtered;
     }, [daoReports, directionFilter, daoFilter, statusFilter]);
+
+    // Paging is over appels d'offres (a DAO's rows stay together); the KPIs above cover every filtered report
+    const filterKey = `${directionFilter}|${daoFilter}|${statusFilter}`;
+    const { page, pageSize, setPage, setPageSize } = useUrlPaging(filterKey, filteredReports.length);
+    const pageReports = useMemo(() => paginate(filteredReports, page, pageSize), [filteredReports, page, pageSize]);
 
     // KPI calculations
     const kpiData = useMemo(() => {
@@ -368,8 +376,14 @@ function MilestoneDelayReportPage() {
                                 </TableRow>
                             </TableHeader>
                             <TableBody>
-                                {filteredReports.length > 0 ? (
-                                    filteredReports.map((report, reportIdx) => {
+                                {!projectsLoaded ? (
+                                    <TableRow>
+                                        <TableCell colSpan={6} className="h-24 text-center text-muted-foreground">
+                                            Chargement des appels d'offres…
+                                        </TableCell>
+                                    </TableRow>
+                                ) : pageReports.length > 0 ? (
+                                    pageReports.map((report, reportIdx) => {
                                         // Calculate total rows for this DAO (AO + all markets)
                                         const totalMilestones = report.aoMilestones.length +
                                             report.marketTimelines.reduce((sum, mt) => sum + mt.milestones.length, 0);
@@ -509,7 +523,7 @@ function MilestoneDelayReportPage() {
                                         });
 
                                         // Add separator row between DAOs (except for last one)
-                                        if (reportIdx < filteredReports.length - 1) {
+                                        if (reportIdx < pageReports.length - 1) {
                                             rows.push(
                                                 <TableRow key={`separator-${report.project.id}`} className="h-2 bg-muted/60 hover:bg-muted/60">
                                                     <TableCell colSpan={6} className="p-0"></TableCell>
@@ -532,10 +546,28 @@ function MilestoneDelayReportPage() {
                             </TableBody>
                         </Table>
                     </div>
+                    <div className="no-print">
+                        <Pagination
+                            page={page}
+                            pageSize={pageSize}
+                            total={filteredReports.length}
+                            onPageChange={setPage}
+                            onPageSizeChange={setPageSize}
+                        />
+                    </div>
                 </CardContent>
             </Card>
         </div>
     );
 }
 
-export default withAuth(MilestoneDelayReportPage, ['Admin', 'Consultant']);
+const AuthedMilestoneDelayReportPage = withAuth(MilestoneDelayReportPage, ['Admin', 'Consultant']);
+
+// useSearchParams (the page and size live in the URL) needs a Suspense boundary
+export default function ReportsPage() {
+    return (
+        <Suspense fallback={<ReportsPageSkeleton />}>
+            <AuthedMilestoneDelayReportPage />
+        </Suspense>
+    );
+}

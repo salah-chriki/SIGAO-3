@@ -99,15 +99,15 @@ export async function uploadDocumentViaUi(
 }
 
 /**
- * Switch to the "Détails de l'Appel d'Offres" tab and click the Download
- * button for every document, then switch back to "Actions Contextuelles".
+ * Switch to the "Dossier" tab and click the Download
+ * button for every document, then switch back to "Action".
  *
  * Each successful download fires `markAsConsulted` in the document list which
  * lifts the consultation half of phase gating. The download event is consumed
  * by Playwright — nothing actually lands on disk.
  */
 export async function consultAllDocumentsViaUi(page: Page): Promise<void> {
-  await page.getByRole('tab', { name: /Détails de l'Appel d'Offres/i }).click();
+  await page.getByRole('tab', { name: 'Dossier', exact: true }).click();
 
   const downloadButtons = page.getByRole('button', { name: /^Télécharger / });
   await expect(downloadButtons.first()).toBeVisible({ timeout: 10_000 });
@@ -124,7 +124,7 @@ export async function consultAllDocumentsViaUi(page: Page): Promise<void> {
     await dl.delete().catch(() => undefined);
   }
 
-  await page.getByRole('tab', { name: /Actions Contextuelles/i }).click();
+  await page.getByRole('tab', { name: 'Action', exact: true }).click();
 }
 
 function escapeRegex(s: string): string {

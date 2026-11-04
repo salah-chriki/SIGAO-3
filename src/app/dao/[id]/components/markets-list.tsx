@@ -131,12 +131,12 @@ export function MarketsList({ markets, title, defaultCollapsed = false }: Market
                       <TableCell>{getContractStatus(market)}</TableCell>
                       <TableCell>
                         {market.contract?.osNotificationDate
-                          ? formatDateTime(market.contract.osNotificationDate, 'd MMM yyyy', false)
+                          ? formatDateTime(market.contract.osNotificationDate, 'd MMMM yyyy', false)
                           : '-'}
                       </TableCell>
                       <TableCell>
                         {market.contract?.osEffectiveDate
-                          ? formatDateTime(market.contract.osEffectiveDate, 'd MMM yyyy', false)
+                          ? formatDateTime(market.contract.osEffectiveDate, 'd MMMM yyyy', false)
                           : '-'}
                       </TableCell>
                       <TableCell className="text-right font-semibold">

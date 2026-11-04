@@ -166,9 +166,9 @@ test('Full DAO journey: ST draft → SM/CE/SB handoffs → Ordre de Service', as
   });
 
   await test.step('SM uploads the DG agreement (required before publication)', async () => {
-    await smPage.getByRole('tab', { name: /Détails de l'Appel d'Offres/i }).click();
+    await smPage.getByRole('tab', { name: 'Dossier', exact: true }).click();
     await uploadDocumentViaUi(smPage, { fileName: 'accord-dg.pdf', category: 'Accord du DG' });
-    await smPage.getByRole('tab', { name: /Actions Contextuelles/i }).click();
+    await smPage.getByRole('tab', { name: 'Action', exact: true }).click();
   });
 
   await test.step('SM publishes the DAO', async () => {

@@ -433,10 +433,11 @@ exports[`validate or reject the reception > reject: remarks are required, then r
 `;
 
 exports[`validate or reject the reception > shown when a commission exists and there is no report yet 1`] = `
-"[tab: Actions Contextuelles (selected)]
-[tab: Détails du DAO]
+"[tab: Action (selected)]
+[tab: Dossier]
 [tab: Échéancier]
 [tab: Historique]
+## Action
 ### Suivi de l'Exécution et du Paiement
 Actions relatives à la phase d'exécution et de paiement du projet.
 #### Gestion des Documents

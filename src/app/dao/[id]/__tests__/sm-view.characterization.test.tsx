@@ -388,7 +388,7 @@ describe('SmDaoView: documents and permissions', () => {
     await userEvent.click(await screen.findByRole('button', { name: 'ValidationActions.handleSendToCE' }));
     await settle();
     const fetched = backend.calls.filter(c => c.via === 'fetch').map(c => `${c.method} ${c.path}`);
-    await userEvent.click(screen.getByRole('tab', { name: /Détails/ }));
+    await userEvent.click(screen.getByRole('tab', { name: 'Dossier' }));
     expect({
       fetched,
       sent: sentSince(p),

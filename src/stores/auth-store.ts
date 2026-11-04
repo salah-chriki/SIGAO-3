@@ -12,7 +12,6 @@ import { useDirectionStore } from './direction-store';
 import { useDivisionStore } from './division-store';
 import { fetchFromApi } from '@/lib/api';
 import { passwordApiService } from '@/lib/password-api-service';
-import { redirect } from 'next/navigation';
 import { useLoadingStore } from './loading-store';
 import { isTokenExpired } from '../lib/auth-utils';
 import { isFlagOn } from '@/lib/feature-flags';
@@ -80,7 +79,11 @@ interface AuthState {
   login: (credentials: { email: string; password: string }) => Promise<{ user: User; token: string }>;
   logout: () => void;
   logoutAction: () => Promise<void>;
-  restoreSession: () => Promise<boolean>;
+  /**
+   * Validates the stored token, then loads the start-up datasets. `onReady` is called as soon as the user is
+   * validated and the password check has passed, before the datasets: the app can render while they load.
+   */
+  restoreSession: (options?: { onReady?: () => void }) => Promise<boolean>;
   // `preloaded` lets the batched session start-up hand in data it already fetched (perf/adr/0001)
   fetchUsers: (preloaded?: Promise<User[]>) => Promise<void>; // Renamed from fetchAllUsers
   addUser: (userData: Partial<Omit<User, 'id' | 'createdAt' | 'updatedAt'>>) => Promise<User | null>;
@@ -89,6 +92,17 @@ interface AuthState {
   checkPasswordStatus: () => Promise<PasswordStatus | null>;
   handlePasswordExpiration: (passwordStatus: PasswordStatus) => void;
   reset: () => void;
+}
+
+/** Clears the stored token and every store's data */
+function clearClientSession() {
+  localStorage.removeItem('token');
+  useProjectStore.getState().reset();
+  useProjectMasterStore.getState().reset();
+  useNotificationStore.getState().reset();
+  useDirectionStore.getState().reset();
+  useDivisionStore.getState().reset();
+  useAuthStore.getState().reset();
 }
 
 export const useAuthStore = create<AuthState>()(
@@ -245,48 +259,24 @@ export const useAuthStore = create<AuthState>()(
       logout: () => {
         // The session cookie is HttpOnly: only the server can clear it
         void fetch('/api/auth/logout', { method: 'POST', credentials: 'include', keepalive: true }).catch(() => {});
-        // Clear localStorage for consistency
-        localStorage.removeItem('token');
-        // Clear all stores on logout
-        useProjectStore.getState().reset();
-        useProjectMasterStore.getState().reset();
-        useNotificationStore.getState().reset();
-        useDirectionStore.getState().reset();
-        useDivisionStore.getState().reset();
-        get().reset();
+        clearClientSession();
       },
 
       async logoutAction() {
-        const { startLoading, stopLoading } = useLoadingStore.getState();
-
-        // Start loading indicator
-        startLoading();
-
-        try {
-          // Call logout using the get() function to ensure proper context
-          get().logout();
-
-          // Small delay to ensure all cleanup is done
-          await new Promise(resolve => setTimeout(resolve, 100));
-
-          // Stop loading before redirect
-          stopLoading();
-
-          // Redirect to login page
-          redirect('/login');
-        } catch (error) {
-          // Stop loading in case of error
-          stopLoading();
-          console.error('Logout error:', error);
-          throw error;
-        }
+        // Cover the page first: once the stores are cleared, the page under it falls back to its skeletons
+        useLoadingStore.getState().startLogout();
+        // Wait for the server to clear the cookie, or /login would still find a session and send the user back
+        await fetch('/api/auth/logout', { method: 'POST', credentials: 'include' }).catch(() => {});
+        clearClientSession();
+        // A full load leaves nothing of the signed-out session behind, and the overlay stays until /login paints
+        window.location.replace('/login');
       },
 
       reset: () => {
         set({ user: null, token: null, isAuthenticated: false, allUsers: [], passwordStatus: null });
       },
 
-      restoreSession: async () => {
+      restoreSession: async options => {
         const { token } = get();
         if (!token) return false;
 
@@ -344,6 +334,7 @@ export const useAuthStore = create<AuthState>()(
           } else {
             console.warn('Failed to check password status during session restore:', boot.passwordStatus?.error);
           }
+          options?.onReady?.();
 
           try {
             await applyStartupData(boot.data ?? {}, get().fetchUsers, 'restore');
@@ -403,6 +394,7 @@ export const useAuthStore = create<AuthState>()(
           } catch (error) {
             console.warn('Failed to check password status during session restore:', error);
           }
+          options?.onReady?.();
 
           // Fetch other data
           try {

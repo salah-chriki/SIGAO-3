@@ -6,8 +6,8 @@ import { getApiBaseUrl } from '@/lib/api-config';
  * Document download API route
  * Handles authenticated document downloads with proper streaming and error handling
  */
-export async function GET(req: NextRequest, { params }: { params: { documentId: string } }) {
-  const { documentId } = params;
+export async function GET(req: NextRequest, { params }: { params: Promise<{ documentId: string }> }) {
+  const { documentId } = await params;
   const API_URL = getApiBaseUrl();
 
   // Validate document ID

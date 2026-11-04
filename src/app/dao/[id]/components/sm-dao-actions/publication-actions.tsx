@@ -33,6 +33,8 @@ interface PublicationActionsProps {
   documents: Document[];
   /** Switches to the Documents tab so the DG agreement can be uploaded. */
   onGoToDocuments: () => void;
+  /** A document uploaded from the action area (the DG agreement), to add to the parent's document list */
+  onDocumentAdded?: (document: Document) => void;
   handleTransmitToCommission: (actionDate: Date) => void;
   handleSignDao: (actionDate: Date) => void;
   handlePublishTender: (actionDate: Date, overrideJustification?: string) => void;
@@ -45,6 +47,7 @@ export function PublicationActions({
   project,
   documents,
   onGoToDocuments,
+  onDocumentAdded,
   handleTransmitToCommission,
   handleSignDao,
   handlePublishTender,
@@ -96,7 +99,7 @@ export function PublicationActions({
   return (
     <div className="space-y-4">
       {/* {recentCeComment && (
-        <Alert variant="default" className="border-l-4 border-l-blue-500">
+        <Alert variant="default" className="border-l-4 border-l-info">
           <AlertTitle>Commentaire du {CE_FULL_NAME}</AlertTitle>
           <AlertDescription>
             <p className="font-medium">{recentCeComment.userName} ({recentCeComment.role})</p>
@@ -111,7 +114,7 @@ export function PublicationActions({
       {sbEstimationVerdict && (
         <Alert
           variant={sbEstimationVerdict.approved ? 'default' : 'destructive'}
-          className={cn('border-l-4', sbEstimationVerdict.approved ? 'border-l-green-500' : 'border-l-amber-500')}
+          className={cn('border-l-4', sbEstimationVerdict.approved ? 'border-l-success' : 'border-l-warning')}
         >
           {sbEstimationVerdict.approved ? <CheckCircle2 className="h-4 w-4" /> : <AlertTriangle className="h-4 w-4" />}
           <AlertTitle>
@@ -128,7 +131,14 @@ export function PublicationActions({
         </Alert>
       )}
 
-      {!project.dao.isPublished && <DgApprovalCard documents={documents} onGoToDocuments={onGoToDocuments} />}
+      {!project.dao.isPublished && (
+        <DgApprovalCard
+          documents={documents}
+          onGoToDocuments={onGoToDocuments}
+          daoId={project.id}
+          onDocumentAdded={onDocumentAdded}
+        />
+      )}
 
       <h4 className="font-semibold">Publication de l'Appel d'Offres</h4>
       <Alert>
@@ -215,7 +225,7 @@ export function PublicationActions({
               </DialogDescription>
             </DialogHeader>
             {sbReserveOpen && (
-              <Alert variant="destructive" className="border-l-4 border-l-amber-500">
+              <Alert variant="destructive" className="border-l-4 border-l-warning">
                 <AlertTriangle className="h-4 w-4" />
                 <AlertTitle>Le SB a émis une réserve sur l'estimation</AlertTitle>
                 <AlertDescription>

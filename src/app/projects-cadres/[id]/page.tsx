@@ -14,7 +14,7 @@ import { useMemo } from 'react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { TransitionLink } from '@/components/shared/transition-link';
 import { DaoDocumentList } from '@/components/shared/dao-document-list';
-import { Skeleton } from '@/components/ui/skeleton';
+import { ProjectCadreDetailSkeleton } from '@/components/ui/loading-skeletons';
 import { useDirectionStore } from '@/stores/direction-store';
 import { useDivisionStore } from '@/stores/division-store';
 import { STAGE_DISPLAY_NAMES } from '@/lib/organization';
@@ -43,22 +43,6 @@ const priorityColor: Record<Priority, string> = {
   Moyenne: 'bg-primary/20 text-primary border-primary/30',
   Faible: 'bg-secondary text-secondary-foreground border-border',
 };
-
-function ProjectCadreDetailSkeleton() {
-  return (
-    <div className="space-y-6">
-      <div className="flex items-center gap-4">
-        <Skeleton className="h-10 w-10 shrink-0" />
-        <div>
-          <Skeleton className="h-10 w-80" />
-          <Skeleton className="h-6 w-40 mt-1" />
-        </div>
-      </div>
-      <Skeleton className="h-48 w-full" />
-      <Skeleton className="h-64 w-full" />
-    </div>
-  );
-}
 
 function ProjectCadreDetailPage() {
   useProjectsDataset();
@@ -219,9 +203,9 @@ function ProjectCadreDetailPage() {
                         )}
                       </TableCell>
                       <TableCell>
-                        <Badge className={stageColorMap[p.stage]}>{STAGE_DISPLAY_NAMES[p.stage]}</Badge>
+                        <Badge className={stageColorMap[p.stage!]}>{STAGE_DISPLAY_NAMES[p.stage!]}</Badge>
                       </TableCell>
-                      <TableCell className="text-right">{p.dao.estimatedBudget.toLocaleString('fr-FR')}</TableCell>
+                      <TableCell className="text-right">{(p.dao.estimatedBudget ?? 0).toLocaleString('fr-FR')}</TableCell>
                     </TableRow>
                   );
                 })}

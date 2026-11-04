@@ -17,7 +17,8 @@ import { useDivisionStore } from '@/stores/division-store';
 import { HISTORY_ACTIONS, PROJECT_STAGES } from '@/lib/organization';
 import { ActionDialogWithDate } from '@/components/shared/action-dialog-with-date';
 import { toApiDate } from '@/lib/formatDateTime';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { Tabs } from '@/components/ui/tabs';
+import { DaoTabPanel, DaoTabsList, useDaoTab, type DaoTab } from './dao-tabs';
 import { HistoryLog } from '@/components/shared/history-log';
 import { DaoDetails } from './dao-details';
 import { ProvisionalTimeline } from './provisional-timeline';
@@ -26,6 +27,7 @@ import { useDocumentStore } from '@/stores/document-store';
 import { useDocumentConsultation } from '@/hooks/useDocumentConsultation';
 import { useDocumentValidation } from '@/hooks/useDocumentValidation';
 import { checkPhaseGating, getPhaseGatingWarningMessage } from '@/lib/phase-gating';
+import { ConsultationChecklist } from './consultation-checklist';
 
 interface CeDaoViewProps {
   project: Project;
@@ -45,8 +47,9 @@ export default function CeDaoView({ project, user }: CeDaoViewProps) {
   const projectMaster = projectMasters.find(pm => pm.id === project.projectMasterId);
   const [comments, setComments] = useState('');
   const [isLoading, setIsLoading] = useState(false);
-  const [activeTab, setActiveTab] = useState('actions');
   const canViewHistory = user.role === 'Admin' || hasUserPermission(user, 'AccessAOHistory');
+  const tabs: DaoTab[] = canViewHistory ? ['actions', 'dao', 'timeline', 'history'] : ['actions', 'dao', 'timeline'];
+  const [activeTab, setActiveTab] = useDaoTab(tabs);
   const { toast } = useToast();
   const { handleApiError, showSuccess, showErrorWithoutTitle } = useErrorHandler();
 
@@ -254,14 +257,9 @@ export default function CeDaoView({ project, user }: CeDaoViewProps) {
 
   return (
     <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
-      <TabsList className={`grid w-full grid-cols-2 ${canViewHistory ? 'md:grid-cols-4' : 'md:grid-cols-3'}`}>
-        <TabsTrigger value="actions">Actions Contextuelles</TabsTrigger>
-        <TabsTrigger value="dao">Détails de l'appel d'offres</TabsTrigger>
-        <TabsTrigger value="timeline">Échéancier</TabsTrigger>
-        {canViewHistory && <TabsTrigger value="history">Historique</TabsTrigger>}
-      </TabsList>
+      <DaoTabsList tabs={tabs} />
 
-      <TabsContent value="actions">
+      <DaoTabPanel value="actions">
         {!isValidationStage ? (
           <Card>
             <CardHeader>
@@ -272,113 +270,122 @@ export default function CeDaoView({ project, user }: CeDaoViewProps) {
             </CardContent>
           </Card>
         ) : (
-          <Card className="overflow-hidden shadow-lg bg-card/50 backdrop-blur-sm">
-            <CardHeader className="pb-4">
-              <div className="flex items-center gap-3">
-                <div className="p-2 bg-primary/10 rounded-lg">
-                  <MessageSquare className="h-5 w-5 text-primary" />
-                </div>
-                <div className="space-y-1">
-                  <CardTitle className="text-xl font-bold">Votre Décision</CardTitle>
-                  <CardDescription>Validez l'appel d'offres ou demandez des révisions.</CardDescription>
-                </div>
-              </div>
-            </CardHeader>
-            <CardContent className="space-y-4">
-              <div className="bg-blue-50/50 border border-blue-200 rounded-lg p-4 flex items-start gap-4 mb-4">
-                <div className="p-2 bg-blue-100 rounded-full flex-shrink-0">
-                  <FileText className="h-5 w-5 text-blue-600" />
-                </div>
-                <div className="flex-1">
-                  <h4 className="font-semibold text-blue-900 text-sm">Gestion des Documents</h4>
-                  <p className="text-xs text-blue-700 mt-1">
-                    Vous pouvez consulter ou ajouter des documents avant de valider.
-                  </p>
-                </div>
-                <Button
-                  size="sm"
-                  variant="outline"
-                  className="border-blue-300 text-blue-700 hover:bg-blue-100 hover:text-blue-800"
-                  onClick={() => setActiveTab('dao')}
-                >
-                  Gérer les documents
-                </Button>
-              </div>
-
-              <div className="space-y-2">
-                <Label htmlFor="comments" className="text-sm font-semibold flex items-center justify-between">
-                  <span>Commentaires / Remarques</span>
-                  <span className="text-[10px] uppercase tracking-wider text-muted-foreground font-bold bg-muted px-1.5 py-0.5 rounded">
-                    Obligatoire pour les révisions
-                  </span>
-                </Label>
-                <Textarea
-                  id="comments"
-                  placeholder="Laissez vos commentaires ici... Vos remarques seront transmises au Service Marché."
-                  className="min-h-[120px] resize-none transition-all focus:ring-4 focus:ring-primary/10 border-muted-foreground/20"
-                  value={comments}
-                  onChange={e => setComments(e.target.value)}
-                  disabled={isLoading}
-                />
-                {!comments && (
-                  <div className="flex items-center gap-1.5 text-xs text-amber-600 font-medium">
-                    <AlertCircle className="h-3.5 w-3.5" />
-                    <span>Saisissez un commentaire pour demander des révisions</span>
+          // The documents to consult sit beside the decision they gate
+          <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(18rem,22rem)]">
+            <Card className="overflow-hidden shadow-lg bg-card/50 backdrop-blur-sm">
+              <CardHeader className="pb-4">
+                <div className="flex items-center gap-3">
+                  <div className="p-2 bg-primary/10 rounded-lg">
+                    <MessageSquare className="h-5 w-5 text-primary" />
                   </div>
-                )}
-              </div>
-            </CardContent>
-            <CardFooter className="flex flex-row justify-end gap-4 pt-6 bg-secondary/5 border-t">
-              <ActionDialogWithDate
-                triggerButton={
-                  <Button className="h-11 font-bold shadow-sm" variant="success" loading={isLoading}>
-                    <Check className="mr-2 h-5 w-5" />
-                    Valider l'Appel d'Offres
-                  </Button>
-                }
-                title="Confirmer la validation ?"
-                description="L'appel d'offres sera validé et transmis au Service Budget pour la validation de l'estimation. Cette action est irréversible."
-                onConfirm={handleValidate}
-                lastActionDate={lastActionDate}
-                isLoading={isLoading}
-              />
-
-              <ActionDialogWithDate
-                triggerButton={
+                  <div className="space-y-1">
+                    <CardTitle className="text-xl font-bold">Votre Décision</CardTitle>
+                    <CardDescription>Validez l'appel d'offres ou demandez des révisions.</CardDescription>
+                  </div>
+                </div>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                <div className="bg-info/5 border border-info/30 rounded-lg p-4 flex items-start gap-4 mb-4">
+                  <div className="p-2 bg-info/10 rounded-full flex-shrink-0">
+                    <FileText className="h-5 w-5 text-info" />
+                  </div>
+                  <div className="flex-1">
+                    <h4 className="font-semibold text-info-text text-sm">Gestion des Documents</h4>
+                    <p className="text-xs text-info-text mt-1">
+                      Vous pouvez consulter ou ajouter des documents avant de valider.
+                    </p>
+                  </div>
                   <Button
-                    variant="destructive"
-                    className="h-11 font-bold shadow-sm"
-                    disabled={!comments}
-                    loading={isLoading}
+                    size="sm"
+                    variant="outline"
+                    className="border-info/40 text-info-text hover:bg-info/10 hover:text-info-text"
+                    onClick={() => setActiveTab('dao')}
                   >
-                    <X className="mr-2 h-5 w-5" />
-                    Demander des Révisions
+                    Gérer les documents
                   </Button>
-                }
-                title="Demander des révisions ?"
-                description="Le projet sera retourné au Service Marché avec vos commentaires. Assurez-vous que vos remarques sont claires et complètes."
-                onConfirm={handleRequestRevisions}
-                lastActionDate={lastActionDate}
-                isLoading={isLoading}
-                confirmButtonVariant="destructive"
-              />
-            </CardFooter>
-          </Card>
+                </div>
+
+                <div className="space-y-2">
+                  <Label htmlFor="comments" className="text-sm font-semibold flex items-center justify-between">
+                    <span>Commentaires / Remarques</span>
+                    <span className="text-[10px] uppercase tracking-wider text-muted-foreground font-bold bg-muted px-1.5 py-0.5 rounded">
+                      Obligatoire pour les révisions
+                    </span>
+                  </Label>
+                  <Textarea
+                    id="comments"
+                    placeholder="Laissez vos commentaires ici... Vos remarques seront transmises au Service Marché."
+                    className="min-h-[120px] resize-none transition-all focus:ring-4 focus:ring-primary/10 border-muted-foreground/20"
+                    value={comments}
+                    onChange={e => setComments(e.target.value)}
+                    disabled={isLoading}
+                  />
+                  {!comments && (
+                    <div className="flex items-center gap-1.5 text-xs text-warning-text font-medium">
+                      <AlertCircle className="h-3.5 w-3.5" />
+                      <span>Saisissez un commentaire pour demander des révisions</span>
+                    </div>
+                  )}
+                </div>
+              </CardContent>
+              <CardFooter className="flex flex-row justify-end gap-4 pt-6 bg-secondary/5 border-t">
+                <ActionDialogWithDate
+                  triggerButton={
+                    <Button className="h-11 font-bold shadow-sm" variant="success" loading={isLoading}>
+                      <Check className="mr-2 h-5 w-5" />
+                      Valider l'Appel d'Offres
+                    </Button>
+                  }
+                  title="Confirmer la validation ?"
+                  description="L'appel d'offres sera validé et transmis au Service Budget pour la validation de l'estimation. Cette action est irréversible."
+                  onConfirm={handleValidate}
+                  lastActionDate={lastActionDate}
+                  isLoading={isLoading}
+                />
+
+                <ActionDialogWithDate
+                  triggerButton={
+                    <Button
+                      variant="destructive"
+                      className="h-11 font-bold shadow-sm"
+                      disabled={!comments}
+                      loading={isLoading}
+                    >
+                      <X className="mr-2 h-5 w-5" />
+                      Demander des Révisions
+                    </Button>
+                  }
+                  title="Demander des révisions ?"
+                  description="Le projet sera retourné au Service Marché avec vos commentaires. Assurez-vous que vos remarques sont claires et complètes."
+                  onConfirm={handleRequestRevisions}
+                  lastActionDate={lastActionDate}
+                  isLoading={isLoading}
+                  confirmButtonVariant="destructive"
+                />
+              </CardFooter>
+            </Card>
+            <ConsultationChecklist
+              projectId={project.id || ''}
+              stage={PROJECT_STAGES.VALIDATION_CE}
+              documents={documents || []}
+              loadFailed={documentsLoadFailed}
+            />
+          </div>
         )}
-      </TabsContent>
+      </DaoTabPanel>
 
-      <TabsContent value="dao">
+      <DaoTabPanel value="dao">
         <DaoDetails project={project} user={user} canEditDocuments={isValidationStage} />
-      </TabsContent>
+      </DaoTabPanel>
 
-      <TabsContent value="timeline">
+      <DaoTabPanel value="timeline">
         <ProvisionalTimeline project={project} />
-      </TabsContent>
+      </DaoTabPanel>
 
       {canViewHistory && (
-        <TabsContent value="history">
+        <DaoTabPanel value="history">
           <HistoryLog history={project.history} markets={project.markets} />
-        </TabsContent>
+        </DaoTabPanel>
       )}
     </Tabs>
   );

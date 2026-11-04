@@ -32,7 +32,7 @@ export function AoActors({ project }: AoActorsProps) {
   useEffect(() => {
     let mounted = true;
     setLoading(true);
-    fetchProjectActors(project.id)
+    fetchProjectActors(project.id!)
       .then(data => {
         if (mounted) {
           const sortedActors = (data || []).sort((a, b) => getRolePriority(a.role) - getRolePriority(b.role));

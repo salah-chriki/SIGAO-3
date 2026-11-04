@@ -4,34 +4,7 @@ import { useState } from 'react';
 import { clearDrafts } from '@/lib/form-drafts';
 import { useAuthStore } from '@/stores/auth-store';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { Skeleton } from '@/components/ui/skeleton';
 import { LogOut } from 'lucide-react';
-
-// Loading skeleton component for the logout page that follows UI/UX best practices
-function LogoutSkeleton() {
-  return (
-    <div className="flex min-h-screen flex-col items-center justify-center p-4">
-      <Card className="w-full max-w-md shadow-lg" role="status" aria-label="Déconnexion en cours">
-        <CardHeader className="text-center">
-          <div className="flex justify-center mb-4">
-            <Skeleton className="h-12 w-12 rounded-full" />
-          </div>
-          <Skeleton className="h-8 w-32 mx-auto" />
-          <Skeleton className="h-4 w-64 mx-auto mt-2" />
-        </CardHeader>
-        <CardContent>
-          <div className="space-y-4">
-            <Skeleton className="h-4 w-full" />
-            <Skeleton className="h-4 w-5/6 mx-auto" />
-            <div className="pt-4 flex justify-center">
-              <Skeleton className="h-10 w-48 rounded-full" />
-            </div>
-          </div>
-        </CardContent>
-      </Card>
-    </div>
-  );
-}
 
 export default function LogoutPage() {
   const { logoutAction } = useAuthStore();
@@ -51,11 +24,6 @@ export default function LogoutPage() {
       setIsLoggingOut(false);
     }
   };
-
-  // Show loading state during logout process
-  if (isLoggingOut) {
-    return <LogoutSkeleton />;
-  }
 
   return (
     <div className="flex min-h-screen flex-col items-center justify-center p-4">
@@ -77,6 +45,7 @@ export default function LogoutPage() {
             <button
               onClick={handleLogout}
               disabled={isLoggingOut}
+              aria-busy={isLoggingOut}
               className="w-full rounded-md bg-primary px-4 py-2 text-primary-foreground hover:bg-primary/90 disabled:opacity-50 disabled:cursor-not-allowed transition-colors flex items-center justify-center"
             >
               {isLoggingOut ? (

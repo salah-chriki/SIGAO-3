@@ -15,7 +15,7 @@ import { useToast } from '@/hooks/use-toast';
 import { useErrorHandler } from '@/hooks/useErrorHandler';
 import { ToastAction } from '@/components/ui/toast';
 import Link from 'next/link';
-import { GeneralSkeleton } from '@/components/ui/loading-skeletons/general-skeleton';
+import { SplashSkeleton } from '@/components/ui/loading-skeletons';
 
 interface LoginFormProps {
   from?: string | null;
@@ -104,7 +104,7 @@ export default function LoginForm({ from }: LoginFormProps) {
   if (showDashboardSkeleton) {
     return (
       <div className="flex min-h-screen w-full">
-        <GeneralSkeleton variant="page" />
+        <SplashSkeleton label="Ouverture de votre espace" />
       </div>
     );
   }

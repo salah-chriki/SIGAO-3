@@ -8,48 +8,6 @@ import { useToast } from '@/hooks/use-toast';
 import { useErrorHandler } from '@/hooks/useErrorHandler';
 import { passwordApiService } from '@/lib/password-api-service';
 import type { ChangePasswordRequest } from '@/models/password';
-import { Card, CardContent, CardHeader } from '@/components/ui/card';
-import { Skeleton } from '@/components/ui/skeleton';
-import { Lock } from 'lucide-react';
-
-// Loading skeleton component that follows UI/UX best practices
-function ChangePasswordSkeleton() {
-  return (
-    <div className="flex min-h-screen flex-col items-center justify-center bg-background p-4">
-      <div className="w-full max-w-md">
-        <Card
-          className="shadow-xl border-primary/20 w-full max-w-md"
-          role="status"
-          aria-label="Chargement de la page de changement de mot de passe"
-        >
-          <CardHeader className="text-center pb-6">
-            <div className="relative mx-auto mb-4">
-              <div className="absolute inset-0 bg-primary/20 rounded-full blur-md animate-pulse"></div>
-              <Lock className="relative h-12 w-12 text-primary mx-auto" />
-            </div>
-            <div className="space-y-2">
-              <Skeleton className="h-6 w-48 mx-auto" />
-              <Skeleton className="h-4 w-64 mx-auto" />
-            </div>
-          </CardHeader>
-          <CardContent className="pt-4">
-            <div className="space-y-6">
-              <div className="space-y-2">
-                <Skeleton className="h-4 w-24" />
-                <Skeleton className="h-10 w-full rounded-md" />
-              </div>
-              <div className="space-y-2">
-                <Skeleton className="h-4 w-24" />
-                <Skeleton className="h-10 w-full rounded-md" />
-              </div>
-              <Skeleton className="h-10 w-full rounded-full" />
-            </div>
-          </CardContent>
-        </Card>
-      </div>
-    </div>
-  );
-}
 
 export default function ChangePasswordPage() {
   const router = useRouter();
@@ -60,17 +18,6 @@ export default function ChangePasswordPage() {
   const [success, setSuccess] = useState(false);
   const { toast } = useToast();
   const { handleApiError, showErrorWithoutTitle } = useErrorHandler();
-  const [isPageLoading, setIsPageLoading] = useState(true);
-
-  // Simulate page loading for better UX
-  useEffect(() => {
-    const timer = setTimeout(() => {
-      setIsPageLoading(false);
-    }, 300);
-
-    return () => clearTimeout(timer);
-  }, []);
-
   // Redirect to login if not authenticated
   useEffect(() => {
     if (!token) {
@@ -124,11 +71,6 @@ export default function ChangePasswordPage() {
       setLoading(false);
     }
   };
-
-  // Show loading skeleton while initializing
-  if (isPageLoading) {
-    return <ChangePasswordSkeleton />;
-  }
 
   // Don't render anything if not authenticated (will redirect)
   if (!token) {

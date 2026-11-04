@@ -30,12 +30,14 @@ const roleVariantMap: Record<UserRole, VariantProps<typeof badgeVariants>['varia
   SB: 'warning',
   SOR: 'secondary',
   TP: 'secondary',
+  FunctionalAdmin: 'destructive',
+  Consultant: 'outline',
 };
 
 export function PendingActionsWidget() {
   const { directions } = useDirectionStore();
   const directionMap = useMemo(() => new Map(directions.map(d => [d.id, d.abbreviation])), [directions]);
-  const projects = usePendingActionInput();
+  const projects = usePendingActionInput() ?? [];
 
   const pendingActions = useMemo(() => {
     const actions: PendingAction[] = [];
@@ -99,11 +101,11 @@ export function PendingActionsWidget() {
 
       if (actionText && waitingForRole) {
         actions.push({
-          projectId: project.id,
-          projectName: project.name,
+          projectId: project.id!,
+          projectName: project.name!,
           actionText,
           waitingForRole,
-          stage: project.stage,
+          stage: project.stage!,
           waitingForDirection: directionMap.get(project.directionId),
         });
       }

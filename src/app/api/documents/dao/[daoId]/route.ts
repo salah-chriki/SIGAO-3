@@ -6,8 +6,8 @@ import { getApiBaseUrl } from '@/lib/api-config';
  * DAO documents API route
  * Retrieves and updates documents associated with a specific DAO ID
  */
-export async function GET(req: NextRequest, { params }: { params: { daoId: string } }) {
-  const { daoId } = params;
+export async function GET(req: NextRequest, { params }: { params: Promise<{ daoId: string }> }) {
+  const { daoId } = await params;
   const API_URL = getApiBaseUrl();
 
   // Validate DAO ID
@@ -154,8 +154,8 @@ export async function GET(req: NextRequest, { params }: { params: { daoId: strin
 /**
  * Update documents for a specific DAO
  */
-export async function PATCH(req: NextRequest, { params }: { params: { daoId: string } }) {
-  const { daoId } = params;
+export async function PATCH(req: NextRequest, { params }: { params: Promise<{ daoId: string }> }) {
+  const { daoId } = await params;
   const API_URL = getApiBaseUrl();
 
   // Validate DAO ID

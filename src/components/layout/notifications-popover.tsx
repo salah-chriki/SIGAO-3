@@ -56,7 +56,7 @@ export function NotificationsPopover() {
                     <TransitionLink
                       href={`/dao/${notification.projectId}`}
                       key={notification.id}
-                      onClick={() => !notification.isRead && handleMarkAsRead(notification.id)}
+                      onClick={() => !notification.isRead && handleMarkAsRead(notification.id!)}
                       className={cn('block p-4 border-b hover:bg-muted/50', !notification.isRead && 'bg-primary/5')}
                     >
                       <div className="flex items-start gap-3">
@@ -70,7 +70,7 @@ export function NotificationsPopover() {
                             {notification.message}
                           </p>
                           <p className="text-xs text-muted-foreground mt-1">
-                            {formatDistanceToNow(new Date(notification.createdAt), { addSuffix: true, locale: fr })}
+                            {formatDistanceToNow(new Date(notification.createdAt!), { addSuffix: true, locale: fr })}
                           </p>
                         </div>
                       </div>

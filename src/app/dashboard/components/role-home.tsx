@@ -9,7 +9,7 @@ import { useHasHydrated } from '@/hooks/use-has-hydrated';
 import { PageHeader } from '@/components/ui/page-header';
 import { TaskInbox } from '@/components/shared/task-inbox';
 import { getAllPendingTasks, getTasksForUser } from '@/lib/task-inbox';
-import { DashboardSkeleton } from '@/components/ui/loading-skeletons/dashboard-skeleton';
+import { DashboardPageSkeleton } from '@/components/ui/loading-skeletons';
 
 const SUPERVISION_ROLES = ['Admin', 'Consultant'];
 
@@ -20,7 +20,10 @@ function greeting(user: User) {
 /** Inbox of the user's own tasks, from the project list the role dashboards already load. */
 function MyTasks({ user }: { user: User }) {
   const projects = useProjectStore(state => state.projects);
+  const projectsLoaded = useProjectStore(state => state._hydrated);
   const tasks = useMemo(() => getTasksForUser(projects, user), [projects, user]);
+  // An empty inbox before the list has loaded would wrongly say there is nothing to do
+  if (!projectsLoaded) return <DashboardPageSkeleton sections={1} />;
   return (
     <TaskInbox
       title="Dossiers en attente de votre action"
@@ -35,7 +38,8 @@ function SupervisionTasks() {
   const projects = usePendingActionInput();
   const { directions } = useDirectionStore();
   const directionNames = useMemo(() => new Map(directions.map(d => [d.id, d.abbreviation || d.name])), [directions]);
-  const tasks = useMemo(() => getAllPendingTasks(projects), [projects]);
+  const tasks = useMemo(() => getAllPendingTasks(projects ?? []), [projects]);
+  if (!projects) return <DashboardPageSkeleton sections={1} />;
   return (
     <TaskInbox
       title="Actions en attente, tous services"
@@ -65,7 +69,7 @@ export function RoleHome({ user, children }: { user: User; children: ReactNode }
             : 'Voici ce qui attend votre action aujourd’hui.'
         }`}
       />
-      {!hasHydrated ? <DashboardSkeleton sections={1} /> : supervision ? <SupervisionTasks /> : <MyTasks user={user} />}
+      {!hasHydrated ? <DashboardPageSkeleton sections={1} /> : supervision ? <SupervisionTasks /> : <MyTasks user={user} />}
       {children}
     </div>
   );

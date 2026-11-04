@@ -64,7 +64,8 @@ import {
 import { EditableDaoDocuments } from '@/components/shared/editable-dao-documents';
 import { useDirectionStore } from '@/stores/direction-store';
 import { useDivisionStore } from '@/stores/division-store';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { Tabs } from '@/components/ui/tabs';
+import { DaoTabPanel, DaoTabsList, useDaoTab, type DaoTab } from './dao-tabs';
 import { DaoDetails } from './dao-details';
 import { HistoryLog } from '@/components/shared/history-log';
 import { ProvisionalTimeline } from './provisional-timeline';
@@ -152,8 +153,9 @@ export default function StDaoView({ project: initialProject, user }: StDaoViewPr
   };
   const [lots, setLots] = useState<FormLot[]>(initializeLots);
   const [projectMasterId, setProjectMasterId] = useState<string | undefined>(project.projectMasterId);
-  const [activeTab, setActiveTab] = useState('actions');
   const canViewHistory = user.role === 'Admin' || hasUserPermission(user, 'AccessAOHistory');
+  const tabs: DaoTab[] = canViewHistory ? ['actions', 'dao', 'timeline', 'history'] : ['actions', 'dao', 'timeline'];
+  const [activeTab, setActiveTab] = useDaoTab(tabs);
 
   // Document consultation hook (must be at top level)
   const { getConsultedIds } = useDocumentConsultation(project.id || '');
@@ -829,13 +831,8 @@ export default function StDaoView({ project: initialProject, user }: StDaoViewPr
 
   return (
     <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
-      <TabsList className={`grid w-full grid-cols-2 ${canViewHistory ? 'md:grid-cols-4' : 'md:grid-cols-3'}`}>
-        <TabsTrigger value="actions">Actions Contextuelles</TabsTrigger>
-        <TabsTrigger value="dao">Détails du DAO</TabsTrigger>
-        <TabsTrigger value="timeline">Échéancier</TabsTrigger>
-        {canViewHistory && <TabsTrigger value="history">Historique</TabsTrigger>}
-      </TabsList>
-      <TabsContent value="actions" className="mt-4">
+      <DaoTabsList tabs={tabs} />
+      <DaoTabPanel value="actions">
         <div className="space-y-6">
           {isElaboration && (
             <Card>
@@ -847,14 +844,14 @@ export default function StDaoView({ project: initialProject, user }: StDaoViewPr
                 <DraftRestoreBanner draft={elaborationDraft} onRestore={restoreElaborationDraft} />
                 <DraftSavedStatus savedAt={elaborationDraft.savedAt} />
                 {latestSmRevision !== null && latestSmRevision.treated === false && (
-                  <Alert variant="destructive" className="border-red-300 bg-red-50">
+                  <Alert variant="destructive" className="border-destructive/50 bg-destructive/5">
                     <div className="flex items-start">
-                      <AlertTriangle className="h-5 w-5 text-red-600 mt-0.5 flex-shrink-0" />
+                      <AlertTriangle className="h-5 w-5 text-destructive mt-0.5 flex-shrink-0" />
                       <div className="ml-3">
-                        <AlertTitle className="text-red-800 font-semibold">Corrections requises</AlertTitle>
-                        <AlertDescription className="text-red-700 mt-2">
+                        <AlertTitle className="text-destructive font-semibold">Corrections requises</AlertTitle>
+                        <AlertDescription className="text-destructive mt-2">
                           <p className="font-medium">Commentaire :</p>
-                          <p className="mt-1 italic bg-white p-3 rounded border">"{latestSmRevision.comment}"</p>
+                          <p className="mt-1 italic bg-card text-card-foreground p-3 rounded border">"{latestSmRevision.comment}"</p>
                           <p className="mt-2 text-sm">
                             Veuillez apporter les corrections nécessaires avant de soumettre à nouveau pour validation.
                           </p>
@@ -1091,20 +1088,20 @@ export default function StDaoView({ project: initialProject, user }: StDaoViewPr
                 </CardDescription>
               </CardHeader>
               <CardContent className="space-y-4">
-                <div className="bg-blue-50/50 border border-blue-200 rounded-lg p-4 flex items-start gap-4 mb-4">
-                  <div className="p-2 bg-blue-100 rounded-full flex-shrink-0">
-                    <FileText className="h-5 w-5 text-blue-600" />
+                <div className="bg-info/5 border border-info/30 rounded-lg p-4 flex items-start gap-4 mb-4">
+                  <div className="p-2 bg-info/10 rounded-full flex-shrink-0">
+                    <FileText className="h-5 w-5 text-info" />
                   </div>
                   <div className="flex-1">
-                    <h4 className="font-semibold text-blue-900 text-sm">Gestion des Documents</h4>
-                    <p className="text-xs text-blue-700 mt-1">
+                    <h4 className="font-semibold text-info-text text-sm">Gestion des Documents</h4>
+                    <p className="text-xs text-info-text mt-1">
                       Vous pouvez consulter ou ajouter des documents avant de signer.
                     </p>
                   </div>
                   <Button
                     size="sm"
                     variant="outline"
-                    className="border-blue-300 text-blue-700 hover:bg-blue-100 hover:text-blue-800"
+                    className="border-info/40 text-info-text hover:bg-info/10 hover:text-info-text"
                     onClick={() => setActiveTab('dao')}
                   >
                     Gérer les documents
@@ -1235,20 +1232,20 @@ export default function StDaoView({ project: initialProject, user }: StDaoViewPr
                 <CardDescription>Actions relatives à la phase d'exécution et de paiement du projet.</CardDescription>
               </CardHeader>
               <CardContent className="space-y-4">
-                <div className="bg-blue-50/50 border border-blue-200 rounded-lg p-4 flex items-start gap-4 mb-4">
-                  <div className="p-2 bg-blue-100 rounded-full flex-shrink-0">
-                    <FileText className="h-5 w-5 text-blue-600" />
+                <div className="bg-info/5 border border-info/30 rounded-lg p-4 flex items-start gap-4 mb-4">
+                  <div className="p-2 bg-info/10 rounded-full flex-shrink-0">
+                    <FileText className="h-5 w-5 text-info" />
                   </div>
                   <div className="flex-1">
-                    <h4 className="font-semibold text-blue-900 text-sm">Gestion des Documents</h4>
-                    <p className="text-xs text-blue-700 mt-1">
+                    <h4 className="font-semibold text-info-text text-sm">Gestion des Documents</h4>
+                    <p className="text-xs text-info-text mt-1">
                       Vous pouvez consulter ou ajouter des documents relatifs à l'exécution.
                     </p>
                   </div>
                   <Button
                     size="sm"
                     variant="outline"
-                    className="border-blue-300 text-blue-700 hover:bg-blue-100 hover:text-blue-800"
+                    className="border-info/40 text-info-text hover:bg-info/10 hover:text-info-text"
                     onClick={() => setActiveTab('dao')}
                   >
                     Gérer les documents
@@ -1294,7 +1291,7 @@ export default function StDaoView({ project: initialProject, user }: StDaoViewPr
                           <Button
                             disabled={!!project.execution?.stopOrder?.requestedBy || isLoading}
                             variant="destructive"
-                            className="bg-orange-500 hover:bg-orange-600"
+                            className="bg-warning text-warning-foreground hover:bg-warning/90"
                           >
                             {isLoading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
                             Demander la Suspension
@@ -1556,7 +1553,7 @@ export default function StDaoView({ project: initialProject, user }: StDaoViewPr
                   {project.stage === PROJECT_STAGES.LIQUIDATION && project.payment?.status === 'Payé' && (
                     <AlertDialog>
                       <AlertDialogTrigger asChild>
-                        <Button className="bg-green-600 hover:bg-green-700" disabled={isLoading}>
+                        <Button variant="success" disabled={isLoading}>
                           {isLoading ? (
                             <Loader2 className="mr-2 h-4 w-4 animate-spin" />
                           ) : (
@@ -1583,14 +1580,14 @@ export default function StDaoView({ project: initialProject, user }: StDaoViewPr
                 </div>
                 {project.stage === PROJECT_STAGES.CLOSED &&
                   (isClosedUnsuccessful(project.history) ? (
-                    <Alert variant="default" className="bg-amber-50 border-amber-200">
+                    <Alert variant="default" className="bg-warning/10 border-warning/40">
                       <AlertTitle>Appel d'offres infructueux</AlertTitle>
                       <AlertDescription>
                         Le dossier est clôturé sans attribution. Ses documents et son historique sont conservés.
                       </AlertDescription>
                     </Alert>
                   ) : (
-                    <Alert variant="default" className="bg-green-50 border-green-200">
+                    <Alert variant="default" className="bg-success/10 border-success/30">
                       <AlertTitle>Projet Clôturé</AlertTitle>
                       <AlertDescription>Ce projet est terminé et archivé.</AlertDescription>
                     </Alert>
@@ -1615,21 +1612,21 @@ export default function StDaoView({ project: initialProject, user }: StDaoViewPr
             </Card>
           )}
         </div>
-      </TabsContent>
-      <TabsContent value="dao" className="mt-4">
+      </DaoTabPanel>
+      <DaoTabPanel value="dao">
         <DaoDetails
           project={project}
           user={user}
           canEditDocuments={isElaboration || isContracting || isExecutionPhase}
         />
-      </TabsContent>
-      <TabsContent value="timeline" className="mt-4">
+      </DaoTabPanel>
+      <DaoTabPanel value="timeline">
         <ProvisionalTimeline project={project} />
-      </TabsContent>
+      </DaoTabPanel>
       {canViewHistory && (
-        <TabsContent value="history" className="mt-4">
+        <DaoTabPanel value="history">
           <HistoryLog history={project.history} markets={project.markets} />
-        </TabsContent>
+        </DaoTabPanel>
       )}
     </Tabs>
   );

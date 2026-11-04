@@ -11,7 +11,8 @@ exports[`SmDaoView: documents and permissions > a project without documents and 
 
 exports[`SmDaoView: documents and permissions > a project without documents: they are fetched, passed to the checklist and used by the gate 1`] = `
 {
-  "details": "<DaoDetails canEditDocuments=true project=Project#p1@VALIDATION_SM user=User#sm1(SM) callbacks=onDocumentsChange>
+  "details": "## Dossier
+<DaoDetails canEditDocuments=true project=Project#p1@VALIDATION_SM user=User#sm1(SM) callbacks=onDocumentsChange>
   [DaoDetails.onDocumentsChange]
 <DocumentChecklist className="mt-6" currentStage="VALIDATION_SM" documents=[#doc-9] projectId="p1">",
   "fetched": [
@@ -26,17 +27,18 @@ exports[`SmDaoView: documents and permissions > a project without documents: the
 
 exports[`SmDaoView: documents and permissions > without the AccessAOHistory permission there is no history tab 1`] = `
 [
-  "Actions Contextuelles",
-  "Détails de l'Appel d'Offres",
+  "Action",
+  "Dossier",
   "Échéancier",
 ]
 `;
 
 exports[`SmDaoView: the panel per stage > an untreated CE revision shows the corrections alert 1`] = `
-"[tab: Actions Contextuelles (selected)]
-[tab: Détails de l'Appel d'Offres]
+"[tab: Action (selected)]
+[tab: Dossier]
 [tab: Échéancier]
 [tab: Historique]
+## Action
 ### Actions Contextuelles
 Effectuez des actions en fonction de l'étape actuelle du projet: Validation SM
 ##### Validation CE : Corrections demandées
@@ -45,24 +47,36 @@ Remarques du Contrôleur d'État :
 L'appel d'offres n'a pas été validé par le CE. Veuillez apporter les corrections demandées avant de soumettre à nouveau pour validation.
 <ValidationActions project=Project#p1@VALIDATION_SM callbacks=handleReturnToST,handleSendToCE>
   [ValidationActions.handleReturnToST]
-  [ValidationActions.handleSendToCE]"
+  [ValidationActions.handleSendToCE]
+### Documents à consulter
+0 sur 2 consulté. Requis avant de valider ou de retourner le DAO.
+CPS.pdf
+CPS · À consulter
+[button: Consulter : CPS.pdf]
+RC.pdf
+RC · À consulter
+[button: Consulter : RC.pdf]
+Non déposé : Note de présentation, Avis de l’appel d’offre
+Consultez les documents restants pour continuer."
 `;
 
 exports[`SmDaoView: the panel per stage > at AWARDING 1`] = `
-"[tab: Actions Contextuelles (selected)]
-[tab: Détails de l'Appel d'Offres]
+"[tab: Action (selected)]
+[tab: Dossier]
 [tab: Échéancier]
 [tab: Historique]
+## Action
 ### Actions Contextuelles
 Effectuez des actions en fonction de l'étape actuelle du projet: Attribution
 <NewAwardActions project=Project#p1@AWARDING>"
 `;
 
 exports[`SmDaoView: the panel per stage > at CLOSED 1`] = `
-"[tab: Actions Contextuelles (selected)]
-[tab: Détails de l'Appel d'Offres]
+"[tab: Action (selected)]
+[tab: Dossier]
 [tab: Échéancier]
 [tab: Historique]
+## Action
 ### Actions Contextuelles
 Effectuez des actions en fonction de l'étape actuelle du projet: Clôturé
 ##### Action en Attente
@@ -70,10 +84,11 @@ Ce projet est terminé et archivé."
 `;
 
 exports[`SmDaoView: the panel per stage > at CONTRACTING 1`] = `
-"[tab: Actions Contextuelles (selected)]
-[tab: Détails de l'Appel d'Offres]
+"[tab: Action (selected)]
+[tab: Dossier]
 [tab: Échéancier]
 [tab: Historique]
+## Action
 ### Actions Contextuelles
 Effectuez des actions en fonction de l'étape actuelle du projet: Contractualisation
 <ContractingActions isLoading=false project=Project#p1@CONTRACTING callbacks=handleApproveMarket,handleConfirmFinalGuarantee,handleConfirmMarketHandover,handleHolderSignature,handleNotifyApproval,handleStartExecution,handleVisaMarket>
@@ -87,10 +102,11 @@ Effectuez des actions en fonction de l'étape actuelle du projet: Contractualisa
 `;
 
 exports[`SmDaoView: the panel per stage > at ELABORATION 1`] = `
-"[tab: Actions Contextuelles (selected)]
-[tab: Détails de l'Appel d'Offres]
+"[tab: Action (selected)]
+[tab: Dossier]
 [tab: Échéancier]
 [tab: Historique]
+## Action
 ### Actions Contextuelles
 Effectuez des actions en fonction de l'étape actuelle du projet: Elaboration
 ##### Action en Attente
@@ -99,10 +115,11 @@ Responsable: ST"
 `;
 
 exports[`SmDaoView: the panel per stage > at EXECUTION 1`] = `
-"[tab: Actions Contextuelles (selected)]
-[tab: Détails de l'Appel d'Offres]
+"[tab: Action (selected)]
+[tab: Dossier]
 [tab: Échéancier]
 [tab: Historique]
+## Action
 ### Actions Contextuelles
 Effectuez des actions en fonction de l'étape actuelle du projet: Exécution
 <ExecutionActions comments="" project=Project#p1@EXECUTION callbacks=handleMiseEnDemeure,handleResumeOrder,handleStopOrder,setComments>
@@ -113,10 +130,11 @@ Effectuez des actions en fonction de l'étape actuelle du projet: Exécution
 `;
 
 exports[`SmDaoView: the panel per stage > at LIQUIDATION 1`] = `
-"[tab: Actions Contextuelles (selected)]
-[tab: Détails de l'Appel d'Offres]
+"[tab: Action (selected)]
+[tab: Dossier]
 [tab: Échéancier]
 [tab: Historique]
+## Action
 ### Actions Contextuelles
 Effectuez des actions en fonction de l'étape actuelle du projet: Liquidation
 <LiquidationActions project=Project#p1@LIQUIDATION callbacks=handleInitiatePayment,handleResubmitToSor>
@@ -125,24 +143,27 @@ Effectuez des actions en fonction de l'étape actuelle du projet: Liquidation
 `;
 
 exports[`SmDaoView: the panel per stage > at READY_FOR_PUBLICATION 1`] = `
-"[tab: Actions Contextuelles (selected)]
-[tab: Détails de l'Appel d'Offres]
+"[tab: Action (selected)]
+[tab: Dossier]
 [tab: Échéancier]
 [tab: Historique]
+## Action
 ### Actions Contextuelles
 Effectuez des actions en fonction de l'étape actuelle du projet: Prêt pour Publication
-<PublicationActions documents=[#doc-1, #doc-2] project=Project#p1@READY_FOR_PUBLICATION callbacks=handlePublishTender,handleSignDao,handleTransmitToCommission,onGoToDocuments>
+<PublicationActions documents=[#doc-1, #doc-2] project=Project#p1@READY_FOR_PUBLICATION callbacks=handlePublishTender,handleSignDao,handleTransmitToCommission,onDocumentAdded,onGoToDocuments>
   [PublicationActions.handlePublishTender]
   [PublicationActions.handleSignDao]
   [PublicationActions.handleTransmitToCommission]
+  [PublicationActions.onDocumentAdded]
   [PublicationActions.onGoToDocuments]"
 `;
 
 exports[`SmDaoView: the panel per stage > at RECEPTION 1`] = `
-"[tab: Actions Contextuelles (selected)]
-[tab: Détails de l'Appel d'Offres]
+"[tab: Action (selected)]
+[tab: Dossier]
 [tab: Échéancier]
 [tab: Historique]
+## Action
 ### Actions Contextuelles
 Effectuez des actions en fonction de l'étape actuelle du projet: Réception
 <ExecutionActions comments="" project=Project#p1@RECEPTION callbacks=handleMiseEnDemeure,handleResumeOrder,handleStopOrder,setComments>
@@ -153,10 +174,11 @@ Effectuez des actions en fonction de l'étape actuelle du projet: Réception
 `;
 
 exports[`SmDaoView: the panel per stage > at TENDERING 1`] = `
-"[tab: Actions Contextuelles (selected)]
-[tab: Détails de l'Appel d'Offres]
+"[tab: Action (selected)]
+[tab: Dossier]
 [tab: Échéancier]
 [tab: Historique]
+## Action
 ### Actions Contextuelles
 Effectuez des actions en fonction de l'étape actuelle du projet: Appel d'Offres
 <BiddingActions project=Project#p1@TENDERING user=User#sm1(SM) callbacks=handleEndBidding>
@@ -164,10 +186,11 @@ Effectuez des actions en fonction de l'étape actuelle du projet: Appel d'Offres
 `;
 
 exports[`SmDaoView: the panel per stage > at VALIDATION_CE 1`] = `
-"[tab: Actions Contextuelles (selected)]
-[tab: Détails de l'Appel d'Offres]
+"[tab: Action (selected)]
+[tab: Dossier]
 [tab: Échéancier]
 [tab: Historique]
+## Action
 ### Actions Contextuelles
 Effectuez des actions en fonction de l'étape actuelle du projet: Validation CE
 ##### Action en Attente
@@ -176,10 +199,11 @@ Responsable: CE"
 `;
 
 exports[`SmDaoView: the panel per stage > at VALIDATION_ESTIMATION_SB 1`] = `
-"[tab: Actions Contextuelles (selected)]
-[tab: Détails de l'Appel d'Offres]
+"[tab: Action (selected)]
+[tab: Dossier]
 [tab: Échéancier]
 [tab: Historique]
+## Action
 ### Actions Contextuelles
 Effectuez des actions en fonction de l'étape actuelle du projet: Validation Estimation SB
 ##### Action en Attente
@@ -187,22 +211,34 @@ Aucune action n'est requise de votre part pour le moment."
 `;
 
 exports[`SmDaoView: the panel per stage > at VALIDATION_SM 1`] = `
-"[tab: Actions Contextuelles (selected)]
-[tab: Détails de l'Appel d'Offres]
+"[tab: Action (selected)]
+[tab: Dossier]
 [tab: Échéancier]
 [tab: Historique]
+## Action
 ### Actions Contextuelles
 Effectuez des actions en fonction de l'étape actuelle du projet: Validation SM
 <ValidationActions project=Project#p1@VALIDATION_SM callbacks=handleReturnToST,handleSendToCE>
   [ValidationActions.handleReturnToST]
-  [ValidationActions.handleSendToCE]"
+  [ValidationActions.handleSendToCE]
+### Documents à consulter
+0 sur 2 consulté. Requis avant de valider ou de retourner le DAO.
+CPS.pdf
+CPS · À consulter
+[button: Consulter : CPS.pdf]
+RC.pdf
+RC · À consulter
+[button: Consulter : RC.pdf]
+Non déposé : Note de présentation, Avis de l’appel d’offre
+Consultez les documents restants pour continuer."
 `;
 
-exports[`SmDaoView: the panel per stage > onGoToDocuments switches to the details tab 1`] = `"Détails de l'Appel d'Offres"`;
+exports[`SmDaoView: the panel per stage > onGoToDocuments switches to the details tab 1`] = `"Dossier"`;
 
 exports[`SmDaoView: the panel per stage > the other tabs 1`] = `
 {
-  "Actions Contextuelles": "### Actions Contextuelles
+  "Action": "## Action
+### Actions Contextuelles
 Effectuez des actions en fonction de l'étape actuelle du projet: Contractualisation
 <ContractingActions isLoading=false project=Project#p1@CONTRACTING callbacks=handleApproveMarket,handleConfirmFinalGuarantee,handleConfirmMarketHandover,handleHolderSignature,handleNotifyApproval,handleStartExecution,handleVisaMarket>
   [ContractingActions.handleApproveMarket]
@@ -212,11 +248,14 @@ Effectuez des actions en fonction de l'étape actuelle du projet: Contractualisa
   [ContractingActions.handleNotifyApproval]
   [ContractingActions.handleStartExecution]
   [ContractingActions.handleVisaMarket]",
-  "Détails de l'Appel d'Offres": "<DaoDetails canEditDocuments=true project=Project#p1@CONTRACTING user=User#sm1(SM) callbacks=onDocumentsChange>
+  "Dossier": "## Dossier
+<DaoDetails canEditDocuments=true project=Project#p1@CONTRACTING user=User#sm1(SM) callbacks=onDocumentsChange>
   [DaoDetails.onDocumentsChange]
 <DocumentChecklist className="mt-6" currentStage="CONTRACTING" documents=[#doc-1, #doc-2] projectId="p1">",
-  "Historique": "<HistoryLog history=[#h1, #h2] markets=[#m-1, #m-2]>",
-  "Échéancier": "<ProvisionalTimeline project=Project#p1@CONTRACTING>",
+  "Historique": "## Historique
+<HistoryLog history=[#h1, #h2] markets=[#m-1, #m-2]>",
+  "Échéancier": "## Échéancier
+<ProvisionalTimeline project=Project#p1@CONTRACTING>",
 }
 `;
 

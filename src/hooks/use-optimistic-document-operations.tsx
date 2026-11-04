@@ -256,7 +256,7 @@ export function useOptimisticDocumentOperations(
       documents: Document[],
       setDocuments: (docs: Document[]) => void
     ): Promise<boolean> => {
-      const documentId = document.id;
+      const documentId = document.id!;
 
       if (showLoadingStates) {
         setDocumentLoading(documentId, 'delete', true);
@@ -579,7 +579,7 @@ export function useOptimisticDocumentOperations(
       successful: string[];
       failed: Array<{ documentId: string; documentName?: string; error: any }>;
     }> => {
-      const documentIds = documentsToDelete.map(doc => doc.id);
+      const documentIds = documentsToDelete.map(doc => doc.id!);
       const bulkOperationId = `bulk-delete-${Date.now()}`;
 
       if (showLoadingStates) {
@@ -590,7 +590,7 @@ export function useOptimisticDocumentOperations(
       const originalDocuments = [...allDocuments];
 
       // Optimistically remove documents from UI
-      const optimisticDocuments = allDocuments.filter(doc => !documentIds.includes(doc.id));
+      const optimisticDocuments = allDocuments.filter(doc => !documentIds.includes(doc.id!));
       setDocuments(optimisticDocuments);
 
       // Create rollback function
@@ -605,7 +605,7 @@ export function useOptimisticDocumentOperations(
         // Perform actual bulk delete operation
         const result = await documentOperations.bulkDeleteDocuments(
           projectId,
-          documentsToDelete.map(doc => ({ id: doc.id, name: doc.name }))
+          documentsToDelete.map(doc => ({ id: doc.id!, name: doc.name }))
         );
 
         if (result.successful.length > 0 || result.failed.length === 0) {
@@ -613,7 +613,7 @@ export function useOptimisticDocumentOperations(
           if (result.failed.length > 0) {
             // Partial success - restore failed documents to UI
             const failedIds = result.failed.map(f => f.documentId);
-            const documentsToRestore = originalDocuments.filter(doc => failedIds.includes(doc.id));
+            const documentsToRestore = originalDocuments.filter(doc => failedIds.includes(doc.id!));
             const finalDocuments = [...optimisticDocuments, ...documentsToRestore];
             setDocuments(finalDocuments);
           }
@@ -631,7 +631,7 @@ export function useOptimisticDocumentOperations(
         return {
           successful: [],
           failed: documentsToDelete.map(doc => ({
-            documentId: doc.id,
+            documentId: doc.id!,
             documentName: doc.name,
             error,
           })),
