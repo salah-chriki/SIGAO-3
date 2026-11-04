@@ -1,0 +1,59 @@
+import { Meta } from '@storybook/addon-docs/blocks';
+import { ContrastTable } from './token-swatches';
+
+<Meta title="Design system/Tokens" />
+
+# Tokens
+
+Les tokens sont définis une seule fois dans `src/app/globals.css` (variables CSS HSL) et exposés à Tailwind dans
+`tailwind.config.ts`. **N'utilisez jamais de couleur Tailwind brute** (`text-red-500`, `bg-emerald-500`…) dans un
+composant : passez par un token, sinon le contraste et le thème sombre ne suivent pas.
+
+## Couleurs
+
+| Token                            | Classe Tailwind                                | Rôle                                                                           |
+| -------------------------------- | ---------------------------------------------- | ------------------------------------------------------------------------------ |
+| `--background` / `--foreground`  | `bg-background` / `text-foreground`            | Fond de page et texte courant                                                  |
+| `--card`                         | `bg-card`                                      | Cartes, panneaux, en-tête                                                      |
+| `--muted` / `--muted-foreground` | `bg-muted` / `text-muted-foreground`           | Zones secondaires, texte d'aide                                                |
+| `--primary`                      | `bg-primary`, `text-primary`                   | Action principale, lien, élément actif                                         |
+| `--destructive`                  | `bg-destructive`, `text-destructive`           | Retour, rejet, suppression, erreurs                                            |
+| `--success`                      | `bg-success`, `text-success`                   | Validation, clôture                                                            |
+| `--warning`                      | `bg-warning` (texte `text-warning-foreground`) | Fond d'avertissement uniquement                                                |
+| `--warning-text`                 | `text-warning-text`                            | Texte d'avertissement sur fond clair (l'ambre `--warning` n'atteint que 2,1:1) |
+| `--border`                       | `border-border`                                | Séparateurs décoratifs (pas d'exigence de contraste)                           |
+| `--input`                        | `border-input`                                 | Bordure des champs — 3:1 minimum (WCAG 1.4.11)                                 |
+| `--ring`                         | `ring-ring`                                    | Anneau de focus — 3:1 minimum                                                  |
+| `--phase-*`                      | `bg-phase-preparation`…                        | Couleur d'une phase dans les graphiques et la frise                            |
+
+### Contraste mesuré
+
+Calculé en direct à partir de `globals.css` : si un token change, ce tableau change avec lui.
+
+<ContrastTable />
+
+## Typographie
+
+- **Police** : Inter (`font-body`, `font-headline`), JetBrains Mono pour les références (`font-mono`).
+- **Taille minimale du texte de données : 14 px** (`text-sm`). `text-xs` (12 px) est réservé aux mentions
+  secondaires, jamais au contenu d'un tableau ni à un message d'erreur.
+- **Titres** : un seul `h1` par page (via `PageHeader`), puis `h2` pour les sections. Ne sautez pas de niveau.
+- Le texte doit rester lisible à 200 % de zoom et à 320 px de large (WCAG 1.4.4, 1.4.10).
+
+## Espacement, rayons, élévation
+
+- Échelle Tailwind de 4 px. Entre champs d'un formulaire : `space-y-6` ; entre label, aide, champ et erreur : `space-y-2`.
+- Rayon : `--radius` = 0,75 rem (`rounded-lg`), `rounded-md` pour boutons et champs.
+- Ombres : `shadow-sm` sur les cartes, `shadow-lg` réservé aux couches flottantes (dialogues, toasts).
+
+## Focus et mouvement
+
+- Tous les éléments interactifs gardent un anneau visible au clavier : `focus-visible:ring-2 ring-ring ring-offset-2`.
+- `prefers-reduced-motion` coupe les animations (déjà dans `globals.css`).
+
+## Messages et statuts
+
+- Un statut = **texte + icône + couleur** (`StatusBadge`), jamais la couleur seule (WCAG 1.4.1).
+- Les erreurs s'affichent **sous le champ** (`FormField`) avec un récapitulatif en haut du formulaire. Les toasts
+  servent aux confirmations ; une erreur en toast reste affichée jusqu'à sa fermeture.
+- Les décisions du circuit passent par `DecisionDialog` : le bouton de confirmation répète l'action.

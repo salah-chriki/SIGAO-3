@@ -1,0 +1,30 @@
+import { Meta } from '@storybook/addon-docs/blocks';
+
+<Meta title="Design system/Introduction" />
+
+# Système de conception SIGAO
+
+Les composants de base vivent dans `src/components/ui`. Ce Storybook documente ceux qui portent les règles
+d'accessibilité (WCAG 2.1 AA) afin qu'elles soient écrites **une seule fois** :
+
+| Composant                    | À utiliser pour                                                                         |
+| ---------------------------- | --------------------------------------------------------------------------------------- |
+| `FormField`                  | Tout champ de formulaire : label, aide, erreur et attributs ARIA reliés automatiquement |
+| `StatusBadge` / `StageBadge` | Tout statut ou étape affiché à l'écran                                                  |
+| `DecisionDialog`             | Toute décision du circuit : valider, retourner, émettre une réserve, rejeter            |
+| `DataTable`                  | Toute liste de dossiers : tri au clavier, légende, état vide                            |
+| `PageHeader`                 | Le haut de chaque page : fil d'Ariane, `h1`, actions                                    |
+
+## Accessibilité
+
+- Le panneau **Accessibility** (axe) de chaque story applique les règles WCAG 2.1 A et AA.
+- `npm test` rejoue ces mêmes règles axe sur toutes les stories (`src/test/a11y/stories.a11y.test.tsx`) : une story
+  qui introduit une violation fait échouer la CI. jsdom ne calcule pas les couleurs : le contraste est vérifié
+  ici dans le panneau et sur la page **Tokens**.
+
+## Lancer Storybook
+
+```bash
+npm run storybook        # http://localhost:6006
+npm run build-storybook  # version statique dans storybook-static/
+```
