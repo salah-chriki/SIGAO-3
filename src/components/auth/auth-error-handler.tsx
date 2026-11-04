@@ -2,6 +2,8 @@
 
 import { useEffect } from 'react';
 import { useRouter } from 'next/navigation';
+import { SessionWatcher } from '@/components/auth/session-watcher';
+import { loginUrlFor } from '@/lib/return-path';
 import { useAuthStore } from '@/stores/auth-store';
 
 interface AuthErrorHandlerProps {
@@ -26,7 +28,8 @@ export default function AuthErrorHandler({ children }: AuthErrorHandlerProps) {
       if (event.detail?.status === 401) {
         console.warn('Authentication error detected, clearing session');
         logout();
-        router.push('/login');
+        // Back to this page after signing in; its form draft is kept in this browser
+        router.push(loginUrlFor(window.location.pathname + window.location.search, 'expired'));
       }
     };
 
@@ -61,5 +64,10 @@ export default function AuthErrorHandler({ children }: AuthErrorHandlerProps) {
   //   };
   // }, [isAuthenticated, logout, router, token]);
 
-  return <>{children}</>;
+  return (
+    <>
+      <SessionWatcher />
+      {children}
+    </>
+  );
 }

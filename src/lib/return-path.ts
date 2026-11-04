@@ -1,0 +1,22 @@
+/**
+ * Where to send the user back after signing in. Only a path inside this app: `from` comes from the URL, so an
+ * absolute or protocol-relative URL ("//evil.example") would be an open redirect.
+ */
+export function safeReturnPath(from: string | null | undefined): string | null {
+  if (!from || !from.startsWith('/') || from.startsWith('//') || from.startsWith('/\\')) return null;
+  // Never back to an auth page: it would loop or sign the user out again
+  if (/^\/(login|logout|session-expired|forgot-password|reset-password)(\/|\?|$)/.test(from)) return null;
+  return from;
+}
+
+export type LoginReason = 'expired' | 'renew';
+
+/** /login?from=<path>&reason=<why>, for the session watcher and the 401 handler. */
+export function loginUrlFor(path: string, reason?: LoginReason): string {
+  const params = new URLSearchParams();
+  const from = safeReturnPath(path);
+  if (from) params.set('from', from);
+  if (reason) params.set('reason', reason);
+  const query = params.toString();
+  return query ? `/login?${query}` : '/login';
+}

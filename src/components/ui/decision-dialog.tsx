@@ -14,6 +14,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { FormField } from '@/components/ui/form-field';
+import { useFormDraft } from '@/hooks/use-form-draft';
 
 export interface DecisionResult {
   comment: string;
@@ -40,6 +41,11 @@ export interface DecisionDialogProps {
   onConfirm: (result: DecisionResult) => void | Promise<void>;
   /** Extra content above the fields (a summary of the dossier, an SB reservation to acknowledge…). */
   children?: React.ReactNode;
+  /**
+   * Keep the comment as a local draft under this id (e.g. `return-st:${projectId}`), so a long comment survives a
+   * closed dialog, a reload or an expired session; it is put back the next time the dialog opens.
+   */
+  draftId?: string;
 }
 
 const toInputDate = (d?: Date) => (d ? format(d, 'yyyy-MM-dd') : '');
@@ -64,8 +70,26 @@ export function DecisionDialog({
   date,
   onConfirm,
   children,
+  draftId,
 }: DecisionDialogProps) {
   const [commentValue, setCommentValue] = React.useState('');
+  const [restoredAt, setRestoredAt] = React.useState<number | null>(null);
+  const commentDraft = useFormDraft({
+    formId: `decision:${draftId ?? 'none'}`,
+    value: commentValue,
+    enabled: open && !!draftId && !!comment,
+    isEmpty: v => !v.trim(),
+  });
+  // A single comment: put the draft back straight away and say so, rather than asking
+  React.useEffect(() => {
+    if (!commentDraft.pending) return;
+    const savedAt = commentDraft.pending.savedAt;
+    const value = commentDraft.restore();
+    if (value) {
+      setCommentValue(value);
+      setRestoredAt(savedAt);
+    }
+  }, [commentDraft]);
   const [dateValue, setDateValue] = React.useState(toInputDate(date?.defaultValue ?? new Date()));
   const [errors, setErrors] = React.useState<{ comment?: string; date?: string }>({});
   const [submitting, setSubmitting] = React.useState(false);
@@ -77,6 +101,7 @@ export function DecisionDialog({
   React.useEffect(() => {
     if (open) {
       setCommentValue('');
+      setRestoredAt(null);
       setDateValue(toInputDate(date?.defaultValue ?? new Date()));
       setErrors({});
       setSubmitting(false);
@@ -108,6 +133,8 @@ export function DecisionDialog({
     setSubmitting(true);
     try {
       await onConfirm({ comment: commentValue.trim(), date: date ? fromInputDate(dateValue) : undefined });
+      commentDraft.clear();
+      setRestoredAt(null);
     } finally {
       setSubmitting(false);
     }
@@ -135,7 +162,11 @@ export function DecisionDialog({
             <FormField
               id={`${baseId}-comment`}
               label={comment.label ?? 'Commentaire'}
-              hint={comment.hint}
+              hint={
+                restoredAt
+                  ? `${comment.hint ? `${comment.hint} ` : ''}Commentaire repris de votre brouillon du ${format(new Date(restoredAt), "dd/MM 'à' HH:mm")}.`
+                  : comment.hint
+              }
               required={comment.required}
               error={errors.comment}
             >

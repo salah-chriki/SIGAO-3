@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import { clearDrafts } from '@/lib/form-drafts';
 import { useAuthStore } from '@/stores/auth-store';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -39,6 +40,10 @@ export default function LogoutPage() {
   const handleLogout = async () => {
     setIsLoggingOut(true);
     try {
+      // An explicit sign-out removes this user's form drafts, for the next person on a shared workstation
+      // (an expired session keeps them: see lib/form-drafts)
+      const userId = useAuthStore.getState().user?.id;
+      if (userId) clearDrafts(userId);
       await logoutAction();
     } catch (error) {
       // Handle any logout errors if needed

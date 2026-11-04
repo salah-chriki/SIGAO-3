@@ -1,6 +1,7 @@
 'use client';
 
 import { useRouter, useSearchParams } from 'next/navigation';
+import { safeReturnPath } from '@/lib/return-path';
 import Image from 'next/image';
 import { useAuthStore } from '@/stores/auth-store';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader } from '@/components/ui/card';
@@ -51,7 +52,8 @@ export default function LoginForm({ from }: LoginFormProps) {
         setTimeout(() => {
           // The login function now handles redirection to reset-password if needed
           // If we reach this point, the password is not expired, so we can go to dashboard
-          router.push('/dashboard');
+          // Back to the page the user was on when the session ended (and to its saved draft)
+          router.push(safeReturnPath(from ?? searchParams?.get('from')) ?? '/dashboard');
         }, 1000);
       } catch (err) {
         // Handle special case for expired password redirect

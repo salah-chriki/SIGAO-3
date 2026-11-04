@@ -50,6 +50,9 @@ import {
 import { checkPhaseGating, getPhaseGatingWarningMessage } from '@/lib/phase-gating';
 import { DocumentChecklist } from '@/components/shared/document-checklist';
 import { useProjectsDataset } from '@/hooks/use-projects-dataset';
+import { useFormDraft } from '@/hooks/use-form-draft';
+import { DraftRestoreBanner, DraftSavedStatus } from '@/components/shared/form-draft-notice';
+import { reviveDate } from '@/lib/form-drafts';
 
 function NewDaoPage() {
   useProjectsDataset();
@@ -214,6 +217,7 @@ function NewDaoPage() {
           'Brouillon Enregistré!',
           `Le DAO "${title}" a été sauvegardé. Vous pouvez continuer à le modifier.`
         );
+        draft.clear();
         router.push(`/dao/${savedProject.id}`);
       } else {
         const errorDetails = handleApiError(
@@ -355,6 +359,7 @@ function NewDaoPage() {
         });
 
         showSuccess('DAO soumis!', `Le DAO "${title}" a été créé et soumis pour validation.`);
+        draft.clear();
         router.push(`/dao/${savedProject.id}`);
       } else {
         const errorDetails = handleApiError(
@@ -421,6 +426,23 @@ function NewDaoPage() {
   const isFormSubmittable = !!projectMasterId && !!title && !!launchDate && lotsValid;
   const isFormDisabled = isLoading || isUploading;
 
+  // Local draft of everything typed (not the attached files), offered back if the page is reopened
+  const draft = useFormDraft({
+    formId: 'dao-new',
+    value: { title, description, lots, projectMasterId, launchDate, priority, nature, passationMode },
+  });
+  type DaoNewDraft = NonNullable<typeof draft.pending>['value'];
+  const restoreDraft = (d: DaoNewDraft) => {
+    setTitle(d.title ?? '');
+    setDescription(d.description ?? '');
+    if (Array.isArray(d.lots) && d.lots.length) setLots(d.lots);
+    setProjectMasterId(d.projectMasterId);
+    setLaunchDate(reviveDate(d.launchDate));
+    if (d.priority) setPriority(d.priority);
+    if (d.nature) setNature(d.nature);
+    if (d.passationMode) setPassationMode(d.passationMode);
+  };
+
   // Field order matches the screen so the summary reads top to bottom.
   const formErrors: Record<string, string> = {
     ...(!title.trim() && { 'project-title': "Le titre de l'appel d'offres est obligatoire." }),
@@ -473,6 +495,7 @@ function NewDaoPage() {
             </div>
           </div>
           <form onSubmit={e => e.preventDefault()} noValidate>
+            <DraftRestoreBanner draft={draft} onRestore={restoreDraft} hasFiles />
             {errorEntries.length > 0 && (
               <div
                 ref={errorSummaryRef}
@@ -666,7 +689,10 @@ function NewDaoPage() {
                   />
                 </div>
               </CardContent>
-              <CardFooter className="justify-end gap-4">
+              <CardFooter className="flex-wrap justify-end gap-4">
+                <div className="mr-auto">
+                  <DraftSavedStatus savedAt={draft.savedAt} />
+                </div>
                 <Button
                   variant="secondary"
                   type="button"

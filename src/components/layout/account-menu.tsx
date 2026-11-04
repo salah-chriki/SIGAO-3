@@ -1,5 +1,6 @@
 'use client';
 
+import { clearDrafts } from '@/lib/form-drafts';
 import { useAuthStore } from '@/stores/auth-store';
 import { useRouter } from 'next/navigation';
 import { Avatar, AvatarImage, AvatarFallback } from '@/components/ui/avatar';
@@ -69,7 +70,11 @@ export function AccountMenu() {
         </DropdownMenuItem>
         <DropdownMenuSeparator />
         <DropdownMenuItem
-          onClick={logoutAction}
+          onClick={() => {
+            // Explicit sign-out: remove this user's form drafts (an expired session keeps them)
+            if (user?.id) clearDrafts(user.id);
+            void logoutAction();
+          }}
           className="text-destructive focus:bg-destructive/10 focus:text-destructive cursor-pointer"
         >
           <LogOut className="mr-2 h-4 w-4" />

@@ -1,5 +1,8 @@
 'use client';
 
+import { useFormDraft } from '@/hooks/use-form-draft';
+import { DraftRestoreBanner, DraftSavedStatus } from '@/components/shared/form-draft-notice';
+import { reviveDate } from '@/lib/form-drafts';
 import { Suspense, useState, useMemo, useEffect, useCallback } from 'react';
 import type { ProjectMaster, Priority, Nature, PassationMode } from '@/lib/types';
 import { useProjectMasterStore } from '@/stores/project-master-store';
@@ -306,6 +309,10 @@ function ProjectsCadresPage() {
         reload();
         showSuccess('Succès', 'Projet créé avec succès.');
       }
+      // Only on success: on an error the dialog stays open with what the user typed
+      projectDraft.clear();
+      setIsDialogOpen(false);
+      resetForm();
     } catch (error) {
       console.error('Failed to save project:', error);
       if (isRedirectError(error)) return;
@@ -315,10 +322,25 @@ function ProjectsCadresPage() {
         title: 'Erreur',
         description: errorDetails.userMessage,
       });
-    } finally {
-      setIsDialogOpen(false);
-      resetForm();
     }
+  };
+
+  // Local draft of the dialog, per project being edited (or for a new one), while the dialog is open
+  const projectDraft = useFormDraft({
+    formId: editingProject ? `project-edit:${editingProject.id}` : 'project-new',
+    value: { title, description, directionId, divisionId, priority, expectedLaunchDate, nature, passationMode, isPpm },
+    enabled: isDialogOpen,
+  });
+  const restoreProjectDraft = (d: NonNullable<typeof projectDraft.pending>['value']) => {
+    setTitle(d.title ?? '');
+    setDescription(d.description ?? '');
+    setDirectionId(d.directionId ?? '');
+    setDivisionId(d.divisionId ?? '');
+    if (d.priority) setPriority(d.priority);
+    setExpectedLaunchDate(reviveDate(d.expectedLaunchDate));
+    if (d.nature) setNature(d.nature);
+    if (d.passationMode) setPassationMode(d.passationMode);
+    if (typeof d.isPpm === 'boolean') setIsPpm(d.isPpm);
   };
 
   const handleDeleteConfirm = async () => {
@@ -391,6 +413,7 @@ function ProjectsCadresPage() {
                     <DialogTitle>{editingProject ? 'Modifier' : 'Créer'} un Projet</DialogTitle>
                     <DialogDescription>Remplissez les détails ci-dessous.</DialogDescription>
                   </DialogHeader>
+                  <DraftRestoreBanner draft={projectDraft} onRestore={restoreProjectDraft} />
                   <div className="grid gap-4 py-4">
                     {/* Identifier is auto-generated and not editable */}
                     {editingProject && (
@@ -534,9 +557,19 @@ function ProjectsCadresPage() {
                       <Label htmlFor="ppm-switch">Projet PPM</Label>
                     </div>
                   </div>
-                  <DialogFooter>
+                  <DialogFooter className="items-center gap-2">
+                    <div className="mr-auto">
+                      <DraftSavedStatus savedAt={projectDraft.savedAt} />
+                    </div>
                     <DialogClose asChild>
-                      <Button variant="outline" onClick={() => setIsDialogOpen(false)}>
+                      <Button
+                        variant="outline"
+                        onClick={() => {
+                          // Cancelling on purpose drops the draft; Escape or a click outside keeps it
+                          projectDraft.clear();
+                          setIsDialogOpen(false);
+                        }}
+                      >
                         Annuler
                       </Button>
                     </DialogClose>

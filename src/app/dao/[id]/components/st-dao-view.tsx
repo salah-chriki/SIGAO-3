@@ -23,6 +23,9 @@ import {
   Loader2,
 } from 'lucide-react';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
+import { useFormDraft } from '@/hooks/use-form-draft';
+import { DraftRestoreBanner, DraftSavedStatus } from '@/components/shared/form-draft-notice';
+import { reviveDate } from '@/lib/form-drafts';
 import { useState, useEffect, useMemo } from 'react';
 import { useToast } from '@/hooks/use-toast';
 import { useErrorHandler } from '@/hooks/useErrorHandler';
@@ -183,6 +186,24 @@ export default function StDaoView({ project: initialProject, user }: StDaoViewPr
     projectMasterId: project.projectMasterId,
   });
   const [isDirty, setIsDirty] = useState(false);
+
+  // Local draft of the elaboration form, per dossier, offered back if the page is reopened before saving
+  const elaborationDraft = useFormDraft({
+    formId: `dao-edit:${project.id}`,
+    value: { title, description, budget, launchDate, priority, nature, passationMode, lots, projectMasterId },
+    enabled: isElaboration,
+  });
+  const restoreElaborationDraft = (d: NonNullable<typeof elaborationDraft.pending>['value']) => {
+    setTitle(d.title ?? '');
+    setDescription(d.description ?? '');
+    setBudget(d.budget ?? '');
+    setLaunchDate(reviveDate(d.launchDate));
+    if (d.priority) setPriority(d.priority);
+    if (d.nature) setNature(d.nature);
+    if (d.passationMode) setPassationMode(d.passationMode);
+    if (Array.isArray(d.lots) && d.lots.length) setLots(d.lots);
+    setProjectMasterId(d.projectMasterId);
+  };
   const [isLaunchDatePickerOpen, setIsLaunchDatePickerOpen] = useState(false);
   const [isActionDatePickerOpen, setIsActionDatePickerOpen] = useState(false);
   const [actionDate, setActionDate] = useState<Date | undefined>();
@@ -313,6 +334,7 @@ export default function StDaoView({ project: initialProject, user }: StDaoViewPr
         projectMasterId,
       });
 
+      elaborationDraft.clear();
       showSuccess('Succès', 'Brouillon enregistré avec succès.');
     } catch (error) {
       handleApiError(error, 'enregistrement du brouillon');
@@ -408,6 +430,7 @@ export default function StDaoView({ project: initialProject, user }: StDaoViewPr
       };
       await updateProject(updatedProject);
 
+      elaborationDraft.clear();
       // Manually refresh initial state after submission
       setInitialState({
         title: title || '',
@@ -821,6 +844,8 @@ export default function StDaoView({ project: initialProject, user }: StDaoViewPr
                 <CardDescription>Modifiez les détails du Dossier d'Appel d'Offres.</CardDescription>
               </CardHeader>
               <CardContent className="space-y-6">
+                <DraftRestoreBanner draft={elaborationDraft} onRestore={restoreElaborationDraft} />
+                <DraftSavedStatus savedAt={elaborationDraft.savedAt} />
                 {latestSmRevision !== null && latestSmRevision.treated === false && (
                   <Alert variant="destructive" className="border-red-300 bg-red-50">
                     <div className="flex items-start">
