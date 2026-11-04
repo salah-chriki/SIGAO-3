@@ -2,12 +2,92 @@ import * as React from 'react';
 
 import { cn } from '@/lib/utils';
 
-const Table = React.forwardRef<HTMLTableElement, React.HTMLAttributes<HTMLTableElement>>(
-  ({ className, ...props }, ref) => (
-    <div className="relative w-full overflow-auto">
-      <table ref={ref} className={cn('w-full caption-bottom text-sm', className)} {...props} />
-    </div>
-  )
+export interface TableProps extends React.HTMLAttributes<HTMLTableElement> {
+  /**
+   * Classes for the scroll container around the table, e.g. `max-h-[520px]` to scroll long lists inside the page.
+   * The container scrolls both ways, so wide tables never get their right-hand columns cut off. Use it instead of
+   * wrapping a table in ScrollArea (which only scrolls vertically and hides the overflow).
+   */
+  containerClassName?: string;
+  /**
+   * Names the scroll container for screen readers and makes it focusable, so keyboard users can scroll it
+   * (WCAG 2.1.1). Set it whenever `containerClassName` limits the height.
+   */
+  scrollLabel?: string;
+  /**
+   * Grow the table down to the bottom of the window, keeping whatever follows it (pagination) visible, and scroll
+   * inside only when the rows don't fit. Measured from the page, so it works whatever sits above the table.
+   * Pair it with the `table-fit-screen` class, the CSS fallback used before the first measurement.
+   */
+  fitScreen?: boolean;
+}
+
+/** Never shorter than this, so the table stays usable on small screens and at 200 % zoom (WCAG 1.4.10). */
+const MIN_FIT_HEIGHT = 384;
+
+/**
+ * Height of what follows `el` down the page (pagination, card and page padding), which must stay on screen.
+ * Adds up the following siblings and bottom paddings of each ancestor rather than reading the document height,
+ * so the empty space of a `min-h-screen` layout is not mistaken for content.
+ */
+function spaceBelow(el: HTMLElement): number {
+  let total = 0;
+  let node: HTMLElement = el;
+  while (node.parentElement && node !== document.body) {
+    const parent = node.parentElement;
+    const parentStyle = getComputedStyle(parent);
+    const isFlexOrGrid = /flex|grid/.test(parentStyle.display);
+    for (
+      let sib = node.nextElementSibling as HTMLElement | null;
+      sib;
+      sib = sib.nextElementSibling as HTMLElement | null
+    ) {
+      const style = getComputedStyle(sib);
+      if (style.display === 'none' || style.position === 'fixed' || style.position === 'absolute') continue;
+      total += sib.getBoundingClientRect().height + parseFloat(style.marginTop) + parseFloat(style.marginBottom);
+      if (isFlexOrGrid) total += parseFloat(parentStyle.rowGap) || 0;
+    }
+    total += parseFloat(parentStyle.paddingBottom) + parseFloat(parentStyle.borderBottomWidth);
+    node = parent;
+  }
+  return total;
+}
+
+function useFitScreen(ref: React.RefObject<HTMLDivElement | null>, enabled: boolean) {
+  const fit = React.useCallback(() => {
+    const el = ref.current;
+    if (!el) return;
+    const top = el.getBoundingClientRect().top + window.scrollY;
+    const available = Math.floor(window.innerHeight - top - spaceBelow(el));
+    el.style.maxHeight = `${Math.max(MIN_FIT_HEIGHT, available)}px`;
+  }, [ref]);
+
+  // After every render: rows, filters or messages above the table may have changed its position
+  React.useLayoutEffect(() => {
+    if (enabled) fit();
+  });
+
+  React.useEffect(() => {
+    if (!enabled) return;
+    window.addEventListener('resize', fit);
+    return () => window.removeEventListener('resize', fit);
+  }, [enabled, fit]);
+}
+
+const Table = React.forwardRef<HTMLTableElement, TableProps>(
+  ({ className, containerClassName, scrollLabel, fitScreen = false, ...props }, ref) => {
+    const containerRef = React.useRef<HTMLDivElement>(null);
+    useFitScreen(containerRef, fitScreen);
+    return (
+      <div
+        ref={containerRef}
+        className={cn('relative w-full overflow-auto', containerClassName)}
+        {...(scrollLabel ? { role: 'region', 'aria-label': scrollLabel, tabIndex: 0 } : {})}
+      >
+        <table ref={ref} className={cn('w-full caption-bottom text-sm', className)} {...props} />
+      </div>
+    );
+  }
 );
 Table.displayName = 'Table';
 
@@ -46,7 +126,8 @@ const TableHead = React.forwardRef<HTMLTableCellElement, React.ThHTMLAttributes<
     <th
       ref={ref}
       className={cn(
-        'h-12 px-4 text-left align-middle font-medium text-muted-foreground [&:has([role=checkbox])]:pr-0',
+        // Headers may wrap onto two lines so long French labels don't force the table wider than the screen
+        'h-11 px-3 py-2 text-left align-middle font-medium text-muted-foreground [&:has([role=checkbox])]:pr-0',
         className
       )}
       {...props}
@@ -57,7 +138,7 @@ TableHead.displayName = 'TableHead';
 
 const TableCell = React.forwardRef<HTMLTableCellElement, React.TdHTMLAttributes<HTMLTableCellElement>>(
   ({ className, ...props }, ref) => (
-    <td ref={ref} className={cn('p-4 align-middle [&:has([role=checkbox])]:pr-0', className)} {...props} />
+    <td ref={ref} className={cn('px-3 py-3 align-middle [&:has([role=checkbox])]:pr-0', className)} {...props} />
   )
 );
 TableCell.displayName = 'TableCell';

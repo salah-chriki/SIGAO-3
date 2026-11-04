@@ -1,5 +1,6 @@
 'use client';
 
+import { cn } from '@/lib/utils';
 import { Suspense, useState, useMemo, useEffect, useCallback } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
@@ -26,7 +27,6 @@ import {
 } from '@/components/ui/alert-dialog';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Badge } from '@/components/ui/badge';
-import { ScrollArea } from '@/components/ui/scroll-area';
 import { useDirectionStore } from '@/stores/direction-store';
 import { useDivisionStore } from '@/stores/division-store';
 import { withAuth } from '@/hooks/withAuth';
@@ -298,96 +298,101 @@ function UsersPage() {
               </Select>
             </div>
           </div>
-          <ScrollArea className={pageLoading ? 'h-[600px] opacity-60 transition-opacity' : 'h-[600px]'}>
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Nom</TableHead>
-                  <TableHead>Rôle</TableHead>
-                  <TableHead>Direction / Division</TableHead>
-                  <TableHead>Email</TableHead>
-                  <TableHead className="text-right">Actions</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {pageUsers.map(u => {
-                  const isSelf = user && u.id === user.id;
-                  return (
-                    <TableRow key={u.id}>
-                      <TableCell className="font-medium">{u.fullName}</TableCell>
-                      <TableCell>
-                        <Badge variant="secondary">{getRoleLabel(u.role)}</Badge>
-                      </TableCell>
-                      <TableCell>
-                        {u.directionAbbreviation}
-                        {u.divisionAbbreviation && (
-                          <span className="text-muted-foreground text-xs">
-                            {' '}
-                            {'>'} {u.divisionAbbreviation}
-                          </span>
-                        )}
-                      </TableCell>
-                      <TableCell>{u.email}</TableCell>
-                      {!isSelf && canManageUsers && (
-                        <TableCell className="text-right">
-                          <div className="flex items-center justify-end gap-2">
-                            <Button variant="ghost" size="icon" asChild>
-                              <Link href={`/users/manage?id=${u.id}`}>
-                                <Edit className="h-4 w-4" />
-                                <span className="sr-only">Modifier</span>
-                              </Link>
-                            </Button>
-                            <AlertDialog onOpenChange={open => !open && setDeletingUser(null)}>
-                              <AlertDialogTrigger asChild>
-                                <Button
-                                  variant="ghost"
-                                  size="icon"
-                                  className="text-destructive hover:text-destructive"
-                                  onClick={() => setDeletingUser(u)}
-                                >
-                                  <Trash2 className="h-4 w-4" />
-                                  <span className="sr-only">Supprimer</span>
-                                </Button>
-                              </AlertDialogTrigger>
-                              <AlertDialogContent>
-                                <AlertDialogHeader>
-                                  <AlertDialogTitle>Êtes-vous sûr?</AlertDialogTitle>
-                                  <AlertDialogDescription>
-                                    Cette action est irréversible. L'utilisateur "{deletingUser?.fullName}" sera
-                                    définitivement supprimé.
-                                  </AlertDialogDescription>
-                                </AlertDialogHeader>
-                                <AlertDialogFooter>
-                                  <AlertDialogCancel>Annuler</AlertDialogCancel>
-                                  <AlertDialogAction onClick={handleDeleteConfirm}>Supprimer</AlertDialogAction>
-                                </AlertDialogFooter>
-                              </AlertDialogContent>
-                            </AlertDialog>
-                          </div>
-                        </TableCell>
+          <Table
+            fitScreen
+            containerClassName={cn(
+              'table-fit-screen rounded-md border',
+              pageLoading && 'opacity-60 transition-opacity'
+            )}
+            scrollLabel="Liste des utilisateurs"
+          >
+            <TableHeader className="sticky top-0 z-10 bg-card shadow-[0_1px_0_hsl(var(--border))]">
+              <TableRow>
+                <TableHead>Nom</TableHead>
+                <TableHead>Rôle</TableHead>
+                <TableHead>Direction / Division</TableHead>
+                <TableHead>Email</TableHead>
+                <TableHead className="text-right">Actions</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {pageUsers.map(u => {
+                const isSelf = user && u.id === user.id;
+                return (
+                  <TableRow key={u.id}>
+                    <TableCell className="font-medium">{u.fullName}</TableCell>
+                    <TableCell>
+                      <Badge variant="secondary">{getRoleLabel(u.role)}</Badge>
+                    </TableCell>
+                    <TableCell>
+                      {u.directionAbbreviation}
+                      {u.divisionAbbreviation && (
+                        <span className="text-muted-foreground text-xs">
+                          {' '}
+                          {'>'} {u.divisionAbbreviation}
+                        </span>
                       )}
-                      {(isSelf || !canManageUsers) && (
-                        <TableCell className="text-right">
-                          {isSelf && (
-                            <>
-                              <Button variant="ghost" size="icon" disabled>
-                                <Edit className="h-4 w-4" />
-                                <span className="sr-only">Modifier</span>
-                              </Button>
-                              <Button variant="ghost" size="icon" disabled>
+                    </TableCell>
+                    <TableCell>{u.email}</TableCell>
+                    {!isSelf && canManageUsers && (
+                      <TableCell className="text-right">
+                        <div className="flex items-center justify-end gap-2">
+                          <Button variant="ghost" size="icon" asChild>
+                            <Link href={`/users/manage?id=${u.id}`}>
+                              <Edit className="h-4 w-4" />
+                              <span className="sr-only">Modifier</span>
+                            </Link>
+                          </Button>
+                          <AlertDialog onOpenChange={open => !open && setDeletingUser(null)}>
+                            <AlertDialogTrigger asChild>
+                              <Button
+                                variant="ghost"
+                                size="icon"
+                                className="text-destructive hover:text-destructive"
+                                onClick={() => setDeletingUser(u)}
+                              >
                                 <Trash2 className="h-4 w-4" />
                                 <span className="sr-only">Supprimer</span>
                               </Button>
-                            </>
-                          )}
-                        </TableCell>
-                      )}
-                    </TableRow>
-                  );
-                })}
-              </TableBody>
-            </Table>
-          </ScrollArea>
+                            </AlertDialogTrigger>
+                            <AlertDialogContent>
+                              <AlertDialogHeader>
+                                <AlertDialogTitle>Êtes-vous sûr?</AlertDialogTitle>
+                                <AlertDialogDescription>
+                                  Cette action est irréversible. L'utilisateur "{deletingUser?.fullName}" sera
+                                  définitivement supprimé.
+                                </AlertDialogDescription>
+                              </AlertDialogHeader>
+                              <AlertDialogFooter>
+                                <AlertDialogCancel>Annuler</AlertDialogCancel>
+                                <AlertDialogAction onClick={handleDeleteConfirm}>Supprimer</AlertDialogAction>
+                              </AlertDialogFooter>
+                            </AlertDialogContent>
+                          </AlertDialog>
+                        </div>
+                      </TableCell>
+                    )}
+                    {(isSelf || !canManageUsers) && (
+                      <TableCell className="text-right">
+                        {isSelf && (
+                          <>
+                            <Button variant="ghost" size="icon" disabled>
+                              <Edit className="h-4 w-4" />
+                              <span className="sr-only">Modifier</span>
+                            </Button>
+                            <Button variant="ghost" size="icon" disabled>
+                              <Trash2 className="h-4 w-4" />
+                              <span className="sr-only">Supprimer</span>
+                            </Button>
+                          </>
+                        )}
+                      </TableCell>
+                    )}
+                  </TableRow>
+                );
+              })}
+            </TableBody>
+          </Table>
           <Pagination
             page={page}
             pageSize={pageSize}

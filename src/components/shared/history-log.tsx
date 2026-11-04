@@ -3,7 +3,6 @@
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import type { HistoryEvent, ProjectStage, UserRole, Market } from '@/lib/types';
-import { ScrollArea } from '@/components/ui/scroll-area';
 import { useHasHydrated } from '@/hooks/use-has-hydrated';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Badge, badgeVariants } from '@/components/ui/badge';
@@ -109,60 +108,58 @@ export const HistoryLog = React.memo(function HistoryLog({
   };
 
   const renderHistoryTable = (events: HistoryEvent[]) => (
-    <ScrollArea className="h-[400px] border rounded-lg shadow-sm">
-      <Table>
-        <TableHeader className="sticky top-0 bg-muted/50 backdrop-blur-sm">
-          <TableRow className="hover:bg-transparent">
-            <TableHead className="font-semibold">Date d'enregistrement</TableHead>
-            <TableHead className="font-semibold">Date de l'action</TableHead>
-            <TableHead className="font-semibold">Étape</TableHead>
-            <TableHead className="font-semibold">Utilisateur</TableHead>
-            <TableHead className="font-semibold">Rôle</TableHead>
-            <TableHead className="font-semibold w-[40%]">Action & Détails</TableHead>
-          </TableRow>
-        </TableHeader>
-        <TableBody>
-          {events.map((event, idx) => (
-            <TableRow
-              key={event.id}
-              className={cn(idx % 2 === 0 ? 'bg-background' : 'bg-muted/30', 'hover:bg-muted/50 transition-colors')}
-            >
-              <TableCell className="whitespace-nowrap text-sm">
-                {formatDateTime(event.timestamp, 'd MMMM yyyy HH:mm')}
-              </TableCell>
-              <TableCell className="whitespace-nowrap text-sm">
-                {event.actionDate ? (
-                  formatDateTime(event.actionDate, 'd MMMM yyyy', false)
-                ) : (
-                  <span className="text-muted-foreground">—</span>
-                )}
-              </TableCell>
-              <TableCell>
-                {event.stage && (
-                  <Badge variant={stageVariantMap[event.stage as ProjectStage] || 'secondary'} className="text-xs">
-                    {STAGE_DISPLAY_NAMES[event.stage as ProjectStage]}
-                  </Badge>
-                )}
-              </TableCell>
-              <TableCell className="text-sm font-medium">{event.userName}</TableCell>
-              <TableCell>
-                <Badge variant={roleVariantMap[event.role as UserRole] || 'secondary'} className="text-xs">
-                  {event.role}
+    <Table containerClassName="max-h-[400px] rounded-lg border shadow-sm" scrollLabel="Historique du dossier">
+      <TableHeader className="sticky top-0 z-10 bg-muted">
+        <TableRow className="hover:bg-transparent">
+          <TableHead className="font-semibold">Date d'enregistrement</TableHead>
+          <TableHead className="font-semibold">Date de l'action</TableHead>
+          <TableHead className="font-semibold">Étape</TableHead>
+          <TableHead className="font-semibold">Utilisateur</TableHead>
+          <TableHead className="font-semibold">Rôle</TableHead>
+          <TableHead className="min-w-[16rem] font-semibold">Action & Détails</TableHead>
+        </TableRow>
+      </TableHeader>
+      <TableBody>
+        {events.map((event, idx) => (
+          <TableRow
+            key={event.id}
+            className={cn(idx % 2 === 0 ? 'bg-background' : 'bg-muted/30', 'hover:bg-muted/50 transition-colors')}
+          >
+            <TableCell className="whitespace-nowrap text-sm">
+              {formatDateTime(event.timestamp, 'd MMMM yyyy HH:mm')}
+            </TableCell>
+            <TableCell className="whitespace-nowrap text-sm">
+              {event.actionDate ? (
+                formatDateTime(event.actionDate, 'd MMMM yyyy', false)
+              ) : (
+                <span className="text-muted-foreground">—</span>
+              )}
+            </TableCell>
+            <TableCell>
+              {event.stage && (
+                <Badge variant={stageVariantMap[event.stage as ProjectStage] || 'secondary'} className="text-xs">
+                  {STAGE_DISPLAY_NAMES[event.stage as ProjectStage]}
                 </Badge>
-              </TableCell>
-              <TableCell>
-                <div className="font-medium text-sm">{getActionDisplay(event.action)}</div>
-                {event.details && (
-                  <blockquote className="mt-1.5 pl-2 border-l-2 border-primary/30 italic text-muted-foreground text-xs">
-                    {event.details}
-                  </blockquote>
-                )}
-              </TableCell>
-            </TableRow>
-          ))}
-        </TableBody>
-      </Table>
-    </ScrollArea>
+              )}
+            </TableCell>
+            <TableCell className="text-sm font-medium">{event.userName}</TableCell>
+            <TableCell>
+              <Badge variant={roleVariantMap[event.role as UserRole] || 'secondary'} className="text-xs">
+                {event.role}
+              </Badge>
+            </TableCell>
+            <TableCell>
+              <div className="font-medium text-sm">{getActionDisplay(event.action)}</div>
+              {event.details && (
+                <blockquote className="mt-1.5 pl-2 border-l-2 border-primary/30 italic text-muted-foreground text-xs">
+                  {event.details}
+                </blockquote>
+              )}
+            </TableCell>
+          </TableRow>
+        ))}
+      </TableBody>
+    </Table>
   );
 
   if (!hasHydrated) {

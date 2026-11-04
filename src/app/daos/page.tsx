@@ -18,7 +18,6 @@ import {
   Download,
   Filter,
 } from 'lucide-react';
-import { ScrollArea } from '@/components/ui/scroll-area';
 import { TransitionLink } from '@/components/shared/transition-link';
 import type { ProjectStage } from '@/lib/types';
 import type { ProjectSummary } from '@/models/project';
@@ -204,13 +203,13 @@ function AdminDaosEmptyState() {
 const DaoRow = memo(function DaoRow({ p }: { p: ProjectSummary }) {
   return (
     <TableRow>
-      <TableCell className="font-mono text-xs whitespace-nowrap">{p.dao.reference || '-'}</TableCell>
-      <TableCell className="font-medium">
+      <TableCell className="font-mono whitespace-nowrap">{p.dao.reference || '-'}</TableCell>
+      <TableCell className="min-w-[12rem] font-medium">
         <TransitionLink href={`/dao/${p.id}`} className="hover:underline">
           {p.name}
         </TransitionLink>
       </TableCell>
-      <TableCell className="text-xs text-muted-foreground">
+      <TableCell className="hidden min-w-[10rem] text-muted-foreground xl:table-cell">
         {p.projectMaster ? (
           <TransitionLink href={`/projects-cadres/${p.projectMaster.id}`} className="hover:underline">
             {p.projectMaster.title}
@@ -229,7 +228,7 @@ const DaoRow = memo(function DaoRow({ p }: { p: ProjectSummary }) {
           )}
         </div>
       </TableCell>
-      <TableCell className="text-xs">
+      <TableCell className="whitespace-nowrap">
         {p.directionAbbreviation} &gt; {p.divisionAbbreviation}
       </TableCell>
       <TableCell>
@@ -238,10 +237,10 @@ const DaoRow = memo(function DaoRow({ p }: { p: ProjectSummary }) {
       <TableCell className="whitespace-nowrap">
         {p.dao.expectedLaunchDate ? formatDateTime(p.dao.expectedLaunchDate, 'dd/MM/yyyy', false) : '-'}
       </TableCell>
-      <TableCell>
+      <TableCell className="hidden 2xl:table-cell">
         <span className="font-medium">{p.dao.lotsCount || 1}</span>
       </TableCell>
-      <TableCell>
+      <TableCell className="hidden 2xl:table-cell">
         {p.dao.documentsCount > 0 ? (
           <div className="flex items-center gap-2">
             <FileText className="h-4 w-4" />
@@ -254,7 +253,7 @@ const DaoRow = memo(function DaoRow({ p }: { p: ProjectSummary }) {
       <TableCell className="text-right font-semibold whitespace-nowrap">
         {p.dao.estimatedBudget.toLocaleString('fr-FR')}
       </TableCell>
-      <TableCell className="whitespace-nowrap">
+      <TableCell className="hidden whitespace-nowrap 2xl:table-cell">
         {p.createdAt ? formatDateTime(p.createdAt, 'dd/MM/yyyy') : '-'}
       </TableCell>
     </TableRow>
@@ -610,30 +609,32 @@ function AdminDaosPage() {
           </div>
           {filteredProjects.length > 0 ? (
             <>
-              <ScrollArea className="h-[520px]">
-                <Table>
-                  <TableHeader>
-                    <TableRow>
-                      <TableHead>Référence</TableHead>
-                      <TableHead>Titre de l'appel d'offres</TableHead>
-                      <TableHead>Projet</TableHead>
-                      <TableHead>Initiateur</TableHead>
-                      <TableHead>Direction / Division</TableHead>
-                      <TableHead>Étape Actuelle</TableHead>
-                      <TableHead>Date prévue pour le lancement</TableHead>
-                      <TableHead>Lots</TableHead>
-                      <TableHead>Documents</TableHead>
-                      <TableHead className="text-right">Budget (MAD)</TableHead>
-                      <TableHead>Créé le</TableHead>
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {pageProjects.map((p: ProjectSummary) => (
-                      <DaoRow key={p.id} p={p} />
-                    ))}
-                  </TableBody>
-                </Table>
-              </ScrollArea>
+              <Table
+                fitScreen
+                containerClassName="table-fit-screen rounded-md border"
+                scrollLabel="Liste des appels d’offres"
+              >
+                <TableHeader className="sticky top-0 z-10 bg-card shadow-[0_1px_0_hsl(var(--border))]">
+                  <TableRow>
+                    <TableHead>Référence</TableHead>
+                    <TableHead>Titre de l'appel d'offres</TableHead>
+                    <TableHead className="hidden xl:table-cell">Projet</TableHead>
+                    <TableHead>Initiateur</TableHead>
+                    <TableHead>Direction / Division</TableHead>
+                    <TableHead>Étape Actuelle</TableHead>
+                    <TableHead className="min-w-[7.5rem]">Date prévue pour le lancement</TableHead>
+                    <TableHead className="hidden 2xl:table-cell">Lots</TableHead>
+                    <TableHead className="hidden 2xl:table-cell">Documents</TableHead>
+                    <TableHead className="text-right">Budget (MAD)</TableHead>
+                    <TableHead className="hidden 2xl:table-cell">Créé le</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {pageProjects.map((p: ProjectSummary) => (
+                    <DaoRow key={p.id} p={p} />
+                  ))}
+                </TableBody>
+              </Table>
               <Pagination
                 page={page}
                 pageSize={pageSize}
@@ -928,30 +929,32 @@ function ServerPagedDaosPage() {
           </div>
           {result && result.items.length > 0 ? (
             <>
-              <ScrollArea className="h-[520px]">
-                <Table>
-                  <TableHeader>
-                    <TableRow>
-                      <TableHead>Référence</TableHead>
-                      <TableHead>Titre de l'appel d'offres</TableHead>
-                      <TableHead>Projet</TableHead>
-                      <TableHead>Initiateur</TableHead>
-                      <TableHead>Direction / Division</TableHead>
-                      <TableHead>Étape Actuelle</TableHead>
-                      <TableHead>Date prévue pour le lancement</TableHead>
-                      <TableHead>Lots</TableHead>
-                      <TableHead>Documents</TableHead>
-                      <TableHead className="text-right">Budget (MAD)</TableHead>
-                      <TableHead>Créé le</TableHead>
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {result.items.map((p: ProjectSummary) => (
-                      <DaoRow key={p.id} p={p} />
-                    ))}
-                  </TableBody>
-                </Table>
-              </ScrollArea>
+              <Table
+                fitScreen
+                containerClassName="table-fit-screen rounded-md border"
+                scrollLabel="Liste des appels d’offres"
+              >
+                <TableHeader className="sticky top-0 z-10 bg-card shadow-[0_1px_0_hsl(var(--border))]">
+                  <TableRow>
+                    <TableHead>Référence</TableHead>
+                    <TableHead>Titre de l'appel d'offres</TableHead>
+                    <TableHead className="hidden xl:table-cell">Projet</TableHead>
+                    <TableHead>Initiateur</TableHead>
+                    <TableHead>Direction / Division</TableHead>
+                    <TableHead>Étape Actuelle</TableHead>
+                    <TableHead className="min-w-[7.5rem]">Date prévue pour le lancement</TableHead>
+                    <TableHead className="hidden 2xl:table-cell">Lots</TableHead>
+                    <TableHead className="hidden 2xl:table-cell">Documents</TableHead>
+                    <TableHead className="text-right">Budget (MAD)</TableHead>
+                    <TableHead className="hidden 2xl:table-cell">Créé le</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {result.items.map((p: ProjectSummary) => (
+                    <DaoRow key={p.id} p={p} />
+                  ))}
+                </TableBody>
+              </Table>
               <Pagination
                 page={page}
                 pageSize={pageSize}

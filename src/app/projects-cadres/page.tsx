@@ -23,13 +23,12 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
-import { Badge } from '@/components/ui/badge';
+import { StatusBadge, type StatusTone } from '@/components/ui/status-badge';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Calendar } from '@/components/ui/calendar';
 import { cn } from '@/lib/utils';
 import { useRouter } from 'next/navigation';
-import { ScrollArea } from '@/components/ui/scroll-area';
 import { TransitionLink } from '@/components/shared/transition-link';
 import { useDirectionStore } from '@/stores/direction-store';
 import { useDivisionStore } from '@/stores/division-store';
@@ -342,10 +341,11 @@ function ProjectsCadresPage() {
     }
   };
 
-  const priorityColor: Record<Priority, string> = {
-    Élevée: 'bg-destructive/20 text-destructive border-destructive/30',
-    Moyenne: 'bg-primary/20 text-primary border-primary/30',
-    Faible: 'bg-secondary text-secondary-foreground border-border',
+  // Same tones as StatusBadge everywhere (4.5:1 or more); the previous tints dropped to about 4:1
+  const priorityTone: Record<Priority, StatusTone> = {
+    Élevée: 'danger',
+    Moyenne: 'info',
+    Faible: 'neutral',
   };
 
   const canCreateProject =
@@ -608,65 +608,67 @@ function ProjectsCadresPage() {
             <ProjectsCadresTableSkeleton />
           ) : pageProjectMasters.length > 0 ? (
             <>
-              <ScrollArea className={pageLoading ? 'h-[520px] opacity-60 transition-opacity' : 'h-[520px]'}>
-                <Table>
-                  <TableHeader>
-                    <TableRow>
-                      <TableHead className="text-center">Identifiant</TableHead>
-                      <TableHead className="text-center">Titre</TableHead>
-                      <TableHead className="text-center">Direction / Division</TableHead>
-                      <TableHead className="text-center">Priorité</TableHead>
-                      <TableHead className="text-center">Date prévue pour le lancement</TableHead>
-                      <TableHead className="text-center">Nature des travaux</TableHead>
-                      <TableHead className="text-center">Mode passation</TableHead>
-                      <TableHead className="text-center">Projet PPM</TableHead>
-                      <TableHead className="text-center">Créé le</TableHead>
+              <Table
+                fitScreen
+                containerClassName={cn(
+                  'table-fit-screen rounded-md border',
+                  pageLoading && 'opacity-60 transition-opacity'
+                )}
+                scrollLabel="Liste des projets"
+              >
+                <TableHeader className="sticky top-0 z-10 bg-card shadow-[0_1px_0_hsl(var(--border))]">
+                  <TableRow>
+                    <TableHead>Identifiant</TableHead>
+                    <TableHead>Titre</TableHead>
+                    <TableHead>Direction / Division</TableHead>
+                    <TableHead className="text-center">Priorité</TableHead>
+                    <TableHead className="text-center">Date prévue pour le lancement</TableHead>
+                    <TableHead className="hidden xl:table-cell">Nature des travaux</TableHead>
+                    <TableHead className="hidden text-center xl:table-cell">Mode passation</TableHead>
+                    <TableHead className="text-center">Projet PPM</TableHead>
+                    <TableHead className="hidden text-center 2xl:table-cell">Créé le</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {pageProjectMasters.map((project: ProjectMaster) => (
+                    <TableRow key={project.id}>
+                      <TableCell className="min-w-[9rem] max-w-[15rem] font-mono">{project.identifier}</TableCell>
+                      <TableCell className="min-w-[16rem] font-medium">
+                        <TransitionLink
+                          href={`/projects-cadres/${project.id}`}
+                          className="text-primary underline-offset-4 hover:underline"
+                        >
+                          {project.title}
+                        </TransitionLink>
+                      </TableCell>
+                      <TableCell className="min-w-[10rem]">
+                        {directionMap.get(project.directionId) || project.directionId} &gt;{' '}
+                        {divisionMap.get(project.divisionId) || project.divisionId}
+                      </TableCell>
+                      <TableCell className="text-center">
+                        <StatusBadge tone={priorityTone[project.priority as Priority] ?? 'neutral'} icon={null}>
+                          {project.priority}
+                        </StatusBadge>
+                      </TableCell>
+                      <TableCell className="whitespace-nowrap text-center">
+                        {project.expectedLaunchDate
+                          ? formatDateTime(project.expectedLaunchDate, 'dd/MM/yyyy', false)
+                          : ''}
+                      </TableCell>
+                      <TableCell className="hidden xl:table-cell">{project.nature}</TableCell>
+                      <TableCell className="hidden text-center xl:table-cell">{project.passationMode}</TableCell>
+                      <TableCell className="text-center">
+                        <StatusBadge tone={project.isPpm ? 'success' : 'neutral'} icon={null}>
+                          {project.isPpm ? 'Oui' : 'Non'}
+                        </StatusBadge>
+                      </TableCell>
+                      <TableCell className="hidden whitespace-nowrap text-center 2xl:table-cell">
+                        {project.createdAt ? formatDateTime(project.createdAt, 'dd/MM/yyyy') : ''}
+                      </TableCell>
                     </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {pageProjectMasters.map((project: ProjectMaster) => (
-                      <TableRow key={project.id}>
-                        <TableCell className="font-mono text-xs text-center">{project.identifier}</TableCell>
-                        <TableCell className="font-medium text-center">
-                          <TransitionLink href={`/projects-cadres/${project.id}`} className="hover:underline">
-                            {project.title}
-                          </TransitionLink>
-                        </TableCell>
-                        <TableCell className="text-center">
-                          {directionMap.get(project.directionId) || project.directionId} &gt;{' '}
-                          {divisionMap.get(project.divisionId) || project.divisionId}
-                        </TableCell>
-                        <TableCell className="text-center">
-                          <Badge className={cn(priorityColor[project.priority as keyof typeof priorityColor])}>
-                            {project.priority}
-                          </Badge>
-                        </TableCell>
-                        <TableCell className="text-center">
-                          {project.expectedLaunchDate
-                            ? formatDateTime(project.expectedLaunchDate, 'dd/MM/yyyy', false)
-                            : ''}
-                        </TableCell>
-                        <TableCell className="text-center">{project.nature}</TableCell>
-                        <TableCell className="text-center">{project.passationMode}</TableCell>
-                        <TableCell className="text-center">
-                          <Badge
-                            className={
-                              project.isPpm
-                                ? 'bg-green-100 text-green-800 border-green-200'
-                                : 'bg-gray-100 text-gray-800 border-gray-200'
-                            }
-                          >
-                            {project.isPpm ? 'Oui' : 'Non'}
-                          </Badge>
-                        </TableCell>
-                        <TableCell className="text-center">
-                          {project.createdAt ? formatDateTime(project.createdAt, 'dd/MM/yyyy') : ''}
-                        </TableCell>
-                      </TableRow>
-                    ))}
-                  </TableBody>
-                </Table>
-              </ScrollArea>
+                  ))}
+                </TableBody>
+              </Table>
               <Pagination
                 page={page}
                 pageSize={pageSize}

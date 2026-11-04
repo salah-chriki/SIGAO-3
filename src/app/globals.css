@@ -116,6 +116,16 @@
 }
 
 @layer components {
+  /*
+   * A list table that fills the screen: it grows down to just above the pagination bar instead of stopping at a
+   * fixed height, and scrolls inside only when the rows don't fit. --table-offset is the height taken above and
+   * below it (app header, page title, filters, pagination); pages with more filters set a larger one.
+   * Never shorter than 24rem, so it stays usable on small screens and at 200 % zoom.
+   */
+  .table-fit-screen {
+    max-height: max(24rem, calc(100dvh - var(--table-offset, 21rem)));
+  }
+
   .container-responsive {
     @apply container mx-auto px-4 sm:px-6 lg:px-8;
   }
