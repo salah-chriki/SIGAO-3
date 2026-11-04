@@ -2,7 +2,7 @@
 import { TransitionLink } from '@/components/shared/transition-link';
 import { AccountMenu } from '@/components/layout/account-menu';
 import Image from 'next/image';
-import { Users, FolderKanban, AreaChart, LayoutDashboard, Library, Network, List, Menu, X } from 'lucide-react';
+import { Users, FolderKanban, AreaChart, LayoutDashboard, Library, Network, Menu, X } from 'lucide-react';
 import { usePathname } from 'next/navigation';
 import { cn } from '@/lib/utils';
 import { NotificationsPopover } from './notifications-popover';
@@ -12,36 +12,47 @@ import { Button } from '@/components/ui/button';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { hasUserPermission } from '@/lib/user-permissions';
 
-const adminNavItems = [
-  { href: '/dashboard', label: "Vue d'ensemble", icon: LayoutDashboard },
-  { href: '/users', label: 'Utilisateurs', icon: Users },
-  { href: '/projects-cadres', label: 'Projets', icon: Library },
-  { href: '/daos', label: 'Supervision des appels d’offres', icon: FolderKanban },
-  { href: '/overview', label: 'Suivi Processus', icon: Network },
-  { href: '/reports', label: 'Rapports', icon: AreaChart },
-];
+type NavItem = { href: string; label: string; icon: typeof LayoutDashboard };
 
-const stNavItems = [
-  { href: '/dashboard', label: 'Tableau de Bord', icon: LayoutDashboard },
-  { href: '/projects-cadres', label: 'Projets', icon: Library },
-  { href: '/daos', label: 'Appels d’offres des Directions', icon: List },
-];
+// One label per route, whatever the role, so users and support staff talk about the same screen (WCAG 3.2.4).
+const NAV = {
+  dashboard: { href: '/dashboard', label: 'Tableau de bord', icon: LayoutDashboard },
+  users: { href: '/users', label: 'Utilisateurs', icon: Users },
+  projects: { href: '/projects-cadres', label: 'Projets', icon: Library },
+  daos: { href: '/daos', label: 'Appels d’offres', icon: FolderKanban },
+  overview: { href: '/overview', label: 'Suivi processus', icon: Network },
+  reports: { href: '/reports', label: 'Rapports', icon: AreaChart },
+} satisfies Record<string, NavItem>;
 
-const smNavItems = [
-  { href: '/dashboard', label: 'Tableau de Bord', icon: LayoutDashboard },
-  { href: '/daos', label: 'Appels d’offres des Directions', icon: List },
-  { href: '/overview', label: 'Suivi Processus', icon: Network },
-];
+const navItemsByRole: Record<string, NavItem[]> = {
+  Admin: [NAV.dashboard, NAV.users, NAV.projects, NAV.daos, NAV.overview, NAV.reports],
+  FunctionalAdmin: [NAV.users],
+  Consultant: [NAV.dashboard, NAV.projects, NAV.daos, NAV.overview, NAV.reports],
+  ST: [NAV.dashboard, NAV.projects, NAV.daos],
+  SM: [NAV.dashboard, NAV.daos, NAV.overview],
+  // These roles work from their dashboard; give them a visible way back to it.
+  CE: [NAV.dashboard],
+  SB: [NAV.dashboard],
+  SOR: [NAV.dashboard],
+  TP: [NAV.dashboard],
+};
 
-const consultantNavItems = [
-  { href: '/dashboard', label: "Vue d'ensemble", icon: LayoutDashboard },
-  { href: '/projects-cadres', label: 'Projets', icon: Library },
-  { href: '/daos', label: 'Supervision AOs', icon: FolderKanban },
-  { href: '/overview', label: 'Suivi Processus', icon: Network },
-  { href: '/reports', label: 'Rapports', icon: AreaChart },
-];
+/** A section stays highlighted on its detail pages, e.g. "Appels d’offres" on /dao/123. */
+function isActive(href: string, pathname: string): boolean {
+  if (pathname === href) return true;
+  if (href === '/dashboard') return false;
+  if (href === '/daos' && pathname.startsWith('/dao/')) return true;
+  return pathname.startsWith(`${href}/`);
+}
 
-const functionalAdminNavItems = [{ href: '/users', label: 'Utilisateurs', icon: Users }];
+function skipToContent(event: React.MouseEvent<HTMLAnchorElement>) {
+  const target = document.getElementById('main-content') ?? document.querySelector('main');
+  if (!target) return;
+  event.preventDefault();
+  if (!target.hasAttribute('tabindex')) target.setAttribute('tabindex', '-1');
+  (target as HTMLElement).focus();
+  target.scrollIntoView();
+}
 
 export function Header() {
   const pathname = usePathname();
@@ -50,28 +61,17 @@ export function Header() {
 
   // Close mobile menu on route change
   useEffect(() => {
-    if (isMobileMenuOpen) {
-      setIsMobileMenuOpen(false);
-    }
-  }, [pathname, isMobileMenuOpen]);
+    setIsMobileMenuOpen(false);
+  }, [pathname]);
 
   if (!user) {
     return null; // Don't render header on login page or while loading
   }
 
-  const navItemsByRole: Record<string, typeof adminNavItems> = {
-    Admin: adminNavItems,
-    FunctionalAdmin: functionalAdminNavItems,
-    Consultant: consultantNavItems,
-    ST: stNavItems,
-    SM: smNavItems,
-  };
-
-  const baseNavItems = navItemsByRole[user?.role] || [];
-  const permissionAwareItems = [...baseNavItems];
+  const permissionAwareItems = [...(navItemsByRole[user?.role] || [])];
 
   if (hasUserPermission(user, 'ManageUsers') && !permissionAwareItems.some(item => item.href === '/users')) {
-    permissionAwareItems.push({ href: '/users', label: 'Utilisateurs', icon: Users });
+    permissionAwareItems.push(NAV.users);
   }
 
   const currentNavItems = permissionAwareItems.filter(item => {
@@ -83,78 +83,110 @@ export function Header() {
   });
 
   const NavContent = () =>
-    currentNavItems.map(item => (
-      <TransitionLink
-        key={item.href}
-        href={item.href}
-        className={cn(
-          'flex items-center gap-2 rounded-md px-3 py-2 text-sm font-medium text-muted-foreground transition-colors hover:text-primary whitespace-nowrap',
-          pathname === item.href && 'bg-muted text-primary'
-        )}
-      >
-        <item.icon className="h-4 w-4" />
-        <span className="md:hidden lg:inline">{item.label}</span>
-      </TransitionLink>
-    ));
+    currentNavItems.map(item => {
+      const active = isActive(item.href, pathname);
+      return (
+        <TransitionLink
+          key={item.href}
+          href={item.href}
+          aria-current={active ? 'page' : undefined}
+          title={item.label}
+          className={cn(
+            'flex items-center gap-2 rounded-md px-3 py-2 text-sm font-medium text-muted-foreground transition-colors hover:text-primary whitespace-nowrap',
+            active && 'bg-muted text-primary'
+          )}
+        >
+          <item.icon className="h-4 w-4" aria-hidden="true" />
+          {/* Icon-only between md and lg, but the label stays available to screen readers (WCAG 2.4.4) */}
+          <span className="sr-only lg:not-sr-only">{item.label}</span>
+        </TransitionLink>
+      );
+    });
 
   return (
-    <header className="sticky top-0 z-40 border-b bg-card/95 backdrop-blur supports-[backdrop-filter]:bg-card/60 no-print">
-      <div className="flex h-16 items-center gap-4 px-4 sm:px-6">
-        <TransitionLink href="/dashboard" className="flex items-center gap-2 transition-opacity hover:opacity-80">
-          <Image src="/images/onssa.png" alt="ONSSA" width={110} height={110} className="object-contain" priority />
-        </TransitionLink>
+    <>
+      <a
+        href="#main-content"
+        onClick={skipToContent}
+        className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[60] focus:rounded-md focus:bg-primary focus:px-4 focus:py-2 focus:text-sm focus:font-medium focus:text-primary-foreground focus:shadow-lg no-print"
+      >
+        Aller au contenu principal
+      </a>
+      <header className="sticky top-0 z-40 border-b bg-card/95 backdrop-blur supports-[backdrop-filter]:bg-card/60 no-print">
+        <div className="flex h-16 items-center gap-4 px-4 sm:px-6">
+          <TransitionLink
+            href="/dashboard"
+            className="flex items-center gap-2 transition-opacity hover:opacity-80"
+            aria-label="ONSSA — Tableau de bord"
+          >
+            <Image src="/images/onssa.png" alt="" width={110} height={110} className="object-contain" priority />
+          </TransitionLink>
 
-        {/* Main Navigation */}
-        {currentNavItems.length > 0 && (
-          <nav className="hidden md:flex items-center overflow-x-auto">
-            <ScrollArea className="max-w-[calc(100vw-350px)] whitespace-nowrap">
-              <div className="flex items-center space-x-1">
-                <NavContent />
-              </div>
-            </ScrollArea>
+          {/* Main Navigation */}
+          {currentNavItems.length > 0 && (
+            <nav aria-label="Navigation principale" className="hidden md:flex items-center overflow-x-auto">
+              <ScrollArea className="max-w-[calc(100vw-350px)] whitespace-nowrap">
+                <div className="flex items-center space-x-1">
+                  <NavContent />
+                </div>
+              </ScrollArea>
+            </nav>
+          )}
+
+          <div className="ml-auto flex items-center gap-2">
+            <NotificationsPopover />
+            <AccountMenu />
+
+            {/* Mobile Menu Button */}
+            {currentNavItems.length > 0 && (
+              <Button
+                variant="ghost"
+                size="sm"
+                className="md:hidden"
+                onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
+                aria-label={isMobileMenuOpen ? 'Fermer le menu' : 'Ouvrir le menu'}
+                aria-expanded={isMobileMenuOpen}
+                aria-controls="mobile-navigation"
+              >
+                {isMobileMenuOpen ? (
+                  <X className="h-5 w-5" aria-hidden="true" />
+                ) : (
+                  <Menu className="h-5 w-5" aria-hidden="true" />
+                )}
+              </Button>
+            )}
+          </div>
+        </div>
+
+        {/* Mobile Navigation Menu */}
+        {isMobileMenuOpen && currentNavItems.length > 0 && (
+          <nav
+            id="mobile-navigation"
+            aria-label="Navigation principale"
+            className="md:hidden border-t bg-muted/30 px-4 py-2"
+          >
+            <div className="flex flex-col space-y-1">
+              {currentNavItems.map(item => {
+                const active = isActive(item.href, pathname);
+                return (
+                  <TransitionLink
+                    key={item.href}
+                    href={item.href}
+                    aria-current={active ? 'page' : undefined}
+                    className={cn(
+                      'flex items-center gap-3 rounded-md px-3 py-3 text-base font-medium text-muted-foreground transition-colors hover:text-primary',
+                      active && 'bg-card text-primary shadow-sm'
+                    )}
+                  >
+                    <item.icon className="h-5 w-5" aria-hidden="true" />
+                    {item.label}
+                  </TransitionLink>
+                );
+              })}
+            </div>
           </nav>
         )}
-
-        <div className="ml-auto flex items-center gap-2">
-          <NotificationsPopover />
-          <AccountMenu />
-
-          {/* Mobile Menu Button */}
-          {currentNavItems.length > 0 && (
-            <Button
-              variant="ghost"
-              size="sm"
-              className="md:hidden"
-              onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
-              aria-label="Toggle menu"
-            >
-              {isMobileMenuOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
-            </Button>
-          )}
-        </div>
-      </div>
-
-      {/* Mobile Navigation Menu */}
-      {isMobileMenuOpen && currentNavItems.length > 0 && (
-        <nav className="md:hidden border-t bg-muted/30 px-4 py-2">
-          <div className="flex flex-col space-y-1">
-            {currentNavItems.map(item => (
-              <TransitionLink
-                key={item.href}
-                href={item.href}
-                className={cn(
-                  'flex items-center gap-3 rounded-md px-3 py-3 text-base font-medium text-muted-foreground transition-colors hover:text-primary',
-                  (pathname === item.href || (item.href !== '/dashboard' && pathname.startsWith(item.href))) &&
-                    'bg-card text-primary shadow-sm'
-                )}
-              >
-                <item.icon className="h-5 w-5" />
-                {item.label}
-              </TransitionLink>
-            ))}
-          </div>
-        </nav>
-      )}
-    </header>
+      </header>
+    </>
   );
 }

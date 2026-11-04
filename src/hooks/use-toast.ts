@@ -5,8 +5,11 @@ import * as React from 'react';
 
 import type { ToastActionElement, ToastProps } from '@/components/ui/toast';
 
-const TOAST_LIMIT = 1;
-const TOAST_REMOVE_DELAY = 2000;
+// Several toasts can be visible at once so a follow-up toast (e.g. a retry hint) no longer hides an error.
+const TOAST_LIMIT = 3;
+const TOAST_REMOVE_DELAY = 5000;
+// Errors stay until the user dismisses them (WCAG 2.2.1 / 3.3.1): a 2-5 s error is easy to miss.
+const ERROR_TOAST_DURATION = Infinity;
 
 type ToasterToast = ToastProps & {
   id: string;
@@ -195,8 +198,9 @@ function dispatch(action: Action) {
 
 type Toast = Omit<ToasterToast, 'id'>;
 
-function toast({ duration = TOAST_REMOVE_DELAY, ...props }: Toast) {
+function toast({ duration, ...props }: Toast) {
   const id = genId();
+  const effectiveDuration = duration ?? (props.variant === 'destructive' ? ERROR_TOAST_DURATION : TOAST_REMOVE_DELAY);
 
   const update = (props: ToasterToast) =>
     dispatch({
@@ -209,7 +213,7 @@ function toast({ duration = TOAST_REMOVE_DELAY, ...props }: Toast) {
     type: 'ADD_TOAST',
     toast: {
       ...props,
-      duration,
+      duration: effectiveDuration,
       description: getEnhancedDescription(props.description),
       id,
       open: true,

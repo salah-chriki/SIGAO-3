@@ -26,8 +26,8 @@ const KpiCard = ({
 }) => {
   const colorClasses = {
     primary: 'text-primary border-l-primary',
-    accent: 'text-emerald-500 border-l-emerald-500',
-    warning: 'text-warning border-l-warning',
+    accent: 'text-success border-l-success',
+    warning: 'text-warning-text border-l-warning',
     destructive: 'text-destructive border-l-destructive',
   };
 

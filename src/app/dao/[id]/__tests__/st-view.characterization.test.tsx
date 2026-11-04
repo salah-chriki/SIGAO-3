@@ -216,7 +216,7 @@ describe('StDaoView: the draft form', () => {
     await userEvent.click(submit);
     const confirm = dialog()
       .getAllByRole('button')
-      .filter(b => !/Annuler|Close/.test(b.textContent || '') && !(b as HTMLButtonElement).disabled)
+      .filter(b => !/Annuler|Close|Fermer/.test(b.textContent || '') && !(b as HTMLButtonElement).disabled)
       .pop()!;
     await userEvent.click(confirm);
     await settle();
@@ -253,7 +253,7 @@ describe('StDaoView: the draft form', () => {
       await userEvent.click(submit);
       const confirm = dialog()
         .getAllByRole('button')
-        .filter(b => !/Annuler|Close/.test(b.textContent || '') && !(b as HTMLButtonElement).disabled)
+        .filter(b => !/Annuler|Close|Fermer/.test(b.textContent || '') && !(b as HTMLButtonElement).disabled)
         .pop();
       if (confirm) await userEvent.click(confirm);
       await settle();

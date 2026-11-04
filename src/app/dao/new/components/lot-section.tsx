@@ -10,9 +10,11 @@ interface LotSectionProps {
   lots: FormLot[];
   onLotsChange: (lots: FormLot[]) => void;
   disabled?: boolean;
+  /** Field errors keyed by input id; only shown after a submit attempt */
+  errors?: Record<string, string>;
 }
 
-export function LotSection({ lots, onLotsChange, disabled }: LotSectionProps) {
+export function LotSection({ lots, onLotsChange, disabled, errors }: LotSectionProps) {
   // Computed total budget from all lots
   const totalBudget = useMemo(() => {
     return lots.reduce((sum, lot) => sum + (parseFloat(lot.estimatedBudget) || 0), 0);
@@ -49,6 +51,7 @@ export function LotSection({ lots, onLotsChange, disabled }: LotSectionProps) {
             totalLots={lots.length}
             showDelete={lots.length > 1}
             disabled={disabled}
+            errors={errors}
             onRemove={handleRemoveLot}
             onChange={handleLotChange}
           />
@@ -76,6 +79,21 @@ export function LotSection({ lots, onLotsChange, disabled }: LotSectionProps) {
 // Validation helper
 export function areLotsValid(lots: FormLot[]): boolean {
   return lots.length > 0 && lots.every(lot => lot.title.trim() !== '' && parseFloat(lot.estimatedBudget) > 0);
+}
+
+/** Per-field lot errors keyed by input id (`lot-title-0`, `lot-budget-0`…), matching areLotsValid's rules. */
+export function getLotErrors(lots: FormLot[]): Record<string, string> {
+  const errors: Record<string, string> = {};
+  lots.forEach((lot, i) => {
+    const name = lots.length === 1 ? 'Lot unique' : `Lot ${lot.lotNumber}`;
+    if (lot.title.trim() === '') errors[`lot-title-${i}`] = `${name} – le titre est obligatoire.`;
+    if (lot.estimatedBudget.trim() === '') {
+      errors[`lot-budget-${i}`] = `${name} – le montant estimé est obligatoire.`;
+    } else if (!(parseFloat(lot.estimatedBudget) > 0)) {
+      errors[`lot-budget-${i}`] = `${name} – le montant estimé doit être supérieur à 0.`;
+    }
+  });
+  return errors;
 }
 
 // Budget computation helper

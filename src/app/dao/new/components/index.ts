@@ -1,2 +1,2 @@
 export { LotCard, type FormLot } from './lot-card';
-export { LotSection, areLotsValid, computeTotalBudget } from './lot-section';
+export { LotSection, areLotsValid, getLotErrors, computeTotalBudget } from './lot-section';

@@ -4,7 +4,8 @@ export default function DaoLayout({ children }: { children: React.ReactNode }) {
   return (
     <div>
       <Header />
-      <main>{children}</main>
+      {/* Each page renders its own <main>; a second one here nested them */}
+      {children}
     </div>
   );
 }

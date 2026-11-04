@@ -50,9 +50,19 @@ const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
         className={cn(buttonVariants({ variant, size, className }), loading && 'relative')}
         ref={ref}
         disabled={loading || props.disabled}
+        aria-busy={loading || undefined}
         {...props}
       >
-        {loading ? <Loader2 className="animate-spin" /> : children}
+        {/* Keep the label while loading so the button keeps its accessible name (WCAG 4.1.2).
+            Slot (asChild) takes a single child, so no spinner is added there. */}
+        {asChild ? (
+          children
+        ) : (
+          <>
+            {loading && <Loader2 className="animate-spin" aria-hidden="true" />}
+            {children}
+          </>
+        )}
       </Comp>
     );
   }

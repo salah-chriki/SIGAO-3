@@ -269,7 +269,7 @@ describe('invoice and closure', () => {
       const confirm = Array.from(document.querySelectorAll('[role="alertdialog"], [role="dialog"]')).length
         ? top()
             .queryAllByRole('button')
-            .filter(b => !/Annuler|Close/.test(b.textContent || ''))
+            .filter(b => !/Annuler|Close|Fermer/.test(b.textContent || ''))
             .pop()
         : undefined;
       if (confirm) await userEvent.click(confirm);

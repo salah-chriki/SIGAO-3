@@ -22,7 +22,7 @@ Date de l'action
 [button: 15 avril 2026]
 [button: Annuler]
 [button: Clôturer]
-[button: Close]",
+[button: Fermer]",
         "sent": [],
         "toasts": [],
       },
@@ -48,7 +48,7 @@ Date de l'action
 [button: 15 avril 2026]
 [button: Annuler]
 [button: Clôturer]
-[button: Close]",
+[button: Fermer]",
         "sent": [],
         "toasts": [],
       },
@@ -100,7 +100,7 @@ Date de l'action
 [button: 15 avril 2026]
 [button: Annuler]
 [button: Confirmer]
-[button: Close]",
+[button: Fermer]",
       "sent": [],
       "toasts": [],
     },
@@ -124,7 +124,7 @@ Date de l'action
 [button: 15 avril 2026]
 [button: Annuler]
 [button: Confirmer la Signature]
-[button: Close]",
+[button: Fermer]",
       "sent": [],
       "toasts": [],
     },
@@ -178,7 +178,7 @@ Date de l'action
 [button: 15 avril 2026]
 [button: Annuler]
 [button: Confirmer la Signature]
-[button: Close]",
+[button: Fermer]",
       "sent": [],
       "toasts": [],
     },
@@ -201,7 +201,7 @@ Date de commencement des travaux (effet de service)
 [button: 15 avril 2026]
 [button: Annuler]
 [button: Confirmer]
-[button: Close]",
+[button: Fermer]",
       "sent": [],
       "toasts": [],
     },
@@ -221,7 +221,7 @@ Notification au Prestataire (SM)
 Remise du Marché (SM)
 Dépôt Caution Définitive (SM)
 Ordre de Service (SM)
-[button:  (disabled)]
+[button: Signer par le Titulaire (disabled)]
 M-002/2026
 Beta 2
 Signature du Titulaire (SM)
@@ -232,7 +232,7 @@ Notification au Prestataire (SM)
 Remise du Marché (SM)
 Dépôt Caution Définitive (SM)
 Ordre de Service (SM)
-[button:  (disabled)]"
+[button: Signer par le Titulaire (disabled)]"
 `;
 
 exports[`ContractingActions, market 1 at each contract step (market 2 untouched) > nothing signed 1`] = `
@@ -281,7 +281,7 @@ Date de l'action
 [button: 15 avril 2026]
 [button: Annuler]
 [button: Confirmer la Signature]
-[button: Close]",
+[button: Fermer]",
       "sent": [],
       "toasts": [],
     },
@@ -305,7 +305,7 @@ Date de l'action
 [button: 15 avril 2026]
 [button: Annuler]
 [button: Confirmer la Signature]
-[button: Close]",
+[button: Fermer]",
       "sent": [],
       "toasts": [],
     },
@@ -355,7 +355,7 @@ Date de l'action
 [button: 15 avril 2026]
 [button: Annuler]
 [button: Confirmer]
-[button: Close]",
+[button: Fermer]",
       "sent": [],
       "toasts": [],
     },
@@ -379,7 +379,7 @@ Date de l'action
 [button: 15 avril 2026]
 [button: Annuler]
 [button: Confirmer la Signature]
-[button: Close]",
+[button: Fermer]",
       "sent": [],
       "toasts": [],
     },
@@ -430,7 +430,7 @@ Date de l'action
 [button: 15 avril 2026]
 [button: Annuler]
 [button: Confirmer]
-[button: Close]",
+[button: Fermer]",
       "sent": [],
       "toasts": [],
     },
@@ -450,7 +450,7 @@ Date de l'action
 [button: 15 avril 2026]
 [button: Annuler]
 [button: Confirmer]
-[button: Close]",
+[button: Fermer]",
       "sent": [],
       "toasts": [],
     },
@@ -474,7 +474,7 @@ Date de l'action
 [button: 15 avril 2026]
 [button: Annuler]
 [button: Confirmer la Signature]
-[button: Close]",
+[button: Fermer]",
       "sent": [],
       "toasts": [],
     },
@@ -524,7 +524,7 @@ Date de l'action
 [button: 15 avril 2026]
 [button: Annuler]
 [button: Confirmer]
-[button: Close]",
+[button: Fermer]",
       "sent": [],
       "toasts": [],
     },
@@ -548,7 +548,7 @@ Date de l'action
 [button: 15 avril 2026]
 [button: Annuler]
 [button: Confirmer la Signature]
-[button: Close]",
+[button: Fermer]",
       "sent": [],
       "toasts": [],
     },
@@ -598,7 +598,7 @@ Date de l'action
 [button: 15 avril 2026]
 [button: Annuler]
 [button: Confirmer]
-[button: Close]",
+[button: Fermer]",
       "sent": [],
       "toasts": [],
     },
@@ -622,7 +622,7 @@ Date de l'action
 [button: 15 avril 2026]
 [button: Annuler]
 [button: Confirmer la Signature]
-[button: Close]",
+[button: Fermer]",
       "sent": [],
       "toasts": [],
     },
@@ -672,7 +672,7 @@ Date de l'action
 [button: 15 avril 2026]
 [button: Annuler]
 [button: Confirmer]
-[button: Close]",
+[button: Fermer]",
       "sent": [],
       "toasts": [],
     },
@@ -696,7 +696,7 @@ Date de l'action
 [button: 15 avril 2026]
 [button: Annuler]
 [button: Confirmer la Signature]
-[button: Close]",
+[button: Fermer]",
       "sent": [],
       "toasts": [],
     },
@@ -749,7 +749,7 @@ Date de l'action
 [button: 15 avril 2026]
 [button: Annuler]
 [button: Confirmer la Signature]
-[button: Close]",
+[button: Fermer]",
       "sent": [],
       "toasts": [],
     },
@@ -799,7 +799,7 @@ Date de l'action
 [button: 15 avril 2026]
 [button: Annuler]
 [button: Confirmer]
-[button: Close]",
+[button: Fermer]",
       "sent": [],
       "toasts": [],
     },
@@ -823,7 +823,7 @@ Date de l'action
 [button: 15 avril 2026]
 [button: Annuler]
 [button: Confirmer la Signature]
-[button: Close]",
+[button: Fermer]",
       "sent": [],
       "toasts": [],
     },
@@ -883,7 +883,7 @@ Date de l'action
 [button: 15 avril 2026]
 [button: Annuler]
 [button: Confirmer la Suspension]
-[button: Close]",
+[button: Fermer]",
         "sent": [],
         "toasts": [],
       },
@@ -913,7 +913,7 @@ Date de l'action
 [button: 15 avril 2026]
 [button: Annuler]
 [button: Confirmer la Suspension]
-[button: Close]",
+[button: Fermer]",
         "sent": [],
         "toasts": [],
       },
@@ -948,7 +948,7 @@ Date de l'action
 [button: 15 avril 2026]
 [button: Annuler]
 [button: Confirmer]
-[button: Close]",
+[button: Fermer]",
         "sent": [],
         "toasts": [],
       },
@@ -973,7 +973,7 @@ Date de l'action
 [button: 15 avril 2026]
 [button: Annuler]
 [button: Confirmer la Suspension]
-[button: Close]",
+[button: Fermer]",
         "sent": [],
         "toasts": [],
       },
@@ -1003,7 +1003,7 @@ Date de l'action
 [button: 15 avril 2026]
 [button: Annuler]
 [button: Confirmer]
-[button: Close]",
+[button: Fermer]",
         "sent": [],
         "toasts": [],
       },
@@ -1028,7 +1028,7 @@ Date de l'action
 [button: 15 avril 2026]
 [button: Annuler]
 [button: Confirmer la Suspension]
-[button: Close]",
+[button: Fermer]",
         "sent": [],
         "toasts": [],
       },
@@ -1169,7 +1169,7 @@ Observations (Optionnel)
 [textarea: Observations (Optionnel) = "Texte de test"]
 [button: Annuler]
 [button: Enregistrer l'attributaire]
-[button: Close]",
+[button: Fermer]",
         "sent": [
           {
             "PATCH": "projects/p1",
@@ -1224,7 +1224,7 @@ Date de l'action
 [button: 15 avril 2026]
 [button: Annuler]
 [button: Confirmer]
-[button: Close]",
+[button: Fermer]",
         "sent": [
           {
             "PATCH": "projects/p1",
@@ -1339,7 +1339,7 @@ Date de l'action
 [button: 15 avril 2026]
 [button: Annuler]
 [button: Confirmer]
-[button: Close]",
+[button: Fermer]",
         "sent": [
           {
             "PATCH": "projects/p1",
@@ -1390,7 +1390,7 @@ Délai d'exécution
 Date de soumission
 1 mars 2026
 [button: Fermer]
-[button: Close]",
+[button: Fermer]",
         "sent": [],
         "toasts": [],
       },
@@ -1440,7 +1440,7 @@ Observations (Optionnel)
 [textarea: Observations (Optionnel) = "Texte de test"]
 [button: Annuler]
 [button: Enregistrer l'attributaire]
-[button: Close]",
+[button: Fermer]",
         "sent": [
           {
             "PATCH": "projects/p1",
@@ -1495,7 +1495,7 @@ Date de l'action
 [button: 15 avril 2026]
 [button: Annuler]
 [button: Confirmer]
-[button: Close]",
+[button: Fermer]",
         "sent": [
           {
             "PATCH": "projects/p1",
@@ -1610,7 +1610,7 @@ Date de l'action
 [button: 15 avril 2026]
 [button: Annuler]
 [button: Confirmer]
-[button: Close]",
+[button: Fermer]",
         "sent": [
           {
             "PATCH": "projects/p1",
@@ -1661,7 +1661,7 @@ Délai d'exécution
 Date de soumission
 1 mars 2026
 [button: Fermer]
-[button: Close]",
+[button: Fermer]",
         "sent": [],
         "toasts": [],
       },
@@ -1715,7 +1715,7 @@ Observations (Optionnel)
 [textarea: Observations (Optionnel) = "Texte de test"]
 [button: Annuler]
 [button: Enregistrer l'attributaire]
-[button: Close]",
+[button: Fermer]",
         "sent": [
           {
             "PATCH": "projects/p1",
@@ -1786,7 +1786,7 @@ Observations (Optionnel)
 [textarea: Observations (Optionnel) = "Texte de test"]
 [button: Annuler]
 [button: Enregistrer l'attributaire]
-[button: Close]",
+[button: Fermer]",
         "sent": [
           {
             "PATCH": "projects/p1",
@@ -1845,7 +1845,7 @@ Date de l'action
 [button: 15 avril 2026]
 [button: Annuler]
 [button: Confirmer]
-[button: Close]",
+[button: Fermer]",
         "sent": [
           {
             "PATCH": "projects/p1",
@@ -1960,7 +1960,7 @@ Date de l'action
 [button: 15 avril 2026]
 [button: Annuler]
 [button: Confirmer]
-[button: Close]",
+[button: Fermer]",
         "sent": [
           {
             "PATCH": "projects/p1",
@@ -2023,7 +2023,7 @@ Date de l'action
 [button: 15 avril 2026]
 [button: Annuler]
 [button: Confirmer]
-[button: Close]",
+[button: Fermer]",
         "sent": [
           {
             "PATCH": "projects/p1",
@@ -2102,7 +2102,7 @@ Observations (Optionnel)
 [textarea: Observations (Optionnel) = "Texte de test"]
 [button: Annuler]
 [button: Enregistrer l'attributaire]
-[button: Close]",
+[button: Fermer]",
         "sent": [
           {
             "PATCH": "projects/p1",
@@ -2173,7 +2173,7 @@ Observations (Optionnel)
 [textarea: Observations (Optionnel) = "Texte de test"]
 [button: Annuler]
 [button: Enregistrer l'attributaire]
-[button: Close]",
+[button: Fermer]",
         "sent": [
           {
             "PATCH": "projects/p1",
@@ -2232,7 +2232,7 @@ Date de l'action
 [button: 15 avril 2026]
 [button: Annuler]
 [button: Confirmer]
-[button: Close]",
+[button: Fermer]",
         "sent": [
           {
             "PATCH": "projects/p1",
@@ -2347,7 +2347,7 @@ Date de l'action
 [button: 15 avril 2026]
 [button: Annuler]
 [button: Confirmer]
-[button: Close]",
+[button: Fermer]",
         "sent": [
           {
             "PATCH": "projects/p1",
@@ -2410,7 +2410,7 @@ Date de l'action
 [button: 15 avril 2026]
 [button: Annuler]
 [button: Confirmer]
-[button: Close]",
+[button: Fermer]",
         "sent": [
           {
             "PATCH": "projects/p1",
@@ -2496,7 +2496,7 @@ Observations (Optionnel)
 [textarea: Observations (Optionnel) = "Texte de test"]
 [button: Annuler]
 [button: Enregistrer l'attributaire]
-[button: Close]",
+[button: Fermer]",
         "sent": [
           {
             "PATCH": "projects/p1",
@@ -2569,7 +2569,7 @@ Observations (Optionnel)
 [textarea: Observations (Optionnel) = "Texte de test"]
 [button: Annuler]
 [button: Enregistrer l'attributaire]
-[button: Close]",
+[button: Fermer]",
         "sent": [
           {
             "PATCH": "projects/p1",
@@ -2624,7 +2624,7 @@ Date de l'action
 [button: 15 avril 2026]
 [button: Annuler]
 [button: Confirmer]
-[button: Close]",
+[button: Fermer]",
         "sent": [
           {
             "PATCH": "projects/p1",
@@ -2739,7 +2739,7 @@ Date de l'action
 [button: 15 avril 2026]
 [button: Annuler]
 [button: Confirmer]
-[button: Close]",
+[button: Fermer]",
         "sent": [
           {
             "PATCH": "projects/p1",
@@ -2854,7 +2854,7 @@ Date de l'action
 [button: 15 avril 2026]
 [button: Annuler]
 [button: Confirmer]
-[button: Close]",
+[button: Fermer]",
         "sent": [
           {
             "PATCH": "projects/p1",
@@ -2935,7 +2935,7 @@ Observations (Optionnel)
 [textarea: Observations (Optionnel) = "Texte de test"]
 [button: Annuler]
 [button: Enregistrer l'attributaire]
-[button: Close]",
+[button: Fermer]",
         "sent": [
           {
             "PATCH": "projects/p1",
@@ -3008,7 +3008,7 @@ Observations (Optionnel)
 [textarea: Observations (Optionnel) = "Texte de test"]
 [button: Annuler]
 [button: Enregistrer l'attributaire]
-[button: Close]",
+[button: Fermer]",
         "sent": [
           {
             "PATCH": "projects/p1",
@@ -3063,7 +3063,7 @@ Date de l'action
 [button: 15 avril 2026]
 [button: Annuler]
 [button: Confirmer]
-[button: Close]",
+[button: Fermer]",
         "sent": [
           {
             "PATCH": "projects/p1",
@@ -3178,7 +3178,7 @@ Date de l'action
 [button: 15 avril 2026]
 [button: Annuler]
 [button: Confirmer]
-[button: Close]",
+[button: Fermer]",
         "sent": [
           {
             "PATCH": "projects/p1",
@@ -3293,7 +3293,7 @@ Date de l'action
 [button: 15 avril 2026]
 [button: Annuler]
 [button: Confirmer]
-[button: Close]",
+[button: Fermer]",
         "sent": [
           {
             "PATCH": "projects/p1",
@@ -3358,7 +3358,7 @@ Date de l'action
 [button: 15 avril 2026]
 [button: Annuler]
 [button: Confirmer la Signature]
-[button: Close]",
+[button: Fermer]",
         "sent": [],
         "toasts": [],
       },
@@ -3463,7 +3463,7 @@ Date de l'action
 [button: 15 avril 2026]
 [button: Annuler]
 [button: Confirmer la Signature]
-[button: Close]",
+[button: Fermer]",
         "sent": [],
         "toasts": [],
       },
@@ -3747,7 +3747,7 @@ Date de l'action
 [button: 15 avril 2026]
 [button: Annuler]
 [button: Confirmer]
-[button: Close]",
+[button: Fermer]",
         "sent": [],
         "toasts": [],
       },
@@ -3774,7 +3774,7 @@ Date de l'action
 [button: 15 avril 2026]
 [button: Annuler]
 [button: Confirmer]
-[button: Close]",
+[button: Fermer]",
         "sent": [],
         "toasts": [],
       },
@@ -3806,7 +3806,7 @@ Date de l'action
 [button: 15 avril 2026]
 [button: Annuler]
 [button: Confirmer]
-[button: Close]",
+[button: Fermer]",
         "sent": [],
         "toasts": [],
       },
@@ -3833,7 +3833,7 @@ Date de l'action
 [button: 15 avril 2026]
 [button: Annuler]
 [button: Confirmer]
-[button: Close]",
+[button: Fermer]",
         "sent": [],
         "toasts": [],
       },
@@ -3867,7 +3867,7 @@ Date de l'action
 [button: 15 avril 2026]
 [button: Annuler]
 [button: Confirmer la Signature]
-[button: Close]",
+[button: Fermer]",
         "sent": [],
         "toasts": [],
       },
@@ -3896,7 +3896,7 @@ Date de l'action
 [button: 15 avril 2026]
 [button: Annuler]
 [button: Confirmer la Signature]
-[button: Close]",
+[button: Fermer]",
         "sent": [],
         "toasts": [],
       },
@@ -3930,7 +3930,7 @@ Date d'action
 [button: Sélectionner une date]
 [button: Annuler]
 [button: Confirmer le retour du DAO au Service Technique pour corrections]
-[button: Close]",
+[button: Fermer]",
         "sent": [],
         "toasts": [],
       },
@@ -3950,7 +3950,7 @@ Date de l'action
 [button: Sélectionner une date]
 [button: Annuler]
 [button: Confirmer et transmettre le DAO au Contrôleur d'État]
-[button: Close]",
+[button: Fermer]",
         "sent": [],
         "toasts": [],
       },
@@ -3979,7 +3979,7 @@ Date d'action
 [button: Sélectionner une date]
 [button: Annuler]
 [button: Confirmer le retour du DAO au Service Technique pour corrections]
-[button: Close]",
+[button: Fermer]",
         "sent": [],
         "toasts": [],
       },
@@ -3999,7 +3999,7 @@ Date de l'action
 [button: Sélectionner une date]
 [button: Annuler]
 [button: Confirmer et transmettre le DAO au Contrôleur d'État]
-[button: Close]",
+[button: Fermer]",
         "sent": [],
         "toasts": [],
       },
@@ -4033,7 +4033,7 @@ Date d'action
 [button: Sélectionner une date]
 [button: Annuler]
 [button: Confirmer le retour du DAO au Service Technique pour corrections]
-[button: Close]",
+[button: Fermer]",
         "sent": [],
         "toasts": [],
       },
@@ -4053,7 +4053,7 @@ Date de l'action
 [button: Sélectionner une date]
 [button: Annuler]
 [button: Confirmer et transmettre le DAO au Contrôleur d'État]
-[button: Close]",
+[button: Fermer]",
         "sent": [],
         "toasts": [],
       },
@@ -4082,7 +4082,7 @@ Date d'action
 [button: Sélectionner une date]
 [button: Annuler]
 [button: Confirmer le retour du DAO au Service Technique pour corrections]
-[button: Close]",
+[button: Fermer]",
         "sent": [],
         "toasts": [],
       },
@@ -4102,7 +4102,7 @@ Date de l'action
 [button: Sélectionner une date]
 [button: Annuler]
 [button: Confirmer et transmettre le DAO au Contrôleur d'État]
-[button: Close]",
+[button: Fermer]",
         "sent": [],
         "toasts": [],
       },
@@ -4136,7 +4136,7 @@ Date d'action
 [button: Sélectionner une date]
 [button: Annuler]
 [button: Confirmer le retour du DAO au Service Technique pour corrections]
-[button: Close]",
+[button: Fermer]",
         "sent": [],
         "toasts": [],
       },
@@ -4159,7 +4159,7 @@ Date de l'action
 [button: Sélectionner une date]
 [button: Annuler]
 [button: Confirmer et transmettre le DAO au Contrôleur d'État]
-[button: Close]",
+[button: Fermer]",
         "sent": [],
         "toasts": [],
       },
@@ -4188,7 +4188,7 @@ Date d'action
 [button: Sélectionner une date]
 [button: Annuler]
 [button: Confirmer le retour du DAO au Service Technique pour corrections]
-[button: Close]",
+[button: Fermer]",
         "sent": [],
         "toasts": [],
       },
@@ -4211,7 +4211,7 @@ Date de l'action
 [button: Sélectionner une date]
 [button: Annuler]
 [button: Confirmer et transmettre le DAO au Contrôleur d'État]
-[button: Close]",
+[button: Fermer]",
         "sent": [],
         "toasts": [],
       },

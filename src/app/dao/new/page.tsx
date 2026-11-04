@@ -12,7 +12,8 @@ import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import { Label } from '@/components/ui/label';
 import { Input } from '@/components/ui/input';
-import { ArrowLeft, CalendarIcon, Loader2, Save, Send } from 'lucide-react';
+import { AlertCircle, ArrowLeft, CalendarIcon, Save, Send } from 'lucide-react';
+import { FieldError, fieldErrorId, invalidFieldClass } from '@/components/ui/field-error';
 import { useProjectMasterStore } from '@/stores/project-master-store';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
@@ -31,7 +32,6 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
-  DialogTrigger,
   DialogClose,
 } from '@/components/ui/dialog';
 import { HISTORY_ACTIONS, PROJECT_STAGES } from '@/lib/organization';
@@ -40,7 +40,13 @@ import { useNotificationStore } from '@/stores/notification-store';
 import { withAuth } from '@/hooks/withAuth';
 import { DocumentOwnershipProvider } from '@/lib/document-ownership-context';
 import { formatDateTime, toApiDate } from '@/lib/formatDateTime';
-import { LotSection, areLotsValid as checkLotsValid, computeTotalBudget, type FormLot } from './components';
+import {
+  LotSection,
+  areLotsValid as checkLotsValid,
+  computeTotalBudget,
+  getLotErrors,
+  type FormLot,
+} from './components';
 import { checkPhaseGating, getPhaseGatingWarningMessage } from '@/lib/phase-gating';
 import { DocumentChecklist } from '@/components/shared/document-checklist';
 import { useProjectsDataset } from '@/hooks/use-projects-dataset';
@@ -81,6 +87,11 @@ function NewDaoPage() {
 
   // Upload progress state
   const [isUploading, setIsUploading] = useState(false);
+
+  // Field errors are shown only after the first save/submit attempt, then update live as the user fixes them.
+  const [showErrors, setShowErrors] = useState(false);
+  const [isSubmitDialogOpen, setIsSubmitDialogOpen] = useState(false);
+  const errorSummaryRef = useRef<HTMLDivElement>(null);
 
   // Ref to access DocumentUploader methods
   const documentUploaderRef = useRef<DocumentUploaderRef>(null);
@@ -410,6 +421,37 @@ function NewDaoPage() {
   const isFormSubmittable = !!projectMasterId && !!title && !!launchDate && lotsValid;
   const isFormDisabled = isLoading || isUploading;
 
+  // Field order matches the screen so the summary reads top to bottom.
+  const formErrors: Record<string, string> = {
+    ...(!title.trim() && { 'project-title': "Le titre de l'appel d'offres est obligatoire." }),
+    ...(!projectMasterId && { 'project-master': 'Sélectionnez le projet associé.' }),
+    ...getLotErrors(lots),
+    ...(!launchDate && { 'launch-date': 'La date prévue pour le lancement est obligatoire.' }),
+  };
+  const visibleErrors = showErrors ? formErrors : {};
+  const errorEntries = Object.entries(visibleErrors);
+
+  const fieldA11y = (id: string) => ({
+    'aria-invalid': !!visibleErrors[id],
+    'aria-describedby': visibleErrors[id] ? fieldErrorId(id) : undefined,
+  });
+
+  /** Shows the error summary and moves focus to it when the form is incomplete (WCAG 3.3.1). */
+  const validateBeforeAction = (): boolean => {
+    if (isFormSubmittable && Object.keys(formErrors).length === 0) return true;
+    setShowErrors(true);
+    // Wait for the summary to render before focusing it
+    requestAnimationFrame(() => errorSummaryRef.current?.focus());
+    return false;
+  };
+
+  const focusField = (id: string) => (event: React.MouseEvent<HTMLAnchorElement>) => {
+    event.preventDefault();
+    const field = document.getElementById(id);
+    field?.focus();
+    field?.scrollIntoView({ block: 'center' });
+  };
+
   if (!currentUser) return null;
 
   return (
@@ -430,7 +472,36 @@ function NewDaoPage() {
               </p>
             </div>
           </div>
-          <form onSubmit={e => e.preventDefault()}>
+          <form onSubmit={e => e.preventDefault()} noValidate>
+            {errorEntries.length > 0 && (
+              <div
+                ref={errorSummaryRef}
+                tabIndex={-1}
+                role="alert"
+                aria-labelledby="form-error-summary-title"
+                className="mb-6 rounded-md border-2 border-destructive bg-destructive/5 p-4 focus:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              >
+                <h2 id="form-error-summary-title" className="flex items-center gap-2 font-semibold text-destructive">
+                  <AlertCircle className="h-5 w-5" aria-hidden="true" />
+                  {errorEntries.length === 1
+                    ? '1 champ à corriger avant de continuer'
+                    : `${errorEntries.length} champs à corriger avant de continuer`}
+                </h2>
+                <ul className="mt-2 list-disc space-y-1 pl-9 text-sm">
+                  {errorEntries.map(([id, message]) => (
+                    <li key={id}>
+                      <a
+                        href={`#${id}`}
+                        onClick={focusField(id)}
+                        className="text-destructive underline underline-offset-2"
+                      >
+                        {message}
+                      </a>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
             <Card>
               <CardHeader>
                 <CardTitle>Détails du DAO</CardTitle>
@@ -444,17 +515,24 @@ function NewDaoPage() {
                     <Label htmlFor="project-title">Titre de l'appel d'offres *</Label>
                     <Input
                       id="project-title"
-                      placeholder="e.g., Rénovation du Système IT"
+                      placeholder="ex. : Rénovation du Système IT"
                       value={title}
                       onChange={e => setTitle(e.target.value)}
                       required
-                      className="truncate"
+                      {...fieldA11y('project-title')}
+                      className={cn('truncate', invalidFieldClass)}
                     />
+                    <FieldError fieldId="project-title" message={visibleErrors['project-title']} />
                   </div>
                   <div className="space-y-2">
                     <Label htmlFor="project-master">Projet associé *</Label>
                     <Select value={projectMasterId || ''} onValueChange={handleProjectMasterChange}>
-                      <SelectTrigger id="project-master">
+                      <SelectTrigger
+                        id="project-master"
+                        aria-required="true"
+                        {...fieldA11y('project-master')}
+                        className={invalidFieldClass}
+                      >
                         <SelectValue placeholder="Sélectionner un projet ..." />
                       </SelectTrigger>
                       <SelectContent>
@@ -465,6 +543,7 @@ function NewDaoPage() {
                         ))}
                       </SelectContent>
                     </Select>
+                    <FieldError fieldId="project-master" message={visibleErrors['project-master']} />
                   </div>
                 </div>
 
@@ -480,7 +559,7 @@ function NewDaoPage() {
                 </div>
 
                 {/* Lots Section */}
-                <LotSection lots={lots} onLotsChange={setLots} disabled={isFormDisabled} />
+                <LotSection lots={lots} onLotsChange={setLots} disabled={isFormDisabled} errors={visibleErrors} />
 
                 <div className="grid md:grid-cols-2 gap-6">
                   <div className="space-y-2">
@@ -497,14 +576,17 @@ function NewDaoPage() {
                     </Select>
                   </div>
                   <div className="space-y-2">
-                    <Label>Date prévue pour le lancement *</Label>
+                    <Label htmlFor="launch-date">Date prévue pour le lancement *</Label>
                     <Popover open={isLaunchDatePickerOpen} onOpenChange={setIsLaunchDatePickerOpen}>
                       <PopoverTrigger asChild>
                         <Button
+                          id="launch-date"
                           variant={'outline'}
+                          {...fieldA11y('launch-date')}
                           className={cn(
                             'w-full justify-start text-left font-normal',
-                            !launchDate && 'text-muted-foreground'
+                            !launchDate && 'text-muted-foreground',
+                            invalidFieldClass
                           )}
                         >
                           <CalendarIcon className="mr-2 h-4 w-4" />
@@ -523,6 +605,7 @@ function NewDaoPage() {
                         />
                       </PopoverContent>
                     </Popover>
+                    <FieldError fieldId="launch-date" message={visibleErrors['launch-date']} />
                   </div>
                 </div>
 
@@ -587,24 +670,27 @@ function NewDaoPage() {
                 <Button
                   variant="secondary"
                   type="button"
-                  onClick={handleSaveDraft}
+                  onClick={() => {
+                    if (validateBeforeAction()) handleSaveDraft();
+                  }}
                   loading={isFormDisabled}
-                  disabled={!isFormSubmittable || isFormDisabled}
                 >
-                  <Save className="mr-2" />
+                  {!isFormDisabled && <Save className="mr-2" />}
                   {isUploading ? 'Téléversement...' : 'Enregistrer en brouillon'}
                 </Button>
-                <Dialog
-                  onOpenChange={open => {
-                    if (open) setActionDate(new Date());
+                <Button
+                  type="button"
+                  loading={isFormDisabled}
+                  onClick={() => {
+                    if (!validateBeforeAction()) return;
+                    setActionDate(new Date());
+                    setIsSubmitDialogOpen(true);
                   }}
                 >
-                  <DialogTrigger asChild>
-                    <Button type="button" disabled={!isFormSubmittable || isFormDisabled} loading={isFormDisabled}>
-                      <Send className="mr-2" />
-                      {isUploading ? 'Téléversement...' : 'Soumettre pour Validation'}
-                    </Button>
-                  </DialogTrigger>
+                  {!isFormDisabled && <Send className="mr-2" />}
+                  {isUploading ? 'Téléversement...' : 'Soumettre pour Validation'}
+                </Button>
+                <Dialog open={isSubmitDialogOpen} onOpenChange={setIsSubmitDialogOpen}>
                   <DialogContent>
                     <DialogHeader>
                       <DialogTitle>Confirmer la soumission ?</DialogTitle>
@@ -651,7 +737,6 @@ function NewDaoPage() {
                         </Button>
                       </DialogClose>
                       <Button onClick={() => handleCreateAndSubmit(actionDate)} loading={isFormDisabled}>
-                        {isFormDisabled && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
                         {isUploading ? 'Téléversement...' : 'Confirmer et Soumettre'}
                       </Button>
                     </DialogFooter>

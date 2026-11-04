@@ -254,11 +254,11 @@ export function SmDelayAlert({ projects }: SmDelayAlertProps) {
                         Dépassement: {projectWithInfo.delayDays} jours
                       </span>
                     ) : projectWithInfo.alertType === 'critical' ? (
-                      <span className="inline-flex items-center rounded-full bg-warning/10 px-2.5 py-0.5 text-xs font-medium text-warning">
+                      <span className="inline-flex items-center rounded-full bg-warning/10 px-2.5 py-0.5 text-xs font-medium text-warning-text">
                         Critique: {projectWithInfo.daysUntilApproval} jours restants
                       </span>
                     ) : (
-                      <span className="inline-flex items-center rounded-full bg-warning/10 px-2.5 py-0.5 text-xs font-medium text-warning">
+                      <span className="inline-flex items-center rounded-full bg-warning/10 px-2.5 py-0.5 text-xs font-medium text-warning-text">
                         Proche: {projectWithInfo.daysUntilApproval} jours restants
                       </span>
                     )}

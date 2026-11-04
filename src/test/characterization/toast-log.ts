@@ -1,6 +1,6 @@
 /**
- * Records every toast the code under test raises. The app's toast store keeps only the latest toast
- * (TOAST_LIMIT = 1) and lives for the whole test file, so reading toasts from the DOM both misses some and
+ * Records every toast the code under test raises. The app's toast store keeps only the latest few toasts
+ * (TOAST_LIMIT) and lives for the whole test file, so reading toasts from the DOM both misses some and
  * picks up earlier tests' ones. Use with:
  *
  *   vi.mock('@/hooks/use-toast', async (importOriginal) =>

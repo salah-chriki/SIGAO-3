@@ -20,22 +20,24 @@
     --secondary-foreground: 224 71.4% 4.1%; /* deep-navy */
 
     --muted: 220 14.3% 95.9%;
-    --muted-foreground: 220 8.9% 46.1%; /* slate-gray */
-    
+    --muted-foreground: 220 9% 42%; /* slate-gray — 5.1:1 on --muted (WCAG 1.4.3) */
+
     --accent: 221.2 83.2% 53.3%;
     --accent-foreground: 0 0% 100%;
 
-    --destructive: 0 84.2% 60.2%; /* coral-red */
+    --destructive: 0 72% 45%; /* red — 5.8:1 with white text (WCAG 1.4.3) */
     --destructive-foreground: 0 0% 100%;
-    
+
     --warning: 38.8 92.1% 50.2%; /* amber-orange */
     --warning-foreground: 224 71.4% 4.1%;
+    /* Amber fails as text on light backgrounds (2.1:1); use text-warning-text for warning-coloured text */
+    --warning-text: 32 95% 32%;
 
-    --success: 151.2 82.2% 36.3%; /* emerald-green */
+    --success: 152 76% 28%; /* green — 5.1:1 with white text (WCAG 1.4.3) */
     --success-foreground: 0 0% 100%;
 
     --border: 220 13% 91%; /* medium-gray */
-    --input: 220 13% 91%;
+    --input: 220 9% 58%; /* field boundary — 3.2:1 on white (WCAG 1.4.11) */
     --ring: 221.2 83.2% 53.3%;
 
     --radius: 0.75rem;
@@ -46,12 +48,12 @@
     --chart-3: 38.8 92.1% 50.2%;
     --chart-4: 220 8.9% 46.1%;
     --chart-5: 0 84.2% 60.2%;
-    
+
     --phase-preparation: 38.8 92.1% 50.2%;
     --phase-passation: 221.2 83.2% 53.3%;
     --phase-execution: 220 8.9% 46.1%;
     --phase-payment: 151.2 82.2% 36.3%;
-    
+
     /* Sidebar Specific Colors */
     --sidebar-background: 224 71.4% 4.1%; /* deep-navy */
     --sidebar-foreground: 220 14.3% 95.9%; /* light-gray */
@@ -75,17 +77,18 @@
     --secondary: 220 13% 18%;
     --secondary-foreground: 220 60% 99%;
     --muted: 220 13% 18%;
-    --muted-foreground: 220 8.9% 46.1%;
+    --muted-foreground: 220 10% 68%;
     --accent: 221.2 83.2% 53.3%;
     --accent-foreground: 0 0% 100%;
     --destructive: 0 84.2% 60.2%;
     --destructive-foreground: 0 0% 100%;
     --warning: 38.8 92.1% 50.2%;
     --warning-foreground: 224 71.4% 4.1%;
+    --warning-text: 38.8 92.1% 50.2%;
     --success: 151.2 82.2% 36.3%;
     --success-foreground: 0 0% 100%;
     --border: 220 13% 18%;
-    --input: 220 13% 18%;
+    --input: 220 10% 45%;
     --ring: 221.2 83.2% 53.3%;
   }
 }
@@ -94,11 +97,11 @@
   * {
     @apply border-border;
   }
-  
+
   html {
     scroll-behavior: smooth;
   }
-  
+
   body {
     @apply bg-background text-foreground;
     -webkit-font-smoothing: antialiased;
@@ -116,20 +119,24 @@
   .container-responsive {
     @apply container mx-auto px-4 sm:px-6 lg:px-8;
   }
-  
+
   .grid-responsive {
     @apply grid gap-4 grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4;
   }
-  
+
   .loading-shimmer {
-    background: linear-gradient(90deg, transparent, rgba(255,255,255,0.4), transparent);
+    background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.4), transparent);
     background-size: 200% 100%;
     animation: shimmer 1.5s infinite;
   }
-  
+
   @keyframes shimmer {
-    0% { background-position: -200% 0; }
-    100% { background-position: 200% 0; }
+    0% {
+      background-position: -200% 0;
+    }
+    100% {
+      background-position: 200% 0;
+    }
   }
 }
 
@@ -138,20 +145,20 @@
     transform: translateZ(0);
     will-change: transform;
   }
-  
+
   .smooth-scroll {
     scroll-behavior: smooth;
     -webkit-overflow-scrolling: touch;
   }
-  
+
   .text-responsive-sm {
     @apply text-sm sm:text-base;
   }
-  
+
   .text-responsive-lg {
     @apply text-lg sm:text-xl lg:text-2xl;
   }
-  
+
   .text-truncate {
     overflow: hidden;
     text-overflow: ellipsis;
