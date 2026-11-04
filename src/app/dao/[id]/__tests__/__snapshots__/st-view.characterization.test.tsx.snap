@@ -3,9 +3,10 @@
 exports[`StDaoView: every button (crawler) > ELABORATION draft 1`] = `
 {
   "asRendered": {
-    "initial": "## Prochaine action
-À vous d’agir
-Compléter et soumettre le brouillon
+    "initial": "[tab: Actions Contextuelles (selected)]
+[tab: Détails du DAO]
+[tab: Échéancier]
+[tab: Historique]
 ### Élaboration du DAO
 Modifiez les détails du Dossier d'Appel d'Offres.
 Titre de l'appel d'offres *
@@ -48,11 +49,7 @@ Description détaillée
 <EditableDaoDocuments canEdit=true project=Project#p1@ELABORATION title="Documents du DAO" user=User#st1(ST) callbacks=onDocumentsChange>
   [EditableDaoDocuments.onDocumentsChange]
 [button: Enregistrer le Brouillon]
-[button: Soumettre pour Validation]
-[tab: Détails et documents (selected)]
-[tab: Échéancier]
-[tab: Historique]
-<DaoDetails canEditDocuments=true project=Project#p1@ELABORATION user=User#st1(ST)>",
+[button: Soumettre pour Validation]",
     "steps": {
       "Ajouter un lot": {
         "calls": {},
@@ -130,9 +127,10 @@ Date de soumission
     },
   },
   "withFieldsFilled": {
-    "initial": "## Prochaine action
-À vous d’agir
-Compléter et soumettre le brouillon
+    "initial": "[tab: Actions Contextuelles (selected)]
+[tab: Détails du DAO]
+[tab: Échéancier]
+[tab: Historique]
 ### Élaboration du DAO
 Modifiez les détails du Dossier d'Appel d'Offres.
 Titre de l'appel d'offres *
@@ -175,11 +173,7 @@ Description détaillée
 <EditableDaoDocuments canEdit=true project=Project#p1@ELABORATION title="Documents du DAO" user=User#st1(ST) callbacks=onDocumentsChange>
   [EditableDaoDocuments.onDocumentsChange]
 [button: Enregistrer le Brouillon]
-[button: Soumettre pour Validation]
-[tab: Détails et documents (selected)]
-[tab: Échéancier]
-[tab: Historique]
-<DaoDetails canEditDocuments=true project=Project#p1@ELABORATION user=User#st1(ST)>",
+[button: Soumettre pour Validation]",
     "steps": {
       "Ajouter un lot": {
         "calls": {},
@@ -262,9 +256,10 @@ Date de soumission
 exports[`StDaoView: every button (crawler) > EXECUTION running 1`] = `
 {
   "asRendered": {
-    "initial": "## Prochaine action
-À vous d’agir
-Demander la réception des prestations
+    "initial": "[tab: Actions Contextuelles (selected)]
+[tab: Détails du DAO]
+[tab: Échéancier]
+[tab: Historique]
 ### Suivi de l'Exécution et du Paiement
 Actions relatives à la phase d'exécution et de paiement du projet.
 #### Gestion des Documents
@@ -272,11 +267,7 @@ Vous pouvez consulter ou ajouter des documents relatifs à l'exécution.
 [button: Gérer les documents]
 [button: Demander la Suspension]
 [button: Demander la Réception des Prestations]
-[button: Demander la Résiliation]
-[tab: Détails et documents (selected)]
-[tab: Échéancier]
-[tab: Historique]
-<DaoDetails canEditDocuments=true project=Project#p1@EXECUTION user=User#st1(ST)>",
+[button: Demander la Résiliation]",
     "steps": {
       "Demander la Réception des Prestations": {
         "calls": {},
@@ -411,9 +402,10 @@ Une demande sera envoyée au Service Marché pour émettre un ordre d'arrêt.
     },
   },
   "withFieldsFilled": {
-    "initial": "## Prochaine action
-À vous d’agir
-Demander la réception des prestations
+    "initial": "[tab: Actions Contextuelles (selected)]
+[tab: Détails du DAO]
+[tab: Échéancier]
+[tab: Historique]
 ### Suivi de l'Exécution et du Paiement
 Actions relatives à la phase d'exécution et de paiement du projet.
 #### Gestion des Documents
@@ -421,11 +413,7 @@ Vous pouvez consulter ou ajouter des documents relatifs à l'exécution.
 [button: Gérer les documents]
 [button: Demander la Suspension]
 [button: Demander la Réception des Prestations]
-[button: Demander la Résiliation]
-[tab: Détails et documents (selected)]
-[tab: Échéancier]
-[tab: Historique]
-<DaoDetails canEditDocuments=true project=Project#p1@EXECUTION user=User#st1(ST)>",
+[button: Demander la Résiliation]",
     "steps": {
       "Demander la Réception des Prestations": {
         "calls": {},
@@ -565,8 +553,10 @@ Une demande sera envoyée au Service Marché pour émettre un ordre d'arrêt.
 exports[`StDaoView: every button (crawler) > EXECUTION waiting for reception 1`] = `
 {
   "asRendered": {
-    "initial": "## Prochaine action
-Aucune action de votre part pour le moment.
+    "initial": "[tab: Actions Contextuelles (selected)]
+[tab: Détails du DAO]
+[tab: Échéancier]
+[tab: Historique]
 ### Suivi de l'Exécution et du Paiement
 Actions relatives à la phase d'exécution et de paiement du projet.
 #### Gestion des Documents
@@ -574,11 +564,7 @@ Vous pouvez consulter ou ajouter des documents relatifs à l'exécution.
 [button: Gérer les documents]
 [button: Demander la Suspension]
 [button: Demander la Réception des Prestations]
-[button: Demander la Résiliation]
-[tab: Détails et documents (selected)]
-[tab: Échéancier]
-[tab: Historique]
-<DaoDetails canEditDocuments=true project=Project#p1@EXECUTION user=User#st1(ST)>",
+[button: Demander la Résiliation]",
     "steps": {
       "Demander la Réception des Prestations": {
         "calls": {},
@@ -709,8 +695,10 @@ Une demande sera envoyée au Service Marché pour émettre un ordre d'arrêt.
     },
   },
   "withFieldsFilled": {
-    "initial": "## Prochaine action
-Aucune action de votre part pour le moment.
+    "initial": "[tab: Actions Contextuelles (selected)]
+[tab: Détails du DAO]
+[tab: Échéancier]
+[tab: Historique]
 ### Suivi de l'Exécution et du Paiement
 Actions relatives à la phase d'exécution et de paiement du projet.
 #### Gestion des Documents
@@ -718,11 +706,7 @@ Vous pouvez consulter ou ajouter des documents relatifs à l'exécution.
 [button: Gérer les documents]
 [button: Demander la Suspension]
 [button: Demander la Réception des Prestations]
-[button: Demander la Résiliation]
-[tab: Détails et documents (selected)]
-[tab: Échéancier]
-[tab: Historique]
-<DaoDetails canEditDocuments=true project=Project#p1@EXECUTION user=User#st1(ST)>",
+[button: Demander la Résiliation]",
     "steps": {
       "Demander la Réception des Prestations": {
         "calls": {},
@@ -858,19 +842,16 @@ Une demande sera envoyée au Service Marché pour émettre un ordre d'arrêt.
 exports[`StDaoView: every button (crawler) > LIQUIDATION invoice to certify 1`] = `
 {
   "asRendered": {
-    "initial": "## Prochaine action
-À vous d’agir
-Certifier la facture
+    "initial": "[tab: Actions Contextuelles (selected)]
+[tab: Détails du DAO]
+[tab: Échéancier]
+[tab: Historique]
 ### Suivi de l'Exécution et du Paiement
 Actions relatives à la phase d'exécution et de paiement du projet.
 #### Gestion des Documents
 Vous pouvez consulter ou ajouter des documents relatifs à l'exécution.
 [button: Gérer les documents]
-[button: Certifier la Facture]
-[tab: Détails et documents (selected)]
-[tab: Échéancier]
-[tab: Historique]
-<DaoDetails canEditDocuments=true project=Project#p1@LIQUIDATION user=User#st1(ST)>",
+[button: Certifier la Facture]",
     "steps": {
       "Certifier la Facture": {
         "calls": {},
@@ -919,19 +900,16 @@ Vous confirmez que les prestations facturées ont été réalisées conformémen
     },
   },
   "withFieldsFilled": {
-    "initial": "## Prochaine action
-À vous d’agir
-Certifier la facture
+    "initial": "[tab: Actions Contextuelles (selected)]
+[tab: Détails du DAO]
+[tab: Échéancier]
+[tab: Historique]
 ### Suivi de l'Exécution et du Paiement
 Actions relatives à la phase d'exécution et de paiement du projet.
 #### Gestion des Documents
 Vous pouvez consulter ou ajouter des documents relatifs à l'exécution.
 [button: Gérer les documents]
-[button: Certifier la Facture]
-[tab: Détails et documents (selected)]
-[tab: Échéancier]
-[tab: Historique]
-<DaoDetails canEditDocuments=true project=Project#p1@LIQUIDATION user=User#st1(ST)>",
+[button: Certifier la Facture]",
     "steps": {
       "Certifier la Facture": {
         "calls": {},
@@ -985,19 +963,16 @@ Vous confirmez que les prestations facturées ont été réalisées conformémen
 exports[`StDaoView: every button (crawler) > RECEPTION with reserves 1`] = `
 {
   "asRendered": {
-    "initial": "## Prochaine action
-À vous d’agir
-Valider la réception provisoire
+    "initial": "[tab: Actions Contextuelles (selected)]
+[tab: Détails du DAO]
+[tab: Échéancier]
+[tab: Historique]
 ### Suivi de l'Exécution et du Paiement
 Actions relatives à la phase d'exécution et de paiement du projet.
 #### Gestion des Documents
 Vous pouvez consulter ou ajouter des documents relatifs à l'exécution.
 [button: Gérer les documents]
-[button: Valider/Rejeter la Réception]
-[tab: Détails et documents (selected)]
-[tab: Échéancier]
-[tab: Historique]
-<DaoDetails canEditDocuments=true project=Project#p1@RECEPTION user=User#st1(ST)>",
+[button: Valider/Rejeter la Réception]",
     "steps": {
       "Gérer les documents": {
         "calls": {},
@@ -1020,19 +995,16 @@ Non validé (Constatation des manquements)
     },
   },
   "withFieldsFilled": {
-    "initial": "## Prochaine action
-À vous d’agir
-Valider la réception provisoire
+    "initial": "[tab: Actions Contextuelles (selected)]
+[tab: Détails du DAO]
+[tab: Échéancier]
+[tab: Historique]
 ### Suivi de l'Exécution et du Paiement
 Actions relatives à la phase d'exécution et de paiement du projet.
 #### Gestion des Documents
 Vous pouvez consulter ou ajouter des documents relatifs à l'exécution.
 [button: Gérer les documents]
-[button: Valider/Rejeter la Réception]
-[tab: Détails et documents (selected)]
-[tab: Échéancier]
-[tab: Historique]
-<DaoDetails canEditDocuments=true project=Project#p1@RECEPTION user=User#st1(ST)>",
+[button: Valider/Rejeter la Réception]",
     "steps": {
       "Gérer les documents": {
         "calls": {},
@@ -1060,9 +1032,10 @@ Non validé (Constatation des manquements)
 exports[`StDaoView: every button (crawler) > a market waiting for the ST signature 1`] = `
 {
   "asRendered": {
-    "initial": "## Prochaine action
-À vous d’agir
-Signer le(s) contrat(s) (signature technique)
+    "initial": "[tab: Actions Contextuelles (selected)]
+[tab: Détails du DAO]
+[tab: Échéancier]
+[tab: Historique]
 ### Signature des Marchés
 1 marché(s) en attente de votre signature technique.
 #### Gestion des Documents
@@ -1072,11 +1045,7 @@ M-001/2026
 Lots: Chambres froides A
 Attributaires: Lot 1: Alpha 1 (180 000 MAD)
 Montant attribué: 180 000 MAD
-[button: Signer]
-[tab: Détails et documents (selected)]
-[tab: Échéancier]
-[tab: Historique]
-<DaoDetails canEditDocuments=true project=Project#p1@CONTRACTING user=User#st1(ST)>",
+[button: Signer]",
     "steps": {
       "Gérer les documents": {
         "calls": {},
@@ -1134,9 +1103,10 @@ Montant attribué: 180 000 MAD
     },
   },
   "withFieldsFilled": {
-    "initial": "## Prochaine action
-À vous d’agir
-Signer le(s) contrat(s) (signature technique)
+    "initial": "[tab: Actions Contextuelles (selected)]
+[tab: Détails du DAO]
+[tab: Échéancier]
+[tab: Historique]
 ### Signature des Marchés
 1 marché(s) en attente de votre signature technique.
 #### Gestion des Documents
@@ -1146,11 +1116,7 @@ M-001/2026
 Lots: Chambres froides A
 Attributaires: Lot 1: Alpha 1 (180 000 MAD)
 Montant attribué: 180 000 MAD
-[button: Signer]
-[tab: Détails et documents (selected)]
-[tab: Échéancier]
-[tab: Historique]
-<DaoDetails canEditDocuments=true project=Project#p1@CONTRACTING user=User#st1(ST)>",
+[button: Signer]",
     "steps": {
       "Gérer les documents": {
         "calls": {},
@@ -1213,8 +1179,10 @@ Montant attribué: 180 000 MAD
 exports[`StDaoView: every button (crawler) > payment rejected by SOR 1`] = `
 {
   "asRendered": {
-    "initial": "## Prochaine action
-Aucune action de votre part pour le moment.
+    "initial": "[tab: Actions Contextuelles (selected)]
+[tab: Détails du DAO]
+[tab: Échéancier]
+[tab: Historique]
 ### Suivi de l'Exécution et du Paiement
 Actions relatives à la phase d'exécution et de paiement du projet.
 #### Gestion des Documents
@@ -1223,11 +1191,7 @@ Vous pouvez consulter ou ajouter des documents relatifs à l'exécution.
 ##### Dossier de Paiement Rejeté
 Le dossier de paiement a été rejeté. Veuillez fournir les corrections nécessaires.
 Remarques SOR: Facture manquante
-[button: Soumettre les Corrections]
-[tab: Détails et documents (selected)]
-[tab: Échéancier]
-[tab: Historique]
-<DaoDetails canEditDocuments=true project=Project#p1@LIQUIDATION user=User#st1(ST)>",
+[button: Soumettre les Corrections]",
     "steps": {
       "Gérer les documents": {
         "calls": {},
@@ -1271,8 +1235,10 @@ Remarques SOR: Facture manquante
     },
   },
   "withFieldsFilled": {
-    "initial": "## Prochaine action
-Aucune action de votre part pour le moment.
+    "initial": "[tab: Actions Contextuelles (selected)]
+[tab: Détails du DAO]
+[tab: Échéancier]
+[tab: Historique]
 ### Suivi de l'Exécution et du Paiement
 Actions relatives à la phase d'exécution et de paiement du projet.
 #### Gestion des Documents
@@ -1281,11 +1247,7 @@ Vous pouvez consulter ou ajouter des documents relatifs à l'exécution.
 ##### Dossier de Paiement Rejeté
 Le dossier de paiement a été rejeté. Veuillez fournir les corrections nécessaires.
 Remarques SOR: Facture manquante
-[button: Soumettre les Corrections]
-[tab: Détails et documents (selected)]
-[tab: Échéancier]
-[tab: Historique]
-<DaoDetails canEditDocuments=true project=Project#p1@LIQUIDATION user=User#st1(ST)>",
+[button: Soumettre les Corrections]",
     "steps": {
       "Gérer les documents": {
         "calls": {},
@@ -1346,48 +1308,42 @@ exports[`StDaoView: outline per stage > PER_VIEW_DATA off reads the project from
 `;
 
 exports[`StDaoView: outline per stage > at AWARDING 1`] = `
-"## Prochaine action
-Aucune action de votre part pour le moment.
-Aucune action requise
-Votre intervention n'est pas requise à ce stade du projet.
-[tab: Détails et documents (selected)]
+"[tab: Actions Contextuelles (selected)]
+[tab: Détails du DAO]
 [tab: Échéancier]
 [tab: Historique]
-<DaoDetails canEditDocuments=false project=Project#p1@AWARDING user=User#st1(ST)>"
+Aucune action requise
+Votre intervention n'est pas requise à ce stade du projet."
 `;
 
 exports[`StDaoView: outline per stage > at CLOSED 1`] = `
-"## Prochaine action
-Dossier clôturé : aucune action attendue.
+"[tab: Actions Contextuelles (selected)]
+[tab: Détails du DAO]
+[tab: Échéancier]
+[tab: Historique]
 ### Suivi de l'Exécution et du Paiement
 Actions relatives à la phase d'exécution et de paiement du projet.
 #### Gestion des Documents
 Vous pouvez consulter ou ajouter des documents relatifs à l'exécution.
 [button: Gérer les documents]
 ##### Projet Clôturé
-Ce projet est terminé et archivé.
-[tab: Détails et documents (selected)]
-[tab: Échéancier]
-[tab: Historique]
-<DaoDetails canEditDocuments=true project=Project#p1@CLOSED user=User#st1(ST)>"
+Ce projet est terminé et archivé."
 `;
 
 exports[`StDaoView: outline per stage > at CONTRACTING 1`] = `
-"## Prochaine action
-À vous d’agir
-Signer le(s) contrat(s) (signature technique)
-Aucune action requise
-Votre intervention n'est pas requise à ce stade du projet.
-[tab: Détails et documents (selected)]
+"[tab: Actions Contextuelles (selected)]
+[tab: Détails du DAO]
 [tab: Échéancier]
 [tab: Historique]
-<DaoDetails canEditDocuments=false project=Project#p1@CONTRACTING user=User#st1(ST)>"
+Aucune action requise
+Votre intervention n'est pas requise à ce stade du projet."
 `;
 
 exports[`StDaoView: outline per stage > at ELABORATION 1`] = `
-"## Prochaine action
-À vous d’agir
-Compléter et soumettre le brouillon
+"[tab: Actions Contextuelles (selected)]
+[tab: Détails du DAO]
+[tab: Échéancier]
+[tab: Historique]
 ### Élaboration du DAO
 Modifiez les détails du Dossier d'Appel d'Offres.
 Titre de l'appel d'offres *
@@ -1430,17 +1386,14 @@ Description détaillée
 <EditableDaoDocuments canEdit=true project=Project#p1@ELABORATION title="Documents du DAO" user=User#st1(ST) callbacks=onDocumentsChange>
   [EditableDaoDocuments.onDocumentsChange]
 [button: Enregistrer le Brouillon]
-[button: Soumettre pour Validation]
-[tab: Détails et documents (selected)]
-[tab: Échéancier]
-[tab: Historique]
-<DaoDetails canEditDocuments=true project=Project#p1@ELABORATION user=User#st1(ST)>"
+[button: Soumettre pour Validation]"
 `;
 
 exports[`StDaoView: outline per stage > at EXECUTION 1`] = `
-"## Prochaine action
-À vous d’agir
-Demander la réception des prestations
+"[tab: Actions Contextuelles (selected)]
+[tab: Détails du DAO]
+[tab: Échéancier]
+[tab: Historique]
 ### Suivi de l'Exécution et du Paiement
 Actions relatives à la phase d'exécution et de paiement du projet.
 #### Gestion des Documents
@@ -1448,110 +1401,84 @@ Vous pouvez consulter ou ajouter des documents relatifs à l'exécution.
 [button: Gérer les documents]
 [button: Demander la Suspension]
 [button: Demander la Réception des Prestations]
-[button: Demander la Résiliation]
-[tab: Détails et documents (selected)]
-[tab: Échéancier]
-[tab: Historique]
-<DaoDetails canEditDocuments=true project=Project#p1@EXECUTION user=User#st1(ST)>"
+[button: Demander la Résiliation]"
 `;
 
 exports[`StDaoView: outline per stage > at LIQUIDATION 1`] = `
-"## Prochaine action
-Aucune action de votre part pour le moment.
+"[tab: Actions Contextuelles (selected)]
+[tab: Détails du DAO]
+[tab: Échéancier]
+[tab: Historique]
 ### Suivi de l'Exécution et du Paiement
 Actions relatives à la phase d'exécution et de paiement du projet.
 #### Gestion des Documents
 Vous pouvez consulter ou ajouter des documents relatifs à l'exécution.
-[button: Gérer les documents]
-[tab: Détails et documents (selected)]
-[tab: Échéancier]
-[tab: Historique]
-<DaoDetails canEditDocuments=true project=Project#p1@LIQUIDATION user=User#st1(ST)>"
+[button: Gérer les documents]"
 `;
 
 exports[`StDaoView: outline per stage > at READY_FOR_PUBLICATION 1`] = `
-"## Prochaine action
-Aucune action de votre part pour le moment.
-En attente de :
-SM — Transmettre, signer et publier l'appel d'offres
-Aucune action requise
-Votre intervention n'est pas requise à ce stade du projet.
-[tab: Détails et documents (selected)]
+"[tab: Actions Contextuelles (selected)]
+[tab: Détails du DAO]
 [tab: Échéancier]
 [tab: Historique]
-<DaoDetails canEditDocuments=false project=Project#p1@READY_FOR_PUBLICATION user=User#st1(ST)>"
+Aucune action requise
+Votre intervention n'est pas requise à ce stade du projet."
 `;
 
 exports[`StDaoView: outline per stage > at RECEPTION 1`] = `
-"## Prochaine action
-À vous d’agir
-Désigner la commission de réception
+"[tab: Actions Contextuelles (selected)]
+[tab: Détails du DAO]
+[tab: Échéancier]
+[tab: Historique]
 ### Suivi de l'Exécution et du Paiement
 Actions relatives à la phase d'exécution et de paiement du projet.
 #### Gestion des Documents
 Vous pouvez consulter ou ajouter des documents relatifs à l'exécution.
 [button: Gérer les documents]
-[button: Désigner la Commission de Réception]
-[tab: Détails et documents (selected)]
-[tab: Échéancier]
-[tab: Historique]
-<DaoDetails canEditDocuments=true project=Project#p1@RECEPTION user=User#st1(ST)>"
+[button: Désigner la Commission de Réception]"
 `;
 
 exports[`StDaoView: outline per stage > at TENDERING 1`] = `
-"## Prochaine action
-Aucune action de votre part pour le moment.
-Aucune action requise
-Votre intervention n'est pas requise à ce stade du projet.
-[tab: Détails et documents (selected)]
+"[tab: Actions Contextuelles (selected)]
+[tab: Détails du DAO]
 [tab: Échéancier]
 [tab: Historique]
-<DaoDetails canEditDocuments=false project=Project#p1@TENDERING user=User#st1(ST)>"
+Aucune action requise
+Votre intervention n'est pas requise à ce stade du projet."
 `;
 
 exports[`StDaoView: outline per stage > at VALIDATION_CE 1`] = `
-"## Prochaine action
-Aucune action de votre part pour le moment.
-En attente de :
-CE — Examiner et valider le DAO
-Aucune action requise
-Votre intervention n'est pas requise à ce stade du projet.
-[tab: Détails et documents (selected)]
+"[tab: Actions Contextuelles (selected)]
+[tab: Détails du DAO]
 [tab: Échéancier]
 [tab: Historique]
-<DaoDetails canEditDocuments=false project=Project#p1@VALIDATION_CE user=User#st1(ST)>"
+Aucune action requise
+Votre intervention n'est pas requise à ce stade du projet."
 `;
 
 exports[`StDaoView: outline per stage > at VALIDATION_ESTIMATION_SB 1`] = `
-"## Prochaine action
-Aucune action de votre part pour le moment.
-En attente de :
-SB — Valider l'estimation
-Aucune action requise
-Votre intervention n'est pas requise à ce stade du projet.
-[tab: Détails et documents (selected)]
+"[tab: Actions Contextuelles (selected)]
+[tab: Détails du DAO]
 [tab: Échéancier]
 [tab: Historique]
-<DaoDetails canEditDocuments=false project=Project#p1@VALIDATION_ESTIMATION_SB user=User#st1(ST)>"
+Aucune action requise
+Votre intervention n'est pas requise à ce stade du projet."
 `;
 
 exports[`StDaoView: outline per stage > at VALIDATION_SM 1`] = `
-"## Prochaine action
-Aucune action de votre part pour le moment.
-En attente de :
-SM — Valider le DAO
-Aucune action requise
-Votre intervention n'est pas requise à ce stade du projet.
-[tab: Détails et documents (selected)]
+"[tab: Actions Contextuelles (selected)]
+[tab: Détails du DAO]
 [tab: Échéancier]
 [tab: Historique]
-<DaoDetails canEditDocuments=false project=Project#p1@VALIDATION_SM user=User#st1(ST)>"
+Aucune action requise
+Votre intervention n'est pas requise à ce stade du projet."
 `;
 
 exports[`StDaoView: outline per stage > with SM revisions on the draft 1`] = `
-"## Prochaine action
-À vous d’agir
-Corriger le DAO retourné
+"[tab: Actions Contextuelles (selected)]
+[tab: Détails du DAO]
+[tab: Échéancier]
+[tab: Historique]
 ### Élaboration du DAO
 Modifiez les détails du Dossier d'Appel d'Offres.
 ##### Corrections requises
@@ -1598,11 +1525,7 @@ Description détaillée
 <EditableDaoDocuments canEdit=true project=Project#p1@ELABORATION title="Documents du DAO" user=User#st1(ST) callbacks=onDocumentsChange>
   [EditableDaoDocuments.onDocumentsChange]
 [button: Enregistrer le Brouillon]
-[button: Soumettre pour Validation]
-[tab: Détails et documents (selected)]
-[tab: Échéancier]
-[tab: Historique]
-<DaoDetails canEditDocuments=true project=Project#p1@ELABORATION user=User#st1(ST)>"
+[button: Soumettre pour Validation]"
 `;
 
 exports[`StDaoView: the draft form > Save is disabled until something changes, then saves the form into dao 1`] = `
@@ -1656,9 +1579,10 @@ exports[`StDaoView: the draft form > Save is disabled until something changes, t
 
 exports[`StDaoView: the draft form > choosing another project master copies its priority, nature, mode and launch date 1`] = `
 {
-  "changed": "## Prochaine action
-À vous d’agir
-Compléter et soumettre le brouillon
+  "changed": "[tab: Actions Contextuelles (selected)]
+[tab: Détails du DAO]
+[tab: Échéancier]
+[tab: Historique]
 ### Élaboration du DAO
 Modifiez les détails du Dossier d'Appel d'Offres.
 Titre de l'appel d'offres *
@@ -1701,11 +1625,7 @@ Description détaillée
 <EditableDaoDocuments canEdit=true project=Project#p1@ELABORATION title="Documents du DAO" user=User#st1(ST) callbacks=onDocumentsChange>
   [EditableDaoDocuments.onDocumentsChange]
 [button: Enregistrer le Brouillon]
-[button: Soumettre pour Validation]
-[tab: Détails et documents (selected)]
-[tab: Échéancier]
-[tab: Historique]
-<DaoDetails canEditDocuments=true project=Project#p1@ELABORATION user=User#st1(ST)>",
+[button: Soumettre pour Validation]",
   "found": true,
 }
 `;

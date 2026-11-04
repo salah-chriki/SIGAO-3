@@ -1,10 +1,10 @@
 'use client';
 
-import { DaoWorkspace } from './dao-workspace';
 import { toApiDate } from '@/lib/formatDateTime';
 import { usePasswordStatus } from '@/hooks/use-password-status';
 import { useState, useMemo, useEffect } from 'react';
 import dynamic from 'next/dynamic';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import type { Project, User, ProjectStage, UserRole, Document } from '@/lib/types';
 import { useProjectStore } from '@/stores/project-store';
@@ -15,6 +15,7 @@ import { useToast } from '@/hooks/use-toast';
 import { useErrorHandler } from '@/hooks/useErrorHandler';
 import { format } from 'date-fns';
 import { fr } from 'date-fns/locale';
+import { ProvisionalTimeline } from './provisional-timeline';
 import { useProjectMasterStore } from '@/stores/project-master-store';
 import { useAuthStore } from '@/stores/auth-store';
 import { useDocumentStore } from '@/stores/document-store';
@@ -30,6 +31,7 @@ import {
   CE_FULL_NAME,
   isClosedUnsuccessful,
 } from '@/lib/organization';
+import { HistoryLog } from '@/components/shared/history-log';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { DaoDetails } from './dao-details';
 import { hasUserPermission } from '@/lib/user-permissions';
@@ -1091,75 +1093,80 @@ export default function SmDaoView({ project, user }: SmDaoViewProps) {
   };
 
   return (
-    <DaoWorkspace
-      project={project}
-      user={user}
-      showHistory={canViewHistory}
-      tab={activeTab === 'actions' ? 'dao' : activeTab}
-      onTabChange={setActiveTab}
-      details={
-        <>
-          <DaoDetails
-            project={project}
-            user={user}
-            canEditDocuments={
-              isValidationSmStage ||
-              isReadyToPublish ||
-              isBiddingStage ||
-              isAwardStage ||
-              isContractingStage ||
-              isLiquidationStage
-            }
-            onDocumentsChange={setDocuments}
-          />
-          {/* Document Checklist for current phase */}
-          <DocumentChecklist
-            documents={documents}
-            currentStage={currentStage}
-            projectId={project.id || ''}
-            className="mt-6"
-          />
-        </>
-      }
-      actions={
-        <>
-          <Card>
-            <CardHeader>
-              <CardTitle>Actions Contextuelles</CardTitle>
-              <CardDescription>
-                Effectuez des actions en fonction de l'étape actuelle du projet:{' '}
-                <Badge variant={stageVariantMap[currentStage] || 'secondary'}>
-                  {STAGE_DISPLAY_NAMES[currentStage] || currentStage}
-                </Badge>
-              </CardDescription>
-            </CardHeader>
-            <CardContent className="space-y-4">
-              {/* CE Revision Alert */}
-              {latestCeRevision !== null && latestCeRevision.treated === false && (
-                <Alert variant="destructive" className="border-red-300 bg-red-50">
-                  <div className="flex items-start">
-                    <AlertTriangle className="h-5 w-5 text-red-600 mt-0.5 flex-shrink-0" />
-                    <div className="ml-3">
-                      <AlertTitle className="text-red-800 font-semibold">
-                        Validation CE : Corrections demandées
-                      </AlertTitle>
-                      <AlertDescription className="text-red-700 mt-2">
-                        <p className="font-medium">Remarques du {CE_FULL_NAME} :</p>
-                        <p className="mt-1 italic bg-white p-3 rounded border">"{latestCeRevision.comment}"</p>
-                        <p className="mt-2 text-sm">
-                          L'appel d'offres n'a pas été validé par le CE. Veuillez apporter les corrections demandées
-                          avant de soumettre à nouveau pour validation.
-                        </p>
-                      </AlertDescription>
-                    </div>
+    <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
+      <TabsList className={`grid w-full grid-cols-2 ${canViewHistory ? 'md:grid-cols-4' : 'md:grid-cols-3'}`}>
+        <TabsTrigger value="actions">Actions Contextuelles</TabsTrigger>
+        <TabsTrigger value="dao">Détails de l'Appel d'Offres</TabsTrigger>
+        <TabsTrigger value="timeline">Échéancier</TabsTrigger>
+        {canViewHistory && <TabsTrigger value="history">Historique</TabsTrigger>}
+      </TabsList>
+      <TabsContent value="actions">
+        <Card>
+          <CardHeader>
+            <CardTitle>Actions Contextuelles</CardTitle>
+            <CardDescription>
+              Effectuez des actions en fonction de l'étape actuelle du projet:{' '}
+              <Badge variant={stageVariantMap[currentStage] || 'secondary'}>
+                {STAGE_DISPLAY_NAMES[currentStage] || currentStage}
+              </Badge>
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="space-y-4">
+            {/* CE Revision Alert */}
+            {latestCeRevision !== null && latestCeRevision.treated === false && (
+              <Alert variant="destructive" className="border-red-300 bg-red-50">
+                <div className="flex items-start">
+                  <AlertTriangle className="h-5 w-5 text-red-600 mt-0.5 flex-shrink-0" />
+                  <div className="ml-3">
+                    <AlertTitle className="text-red-800 font-semibold">
+                      Validation CE : Corrections demandées
+                    </AlertTitle>
+                    <AlertDescription className="text-red-700 mt-2">
+                      <p className="font-medium">Remarques du {CE_FULL_NAME} :</p>
+                      <p className="mt-1 italic bg-white p-3 rounded border">"{latestCeRevision.comment}"</p>
+                      <p className="mt-2 text-sm">
+                        L'appel d'offres n'a pas été validé par le CE. Veuillez apporter les corrections demandées avant
+                        de soumettre à nouveau pour validation.
+                      </p>
+                    </AlertDescription>
                   </div>
-                </Alert>
-              )}
-              {renderActions()}
-            </CardContent>
-          </Card>
-        </>
-      }
-    />
+                </div>
+              </Alert>
+            )}
+            {renderActions()}
+          </CardContent>
+        </Card>
+      </TabsContent>
+      <TabsContent value="dao">
+        <DaoDetails
+          project={project}
+          user={user}
+          canEditDocuments={
+            isValidationSmStage ||
+            isReadyToPublish ||
+            isBiddingStage ||
+            isAwardStage ||
+            isContractingStage ||
+            isLiquidationStage
+          }
+          onDocumentsChange={setDocuments}
+        />
+        {/* Document Checklist for current phase */}
+        <DocumentChecklist
+          documents={documents}
+          currentStage={currentStage}
+          projectId={project.id || ''}
+          className="mt-6"
+        />
+      </TabsContent>
+      <TabsContent value="timeline">
+        <ProvisionalTimeline project={project} />
+      </TabsContent>
+      {canViewHistory && (
+        <TabsContent value="history">
+          <HistoryLog history={project.history} markets={project.markets} />
+        </TabsContent>
+      )}
+    </Tabs>
   );
 }

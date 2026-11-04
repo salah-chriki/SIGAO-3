@@ -1,6 +1,5 @@
 'use client';
 
-import { DaoWorkspace } from './dao-workspace';
 import type { Project, User } from '@/lib/types';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -19,7 +18,10 @@ import { ActionDialogWithDate } from '@/components/shared/action-dialog-with-dat
 import { useAuthStore } from '@/stores/auth-store';
 import { HISTORY_ACTIONS, PROJECT_STAGES } from '@/lib/organization';
 import { toApiDate } from '@/lib/formatDateTime';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { HistoryLog } from '@/components/shared/history-log';
 import { DaoDetails } from './dao-details';
+import { ProvisionalTimeline } from './provisional-timeline';
 import { hasUserPermission } from '@/lib/user-permissions';
 
 interface SbDaoViewProps {
@@ -323,202 +325,211 @@ export default function SbDaoView({ project, user }: SbDaoViewProps) {
   };
 
   return (
-    <DaoWorkspace
-      project={project}
-      user={user}
-      showHistory={canViewHistory}
-      tab={activeTab === 'actions' ? 'dao' : activeTab}
-      onTabChange={setActiveTab}
-      details={
-        <>
-          <DaoDetails project={project} user={user} canEditDocuments={isApprovalStage || isEstimationStage} />
-        </>
-      }
-      actions={
-        <>
-          {isEstimationStage ? (
-            <Card className="overflow-hidden shadow-lg bg-card/50 backdrop-blur-sm">
-              <CardHeader className="pb-4">
-                <CardTitle className="text-xl font-bold">Validation de l'Estimation</CardTitle>
-                <CardDescription>
-                  Validez l'estimation ou émettez une réserve. Dans les deux cas, l'appel d'offres est transmis au
-                  Service Marché, qui décide de la suite.
-                </CardDescription>
-              </CardHeader>
-              <CardContent className="space-y-4">
-                <div className="bg-blue-50/50 border border-blue-200 rounded-lg p-4 flex items-start gap-4 mb-4">
-                  <div className="p-2 bg-blue-100 rounded-full flex-shrink-0">
-                    <FileText className="h-5 w-5 text-blue-600" />
-                  </div>
-                  <div className="flex-1">
-                    <h4 className="font-semibold text-blue-900 text-sm">Gestion des Documents</h4>
-                    <p className="text-xs text-blue-700 mt-1">
-                      Vous pouvez consulter les documents avant de valider l'estimation.
-                    </p>
-                  </div>
-                  <Button
-                    size="sm"
-                    variant="outline"
-                    className="border-blue-300 text-blue-700 hover:bg-blue-100 hover:text-blue-800"
-                    onClick={() => setActiveTab('dao')}
-                  >
-                    Gérer les documents
-                  </Button>
-                </div>
-                <div className="space-y-2">
-                  <Label htmlFor="estimation-comments">Commentaires/Remarques (obligatoire pour une réserve)</Label>
-                  <Textarea
-                    id="estimation-comments"
-                    placeholder="Motif de la réserve... Vos remarques seront transmises au Service Marché."
-                    className="min-h-[120px] resize-none"
-                    value={comments}
-                    onChange={e => setComments(e.target.value)}
-                    disabled={isLoading}
-                  />
-                </div>
-              </CardContent>
-              <CardFooter className="flex flex-row justify-end gap-4 pt-6 bg-secondary/5 border-t">
-                <ActionDialogWithDate
-                  triggerButton={
-                    <Button className="h-11 font-bold shadow-sm" variant="success" loading={isLoading}>
-                      <Check className="mr-2 h-5 w-5" />
-                      Valider l'Estimation
-                    </Button>
-                  }
-                  title="Confirmer la validation de l'estimation ?"
-                  description="L'estimation sera validée et l'appel d'offres transmis au Service Marché pour publication."
-                  onConfirm={handleValidateEstimation}
-                  lastActionDate={lastActionDate}
-                  isLoading={isLoading}
-                />
-                <ActionDialogWithDate
-                  triggerButton={
-                    <Button
-                      variant="destructive"
-                      className="h-11 font-bold shadow-sm"
-                      disabled={!comments}
-                      loading={isLoading}
-                    >
-                      <X className="mr-2 h-5 w-5" />
-                      Émettre une Réserve
-                    </Button>
-                  }
-                  title="Émettre une réserve sur l'estimation ?"
-                  description="Votre réserve et vos commentaires seront transmis au Service Marché, qui décidera de publier ou non l'appel d'offres."
-                  onConfirm={handleRejectEstimation}
-                  lastActionDate={lastActionDate}
-                  isLoading={isLoading}
-                  confirmButtonVariant="destructive"
-                  confirmButtonText="Confirmer la Réserve"
-                />
-              </CardFooter>
-            </Card>
-          ) : !isApprovalStage ? (
-            <Card>
-              <CardHeader>
-                <CardTitle>Accès non requis</CardTitle>
-              </CardHeader>
-              <CardContent>
-                <p className="text-muted-foreground">Votre intervention n'est pas requise à ce stade du projet.</p>
-              </CardContent>
-            </Card>
-          ) : (
-            <Card>
-              <CardHeader>
-                <CardTitle>Marchés en Attente d'Approbation</CardTitle>
-                <CardDescription>
-                  {pendingBudgetMarkets.length} marché(s) en attente de votre approbation budgétaire.
-                </CardDescription>
-              </CardHeader>
-              <CardContent className="space-y-4">
-                <div className="bg-blue-50/50 border border-blue-200 rounded-lg p-4 flex items-start gap-4 mb-4">
-                  <div className="p-2 bg-blue-100 rounded-full flex-shrink-0">
-                    <FileText className="h-5 w-5 text-blue-600" />
-                  </div>
-                  <div className="flex-1">
-                    <h4 className="font-semibold text-blue-900 text-sm">Gestion des Documents</h4>
-                    <p className="text-xs text-blue-700 mt-1">
-                      Vous pouvez consulter ou ajouter des documents avant l'approbation.
-                    </p>
-                  </div>
-                  <Button
-                    size="sm"
-                    variant="outline"
-                    className="border-blue-300 text-blue-700 hover:bg-blue-100 hover:text-blue-800"
-                    onClick={() => setActiveTab('dao')}
-                  >
-                    Gérer les documents
-                  </Button>
-                </div>
-                <div className="space-y-2">
-                  <Label htmlFor="comments">Commentaires/Remarques (en cas de rejet)</Label>
-                  <Textarea
-                    id="comments"
-                    placeholder="Raison du rejet... (obligatoire pour rejeter)"
-                    value={comments}
-                    onChange={e => setComments(e.target.value)}
-                    disabled={isLoading}
-                  />
-                </div>
+    <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
+      <TabsList className={`grid w-full grid-cols-2 ${canViewHistory ? 'md:grid-cols-4' : 'md:grid-cols-3'}`}>
+        <TabsTrigger value="actions">Actions Contextuelles</TabsTrigger>
+        <TabsTrigger value="dao">Détails de l'appel d'offres</TabsTrigger>
+        <TabsTrigger value="timeline">Échéancier</TabsTrigger>
+        {canViewHistory && <TabsTrigger value="history">Historique</TabsTrigger>}
+      </TabsList>
 
-                {pendingBudgetMarkets.map(market => {
-                  // Fallback to using market.lots if lotIds is not present
-                  const marketLots =
-                    market.lots || project.dao.lots.filter(lot => (market as any).lotIds?.includes(lot.id!));
-                  const awardedCompanies = Array.from(
-                    new Set(
-                      marketLots.map(lot => {
-                        const bid = lot.bids?.find(b => b.id === lot.awardedBidId);
-                        return bid?.companyName || 'N/A';
-                      })
-                    )
-                  ).join(', ');
+      <TabsContent value="actions">
+        {isEstimationStage ? (
+          <Card className="overflow-hidden shadow-lg bg-card/50 backdrop-blur-sm">
+            <CardHeader className="pb-4">
+              <CardTitle className="text-xl font-bold">Validation de l'Estimation</CardTitle>
+              <CardDescription>
+                Validez l'estimation ou émettez une réserve. Dans les deux cas, l'appel d'offres est transmis au Service
+                Marché, qui décide de la suite.
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              <div className="bg-blue-50/50 border border-blue-200 rounded-lg p-4 flex items-start gap-4 mb-4">
+                <div className="p-2 bg-blue-100 rounded-full flex-shrink-0">
+                  <FileText className="h-5 w-5 text-blue-600" />
+                </div>
+                <div className="flex-1">
+                  <h4 className="font-semibold text-blue-900 text-sm">Gestion des Documents</h4>
+                  <p className="text-xs text-blue-700 mt-1">
+                    Vous pouvez consulter les documents avant de valider l'estimation.
+                  </p>
+                </div>
+                <Button
+                  size="sm"
+                  variant="outline"
+                  className="border-blue-300 text-blue-700 hover:bg-blue-100 hover:text-blue-800"
+                  onClick={() => setActiveTab('dao')}
+                >
+                  Gérer les documents
+                </Button>
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="estimation-comments">Commentaires/Remarques (obligatoire pour une réserve)</Label>
+                <Textarea
+                  id="estimation-comments"
+                  placeholder="Motif de la réserve... Vos remarques seront transmises au Service Marché."
+                  className="min-h-[120px] resize-none"
+                  value={comments}
+                  onChange={e => setComments(e.target.value)}
+                  disabled={isLoading}
+                />
+              </div>
+            </CardContent>
+            <CardFooter className="flex flex-row justify-end gap-4 pt-6 bg-secondary/5 border-t">
+              <ActionDialogWithDate
+                triggerButton={
+                  <Button className="h-11 font-bold shadow-sm" variant="success" loading={isLoading}>
+                    <Check className="mr-2 h-5 w-5" />
+                    Valider l'Estimation
+                  </Button>
+                }
+                title="Confirmer la validation de l'estimation ?"
+                description="L'estimation sera validée et l'appel d'offres transmis au Service Marché pour publication."
+                onConfirm={handleValidateEstimation}
+                lastActionDate={lastActionDate}
+                isLoading={isLoading}
+              />
+              <ActionDialogWithDate
+                triggerButton={
+                  <Button
+                    variant="destructive"
+                    className="h-11 font-bold shadow-sm"
+                    disabled={!comments}
+                    loading={isLoading}
+                  >
+                    <X className="mr-2 h-5 w-5" />
+                    Émettre une Réserve
+                  </Button>
+                }
+                title="Émettre une réserve sur l'estimation ?"
+                description="Votre réserve et vos commentaires seront transmis au Service Marché, qui décidera de publier ou non l'appel d'offres."
+                onConfirm={handleRejectEstimation}
+                lastActionDate={lastActionDate}
+                isLoading={isLoading}
+                confirmButtonVariant="destructive"
+                confirmButtonText="Confirmer la Réserve"
+              />
+            </CardFooter>
+          </Card>
+        ) : !isApprovalStage ? (
+          <Card>
+            <CardHeader>
+              <CardTitle>Accès non requis</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <p className="text-muted-foreground">Votre intervention n'est pas requise à ce stade du projet.</p>
+            </CardContent>
+          </Card>
+        ) : (
+          <Card>
+            <CardHeader>
+              <CardTitle>Marchés en Attente d'Approbation</CardTitle>
+              <CardDescription>
+                {pendingBudgetMarkets.length} marché(s) en attente de votre approbation budgétaire.
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              <div className="bg-blue-50/50 border border-blue-200 rounded-lg p-4 flex items-start gap-4 mb-4">
+                <div className="p-2 bg-blue-100 rounded-full flex-shrink-0">
+                  <FileText className="h-5 w-5 text-blue-600" />
+                </div>
+                <div className="flex-1">
+                  <h4 className="font-semibold text-blue-900 text-sm">Gestion des Documents</h4>
+                  <p className="text-xs text-blue-700 mt-1">
+                    Vous pouvez consulter ou ajouter des documents avant l'approbation.
+                  </p>
+                </div>
+                <Button
+                  size="sm"
+                  variant="outline"
+                  className="border-blue-300 text-blue-700 hover:bg-blue-100 hover:text-blue-800"
+                  onClick={() => setActiveTab('dao')}
+                >
+                  Gérer les documents
+                </Button>
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="comments">Commentaires/Remarques (en cas de rejet)</Label>
+                <Textarea
+                  id="comments"
+                  placeholder="Raison du rejet... (obligatoire pour rejeter)"
+                  value={comments}
+                  onChange={e => setComments(e.target.value)}
+                  disabled={isLoading}
+                />
+              </div>
 
-                  return (
-                    <div key={market.id || market.reference} className="p-4 border rounded-lg space-y-3">
-                      <div>
-                        <p className="font-medium">{market.reference}</p>
-                        <p className="text-sm text-muted-foreground">{marketLots.map(l => l.title).join(', ')}</p>
-                        <p className="text-sm text-muted-foreground">Attributaire(s): {awardedCompanies}</p>
-                      </div>
-                      <div className="flex gap-2">
-                        <ActionDialogWithDate
-                          triggerButton={
-                            <Button size="sm" className="bg-green-600 hover:bg-green-700" loading={isLoading}>
-                              <Check className="mr-2 h-4 w-4" />
-                              Approuver
-                            </Button>
-                          }
-                          title={`Approuver ${market.reference} ?`}
-                          description="Vous êtes sur le point d'approuver l'engagement budgétaire pour ce marché."
-                          onConfirm={date => handleApprove(date, market.id || market.reference)}
-                          lastActionDate={lastActionDate}
-                          isLoading={isLoading}
-                        />
-                        <ActionDialogWithDate
-                          triggerButton={
-                            <Button size="sm" variant="destructive" disabled={!comments} loading={isLoading}>
-                              <X className="mr-2 h-4 w-4" />
-                              Rejeter
-                            </Button>
-                          }
-                          title={`Rejeter ${market.reference} ?`}
-                          description="L'engagement budgétaire sera rejeté avec vos commentaires."
-                          onConfirm={date => handleReject(date, market.id || market.reference)}
-                          lastActionDate={lastActionDate}
-                          isLoading={isLoading}
-                          confirmButtonVariant="destructive"
-                          confirmButtonText="Confirmer le Rejet"
-                        />
-                      </div>
+              {pendingBudgetMarkets.map(market => {
+                // Fallback to using market.lots if lotIds is not present
+                const marketLots =
+                  market.lots || project.dao.lots.filter(lot => (market as any).lotIds?.includes(lot.id!));
+                const awardedCompanies = Array.from(
+                  new Set(
+                    marketLots.map(lot => {
+                      const bid = lot.bids?.find(b => b.id === lot.awardedBidId);
+                      return bid?.companyName || 'N/A';
+                    })
+                  )
+                ).join(', ');
+
+                return (
+                  <div key={market.id || market.reference} className="p-4 border rounded-lg space-y-3">
+                    <div>
+                      <p className="font-medium">{market.reference}</p>
+                      <p className="text-sm text-muted-foreground">{marketLots.map(l => l.title).join(', ')}</p>
+                      <p className="text-sm text-muted-foreground">Attributaire(s): {awardedCompanies}</p>
                     </div>
-                  );
-                })}
-              </CardContent>
-            </Card>
-          )}
-        </>
-      }
-    />
+                    <div className="flex gap-2">
+                      <ActionDialogWithDate
+                        triggerButton={
+                          <Button size="sm" className="bg-green-600 hover:bg-green-700" loading={isLoading}>
+                            <Check className="mr-2 h-4 w-4" />
+                            Approuver
+                          </Button>
+                        }
+                        title={`Approuver ${market.reference} ?`}
+                        description="Vous êtes sur le point d'approuver l'engagement budgétaire pour ce marché."
+                        onConfirm={date => handleApprove(date, market.id || market.reference)}
+                        lastActionDate={lastActionDate}
+                        isLoading={isLoading}
+                      />
+                      <ActionDialogWithDate
+                        triggerButton={
+                          <Button size="sm" variant="destructive" disabled={!comments} loading={isLoading}>
+                            <X className="mr-2 h-4 w-4" />
+                            Rejeter
+                          </Button>
+                        }
+                        title={`Rejeter ${market.reference} ?`}
+                        description="L'engagement budgétaire sera rejeté avec vos commentaires."
+                        onConfirm={date => handleReject(date, market.id || market.reference)}
+                        lastActionDate={lastActionDate}
+                        isLoading={isLoading}
+                        confirmButtonVariant="destructive"
+                        confirmButtonText="Confirmer le Rejet"
+                      />
+                    </div>
+                  </div>
+                );
+              })}
+            </CardContent>
+          </Card>
+        )}
+      </TabsContent>
+
+      <TabsContent value="dao">
+        <DaoDetails project={project} user={user} canEditDocuments={isApprovalStage || isEstimationStage} />
+      </TabsContent>
+
+      <TabsContent value="timeline">
+        <ProvisionalTimeline project={project} />
+      </TabsContent>
+
+      {canViewHistory && (
+        <TabsContent value="history">
+          <HistoryLog history={project.history} markets={project.markets} />
+        </TabsContent>
+      )}
+    </Tabs>
   );
 }

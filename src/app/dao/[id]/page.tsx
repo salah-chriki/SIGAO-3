@@ -4,12 +4,11 @@ import { useProjectStore } from '@/stores/project-store';
 import { LifecycleTracker } from '@/components/shared/lifecycle-tracker';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
-import { AlertTriangle } from 'lucide-react';
+import { AlertTriangle, ArrowLeft } from 'lucide-react';
 import { Card, CardContent } from '@/components/ui/card';
-import { useParams } from 'next/navigation';
+import { useParams, useRouter } from 'next/navigation';
 import { Button } from '@/components/ui/button';
-import { PageHeader } from '@/components/ui/page-header';
-import { StageBadge } from '@/components/ui/status-badge';
+import { Badge } from '@/components/ui/badge';
 import dynamic from 'next/dynamic';
 import { useEffect, useRef } from 'react';
 import { useAuthStore } from '@/stores/auth-store';
@@ -167,6 +166,8 @@ function PerViewDaoDetailsPage() {
 }
 
 function DaoDetailsContent({ project: displayProject, user }: { project: Project; user: User | null }) {
+  const router = useRouter();
+
   const handleDevGoBack = async () => {
     if (!displayProject) return;
     const stagesArray = Object.values(PROJECT_STAGES);
@@ -229,30 +230,27 @@ function DaoDetailsContent({ project: displayProject, user }: { project: Project
   };
 
   return (
-    <main className="flex-1 space-y-6 p-4 md:p-8">
-      <PageHeader
-        breadcrumbs={[
-          { label: 'Appels d’offres', href: '/daos' },
-          { label: displayProject.dao.reference || displayProject.name || 'Dossier' },
-        ]}
-        title={displayProject.name}
-        description={
-          <>
+    <main className="flex-1 space-y-8 p-4 md:p-8">
+      <div className="flex items-center gap-4">
+        <Button variant="outline" size="icon" className="h-10 w-10 shrink-0" onClick={() => router.back()}>
+          <ArrowLeft className="h-5 w-5" />
+          <span className="sr-only">Retour</span>
+        </Button>
+        <div className="space-y-1 flex-1">
+          <div className="flex items-center gap-4">
+            <h1 className="text-3xl md:text-4xl font-bold font-headline">{displayProject.name}</h1>
             {displayProject.dao.reference && (
-              <span className="mr-2 font-mono text-foreground">{displayProject.dao.reference}</span>
+              <Badge variant="outline" className="text-base font-mono">
+                {displayProject.dao.reference}
+              </Badge>
             )}
-            {displayProject.dao.title}
-          </>
-        }
-        actions={
-          <>
-            <StageBadge stage={displayProject.stage} />
+
             {/* Dev Only: Go Back Button */}
             {process.env.NODE_ENV === 'development' && (
               <Button
                 variant="destructive"
                 size="sm"
-                className="flex items-center gap-2"
+                className="ml-auto flex items-center gap-2"
                 onClick={handleDevGoBack}
                 title="Mode Dev: Retourner à l'étape précédente"
               >
@@ -260,11 +258,12 @@ function DaoDetailsContent({ project: displayProject, user }: { project: Project
                 Dev: Étape précédente
               </Button>
             )}
-          </>
-        }
-      />
+          </div>
+          <p className="text-lg text-muted-foreground">{displayProject.dao.title}</p>
+        </div>
+      </div>
       {displayProject.stage && (
-        <Card>
+        <Card className="shadow-lg">
           <CardContent className="p-4 md:p-6">
             <LifecycleTracker currentStage={displayProject.stage} history={displayProject.history} variant="full" />
           </CardContent>
