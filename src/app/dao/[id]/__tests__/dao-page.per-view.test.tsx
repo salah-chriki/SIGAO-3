@@ -43,7 +43,8 @@ describe('/dao/[id] (PER_VIEW_DATA on: the project from /projects/{id}/full)', (
     render(<DaoDetailsPage />);
     expect(screen.queryByRole('heading', { level: 1 })).toBeNull();
     expect(await screen.findByRole('heading', { level: 1, name: 'Nettoyage des chambres froides' })).toBeTruthy();
-    expect(screen.getByText('12/2026')).toBeTruthy();
+    // The reference shows in the breadcrumb (current page) and under the title
+    expect(screen.getAllByText('12/2026')).toHaveLength(2);
     expect(screen.getByText('DAO nettoyage')).toBeTruthy();
     expect(screen.getByTestId('tracker').textContent).toBe('VALIDATION_SM');
     expect((await screen.findByTestId('view')).textContent).toBe('SM view: p1 VALIDATION_SM');

@@ -223,10 +223,9 @@ exports[`revisions are marked treated by the action > SB validate estimation 1`]
 `;
 
 exports[`revisions are marked treated by the action > a CE revision still untreated is shown to SM, ST; for CE/SB the views have no such alert 1`] = `
-"[tab: Actions Contextuelles (selected)]
-[tab: Détails de l'appel d'offres]
-[tab: Échéancier]
-[tab: Historique]
+"## Prochaine action
+À vous d’agir
+Examiner et valider le DAO
 ### Votre Décision
 Validez l'appel d'offres ou demandez des révisions.
 #### Gestion des Documents
@@ -236,7 +235,11 @@ Commentaires / Remarques Obligatoire pour les révisions
 [textarea: Commentaires / RemarquesObligatoire pour les révisions = ""]
 Saisissez un commentaire pour demander des révisions
 [button: Valider l'Appel d'Offres]
-[button: Demander des Révisions (disabled)]"
+[button: Demander des Révisions (disabled)]
+[tab: Détails et documents (selected)]
+[tab: Échéancier]
+[tab: Historique]
+<DaoDetails canEditDocuments=true project=Project#p1@VALIDATION_CE user=User#ce1(CE)>"
 `;
 
 exports[`the awarded bid shown to SOR and TP > SOR: with an awarded bid, with none, and with an amount of 0 1`] = `

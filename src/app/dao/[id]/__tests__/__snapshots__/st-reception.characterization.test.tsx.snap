@@ -433,16 +433,19 @@ exports[`validate or reject the reception > reject: remarks are required, then r
 `;
 
 exports[`validate or reject the reception > shown when a commission exists and there is no report yet 1`] = `
-"[tab: Actions Contextuelles (selected)]
-[tab: Détails du DAO]
-[tab: Échéancier]
-[tab: Historique]
+"## Prochaine action
+À vous d’agir
+Valider la réception provisoire
 ### Suivi de l'Exécution et du Paiement
 Actions relatives à la phase d'exécution et de paiement du projet.
 #### Gestion des Documents
 Vous pouvez consulter ou ajouter des documents relatifs à l'exécution.
 [button: Gérer les documents]
-[button: Valider/Rejeter la Réception]"
+[button: Valider/Rejeter la Réception]
+[tab: Détails et documents (selected)]
+[tab: Échéancier]
+[tab: Historique]
+<DaoDetails canEditDocuments=true project=Project#p1@RECEPTION user=User#st1(ST)>"
 `;
 
 exports[`validate or reject the reception > validate: the project moves to LIQUIDATION and an invoice placeholder is stored 1`] = `
