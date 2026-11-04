@@ -98,7 +98,6 @@ function UserManagementPage() {
       // Changed allUsers to users
       const userToEdit = users.find(u => u.id === userId); // Changed allUsers to users
       if (userToEdit) {
-        console.log('Loading user data for edit:', userToEdit); // Debug log
         setFullName(userToEdit.fullName || '');
         setEmail(userToEdit.email || '');
         setRole(userToEdit.role || 'ST');

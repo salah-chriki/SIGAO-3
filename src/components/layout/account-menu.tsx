@@ -3,7 +3,7 @@
 import { clearDrafts } from '@/lib/form-drafts';
 import { useAuthStore } from '@/stores/auth-store';
 import { useRouter } from 'next/navigation';
-import { Avatar, AvatarImage, AvatarFallback } from '@/components/ui/avatar';
+import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -42,10 +42,6 @@ export function AccountMenu() {
             </p>
           </div>
           <Avatar className="h-11 w-11 border-2 border-primary/50 hover:border-primary focus:ring-accent transition-colors">
-            <AvatarImage
-              src={`https://placehold.co/48x48.png?text=${user.fullName.charAt(0)}`}
-              data-ai-hint="avatar profile"
-            />
             <AvatarFallback>{user.fullName.charAt(0)}</AvatarFallback>
           </Avatar>
         </div>

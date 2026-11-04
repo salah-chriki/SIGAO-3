@@ -6,7 +6,7 @@ import { useDivisionStore } from '@/stores/division-store';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Separator } from '@/components/ui/separator';
-import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
+import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
 import { useRouter } from 'next/navigation';
 import { useMemo } from 'react';
@@ -51,7 +51,6 @@ export default function ProfilePage() {
         <Card className="md:w-1/3 flex-shrink-0">
           <CardHeader className="flex flex-col items-center">
             <Avatar className="h-24 w-24 mb-4">
-              <AvatarImage src={`https://placehold.co/96x96.png?text=${user.fullName.charAt(0)}`} />
               <AvatarFallback className="text-2xl">{user.fullName.charAt(0)}</AvatarFallback>
             </Avatar>
             <CardTitle className="text-xl">{user.fullName}</CardTitle>

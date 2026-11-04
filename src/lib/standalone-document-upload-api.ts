@@ -95,15 +95,6 @@ export async function uploadDocumentToDao(
     formData.append('Description', request.description);
   }
 
-  // Log FormData contents for debugging
-  console.log('FormData contents being sent to backend:', {
-    File: request.file.name,
-    Name: request.name,
-    Category: backendCategory, // Log the backend category value
-    DaoId: request.daoId,
-    Description: request.description || 'Not provided',
-  });
-
   // Create XMLHttpRequest for progress tracking
   return new Promise((resolve, reject) => {
     const xhr = new XMLHttpRequest();
@@ -167,9 +158,6 @@ export async function uploadDocumentToDao(
 
     // Set timeout (30 seconds)
     xhr.timeout = 30000;
-
-    // Log the request being sent
-    console.log('Sending upload request to:', `${apiBaseUrl}/documents/upload`);
 
     xhr.send(formData);
   });

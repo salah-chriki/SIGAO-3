@@ -49,8 +49,6 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ daoI
       requestHeaders['Authorization'] = `Bearer ${token}`;
     }
 
-    console.log(`[DAO Documents] Fetching documents for DAO ${daoId}`);
-
     const upstream = await fetch(`${API_URL}/documents/dao/${encodeURIComponent(daoId)}`, {
       method: 'GET',
       headers: requestHeaders,
@@ -104,7 +102,6 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ daoI
     }
 
     // Successful response
-    console.log(`[DAO Documents] Successfully fetched documents for DAO ${daoId}`);
 
     const data = await upstream.text();
     const responseContentType = upstream.headers.get('content-type') || 'application/json';
@@ -244,8 +241,6 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ da
       Authorization: `Bearer ${token}`,
     };
 
-    console.log(`[DAO Documents] Updating documents for DAO ${daoId}`);
-
     const upstream = await fetch(`${API_URL}/documents/dao/${encodeURIComponent(daoId)}`, {
       method: 'PATCH',
       headers: requestHeaders,
@@ -299,7 +294,6 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ da
     }
 
     // Successful response
-    console.log(`[DAO Documents] Successfully updated documents for DAO ${daoId}`);
 
     const data = await upstream.text();
     const responseContentType = upstream.headers.get('content-type') || 'application/json';

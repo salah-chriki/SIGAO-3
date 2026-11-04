@@ -40,8 +40,6 @@ interface NewAwardActionsProps {
 }
 
 export function NewAwardActions({ project }: NewAwardActionsProps) {
-  console.log(project);
-
   const { user } = useAuthStore();
   const { updateProject } = useProjectStore(state => ({ updateProject: state.updateProject }));
   const { addNotification } = useNotificationStore();
@@ -289,7 +287,6 @@ export function NewAwardActions({ project }: NewAwardActionsProps) {
         },
       ],
     };
-    console.log(updatedProject);
 
     await updateProject(updatedProject);
 

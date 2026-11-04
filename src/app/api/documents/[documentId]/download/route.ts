@@ -48,8 +48,6 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ docu
       requestHeaders['Authorization'] = `Bearer ${token}`;
     }
 
-    console.log(`[Download] Attempting to download document ${documentId}`);
-
     const upstream = await fetch(`${API_URL}/documents/${encodeURIComponent(documentId)}/download`, {
       method: 'GET',
       headers: requestHeaders,
@@ -132,8 +130,6 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ docu
     if (!responseHeaders.has('content-disposition')) {
       responseHeaders.set('content-disposition', `attachment; filename="document-${documentId}"`);
     }
-
-    console.log(`[Download] Successfully streaming document ${documentId}`);
 
     return new Response(upstream.body, {
       status: 200,

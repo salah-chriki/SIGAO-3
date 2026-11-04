@@ -200,13 +200,6 @@ export function EditableDaoDocuments({
         const authHeaders = authToken ? { Authorization: `Bearer ${authToken}` } : {};
         const apiBaseUrl = getApiBaseUrl();
 
-        console.log('Updating document metadata:', {
-          documentId: doc.id,
-          updates,
-          hasToken: !!authToken,
-          apiUrl: `${apiBaseUrl}/documents/${doc.id}`,
-        });
-
         // Prepare request payload with proper format for C# API
         const requestPayload: { Name?: string; Category?: string; Description?: string } = {};
 
@@ -228,8 +221,6 @@ export function EditableDaoDocuments({
         if (updates.description !== undefined) {
           requestPayload.Description = updates.description;
         }
-
-        console.log('Sending update request payload:', requestPayload);
 
         const response = await fetch(`${apiBaseUrl}/documents/${doc.id}`, {
           method: 'PATCH',
@@ -289,7 +280,6 @@ export function EditableDaoDocuments({
           const responseText = await response.text();
           if (responseText.trim()) {
             result = JSON.parse(responseText);
-            console.log('Document metadata update successful:', result);
           } else {
             result = { success: true }; // Empty response is OK for updates
           }
@@ -507,13 +497,6 @@ export function EditableDaoDocuments({
     setIsReplacingFile(true);
 
     try {
-      console.log('Replacing file for document:', {
-        documentId: documentToReplace.id,
-        originalName: documentToReplace.name,
-        newFileName: replaceFile.name,
-        newFileSize: replaceFile.size,
-      });
-
       const response = await replaceDocumentFile(documentToReplace.id, replaceFile);
 
       // Update the document in local state with the response from backend
@@ -584,13 +567,6 @@ export function EditableDaoDocuments({
       try {
         const authHeaders = createAuthHeaders();
         const apiBaseUrl = getApiBaseUrl();
-
-        console.log('Deleting document:', {
-          documentId: doc.id,
-          documentName: doc.name,
-          hasAuthHeaders: !!authHeaders.Authorization,
-          apiUrl: `${apiBaseUrl}/documents/${doc.id}`,
-        });
 
         const response = await fetch(`${apiBaseUrl}/documents/${doc.id}`, {
           method: 'DELETE',
@@ -683,7 +659,6 @@ export function EditableDaoDocuments({
           const responseText = await response.text();
           if (responseText.trim()) {
             result = JSON.parse(responseText);
-            console.log('Document deletion successful:', result);
           } else {
             result = { success: true }; // Empty response is OK for deletions
           }
