@@ -36,10 +36,6 @@ const ProjectsByDirectionChart = dynamic(() => import('@/components/admin/report
   loading: () => <ChartSkeleton />,
   ssr: false,
 });
-const PendingActionsWidget = dynamic(
-  () => import('@/components/admin/dashboard/pending-actions-widget').then(mod => mod.PendingActionsWidget),
-  { loading: () => <ChartSkeleton />, ssr: false }
-);
 
 interface AdminDashboardProps {
   user: User;
@@ -119,10 +115,8 @@ export default function Dashboard({ user }: AdminDashboardProps) {
         </div>
       </div>
 
-      <div className="grid gap-6 md:grid-cols-2">
-        <RecentActivity history={recentHistory} />
-        <PendingActionsWidget />
-      </div>
+      {/* The pending-actions queue moved to the top of the page, as the supervision inbox (RoleHome) */}
+      <RecentActivity history={recentHistory} />
     </div>
   );
 }

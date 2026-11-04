@@ -8,7 +8,9 @@ import SbDashboard from '@/app/dashboard/components/sb-dashboard';
 import TpDashboard from '@/app/dashboard/components/tp-dashboard';
 import SorDashboard from '@/app/dashboard/components/sor-dashboard';
 import Dashboard from '@/app/dashboard/components/dashboard';
+import { RoleHome } from '@/app/dashboard/components/role-home';
 import { useAuthStore } from '@/stores/auth-store';
+import type { User } from '@/lib/types';
 import { useProjectsDataset } from '@/hooks/use-projects-dataset';
 import { dashboardReadsProjectList } from '@/lib/per-view-data';
 
@@ -20,12 +22,17 @@ export default function DashboardPage() {
     redirect('/login');
   }
 
+  // FunctionalAdmin has no dossiers: straight to user management
+  if (user.role === 'FunctionalAdmin') redirect('/users');
+
+  return <RoleHome user={user}>{renderRoleDashboard(user)}</RoleHome>;
+}
+
+function renderRoleDashboard(user: User) {
   switch (user.role) {
     case 'Admin':
     case 'Consultant':
       return <Dashboard user={user} />;
-    case 'FunctionalAdmin':
-      redirect('/users');
     case 'ST':
       return <StDashboard user={user} />;
     case 'SM':

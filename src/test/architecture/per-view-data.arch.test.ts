@@ -125,7 +125,19 @@ describe('ADR 0002 step 2: Admin dashboard with PER_VIEW_DATA', () => {
   });
 
   it('(detector check) the seam holds the old path', () => {
-    expect(projectListReads(reachable(widget, 'usePendingActionInput'))).not.toEqual([]);
+    expect(projectListReads(reachable('hooks/use-pending-action-input.ts', 'usePendingActionInput'))).not.toEqual([]);
+  });
+
+  it('the supervision inbox at the top of the Admin home reads it only through the same seam', () => {
+    expect(
+      projectListReads(
+        reachable('app/dashboard/components/role-home.tsx', 'SupervisionTasks', ['usePendingActionInput'])
+      )
+    ).toEqual([]);
+  });
+
+  it('(detector check) the role inbox, which still reads the project list, is flagged', () => {
+    expect(projectListReads(reachable('app/dashboard/components/role-home.tsx', 'MyTasks'))).not.toEqual([]);
   });
 
   it('the Admin dashboard does not read the project list', () => {
