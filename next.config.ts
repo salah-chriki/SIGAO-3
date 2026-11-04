@@ -1,36 +1,14 @@
 import type { NextConfig } from 'next';
 
 const nextConfig: NextConfig = {
-  /* config options here */
-  typescript: {
-    ignoreBuildErrors: true,
-  },
+  // Type errors fail the build (CI has no separate tsc step). ESLint is not installed, so `next build` skips it.
   eslint: {
     ignoreDuringBuilds: true,
-  },
-  images: {
-    remotePatterns: [
-      {
-        protocol: 'https',
-        hostname: 'placehold.co',
-        port: '',
-        pathname: '/**',
-      },
-    ],
   },
   // Performance optimizations
   experimental: {
     optimizePackageImports: ['lucide-react'],
   },
-  turbopack: {
-    rules: {
-      '*.svg': {
-        loaders: ['@svgr/webpack'],
-        as: '*.js',
-      },
-    },
-  },
-  // Bundle analyzer and compression
   compress: true,
   poweredByHeader: false,
   async rewrites() {
