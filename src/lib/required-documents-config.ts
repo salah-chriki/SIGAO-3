@@ -5,6 +5,8 @@
 
 import type { ProjectStage, DocumentCategory } from './types';
 import { PROJECT_STAGES } from './organization';
+import { isFlagOn } from './feature-flags';
+import { requiredToSubmit } from './document-categories';
 
 /**
  * Maps each project stage to required document categories
@@ -31,6 +33,8 @@ export const REQUIRED_DOCUMENTS_BY_STAGE: Record<ProjectStage, DocumentCategory[
  * @returns Array of required document categories
  */
 export function getRequiredDocumentsForStage(stage: ProjectStage): DocumentCategory[] {
+  // v2 (decision 4): the note is required too; the list then comes from lib/document-categories.ts
+  if (isFlagOn('DAO_DOCUMENTS_V2')) return requiredToSubmit(stage);
   return REQUIRED_DOCUMENTS_BY_STAGE[stage] || [];
 }
 

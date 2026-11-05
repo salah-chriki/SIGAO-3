@@ -1,0 +1,177 @@
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import { render, screen, waitFor, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { guessCategory, requiredToSubmit } from '@/lib/document-categories';
+import { getRequiredDocumentsForStage } from '@/lib/required-documents-config';
+import { formatSize, kindOf, canPreview } from '../file-kinds';
+
+vi.mock('next/navigation', () => ({ useParams: () => ({ id: 'p1' }) }));
+vi.mock('@/hooks/use-toast', () => ({ useToast: () => ({ toast: vi.fn() }) }));
+
+import { DocumentsSection } from '../documents-section';
+
+const doc = (id: string, name: string, category: string, extra: Record<string, unknown> = {}) => ({
+  id,
+  name,
+  url: `/uploads/${name}`,
+  size: 2048,
+  category,
+  type: name.endsWith('.xlsx') ? 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' : 'application/pdf',
+  uploadedBy: 'st',
+  uploaderName: 'K. Alaoui',
+  uploaderActive: true,
+  fileVersion: 1,
+  updatedAt: '2026-10-28T10:12:00Z',
+  ...extra,
+});
+
+let documents: unknown[] = [];
+let reads: string[] = [];
+const posted: string[] = [];
+
+function mockApi() {
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(async (url: string, init?: RequestInit) => {
+      if (url.includes('/consultations?mine=current'))
+        return new Response(JSON.stringify({ data: reads.map(documentId => ({ documentId })) }), { status: 200 });
+      if (url.endsWith('/consultations') && init?.method === 'POST') {
+        const id = url.split('/')[3];
+        posted.push(id);
+        reads.push(id);
+        return new Response(JSON.stringify({ data: {} }), { status: 200 });
+      }
+      if (url.startsWith('/api/documents/dao/')) return new Response(JSON.stringify({ data: documents }), { status: 200 });
+      if (url.includes('/download')) return new Response(new Blob(['%PDF']), { status: 200 });
+      return new Response('{}', { status: 404 });
+    })
+  );
+}
+
+const project = (stage: string) => ({ id: 'p1', dao: { stage } });
+const user = (id: string, role: string) => ({ id, role, fullName: role, email: '', password: '', isActive: true }) as never;
+
+beforeEach(() => {
+  window.__SIGAO_FLAGS__ = { DAO_DOCUMENTS_V2: true };
+  documents = [];
+  reads = [];
+  posted.length = 0;
+  mockApi();
+});
+afterEach(() => {
+  delete window.__SIGAO_FLAGS__;
+  vi.unstubAllGlobals();
+});
+
+describe('dossier pieces', () => {
+  it('guesses the piece from whole words, not substrings', () => {
+    expect(guessCategory('marche.pdf')).toBe('Marché'); // was RC ("ma-rc-he")
+    expect(guessCategory('Dossier_AO.pdf')).toBe('Autre'); // was OS ("d-os-sier")
+    expect(guessCategory('Proposition_financiere.xlsx')).toBe('Autre');
+    expect(guessCategory('Accord DG.pdf')).toBe('Accord du DG');
+    expect(guessCategory('CPS_AO_12-2026.docx')).toBe('CPS');
+    expect(guessCategory('Règlement de consultation.docx')).toBe('RC');
+    expect(guessCategory('Note_de_presentation.doc')).toBe('Note de présentation');
+    expect(guessCategory('Avis_AO.pdf')).toBe('Avis de l’appel d’offre');
+  });
+
+  it('requires the note at submission when v2 is on, and keeps the old list when off', () => {
+    expect(requiredToSubmit('ELABORATION')).toEqual(['Avis de l’appel d’offre', 'RC', 'CPS', 'Note de présentation']);
+    expect(getRequiredDocumentsForStage('ELABORATION')).toContain('Note de présentation');
+    window.__SIGAO_FLAGS__ = { DAO_DOCUMENTS_V2: false };
+    expect(getRequiredDocumentsForStage('ELABORATION')).toEqual(['CPS', 'RC', 'Avis de l’appel d’offre']);
+  });
+
+  it('knows which formats can be shown in the page', () => {
+    expect(kindOf('a.docx')).toBe('word');
+    expect(kindOf('b.xlsx')).toBe('excel');
+    expect(canPreview(kindOf('c.doc'))).toBe(false);
+    expect(canPreview(kindOf('d.xls'))).toBe(false);
+    expect(formatSize(2.1 * 1024 * 1024)).toBe('2,1 Mo');
+  });
+});
+
+describe('DocumentsSection', () => {
+  it('shows the ST what is missing, each empty piece as its own add button', async () => {
+    documents = [doc('c1', 'CPS.docx', 'Cps'), doc('a1', 'Avis.docx', 'AvisDeLAppelDOffre')];
+    render(<DocumentsSection project={project('ELABORATION')} user={user('st', 'ST')} canEdit />);
+
+    expect(await screen.findByText('2 sur 4 pièces requises · 2 documents')).toBeInTheDocument();
+    expect(screen.getByText(/Manque : Règlement de consultation \(RC\), Note de présentation/)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Ajouter le RC/ })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Ajouter la note/ })).toBeInTheDocument();
+    expect(screen.getAllByText('Manquant')).toHaveLength(2);
+    // own files can be managed
+    expect(screen.getByRole('button', { name: 'Autres actions : CPS.docx' })).toBeInTheDocument();
+  });
+
+  it('never calls anything missing while the list is loading or failed', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => new Response('', { status: 500 })));
+    render(<DocumentsSection project={project('ELABORATION')} user={user('st', 'ST')} canEdit />);
+    expect(await screen.findByText('Impossible de charger les documents.')).toBeInTheDocument();
+    expect(screen.queryByText('Manquant')).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Réessayer/ })).toBeInTheDocument();
+  });
+
+  it('lets the CE read each required piece; the read is recorded on the server once shown', async () => {
+    documents = [
+      doc('a1', 'Avis.pdf', 'AvisDeLAppelDOffre'),
+      doc('r1', 'RC.pdf', 'Rc'),
+      doc('c1', 'CPS.pdf', 'Cps'),
+      doc('n1', 'Note.doc', 'NoteDePresentation', { type: 'application/msword' }),
+      doc('o1', 'Bordereau.xlsx', 'Autre'),
+    ];
+    reads = ['a1'];
+    render(<DocumentsSection project={project('VALIDATION_CE')} user={user('ce', 'CE')} canEdit={false} />);
+
+    expect(await screen.findByText('1 sur 4 documents lus')).toBeInTheDocument();
+    // the optional bordereau never needs reading
+    expect(screen.queryByRole('button', { name: 'Lire Bordereau.xlsx' })).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Aperçu : Bordereau.xlsx' })).toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole('button', { name: 'Lire RC.pdf' }));
+    const dialog = await screen.findByRole('dialog');
+    // jsdom doesn't load iframes: fire the load the browser would
+    const frame = await waitFor(() => {
+      const f = dialog.querySelector('iframe');
+      if (!f) throw new Error('no iframe yet');
+      return f;
+    });
+    frame.dispatchEvent(new Event('load'));
+    await waitFor(() => expect(posted).toEqual(['r1']));
+    await waitFor(() => expect(screen.getByText('2 sur 4 documents lus')).toBeInTheDocument());
+  });
+
+  it('counts an old .doc as read only once it is downloaded', async () => {
+    documents = [doc('n1', 'Note.doc', 'NoteDePresentation', { type: 'application/msword' })];
+    vi.stubGlobal('URL', Object.assign(URL, { createObjectURL: () => 'blob:x', revokeObjectURL: () => undefined }));
+    render(<DocumentsSection project={project('VALIDATION_SM')} user={user('sm', 'SM')} canEdit />);
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Lire Note.doc' }));
+    const dialog = await screen.findByRole('dialog');
+    expect(within(dialog).getByText(/Aperçu impossible pour le format Word 97-2003/)).toBeInTheDocument();
+    expect(posted).toEqual([]);
+    await userEvent.click(within(dialog).getByRole('button', { name: /Télécharger/ }));
+    await waitFor(() => expect(posted).toEqual(['n1']));
+  });
+
+  it('read-only: same layout, no actions, and says who can act', async () => {
+    documents = [doc('c1', 'CPS.docx', 'Cps')];
+    render(<DocumentsSection project={project('VALIDATION_CE')} user={user('st', 'ST')} canEdit={false} />);
+    expect(await screen.findByText(/seul le CE peut modifier les documents/)).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Autres actions/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Ajouter/ })).not.toBeInTheDocument();
+  });
+
+  it('lets the SM fix a file whose uploader is inactive, and only that one', async () => {
+    documents = [
+      doc('r1', 'RC.pdf', 'Rc', { uploadedBy: 'gone', uploaderName: 'Y. Tazi', uploaderActive: false }),
+      doc('c1', 'CPS.pdf', 'Cps'),
+    ];
+    reads = ['r1', 'c1'];
+    render(<DocumentsSection project={project('READY_FOR_PUBLICATION')} user={user('sm', 'SM')} canEdit />);
+    expect(await screen.findByRole('button', { name: 'Autres actions : RC.pdf' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Autres actions : CPS.pdf' })).not.toBeInTheDocument();
+    expect(screen.getByText('(compte désactivé)', { exact: false })).toBeInTheDocument();
+  });
+});

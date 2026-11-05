@@ -6,6 +6,8 @@
 import { useCallback, useState, useEffect } from 'react';
 import { useAuthStore } from '@/stores/auth-store';
 import type { Document } from '@/lib/types';
+import { isFlagOn } from '@/lib/feature-flags';
+import { createAuthHeaders } from '@/lib/auth-utils';
 
 interface ConsultationRecord {
   documentId: string;
@@ -36,6 +38,92 @@ function readConsultedIds(storageKey: string): Set<string> {
  * @returns Object with consultation tracking methods and queries
  */
 export function useDocumentConsultation(projectId: string) {
+  // Both are called on every render (rules of hooks); only the active one fetches or stores anything.
+  const v2 = isFlagOn('DAO_DOCUMENTS_V2');
+  const local = useLocalDocumentConsultation(projectId, !v2);
+  const server = useServerDocumentConsultation(projectId, v2);
+  return v2 ? server : local;
+}
+
+/** Fired after a read is recorded or a file is replaced, so every mounted copy of the hook refetches. */
+export const SERVER_CONSULTATION_EVENT = 'document-consultation-server-updated';
+
+export function notifyConsultationsChanged(projectId: string) {
+  if (typeof window !== 'undefined')
+    window.dispatchEvent(new CustomEvent(SERVER_CONSULTATION_EVENT, { detail: { projectId } }));
+}
+
+/**
+ * Dossier v2 (decision 5): reads are recorded on the server per file version and stage, and the server enforces them
+ * when the DAO moves on. The set holds the ids of documents whose CURRENT version the user read at the CURRENT stage.
+ */
+function useServerDocumentConsultation(projectId: string, active: boolean) {
+  const [ids, setIds] = useState<Set<string>>(new Set());
+
+  const refresh = useCallback(async () => {
+    if (!active || !projectId) return;
+    try {
+      const res = await fetch(`/api/documents/dao/${encodeURIComponent(projectId)}/consultations?mine=current`, {
+        credentials: 'include',
+        headers: createAuthHeaders(),
+        cache: 'no-store',
+      });
+      if (!res.ok) return;
+      const json = await res.json();
+      const rows: { documentId: string }[] = json?.data ?? [];
+      setIds(new Set(rows.map(r => r.documentId)));
+    } catch (error) {
+      console.warn('Failed to load reading records:', error);
+    }
+  }, [active, projectId]);
+
+  useEffect(() => {
+    if (!active) return;
+    void refresh();
+    const onChange = (event: Event) => {
+      if ((event as CustomEvent<{ projectId: string }>).detail?.projectId === projectId) void refresh();
+    };
+    window.addEventListener(SERVER_CONSULTATION_EVENT, onChange);
+    return () => window.removeEventListener(SERVER_CONSULTATION_EVENT, onChange);
+  }, [active, projectId, refresh]);
+
+  const markAsConsulted = useCallback(
+    async (documentId: string, action: 'viewed' | 'downloaded' = 'viewed') => {
+      if (!active || !documentId) return;
+      setIds(prev => new Set([...prev, documentId]));
+      try {
+        const res = await fetch(`/api/documents/${encodeURIComponent(documentId)}/consultations`, {
+          method: 'POST',
+          credentials: 'include',
+          headers: { 'content-type': 'application/json', ...createAuthHeaders() },
+          body: JSON.stringify({ method: action === 'downloaded' ? 'download' : 'preview' }),
+        });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      } catch (error) {
+        console.warn('Failed to record the read:', error);
+      }
+      notifyConsultationsChanged(projectId);
+    },
+    [active, projectId]
+  );
+
+  const isConsulted = useCallback((documentId: string) => ids.has(documentId), [ids]);
+  const getConsultedIds = useCallback(() => ids, [ids]);
+  const areAllConsulted = useCallback(
+    (documents: Document[]) => documents.every(doc => ids.has(doc.id || '')),
+    [ids]
+  );
+  const getUnConsultedDocuments = useCallback(
+    (documents: Document[]) => documents.filter(doc => !ids.has(doc.id || '')),
+    [ids]
+  );
+  // Reading records are evidence: they are never cleared from the client
+  const clearHistory = useCallback(() => undefined, []);
+
+  return { markAsConsulted, isConsulted, getConsultedIds, areAllConsulted, getUnConsultedDocuments, clearHistory, refresh };
+}
+
+function useLocalDocumentConsultation(projectId: string, active: boolean) {
   const { user } = useAuthStore();
   const [consultedDocumentIds, setConsultedDocumentIds] = useState<Set<string>>(new Set());
 
@@ -49,6 +137,7 @@ export function useDocumentConsultation(projectId: string) {
   // marking a doc as consulted must broadcast to all instances) AND with
   // other tabs via the native `storage` event.
   useEffect(() => {
+    if (!active) return;
     const storageKey = getStorageKey();
     setConsultedDocumentIds(readConsultedIds(storageKey));
 
@@ -72,7 +161,7 @@ export function useDocumentConsultation(projectId: string) {
       window.removeEventListener(CONSULTATION_UPDATE_EVENT, handleSameTabUpdate);
       window.removeEventListener('storage', handleCrossTabUpdate);
     };
-  }, [getStorageKey]);
+  }, [getStorageKey, active]);
 
   /**
    * Mark a document as consulted (viewed or downloaded)
@@ -81,7 +170,7 @@ export function useDocumentConsultation(projectId: string) {
    */
   const markAsConsulted = useCallback(
     (documentId: string, action: 'viewed' | 'downloaded' = 'viewed') => {
-      if (!user) return;
+      if (!user || !active) return;
 
       setConsultedDocumentIds(prev => new Set([...prev, documentId]));
 
@@ -117,7 +206,7 @@ export function useDocumentConsultation(projectId: string) {
         window.dispatchEvent(new CustomEvent(CONSULTATION_UPDATE_EVENT, { detail: { storageKey } }));
       }
     },
-    [user, getStorageKey]
+    [user, getStorageKey, active]
   );
 
   /**
@@ -174,6 +263,8 @@ export function useDocumentConsultation(projectId: string) {
     window.dispatchEvent(new CustomEvent(CONSULTATION_UPDATE_EVENT, { detail: { storageKey } }));
   }, [getStorageKey]);
 
+  const refresh = useCallback(async () => undefined, []);
+
   return {
     markAsConsulted,
     isConsulted,
@@ -181,5 +272,6 @@ export function useDocumentConsultation(projectId: string) {
     areAllConsulted,
     getUnConsultedDocuments,
     clearHistory,
+    refresh,
   };
 }

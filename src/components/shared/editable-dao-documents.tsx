@@ -60,12 +60,22 @@ import { DocumentSkeleton } from '@/components/shared/document-management/docume
 import { useDocumentConsultation } from '@/hooks/useDocumentConsultation';
 import { DocumentChecklist } from '@/components/shared/document-checklist';
 import { PROJECT_STAGES } from '@/lib/types';
+import { isFlagOn } from '@/lib/feature-flags';
+import { DocumentsSection } from './dao-documents-v2/documents-section';
+
+/**
+ * "Documents du DAO": v2 (ux-audit phase 3) behind the DAO_DOCUMENTS_V2 flag, else the original component. Same
+ * props either way, so the role views and their characterization snapshots don't change.
+ */
+export function EditableDaoDocuments(props: EditableDaoDocumentsProps) {
+  return isFlagOn('DAO_DOCUMENTS_V2') ? <DocumentsSection {...props} /> : <EditableDaoDocumentsV1 {...props} />;
+}
 
 /**
  * Enhanced document management component with improved accessibility,
  * modular architecture, and modern design patterns
  */
-export function EditableDaoDocuments({
+function EditableDaoDocumentsV1({
   project,
   user,
   canEdit,

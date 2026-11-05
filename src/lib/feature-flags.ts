@@ -8,6 +8,9 @@
 export interface RuntimeFlags {
   /** perf/adr/0001: load session start-up data with one server action instead of six */
   SESSION_BOOTSTRAP?: boolean;
+  /** ux-audit phase 3: the "Documents du DAO" v2 section, server-side reading records and gates. Switch on together
+   *  with the API's DocumentManagement:DossierV2Enabled. */
+  DAO_DOCUMENTS_V2?: boolean;
 }
 
 declare global {
@@ -18,6 +21,7 @@ declare global {
 
 const buildTimeFlags: RuntimeFlags = {
   SESSION_BOOTSTRAP: process.env.NEXT_PUBLIC_SESSION_BOOTSTRAP === '1',
+  DAO_DOCUMENTS_V2: process.env.NEXT_PUBLIC_DAO_DOCUMENTS_V2 === '1',
 };
 
 export function isFlagOn(name: keyof RuntimeFlags): boolean {
