@@ -197,6 +197,44 @@ describe('/daos', () => {
     expect(options).toEqual(['Toutes les directions', 'Direction A', 'Direction B']);
   });
 
+  // Pinned before perf round 2 D1 (project options rendered only while the list is open): same options, same
+  // request, same label in the closed trigger, including after the page re-renders.
+  it('project filter: options are the facet masters present in the store, after "Tous les projets"', async () => {
+    const user = userEvent.setup();
+    render(<DaosPage />);
+    await screen.findByRole('table');
+    expect(screen.getByRole('combobox', { name: 'Projet' })).toHaveTextContent('Tous les projets');
+    await user.click(screen.getByRole('combobox', { name: 'Projet' }));
+    const options = (await screen.findAllByRole('option')).map(o => o.textContent);
+    expect(options).toEqual(['Tous les projets', 'Programme']);
+  });
+
+  it('project filter: choosing a project sends it and resets to page 1', async () => {
+    const user = userEvent.setup();
+    render(<DaosPage />);
+    await screen.findByRole('table');
+    await user.click(screen.getByRole('button', { name: 'Suivant' }));
+    await waitFor(() => expect(screen.getByText('Page 2 sur 6')).toBeInTheDocument());
+    await user.click(screen.getByRole('combobox', { name: 'Projet' }));
+    await user.click(await screen.findByRole('option', { name: 'Programme' }));
+    await waitFor(() => expect(backend.queries.at(-1)).toMatchObject({ projectMaster: 'm1', page: '1' }));
+  });
+
+  it('project filter: the closed trigger keeps showing the chosen project while the page re-renders', async () => {
+    const user = userEvent.setup();
+    render(<DaosPage />);
+    await screen.findByRole('table');
+    await user.click(screen.getByRole('combobox', { name: 'Projet' }));
+    await user.click(await screen.findByRole('option', { name: 'Programme' }));
+    await waitFor(() => expect(screen.queryByRole('listbox')).not.toBeInTheDocument());
+    expect(screen.getByRole('combobox', { name: 'Projet' })).toHaveTextContent('Programme');
+    await user.type(screen.getByPlaceholderText('Titre, référence...'), 'x');
+    await waitFor(() => expect(backend.queries.at(-1)).toMatchObject({ search: 'x', projectMaster: 'm1' }), {
+      timeout: 2000,
+    });
+    expect(screen.getByRole('combobox', { name: 'Projet' })).toHaveTextContent('Programme');
+  });
+
   it('Export fetches every matching row (pageSize 0) with the current filters', async () => {
     const user = userEvent.setup();
     render(<DaosPage />);
