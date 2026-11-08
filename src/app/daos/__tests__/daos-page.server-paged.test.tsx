@@ -235,6 +235,27 @@ describe('/daos', () => {
     expect(screen.getByRole('combobox', { name: 'Projet' })).toHaveTextContent('Programme');
   });
 
+  it('project filter: a list longer than one batch ends up complete and in order, the chosen one included', async () => {
+    const many = Array.from({ length: 450 }, (_, i) => ({
+      id: `m${i + 1}`,
+      title: `P${String(i + 1).padStart(3, '0')}`,
+    }));
+    useProjectMasterStore.setState({ projectMasters: many as never });
+    backend.facets = { ...backend.facets, projectMasterIds: many.map(m => m.id) };
+    const user = userEvent.setup();
+    render(<DaosPage />);
+    await screen.findByRole('table');
+    await user.click(screen.getByRole('combobox', { name: 'Projet' }));
+    await user.click(await screen.findByRole('option', { name: 'P003' }));
+    await waitFor(() => expect(backend.queries.at(-1)).toMatchObject({ projectMaster: 'm3' }));
+    await user.click(screen.getByRole('combobox', { name: 'Projet' }));
+    await waitFor(() => expect(screen.getAllByRole('option')).toHaveLength(451), { timeout: 3000 });
+    expect(screen.getAllByRole('option').map(o => o.textContent)).toEqual([
+      'Tous les projets',
+      ...many.map(m => m.title),
+    ]);
+  });
+
   it('Export fetches every matching row (pageSize 0) with the current filters', async () => {
     const user = userEvent.setup();
     render(<DaosPage />);

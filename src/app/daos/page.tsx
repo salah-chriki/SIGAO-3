@@ -75,14 +75,18 @@ function AdminDaosEmptyState() {
   );
 }
 
-// One table row, memoized: typing in the search box re-renders the page, and without this every row
-// re-rendered on each keystroke (search INP ~1.9 s at 500 rows; perf/FIXES.md, L4)
+// Options mounted per batch while the project list opens (see ProjectFilter)
+const PROJECT_OPTIONS_BATCH = 200;
+
 /**
  * The "Projet" filter. Admin has one option per project master with a DAO (2,658 on the perf data), and Radix
  * Select renders its items even while closed, so each of the page's re-renders (every keystroke, every other
  * filter) reconciled them all: ~1 s of long tasks per visit and INP over 200 ms (SIGAO-API perf/round-2, D1).
- * Here the full list is mounted only while it is open; closed, only "all" and the current choice are rendered,
- * which is what the trigger needs for its label. Memoised, so the page's other re-renders skip it.
+ * - Closed, only "all" and the current choice are rendered, which is what the trigger needs for its label.
+ *   Memoised, so the page's other re-renders skip it.
+ * - Opening mounted every option in one task (~400 ms INP for Admin). The list now opens with its first batch
+ *   (plus the current choice, which Radix scrolls to) and the rest is added one batch per frame, so the list paints
+ *   at once and no single task blocks input for long. Same control, same options, same order once complete.
  */
 const ProjectFilter = memo(function ProjectFilter({
   value,
@@ -94,7 +98,17 @@ const ProjectFilter = memo(function ProjectFilter({
   onChange: (value: string) => void;
 }) {
   const [open, setOpen] = useState(false);
-  const shown = open ? options : options.filter(pm => pm.id === value);
+  const [count, setCount] = useState(PROJECT_OPTIONS_BATCH);
+  useEffect(() => {
+    if (!open) {
+      setCount(PROJECT_OPTIONS_BATCH);
+      return;
+    }
+    if (count >= options.length) return;
+    const frame = requestAnimationFrame(() => setCount(c => c + PROJECT_OPTIONS_BATCH));
+    return () => cancelAnimationFrame(frame);
+  }, [open, count, options.length]);
+  const shown = open ? options.filter((pm, i) => i < count || pm.id === value) : options.filter(pm => pm.id === value);
   return (
     <Select value={value} onValueChange={onChange} open={open} onOpenChange={setOpen}>
       <SelectTrigger id="pm-filter">
@@ -112,6 +126,8 @@ const ProjectFilter = memo(function ProjectFilter({
   );
 });
 
+// One table row, memoized: typing in the search box re-renders the page, and without this every row
+// re-rendered on each keystroke (search INP ~1.9 s at 500 rows; perf/FIXES.md, L4)
 const DaoRow = memo(function DaoRow({ p }: { p: ProjectSummary }) {
   return (
     <TableRow>
