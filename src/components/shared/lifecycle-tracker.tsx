@@ -11,7 +11,7 @@
  *   never reached are shown with red ✗ icons instead of green ✓ icons.
  *
  * Used in:
- *   - `stage-progress.tsx` (full variant — behind "Voir le détail des étapes" on the DAO page)
+ *   - `stage-progress.tsx` (full variant — the progress card on the DAO page)
  *   - `project-card.tsx`   (compact variant — dashboard card footer)
  */
 
@@ -172,7 +172,7 @@ export function LifecycleTracker({ currentStage, history, variant = 'full' }: Li
       role="region"
       aria-label="Détail des étapes du dossier"
       tabIndex={0}
-      className="scrollbar-themed relative flex items-stretch justify-between gap-2 overflow-x-auto p-1 -mx-1"
+      className="scrollbar-themed relative flex items-stretch justify-between gap-1.5 overflow-x-auto p-1 -mx-1"
     >
       {PHASES.map((phase, phaseIndex) => {
         const phaseStagesIndices = phase.stages.map(s => STAGES.indexOf(s));
@@ -197,12 +197,12 @@ export function LifecycleTracker({ currentStage, history, variant = 'full' }: Li
         let dateRange = '';
         if (phaseDates.length > 0) {
           const startDate = new Date(Math.min(...phaseDates.map(d => d.getTime())));
-          dateRange = format(startDate, 'd MMMM yyyy', { locale: fr });
+          dateRange = format(startDate, 'd MMM yyyy', { locale: fr });
 
           if (isPhaseCompleted && phaseEndDates.length > 0) {
             const endDate = new Date(Math.max(...phaseEndDates.map(d => d.getTime())));
             if (startDate.getTime() !== endDate.getTime()) {
-              dateRange += ` - ${format(endDate, 'd MMMM yyyy', { locale: fr })}`;
+              dateRange += ` - ${format(endDate, 'd MMM yyyy', { locale: fr })}`;
             }
           } else if (isPhaseActive) {
             dateRange += ` - en cours`;
@@ -214,14 +214,14 @@ export function LifecycleTracker({ currentStage, history, variant = 'full' }: Li
             <div
               data-active-phase={isPhaseActive ? 'true' : undefined}
               className={cn(
-                'flex-1 min-w-[280px] p-4 rounded-xl border',
+                'flex-1 min-w-[230px] rounded-lg border px-3 py-2.5',
                 isPhaseSkipped ? 'border-destructive/30' : isPhaseActive ? phase.borderColorClass : 'border-border',
                 isPhaseSkipped ? 'bg-destructive/5' : isPhaseCompleted ? 'bg-success/5' : phase.colorClass
               )}
             >
               <p
                 className={cn(
-                  'font-bold',
+                  'text-sm font-bold leading-tight',
                   isPhaseSkipped
                     ? 'text-destructive'
                     : isPhaseActive
@@ -233,8 +233,8 @@ export function LifecycleTracker({ currentStage, history, variant = 'full' }: Li
               >
                 {phase.title}
               </p>
-              <p className="text-xs text-muted-foreground">{dateRange || 'À venir'}</p>
-              <ul className="mt-4 space-y-3">
+              <p className="mt-0.5 text-xs text-muted-foreground">{dateRange || 'À venir'}</p>
+              <ul className="mt-2 space-y-1">
                 {phase.stages.map(stage => {
                   const stageIndex = STAGES.indexOf(stage);
                   // ── Stage-level state ──
@@ -278,16 +278,16 @@ export function LifecycleTracker({ currentStage, history, variant = 'full' }: Li
                     <li
                       key={stage}
                       aria-current={isActive ? 'step' : undefined}
-                      className="flex justify-between items-center text-sm"
+                      className="flex items-center justify-between gap-2 text-[13px] leading-5"
                     >
-                      <div className={cn('flex items-center gap-2', textColor)}>
-                        <Icon className={cn('w-4 h-4', iconColor)} aria-hidden="true" />
+                      <div className={cn('flex min-w-0 items-center gap-1.5', textColor)}>
+                        <Icon className={cn('h-3.5 w-3.5 shrink-0', iconColor)} aria-hidden="true" />
                         {stageText}
                         <span className="sr-only">, {stateText}</span>
                       </div>
                       {stageEndDate && isCompleted && (
                         <span className="shrink-0 whitespace-nowrap text-xs tabular-nums text-muted-foreground">
-                          {format(stageEndDate, 'd MMMM yyyy', { locale: fr })}
+                          {format(stageEndDate, 'd MMM yyyy', { locale: fr })}
                         </span>
                       )}
                     </li>
@@ -296,7 +296,7 @@ export function LifecycleTracker({ currentStage, history, variant = 'full' }: Li
               </ul>
             </div>
             {phaseIndex < PHASES.length - 1 && (
-              <ChevronRight className="w-5 h-5 text-muted-foreground/50 self-center shrink-0" />
+              <ChevronRight className="h-4 w-4 shrink-0 self-center text-muted-foreground/50" aria-hidden="true" />
             )}
           </React.Fragment>
         );

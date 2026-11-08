@@ -134,6 +134,39 @@ export function DashboardPageSkeleton({ sections = 2 }: { sections?: number }) {
   );
 }
 
+/**
+ * The task inbox on the role home, under the page's real header: card title and description, filter pills and the
+ * search field, then the table (Dossier, Action, Étape, [En attente de, Direction,] En attente depuis).
+ */
+export function TaskInboxSkeleton({ supervision = false }: { supervision?: boolean }) {
+  return (
+    <LoadingRegion label="Chargement des dossiers en attente">
+      <Card>
+        <CardHeader className="space-y-3">
+          <div className="space-y-1.5">
+            <Skeleton className="h-6 w-80 max-w-full" />
+            <Skeleton className="h-4 w-full max-w-lg" />
+          </div>
+          <div className="flex flex-col gap-3 md:flex-row md:items-end md:justify-between">
+            <div className="flex flex-wrap gap-2">
+              {['w-20', 'w-28', 'w-24'].map(width => (
+                <Skeleton key={width} className={`h-9 ${width}`} />
+              ))}
+            </div>
+            <div className="w-full space-y-1 md:w-72">
+              <Skeleton className="h-4 w-20 rounded-full" />
+              <Skeleton className="h-10 w-full" />
+            </div>
+          </div>
+        </CardHeader>
+        <CardContent>
+          <TableSkeleton columns={supervision ? 6 : 4} rows={5} badgeColumns={[2]} />
+        </CardContent>
+      </Card>
+    </LoadingRegion>
+  );
+}
+
 /** A list page: card title, filter bar, table */
 function ListPageSkeleton({
   label,

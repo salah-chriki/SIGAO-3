@@ -8,6 +8,22 @@ import { formatSize, kindOf, canPreview } from '../file-kinds';
 vi.mock('next/navigation', () => ({ useParams: () => ({ id: 'p1' }) }));
 vi.mock('@/hooks/use-toast', () => ({ useToast: () => ({ toast: vi.fn() }) }));
 
+// pdf.js in jsdom (no canvas, no worker): a 2-page document whose drawing the test finishes by hand
+let finishDrawing: () => void = () => undefined;
+vi.mock('pdfjs-dist', () => {
+  const drawn = new Promise<void>(resolve => {
+    finishDrawing = resolve;
+  });
+  const page = {
+    getViewport: ({ scale }: { scale: number }) => ({ width: 595 * scale, height: 842 * scale }),
+    render: () => ({ promise: drawn, cancel: () => undefined }),
+  };
+  return {
+    GlobalWorkerOptions: {},
+    getDocument: () => ({ promise: Promise.resolve({ numPages: 2, getPage: async () => page, destroy: async () => undefined }) }),
+  };
+});
+
 import { DocumentsSection } from '../documents-section';
 
 const doc = (id: string, name: string, category: string, extra: Record<string, unknown> = {}) => ({
@@ -131,13 +147,10 @@ describe('DocumentsSection', () => {
 
     await userEvent.click(screen.getByRole('button', { name: 'Lire RC.pdf' }));
     const dialog = await screen.findByRole('dialog');
-    // jsdom doesn't load iframes: fire the load the browser would
-    const frame = await waitFor(() => {
-      const f = dialog.querySelector('iframe');
-      if (!f) throw new Error('no iframe yet');
-      return f;
-    });
-    frame.dispatchEvent(new Event('load'));
+    // pdf.js is mocked: the read is recorded only once its first page has been drawn
+    await within(dialog).findByRole('img', { name: 'Page 1 sur 2' });
+    expect(posted).toEqual([]);
+    finishDrawing();
     await waitFor(() => expect(posted).toEqual(['r1']));
     await waitFor(() => expect(screen.getByText('2 sur 4 documents lus')).toBeInTheDocument());
   });

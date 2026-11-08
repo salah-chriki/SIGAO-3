@@ -74,3 +74,6 @@ reports/mutation/
 
 # vitest run from src/ leaves its cache here
 src/node_modules/
+
+# pdf.js worker, copied from node_modules by scripts/copy-pdf-worker.mjs
+/public/pdf.worker.min.mjs

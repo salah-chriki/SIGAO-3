@@ -1,7 +1,7 @@
 'use client';
 
 import * as React from 'react';
-import { Download, Loader2 } from 'lucide-react';
+import { Download, ExternalLink, Loader2, ZoomIn, ZoomOut } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { createAuthHeaders } from '@/lib/auth-utils';
@@ -102,7 +102,9 @@ export function PreviewDialog({
           <p className="p-6 text-sm text-destructive">L’aperçu n’a pas pu être affiché. Téléchargez le fichier pour le lire.</p>
         )}
         {!failed && canPreview(kind) && !blob && <Preparing label={KIND_LABEL[kind]} />}
-        {!failed && blob && kind === 'pdf' && <PdfPreview blob={blob} title={doc.name} onRendered={rendered} />}
+        {!failed && blob && kind === 'pdf' && (
+          <PdfPreview blob={blob} title={doc.name} onRendered={rendered} onError={() => setFailed(true)} />
+        )}
         {!failed && blob && kind === 'image' && <ImagePreview blob={blob} alt={doc.name} onRendered={rendered} />}
         {!failed && blob && kind === 'word' && <WordPreview blob={blob} onRendered={rendered} onError={() => setFailed(true)} />}
         {!failed && blob && kind === 'excel' && <ExcelPreview blob={blob} onRendered={rendered} onError={() => setFailed(true)} />}
@@ -144,11 +146,220 @@ function useObjectUrl(blob: Blob) {
   return url;
 }
 
-function PdfPreview({ blob, title, onRendered }: { blob: Blob; title: string; onRendered: () => void }) {
-  // typed so the browser's viewer opens it; memoized, or a new Blob each render would loop the effect
-  const typed = React.useMemo(() => new Blob([blob], { type: 'application/pdf' }), [blob]);
-  const url = useObjectUrl(typed);
-  return url ? <iframe src={url} title={title} className="h-[70vh] w-full bg-white" onLoad={onRendered} /> : null;
+type PdfDoc = import('pdfjs-dist').PDFDocumentProxy;
+
+/**
+ * pdf.js, loaded on first use, with its worker so parsing runs off the main thread. The worker is served from
+ * public/ (scripts/copy-pdf-worker.mjs copies it from the installed package): Turbopack doesn't bundle it.
+ */
+async function loadPdfJs() {
+  const pdfjs = await import('pdfjs-dist');
+  pdfjs.GlobalWorkerOptions.workerSrc = '/pdf.worker.min.mjs';
+  return pdfjs;
+}
+
+const ZOOMS = [0.5, 0.75, 1, 1.25, 1.5, 2, 3];
+
+/**
+ * Draws the PDF in the page with pdf.js. An <iframe> on a blob: URL depended on the browser's own PDF plugin: blank
+ * or a download on phones, tablets and some managed browsers, and its load event fired even then, recording a read
+ * of a document nobody saw. Here the read is recorded once the first page is actually drawn.
+ */
+function PdfPreview({
+  blob,
+  title,
+  onRendered,
+  onError,
+}: {
+  blob: Blob;
+  title: string;
+  onRendered: () => void;
+  onError: () => void;
+}) {
+  const box = React.useRef<HTMLDivElement>(null);
+  const [pdf, setPdf] = React.useState<PdfDoc | null>(null);
+  const [width, setWidth] = React.useState(0);
+  // null = fit the width of the dialog
+  const [zoom, setZoom] = React.useState<number | null>(null);
+  const reported = React.useRef(false);
+
+  React.useEffect(() => {
+    let cancelled = false;
+    let doc: PdfDoc | null = null;
+    (async () => {
+      try {
+        const pdfjs = await loadPdfJs();
+        const bytes = typeof blob.arrayBuffer === 'function' ? await blob.arrayBuffer() : await new Response(blob).arrayBuffer();
+        doc = await pdfjs.getDocument({ data: new Uint8Array(bytes), isEvalSupported: false }).promise;
+        if (cancelled) return void doc.destroy();
+        setPdf(doc);
+      } catch {
+        if (!cancelled) onError();
+      }
+    })();
+    return () => {
+      cancelled = true;
+      void doc?.destroy();
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [blob]);
+
+  // the available width, so "fit" follows the dialog when the window is resized. Measured once directly too: a
+  // background tab gets no ResizeObserver callbacks, and the pages would never be drawn.
+  React.useLayoutEffect(() => {
+    const el = box.current;
+    if (!el) return;
+    const style = getComputedStyle(el);
+    setWidth(Math.floor(el.clientWidth - (parseFloat(style.paddingLeft) || 0) - (parseFloat(style.paddingRight) || 0)));
+    if (typeof ResizeObserver === 'undefined') return;
+    const observer = new ResizeObserver(([entry]) => setWidth(Math.floor(entry.contentRect.width)));
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
+
+  const firstDrawn = React.useCallback(() => {
+    if (reported.current) return;
+    reported.current = true;
+    onRendered();
+  }, [onRendered]);
+
+  const step = (dir: 1 | -1) => {
+    const current = zoom ?? 1;
+    const next = dir > 0 ? ZOOMS.find(z => z > current + 0.01) : [...ZOOMS].reverse().find(z => z < current - 0.01);
+    if (next) setZoom(next);
+  };
+
+  const openInTab = () => {
+    const url = URL.createObjectURL(new Blob([blob], { type: 'application/pdf' }));
+    window.open(url, '_blank', 'noopener');
+    setTimeout(() => URL.revokeObjectURL(url), 60_000);
+  };
+
+  return (
+    <div className="flex min-h-full flex-col">
+      <div className="sticky top-0 z-10 flex flex-wrap items-center gap-1 border-b bg-card px-2 py-1 text-xs text-muted-foreground">
+        <span className="px-1">{pdf ? `${pdf.numPages} page${pdf.numPages > 1 ? 's' : ''}` : 'PDF'}</span>
+        <div className="ml-auto flex items-center gap-0.5" role="group" aria-label="Zoom">
+          <Button size="icon" variant="ghost" className="h-7 w-7" onClick={() => step(-1)} disabled={!pdf || (zoom ?? 1) <= ZOOMS[0]} aria-label="Réduire" title="Réduire">
+            <ZoomOut />
+          </Button>
+          <span className="w-12 text-center tabular-nums" aria-live="polite">
+            {zoom === null ? 'Ajusté' : `${Math.round(zoom * 100)} %`}
+          </span>
+          <Button size="icon" variant="ghost" className="h-7 w-7" onClick={() => step(1)} disabled={!pdf || (zoom ?? 1) >= ZOOMS[ZOOMS.length - 1]} aria-label="Agrandir" title="Agrandir">
+            <ZoomIn />
+          </Button>
+          <Button size="sm" variant="ghost" className="h-7 px-2 text-xs" onClick={() => setZoom(null)} disabled={!pdf || zoom === null}>
+            Ajuster
+          </Button>
+          <Button size="icon" variant="ghost" className="h-7 w-7" onClick={openInTab} aria-label="Ouvrir dans un nouvel onglet" title="Ouvrir dans un nouvel onglet">
+            <ExternalLink />
+          </Button>
+        </div>
+      </div>
+      <div ref={box} className="flex-1 space-y-3 p-2 sm:p-3" aria-label={title}>
+        {!pdf && <Preparing label="PDF" />}
+        {pdf &&
+          Array.from({ length: pdf.numPages }, (_, i) => (
+            <PdfPage
+              key={i}
+              pdf={pdf}
+              pageNumber={i + 1}
+              // no measurable width (no layout yet): an A4 page at a readable size rather than nothing
+              fitWidth={width > 0 ? width : 800}
+              zoom={zoom}
+              onDrawn={i === 0 ? firstDrawn : undefined}
+              onError={onError}
+            />
+          ))}
+      </div>
+    </div>
+  );
+}
+
+/** One page, drawn when it comes near the viewport, so a 200-page tender file doesn't draw everything at once. */
+function PdfPage({
+  pdf,
+  pageNumber,
+  fitWidth,
+  zoom,
+  onDrawn,
+  onError,
+}: {
+  pdf: PdfDoc;
+  pageNumber: number;
+  fitWidth: number;
+  zoom: number | null;
+  onDrawn?: () => void;
+  onError: () => void;
+}) {
+  const holder = React.useRef<HTMLDivElement>(null);
+  const canvas = React.useRef<HTMLCanvasElement>(null);
+  const [visible, setVisible] = React.useState(pageNumber <= 2);
+  // the page's size at scale 1, to reserve its space before it's drawn (no jumping while scrolling)
+  const [base, setBase] = React.useState<{ w: number; h: number } | null>(null);
+
+  React.useEffect(() => {
+    let cancelled = false;
+    pdf.getPage(pageNumber).then(
+      page => {
+        if (cancelled) return;
+        const vp = page.getViewport({ scale: 1 });
+        setBase({ w: vp.width, h: vp.height });
+      },
+      () => !cancelled && onError()
+    );
+    return () => {
+      cancelled = true;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [pdf, pageNumber]);
+
+  React.useEffect(() => {
+    if (visible || !holder.current) return;
+    if (typeof IntersectionObserver === 'undefined') return void setVisible(true);
+    const observer = new IntersectionObserver(([entry]) => entry.isIntersecting && setVisible(true), { rootMargin: '600px 0px' });
+    observer.observe(holder.current);
+    return () => observer.disconnect();
+  }, [visible]);
+
+  const scale = base ? (zoom ?? Math.min(fitWidth / base.w, 2)) : 1;
+
+  React.useEffect(() => {
+    if (!visible || !base || !canvas.current) return;
+    let task: ReturnType<import('pdfjs-dist').PDFPageProxy['render']> | null = null;
+    let cancelled = false;
+    (async () => {
+      try {
+        const page = await pdf.getPage(pageNumber);
+        if (cancelled || !canvas.current) return;
+        const ratio = window.devicePixelRatio || 1;
+        const vp = page.getViewport({ scale: scale * ratio });
+        const el = canvas.current;
+        el.width = Math.floor(vp.width);
+        el.height = Math.floor(vp.height);
+        task = page.render({ canvasContext: el.getContext('2d')!, viewport: vp });
+        await task.promise;
+        if (!cancelled) onDrawn?.();
+      } catch (e) {
+        // a re-render (zoom, resize) cancels the previous one: not an error
+        if (!cancelled && (e as { name?: string })?.name !== 'RenderingCancelledException') onError();
+      }
+    })();
+    return () => {
+      cancelled = true;
+      task?.cancel();
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [visible, base, scale, pdf, pageNumber]);
+
+  const w = base ? Math.floor(base.w * scale) : fitWidth;
+  const h = base ? Math.floor(base.h * scale) : Math.floor(fitWidth * 1.414);
+  return (
+    <div ref={holder} className="mx-auto bg-white shadow-sm ring-1 ring-black/5" style={{ width: w, height: h }}>
+      <canvas ref={canvas} role="img" aria-label={`Page ${pageNumber} sur ${pdf.numPages}`} style={{ width: w, height: h }} className="block" />
+    </div>
+  );
 }
 
 function ImagePreview({ blob, alt, onRendered }: { blob: Blob; alt: string; onRendered: () => void }) {

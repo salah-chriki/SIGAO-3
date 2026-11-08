@@ -5,6 +5,7 @@ import Image from 'next/image';
 import { Users, FolderKanban, AreaChart, LayoutDashboard, Library, Network, Menu, X } from 'lucide-react';
 import { usePathname } from 'next/navigation';
 import { cn } from '@/lib/utils';
+import { PAGE_GUTTER, PAGE_WIDTH } from '@/lib/page-frames';
 import { NotificationsPopover } from './notifications-popover';
 import { useAuthStore } from '@/stores/auth-store';
 import { useState, useEffect } from 'react';
@@ -113,7 +114,7 @@ export function Header() {
         Aller au contenu principal
       </a>
       <header className="sticky top-0 z-40 border-b bg-card/95 backdrop-blur supports-[backdrop-filter]:bg-card/60 no-print">
-        <div className="flex h-16 items-center gap-4 px-4 sm:px-6">
+        <div className={cn(PAGE_WIDTH, PAGE_GUTTER, 'flex h-16 items-center gap-4')}>
           <TransitionLink
             href="/dashboard"
             className="flex items-center gap-2 transition-opacity hover:opacity-80"

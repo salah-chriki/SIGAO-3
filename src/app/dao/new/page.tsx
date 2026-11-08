@@ -53,6 +53,7 @@ import { useProjectsDataset } from '@/hooks/use-projects-dataset';
 import { useFormDraft } from '@/hooks/use-form-draft';
 import { DraftRestoreBanner, DraftSavedStatus } from '@/components/shared/form-draft-notice';
 import { reviveDate } from '@/lib/form-drafts';
+import { NEW_DAO_PAGE_FRAME } from '@/lib/page-frames';
 
 function NewDaoPage() {
   useProjectsDataset();
@@ -478,7 +479,7 @@ function NewDaoPage() {
 
   return (
     <div className="flex min-h-screen w-full flex-col bg-background">
-      <main className="flex-1 space-y-8 p-4 md:p-8">
+      <main className={NEW_DAO_PAGE_FRAME}>
         <DocumentOwnershipProvider>
           <div className="flex items-center gap-4">
             <Button variant="outline" size="icon" className="h-10 w-10 shrink-0" onClick={() => router.back()}>
