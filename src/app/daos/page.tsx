@@ -22,7 +22,7 @@ import type { ProjectStage } from '@/lib/types';
 import type { ProjectSummary } from '@/models/project';
 import { useAuthStore } from '@/stores/auth-store';
 import { useProjectMasterStore } from '@/stores/project-master-store';
-import { Suspense, memo, useMemo, useState, useEffect, useRef } from 'react';
+import { Suspense, memo, useCallback, useMemo, useState, useEffect, useRef } from 'react';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
@@ -77,6 +77,41 @@ function AdminDaosEmptyState() {
 
 // One table row, memoized: typing in the search box re-renders the page, and without this every row
 // re-rendered on each keystroke (search INP ~1.9 s at 500 rows; perf/FIXES.md, L4)
+/**
+ * The "Projet" filter. Admin has one option per project master with a DAO (2,658 on the perf data), and Radix
+ * Select renders its items even while closed, so each of the page's re-renders (every keystroke, every other
+ * filter) reconciled them all: ~1 s of long tasks per visit and INP over 200 ms (SIGAO-API perf/round-2, D1).
+ * Here the full list is mounted only while it is open; closed, only "all" and the current choice are rendered,
+ * which is what the trigger needs for its label. Memoised, so the page's other re-renders skip it.
+ */
+const ProjectFilter = memo(function ProjectFilter({
+  value,
+  options,
+  onChange,
+}: {
+  value: string;
+  options: { id: string; title: string }[];
+  onChange: (value: string) => void;
+}) {
+  const [open, setOpen] = useState(false);
+  const shown = open ? options : options.filter(pm => pm.id === value);
+  return (
+    <Select value={value} onValueChange={onChange} open={open} onOpenChange={setOpen}>
+      <SelectTrigger id="pm-filter">
+        <SelectValue />
+      </SelectTrigger>
+      <SelectContent>
+        <SelectItem value="all">Tous les projets</SelectItem>
+        {shown.map(pm => (
+          <SelectItem key={pm.id} value={pm.id}>
+            {pm.title}
+          </SelectItem>
+        ))}
+      </SelectContent>
+    </Select>
+  );
+});
+
 const DaoRow = memo(function DaoRow({ p }: { p: ProjectSummary }) {
   return (
     <TableRow>
@@ -226,6 +261,7 @@ function ServerPagedDaosPage() {
     const used = new Set(facets?.projectMasterIds ?? []);
     return projectMasters.filter(pm => used.has(pm.id));
   }, [facets, projectMasters]);
+  const setProjectMaster = useCallback((value: string) => setFilters(prev => ({ ...prev, projectMaster: value })), []);
 
   const exportRows = async (format: 'csv' | 'excel') => {
     try {
@@ -378,22 +414,11 @@ function ServerPagedDaosPage() {
             </div>
             <div className="grid gap-2 flex-1">
               <Label htmlFor="pm-filter">Projet</Label>
-              <Select
+              <ProjectFilter
                 value={filters.projectMaster}
-                onValueChange={value => setFilters(prev => ({ ...prev, projectMaster: value }))}
-              >
-                <SelectTrigger id="pm-filter">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="all">Tous les projets</SelectItem>
-                  {availableProjectMasters.map(pm => (
-                    <SelectItem key={pm.id} value={pm.id}>
-                      {pm.title}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
+                options={availableProjectMasters}
+                onChange={setProjectMaster}
+              />
             </div>
             <div className="grid gap-2">
               <Label>Export</Label>
