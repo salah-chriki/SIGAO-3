@@ -16,12 +16,16 @@ const backend = vi.hoisted(() => ({
   facets: { directionIds: [] as string[], stages: [] as string[], projectMasterIds: [] as string[] },
   queries: [] as Record<string, string>[],
   failNext: false,
+  paths: [] as string[],
+  board: [] as Record<string, unknown>[],
 }));
 
 vi.mock('@/lib/api', () => ({
   fetchFromApi: vi.fn(async (path: string) => {
     const [p, qs] = path.split('?');
+    backend.paths.push(p);
     if (p === 'projects/summary/facets') return backend.facets;
+    if (p === 'projects/dashboard-projects') return backend.board;
     if (p === 'projects/summary' && qs) {
       const q = Object.fromEntries(new URLSearchParams(qs)) as Query;
       backend.queries.push(q);
@@ -29,7 +33,7 @@ vi.mock('@/lib/api', () => ({
         backend.failNext = false;
         throw new Error('Request failed with status 500');
       }
-      // The server's filtering is tested elsewhere; here a direction filter is enough to tell requests apart
+      // The server’s filtering is tested elsewhere; here a direction filter is enough to tell requests apart
       const matching = backend.rows.filter(
         r => !q.directionId || q.directionId === 'all' || r.directionId === q.directionId
       );
@@ -110,6 +114,8 @@ beforeEach(async () => {
     projectMasterIds: ['m1'],
   };
   backend.queries = [];
+  backend.paths = [];
+  backend.board = [];
   useAuthStore.setState({
     user: { id: 'me', fullName: 'Moi', email: 'me@x', role: 'Admin' } as never,
     isAuthenticated: true,
@@ -140,7 +146,8 @@ describe('/daos', () => {
     await screen.findByRole('table');
     expect(names()).toHaveLength(20);
     expect(names()[0]).toBe('DAO 001');
-    expect(screen.getByText(/Supervision des appels d’offres \(120\)/)).toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 1, name: /Supervision des appels d’offres/ })).toBeInTheDocument();
+    expect(screen.getByText('(120)')).toBeInTheDocument();
     expect(screen.getByText('Page 1 sur 6')).toBeInTheDocument();
     expect(backend.queries[0]).toMatchObject({
       page: '1',
@@ -173,7 +180,7 @@ describe('/daos', () => {
     await user.click(screen.getByRole('button', { name: 'Suivant' }));
     await waitFor(() => expect(screen.getByText('Page 2 sur 6')).toBeInTheDocument());
     const before = backend.queries.length;
-    await user.type(screen.getByPlaceholderText('Titre, référence...'), 'lab');
+    await user.type(screen.getByLabelText('Recherche'), 'lab');
     await waitFor(() => expect(backend.queries.at(-1)).toMatchObject({ search: 'lab', page: '1' }), { timeout: 2000 });
     expect(backend.queries.slice(before).filter(q => q.search)).toHaveLength(1);
   });
@@ -184,8 +191,46 @@ describe('/daos', () => {
     await screen.findByRole('table');
     await user.click(screen.getByRole('combobox', { name: 'Direction' }));
     await user.click(await screen.findByRole('option', { name: 'Direction B' }));
-    await waitFor(() => expect(screen.getByText(/Supervision des appels d’offres \(50\)/)).toBeInTheDocument());
+    await waitFor(() => expect(screen.getByText('(50)')).toBeInTheDocument());
     expect(backend.queries.at(-1)).toMatchObject({ directionId: 'dir-b', page: '1' });
+  });
+
+  it('follow-up filters: a phase, whose turn it is and the situation are sent to the server', async () => {
+    const user = userEvent.setup();
+    render(<DaosPage />);
+    await screen.findByRole('table');
+
+    await user.click(screen.getByRole('combobox', { name: 'Étape' }));
+    await user.click(await screen.findByRole('option', { name: /^Passation/ }));
+    await waitFor(() => expect(backend.queries.at(-1)).toMatchObject({ stage: 'PHASE_PASSATION', page: '1' }));
+
+    await user.click(screen.getByRole('combobox', { name: 'En attente de' }));
+    await user.click(await screen.findByRole('option', { name: /^CE —/ }));
+    await waitFor(() => expect(backend.queries.at(-1)).toMatchObject({ waitingFor: 'CE', stage: 'PHASE_PASSATION' }));
+
+    await user.click(screen.getByRole('combobox', { name: 'Situation' }));
+    await user.click(await screen.findByRole('option', { name: 'Lancement en retard' }));
+    await waitFor(() => expect(backend.queries.at(-1)).toMatchObject({ situation: 'late', waitingFor: 'CE' }));
+  });
+
+  it('« Plus de filtres » shows the year, nature, mode and priority, from the facets, and stays open while one is on', async () => {
+    Object.assign(backend.facets, { natures: ['Fournitures', 'Travaux'], passationModes: ['AO', 'BC'], priorities: ['Moyenne'], launchYears: [2027, 2026] });
+    const user = userEvent.setup();
+    render(<DaosPage />);
+    await screen.findByRole('table');
+    expect(screen.queryByRole('combobox', { name: 'Nature' })).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'Plus de filtres' }));
+    await user.click(screen.getByRole('combobox', { name: 'Mode de passation' }));
+    await user.click(await screen.findByRole('option', { name: 'Bon de commande (BC)' }));
+    await waitFor(() => expect(backend.queries.at(-1)).toMatchObject({ passationMode: 'BC', page: '1' }));
+    // with one of them on, the toggle is gone and the controls stay
+    expect(screen.queryByRole('button', { name: /de filtres$/ })).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole('combobox', { name: 'Année de lancement' }));
+    expect(screen.getAllByRole('option').map(o => o.textContent)).toEqual(['Toutes les années', '2027', '2026']);
+    await user.click(screen.getByRole('option', { name: '2027' }));
+    await waitFor(() => expect(backend.queries.at(-1)).toMatchObject({ launchYear: '2027', passationMode: 'BC' }));
   });
 
   it('dropdown options come from /summary/facets with the same rules as before (no dir-admin, store entries only)', async () => {
@@ -228,7 +273,7 @@ describe('/daos', () => {
     await user.click(await screen.findByRole('option', { name: 'Programme' }));
     await waitFor(() => expect(screen.queryByRole('listbox')).not.toBeInTheDocument());
     expect(screen.getByRole('combobox', { name: 'Projet' })).toHaveTextContent('Programme');
-    await user.type(screen.getByPlaceholderText('Titre, référence...'), 'x');
+    await user.type(screen.getByLabelText('Recherche'), 'x');
     await waitFor(() => expect(backend.queries.at(-1)).toMatchObject({ search: 'x', projectMaster: 'm1' }), {
       timeout: 2000,
     });
@@ -277,7 +322,7 @@ describe('/daos', () => {
     backend.failNext = true;
     const user = userEvent.setup();
     render(<DaosPage />);
-    expect(await screen.findByText('Une erreur est survenue lors du chargement')).toBeInTheDocument();
+    expect(await screen.findByText(/Une erreur est survenue lors du chargement/)).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: /Réessayer/ }));
     await screen.findByRole('table');
     await act(async () => {});
@@ -285,6 +330,28 @@ describe('/daos', () => {
   });
 
   describe('page and size in the URL', () => {
+    it('writes the filters to the URL, dropping the page, so coming back shows the same filtered list', async () => {
+      const user = userEvent.setup();
+      setUrl('/daos?page=2');
+      render(<DaosPage />);
+      await screen.findByRole('table');
+      await user.click(screen.getByRole('combobox', { name: 'Direction' }));
+      await user.click(await screen.findByRole('option', { name: 'Direction B' }));
+      await waitFor(() => expect(window.location.search).toBe('?direction=dir-b'));
+      await user.type(screen.getByLabelText('Recherche'), 'froid');
+      await waitFor(() => expect(window.location.search).toBe('?direction=dir-b&q=froid'));
+      expect(backend.queries.at(-1)).toMatchObject({ directionId: 'dir-b', search: 'froid', page: '1' });
+    });
+
+    it('opens with the filters the URL names (back from a dossier, a refresh, a shared link)', async () => {
+      setUrl('/daos?q=froid&direction=dir-b&page=2');
+      render(<DaosPage />);
+      await screen.findByRole('table');
+      expect(screen.getByLabelText('Recherche')).toHaveValue('froid');
+      expect(screen.getByRole('combobox', { name: 'Direction' })).toHaveTextContent('Direction B');
+      expect(backend.queries[0]).toMatchObject({ search: 'froid', directionId: 'dir-b', page: '2' });
+    });
+
     it('opens on the page and size the URL names', async () => {
       setUrl('/daos?page=3&pageSize=50');
       render(<DaosPage />);
@@ -330,5 +397,81 @@ describe('/daos', () => {
       await screen.findByRole('table');
       expect(backend.queries[0]).toMatchObject({ page: '1', pageSize: '20' });
     });
+  });
+});
+
+describe('the SM’s "Par étape" view', () => {
+  const boardProject = (id: string, stage: string) => ({
+    id,
+    name: `Dossier ${id}`,
+    stage,
+    directionId: 'dir-a',
+    divisionId: 'd',
+    dao: { title: `Dossier ${id}`, stage, reference: `${id}/2026`, estimatedBudget: 1000, lots: [], revisions: [] },
+    history: [],
+    markets: [],
+  });
+
+  beforeEach(() => {
+    useAuthStore.setState({ user: { id: 'sm', fullName: 'SM', email: 'sm@x', role: 'SM' } as never, isAuthenticated: true });
+    if (!('ResizeObserver' in globalThis))
+      vi.stubGlobal('ResizeObserver', class { observe() {} unobserve() {} disconnect() {} });
+  });
+
+  it('the list offers the switch to the SM only', async () => {
+    render(<DaosPage />);
+    expect(await screen.findByRole('link', { name: /Par étape/ })).toHaveAttribute('href', '/daos?vue=etapes');
+    expect(screen.getByRole('link', { name: /Liste/ })).toHaveAttribute('href', '/daos');
+  });
+
+  it('?vue=etapes shows the board from the slim dashboard list, not the paged summary', async () => {
+    backend.board = [boardProject('a', 'VALIDATION_SM'), boardProject('b', 'TENDERING'), boardProject('c', 'EXECUTION')];
+    setUrl('/daos?vue=etapes');
+    render(<DaosPage />);
+    expect(await screen.findByRole('heading', { name: /Appels d’offres par étape/ })).toBeInTheDocument();
+    // eight stages, up to contractualisation; the dossier in execution is not on the board
+    expect(screen.getAllByRole('heading', { level: 3 })).toHaveLength(8);
+    expect(screen.getByText('Dossier a')).toBeInTheDocument();
+    expect(screen.queryByText('Dossier c')).not.toBeInTheDocument();
+    expect(backend.paths).toContain('projects/dashboard-projects');
+    expect(backend.paths).not.toContain('projects/summary');
+  });
+
+  it('other roles get the list whatever the URL says', async () => {
+    useAuthStore.setState({ user: { id: 'me', fullName: 'Moi', email: 'me@x', role: 'Admin' } as never });
+    setUrl('/daos?vue=etapes');
+    render(<DaosPage />);
+    await waitFor(() => expect(backend.paths).toContain('projects/summary'));
+    expect(screen.queryByRole('link', { name: /Par étape/ })).not.toBeInTheDocument();
+    expect(screen.queryByText(/Tous les appels d’offres par étape/)).not.toBeInTheDocument();
+  });
+});
+
+describe('who each dossier waits on (from the dashboards’ slim list)', () => {
+  const daysAgo = (n: number) => new Date(Date.now() - n * 86_400_000).toISOString();
+  const slim = (id: string, stage: string, ago: number, extra: Record<string, unknown> = {}) => ({
+    id,
+    name: id,
+    stage,
+    directionId: 'dir-a',
+    dao: { title: id, lots: [], documents: [] },
+    history: [{ userId: 'u', action: 'X', timestamp: daysAgo(ago), actionDate: daysAgo(ago).slice(0, 10) }],
+    ...extra,
+  });
+
+  it('shows the role waited on and since when, "Vous" for the user’s own, and the long waits', async () => {
+    useAuthStore.setState({ user: { id: 'me', fullName: 'Moi', email: 'me@x', role: 'SM' } as never });
+    backend.board = [slim('p1', 'VALIDATION_SM', 10), slim('p2', 'VALIDATION_CE', 2)];
+    render(<DaosPage />);
+    await screen.findByRole('table');
+    const rowOf = (name: string) => screen.getByRole('link', { name }).closest('tr') as HTMLElement;
+    await waitFor(() => expect(within(rowOf('DAO 001')).getByText('Vous')).toBeInTheDocument());
+    expect(within(rowOf('DAO 001')).getByText('depuis 10 j')).toBeInTheDocument();
+    expect(within(rowOf('DAO 002')).getByText('CE')).toBeInTheDocument();
+    expect(within(rowOf('DAO 002')).getByText('depuis 2 j')).toBeInTheDocument();
+    // a dossier the slim list doesn't carry shows a dash, not a guess
+    expect(within(rowOf('DAO 003')).getAllByText('—').length).toBeGreaterThan(0);
+    // the filter bar has no « À traiter par moi » shortcut: « En attente de » filters the list instead
+    expect(screen.queryByRole('link', { name: /À traiter par moi/ })).not.toBeInTheDocument();
   });
 });

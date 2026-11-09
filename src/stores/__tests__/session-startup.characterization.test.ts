@@ -26,7 +26,7 @@ function reply(path: string): Reply {
   return backend.routes.get(path.split('?')[0]) ?? { status: 404, body: { message: 'not found' } };
 }
 
-// Server-action boundary. Mirrors the real fetchFromApi's error messages, which the stores inspect.
+// Server-action boundary. Mirrors the real fetchFromApi’s error messages, which the stores inspect.
 vi.mock('@/lib/api', () => ({
   fetchFromApi: vi.fn(async (path: string) => {
     backend.requested.push(path.split('?')[0]);

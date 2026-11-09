@@ -157,7 +157,7 @@ export function DataTable<T>({
             <caption className={cn(showCaption ? 'p-3 text-left text-sm text-muted-foreground' : 'sr-only')}>
               {caption}
             </caption>
-            <TableHeader className="bg-muted/60">
+            <TableHeader className="bg-muted-subtle">
               <TableRow>
                 {columns.map(column => {
                   const isSorted = sort?.columnId === column.id;
@@ -182,7 +182,10 @@ export function DataTable<T>({
                           aria-label={`Trier par ${label}`}
                         >
                           {column.header}
-                          <SortIcon className={cn('h-4 w-4', !isSorted && 'opacity-60')} aria-hidden="true" />
+                          <SortIcon
+                            className={cn('h-4 w-4', !isSorted && 'text-muted-foreground')}
+                            aria-hidden="true"
+                          />
                         </button>
                       ) : (
                         column.header

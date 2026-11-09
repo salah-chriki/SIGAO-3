@@ -1,5 +1,5 @@
 /**
- * Characterization of StDaoView's execution-to-closure chain (cleanup hotspot #2), written from the surviving
+ * Characterization of StDaoView’s execution-to-closure chain (cleanup hotspot #2), written from the surviving
  * mutants of the first mutation run: request reception, designate the reception commission (members form),
  * validate or reject the reception, certify the invoice, pronounce the definitive reception. Each case drives the
  * real dialogs and records what is sent (PATCH diff, notification) and the toasts.
@@ -70,7 +70,7 @@ const sent = (before: Project) =>
         : { [w.method]: w.path, body: w.body }
     );
 
-/** the per-member remove buttons are icon-only: the dialog's buttons without a text label, minus the close X */
+/** the per-member remove buttons are icon-only: the dialog’s buttons without a text label, minus the close X */
 const removeButtons = () =>
   top()
     .getAllByRole('button')
@@ -98,7 +98,7 @@ describe('execution → reception', () => {
   it('request reception', async () => {
     const p = projectAt('EXECUTION');
     show(p);
-    await click(/Demander la Réception/);
+    await click(/Demander la réception/);
     if (document.querySelector('[role="alertdialog"], [role="dialog"]')) await clickTop(/Confirmer|Demander/);
     await settle();
     expect(result(p)).toMatchSnapshot();
@@ -107,7 +107,7 @@ describe('execution → reception', () => {
   it('request a suspension', async () => {
     const p = projectAt('EXECUTION');
     show(p);
-    await click(/Suspendre|Suspension/);
+    await click(/Suspendre|suspension/i);
     if (document.querySelector('[role="alertdialog"], [role="dialog"]')) await clickTop(/Confirmer|Demander/);
     await settle();
     expect(result(p)).toMatchSnapshot();
@@ -116,10 +116,13 @@ describe('execution → reception', () => {
   it('request termination needs a reason', async () => {
     const p = projectAt('EXECUTION');
     show(p);
-    await click('Demander la Résiliation');
-    expect((top().getByRole('button', { name: 'Confirmer la Demande' }) as HTMLButtonElement).disabled).toBe(true);
+    await click('Demander la résiliation');
+    // Without a reason, the request is refused on the field and nothing is sent
+    await clickTop('Demander la résiliation');
+    expect(top().getByText('Un commentaire est obligatoire pour cette décision.')).toBeTruthy();
+    expect(backend.writes()).toEqual([]);
     await userEvent.type(top().getByRole('textbox'), 'Manquements répétés');
-    await clickTop('Confirmer la Demande');
+    await clickTop('Demander la résiliation');
     await settle();
     expect(result(p)).toMatchSnapshot();
   });
@@ -131,7 +134,7 @@ describe('the reception commission', () => {
   it('the designate button opens a form with one empty member; Enregistrer is disabled until a member is complete', async () => {
     const p = noCommission();
     show(p);
-    await click('Désigner la Commission de Réception');
+    await click('Désigner la commission de réception');
     const state = () => ({
       fields: top()
         .getAllByRole('textbox')
@@ -154,7 +157,7 @@ describe('the reception commission', () => {
   it('designate: complete members are kept, incomplete ones dropped', async () => {
     const p = noCommission();
     show(p);
-    await click('Désigner la Commission de Réception');
+    await click('Désigner la commission de réception');
     await userEvent.type(top().getByLabelText('Prénom'), 'Karim');
     await userEvent.type(top().getByLabelText('Nom'), 'Alaoui');
     await clickTop(/Ajouter un membre/);
@@ -165,7 +168,7 @@ describe('the reception commission', () => {
     await clickTop(/Ajouter un membre/);
     await userEvent.type(top().getAllByLabelText('Prénom')[2], 'Sans nom');
     await clickTop('Enregistrer');
-    await clickTop('Confirmer');
+    await clickTop('Désigner la commission');
     await settle();
     expect(result(p)).toMatchSnapshot();
   });
@@ -173,14 +176,14 @@ describe('the reception commission', () => {
   it('removing a member keeps the others, and the last one cannot be removed', async () => {
     const p = noCommission();
     show(p);
-    await click('Désigner la Commission de Réception');
+    await click('Désigner la commission de réception');
     await userEvent.type(top().getByLabelText('Prénom'), 'Un');
     await clickTop(/Ajouter un membre/);
     await userEvent.type(top().getAllByLabelText('Prénom')[1], 'Deux');
     await clickTop(/Ajouter un membre/);
     await userEvent.type(top().getAllByLabelText('Prénom')[2], 'Trois');
     const trash = removeButtons;
-    fireEvent.click(trash()[1]); // userEvent refuses: Radix leaves pointer-events: none on the icon button's ancestors
+    fireEvent.click(trash()[1]); // userEvent refuses: Radix leaves pointer-events: none on the icon button’s ancestors
     const afterMiddle = top()
       .getAllByLabelText('Prénom')
       .map(e => (e as HTMLInputElement).value);
@@ -207,9 +210,9 @@ describe('validate or reject the reception', () => {
   it('validate: the project moves to LIQUIDATION and an invoice placeholder is stored', async () => {
     const p = withCommission();
     show(p);
-    await click('Valider/Rejeter la Réception');
+    await click('Valider ou rejeter la réception');
     await clickTop('Enregistrer');
-    expect(top().getByText(/Le projet passera à l'étape de Liquidation/)).toBeTruthy();
+    expect(top().getByText(/Le projet passera à l’étape de Liquidation/)).toBeTruthy();
     await clickTop('Enregistrer');
     await settle();
     expect(result(p)).toMatchSnapshot();
@@ -218,7 +221,7 @@ describe('validate or reject the reception', () => {
   it('reject: remarks are required, then reserves are recorded and the stage stays', async () => {
     const p = withCommission();
     show(p);
-    await click('Valider/Rejeter la Réception');
+    await click('Valider ou rejeter la réception');
     await userEvent.click(top().getByLabelText(/Non validé/));
     const save = () => top().getByRole('button', { name: 'Enregistrer' }) as HTMLButtonElement;
     const before = save().disabled;
@@ -236,8 +239,8 @@ describe('invoice and closure', () => {
   it('certify the invoice: certified flag, notification to SM', async () => {
     const p = projectAt('LIQUIDATION', { execution: { status: 'Terminé', invoice: { url: '#' } } } as Partial<Project>);
     show(p);
-    await click('Certifier la Facture');
-    await clickTop('Certifier');
+    await click('Certifier la facture');
+    await clickTop('Certifier la facture');
     await settle();
     expect(result(p)).toMatchSnapshot();
   });
@@ -248,10 +251,10 @@ describe('invoice and closure', () => {
   ])('definitive reception %s', async (_t, payment) => {
     const p = projectAt('LIQUIDATION', { payment, execution: { status: 'Terminé' } } as Partial<Project>);
     show(p);
-    const button = screen.queryByRole('button', { name: 'Prononcer la Réception Définitive' });
+    const button = screen.queryByRole('button', { name: 'Prononcer la réception définitive' });
     if (button) {
       await userEvent.click(button);
-      await clickTop('Confirmer');
+      await clickTop('Prononcer la réception définitive');
       await settle();
     }
     expect({ shown: !!button, ...result(p) }).toMatchSnapshot();

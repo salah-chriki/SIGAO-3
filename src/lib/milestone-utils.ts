@@ -4,26 +4,26 @@ import { HISTORY_ACTIONS } from '@/lib/organization';
 import { formatDateTime } from '@/lib/formatDateTime';
 
 // AO-level milestones (before market creation)
-export type AoMilestone = "Date d'ouverture" | "Date d'achèvement";
+export type AoMilestone = "Date d’ouverture" | "Date d’achèvement";
 
 // Market-level milestones (per market)
 export type MarketMilestone =
-  | "Date d'approbation"
+  | "Date d’approbation"
   | 'Date de visa'
-  | "Date de notification d'approbation"
-  | "Date d'enregistrement du marché"
+  | "Date de notification d’approbation"
+  | "Date d’enregistrement du marché"
   | 'Date de commencement des travaux';
 
 export const AO_MILESTONE_ACTION_MAP: Record<AoMilestone, string | null> = {
-  "Date d'ouverture": HISTORY_ACTIONS.BIDDING_CLOSED_OPENING_PLIS,
-  "Date d'achèvement": HISTORY_ACTIONS.DEFINITIVE_JUDGEMENT,
+  "Date d’ouverture": HISTORY_ACTIONS.BIDDING_CLOSED_OPENING_PLIS,
+  "Date d’achèvement": HISTORY_ACTIONS.DEFINITIVE_JUDGEMENT,
 };
 
 export const MARKET_MILESTONE_ACTION_MAP: Record<MarketMilestone, string | null> = {
-  "Date d'approbation": HISTORY_ACTIONS.MARKET_APPROVED_SM,
+  "Date d’approbation": HISTORY_ACTIONS.MARKET_APPROVED_SM,
   'Date de visa': HISTORY_ACTIONS.MARKET_VISA_SM,
-  "Date de notification d'approbation": HISTORY_ACTIONS.APPROVAL_NOTIFIED_PROVIDER,
-  "Date d'enregistrement du marché": HISTORY_ACTIONS.MARKET_HANDOVER_CONFIRMED,
+  "Date de notification d’approbation": HISTORY_ACTIONS.APPROVAL_NOTIFIED_PROVIDER,
+  "Date d’enregistrement du marché": HISTORY_ACTIONS.MARKET_HANDOVER_CONFIRMED,
   'Date de commencement des travaux': HISTORY_ACTIONS.SERVICE_ORDER_ISSUED,
 };
 

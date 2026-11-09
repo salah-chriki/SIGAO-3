@@ -37,8 +37,11 @@ export interface DecisionDialogProps {
   comment?: { label?: string; hint?: string; placeholder?: string; required?: boolean };
   /** Show a date the user can type or pick. */
   date?: { label?: string; defaultValue?: Date; min?: Date; max?: Date };
-  /** Called with the comment and date. The dialog stays open, showing a spinner, until the promise settles. */
-  onConfirm: (result: DecisionResult) => void | Promise<void>;
+  /**
+   * Called with the comment and date. The dialog stays open, showing a spinner, until the promise settles.
+   * Return (or resolve to) `false` when the decision was not recorded: the comment draft is then kept.
+   */
+  onConfirm: (result: DecisionResult) => void | boolean | Promise<void | boolean>;
   /** Extra content above the fields (a summary of the dossier, an SB reservation to acknowledge…). */
   children?: React.ReactNode;
   /**
@@ -132,9 +135,11 @@ export function DecisionDialog({
     if (next.date) return dateRef.current?.focus();
     setSubmitting(true);
     try {
-      await onConfirm({ comment: commentValue.trim(), date: date ? fromInputDate(dateValue) : undefined });
-      commentDraft.clear();
-      setRestoredAt(null);
+      const recorded = await onConfirm({ comment: commentValue.trim(), date: date ? fromInputDate(dateValue) : undefined });
+      if (recorded !== false) {
+        commentDraft.clear();
+        setRestoredAt(null);
+      }
     } finally {
       setSubmitting(false);
     }
@@ -183,7 +188,7 @@ export function DecisionDialog({
           {date && (
             <FormField
               id={`${baseId}-date`}
-              label={date.label ?? "Date de l'action"}
+              label={date.label ?? "Date de l’action"}
               hint="Saisissez la date ou choisissez-la dans le calendrier."
               required
               error={errors.date}

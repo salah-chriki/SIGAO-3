@@ -53,7 +53,7 @@ function AdminPasswordResetPage() {
 
     try {
       if (!token) {
-        throw new Error("Token d'authentification manquant");
+        throw new Error("Token d’authentification manquant");
       }
 
       await passwordApiService.resetUserPassword(data, token);

@@ -24,7 +24,7 @@ export function DraftRestoreBanner<T>({
 }) {
   if (!draft.pending) return null;
   return (
-    <Alert role="status" className="border-primary/40 bg-primary/5">
+    <Alert role="status" className="border-primary-border bg-primary-subtle">
       <History className="h-4 w-4" aria-hidden="true" />
       <AlertTitle>Brouillon non envoyé retrouvé</AlertTitle>
       <AlertDescription className="space-y-3">

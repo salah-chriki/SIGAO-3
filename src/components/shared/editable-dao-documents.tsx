@@ -42,6 +42,7 @@ import { useToast } from '@/hooks/use-toast';
 import { useErrorHandler } from '@/hooks/useErrorHandler';
 import { DaoDocumentList } from '@/components/shared/dao-document-list';
 import { StandaloneDocumentUploader } from '@/components/shared/standalone-document-uploader';
+import { FileDropZone, FileRow, FileRowList } from '@/components/shared/file-upload';
 import { downloadFile, createAuthHeaders } from '@/lib/auth-utils';
 import { getApiBaseUrl } from '@/lib/api-config';
 import { mapCategoryToFrontend, mapCategoryToBackend } from '@/lib/document-category-mapping';
@@ -79,7 +80,7 @@ function EditableDaoDocumentsV1({
   project,
   user,
   canEdit,
-  title = "Documents de l'appel d'offres",
+  title = 'Documents de l’appel d’offres',
   onDocumentsChange,
 }: EditableDaoDocumentsProps) {
   const { toast } = useToast();
@@ -152,7 +153,7 @@ function EditableDaoDocumentsV1({
         toast({
           variant: 'destructive',
           title: 'Document indisponible',
-          description: "Ce document n'est pas encore téléchargeable. Veuillez d'abord l'enregistrer.",
+          description: 'Ce document n’est pas encore téléchargeable. Veuillez d’abord l’enregistrer.',
         });
         return;
       }
@@ -382,7 +383,7 @@ function EditableDaoDocumentsV1({
 
         toast({
           title: 'Document ouvert',
-          description: `Le document "${doc.name}" s'ouvre dans un nouvel onglet.`,
+          description: `Le document "${doc.name}" s’ouvre dans un nouvel onglet.`,
         });
       }
       // If no valid URL, show the dialog as fallback
@@ -393,7 +394,7 @@ function EditableDaoDocumentsV1({
         toast({
           variant: 'destructive',
           title: 'Document indisponible',
-          description: "Ce document n'est pas encore disponible pour consultation directe.",
+          description: 'Ce document n’est pas encore disponible pour consultation directe.',
         });
       }
     },
@@ -405,7 +406,7 @@ function EditableDaoDocumentsV1({
     setDocumentToEdit(doc);
     setEditForm({
       name: doc.name || '',
-      category: doc.category || "Dossier d'Appel d'Offres", // Default to first category or fallback
+      category: doc.category || 'Dossier d’Appel d’Offres', // Default to first category or fallback
       description: doc.description || '', // Support description if available
     });
     setMetadataErrors({});
@@ -463,7 +464,7 @@ function EditableDaoDocumentsV1({
         toast({
           variant: 'destructive',
           title: 'Document non sauvegardé',
-          description: "Ce document doit d'abord être sauvegardé avant de pouvoir être remplacé.",
+          description: 'Ce document doit d’abord être sauvegardé avant de pouvoir être remplacé.',
         });
         return;
       }
@@ -477,8 +478,8 @@ function EditableDaoDocumentsV1({
   );
 
   // Handle file selection for replacement
-  const handleReplaceFileChange = useCallback((event: React.ChangeEvent<HTMLInputElement>) => {
-    const file = event.target.files?.[0];
+  const handleReplaceFileChange = useCallback((files: File[]) => {
+    const file = files[0];
     if (!file) {
       setReplaceFile(null);
       setReplaceFileErrors([]);
@@ -879,7 +880,7 @@ function EditableDaoDocumentsV1({
       console.error('Save error:', error);
       toast({
         variant: 'destructive',
-        title: "Erreur d'enregistrement",
+        title: 'Erreur d’enregistrement',
         description: 'Échec de la mise à jour des documents. Veuillez réessayer.',
       });
     } finally {
@@ -995,13 +996,13 @@ function EditableDaoDocumentsV1({
         <CardHeader className="space-y-4">
           <div className="flex items-center justify-between gap-4 flex-wrap">
             <div className="min-w-0 flex-1">
-              <CardTitle id="document-management-title" className="text-xl text-gray-900 truncate">
+              <CardTitle id="document-management-title" className="text-xl text-foreground truncate">
                 <span className="truncate block">{title}</span>
               </CardTitle>
               {isLoading ? (
                 <CardDescription className="flex items-center gap-2 mt-2">
                   <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
-                  <span>Chargement des documents...</span>
+                  <span>Chargement des documents…</span>
                 </CardDescription>
               ) : (
                 <CardDescription className="mt-2">
@@ -1100,11 +1101,11 @@ function EditableDaoDocumentsV1({
                   <Separator className="my-6" />
                   <section className="space-y-4" aria-labelledby="upload-section-heading">
                     <div className="space-y-3">
-                      <h2 id="upload-section-heading" className="text-lg font-semibold text-gray-900">
-                        Ajouter des documents à l'appel d'offres
+                      <h2 id="upload-section-heading" className="text-lg font-semibold text-foreground">
+                        Ajouter des documents à l’appel d’offres
                       </h2>
-                      <div className="flex items-start gap-3 text-sm text-blue-700 bg-blue-50 p-4 rounded-lg border border-blue-100">
-                        <Settings className="h-5 w-5 flex-shrink-0 mt-0.5" aria-hidden="true" />
+                      <div className="flex items-start gap-3 text-sm text-primary-text bg-primary-subtle p-4 rounded-lg border border-primary-border">
+                        <Settings className="h-5 w-5 flex-shrink-0 mt-1" aria-hidden="true" />
                         <div className="flex-1">
                           <p className="font-medium mb-1">Information importante</p>
                           <p>
@@ -1197,7 +1198,7 @@ function EditableDaoDocumentsV1({
                           </div>
                         </div>
                         <div className="flex flex-wrap items-center gap-2 sm:gap-3">
-                          <Badge variant="outline" className="shrink-0 hidden sm:inline-flex truncate max-w-[120px]">
+                          <Badge variant="outline" className="shrink-0 hidden sm:inline-flex truncate max-w-32">
                             <span className="truncate">{doc.category || 'Autre'}</span>
                           </Badge>
 
@@ -1234,7 +1235,7 @@ function EditableDaoDocumentsV1({
             documents={documents}
             currentStage={project.stage || PROJECT_STAGES.ELABORATION}
             projectId={daoId || project.id || ''}
-            className="mt-6 border-none bg-slate-50/30"
+            className="mt-6 border-none bg-muted"
             currentUserId={user.id}
           />
         </CardContent>
@@ -1254,7 +1255,7 @@ function EditableDaoDocumentsV1({
             {selectedDocument && (
               <div className="space-y-6">
                 {/* Document Header */}
-                <div className="flex items-start gap-4 p-4 bg-muted/30 rounded-lg">
+                <div className="flex items-start gap-4 p-4 bg-muted-subtle rounded-lg">
                   <div className="flex-shrink-0">
                     {React.createElement(getFileIcon(selectedDocument.name), {
                       className: 'h-6 w-6 text-muted-foreground',
@@ -1304,14 +1305,14 @@ function EditableDaoDocumentsV1({
                   {selectedDocument.id && (
                     <div>
                       <label className="text-sm font-medium text-muted-foreground">ID du document</label>
-                      <p className="mt-1 text-sm font-mono bg-muted/50 px-2 py-1 rounded">{selectedDocument.id}</p>
+                      <p className="mt-1 text-sm font-mono bg-muted-subtle px-2 py-1 rounded">{selectedDocument.id}</p>
                     </div>
                   )}
 
                   {selectedDocument.url && selectedDocument.url !== '#' && (
                     <div>
                       <label className="text-sm font-medium text-muted-foreground">URL</label>
-                      <p className="mt-1 text-sm font-mono bg-muted/50 px-2 py-1 rounded break-all">
+                      <p className="mt-1 text-sm font-mono bg-muted-subtle px-2 py-1 rounded break-all">
                         {selectedDocument.url}
                       </p>
                     </div>
@@ -1369,7 +1370,7 @@ function EditableDaoDocumentsV1({
               <AlertDialogCancel>Annuler</AlertDialogCancel>
               <AlertDialogAction
                 onClick={() => documentToDelete && confirmDeleteDocument(documentToDelete)}
-                className="bg-destructive hover:bg-destructive/90"
+                className="bg-destructive hover:bg-destructive-hover"
               >
                 <Trash2 className="h-4 w-4 mr-2" />
                 Supprimer
@@ -1486,7 +1487,7 @@ function EditableDaoDocumentsV1({
                         setMetadataErrors(prev => ({ ...prev, description: undefined }));
                       }
                     }}
-                    placeholder="Ajoutez une description..."
+                    placeholder="Ajoutez une description…"
                     rows={2}
                     className={cn(
                       'transition-colors resize-none text-xs',
@@ -1526,12 +1527,12 @@ function EditableDaoDocumentsV1({
                     onClick={handleSaveMetadata}
                     disabled={isMetadataSaving || !editForm.name.trim()}
                     size="sm"
-                    className="min-w-[80px]"
+                    className="min-w-20"
                   >
                     {isMetadataSaving ? (
                       <>
                         <Loader2 className="h-3 w-3 mr-1 animate-spin" />
-                        <span className="text-xs">Sauvegarde...</span>
+                        <span className="text-xs">Sauvegarde…</span>
                       </>
                     ) : (
                       <>
@@ -1568,10 +1569,15 @@ function EditableDaoDocumentsV1({
             {documentToReplace && (
               <div className="space-y-3">
                 {/* Current Document Info */}
-                <div className="p-2 bg-muted rounded text-xs">
-                  <p className="font-medium text-muted-foreground mb-1">Document actuel :</p>
-                  <p className="font-semibold">{documentToReplace.name}</p>
-                  <p className="text-muted-foreground">Taille : {formatFileSize(documentToReplace.size || 0)}</p>
+                <div className="space-y-1">
+                  <p className="text-xs font-medium text-muted-foreground">Document actuel</p>
+                  <FileRowList>
+                    <FileRow
+                      name={documentToReplace.name}
+                      size={documentToReplace.size}
+                      mime={documentToReplace.type}
+                    />
+                  </FileRowList>
                 </div>
 
                 {/* File Selection */}
@@ -1579,16 +1585,12 @@ function EditableDaoDocumentsV1({
                   <Label htmlFor="replace-file-input" className="text-xs font-medium">
                     Nouveau fichier <span className="text-destructive">*</span>
                   </Label>
-                  <Input
+                  <FileDropZone
                     id="replace-file-input"
-                    type="file"
-                    accept=".pdf,.doc,.docx,.xls,.xlsx"
-                    onChange={handleReplaceFileChange}
-                    disabled={isReplacingFile}
-                    className={cn(
-                      'file:mr-2 file:py-1 file:px-2 file:rounded file:border-0 file:text-xs file:font-medium file:bg-primary file:text-primary-foreground hover:file:bg-primary/90 text-xs',
-                      replaceFileErrors.length > 0 && 'border-destructive focus:border-destructive'
-                    )}
+                    multiple={false}
+                    label={replaceFile ? 'Choisir un autre fichier' : 'Choisir le nouveau fichier'}
+                    busy={isReplacingFile}
+                    onFiles={handleReplaceFileChange}
                   />
 
                   {/* File validation errors */}
@@ -1605,22 +1607,19 @@ function EditableDaoDocumentsV1({
 
                   {/* New file info */}
                   {replaceFile && replaceFileErrors.length === 0 && (
-                    <div className="p-2 bg-green-50 border border-green-200 rounded">
-                      <p className="text-xs text-green-800">
-                        <strong>Nouveau fichier :</strong> {replaceFile.name}
-                      </p>
-                      <p className="text-xs text-green-600">Taille : {formatFileSize(replaceFile.size)}</p>
-                    </div>
+                    <FileRowList>
+                      <FileRow name={replaceFile.name} size={replaceFile.size} mime={replaceFile.type} />
+                    </FileRowList>
                   )}
                 </div>
 
                 {/* Important Notice */}
-                <div className="p-2 bg-amber-50 border border-amber-200 rounded">
+                <div className="p-2 bg-warning-subtle border border-warning-border rounded">
                   <div className="flex items-start gap-2">
-                    <AlertTriangle className="h-3 w-3 text-amber-600 mt-0.5" />
-                    <div className="text-xs text-amber-800">
+                    <AlertTriangle className="h-3 w-3 text-warning-text mt-1" />
+                    <div className="text-xs text-warning-text">
                       <p className="font-medium mb-1">Important :</p>
-                      <ul className="text-xs space-y-0.5 list-disc list-inside">
+                      <ul className="text-xs space-y-1 list-disc list-inside">
                         <li>Le fichier actuel sera définitivement remplacé</li>
                         <li>Les métadonnées seront conservées</li>
                         <li>Cette action ne peut pas être annulée</li>
@@ -1650,12 +1649,12 @@ function EditableDaoDocumentsV1({
                     onClick={confirmReplaceFile}
                     disabled={isReplacingFile || !replaceFile || replaceFileErrors.length > 0}
                     size="sm"
-                    className="min-w-[100px] bg-amber-600 hover:bg-amber-700"
+                    className="min-w-24 bg-warning hover:bg-warning-hover"
                   >
                     {isReplacingFile ? (
                       <>
                         <Loader2 className="h-3 w-3 mr-1 animate-spin" />
-                        <span className="text-xs">Remplacement...</span>
+                        <span className="text-xs">Remplacement…</span>
                       </>
                     ) : (
                       <>

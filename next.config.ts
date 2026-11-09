@@ -1,7 +1,7 @@
 import type { NextConfig } from 'next';
 
 const nextConfig: NextConfig = {
-  // Type errors fail the build (CI has no separate tsc step). ESLint is not installed, so `next build` skips it.
+  // Type errors fail the build (CI has no separate tsc step). Lint runs separately via `npm run lint` (eslint.config.mjs).
   eslint: {
     ignoreDuringBuilds: true,
   },

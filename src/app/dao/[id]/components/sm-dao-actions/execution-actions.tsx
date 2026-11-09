@@ -97,19 +97,19 @@ export function ExecutionActions({
             <DialogTrigger asChild>
               <Button variant="destructive">
                 <Pause className="mr-2" />
-                Émettre un Ordre d'Arrêt
+                Émettre un Ordre d’Arrêt
               </Button>
             </DialogTrigger>
             <DialogContent>
               <DialogHeader>
-                <DialogTitle>Suspendre l'Exécution</DialogTitle>
+                <DialogTitle>Suspendre l’Exécution</DialogTitle>
                 <DialogDescription>
-                  Un ordre d'arrêt sera transmis au prestataire. L'exécution sera officiellement suspendue.
+                  Un ordre d’arrêt sera transmis au prestataire. L’exécution sera officiellement suspendue.
                 </DialogDescription>
               </DialogHeader>
               <div className="py-4 space-y-4">
                 <div>
-                  <Label>Date de l'action</Label>
+                  <Label>Date de l’action</Label>
                   <Popover open={isDatePickerOpen} onOpenChange={setIsDatePickerOpen}>
                     <PopoverTrigger asChild>
                       <Button
@@ -162,18 +162,18 @@ export function ExecutionActions({
             <DialogTrigger asChild>
               <Button variant="success">
                 <Play className="mr-2" />
-                Reprendre l'Exécution
+                Reprendre l’Exécution
               </Button>
             </DialogTrigger>
             <DialogContent>
               <DialogHeader>
-                <DialogTitle>Reprendre l'exécution ?</DialogTitle>
+                <DialogTitle>Reprendre l’exécution ?</DialogTitle>
                 <DialogDescription>
                   Un ordre de reprise sera transmis au prestataire. Le statut du projet redeviendra "En cours".
                 </DialogDescription>
               </DialogHeader>
               <div className="space-y-2 py-4">
-                <Label>Date de l'action</Label>
+                <Label>Date de l’action</Label>
                 <Popover open={isDatePickerOpen} onOpenChange={setIsDatePickerOpen}>
                   <PopoverTrigger asChild>
                     <Button
@@ -225,7 +225,7 @@ export function ExecutionActions({
             </DialogTrigger>
             <DialogContent>
               <DialogHeader>
-                <DialogTitle>Mettre en Demeure le Prestataire</DialogTitle>
+                <DialogTitle>Mettre en demeure le prestataire</DialogTitle>
                 <DialogDescription>
                   Cette action est une mesure formelle et sérieuse. Un avis sera envoyé au prestataire.
                 </DialogDescription>
@@ -237,11 +237,11 @@ export function ExecutionActions({
                     id="med-reason"
                     value={comments}
                     onChange={e => setComments(e.target.value)}
-                    placeholder="Le prestataire n'a pas satisfait aux remarques de la réception provisoire..."
+                    placeholder="Le prestataire n’a pas satisfait aux remarques de la réception provisoire…"
                   />
                 </div>
                 <div>
-                  <Label>Date de l'action</Label>
+                  <Label>Date de l’action</Label>
                   <Popover open={isDatePickerOpen} onOpenChange={setIsDatePickerOpen}>
                     <PopoverTrigger asChild>
                       <Button
@@ -279,7 +279,7 @@ export function ExecutionActions({
                     variant="destructive"
                     disabled={!comments || !actionDate}
                     onClick={() => handleMiseEnDemeure(comments, actionDate!)}
-                    className="bg-destructive hover:bg-destructive/90"
+                    className="bg-destructive hover:bg-destructive-hover"
                   >
                     Envoyer
                   </Button>

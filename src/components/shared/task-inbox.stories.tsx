@@ -65,7 +65,7 @@ const meta = {
     docs: {
       description: {
         component:
-          "« Mes tâches » : la page d'accueil de chaque rôle. Dossiers retournés d'abord, puis les plus anciens ; l'action à faire est écrite sur chaque ligne. Les attentes de 7 jours ou plus sont signalées par un badge (pas seulement par la couleur).",
+          "« Mes tâches » : la page d’accueil de chaque rôle. Dossiers retournés d’abord, puis les plus anciens ; l’action à faire est écrite sur chaque ligne. Les attentes de 7 jours ou plus sont signalées par un badge (pas seulement par la couleur).",
       },
     },
   },
@@ -94,7 +94,7 @@ export const Empty: Story = { args: { tasks: [] } };
 const ACTIONS = [
   'Valider le DAO',
   'Examiner et valider le DAO',
-  "Valider l'estimation",
+  "Valider l’estimation",
   'Examiner le dossier de paiement',
 ];
 const many: InboxTask[] = Array.from({ length: 37 }, (_, i) => ({

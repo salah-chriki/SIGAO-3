@@ -20,12 +20,12 @@ export const PROJECT_STAGES = {
 export const STAGES: ProjectStage[] = Object.values(PROJECT_STAGES);
 
 export const STAGE_DISPLAY_NAMES: Record<ProjectStage, string> = {
-  [PROJECT_STAGES.ELABORATION]: 'Elaboration',
+  [PROJECT_STAGES.ELABORATION]: 'Élaboration',
   [PROJECT_STAGES.VALIDATION_SM]: 'Validation SM',
   [PROJECT_STAGES.VALIDATION_CE]: 'Validation CE',
-  [PROJECT_STAGES.VALIDATION_ESTIMATION_SB]: 'Validation Estimation SB',
-  [PROJECT_STAGES.READY_FOR_PUBLICATION]: 'Prêt pour Publication',
-  [PROJECT_STAGES.TENDERING]: "Appel d'Offres",
+  [PROJECT_STAGES.VALIDATION_ESTIMATION_SB]: 'Validation estimation SB',
+  [PROJECT_STAGES.READY_FOR_PUBLICATION]: 'Prêt pour publication',
+  [PROJECT_STAGES.TENDERING]: 'Appel d’offres',
   [PROJECT_STAGES.AWARDING]: 'Attribution',
   [PROJECT_STAGES.CONTRACTING]: 'Contractualisation',
   [PROJECT_STAGES.EXECUTION]: 'Exécution',
@@ -34,8 +34,10 @@ export const STAGE_DISPLAY_NAMES: Record<ProjectStage, string> = {
   [PROJECT_STAGES.CLOSED]: 'Clôturé',
 };
 
+// Same meaning as stageTones in components/ui/status-badge.tsx (prefer <StageBadge>): draft = neutral, waiting for a
+// validation = pending (warning tint), in progress = info, closed = success.
 export const stageVariantMap: Record<ProjectStage, VariantProps<typeof badgeVariants>['variant']> = {
-  [PROJECT_STAGES.ELABORATION]: 'warning',
+  [PROJECT_STAGES.ELABORATION]: 'secondary',
   [PROJECT_STAGES.VALIDATION_SM]: 'warning',
   [PROJECT_STAGES.VALIDATION_CE]: 'warning',
   [PROJECT_STAGES.VALIDATION_ESTIMATION_SB]: 'warning',
@@ -45,8 +47,8 @@ export const stageVariantMap: Record<ProjectStage, VariantProps<typeof badgeVari
   [PROJECT_STAGES.CONTRACTING]: 'default',
   [PROJECT_STAGES.EXECUTION]: 'default',
   [PROJECT_STAGES.RECEPTION]: 'default',
-  [PROJECT_STAGES.LIQUIDATION]: 'success',
-  [PROJECT_STAGES.CLOSED]: 'secondary',
+  [PROJECT_STAGES.LIQUIDATION]: 'default',
+  [PROJECT_STAGES.CLOSED]: 'success',
 };
 
 // History Actions
@@ -99,6 +101,7 @@ export const HISTORY_ACTIONS = {
   DEFINITIVE_RECEPTION: 'DEFINITIVE_RECEPTION',
   // Coded since audit R9 (these used to be written as free text; the sentence now goes in `details`)
   LOT_AWARDED: 'LOT_AWARDED',
+  LOT_AWARD_UPDATED: 'LOT_AWARD_UPDATED',
   LOT_UNSUCCESSFUL: 'LOT_UNSUCCESSFUL',
   PASS_TO_CONTRACTING: 'PASS_TO_CONTRACTING',
   SB_COMMENT_ADDED: 'SB_COMMENT_ADDED',
@@ -111,47 +114,47 @@ export const HISTORY_ACTIONS = {
  * business on 2026-11-01; the application had also called it "Commission d'Évaluation"). Masculine:
  * sentences use "au", "du", "par le" (audit R9).
  */
-export const CE_FULL_NAME = "Contrôleur d'État";
+export const CE_FULL_NAME = "Contrôleur d’État";
 
 export const HISTORY_ACTION_DISPLAY_NAMES: Record<keyof typeof HISTORY_ACTIONS, string> = {
-  [HISTORY_ACTIONS.DAO_CREATED]: "DAO créé et en cours d'élaboration",
+  [HISTORY_ACTIONS.DAO_CREATED]: "DAO créé et en cours d’élaboration",
   [HISTORY_ACTIONS.DAO_DRAFT_SAVED]: 'Brouillon du DAO enregistré',
   [HISTORY_ACTIONS.DAO_SUBMITTED_SM]: 'DAO soumis pour validation SM',
   [HISTORY_ACTIONS.DAO_RETURNED_TO_ST]: 'Retourné au ST pour corrections',
-  [HISTORY_ACTIONS.DAO_SENT_TO_CE]: "Appel d'offres transmis au CE pour validation",
+  [HISTORY_ACTIONS.DAO_SENT_TO_CE]: "Appel d’offres transmis au CE pour validation",
   [HISTORY_ACTIONS.DAO_REVISION_REQUEST_CE]: 'Demande de révision (CE)',
   [HISTORY_ACTIONS.DAO_VALIDATED_CE]:
-    "Appel d'offres validé par le CE. Transmis au SB pour validation de l'estimation.",
+    "Appel d’offres validé par le CE. Transmis au SB pour validation de l’estimation.",
   [HISTORY_ACTIONS.DAO_ESTIMATION_VALIDATED_SB]:
-    "Estimation de l'appel d'offres validée par le SB. Transmis au SM pour publication.",
-  [HISTORY_ACTIONS.DAO_ESTIMATION_REJECTED_SB]: "Réserve du SB sur l'estimation. Transmis au SM pour décision.",
-  [HISTORY_ACTIONS.DAO_TRANSMITTED_COMMISSION]: "l'appel d'offres transmis à la commission d'Appel d'Offres",
-  [HISTORY_ACTIONS.DAO_SIGNED_SM]: "Signature de l'appel d'offres",
+    "Estimation de l’appel d’offres validée par le SB. Transmis au SM pour publication.",
+  [HISTORY_ACTIONS.DAO_ESTIMATION_REJECTED_SB]: "Réserve du SB sur l’estimation. Transmis au SM pour décision.",
+  [HISTORY_ACTIONS.DAO_TRANSMITTED_COMMISSION]: "l’appel d’offres transmis à la commission d’Appel d’Offres",
+  [HISTORY_ACTIONS.DAO_SIGNED_SM]: "Signature de l’appel d’offres",
   [HISTORY_ACTIONS.TENDER_PUBLISHED]: 'Projet AO publié',
   [HISTORY_ACTIONS.BIDDING_CLOSED_OPENING_PLIS]: 'Ouverture des plis',
   [HISTORY_ACTIONS.MANUAL_BID_ADDED]: 'Soumission ajoutée manuellement',
-  [HISTORY_ACTIONS.TENDER_UNSUCCESSFUL]: "Déclaration d'infructuosité",
+  [HISTORY_ACTIONS.TENDER_UNSUCCESSFUL]: "Déclaration d’infructuosité",
   [HISTORY_ACTIONS.DEFINITIVE_JUDGEMENT]: 'Jugement définitif',
   [HISTORY_ACTIONS.AWARD_NOTIFICATION]: 'Information de l’attributaire',
-  [HISTORY_ACTIONS.MARKET_ESTABLISHMENT]: 'Etablissement du Marché',
+  [HISTORY_ACTIONS.MARKET_ESTABLISHMENT]: 'Etablissement du marché',
   [HISTORY_ACTIONS.CONTRACT_SIGNED_ST]: 'Contrat signé (Signature Technique)',
-  [HISTORY_ACTIONS.MARKET_SIGNED_HOLDER]: 'Signature du Titulaire',
+  [HISTORY_ACTIONS.MARKET_SIGNED_HOLDER]: 'Signature du titulaire',
   [HISTORY_ACTIONS.BUDGET_APPROVED]: 'Engagement budgétaire approuvé',
   [HISTORY_ACTIONS.BUDGET_REJECTED]: 'Engagement budgétaire rejeté',
-  [HISTORY_ACTIONS.MARKET_APPROVED_SM]: 'Approbation du Marché',
+  [HISTORY_ACTIONS.MARKET_APPROVED_SM]: 'Approbation du marché',
   [HISTORY_ACTIONS.MARKET_VISA_SM]: 'Visa du marché',
   [HISTORY_ACTIONS.APPROVAL_NOTIFIED_PROVIDER]: 'Notification de l’approbation du marché au titulaire',
-  [HISTORY_ACTIONS.MARKET_HANDOVER_CONFIRMED]: 'Remise du Marché au Prestataire confirmée',
+  [HISTORY_ACTIONS.MARKET_HANDOVER_CONFIRMED]: 'Remise du marché au prestataire confirmée',
   [HISTORY_ACTIONS.FINAL_GUARANTEE_CONFIRMED]: 'Dépôt de la caution définitive confirmé',
   [HISTORY_ACTIONS.SERVICE_ORDER_ISSUED]: 'Information de la notification OS',
-  [HISTORY_ACTIONS.EXECUTION_SUSPENSION_REQUEST]: "Demande de suspendre l'exécution des prestations",
-  [HISTORY_ACTIONS.EXECUTION_STOP_ORDER]: "Transmission de l'Ordre d'arrêt",
-  [HISTORY_ACTIONS.EXECUTION_RESUME_ORDER]: "Transmission de l'Ordre de reprise",
+  [HISTORY_ACTIONS.EXECUTION_SUSPENSION_REQUEST]: "Demande de suspendre l’exécution des prestations",
+  [HISTORY_ACTIONS.EXECUTION_STOP_ORDER]: "Transmission de l’Ordre d’arrêt",
+  [HISTORY_ACTIONS.EXECUTION_RESUME_ORDER]: "Transmission de l’Ordre de reprise",
   [HISTORY_ACTIONS.EXECUTION_TERMINATION_REQUEST]: 'Demande de résiliation',
-  [HISTORY_ACTIONS.MISE_EN_DEMEURE]: 'Elaboration de la lettre de Mise en Demeure',
+  [HISTORY_ACTIONS.MISE_EN_DEMEURE]: 'Élaboration de la lettre de mise en demeure',
   [HISTORY_ACTIONS.RECEPTION_REQUESTED]: 'Demande de réception des prestations',
   [HISTORY_ACTIONS.RECEPTION_COMMISSION_DESIGNATED]: 'Désignation de commission de réception',
-  [HISTORY_ACTIONS.PROVISIONAL_RECEPTION_VALIDATED]: 'Réception des prestations (Validé)',
+  [HISTORY_ACTIONS.PROVISIONAL_RECEPTION_VALIDATED]: 'Réception des prestations (validé)',
   [HISTORY_ACTIONS.PROVISIONAL_RECEPTION_REJECTED]: 'Réception des prestations (Non validé)',
   [HISTORY_ACTIONS.INVOICE_CERTIFIED]: 'Certification de la facture',
   [HISTORY_ACTIONS.PAYMENT_FILE_SENT_TO_SOR]: 'Dossier de paiement transmis au SOR',
@@ -161,8 +164,9 @@ export const HISTORY_ACTION_DISPLAY_NAMES: Record<keyof typeof HISTORY_ACTIONS, 
   [HISTORY_ACTIONS.PAYMENT_REJECTED_TP]: 'Dossier de paiement rejeté par le TP',
   [HISTORY_ACTIONS.PAYMENT_VALIDATED_TP]: 'Paiement validé et signé',
   [HISTORY_ACTIONS.PAYMENT_CORRECTIONS_SUBMITTED]: 'Corrections du dossier de paiement soumises',
-  [HISTORY_ACTIONS.DEFINITIVE_RECEPTION]: 'Réception Définitive',
-  [HISTORY_ACTIONS.LOT_AWARDED]: "Attribution d'un lot",
+  [HISTORY_ACTIONS.DEFINITIVE_RECEPTION]: 'Réception définitive',
+  [HISTORY_ACTIONS.LOT_AWARDED]: "Attribution d’un lot",
+  [HISTORY_ACTIONS.LOT_AWARD_UPDATED]: "Attribution d’un lot corrigée",
   [HISTORY_ACTIONS.LOT_UNSUCCESSFUL]: 'Lot déclaré infructueux',
   [HISTORY_ACTIONS.PASS_TO_CONTRACTING]: 'Passage à la contractualisation',
   [HISTORY_ACTIONS.SB_COMMENT_ADDED]: 'Commentaire du SB',

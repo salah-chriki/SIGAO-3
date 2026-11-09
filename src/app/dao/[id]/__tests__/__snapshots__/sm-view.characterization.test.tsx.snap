@@ -4,7 +4,7 @@ exports[`SmDaoView: documents and permissions > a project without documents and 
 {
   "sent": [],
   "toasts": [
-    "Avertissement — Les documents n'ont pas pu être chargés : leur consultation ne peut pas être vérifiée. Veuillez recharger la page.",
+    "Avertissement — Les documents n’ont pas pu être chargés : leur consultation ne peut pas être vérifiée. Veuillez recharger la page.",
   ],
 }
 `;
@@ -20,7 +20,7 @@ exports[`SmDaoView: documents and permissions > a project without documents: the
   ],
   "sent": [],
   "toasts": [
-    "Avertissement — Avant de passer à l'étape suivante, veuillez vérifier les éléments ci-dessous. Documents à consulter Veuillez consulter chaque document ci-dessous avant de continuer. CPS.pdf",
+    "Avertissement — Avant de passer à l’étape suivante, veuillez vérifier les éléments ci-dessous. Documents à consulter Veuillez consulter chaque document ci-dessous avant de continuer. CPS.pdf",
   ],
 }
 `;
@@ -39,23 +39,33 @@ exports[`SmDaoView: the panel per stage > an untreated CE revision shows the cor
 [tab: Échéancier]
 [tab: Historique]
 ## Action
-### Actions Contextuelles
-Effectuez des actions en fonction de l'étape actuelle du projet: Validation SM
-##### Validation CE : Corrections demandées
-Remarques du Contrôleur d'État :
+### Actions contextuelles
+Effectuez des actions en fonction de l’étape actuelle du projet: Validation SM
+Validation CE : Corrections demandées
+Remarques du Contrôleur d’État :
 " Revoir le RC "
-L'appel d'offres n'a pas été validé par le CE. Veuillez apporter les corrections demandées avant de soumettre à nouveau pour validation.
-<ValidationActions project=Project#p1@VALIDATION_SM callbacks=handleReturnToST,handleSendToCE>
+L’appel d’offres n’a pas été validé par le CE. Veuillez apporter les corrections demandées avant de soumettre à nouveau pour validation.
+### Ce que vous validez
+Estimation totale 300 000,00 MAD ( 2 lots)
+Lot 1 : Chambres froides A 200 000,00 MAD
+Lot 2 : Chambres froides B 100 000,00 MAD
+Référence 12/2026
+Nature Travaux
+Mode de passation Appel d’offres ouvert
+Lancement prévu 01/04/2026
+<ValidationActions blockedReason="Consultez encore 2 documents pour pouvoir décider." project=Project#p1@VALIDATION_SM callbacks=handleReturnToST,handleSendToCE>
   [ValidationActions.handleReturnToST]
   [ValidationActions.handleSendToCE]
 ### Documents à consulter
 0 sur 2 consulté. Requis avant de valider ou de retourner le DAO.
 CPS.pdf
-CPS · À consulter
-[button: Consulter : CPS.pdf]
+CPS Requis Non lu
+[button: Aperçu : CPS.pdf]
+[button: Télécharger : CPS.pdf]
 RC.pdf
-RC · À consulter
-[button: Consulter : RC.pdf]
+RC Requis Non lu
+[button: Aperçu : RC.pdf]
+[button: Télécharger : RC.pdf]
 Non déposé : Note de présentation, Avis de l’appel d’offre
 Consultez les documents restants pour continuer."
 `;
@@ -66,8 +76,8 @@ exports[`SmDaoView: the panel per stage > at AWARDING 1`] = `
 [tab: Échéancier]
 [tab: Historique]
 ## Action
-### Actions Contextuelles
-Effectuez des actions en fonction de l'étape actuelle du projet: Attribution
+### Actions contextuelles
+Effectuez des actions en fonction de l’étape actuelle du projet: Attribution
 <NewAwardActions project=Project#p1@AWARDING>"
 `;
 
@@ -77,9 +87,9 @@ exports[`SmDaoView: the panel per stage > at CLOSED 1`] = `
 [tab: Échéancier]
 [tab: Historique]
 ## Action
-### Actions Contextuelles
-Effectuez des actions en fonction de l'étape actuelle du projet: Clôturé
-##### Action en Attente
+### Actions contextuelles
+Effectuez des actions en fonction de l’étape actuelle du projet: Clôturé
+Action en attente
 Ce projet est terminé et archivé."
 `;
 
@@ -89,8 +99,8 @@ exports[`SmDaoView: the panel per stage > at CONTRACTING 1`] = `
 [tab: Échéancier]
 [tab: Historique]
 ## Action
-### Actions Contextuelles
-Effectuez des actions en fonction de l'étape actuelle du projet: Contractualisation
+### Actions contextuelles
+Effectuez des actions en fonction de l’étape actuelle du projet: Contractualisation
 <ContractingActions isLoading=false project=Project#p1@CONTRACTING callbacks=handleApproveMarket,handleConfirmFinalGuarantee,handleConfirmMarketHandover,handleHolderSignature,handleNotifyApproval,handleStartExecution,handleVisaMarket>
   [ContractingActions.handleApproveMarket]
   [ContractingActions.handleConfirmFinalGuarantee]
@@ -107,11 +117,11 @@ exports[`SmDaoView: the panel per stage > at ELABORATION 1`] = `
 [tab: Échéancier]
 [tab: Historique]
 ## Action
-### Actions Contextuelles
-Effectuez des actions en fonction de l'étape actuelle du projet: Elaboration
-##### Action en Attente
-Le projet est en cours d'élaboration ou de révision par le Service Technique.
-Responsable: ST"
+### Actions contextuelles
+Effectuez des actions en fonction de l’étape actuelle du projet: Élaboration
+Action en attente
+Le projet est en cours d’élaboration ou de révision par le Service Technique.
+Responsable : Service technique"
 `;
 
 exports[`SmDaoView: the panel per stage > at EXECUTION 1`] = `
@@ -120,8 +130,8 @@ exports[`SmDaoView: the panel per stage > at EXECUTION 1`] = `
 [tab: Échéancier]
 [tab: Historique]
 ## Action
-### Actions Contextuelles
-Effectuez des actions en fonction de l'étape actuelle du projet: Exécution
+### Actions contextuelles
+Effectuez des actions en fonction de l’étape actuelle du projet: Exécution
 <ExecutionActions comments="" project=Project#p1@EXECUTION callbacks=handleMiseEnDemeure,handleResumeOrder,handleStopOrder,setComments>
   [ExecutionActions.handleMiseEnDemeure]
   [ExecutionActions.handleResumeOrder]
@@ -135,8 +145,8 @@ exports[`SmDaoView: the panel per stage > at LIQUIDATION 1`] = `
 [tab: Échéancier]
 [tab: Historique]
 ## Action
-### Actions Contextuelles
-Effectuez des actions en fonction de l'étape actuelle du projet: Liquidation
+### Actions contextuelles
+Effectuez des actions en fonction de l’étape actuelle du projet: Liquidation
 <LiquidationActions project=Project#p1@LIQUIDATION callbacks=handleInitiatePayment,handleResubmitToSor>
   [LiquidationActions.handleInitiatePayment]
   [LiquidationActions.handleResubmitToSor]"
@@ -148,8 +158,8 @@ exports[`SmDaoView: the panel per stage > at READY_FOR_PUBLICATION 1`] = `
 [tab: Échéancier]
 [tab: Historique]
 ## Action
-### Actions Contextuelles
-Effectuez des actions en fonction de l'étape actuelle du projet: Prêt pour Publication
+### Actions contextuelles
+Effectuez des actions en fonction de l’étape actuelle du projet: Prêt pour publication
 <PublicationActions documents=[#doc-1, #doc-2] project=Project#p1@READY_FOR_PUBLICATION callbacks=handlePublishTender,handleSignDao,handleTransmitToCommission,onDocumentAdded,onGoToDocuments>
   [PublicationActions.handlePublishTender]
   [PublicationActions.handleSignDao]
@@ -164,8 +174,8 @@ exports[`SmDaoView: the panel per stage > at RECEPTION 1`] = `
 [tab: Échéancier]
 [tab: Historique]
 ## Action
-### Actions Contextuelles
-Effectuez des actions en fonction de l'étape actuelle du projet: Réception
+### Actions contextuelles
+Effectuez des actions en fonction de l’étape actuelle du projet: Réception
 <ExecutionActions comments="" project=Project#p1@RECEPTION callbacks=handleMiseEnDemeure,handleResumeOrder,handleStopOrder,setComments>
   [ExecutionActions.handleMiseEnDemeure]
   [ExecutionActions.handleResumeOrder]
@@ -179,8 +189,8 @@ exports[`SmDaoView: the panel per stage > at TENDERING 1`] = `
 [tab: Échéancier]
 [tab: Historique]
 ## Action
-### Actions Contextuelles
-Effectuez des actions en fonction de l'étape actuelle du projet: Appel d'Offres
+### Actions contextuelles
+Effectuez des actions en fonction de l’étape actuelle du projet: Appel d’offres
 <BiddingActions project=Project#p1@TENDERING user=User#sm1(SM) callbacks=handleEndBidding>
   [BiddingActions.handleEndBidding]"
 `;
@@ -191,11 +201,11 @@ exports[`SmDaoView: the panel per stage > at VALIDATION_CE 1`] = `
 [tab: Échéancier]
 [tab: Historique]
 ## Action
-### Actions Contextuelles
-Effectuez des actions en fonction de l'étape actuelle du projet: Validation CE
-##### Action en Attente
-Le projet est en attente d'évaluation par le Contrôleur d'État.
-Responsable: CE"
+### Actions contextuelles
+Effectuez des actions en fonction de l’étape actuelle du projet: Validation CE
+Action en attente
+Le projet est en attente d’évaluation par le Contrôleur d’État.
+Responsable : Contrôleur d’État"
 `;
 
 exports[`SmDaoView: the panel per stage > at VALIDATION_ESTIMATION_SB 1`] = `
@@ -204,10 +214,10 @@ exports[`SmDaoView: the panel per stage > at VALIDATION_ESTIMATION_SB 1`] = `
 [tab: Échéancier]
 [tab: Historique]
 ## Action
-### Actions Contextuelles
-Effectuez des actions en fonction de l'étape actuelle du projet: Validation Estimation SB
-##### Action en Attente
-Aucune action n'est requise de votre part pour le moment."
+### Actions contextuelles
+Effectuez des actions en fonction de l’étape actuelle du projet: Validation estimation SB
+Action en attente
+Aucune action n’est requise de votre part pour le moment."
 `;
 
 exports[`SmDaoView: the panel per stage > at VALIDATION_SM 1`] = `
@@ -216,19 +226,29 @@ exports[`SmDaoView: the panel per stage > at VALIDATION_SM 1`] = `
 [tab: Échéancier]
 [tab: Historique]
 ## Action
-### Actions Contextuelles
-Effectuez des actions en fonction de l'étape actuelle du projet: Validation SM
-<ValidationActions project=Project#p1@VALIDATION_SM callbacks=handleReturnToST,handleSendToCE>
+### Actions contextuelles
+Effectuez des actions en fonction de l’étape actuelle du projet: Validation SM
+### Ce que vous validez
+Estimation totale 300 000,00 MAD ( 2 lots)
+Lot 1 : Chambres froides A 200 000,00 MAD
+Lot 2 : Chambres froides B 100 000,00 MAD
+Référence 12/2026
+Nature Travaux
+Mode de passation Appel d’offres ouvert
+Lancement prévu 01/04/2026
+<ValidationActions blockedReason="Consultez encore 2 documents pour pouvoir décider." project=Project#p1@VALIDATION_SM callbacks=handleReturnToST,handleSendToCE>
   [ValidationActions.handleReturnToST]
   [ValidationActions.handleSendToCE]
 ### Documents à consulter
 0 sur 2 consulté. Requis avant de valider ou de retourner le DAO.
 CPS.pdf
-CPS · À consulter
-[button: Consulter : CPS.pdf]
+CPS Requis Non lu
+[button: Aperçu : CPS.pdf]
+[button: Télécharger : CPS.pdf]
 RC.pdf
-RC · À consulter
-[button: Consulter : RC.pdf]
+RC Requis Non lu
+[button: Aperçu : RC.pdf]
+[button: Télécharger : RC.pdf]
 Non déposé : Note de présentation, Avis de l’appel d’offre
 Consultez les documents restants pour continuer."
 `;
@@ -238,8 +258,8 @@ exports[`SmDaoView: the panel per stage > onGoToDocuments switches to the detail
 exports[`SmDaoView: the panel per stage > the other tabs 1`] = `
 {
   "Action": "## Action
-### Actions Contextuelles
-Effectuez des actions en fonction de l'étape actuelle du projet: Contractualisation
+### Actions contextuelles
+Effectuez des actions en fonction de l’étape actuelle du projet: Contractualisation
 <ContractingActions isLoading=false project=Project#p1@CONTRACTING callbacks=handleApproveMarket,handleConfirmFinalGuarantee,handleConfirmMarketHandover,handleHolderSignature,handleNotifyApproval,handleStartExecution,handleVisaMarket>
   [ContractingActions.handleApproveMarket]
   [ContractingActions.handleConfirmFinalGuarantee]
@@ -278,7 +298,7 @@ exports[`SmDaoView: what each handler sends > approve a market without a contrac
     },
   ],
   "toasts": [
-    "Marché Approuvé — M-001/2026 est prêt pour la suite.",
+    "Marché approuvé — M-001/2026 est prêt pour la suite.",
   ],
 }
 `;
@@ -314,7 +334,7 @@ exports[`SmDaoView: what each handler sends > approve market 1`] = `
     },
   ],
   "toasts": [
-    "Marché Approuvé — M-002/2026 est prêt pour la suite.",
+    "Marché approuvé — M-002/2026 est prêt pour la suite.",
   ],
 }
 `;
@@ -343,7 +363,7 @@ exports[`SmDaoView: what each handler sends > approve market looked up by refere
     },
   ],
   "toasts": [
-    "Marché Approuvé — M-002/2026 est prêt pour la suite.",
+    "Marché approuvé — M-002/2026 est prêt pour la suite.",
   ],
 }
 `;
@@ -429,7 +449,7 @@ exports[`SmDaoView: what each handler sends > end bidding 1`] = `
     },
   ],
   "toasts": [
-    "Étape suivante — Le projet est maintenant en phase d'attribution.",
+    "Étape suivante — Le projet est maintenant en phase d’attribution.",
   ],
 }
 `;
@@ -578,7 +598,7 @@ exports[`SmDaoView: what each handler sends > handleNotifyApproval looked up by 
     },
   ],
   "toasts": [
-    "Approbation Notifiée — Le prestataire de M-002/2026 a été notifié.",
+    "Approbation notifiée — Le prestataire de M-002/2026 a été notifié.",
   ],
 }
 `;
@@ -602,7 +622,7 @@ exports[`SmDaoView: what each handler sends > handleNotifyApproval on a market w
     },
   ],
   "toasts": [
-    "Approbation Notifiée — Le prestataire de M-001/2026 a été notifié.",
+    "Approbation notifiée — Le prestataire de M-001/2026 a été notifié.",
   ],
 }
 `;
@@ -655,7 +675,7 @@ exports[`SmDaoView: what each handler sends > handleStartExecution looked up by 
     },
   ],
   "toasts": [
-    "Exécution Démarrée! — M-002/2026 est officiellement en phase d'exécution.",
+    "Exécution démarrée ! — M-002/2026 est officiellement en phase d’exécution.",
   ],
 }
 `;
@@ -680,7 +700,7 @@ exports[`SmDaoView: what each handler sends > handleStartExecution on a market w
     },
   ],
   "toasts": [
-    "Exécution Démarrée! — M-001/2026 est officiellement en phase d'exécution.",
+    "Exécution démarrée ! — M-001/2026 est officiellement en phase d’exécution.",
   ],
 }
 `;
@@ -716,7 +736,7 @@ exports[`SmDaoView: what each handler sends > handleVisaMarket looked up by refe
     },
   ],
   "toasts": [
-    "Marché Visé — M-002/2026 est prêt pour la notification.",
+    "Marché visé — M-002/2026 est prêt pour la notification.",
   ],
 }
 `;
@@ -740,7 +760,7 @@ exports[`SmDaoView: what each handler sends > handleVisaMarket on a market witho
     },
   ],
   "toasts": [
-    "Marché Visé — M-001/2026 est prêt pour la notification.",
+    "Marché visé — M-001/2026 est prêt pour la notification.",
   ],
 }
 `;
@@ -785,7 +805,7 @@ exports[`SmDaoView: what each handler sends > holder signature (market has a ref
     },
   ],
   "toasts": [
-    "Signature Titulaire — Le titulaire a signé le marché M-001/2026.",
+    "Signature titulaire — Le titulaire a signé le marché M-001/2026.",
   ],
 }
 `;
@@ -823,7 +843,7 @@ exports[`SmDaoView: what each handler sends > holder signature looked up by refe
     },
   ],
   "toasts": [
-    "Signature Titulaire — Le titulaire a signé le marché M-001/2026.",
+    "Signature titulaire — Le titulaire a signé le marché M-001/2026.",
   ],
 }
 `;
@@ -865,7 +885,7 @@ exports[`SmDaoView: what each handler sends > holder signature with a typed refe
     },
   ],
   "toasts": [
-    "Signature Titulaire — Le titulaire a signé le marché M-099/2026.",
+    "Signature titulaire — Le titulaire a signé le marché M-099/2026.",
   ],
 }
 `;
@@ -915,7 +935,7 @@ exports[`SmDaoView: what each handler sends > initiate payment 1`] = `
     },
   ],
   "toasts": [
-    "Dossier Transmis — Le dossier de paiement a été envoyé au Service Ordonnateur.",
+    "Dossier transmis — Le dossier de paiement a été envoyé au Service Ordonnateur.",
   ],
 }
 `;
@@ -952,7 +972,7 @@ exports[`SmDaoView: what each handler sends > mise en demeure 1`] = `
     },
   ],
   "toasts": [
-    "[destructive] Mise en Demeure Envoyée — Le prestataire a été formellement mis en demeure.",
+    "[destructive] Mise en demeure envoyée — Le prestataire a été formellement mis en demeure.",
   ],
 }
 `;
@@ -990,7 +1010,7 @@ exports[`SmDaoView: what each handler sends > notify approval 1`] = `
     },
   ],
   "toasts": [
-    "Approbation Notifiée — Le prestataire de M-001/2026 a été notifié.",
+    "Approbation notifiée — Le prestataire de M-001/2026 a été notifié.",
   ],
 }
 `;
@@ -1018,7 +1038,7 @@ exports[`SmDaoView: what each handler sends > publish the tender 1`] = `
     },
   ],
   "toasts": [
-    "Appel d'Offres Publié! — Le projet est maintenant visible publiquement.",
+    "Appel d’Offres publié ! — Le projet est maintenant visible publiquement.",
   ],
 }
 `;
@@ -1067,7 +1087,7 @@ exports[`SmDaoView: what each handler sends > resubmit to SOR 1`] = `
     },
   ],
   "toasts": [
-    "Dossier Resoumis — Le dossier de paiement a été renvoyé au Service Ordonnateur.",
+    "Dossier resoumis — Le dossier de paiement a été renvoyé au Service Ordonnateur.",
   ],
 }
 `;
@@ -1099,7 +1119,7 @@ exports[`SmDaoView: what each handler sends > resume order 1`] = `
     },
   ],
   "toasts": [
-    "Exécution Reprise — Un ordre de reprise a été transmis au prestataire.",
+    "Exécution reprise — Un ordre de reprise a été transmis au prestataire.",
   ],
 }
 `;
@@ -1117,7 +1137,7 @@ exports[`SmDaoView: what each handler sends > return to ST before consulting: bl
 {
   "sent": [],
   "toasts": [
-    "Avertissement — Avant de passer à l'étape suivante, veuillez vérifier les éléments ci-dessous. Documents à consulter Veuillez consulter chaque document ci-dessous avant de continuer. CPS.pdf RC.pdf",
+    "Avertissement — Avant de passer à l’étape suivante, veuillez vérifier les éléments ci-dessous. Documents à consulter Veuillez consulter chaque document ci-dessous avant de continuer. CPS.pdf RC.pdf",
   ],
 }
 `;
@@ -1218,14 +1238,14 @@ exports[`SmDaoView: what each handler sends > send to CE (reference already set)
       "POST": "notifications",
       "body": {
         "actorId": "sm1",
-        "message": "L'appel d'offres "Nettoyage des chambres froides" vous a été soumis pour évaluation.",
+        "message": "L’appel d’offres "Nettoyage des chambres froides" vous a été soumis pour évaluation.",
         "projectId": "p1",
         "userRole": "CE",
       },
     },
   ],
   "toasts": [
-    "[default] Transmis! — L'appel d'offres a été envoyé au Contrôleur d'État pour évaluation.",
+    "[default] Transmis! — L’appel d’offres a été envoyé au Contrôleur d’État pour évaluation.",
   ],
 }
 `;
@@ -1234,7 +1254,7 @@ exports[`SmDaoView: what each handler sends > send to CE before consulting the d
 {
   "sent": [],
   "toasts": [
-    "Avertissement — Avant de passer à l'étape suivante, veuillez vérifier les éléments ci-dessous. Documents à consulter Veuillez consulter chaque document ci-dessous avant de continuer. CPS.pdf RC.pdf",
+    "Avertissement — Avant de passer à l’étape suivante, veuillez vérifier les éléments ci-dessous. Documents à consulter Veuillez consulter chaque document ci-dessous avant de continuer. CPS.pdf RC.pdf",
   ],
 }
 `;
@@ -1268,14 +1288,14 @@ exports[`SmDaoView: what each handler sends > send to CE marks the latest untrea
       "POST": "notifications",
       "body": {
         "actorId": "sm1",
-        "message": "L'appel d'offres "Nettoyage des chambres froides" vous a été soumis pour évaluation.",
+        "message": "L’appel d’offres "Nettoyage des chambres froides" vous a été soumis pour évaluation.",
         "projectId": "p1",
         "userRole": "CE",
       },
     },
   ],
   "toasts": [
-    "[default] Transmis! — L'appel d'offres a été envoyé au Contrôleur d'État pour évaluation.",
+    "[default] Transmis! — L’appel d’offres a été envoyé au Contrôleur d’État pour évaluation.",
   ],
 }
 `;
@@ -1309,14 +1329,14 @@ exports[`SmDaoView: what each handler sends > send to CE with a typed reference 
       "POST": "notifications",
       "body": {
         "actorId": "sm1",
-        "message": "L'appel d'offres "Nettoyage des chambres froides" vous a été soumis pour évaluation.",
+        "message": "L’appel d’offres "Nettoyage des chambres froides" vous a été soumis pour évaluation.",
         "projectId": "p1",
         "userRole": "CE",
       },
     },
   ],
   "toasts": [
-    "[default] Transmis! — L'appel d'offres a été envoyé au Contrôleur d'État pour évaluation.",
+    "[default] Transmis! — L’appel d’offres a été envoyé au Contrôleur d’État pour évaluation.",
   ],
 }
 `;
@@ -1353,7 +1373,7 @@ exports[`SmDaoView: what each handler sends > sign the DAO 1`] = `
     },
   ],
   "toasts": [
-    "Signé! — L'appel d'offres a été signé par le Service Marché.",
+    "Signé! — L’appel d’offres a été signé par le Service Marché.",
   ],
 }
 `;
@@ -1399,7 +1419,7 @@ exports[`SmDaoView: what each handler sends > start execution 1`] = `
     },
   ],
   "toasts": [
-    "Exécution Démarrée! — M-002/2026 est officiellement en phase d'exécution.",
+    "Exécution démarrée ! — M-002/2026 est officiellement en phase d’exécution.",
   ],
 }
 `;
@@ -1432,7 +1452,7 @@ exports[`SmDaoView: what each handler sends > stop order (a stop was requested b
     },
   ],
   "toasts": [
-    "[destructive] Exécution Suspendue — Un ordre d'arrêt a été transmis au prestataire.",
+    "[destructive] Exécution suspendue — Un ordre d’arrêt a été transmis au prestataire.",
   ],
 }
 `;
@@ -1477,7 +1497,7 @@ exports[`SmDaoView: what each handler sends > stop order (first one) 1`] = `
     },
   ],
   "toasts": [
-    "[destructive] Exécution Suspendue — Un ordre d'arrêt a été transmis au prestataire.",
+    "[destructive] Exécution suspendue — Un ordre d’arrêt a été transmis au prestataire.",
   ],
 }
 `;
@@ -1518,7 +1538,7 @@ exports[`SmDaoView: what each handler sends > transmit to commission 1`] = `
     },
   ],
   "toasts": [
-    "Transmis! — L'appel d'offres a été transmis à la commission.",
+    "Transmis! — L’appel d’offres a été transmis à la commission.",
   ],
 }
 `;
@@ -1547,7 +1567,7 @@ exports[`SmDaoView: what each handler sends > visa market 1`] = `
     },
   ],
   "toasts": [
-    "Marché Visé — M-001/2026 est prêt pour la notification.",
+    "Marché visé — M-001/2026 est prêt pour la notification.",
   ],
 }
 `;

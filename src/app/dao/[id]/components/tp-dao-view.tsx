@@ -23,6 +23,7 @@ import { HistoryLog } from '@/components/shared/history-log';
 import { DaoDetails } from './dao-details';
 import { ProvisionalTimeline } from './provisional-timeline';
 import { hasUserPermission } from '@/lib/user-permissions';
+import { formatMAD } from '@/lib/format-amount';
 
 interface TpDaoViewProps {
   project: Project;
@@ -154,14 +155,14 @@ export default function TpDaoView({ project, user }: TpDaoViewProps) {
               <CardTitle>Accès non requis</CardTitle>
             </CardHeader>
             <CardContent>
-              <p className="text-muted-foreground">Votre intervention n'est pas requise à ce stade du projet.</p>
+              <p className="text-muted-foreground">Votre intervention n’est pas requise à ce stade du projet.</p>
             </CardContent>
           </Card>
         ) : (
           <div className="grid md:grid-cols-2 gap-6">
             <Card>
               <CardHeader>
-                <CardTitle>Dossier de Paiement</CardTitle>
+                <CardTitle>Dossier de paiement</CardTitle>
                 <CardDescription>Détails du paiement à valider.</CardDescription>
               </CardHeader>
               <CardContent className="space-y-4">
@@ -176,7 +177,7 @@ export default function TpDaoView({ project, user }: TpDaoViewProps) {
                   </div>
                   <div className="space-y-1">
                     <p className="font-medium text-muted-foreground">Montant à payer</p>
-                    <p className="font-semibold text-lg">{awardedBid?.amount?.toLocaleString('fr-FR') ?? 'N/A'} MAD</p>
+                    <p className="font-semibold text-lg">{formatMAD(awardedBid?.amount)}</p>
                   </div>
 
                   <div className="flex flex-col gap-2 pt-2">
@@ -189,7 +190,7 @@ export default function TpDaoView({ project, user }: TpDaoViewProps) {
                     <Button variant="outline" className="w-full justify-start" asChild>
                       <a href={project.payment?.paymentOrderUrl} target="_blank" rel="noopener noreferrer">
                         <FileText className="mr-2 h-4 w-4" />
-                        Voir l'ordre de paiement
+                        Voir l’ordre de paiement
                       </a>
                     </Button>
                   </div>
@@ -198,21 +199,21 @@ export default function TpDaoView({ project, user }: TpDaoViewProps) {
             </Card>
 
             <div className="space-y-6">
-              <Card className="border-info/30 bg-info/5">
+              <Card className="border-info-border bg-info-subtle">
                 <CardContent className="pt-6">
                   <div className="flex items-start gap-4">
-                    <div className="p-2 bg-info/10 rounded-full">
+                    <div className="p-2 bg-info-subtle rounded-full">
                       <FileText className="h-5 w-5 text-info" />
                     </div>
                     <div className="flex-1">
-                      <h4 className="font-semibold text-info-text">Gestion des Documents</h4>
+                      <h4 className="font-semibold text-info-text">Gestion des documents</h4>
                       <p className="text-sm text-info-text mt-1">
                         Vous pouvez consulter ou ajouter des documents (preuve de paiement, etc.).
                       </p>
                     </div>
                     <Button
                       variant="outline"
-                      className="border-info/40 text-info-text hover:bg-info/10 hover:text-info-text"
+                      className="border-info-border text-info-text hover:bg-info-subtle hover:text-info-text"
                       onClick={() => setActiveTab('dao')}
                     >
                       Gérer les documents
@@ -221,14 +222,14 @@ export default function TpDaoView({ project, user }: TpDaoViewProps) {
                 </CardContent>
               </Card>
 
-              <Card className="overflow-hidden shadow-lg bg-card/50 backdrop-blur-sm">
+              <Card className="overflow-hidden shadow-lg bg-card backdrop-blur-sm">
                 <CardHeader className="pb-4">
                   <div className="flex items-center gap-3">
-                    <div className="p-2 bg-primary/10 rounded-lg">
+                    <div className="p-2 bg-primary-subtle rounded-lg">
                       <MessageSquare className="h-5 w-5 text-primary" />
                     </div>
                     <div className="space-y-1">
-                      <CardTitle className="text-xl font-bold">Votre Décision</CardTitle>
+                      <CardTitle className="text-xl font-semibold">Votre décision</CardTitle>
                       <CardDescription>Approuvez le paiement ou rejetez le dossier.</CardDescription>
                     </div>
                   </div>
@@ -236,31 +237,31 @@ export default function TpDaoView({ project, user }: TpDaoViewProps) {
                 <CardContent className="space-y-4">
                   <div className="space-y-2">
                     <Label htmlFor="comments" className="text-sm font-semibold flex items-center justify-between">
-                      <span>Raison du Rejet (si applicable)</span>
-                      <span className="text-[10px] uppercase tracking-wider text-muted-foreground font-bold bg-muted px-1.5 py-0.5 rounded">
+                      <span>Raison du rejet (si applicable)</span>
+                      <span className="text-xs uppercase tracking-wide text-muted-foreground font-semibold bg-muted px-2 py-1 rounded">
                         Obligatoire pour le rejet
                       </span>
                     </Label>
                     <Textarea
                       id="comments"
-                      placeholder="Expliquez la raison du rejet... Vos remarques seront transmises au Service Marché."
-                      className="min-h-[120px] resize-none transition-all focus:ring-4 focus:ring-primary/10 border-muted-foreground/20"
+                      placeholder="Expliquez la raison du rejet… Vos remarques seront transmises au Service Marché."
+                      className="min-h-32 resize-none transition-all focus:ring-4 focus:ring-primary-border border-border"
                       value={comments}
                       onChange={e => setComments(e.target.value)}
                       disabled={isLoading}
                     />
                     {!comments && (
-                      <div className="flex items-center gap-1.5 text-xs text-warning-text font-medium">
+                      <div className="flex items-center gap-2 text-xs text-warning-text font-medium">
                         <AlertCircle className="h-3.5 w-3.5" />
                         <span>Saisissez un commentaire pour rejeter le dossier</span>
                       </div>
                     )}
                   </div>
                 </CardContent>
-                <CardFooter className="flex flex-row gap-4 pt-6 bg-secondary/5 border-t">
+                <CardFooter className="flex flex-row gap-4 pt-6 bg-muted-subtle border-t">
                   <ActionDialogWithDate
                     triggerButton={
-                      <Button className="flex-1 h-11 font-bold shadow-sm" variant="success" loading={isLoading}>
+                      <Button className="flex-1 h-11 font-semibold shadow-sm" variant="success" loading={isLoading}>
                         <Check className="mr-2 h-5 w-5" />
                         Valider et Signer
                       </Button>
@@ -270,13 +271,13 @@ export default function TpDaoView({ project, user }: TpDaoViewProps) {
                     onConfirm={handleApprovePayment}
                     lastActionDate={lastActionDate}
                     isLoading={isLoading}
-                    confirmButtonText="Valider et Payer"
+                    confirmButtonText="Valider et payer"
                   />
                   <ActionDialogWithDate
                     triggerButton={
                       <Button
                         variant="destructive"
-                        className="flex-1 h-11 font-bold shadow-sm"
+                        className="flex-1 h-11 font-semibold shadow-sm"
                         disabled={!comments}
                         loading={isLoading}
                       >
@@ -285,12 +286,12 @@ export default function TpDaoView({ project, user }: TpDaoViewProps) {
                       </Button>
                     }
                     title="Confirmer le rejet ?"
-                    description="Le dossier de paiement sera retourné avec vos commentaires. Le processus de paiement sera interrompu jusqu'à ce que les corrections soient apportées."
+                    description="Le dossier de paiement sera retourné avec vos commentaires. Le processus de paiement sera interrompu jusqu’à ce que les corrections soient apportées."
                     onConfirm={handleRejectPayment}
                     lastActionDate={lastActionDate}
                     isLoading={isLoading}
                     confirmButtonVariant="destructive"
-                    confirmButtonText="Confirmer le Rejet"
+                    confirmButtonText="Confirmer le rejet"
                   />
                 </CardFooter>
               </Card>

@@ -31,7 +31,7 @@ export default function ChangePasswordPage() {
 
     try {
       if (!token) {
-        throw new Error("Token d'authentification manquant");
+        throw new Error("Token d’authentification manquant");
       }
 
       const requestData: ChangePasswordRequest = {

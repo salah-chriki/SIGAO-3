@@ -26,7 +26,7 @@ export function AdminIndicator({
   size = 'sm',
   variant = 'icon',
   className,
-  tooltipMessage = "Action d'administrateur - Document appartenant à un autre utilisateur",
+  tooltipMessage = "Action d’administrateur - Document appartenant à un autre utilisateur",
   destructive = false,
 }: AdminIndicatorProps) {
   if (!show) return null;
@@ -37,7 +37,7 @@ export function AdminIndicator({
     lg: 'h-5 w-5',
   };
 
-  const colorClasses = destructive ? 'text-red-500' : 'text-orange-500';
+  const colorClasses = destructive ? 'text-destructive' : 'text-warning-text';
 
   const baseClasses = cn(sizeClasses[size], colorClasses, className);
 
@@ -52,8 +52,8 @@ export function AdminIndicator({
               className={cn(
                 'inline-flex items-center gap-1 px-2 py-1 rounded-full text-xs font-medium',
                 destructive
-                  ? 'bg-red-50 text-red-700 border border-red-200'
-                  : 'bg-orange-50 text-orange-700 border border-orange-200',
+                  ? 'bg-destructive-subtle text-destructive border border-destructive-border'
+                  : 'bg-warning-subtle text-warning-text border border-warning-border',
                 className
               )}
             >

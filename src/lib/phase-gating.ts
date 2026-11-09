@@ -113,13 +113,28 @@ export function checkPhaseGating(
  * @param gatingCheck - The gating check result
  * @returns User-friendly error message
  */
+/**
+ * Why a decision button is disabled, in one short line to show next to it, or null when the gate passes.
+ * `loadFailed`: the documents could not be loaded, so their reading can't be checked.
+ */
+export function gateBlockedReason(gatingCheck: PhaseGatingCheck, loadFailed = false): string | null {
+  if (loadFailed) return 'Les documents n’ont pas pu être chargés : rechargez la page pour pouvoir décider.';
+  if (gatingCheck.canAdvance) return null;
+  const missing = gatingCheck.missingDocuments.length;
+  if (missing > 0) return `Pièce${missing > 1 ? 's' : ''} manquante${missing > 1 ? 's' : ''} : ${gatingCheck.missingDocuments.join(', ')}.`;
+  const unread = gatingCheck.unconsuledDocuments.length;
+  if (unread > 0)
+    return `Consultez encore ${unread} document${unread > 1 ? 's' : ''} pour pouvoir décider.`;
+  return gatingCheck.reason ?? 'Conditions de l’étape non remplies.';
+}
+
 export function getPhaseGatingErrorMessage(gatingCheck: PhaseGatingCheck): string {
   if (gatingCheck.canAdvance) {
     return '';
   }
 
   if (gatingCheck.missingDocuments.length > 0) {
-    return `Veuillez ajouter les documents manquants: ${gatingCheck.missingDocuments.join(', ')} avant de continuer à l'étape suivante.`;
+    return `Veuillez ajouter les documents manquants: ${gatingCheck.missingDocuments.join(', ')} avant de continuer à l’étape suivante.`;
   }
 
   if (gatingCheck.rejectedDocuments.length > 0) {
@@ -130,7 +145,7 @@ export function getPhaseGatingErrorMessage(gatingCheck: PhaseGatingCheck): strin
     return `Veuillez consulter (ouvrir ou télécharger) les documents suivants avant de continuer: ${gatingCheck.unconsuledDocuments.join(', ')}.`;
   }
 
-  return gatingCheck.reason || "Impossible de continuer à l'étape suivante.";
+  return gatingCheck.reason || "Impossible de continuer à l’étape suivante.";
 }
 
 /**
@@ -157,7 +172,7 @@ export function getPhaseGatingWarningMessage(gatingCheck: PhaseGatingCheck, stag
     React.createElement(
       'p',
       { key: 'intro', className: 'font-medium' },
-      "Avant de passer à l'étape suivante, veuillez vérifier les éléments ci-dessous."
+      "Avant de passer à l’étape suivante, veuillez vérifier les éléments ci-dessous."
     )
   );
 

@@ -2,25 +2,23 @@
 
 exports[`documents the project does not carry > CE: fetched and used by the consultation gate 1`] = `
 {
+  "reason": "Consultez encore 1 document pour pouvoir décider.",
   "requests": [
     "GET /api/documents/dao/p1",
   ],
   "sent": [],
-  "toasts": [
-    "Avertissement — Avant de passer à l'étape suivante, veuillez vérifier les éléments ci-dessous. Documents à consulter Veuillez consulter chaque document ci-dessous avant de continuer. CPS.pdf",
-  ],
+  "validateDisabled": true,
 }
 `;
 
 exports[`documents the project does not carry > CE: the fetch fails: the gate refuses (B22: it used to pass) 1`] = `
 {
+  "reason": "Les documents n’ont pas pu être chargés : rechargez la page pour pouvoir décider.",
   "requests": [
     "GET /api/documents/dao/p1",
   ],
   "sent": [],
-  "toasts": [
-    "Avertissement — Les documents n'ont pas pu être chargés : leur consultation ne peut pas être vérifiée. Veuillez recharger la page.",
-  ],
+  "validateDisabled": true,
 }
 `;
 
@@ -70,14 +68,14 @@ exports[`revisions are marked treated by the action > CE request revisions: mark
       "POST": "notifications",
       "body": {
         "actorId": "ce1",
-        "message": "La CE demande des révisions pour l'appel d'offres "Nettoyage des chambres froides".",
+        "message": "La CE demande des révisions pour l’appel d’offres "Nettoyage des chambres froides".",
         "projectId": "p1",
         "userRole": "SM",
       },
     },
   ],
   "toasts": [
-    "[default] Révisions Demandées — Le projet a été retourné au Service Marché pour traitement.",
+    "[default] Révisions demandées — Le projet a été retourné au Service Marché pour traitement.",
   ],
 }
 `;
@@ -111,14 +109,14 @@ exports[`revisions are marked treated by the action > CE validate: only the late
       "POST": "notifications",
       "body": {
         "actorId": "ce1",
-        "message": "L'appel d'offres "Nettoyage des chambres froides" a été validé par le CE et attend la validation de l'estimation par le SB.",
+        "message": "L’appel d’offres "Nettoyage des chambres froides" a été validé par le CE et attend la validation de l’estimation par le SB.",
         "projectId": "p1",
         "userRole": "SB",
       },
     },
   ],
   "toasts": [
-    "[default] Validé! — L'appel d'offres a été validé et transmis au SB pour validation de l'estimation.",
+    "[default] Validé! — L’appel d’offres a été validé et transmis au SB pour validation de l’estimation.",
   ],
 }
 `;
@@ -169,14 +167,14 @@ exports[`revisions are marked treated by the action > SB reserve on the estimati
       "POST": "notifications",
       "body": {
         "actorId": "sb1",
-        "message": "Le SB a émis une réserve sur l'estimation de l'appel d'offres "Nettoyage des chambres froides". À examiner avant publication.",
+        "message": "Le SB a émis une réserve sur l’estimation de l’appel d’offres "Nettoyage des chambres froides". À examiner avant publication.",
         "projectId": "p1",
         "userRole": "SM",
       },
     },
   ],
   "toasts": [
-    "[default] Réserve enregistrée — La réserve du SB sur l'estimation a été transmise au SM pour décision.",
+    "[default] Réserve enregistrée — La réserve du SB sur l’estimation a été transmise au SM pour décision.",
   ],
 }
 `;
@@ -210,14 +208,14 @@ exports[`revisions are marked treated by the action > SB validate estimation 1`]
       "POST": "notifications",
       "body": {
         "actorId": "sb1",
-        "message": "L'estimation de l'appel d'offres "Nettoyage des chambres froides" a été validée par le SB. Prêt pour publication.",
+        "message": "L’estimation de l’appel d’offres "Nettoyage des chambres froides" a été validée par le SB. Prêt pour publication.",
         "projectId": "p1",
         "userRole": "SM",
       },
     },
   ],
   "toasts": [
-    "[default] Validé! — L'estimation a été validée. L'appel d'offres est transmis au SM pour publication.",
+    "[default] Validé! — L’estimation a été validée. L’appel d’offres est transmis au SM pour publication.",
   ],
 }
 `;
@@ -228,43 +226,48 @@ exports[`revisions are marked treated by the action > a CE revision still untrea
 [tab: Échéancier]
 [tab: Historique]
 ## Action
-### Votre Décision
-Validez l'appel d'offres ou demandez des révisions.
-#### Gestion des Documents
-Vous pouvez consulter ou ajouter des documents avant de valider.
-[button: Gérer les documents]
-Commentaires / Remarques Obligatoire pour les révisions
-[textarea: Commentaires / RemarquesObligatoire pour les révisions = ""]
-Saisissez un commentaire pour demander des révisions
-[button: Valider l'Appel d'Offres]
-[button: Demander des Révisions (disabled)]
+### Votre décision
+Validez l’appel d’offres ou demandez des révisions.
+### Ce que vous validez
+Estimation totale 300 000,00 MAD ( 2 lots)
+Lot 1 : Chambres froides A 200 000,00 MAD
+Lot 2 : Chambres froides B 100 000,00 MAD
+Référence 12/2026
+Nature Travaux
+Mode de passation Appel d’offres ouvert
+Lancement prévu 01/04/2026
+Consultez encore 2 documents pour pouvoir décider.
+[button: Valider l’appel d’offres (disabled)]
+[button: Demander des révisions (disabled)]
 ### Documents à consulter
 0 sur 2 consulté. Requis avant de valider ou de retourner le DAO.
 CPS.pdf
-CPS · À consulter
-[button: Consulter : CPS.pdf]
+CPS Requis Non lu
+[button: Aperçu : CPS.pdf]
+[button: Télécharger : CPS.pdf]
 RC.pdf
-RC · À consulter
-[button: Consulter : RC.pdf]
+RC Requis Non lu
+[button: Aperçu : RC.pdf]
+[button: Télécharger : RC.pdf]
 Non déposé : Note de présentation, Avis de l’appel d’offre
 Consultez les documents restants pour continuer."
 `;
 
 exports[`the awarded bid shown to SOR and TP > SOR: with an awarded bid, with none, and with an amount of 0 1`] = `
 {
-  "amount 0": "Attributaire | Alpha 1 | Montant à payer | 0 MAD",
-  "awarded": "Attributaire | Alpha 1 | Montant à payer | 180 000 MAD",
-  "none awarded": "Attributaire | N/A | Montant à payer | N/A MAD",
-  "two awarded lots: the first lot wins": "Attributaire | Alpha 1 | Montant à payer | 180 000 MAD",
+  "amount 0": "Attributaire | Alpha 1 | Montant à payer | 0,00 MAD",
+  "awarded": "Attributaire | Alpha 1 | Montant à payer | 180 000,00 MAD",
+  "none awarded": "Attributaire | N/A | Montant à payer",
+  "two awarded lots: the first lot wins": "Attributaire | Alpha 1 | Montant à payer | 180 000,00 MAD",
 }
 `;
 
 exports[`the awarded bid shown to SOR and TP > TP: with an awarded bid, with none, and with an amount of 0 1`] = `
 {
-  "amount 0": "Attributaire | Alpha 1 | Montant à payer | 0 MAD",
-  "awarded": "Attributaire | Alpha 1 | Montant à payer | 180 000 MAD",
-  "none awarded": "Attributaire | N/A | Montant à payer | N/A MAD",
-  "two awarded lots: the first lot wins": "Attributaire | Alpha 1 | Montant à payer | 180 000 MAD",
+  "amount 0": "Attributaire | Alpha 1 | Montant à payer | 0,00 MAD",
+  "awarded": "Attributaire | Alpha 1 | Montant à payer | 180 000,00 MAD",
+  "none awarded": "Attributaire | N/A | Montant à payer",
+  "two awarded lots: the first lot wins": "Attributaire | Alpha 1 | Montant à payer | 180 000,00 MAD",
 }
 `;
 

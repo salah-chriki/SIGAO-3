@@ -3,18 +3,19 @@ import fs from 'fs';
 import { expect, type Page } from '@playwright/test';
 
 const PDF_FIXTURE_PATH = path.resolve(process.cwd(), 'e2e/fixtures/files/sample.pdf');
+const WORD_FIXTURE_PATH = path.resolve(process.cwd(), 'e2e/fixtures/files/dossier-v2/note.docx');
 
-/** Document categories required at the ELABORATION stage. */
-export type RequiredDocumentCategory = 'CPS' | 'RC' | 'Avis de l’appel d’offre';
+/** Document categories required at the ELABORATION stage (the Note de présentation too). */
+export type RequiredDocumentCategory = 'CPS' | 'RC' | 'Avis de l’appel d’offre' | 'Note de présentation';
 
 /** Categories the upload helper can pick, including later-stage artifacts. */
-export type UploadDocumentCategory = RequiredDocumentCategory | 'Accord du DG';
+export type UploadDocumentCategory = RequiredDocumentCategory | 'Note de présentation' | 'Accord du DG';
 
 /**
  * Create a draft DAO via the UI (ST role flow).
  *
  * Fills the title, selects the first available project master (auto-fills the
- * launch date), fills the first lot's title and budget, saves, and waits for
+ * launch date), fills the first lot’s title and budget, saves, and waits for
  * the redirect to /dao/{id}. Returns the DAO id parsed from the URL.
  */
 export async function createDraftDaoViaUi(
@@ -51,51 +52,41 @@ export async function createDraftDaoViaUi(
   return match[1];
 }
 
+/** "Documents du DAO": the add button of each slot of the dossier (empty slot). */
+const ADD_LABEL: Record<UploadDocumentCategory, RegExp> = {
+  CPS: /Ajouter le CPS/,
+  RC: /Ajouter le RC/,
+  'Avis de l’appel d’offre': /Ajouter l’avis/,
+  'Note de présentation': /Ajouter la note/,
+  // no slot while empty: added through the general button, the file name decides the category (guessCategory)
+  'Accord du DG': /Ajouter des documents/,
+};
+
+const DOCX_MIME = 'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
+
 /**
- * Upload one document through the dropzone UI:
- *   dropzone open → drop file → override category → "Téléverser tout" → toast.
- *
- * After a successful upload the row stays around with a disabled category
- * combobox. We click "Nettoyer" first so each call reuses index 0.
+ * Upload one document into its slot of the "Documents du DAO" section:
+ * slot button → file chooser → the file is listed and the upload progress is gone.
+ * A `.docx` fileName sends the Word sample, anything else the PDF sample.
  */
 export async function uploadDocumentViaUi(
   page: Page,
   opts: { fileName: string; category: UploadDocumentCategory },
 ): Promise<void> {
-  // Open the "add" panel if it isn't already (button is a toggle).
-  const dropzoneLabel = page.getByText(/Glissez-déposez ou cliquez pour téléverser/i);
-  if (!(await dropzoneLabel.isVisible().catch(() => false))) {
-    await page.getByRole('button', { name: /Ajouter de nouveaux documents/i }).click();
-    await expect(dropzoneLabel).toBeVisible();
-  }
+  const section = page.getByTestId('dao-documents-v2').first();
+  const isWord = opts.fileName.toLowerCase().endsWith('.docx');
+  const sample = isWord ? WORD_FIXTURE_PATH : PDF_FIXTURE_PATH;
 
-  // Clear any previously completed rows so the new pending row lands at #name-0.
-  const nettoyer = page.getByRole('button', { name: /Nettoyer/i });
-  if (await nettoyer.isVisible().catch(() => false)) {
-    await nettoyer.click();
-  }
-
-  await page.locator('input[type="file"]').setInputFiles({
+  const chooser = page.waitForEvent('filechooser');
+  await section.getByRole('button', { name: ADD_LABEL[opts.category] }).click();
+  await (await chooser).setFiles({
     name: opts.fileName,
-    mimeType: 'application/pdf',
-    buffer: fs.readFileSync(PDF_FIXTURE_PATH),
+    mimeType: isWord ? DOCX_MIME : 'application/pdf',
+    buffer: fs.readFileSync(sample),
   });
 
-  // Override the category via the Radix select on the new pending row.
-  const nameInput = page.locator('#name-0');
-  await expect(nameInput).toBeVisible();
-  const row = nameInput.locator('xpath=ancestor::div[contains(@class,"grid")][1]');
-  const categoryTrigger = row.getByRole('combobox').first();
-  await expect(categoryTrigger).toBeEnabled();
-
-  await categoryTrigger.click();
-  await page.getByRole('option', { name: opts.category, exact: true }).click();
-  await expect(categoryTrigger).toHaveText(new RegExp(escapeRegex(opts.category)));
-
-  await page.getByRole('button', { name: /Téléverser tout/i }).click();
-  await expect(page.getByText(/téléversé.*avec succès/i).first()).toBeVisible({
-    timeout: 15_000,
-  });
+  await expect(section.getByText(opts.fileName, { exact: true })).toBeVisible({ timeout: 20_000 });
+  await expect(section.getByRole('progressbar')).toHaveCount(0, { timeout: 20_000 });
 }
 
 /**
@@ -125,8 +116,4 @@ export async function consultAllDocumentsViaUi(page: Page): Promise<void> {
   }
 
   await page.getByRole('tab', { name: 'Action', exact: true }).click();
-}
-
-function escapeRegex(s: string): string {
-  return s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 }

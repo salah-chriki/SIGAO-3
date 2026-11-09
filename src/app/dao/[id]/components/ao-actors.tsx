@@ -55,12 +55,12 @@ export function AoActors({ project }: AoActorsProps) {
       <CardHeader>
         <CardTitle>Les acteurs</CardTitle>
         <CardDescription>
-          Liste des utilisateurs associés à cet Appel d'Offre (initiateur et contributeurs).
+          Liste des utilisateurs associés à cet Appel d’Offre (initiateur et contributeurs).
         </CardDescription>
       </CardHeader>
       <CardContent>
         {loading ? (
-          <p className="text-muted-foreground text-center py-4">Chargement des acteurs...</p>
+          <p className="text-muted-foreground text-center py-4">Chargement des acteurs…</p>
         ) : actors && actors.length > 0 ? (
           <Table>
             <TableHeader>
@@ -93,7 +93,7 @@ export function AoActors({ project }: AoActorsProps) {
             </TableBody>
           </Table>
         ) : (
-          <p className="text-muted-foreground text-center py-4">Aucun acteur identifié pour cet appel d'offres.</p>
+          <p className="text-muted-foreground text-center py-4">Aucun acteur identifié pour cet appel d’offres.</p>
         )}
       </CardContent>
     </Card>

@@ -8,9 +8,9 @@ import type { ProjectMaster, Priority, Nature, PassationMode } from '@/lib/types
 import { useProjectMasterStore } from '@/stores/project-master-store';
 import { useToast } from '@/hooks/use-toast';
 import { useErrorHandler } from '@/hooks/useErrorHandler';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { PlusCircle, CalendarIcon, Library } from 'lucide-react';
+import { PlusCircle, CalendarIcon } from 'lucide-react';
 import {
   Dialog,
   DialogContent,
@@ -26,7 +26,8 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
-import { StatusBadge, type StatusTone } from '@/components/ui/status-badge';
+import { PriorityBadge, YesNoBadge } from '@/components/ui/status-badge';
+import { PageHeader } from '@/components/ui/page-header';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Calendar } from '@/components/ui/calendar';
@@ -38,13 +39,29 @@ import { useDivisionStore } from '@/stores/division-store';
 import { Switch } from '@/components/ui/switch';
 import { withAuth } from '@/hooks/withAuth';
 import { useAuthStore } from '@/stores/auth-store';
-import { ProjectsCadresPageSkeleton, ProjectsCadresTableSkeleton } from '@/components/ui/loading-skeletons';
+import {
+  ProjectsCadresPageSkeleton,
+  ProjectsCadresTableSkeleton,
+  TitleCountSkeleton,
+} from '@/components/ui/loading-skeletons';
 import { formatDateTime, toApiDate, parseApiDate } from '@/lib/formatDateTime';
 import { isRedirectError } from 'next/dist/client/components/redirect-error';
 import { getProjectMastersPage } from '@/lib/data';
 import { useUrlPaging } from '@/hooks/use-url-paging';
 import { useServerPage } from '@/hooks/use-server-page';
 import { Pagination } from '@/components/shared/pagination';
+import { useUrlFilters, ANY } from '@/hooks/use-url-filters';
+import { FilterBar, NoResults, ResultCount } from '@/components/shared/list-filters';
+import { LoadError } from '@/components/shared/load-error';
+
+/** Each filter's URL parameter */
+const PM_FILTER_PARAMS = {
+  search: 'q',
+  directionId: 'direction',
+  divisionId: 'division',
+  priority: 'priorite',
+} as const;
+const PM_TEXT_FILTERS = ['search'] as const;
 
 const priorities: Priority[] = ['Faible', 'Moyenne', 'Élevée'];
 const natures: Nature[] = ['Fournitures', 'Services', 'Travaux'];
@@ -76,8 +93,6 @@ function ProjectsCadresPage() {
   const [passationMode, setPassationMode] = useState<PassationMode>('AO');
   const [isPpm, setIsPpm] = useState(true);
 
-  const [filters, setFilters] = useState({ search: '', direction: 'all', priority: 'all' });
-
   const directionMap = useMemo(() => new Map(directions.map(d => [d.id, d.abbreviation])), [directions]);
   const divisionMap = useMemo(() => new Map(divisions.map(d => [d.id, d.abbreviation])), [divisions]);
 
@@ -96,28 +111,48 @@ function ProjectsCadresPage() {
   //     return projectMasters.filter(pm => pm.directionId === currentUser.directionId);
   // }, [projectMasters, currentUser]);
 
-  // The list is filtered and paged on the server (the store keeps the full list, which other pages read)
-  const [search, setSearch] = useState(''); // the search the list follows, 300 ms behind the input
-  useEffect(() => {
-    const timer = setTimeout(() => setSearch(filters.search), 300);
-    return () => clearTimeout(timer);
-  }, [filters.search]);
+  // The filters live in the URL (?q=&direction=&division=&priorite=): back from a project, a refresh or a shared link
+  // shows the same list. The list is filtered and paged on the server (the store keeps the full list, which other
+  // pages read).
+  const {
+    values: filters,
+    applied,
+    appliedKey,
+    setFilter,
+    setFilters,
+    reset: resetFilters,
+    activeCount,
+    isFiltered,
+  } = useUrlFilters({ params: PM_FILTER_PARAMS, text: PM_TEXT_FILTERS });
+
+  const filterDivisions = useMemo(
+    () =>
+      divisions.filter(
+        d => d.id === filters.divisionId || filters.directionId === ANY || d.directionId === filters.directionId
+      ),
+    [divisions, filters.directionId, filters.divisionId]
+  );
+  const setDirectionFilter = (value: string) => {
+    const division = divisions.find(d => d.id === filters.divisionId);
+    const keepDivision = value === ANY || !division || division.directionId === value;
+    setFilters(keepDivision ? { directionId: value } : { directionId: value, divisionId: ANY });
+  };
 
   const [total, setTotal] = useState<number | null>(null);
-  const filterKey = JSON.stringify([search, filters.direction, filters.priority]);
-  const { page, pageSize, setPage, setPageSize, settled } = useUrlPaging(filterKey, total);
+  const { page, pageSize, setPage, setPageSize, settled } = useUrlPaging(appliedKey, total);
   const fetchPage = useCallback(
     () =>
       getProjectMastersPage({
-        search,
-        directionId: filters.direction,
-        priority: filters.priority,
+        search: applied.search,
+        directionId: applied.directionId,
+        divisionId: applied.divisionId,
+        priority: applied.priority,
         page,
         pageSize,
       }),
-    [search, filters.direction, filters.priority, page, pageSize]
+    [applied, page, pageSize]
   );
-  const { result, loading: pageLoading, reload } = useServerPage(fetchPage, settled);
+  const { result, loading: pageLoading, error: pageError, reload } = useServerPage(fetchPage, settled);
   const pageProjectMasters = result?.items ?? [];
   useEffect(() => setTotal(result?.total ?? null), [result]);
 
@@ -263,239 +298,227 @@ function ProjectsCadresPage() {
     }
   };
 
-  // Same tones as StatusBadge everywhere (4.5:1 or more); the previous tints dropped to about 4:1
-  const priorityTone: Record<Priority, StatusTone> = {
-    Élevée: 'danger',
-    Moyenne: 'info',
-    Faible: 'neutral',
-  };
-
   const canCreateProject =
     currentUser?.role === 'ST' && currentUser.projectAccesses && currentUser.projectAccesses.length > 0;
 
   return (
-    <div>
-      <Card>
-        <CardHeader>
-          <div className="flex justify-between">
-            <div className="flex items-center gap-4">
-              <Library className="w-8 h-8 text-primary" />
-              <div>
-                <CardTitle>Liste des projets ({total ?? pageProjectMasters.length})</CardTitle>
-                <CardDescription>
-                  Ces projets servent à regrouper plusieurs appels d'offres sous une même entité thématique ou
-                  budgétaire.
-                </CardDescription>
-              </div>
-            </div>
-            {canCreateProject && (
-              <Dialog
-                open={isDialogOpen}
-                onOpenChange={open => {
-                  if (!open) resetForm();
-                  setIsDialogOpen(open);
-                }}
-              >
-                <DialogTrigger asChild>
-                  <Button onClick={() => openDialog(null)}>
-                    <PlusCircle className="mr-2 h-4 w-4" /> Créer un projet
-                  </Button>
-                </DialogTrigger>
-                <DialogContent className="sm:max-w-2xl">
-                  <DialogHeader>
-                    <DialogTitle>{editingProject ? 'Modifier' : 'Créer'} un Projet</DialogTitle>
-                    <DialogDescription>Remplissez les détails ci-dessous.</DialogDescription>
-                  </DialogHeader>
-                  <DraftRestoreBanner draft={projectDraft} onRestore={restoreProjectDraft} />
-                  <div className="grid gap-4 py-4">
-                    {/* Identifier is auto-generated and not editable */}
-                    {editingProject && (
-                      <div className="grid grid-cols-2 gap-4">
-                        <div className="space-y-2">
-                          <Label htmlFor="identifier">Identifiant</Label>
-                          <Input id="identifier" value={editingProject.identifier} readOnly />
-                          <p className="text-sm text-muted-foreground">
-                            L'identifiant est généré automatiquement et ne peut pas être modifié.
-                          </p>
-                        </div>
-                      </div>
-                    )}
-                    <div className="grid grid-cols-1">
+    <div className="space-y-6">
+      <PageHeader
+        title="Projets"
+        titleAddon={
+          // Until the first page answers the count is unknown: hold its place rather than show "(0)"
+          total === null ? (
+            <TitleCountSkeleton />
+          ) : (
+            <span className="text-2xl font-normal text-muted-foreground md:text-3xl">({total})</span>
+          )
+        }
+        description="Un projet regroupe plusieurs appels d’offres sous une même entité thématique ou budgétaire."
+        actions={
+          canCreateProject ? (
+            <Dialog
+              open={isDialogOpen}
+              onOpenChange={open => {
+                if (!open) resetForm();
+                setIsDialogOpen(open);
+              }}
+            >
+              <DialogTrigger asChild>
+                <Button onClick={() => openDialog(null)}>
+                  <PlusCircle className="mr-2 h-4 w-4" /> Créer un projet
+                </Button>
+              </DialogTrigger>
+              <DialogContent className="sm:max-w-2xl">
+                <DialogHeader>
+                  <DialogTitle>{editingProject ? 'Modifier' : 'Créer'} un Projet</DialogTitle>
+                  <DialogDescription>Remplissez les détails ci-dessous.</DialogDescription>
+                </DialogHeader>
+                <DraftRestoreBanner draft={projectDraft} onRestore={restoreProjectDraft} />
+                <div className="grid gap-4 py-4">
+                  {/* Identifier is auto-generated and not editable */}
+                  {editingProject && (
+                    <div className="grid grid-cols-2 gap-4">
                       <div className="space-y-2">
-                        <Label htmlFor="title">Titre *</Label>
-                        <Input id="title" value={title} onChange={e => setTitle(e.target.value)} />
+                        <Label htmlFor="identifier">Identifiant</Label>
+                        <Input id="identifier" value={editingProject.identifier} readOnly />
+                        <p className="text-sm text-muted-foreground">
+                          L’identifiant est généré automatiquement et ne peut pas être modifié.
+                        </p>
                       </div>
                     </div>
+                  )}
+                  <div className="grid grid-cols-1">
                     <div className="space-y-2">
-                      <Label htmlFor="description">Description</Label>
-                      <Textarea id="description" value={description} onChange={e => setDescription(e.target.value)} />
-                    </div>
-                    <div className="grid grid-cols-2 gap-4">
-                      <div className="space-y-2">
-                        <Label htmlFor="direction">Direction *</Label>
-                        <Select value={directionId} onValueChange={handleDirectionChange}>
-                          <SelectTrigger>
-                            <SelectValue placeholder="Sélectionner..." />
-                          </SelectTrigger>
-                          <SelectContent>
-                            {operationalDirections.map(d => (
-                              <SelectItem key={d.id} value={d.id}>
-                                {d.abbreviation}
-                              </SelectItem>
-                            ))}
-                          </SelectContent>
-                        </Select>
-                      </div>
-                      <div className="space-y-2">
-                        <Label htmlFor="division">Division *</Label>
-                        <Select value={divisionId} onValueChange={setDivisionId} disabled={!directionId}>
-                          <SelectTrigger>
-                            <SelectValue placeholder="Sélectionner..." />
-                          </SelectTrigger>
-                          <SelectContent>
-                            {availableDivisions.map(d => (
-                              <SelectItem key={d.id} value={d.id}>
-                                {d.abbreviation}
-                              </SelectItem>
-                            ))}
-                          </SelectContent>
-                        </Select>
-                      </div>
-                    </div>
-                    <div className="grid grid-cols-2 gap-4">
-                      <div className="space-y-2">
-                        <Label htmlFor="priority">Priorité</Label>
-                        <Select value={priority} onValueChange={v => setPriority(v as Priority)}>
-                          <SelectTrigger>
-                            <SelectValue />
-                          </SelectTrigger>
-                          <SelectContent>
-                            {priorities.map(p => (
-                              <SelectItem key={p} value={p}>
-                                {p}
-                              </SelectItem>
-                            ))}
-                          </SelectContent>
-                        </Select>
-                      </div>
-                      <div className="space-y-2">
-                        <Label htmlFor="start-date">Date prévue pour le lancement *</Label>
-                        <Popover open={isDatePickerOpen} onOpenChange={setIsDatePickerOpen}>
-                          <PopoverTrigger asChild>
-                            <Button
-                              variant="outline"
-                              className={cn(
-                                'w-full justify-start text-left font-normal',
-                                !expectedLaunchDate && 'text-muted-foreground'
-                              )}
-                            >
-                              <CalendarIcon className="mr-2 h-4 w-4" />
-                              {expectedLaunchDate ? (
-                                formatDateTime(expectedLaunchDate, 'd MMMM yyyy')
-                              ) : (
-                                <span>Choisir une date</span>
-                              )}
-                            </Button>
-                          </PopoverTrigger>
-                          <PopoverContent className="w-auto p-0">
-                            <Calendar
-                              mode="single"
-                              selected={expectedLaunchDate}
-                              onSelect={date => {
-                                if (date) {
-                                  setExpectedLaunchDate(date);
-                                }
-                                setIsDatePickerOpen(false);
-                              }}
-                              initialFocus
-                            />
-                          </PopoverContent>
-                        </Popover>
-                      </div>
-                    </div>
-                    <div className="grid grid-cols-2 gap-4">
-                      <div className="space-y-2">
-                        <Label htmlFor="nature">Nature des travaux</Label>
-                        <Select value={nature} onValueChange={v => setNature(v as Nature)}>
-                          <SelectTrigger>
-                            <SelectValue />
-                          </SelectTrigger>
-                          <SelectContent>
-                            {natures.map(p => (
-                              <SelectItem key={p} value={p}>
-                                {p}
-                              </SelectItem>
-                            ))}
-                          </SelectContent>
-                        </Select>
-                      </div>
-                      <div className="space-y-2">
-                        <Label htmlFor="passationMode">Mode passation</Label>
-                        <Select value={passationMode} onValueChange={v => setPassationMode(v as PassationMode)}>
-                          <SelectTrigger>
-                            <SelectValue />
-                          </SelectTrigger>
-                          <SelectContent>
-                            {passationModes.map(p => (
-                              <SelectItem key={p} value={p}>
-                                {p}
-                              </SelectItem>
-                            ))}
-                          </SelectContent>
-                        </Select>
-                      </div>
-                    </div>
-                    <div className="flex items-center space-x-2">
-                      <Switch id="ppm-switch" checked={isPpm} onCheckedChange={setIsPpm} />
-                      <Label htmlFor="ppm-switch">Projet PPM</Label>
+                      <Label htmlFor="title">Titre *</Label>
+                      <Input id="title" value={title} onChange={e => setTitle(e.target.value)} />
                     </div>
                   </div>
-                  <DialogFooter className="items-center gap-2">
-                    <div className="mr-auto">
-                      <DraftSavedStatus savedAt={projectDraft.savedAt} />
+                  <div className="space-y-2">
+                    <Label htmlFor="description">Description</Label>
+                    <Textarea id="description" value={description} onChange={e => setDescription(e.target.value)} />
+                  </div>
+                  <div className="grid grid-cols-2 gap-4">
+                    <div className="space-y-2">
+                      <Label htmlFor="direction">Direction *</Label>
+                      <Select value={directionId} onValueChange={handleDirectionChange}>
+                        <SelectTrigger>
+                          <SelectValue placeholder="Sélectionner…" />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {operationalDirections.map(d => (
+                            <SelectItem key={d.id} value={d.id}>
+                              {d.abbreviation}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
                     </div>
-                    <DialogClose asChild>
-                      <Button
-                        variant="outline"
-                        onClick={() => {
-                          // Cancelling on purpose drops the draft; Escape or a click outside keeps it
-                          projectDraft.clear();
-                          setIsDialogOpen(false);
-                        }}
-                      >
-                        Annuler
-                      </Button>
-                    </DialogClose>
+                    <div className="space-y-2">
+                      <Label htmlFor="division">Division *</Label>
+                      <Select value={divisionId} onValueChange={setDivisionId} disabled={!directionId}>
+                        <SelectTrigger>
+                          <SelectValue placeholder="Sélectionner…" />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {availableDivisions.map(d => (
+                            <SelectItem key={d.id} value={d.id}>
+                              {d.abbreviation}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    </div>
+                  </div>
+                  <div className="grid grid-cols-2 gap-4">
+                    <div className="space-y-2">
+                      <Label htmlFor="priority">Priorité</Label>
+                      <Select value={priority} onValueChange={v => setPriority(v as Priority)}>
+                        <SelectTrigger>
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {priorities.map(p => (
+                            <SelectItem key={p} value={p}>
+                              {p}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    </div>
+                    <div className="space-y-2">
+                      <Label htmlFor="start-date">Date prévue pour le lancement *</Label>
+                      <Popover open={isDatePickerOpen} onOpenChange={setIsDatePickerOpen}>
+                        <PopoverTrigger asChild>
+                          <Button
+                            variant="outline"
+                            className={cn(
+                              'w-full justify-start text-left font-normal',
+                              !expectedLaunchDate && 'text-muted-foreground'
+                            )}
+                          >
+                            <CalendarIcon className="mr-2 h-4 w-4" />
+                            {expectedLaunchDate ? (
+                              formatDateTime(expectedLaunchDate, 'd MMMM yyyy')
+                            ) : (
+                              <span>Choisir une date</span>
+                            )}
+                          </Button>
+                        </PopoverTrigger>
+                        <PopoverContent className="w-auto p-0">
+                          <Calendar
+                            mode="single"
+                            selected={expectedLaunchDate}
+                            onSelect={date => {
+                              if (date) {
+                                setExpectedLaunchDate(date);
+                              }
+                              setIsDatePickerOpen(false);
+                            }}
+                            initialFocus
+                          />
+                        </PopoverContent>
+                      </Popover>
+                    </div>
+                  </div>
+                  <div className="grid grid-cols-2 gap-4">
+                    <div className="space-y-2">
+                      <Label htmlFor="nature">Nature des travaux</Label>
+                      <Select value={nature} onValueChange={v => setNature(v as Nature)}>
+                        <SelectTrigger>
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {natures.map(p => (
+                            <SelectItem key={p} value={p}>
+                              {p}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    </div>
+                    <div className="space-y-2">
+                      <Label htmlFor="passationMode">Mode de passation</Label>
+                      <Select value={passationMode} onValueChange={v => setPassationMode(v as PassationMode)}>
+                        <SelectTrigger>
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {passationModes.map(p => (
+                            <SelectItem key={p} value={p}>
+                              {p}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    </div>
+                  </div>
+                  <div className="flex items-center space-x-2">
+                    <Switch id="ppm-switch" checked={isPpm} onCheckedChange={setIsPpm} />
+                    <Label htmlFor="ppm-switch">Projet PPM</Label>
+                  </div>
+                </div>
+                <DialogFooter className="items-center gap-2">
+                  <div className="mr-auto">
+                    <DraftSavedStatus savedAt={projectDraft.savedAt} />
+                  </div>
+                  <DialogClose asChild>
                     <Button
-                      onClick={handleSave}
-                      disabled={!title || !directionId || !divisionId || !expectedLaunchDate}
+                      variant="outline"
+                      onClick={() => {
+                        // Cancelling on purpose drops the draft; Escape or a click outside keeps it
+                        projectDraft.clear();
+                        setIsDialogOpen(false);
+                      }}
                     >
-                      Sauvegarder
+                      Annuler
                     </Button>
-                  </DialogFooter>
-                </DialogContent>
-              </Dialog>
-            )}
-          </div>
-        </CardHeader>
-        <CardContent>
-          <div className="flex flex-col md:flex-row gap-4 mb-4 p-4 border rounded-lg bg-muted/50">
-            <div className="grid gap-2 flex-1">
+                  </DialogClose>
+                  <Button onClick={handleSave} disabled={!title || !directionId || !divisionId || !expectedLaunchDate}>
+                    Sauvegarder
+                  </Button>
+                </DialogFooter>
+              </DialogContent>
+            </Dialog>
+          ) : undefined
+        }
+      />
+      <Card>
+        <CardContent className="pt-4 sm:pt-6">
+          <FilterBar label="Filtrer les projets" activeCount={activeCount} onReset={resetFilters}>
+            <div className="grid gap-2 flex-1 md:min-w-56">
               <Label htmlFor="search-filter">Recherche</Label>
               <Input
                 id="search-filter"
-                placeholder="Titre, identifiant..."
+                type="search"
+                placeholder="Titre, identifiant, description…"
                 value={filters.search}
-                onChange={e => setFilters(prev => ({ ...prev, search: e.target.value }))}
+                onChange={e => setFilter('search', e.target.value)}
               />
             </div>
             {(currentUser?.role === 'Admin' || currentUser?.role === 'Consultant') && (
               <div className="grid gap-2 flex-1">
                 <Label htmlFor="direction-filter">Direction</Label>
-                <Select
-                  value={filters.direction}
-                  onValueChange={value => setFilters(prev => ({ ...prev, direction: value }))}
-                >
+                <Select value={filters.directionId} onValueChange={setDirectionFilter}>
                   <SelectTrigger id="direction-filter">
                     <SelectValue />
                   </SelectTrigger>
@@ -510,12 +533,27 @@ function ProjectsCadresPage() {
                 </Select>
               </div>
             )}
+            {(filterDivisions.length > 1 || filters.divisionId !== ANY) && (
+              <div className="grid gap-2 flex-1">
+                <Label htmlFor="division-filter">Division</Label>
+                <Select value={filters.divisionId} onValueChange={value => setFilter('divisionId', value)}>
+                  <SelectTrigger id="division-filter">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="all">Toutes les divisions</SelectItem>
+                    {filterDivisions.map(d => (
+                      <SelectItem key={d.id} value={d.id}>
+                        {d.abbreviation || d.name}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+            )}
             <div className="grid gap-2 flex-1">
               <Label htmlFor="priority-filter">Priorité</Label>
-              <Select
-                value={filters.priority}
-                onValueChange={value => setFilters(prev => ({ ...prev, priority: value as Priority | 'all' }))}
-              >
+              <Select value={filters.priority} onValueChange={value => setFilter('priority', value)}>
                 <SelectTrigger id="priority-filter">
                   <SelectValue />
                 </SelectTrigger>
@@ -529,7 +567,13 @@ function ProjectsCadresPage() {
                 </SelectContent>
               </Select>
             </div>
-          </div>
+          </FilterBar>
+          {pageError ? (
+            <div className="mb-4">
+              <LoadError title="La liste des projets n’a pas pu être chargée" onRetry={reload} />
+            </div>
+          ) : null}
+          {isFiltered && <ResultCount total={total} loading={pageLoading} />}
           {result === null ? (
             <ProjectsCadresTableSkeleton />
           ) : pageProjectMasters.length > 0 ? (
@@ -542,7 +586,7 @@ function ProjectsCadresPage() {
                 )}
                 scrollLabel="Liste des projets"
               >
-                <TableHeader className="sticky top-0 z-10 bg-card shadow-[0_1px_0_hsl(var(--border))]">
+                <TableHeader className="sticky top-0 z-10 bg-card border-b">
                   <TableRow>
                     <TableHead>Identifiant</TableHead>
                     <TableHead>Titre</TableHead>
@@ -550,7 +594,7 @@ function ProjectsCadresPage() {
                     <TableHead className="text-center">Priorité</TableHead>
                     <TableHead className="text-center">Date prévue pour le lancement</TableHead>
                     <TableHead className="hidden xl:table-cell">Nature des travaux</TableHead>
-                    <TableHead className="hidden text-center xl:table-cell">Mode passation</TableHead>
+                    <TableHead className="hidden text-center xl:table-cell">Mode de passation</TableHead>
                     <TableHead className="text-center">Projet PPM</TableHead>
                     <TableHead className="hidden text-center 2xl:table-cell">Créé le</TableHead>
                   </TableRow>
@@ -558,8 +602,8 @@ function ProjectsCadresPage() {
                 <TableBody>
                   {pageProjectMasters.map((project: ProjectMaster) => (
                     <TableRow key={project.id}>
-                      <TableCell className="min-w-[9rem] max-w-[15rem] font-mono">{project.identifier}</TableCell>
-                      <TableCell className="min-w-[16rem] font-medium">
+                      <TableCell className="min-w-36 max-w-60 font-mono">{project.identifier}</TableCell>
+                      <TableCell className="min-w-64 font-medium">
                         <TransitionLink
                           href={`/projects-cadres/${project.id}`}
                           className="text-primary underline-offset-4 hover:underline"
@@ -567,14 +611,12 @@ function ProjectsCadresPage() {
                           {project.title}
                         </TransitionLink>
                       </TableCell>
-                      <TableCell className="min-w-[10rem]">
+                      <TableCell className="min-w-40">
                         {directionMap.get(project.directionId) || project.directionId} &gt;{' '}
                         {divisionMap.get(project.divisionId) || project.divisionId}
                       </TableCell>
                       <TableCell className="text-center">
-                        <StatusBadge tone={priorityTone[project.priority as Priority] ?? 'neutral'} icon={null}>
-                          {project.priority}
-                        </StatusBadge>
+                        <PriorityBadge priority={project.priority} />
                       </TableCell>
                       <TableCell className="whitespace-nowrap text-center">
                         {project.expectedLaunchDate
@@ -584,9 +626,7 @@ function ProjectsCadresPage() {
                       <TableCell className="hidden xl:table-cell">{project.nature}</TableCell>
                       <TableCell className="hidden text-center xl:table-cell">{project.passationMode}</TableCell>
                       <TableCell className="text-center">
-                        <StatusBadge tone={project.isPpm ? 'success' : 'neutral'} icon={null}>
-                          {project.isPpm ? 'Oui' : 'Non'}
-                        </StatusBadge>
+                        <YesNoBadge value={!!project.isPpm} />
                       </TableCell>
                       <TableCell className="hidden whitespace-nowrap text-center 2xl:table-cell">
                         {project.createdAt ? formatDateTime(project.createdAt, 'dd/MM/yyyy') : ''}
@@ -605,10 +645,13 @@ function ProjectsCadresPage() {
               />
             </>
           ) : (
-            <div className="text-center py-16 border-2 border-dashed rounded-lg">
-              <h3 className="text-xl font-semibold">Aucun Résultat</h3>
-              <p className="text-muted-foreground mt-2">Aucun projet ne correspond aux filtres actuels.</p>
-            </div>
+            <NoResults
+              filtered={isFiltered}
+              onReset={resetFilters}
+              emptyTitle="Aucun projet"
+              emptyDescription="Les projets apparaîtront ici une fois créés."
+              noMatchDescription="Aucun projet ne correspond à ces filtres. Modifiez-les ou réinitialisez-les."
+            />
           )}
         </CardContent>
       </Card>

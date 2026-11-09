@@ -5,6 +5,7 @@ import { useDashboardProjects } from '@/hooks/use-dashboard-projects';
 import { ProjectCard } from '@/components/shared/project-card';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Landmark } from 'lucide-react';
+import { EmptyState } from '@/components/ui/empty-state';
 
 interface TpDashboardProps {
   user: User;
@@ -19,17 +20,17 @@ export default function TpDashboard({ user }: TpDashboardProps) {
   return (
     <div className="space-y-8">
       <div>
-        <h2 className="text-3xl font-bold tracking-tight font-headline">Tableau de Bord (Trésorier Payeur)</h2>
+        <h2 className="text-xl font-semibold">Tableau de bord (Trésorier Payeur)</h2>
         <p className="text-muted-foreground">Examinez et approuvez les paiements finaux pour les marchés.</p>
       </div>
 
       <section>
-        <h3 className="text-2xl font-semibold tracking-tight font-headline mb-4">Dossiers de Paiement à Examiner</h3>
+        <h3 className="text-lg font-semibold mb-4">Dossiers de paiement à examiner</h3>
         {projectsForPayment.length > 0 ? (
           <>
-            <Alert className="mb-6 bg-primary/5">
+            <Alert className="mb-6 bg-primary-subtle">
               <Landmark className="h-4 w-4" />
-              <AlertTitle>Paiements en Attente</AlertTitle>
+              <AlertTitle>Paiements en attente</AlertTitle>
               <AlertDescription>
                 Il y a {projectsForPayment.length} dossier(s) de paiement en attente de votre approbation et signature.
               </AlertDescription>
@@ -41,11 +42,7 @@ export default function TpDashboard({ user }: TpDashboardProps) {
             </div>
           </>
         ) : (
-          <div className="text-center py-12 border-2 border-dashed rounded-lg">
-            <p className="text-muted-foreground">
-              Aucun dossier de paiement ne nécessite votre intervention pour le moment.
-            </p>
-          </div>
+          <EmptyState title="Aucun dossier de paiement ne nécessite votre intervention pour le moment." />
         )}
       </section>
     </div>

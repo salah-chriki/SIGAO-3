@@ -32,7 +32,7 @@ export function DgApprovalCard({ documents, onGoToDocuments, daoId, onDocumentAd
         <CheckCircle2 className="h-4 w-4 text-success" />
         <AlertTitle>Accord du Directeur Général présent</AlertTitle>
         <AlertDescription>
-          Le document d'accord du Directeur Général est présent. La publication de l'appel d'offres est autorisée.
+          Le document d’accord du Directeur Général est présent. La publication de l’appel d’offres est autorisée.
         </AlertDescription>
       </Alert>
     );
@@ -44,10 +44,10 @@ export function DgApprovalCard({ documents, onGoToDocuments, daoId, onDocumentAd
       <AlertTitle>Accord du Directeur Général requis</AlertTitle>
       <AlertDescription className="space-y-3">
         <p>
-          Le document d'accord du Directeur Général doit être téléversé avant la publication de l'appel d'offres.
+          Le document d’accord du Directeur Général doit être téléversé avant la publication de l’appel d’offres.
           {daoId && onDocumentAdded
             ? ' Déposez-le ci-dessous : il sera classé dans la catégorie « Accord du DG ».'
-            : " Il peut être ajouté à n'importe quelle étape via l'onglet des documents."}
+            : " Il peut être ajouté à n’importe quelle étape via l’onglet des documents."}
         </p>
         {daoId && onDocumentAdded ? (
           <div className="rounded-md bg-background p-3 text-foreground">

@@ -160,7 +160,7 @@ export function projectAt(stage: ProjectStage, overrides: Partial<Project> = {})
       stage,
       priority: 'Moyenne',
       nature: 'Travaux',
-      passationMode: "Appel d'offres ouvert",
+      passationMode: "Appel d’offres ouvert",
       reference: '12/2026',
       expectedLaunchDate: '2026-04-01',
       lots,

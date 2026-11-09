@@ -18,13 +18,13 @@ const getFileIcon = (fileName?: string) => {
   const extension = fileName.split('.').pop()?.toLowerCase();
   switch (extension) {
     case 'pdf':
-      return <FileText className="h-5 w-5 text-red-500" />;
+      return <FileText className="h-5 w-5 text-destructive" />;
     case 'doc':
     case 'docx':
-      return <FileText className="h-5 w-5 text-blue-500" />;
+      return <FileText className="h-5 w-5 text-primary-text" />;
     case 'xls':
     case 'xlsx':
-      return <FileSpreadsheet className="h-5 w-5 text-green-500" />;
+      return <FileSpreadsheet className="h-5 w-5 text-success" />;
     default:
       return <Paperclip className="h-5 w-5 text-muted-foreground" />;
   }
@@ -73,7 +73,7 @@ function DaoDocumentListContent({
       toast({
         variant: 'destructive',
         title: 'Erreur de téléchargement',
-        description: "Ce document n'est pas disponible pour le téléchargement.",
+        description: "Ce document n’est pas disponible pour le téléchargement.",
       });
       return;
     }
@@ -187,7 +187,7 @@ function DaoDocumentListContent({
     return (
       <div>
         <h4 className="text-sm font-medium text-muted-foreground">{title}</h4>
-        <p className="text-sm text-red-600 mt-2">Erreur: {error}</p>
+        <p className="text-sm text-destructive mt-2">Erreur: {error}</p>
       </div>
     );
   }

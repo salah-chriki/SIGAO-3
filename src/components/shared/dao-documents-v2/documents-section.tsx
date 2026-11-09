@@ -13,8 +13,6 @@ import {
   CircleDashed,
   Download,
   Eye,
-  FileSpreadsheet,
-  FileText,
   Loader2,
   Lock,
   MoreHorizontal,
@@ -25,8 +23,16 @@ import {
 import { Button } from '@/components/ui/button';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Skeleton } from '@/components/ui/skeleton';
+import { LoadingRegion } from '@/components/ui/loading-skeletons';
 import { StatusBadge } from '@/components/ui/status-badge';
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -49,7 +55,8 @@ import type { EditableDaoDocumentsProps } from '../document-management/types';
 import { cn } from '@/lib/utils';
 import { useDaoDocuments, type DossierDocument, type PendingUpload } from './use-dao-documents';
 import { PreviewDialog, fetchFile, saveBlob } from './preview-dialog';
-import { ACCEPT, KIND_LABEL, formatDate, formatSize, isLegacy, kindOf } from './file-kinds';
+import { ACCEPT, formatDate, isLegacy, kindOf } from './file-kinds';
+import { FileDropZone, FileRow, FileRowList } from '../file-upload';
 
 /** Who validates at each reading stage (and so must read the required pieces). */
 const VALIDATOR_OF: Partial<Record<ProjectStage, string>> = {
@@ -74,14 +81,23 @@ const EDITORS_BY_STAGE: Record<ProjectStage, string> = {
   CLOSED: 'le ST',
 };
 
-export function DocumentsSection({ project, user, canEdit, title = 'Documents du DAO', onDocumentsChange }: EditableDaoDocumentsProps) {
+export function DocumentsSection({
+  project,
+  user,
+  canEdit,
+  title = 'Documents du DAO',
+  onDocumentsChange,
+}: EditableDaoDocumentsProps) {
   const params = useParams<{ id: string }>();
   const projectId: string = project?.id || params?.id || '';
   const stage = (project?.dao?.stage ?? project?.stage ?? 'ELABORATION') as ProjectStage;
   const role: string = user?.role ?? '';
   const { toast } = useToast();
   const setDocsInStore = useDocumentStore(state => state.setDocuments);
-  const { documents, pending, load, reload, upload, retry, dismiss, replace, update, remove } = useDaoDocuments(projectId, user?.fullName);
+  const { documents, pending, load, reload, upload, retry, dismiss, replace, update, remove } = useDaoDocuments(
+    projectId,
+    user?.fullName
+  );
   const { isConsulted, markAsConsulted } = useDocumentConsultation(projectId);
 
   const editable = canEdit && role !== 'Consultant';
@@ -111,19 +127,21 @@ export function DocumentsSection({ project, user, canEdit, title = 'Documents du
   const missing = required.filter(p => byPiece(p).length === 0);
   const toRead = documents.filter(d => pieceOf(d.category).mustRead && d.uploadedBy !== user?.id);
   const unread = toRead.filter(d => !isConsulted(d.id));
-  const others = DOSSIER_PIECES.filter(p => !p.requiredToSubmit && (byPiece(p).length > 0 || pendingFor(p).length > 0 || (editable && p.category === 'Autre')));
+  const others = DOSSIER_PIECES.filter(
+    p =>
+      !p.requiredToSubmit && (byPiece(p).length > 0 || pendingFor(p).length > 0 || (editable && p.category === 'Autre'))
+  );
 
-  const canManage = (d: DossierDocument) => editable && (d.uploadedBy === user?.id || role === 'Admin' || (role === 'SM' && d.uploaderActive === false));
+  const canManage = (d: DossierDocument) =>
+    editable && (d.uploadedBy === user?.id || role === 'Admin' || (role === 'SM' && d.uploaderActive === false));
 
   const pick = (target: { category?: DocumentCategory; replace?: DossierDocument }) => {
     picking.current = target;
     fileInput.current?.click();
   };
 
-  const onFiles = async (list: FileList | null) => {
-    const target = picking.current;
-    if (!list || list.length === 0 || !target) return;
-    const files = Array.from(list);
+  const onFiles = async (files: File[], target = picking.current) => {
+    if (files.length === 0 || !target) return;
     if (fileInput.current) fileInput.current.value = '';
     if (target.replace) {
       const doc = target.replace;
@@ -142,7 +160,8 @@ export function DocumentsSection({ project, user, canEdit, title = 'Documents du
     if (files.some(f => isLegacy(kindOf(f.name))))
       toast({
         title: 'Ancien format',
-        description: 'Les fichiers .doc et .xls ne s’affichent pas dans la page : les validateurs devront les télécharger.',
+        description:
+          'Les fichiers .doc et .xls ne s’affichent pas dans la page : les validateurs devront les télécharger.',
       });
   };
 
@@ -153,11 +172,16 @@ export function DocumentsSection({ project, user, canEdit, title = 'Documents du
     }
   };
 
-  const fail = (message: string | null) => message && toast({ variant: 'destructive', title: 'Action impossible', description: message });
+  const fail = (message: string | null) =>
+    message && toast({ variant: 'destructive', title: 'Action impossible', description: message });
 
   return (
     // Sits inside the DAO card: a bordered group, not a second raised card
-    <section aria-labelledby="dao-docs-title" className="rounded-lg border bg-card p-3 sm:p-4" data-testid="dao-documents-v2">
+    <section
+      aria-labelledby="dao-docs-title"
+      className="rounded-lg border bg-card p-3 sm:p-4"
+      data-testid="dao-documents-v2"
+    >
       <input
         ref={fileInput}
         type="file"
@@ -166,7 +190,7 @@ export function DocumentsSection({ project, user, canEdit, title = 'Documents du
         className="hidden"
         tabIndex={-1}
         aria-hidden
-        onChange={e => void onFiles(e.target.files)}
+        onChange={e => void onFiles(Array.from(e.target.files ?? []))}
       />
       <div aria-live="polite" className="sr-only">
         {announce}
@@ -174,7 +198,12 @@ export function DocumentsSection({ project, user, canEdit, title = 'Documents du
 
       <header className="flex flex-wrap items-start justify-between gap-x-3 gap-y-2">
         <div className="min-w-0">
-          <h3 id="dao-docs-title" ref={headingRef} tabIndex={-1} className="text-base font-semibold leading-tight focus:outline-none">
+          <h3
+            id="dao-docs-title"
+            ref={headingRef}
+            tabIndex={-1}
+            className="text-base font-semibold leading-tight focus:outline-none"
+          >
             {title}
           </h3>
           {load === 'ready' && (
@@ -198,21 +227,21 @@ export function DocumentsSection({ project, user, canEdit, title = 'Documents du
       </header>
 
       {!editable && load === 'ready' && (
-        <p className="mt-2.5 flex items-start gap-2 rounded-md bg-muted px-2.5 py-1.5 text-[13px] leading-5">
+        <p className="mt-3 flex items-start gap-2 rounded-md bg-muted px-3 py-2 text-sm leading-5">
           {/* items-start + nudge: the icon stays on the first line when the sentence wraps */}
-          <Lock className="mt-0.5 h-3.5 w-3.5 shrink-0 text-muted-foreground" aria-hidden />
-          À l’étape {STAGE_DISPLAY_NAMES[stage] ?? stage}, seul {EDITORS_BY_STAGE[stage] ?? 'le responsable de l’étape'} peut modifier les
-          documents.
+          <Lock className="mt-1 h-3.5 w-3.5 shrink-0 text-muted-foreground" aria-hidden />À l’étape{' '}
+          {STAGE_DISPLAY_NAMES[stage] ?? stage}, seul {EDITORS_BY_STAGE[stage] ?? 'le responsable de l’étape'} peut
+          modifier les documents.
         </p>
       )}
 
       <div className="mt-3">
         {load === 'loading' && (
-          <div className="space-y-1.5" role="status" aria-busy="true" aria-label="Chargement des documents">
+          <LoadingRegion label="Chargement des documents" className="space-y-2">
             {[0, 1, 2, 3].map(i => (
               <Skeleton key={i} className="h-11 w-full" />
             ))}
-          </div>
+          </LoadingRegion>
         )}
         {load === 'error' && (
           <Alert variant="destructive">
@@ -230,7 +259,7 @@ export function DocumentsSection({ project, user, canEdit, title = 'Documents du
         )}
         {load === 'ready' && (
           <>
-            <h4 className="mb-1.5 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+            <h4 className="mb-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
               {reader ? 'À lire avant de valider' : 'Pièces requises'}
             </h4>
             <ul className="divide-y rounded-md border">
@@ -240,7 +269,9 @@ export function DocumentsSection({ project, user, canEdit, title = 'Documents du
             </ul>
             {others.length > 0 && (
               <div className="mt-4">
-                <h4 className="mb-1.5 text-xs font-semibold uppercase tracking-wide text-muted-foreground">Autres documents</h4>
+                <h4 className="mb-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+                  Autres documents
+                </h4>
                 <ul className="divide-y rounded-md border">
                   {others.map(piece => (
                     <React.Fragment key={piece.category}>{renderSlot(piece)}</React.Fragment>
@@ -319,7 +350,11 @@ export function DocumentsSection({ project, user, canEdit, title = 'Documents du
     let status: React.ReactNode = null;
     if (piece.requiredToSubmit) {
       if (needsRead && docs.length > 0)
-        status = allRead ? <StatusBadge tone="success">Lu</StatusBadge> : <StatusBadge tone="pending">À lire</StatusBadge>;
+        status = allRead ? (
+          <StatusBadge tone="success">Lu</StatusBadge>
+        ) : (
+          <StatusBadge tone="pending">À lire</StatusBadge>
+        );
       else
         status =
           docs.length > 0 ? (
@@ -357,34 +392,32 @@ export function DocumentsSection({ project, user, canEdit, title = 'Documents du
         {docs.length === 0 &&
           uploads.length === 0 &&
           (editable && piece.requiredToSubmit ? (
-            <button
-              onClick={() => pick({ category: piece.category })}
-              className="mt-1.5 flex min-h-10 w-full flex-wrap items-center justify-center gap-x-2 gap-y-0.5 rounded-md border border-dashed border-input px-3 py-2 text-sm font-medium text-primary transition-colors hover:border-primary/50 hover:bg-primary/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-            >
-              <Upload className="h-4 w-4" aria-hidden /> {piece.addLabel}
-              <span className="hidden font-normal text-muted-foreground sm:inline">· PDF, Word ou Excel · 10 Mo max</span>
-            </button>
+            <FileDropZone
+              className="mt-2"
+              label={piece.addLabel}
+              onFiles={files => void onFiles(files, { category: piece.category })}
+            />
           ) : (
-            <p className="text-[13px] text-muted-foreground">{piece.requiredToSubmit ? 'Pas encore fourni.' : 'Aucun document.'}</p>
+            <p className="text-sm text-muted-foreground">
+              {piece.requiredToSubmit ? 'Pas encore fourni.' : 'Aucun document.'}
+            </p>
           ))}
 
         {(docs.length > 0 || uploads.length > 0) && (
-          <ul className="mt-1.5 space-y-1">
+          <FileRowList className="mt-2">
             {docs.map(doc => (
               <React.Fragment key={doc.id}>{renderFile(doc, needsRead && doc.uploadedBy !== user?.id)}</React.Fragment>
             ))}
             {uploads.map(u => (
               <React.Fragment key={u.key}>{renderUpload(u)}</React.Fragment>
             ))}
-          </ul>
+          </FileRowList>
         )}
       </li>
     );
   }
 
   function renderFile(doc: DossierDocument, mustRead: boolean) {
-    const kind = kindOf(doc.name, doc.type);
-    const Icon = kind.includes('excel') ? FileSpreadsheet : FileText;
     const read = isConsulted(doc.id);
     const busy = replacing[doc.id];
     const manage = canManage(doc);
@@ -394,144 +427,125 @@ export function DocumentsSection({ project, user, canEdit, title = 'Documents du
       setPreview(doc);
     };
     return (
-      <li className={cn('flex flex-col gap-1.5 rounded-md bg-muted/40 px-2 py-1.5 sm:flex-row sm:items-center sm:gap-3', busy?.error && 'bg-destructive/5')}>
-        <div className="flex min-w-0 flex-1 items-start gap-2">
-          <Icon className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground" aria-hidden />
-          <div className="min-w-0">
-            <p className="break-words text-[13px] font-medium leading-5 [overflow-wrap:anywhere]">
-              {doc.description && <span className="text-muted-foreground">{doc.description} · </span>}
-              {doc.name}
-            </p>
-            <p className="text-xs leading-4 text-muted-foreground">
-              {KIND_LABEL[kind]} · {formatSize(doc.size)}
-              {doc.uploaderName && ` · ${doc.uploaderName}`}
-              {doc.uploaderActive === false && <span className="font-medium text-warning-text"> (compte désactivé)</span>}
-              {doc.updatedAt && ` · ${formatDate(doc.updatedAt)}`}
-            </p>
-            {mustRead && read && <p className="mt-0.5 text-xs font-medium text-success">Lu</p>}
-            {mustRead && !read && (doc.fileVersion ?? 1) > 1 && (
-              <p className="mt-1 text-xs font-medium text-warning-text">Nouvelle version du fichier : à lire.</p>
+      <FileRow
+        name={doc.name}
+        size={doc.size}
+        mime={doc.type}
+        prefix={doc.description}
+        error={busy?.error}
+        progress={busy && !busy.error ? busy.progress : undefined}
+        progressLabel="Remplacement…"
+        meta={
+          <>
+            {doc.uploaderName && ` · ${doc.uploaderName}`}
+            {doc.uploaderActive === false && <span className="font-medium text-warning-text"> (compte désactivé)</span>}
+            {doc.updatedAt && ` · ${formatDate(doc.updatedAt)}`}
+          </>
+        }
+        actions={
+          <>
+            {mustRead && !read ? (
+              <Button size="sm" className="h-8 px-3" onClick={open} aria-label={`Lire ${doc.name}`}>
+                <Eye /> Lire
+              </Button>
+            ) : (
+              <Button
+                size="sm"
+                variant="outline"
+                className="h-8 px-3"
+                onClick={open}
+                aria-label={`Aperçu : ${doc.name}`}
+              >
+                <Eye /> <span className="hidden sm:inline">Aperçu</span>
+              </Button>
             )}
-            {override && (
-              <p className="mt-1 text-xs text-muted-foreground">
-                En tant que SM, vous pouvez remplacer ou reclasser ce fichier. L’action est journalisée.
-              </p>
-            )}
-            {busy && !busy.error && (
-              <p className="mt-1 flex items-center gap-1 text-xs text-muted-foreground">
-                <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden /> Remplacement… {busy.progress} %
-              </p>
-            )}
-            {busy?.error && (
-              <p className="mt-1 flex items-center gap-1 text-xs font-medium text-destructive">
-                <AlertCircle className="h-3.5 w-3.5" aria-hidden /> {busy.error}
-              </p>
-            )}
-          </div>
-        </div>
-        <div className="flex shrink-0 items-center gap-0.5 pl-6 sm:pl-0">
-          {mustRead && !read ? (
-            <Button size="sm" className="h-8 px-2.5" onClick={open} aria-label={`Lire ${doc.name}`}>
-              <Eye /> Lire
+            <Button
+              size="icon"
+              variant="ghost"
+              className="h-8 w-8"
+              title="Télécharger"
+              aria-label={`Télécharger ${doc.name}`}
+              onClick={async () => {
+                try {
+                  saveBlob(await fetchFile(doc), doc.name);
+                  onPreviewRead(doc)('downloaded'); // opened in Word or Excel: counts as read when it must
+                } catch {
+                  fail('Le téléchargement a échoué.');
+                }
+              }}
+            >
+              <Download />
             </Button>
-          ) : (
-            <Button size="sm" variant="outline" className="h-8 px-2.5" onClick={open} aria-label={`Aperçu : ${doc.name}`}>
-              <Eye /> <span className="hidden sm:inline">Aperçu</span>
-            </Button>
-          )}
-          <Button
-            size="icon"
-            variant="ghost"
-            className="h-8 w-8"
-            title="Télécharger"
-            aria-label={`Télécharger ${doc.name}`}
-            onClick={async () => {
-              try {
-                saveBlob(await fetchFile(doc), doc.name);
-                onPreviewRead(doc)('downloaded'); // opened in Word or Excel: counts as read when it must
-              } catch {
-                fail('Le téléchargement a échoué.');
-              }
-            }}
-          >
-            <Download />
-          </Button>
-          {manage && (
-            <DropdownMenu>
-              <DropdownMenuTrigger asChild>
-                <Button size="icon" variant="ghost" className="h-8 w-8" title="Autres actions" aria-label={`Autres actions : ${doc.name}`}>
-                  <MoreHorizontal />
-                </Button>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align="end">
-                <DropdownMenuLabel className="max-w-56 truncate text-xs font-normal text-muted-foreground">{doc.name}</DropdownMenuLabel>
-                <DropdownMenuItem
-                  onSelect={() => {
-                    returnFocus.current = document.activeElement as HTMLElement;
-                    setEditing(doc);
-                  }}
-                >
-                  Renommer ou changer de pièce…
-                </DropdownMenuItem>
-                <DropdownMenuItem onSelect={() => pick({ replace: doc })}>Remplacer le fichier…</DropdownMenuItem>
-                <DropdownMenuSeparator />
-                <DropdownMenuItem className="text-destructive" onSelect={() => setDeleting(doc)}>
-                  Supprimer…
-                </DropdownMenuItem>
-              </DropdownMenuContent>
-            </DropdownMenu>
-          )}
-        </div>
-      </li>
+            {manage && (
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <Button
+                    size="icon"
+                    variant="ghost"
+                    className="h-8 w-8"
+                    title="Autres actions"
+                    aria-label={`Autres actions : ${doc.name}`}
+                  >
+                    <MoreHorizontal />
+                  </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end">
+                  <DropdownMenuLabel className="max-w-56 truncate text-xs font-normal text-muted-foreground">
+                    {doc.name}
+                  </DropdownMenuLabel>
+                  <DropdownMenuItem
+                    onSelect={() => {
+                      returnFocus.current = document.activeElement as HTMLElement;
+                      setEditing(doc);
+                    }}
+                  >
+                    Renommer ou changer de pièce…
+                  </DropdownMenuItem>
+                  <DropdownMenuItem onSelect={() => pick({ replace: doc })}>Remplacer le fichier…</DropdownMenuItem>
+                  <DropdownMenuSeparator />
+                  <DropdownMenuItem variant="destructive" onSelect={() => setDeleting(doc)}>
+                    Supprimer…
+                  </DropdownMenuItem>
+                </DropdownMenuContent>
+              </DropdownMenu>
+            )}
+          </>
+        }
+      >
+        {mustRead && read && <p className="mt-1 text-xs font-medium text-success">Lu</p>}
+        {mustRead && !read && (doc.fileVersion ?? 1) > 1 && (
+          <p className="mt-1 text-xs font-medium text-warning-text">Nouvelle version du fichier : à lire.</p>
+        )}
+        {override && (
+          <p className="mt-1 text-xs text-muted-foreground">
+            En tant que SM, vous pouvez remplacer ou reclasser ce fichier. L’action est journalisée.
+          </p>
+        )}
+      </FileRow>
     );
   }
 
   function renderUpload(item: PendingUpload) {
-    const kind = kindOf(item.file.name, item.file.type);
-    const Icon = kind.includes('excel') ? FileSpreadsheet : FileText;
     return (
-      <li className={cn('flex flex-col gap-1.5 rounded-md bg-muted/40 px-2 py-1.5 sm:flex-row sm:items-center sm:gap-3', item.error && 'bg-destructive/5')}>
-        <div className="flex min-w-0 flex-1 items-start gap-2">
-          <Icon className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground" aria-hidden />
-          <div className="min-w-0">
-            <p className="break-words text-[13px] font-medium leading-5 [overflow-wrap:anywhere]">{item.file.name}</p>
-            <p className="text-xs leading-4 text-muted-foreground">
-              {KIND_LABEL[kind]} · {formatSize(item.file.size)}
-            </p>
-            {!item.error && (
-              <div className="mt-1 flex items-center gap-2 text-xs text-muted-foreground">
-                <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden />
-                <div
-                  className="h-1.5 w-32 overflow-hidden rounded-full bg-muted"
-                  role="progressbar"
-                  aria-label={`Envoi de ${item.file.name}`}
-                  aria-valuenow={item.progress}
-                  aria-valuemin={0}
-                  aria-valuemax={100}
-                >
-                  <div className="h-full bg-primary transition-all" style={{ width: `${item.progress}%` }} />
-                </div>
-                Envoi… {item.progress} %
-              </div>
-            )}
-            {item.error && (
-              <p className="mt-1 flex items-center gap-1 text-xs font-medium text-destructive">
-                <AlertCircle className="h-3.5 w-3.5" aria-hidden /> Échec : {item.error}
-              </p>
-            )}
-          </div>
-        </div>
-        {item.error && (
-          <div className="flex shrink-0 items-center gap-0.5 pl-6 sm:pl-0">
-            <Button size="sm" variant="outline" className="h-8 px-2.5" onClick={() => retry(item)}>
-              <RefreshCw /> Réessayer
-            </Button>
-            <Button size="sm" variant="ghost" className="h-8 px-2.5" onClick={() => dismiss(item.key)}>
-              Retirer
-            </Button>
-          </div>
-        )}
-      </li>
+      <FileRow
+        name={item.file.name}
+        size={item.file.size}
+        mime={item.file.type}
+        progress={item.progress}
+        error={item.error && `Échec : ${item.error}`}
+        actions={
+          item.error && (
+            <>
+              <Button size="sm" variant="outline" className="h-8 px-3" onClick={() => retry(item)}>
+                <RefreshCw /> Réessayer
+              </Button>
+              <Button size="sm" variant="ghost" className="h-8 px-3" onClick={() => dismiss(item.key)}>
+                Retirer
+              </Button>
+            </>
+          )
+        }
+      />
     );
   }
 }
@@ -557,7 +571,7 @@ function Summary({
 }) {
   if (reader) {
     return (
-      <div className="mt-0.5 space-y-0.5 text-[13px] leading-5">
+      <div className="mt-1 space-y-1 text-sm leading-5">
         <p className="font-medium">
           {toRead - unread} sur {toRead} documents lus
         </p>
@@ -571,7 +585,7 @@ function Summary({
   }
   const done = required.length - missing.length;
   return (
-    <div className="mt-0.5 space-y-0.5 text-[13px] leading-5">
+    <div className="mt-1 space-y-1 text-sm leading-5">
       <p className="font-medium">
         {done} sur {required.length} pièces requises · {total} document{total > 1 ? 's' : ''}
       </p>
@@ -618,11 +632,11 @@ function EditDialog({
           <DialogTitle>Renommer ou changer de pièce</DialogTitle>
           <DialogDescription>Les changements sont enregistrés dans l’historique du document.</DialogDescription>
         </DialogHeader>
-        <div className="grid gap-1.5">
+        <div className="grid gap-2">
           <Label htmlFor="doc-name">Nom du fichier</Label>
           <Input id="doc-name" value={name} onChange={e => setName(e.target.value)} />
         </div>
-        <div className="grid gap-1.5">
+        <div className="grid gap-2">
           <Label htmlFor="doc-piece">Pièce du dossier</Label>
           <Select value={category} onValueChange={v => setCategory(v as DocumentCategory)}>
             <SelectTrigger id="doc-piece">
@@ -637,9 +651,14 @@ function EditDialog({
             </SelectContent>
           </Select>
         </div>
-        <div className="grid gap-1.5">
+        <div className="grid gap-2">
           <Label htmlFor="doc-label">Libellé (facultatif)</Label>
-          <Input id="doc-label" placeholder="ex. Annexe 1 : plans" value={description} onChange={e => setDescription(e.target.value)} />
+          <Input
+            id="doc-label"
+            placeholder="ex. Annexe 1 : plans"
+            value={description}
+            onChange={e => setDescription(e.target.value)}
+          />
         </div>
         <DialogFooter>
           <Button type="button" variant="outline" onClick={onCancel}>
@@ -680,7 +699,7 @@ function DeleteDialog({
         </DialogDescription>
       </DialogHeader>
       {needsReason && (
-        <div className="grid gap-1.5">
+        <div className="grid gap-2">
           <Label htmlFor="delete-reason">Motif (obligatoire)</Label>
           <Textarea id="delete-reason" value={reason} onChange={e => setReason(e.target.value)} />
         </div>

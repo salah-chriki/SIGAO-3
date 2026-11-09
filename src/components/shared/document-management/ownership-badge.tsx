@@ -44,11 +44,7 @@ export function OwnershipBadge({ document, variant = 'compact', className }: Own
     return (
       <Badge
         variant="outline"
-        className={cn(
-          'text-muted-foreground border-muted-foreground/30 bg-muted/20',
-          'flex items-center gap-1',
-          className
-        )}
+        className={cn('text-muted-foreground border-border bg-muted-subtle', 'flex items-center gap-1', className)}
         aria-label="Document sans propriétaire"
       >
         <UserX className="h-3 w-3" aria-hidden="true" />
@@ -64,14 +60,14 @@ export function OwnershipBadge({ document, variant = 'compact', className }: Own
         variant="success"
         className={cn(
           'flex items-center gap-1',
-          isAdmin && 'bg-amber-100 text-amber-800 border-amber-200 hover:bg-amber-200',
+          isAdmin && 'bg-warning-subtle text-warning-text border-warning-border hover:bg-warning-subtle',
           className
         )}
         aria-label="Document que vous possédez"
       >
         {isAdmin ? <Crown className="h-3 w-3" aria-hidden="true" /> : <User className="h-3 w-3" aria-hidden="true" />}
         Votre
-        {isAdmin && variant === 'detailed' && <span className="text-xs opacity-75">(Admin)</span>}
+        {isAdmin && variant === 'detailed' && <span className="text-xs">(Admin)</span>}
       </Badge>
     );
   }
@@ -118,7 +114,7 @@ export function OwnershipBadge({ document, variant = 'compact', className }: Own
 
   // Detailed variant
   return (
-    <div className={cn('flex flex-col gap-0.5', className)}>
+    <div className={cn('flex flex-col gap-1', className)}>
       <Badge
         variant="secondary"
         className="flex items-center gap-1 w-fit"

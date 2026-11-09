@@ -1,18 +1,19 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useRef, useState, useEffect } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useAuthStore } from '@/stores/auth-store';
 import { useToast } from '@/hooks/use-toast';
 import { useErrorHandler } from '@/hooks/useErrorHandler';
 import type { User, UserRole } from '@/lib/types';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { PageHeader } from '@/components/ui/page-header';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { withAuth } from '@/hooks/withAuth';
-import { FormSkeleton, LoadingRegion } from '@/components/ui/loading-skeletons';
+import { FormCardSkeleton, LoadingRegion } from '@/components/ui/loading-skeletons';
 import { useDirectionStore } from '@/stores/direction-store';
 import { useDivisionStore } from '@/stores/division-store';
 import { ArrowLeft, Eye, EyeOff } from 'lucide-react';
@@ -134,10 +135,24 @@ function UserManagementPage() {
     setPermissionGrants(getPermissionGrantsForRole(newRole));
   };
 
+  // A new account gets access to its own direction's projects by default (the admin can untick it): otherwise an
+  // ST created without it can't create a DAO for their own direction, and it's easy to forget. Only the access
+  // added this way follows a change of direction; anything the admin ticked is left as it is.
+  const autoAccessDirection = useRef<string | null>(null);
   const handleDirectionChange = (newDirectionId: string) => {
     setDirectionId(newDirectionId);
     setDivisionId('');
     setAvailableDivisions(divisions.filter(d => d.directionId === newDirectionId));
+    if (isEditMode || !newDirectionId) return;
+    const onlyAuto =
+      projectAccesses.length === 0 ||
+      (projectAccesses.length === 1 &&
+        projectAccesses[0].directionId === autoAccessDirection.current &&
+        projectAccesses[0].divisionId === undefined);
+    if (!onlyAuto) return;
+    autoAccessDirection.current = newDirectionId;
+    setSelectedDirectionIds([newDirectionId]);
+    setProjectAccesses([{ directionId: newDirectionId, divisionId: undefined }]);
   };
 
   const handleDirectionSelect = (directionId: string, selected: boolean) => {
@@ -264,7 +279,7 @@ function UserManagementPage() {
     // Validation
     if (!fullName || !email || !role) {
       const errorDetails = handleApiError(
-        new Error("Le nom, l'email et le rôle sont obligatoires."),
+        new Error('Le nom, l’email et le rôle sont obligatoires.'),
         'validation de formulaire'
       );
       toast({ variant: 'destructive', title: 'Erreur', description: errorDetails.userMessage });
@@ -274,7 +289,7 @@ function UserManagementPage() {
 
     if (!canAssignFunctionalAdmin && role === 'FunctionalAdmin') {
       const errorDetails = handleApiError(
-        new Error("Vous n'avez pas le droit d'attribuer le rôle Administrateur fonctionnel."),
+        new Error('Vous n’avez pas le droit d’attribuer le rôle Administrateur fonctionnel.'),
         'validation de formulaire'
       );
       toast({ variant: 'destructive', title: 'Erreur', description: errorDetails.userMessage });
@@ -360,27 +375,25 @@ function UserManagementPage() {
     }
   };
 
-  // Show loading state while data is being fetched
+  // The same header loading or not, so the form card lands where its placeholder was
+  const header = (
+    <PageHeader
+      back={{ href: '/users', label: 'Retour aux utilisateurs' }}
+      title={isEditMode ? 'Modifier un utilisateur' : 'Créer un utilisateur'}
+      description={
+        isEditMode
+          ? 'Modifiez les informations de l’utilisateur ci-dessous.'
+          : 'Remplissez les informations ci-dessous pour créer un utilisateur.'
+      }
+    />
+  );
+
   if (isDataLoading) {
     return (
       <div className="space-y-6">
-        <div className="flex items-center gap-4">
-          <Button variant="outline" size="icon" className="h-10 w-10 shrink-0" onClick={() => router.push('/users')}>
-            <ArrowLeft className="h-5 w-5" />
-            <span className="sr-only">Retour</span>
-          </Button>
-          <div className="space-y-1">
-            <h1 className="text-3xl md:text-4xl font-bold font-headline">
-              {isEditMode ? 'Modifier un Utilisateur' : 'Créer un Nouvel Utilisateur'}
-            </h1>
-          </div>
-        </div>
+        {header}
         <LoadingRegion label="Chargement du formulaire utilisateur">
-          <Card>
-            <CardContent className="p-6">
-              <FormSkeleton fields={8} columns={2} />
-            </CardContent>
-          </Card>
+          <FormCardSkeleton fields={8} />
         </LoadingRegion>
       </div>
     );
@@ -388,30 +401,15 @@ function UserManagementPage() {
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center gap-4">
-        <Button variant="outline" size="icon" className="h-10 w-10 shrink-0" onClick={() => router.push('/users')}>
-          <ArrowLeft className="h-5 w-5" />
-          <span className="sr-only">Retour</span>
-        </Button>
-        <div className="space-y-1">
-          <h1 className="text-3xl md:text-4xl font-bold font-headline">
-            {isEditMode ? 'Modifier un Utilisateur' : 'Créer un Nouvel Utilisateur'}
-          </h1>
-          <p className="text-lg text-muted-foreground">
-            {isEditMode
-              ? "Modifiez les informations de l'utilisateur ci-dessous."
-              : 'Remplissez les informations ci-dessous pour créer un nouvel utilisateur.'}
-          </p>
-        </div>
-      </div>
+      {header}
 
       <form onSubmit={handleSave}>
         <Card>
           <CardHeader>
-            <CardTitle>Détails de l'Utilisateur</CardTitle>
+            <CardTitle>Informations de l’utilisateur</CardTitle>
             <CardDescription>
               {isEditMode
-                ? "Modifiez les informations de l'utilisateur."
+                ? 'Modifiez les informations de l’utilisateur.'
                 : 'Saisissez les informations du nouvel utilisateur.'}
             </CardDescription>
           </CardHeader>
@@ -511,7 +509,7 @@ function UserManagementPage() {
             <div className="space-y-2">
               <Label htmlFor="role">Rôle *</Label>
               <Select value={role} onValueChange={v => handleRoleChange(v as UserRole)} disabled={isReadOnly}>
-                <SelectTrigger>
+                <SelectTrigger id="role">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
@@ -530,8 +528,8 @@ function UserManagementPage() {
                   <div className="space-y-2">
                     <Label htmlFor="direction">Direction *</Label>
                     <Select value={directionId} onValueChange={handleDirectionChange} disabled={isReadOnly}>
-                      <SelectTrigger>
-                        <SelectValue placeholder="Sélectionner..." />
+                      <SelectTrigger id="direction">
+                        <SelectValue placeholder="Sélectionner…" />
                       </SelectTrigger>
                       <SelectContent>
                         {directions
@@ -546,10 +544,10 @@ function UserManagementPage() {
                   </div>
 
                   <div className="space-y-2">
-                    <Label htmlFor="division">Division (Optionnel)</Label>
+                    <Label htmlFor="division">Division (facultatif)</Label>
                     <Select value={divisionId} onValueChange={setDivisionId} disabled={!directionId || isReadOnly}>
-                      <SelectTrigger>
-                        <SelectValue placeholder="Sélectionner..." />
+                      <SelectTrigger id="division">
+                        <SelectValue placeholder="Sélectionner…" />
                       </SelectTrigger>
                       <SelectContent>
                         {availableDivisions.map(d => (
@@ -564,15 +562,15 @@ function UserManagementPage() {
 
                 {/* User Access Management Section */}
                 <div className="border rounded-lg p-4 space-y-4">
-                  <h3 className="text-lg font-medium">Gestion des Accès Utilisateur</h3>
+                  <h3 className="text-lg font-medium">Gestion des accès utilisateur</h3>
                   <p className="text-sm text-muted-foreground">
-                    Définissez les accès de l'utilisateur aux directions et divisions.
+                    Définissez les accès de l’utilisateur aux directions et divisions.
                   </p>
 
                   <div className="space-y-4">
                     <div className="space-y-3">
-                      <Label>Directions et Divisions</Label>
-                      <div className="space-y-2 max-h-80 overflow-y-auto p-2 border rounded-md bg-muted/50">
+                      <Label>Directions et divisions</Label>
+                      <div className="space-y-2 max-h-80 overflow-y-auto p-2 border rounded-md bg-muted-subtle">
                         {directions.map(direction => {
                           const isDirectionSelected = selectedDirectionIds.includes(direction.id);
                           const directionDivisions = divisions.filter(d => d.directionId === direction.id);
@@ -594,12 +592,12 @@ function UserManagementPage() {
                                   id={`direction-${direction.id}`}
                                   checked={isDirectionSelected}
                                   onChange={e => handleDirectionSelect(direction.id, e.target.checked)}
-                                  className="h-4 w-4 rounded border-2 border-primary text-primary focus:ring-primary focus:ring-offset-1"
+                                  className="h-4 w-4 rounded border-2 border-primary text-primary accent-primary focus:ring-ring focus:ring-offset-1"
                                   disabled={isReadOnly}
                                 />
                                 <label
                                   htmlFor={`direction-${direction.id}`}
-                                  className="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70"
+                                  className="text-sm font-medium peer-disabled:cursor-not-allowed peer-disabled:text-muted-foreground"
                                 >
                                   {direction.abbreviation} - {direction.name}
                                 </label>
@@ -617,12 +615,12 @@ function UserManagementPage() {
                                         id={`division-all-${direction.id}`}
                                         checked={hasAllDivisionsAccess}
                                         onChange={() => handleDivisionSelectByDirection(direction.id, undefined)}
-                                        className="h-3.5 w-3.5 rounded border-2 border-primary text-primary focus:ring-primary focus:ring-offset-1"
+                                        className="h-3.5 w-3.5 rounded border-2 border-primary text-primary accent-primary focus:ring-ring focus:ring-offset-1"
                                         disabled={isReadOnly}
                                       />
                                       <label
                                         htmlFor={`division-all-${direction.id}`}
-                                        className="text-xs font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70"
+                                        className="text-xs font-medium peer-disabled:cursor-not-allowed peer-disabled:text-muted-foreground"
                                       >
                                         Toutes les divisions
                                       </label>
@@ -641,12 +639,12 @@ function UserManagementPage() {
                                             id={`division-${division.id}`}
                                             checked={isVisuallyChecked}
                                             onChange={() => handleDivisionSelectByDirection(direction.id, division.id)}
-                                            className="h-3.5 w-3.5 rounded border-2 border-primary text-primary focus:ring-primary focus:ring-offset-1"
+                                            className="h-3.5 w-3.5 rounded border-2 border-primary text-primary accent-primary focus:ring-ring focus:ring-offset-1"
                                             disabled={isReadOnly}
                                           />
                                           <label
                                             htmlFor={`division-${division.id}`}
-                                            className="text-xs font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70"
+                                            className="text-xs font-medium peer-disabled:cursor-not-allowed peer-disabled:text-muted-foreground"
                                           >
                                             {division.abbreviation} - {division.name}
                                           </label>
@@ -676,7 +674,7 @@ function UserManagementPage() {
                       checked={permissionGrants.ManageUsers}
                       onChange={e => setPermissionGrants(prev => ({ ...prev, ManageUsers: e.target.checked }))}
                       disabled={isReadOnly}
-                      className="h-4 w-4 rounded border-2 border-primary text-primary focus:ring-primary focus:ring-offset-1"
+                      className="h-4 w-4 rounded border-2 border-primary text-primary accent-primary focus:ring-ring focus:ring-offset-1"
                     />
                     <span>Gérer les utilisateurs</span>
                   </label>
@@ -686,7 +684,7 @@ function UserManagementPage() {
                       checked={permissionGrants.AccessAOHistory}
                       onChange={e => setPermissionGrants(prev => ({ ...prev, AccessAOHistory: e.target.checked }))}
                       disabled={isReadOnly}
-                      className="h-4 w-4 rounded border-2 border-primary text-primary focus:ring-primary focus:ring-offset-1"
+                      className="h-4 w-4 rounded border-2 border-primary text-primary accent-primary focus:ring-ring focus:ring-offset-1"
                     />
                     <span>Accéder à l&apos;historique des AO</span>
                   </label>
@@ -703,11 +701,11 @@ function UserManagementPage() {
               <Button type="submit" disabled={isLoading}>
                 {isLoading
                   ? isEditMode
-                    ? 'Mise à jour en cours...'
-                    : 'Création en cours...'
+                    ? 'Mise à jour en cours…'
+                    : 'Création en cours…'
                   : isEditMode
                     ? 'Mettre à jour'
-                    : "Créer l'utilisateur"}
+                    : 'Créer l’utilisateur'}
               </Button>
             )}
           </div>

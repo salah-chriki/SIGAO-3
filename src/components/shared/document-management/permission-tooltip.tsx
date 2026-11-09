@@ -71,7 +71,7 @@ function getTooltipMessage(
       return 'Vous ne pouvez modifier que les documents que vous avez téléchargés';
 
     case 'admin_override':
-      return "Action d'administrateur - Document appartenant à un autre utilisateur";
+      return "Action d’administrateur - Document appartenant à un autre utilisateur";
 
     case 'authentication_required':
       return 'Vous devez être connecté pour effectuer cette action';
@@ -80,7 +80,7 @@ function getTooltipMessage(
       return 'Action désactivée en mode lecture seule (rôle Auditeur)';
 
     case 'general_permission_denied':
-      return "Vous n'avez pas les permissions nécessaires pour cette action";
+      return "Vous n’avez pas les permissions nécessaires pour cette action";
 
     case 'custom':
       return customMessage || 'Action non autorisée';
@@ -147,7 +147,8 @@ export function PermissionTooltip({
 /**
  * Hook to determine the appropriate permission scenario based on permissions and user state
  */
-export function usePermissionScenario(
+/** Which permission message applies. A plain function (no hook inside), so it can be called anywhere. */
+export function getPermissionScenario(
   permissions: DocumentPermissions | null,
   isAuthenticated: boolean,
   actionType: 'edit' | 'delete' | 'view'
@@ -198,7 +199,7 @@ export function createPermissionTooltip(
   actionType: 'edit' | 'delete' | 'view',
   customProps?: Partial<PermissionTooltipProps>
 ) {
-  const scenario = usePermissionScenario(permissions, isAuthenticated, actionType);
+  const scenario = getPermissionScenario(permissions, isAuthenticated, actionType);
 
   return function PermissionTooltipWrapper({ children }: { children: React.ReactNode }) {
     return (
@@ -208,3 +209,6 @@ export function createPermissionTooltip(
     );
   };
 }
+
+/** @deprecated not a hook: use getPermissionScenario */
+export const usePermissionScenario = getPermissionScenario;

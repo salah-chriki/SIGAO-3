@@ -64,7 +64,7 @@ export function DocumentFilters({ currentFilter, onFilterChange, documents, clas
             <span>Tous les documents</span>
             <Badge
               variant="secondary"
-              className="ml-1 text-xs px-1.5 py-0.5"
+              className="ml-1 text-xs px-2 py-1"
               aria-label={`${totalCount} documents au total`}
             >
               {totalCount}
@@ -81,7 +81,7 @@ export function DocumentFilters({ currentFilter, onFilterChange, documents, clas
             <span>Mes documents</span>
             <Badge
               variant="secondary"
-              className="ml-1 text-xs px-1.5 py-0.5"
+              className="ml-1 text-xs px-2 py-1"
               aria-label={`${ownedCount} documents que vous possédez`}
             >
               {ownedCount}

@@ -39,7 +39,7 @@ async function getErrorMessageFromResponse(response: Response): Promise<string> 
         errorMessage = 'Votre session a expiré. Veuillez vous reconnecter.';
         break;
       case 403:
-        errorMessage = "Vous n'avez pas les autorisations nécessaires.";
+        errorMessage = "Vous n’avez pas les autorisations nécessaires.";
         break;
       case 413:
         errorMessage = 'Un ou plusieurs fichiers sont trop volumineux.';
@@ -220,9 +220,9 @@ export const useProjectStore = create<ProjectState>((set, get) => ({
         } else if (error.message.includes('401') || error.message.includes('Unauthorized')) {
           errorMessage = 'Votre session a expiré. Veuillez vous reconnecter.';
         } else if (error.message.includes('403') || error.message.includes('Forbidden')) {
-          errorMessage = "Vous n'avez pas les permissions nécessaires pour accéder à ces données.";
+          errorMessage = "Vous n’avez pas les permissions nécessaires pour accéder à ces données.";
         } else if (error.message.includes('404') || error.message.includes('Not Found')) {
-          errorMessage = "Le service demandé n'est pas disponible.";
+          errorMessage = "Le service demandé n’est pas disponible.";
         } else if (error.message.includes('500') || error.message.includes('Internal Server Error')) {
           errorMessage = 'Une erreur serveur est survenue. Veuillez réessayer plus tard.';
         } else {
@@ -335,7 +335,7 @@ export const useProjectStore = create<ProjectState>((set, get) => ({
       const { token } = useAuthStore.getState();
 
       if (!token) {
-        throw new Error("Token d'authentification manquant. Veuillez vous reconnecter.");
+        throw new Error("Token d’authentification manquant. Veuillez vous reconnecter.");
       }
 
       // Convert frontend categories to backend enum values
@@ -379,7 +379,7 @@ export const useProjectStore = create<ProjectState>((set, get) => ({
         clearTimeout(timeoutId);
 
         if (error instanceof Error && error.name === 'AbortError') {
-          throw new Error("Délai d'attente dépassé lors du téléversement. Veuillez réessayer.");
+          throw new Error("Délai d’attente dépassé lors du téléversement. Veuillez réessayer.");
         }
 
         throw error;

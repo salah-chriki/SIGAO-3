@@ -1,9 +1,11 @@
 'use client';
 
-import { useMemo, useState } from 'react';
-import { AlertTriangle, CheckCircle2, Circle, Download, Loader2 } from 'lucide-react';
+import { useMemo, useRef, useState } from 'react';
+import { AlertTriangle, CheckCircle2, Circle, Download, Eye, Loader2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Dialog } from '@/components/ui/dialog';
+import { StatusBadge } from '@/components/ui/status-badge';
 import { cn } from '@/lib/utils';
 import type { Document, ProjectStage } from '@/lib/types';
 import { useToast } from '@/hooks/use-toast';
@@ -11,6 +13,8 @@ import { useDocumentConsultation } from '@/hooks/useDocumentConsultation';
 import { downloadFile } from '@/lib/auth-utils';
 import { checkPhaseGating } from '@/lib/phase-gating';
 import { getConsultationDocumentsForStage, isConsultationRequiredForStage } from '@/lib/required-documents-config';
+import { PreviewDialog } from '@/components/shared/dao-documents-v2/preview-dialog';
+import type { DossierDocument } from '@/components/shared/dao-documents-v2/use-dao-documents';
 
 interface ConsultationChecklistProps {
   projectId: string;
@@ -23,15 +27,24 @@ interface ConsultationChecklistProps {
    * the list is a recommendation: it says so and makes no promise about the action.
    */
   gated?: boolean;
+  /** The two decisions the reading unlocks, for the copy (by default "valider" / "retourner le DAO") */
+  decisions?: [string, string];
 }
 
 const documentKey = (doc: Document) => doc.id || doc.name || '';
+
+/** "de valider", "d’émettre": the preposition, elided before a vowel */
+const de = (verb: string) => (/^[aeéèêiouyh]/i.test(verb) ? `d’${verb}` : `de ${verb}`);
 
 /**
  * The documents the user must open before validating or returning the DAO, shown beside the action so the gate's
  * condition is visible before pressing the button. Same rules as the gate the SM and CE views run
  * (checkPhaseGating, called there without a user id): the stage's categories, or every document when none are
- * listed, each counted once this user has downloaded it.
+ * listed, each counted once this user has opened it.
+ *
+ * Each row: its status (required or recommended, read or not), "Aperçu" as the main action (the in-page preview of
+ * "Documents du DAO": loading and error states, download offered for formats it can't show; a document counts as
+ * read once its content is on screen) and "Télécharger" (counts as read too).
  */
 export function ConsultationChecklist({
   projectId,
@@ -39,10 +52,13 @@ export function ConsultationChecklist({
   documents,
   loadFailed = false,
   gated = true,
+  decisions = ['valider', 'retourner le DAO'],
 }: ConsultationChecklistProps) {
   const { toast } = useToast();
   const { isConsulted, markAsConsulted, getConsultedIds } = useDocumentConsultation(projectId);
   const [downloadingKey, setDownloadingKey] = useState<string | null>(null);
+  const [preview, setPreview] = useState<Document | null>(null);
+  const returnFocus = useRef<HTMLElement | null>(null);
 
   const categories = useMemo(() => getConsultationDocumentsForStage(stage), [stage]);
   const scoped = useMemo(
@@ -58,13 +74,14 @@ export function ConsultationChecklist({
   const consultedCount = rows.filter(row => row.consulted).length;
   // The summary comes from the gate itself, so this panel can never say "ready" while the action would refuse
   const ready = !loadFailed && checkPhaseGating(documents, stage, getConsultedIds()).canAdvance;
+  const requirement = gated ? 'Requis' : 'Recommandé';
 
-  const handleOpen = async (doc: Document, key: string) => {
+  const handleDownload = async (doc: Document, key: string) => {
     if (!doc.id && (!doc.url || doc.url === '#')) {
       toast({
         variant: 'destructive',
         title: 'Document indisponible',
-        description: "Ce document n'a pas de fichier à ouvrir.",
+        description: "Ce document n’a pas de fichier à ouvrir.",
       });
       return;
     }
@@ -92,7 +109,7 @@ export function ConsultationChecklist({
             : rows.length === 0
               ? 'Aucun document à consulter à cette étape.'
               : `${consultedCount} sur ${rows.length} consulté${consultedCount > 1 ? 's' : ''}. ${
-                  gated ? 'Requis avant de valider ou de retourner le DAO.' : 'Recommandé avant de vous prononcer.'
+                  gated ? `Requis avant ${de(decisions[0])} ou ${de(decisions[1])}.` : 'Recommandé avant de vous prononcer.'
                 }`}
         </CardDescription>
       </CardHeader>
@@ -103,8 +120,8 @@ export function ConsultationChecklist({
               <li
                 key={key}
                 className={cn(
-                  'flex items-center gap-3 rounded-md border px-3 py-2',
-                  consulted ? 'border-success/30 bg-success/5' : 'border-border'
+                  'flex flex-wrap items-center gap-x-3 gap-y-2 rounded-md border px-3 py-2',
+                  consulted ? 'border-success-border bg-success-subtle' : 'border-border'
                 )}
               >
                 {consulted ? (
@@ -112,31 +129,52 @@ export function ConsultationChecklist({
                 ) : (
                   <Circle className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />
                 )}
-                <div className="min-w-0 flex-1">
-                  <p className="truncate text-sm font-medium" title={doc.name}>
-                    {doc.name}
-                  </p>
-                  <p className="text-xs text-muted-foreground">
-                    {doc.category}
-                    {' · '}
-                    {consulted ? 'Consulté' : 'À consulter'}
+                <div className="min-w-0 flex-1 basis-40">
+                  {/* wraps rather than truncates: on a phone the name is what tells two pieces apart */}
+                  <p className="break-words text-sm font-medium [overflow-wrap:anywhere]">{doc.name}</p>
+                  <p className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground">
+                    <span>{doc.category}</span>
+                    <StatusBadge tone="neutral" icon={null}>
+                      {requirement}
+                    </StatusBadge>
+                    {consulted ? (
+                      <StatusBadge tone="success">Lu</StatusBadge>
+                    ) : (
+                      <StatusBadge tone="pending">Non lu</StatusBadge>
+                    )}
                   </p>
                 </div>
-                <Button
-                  size="sm"
-                  variant={consulted ? 'ghost' : 'outline'}
-                  className="shrink-0"
-                  onClick={() => handleOpen(doc, key)}
-                  disabled={downloadingKey === key}
-                  aria-label={`${consulted ? 'Ouvrir à nouveau' : 'Consulter'} : ${doc.name}`}
-                >
-                  {downloadingKey === key ? (
-                    <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
-                  ) : (
-                    <Download className="h-4 w-4" aria-hidden="true" />
-                  )}
-                  <span className="ml-1.5 hidden sm:inline">{consulted ? 'Ouvrir' : 'Consulter'}</span>
-                </Button>
+                <div className="flex shrink-0 items-center gap-1">
+                  <Button
+                    size="sm"
+                    variant={consulted ? 'outline' : 'default'}
+                    disabled={!doc.id}
+                    title={doc.id ? undefined : 'Aperçu indisponible : téléchargez le document'}
+                    onClick={e => {
+                      returnFocus.current = e.currentTarget;
+                      setPreview(doc);
+                    }}
+                    aria-label={`Aperçu : ${doc.name}`}
+                  >
+                    <Eye className="h-4 w-4" aria-hidden="true" />
+                    <span className="hidden sm:inline">Aperçu</span>
+                  </Button>
+                  <Button
+                    size="icon"
+                    variant="ghost"
+                    className="h-9 w-9"
+                    onClick={() => handleDownload(doc, key)}
+                    disabled={downloadingKey === key}
+                    aria-label={`Télécharger : ${doc.name}`}
+                    title="Télécharger"
+                  >
+                    {downloadingKey === key ? (
+                      <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+                    ) : (
+                      <Download className="h-4 w-4" aria-hidden="true" />
+                    )}
+                  </Button>
+                </div>
               </li>
             ))}
           </ul>
@@ -146,11 +184,11 @@ export function ConsultationChecklist({
           {gated && (
             <p
               role="status"
-              className={cn('flex items-center gap-1.5 text-sm font-medium', ready ? 'text-success' : 'text-warning')}
+              className={cn('flex items-center gap-2 text-sm font-medium', ready ? 'text-success' : 'text-warning-text')}
             >
               {ready ? (
                 <>
-                  <CheckCircle2 className="h-4 w-4" aria-hidden="true" /> Vous pouvez valider ou retourner le DAO.
+                  <CheckCircle2 className="h-4 w-4" aria-hidden="true" /> Vous pouvez {decisions[0]} ou {decisions[1]}.
                 </>
               ) : (
                 <>
@@ -162,6 +200,22 @@ export function ConsultationChecklist({
           )}
         </CardContent>
       )}
+
+      <Dialog open={!!preview} onOpenChange={o => !o && setPreview(null)}>
+        {preview?.id && (
+          <PreviewDialog
+            doc={preview as DossierDocument}
+            readRequired
+            onRead={how => {
+              if (!isConsulted(documentKey(preview))) markAsConsulted(documentKey(preview), how);
+            }}
+            onCloseAutoFocus={e => {
+              e.preventDefault();
+              returnFocus.current?.focus();
+            }}
+          />
+        )}
+      </Dialog>
     </Card>
   );
 }

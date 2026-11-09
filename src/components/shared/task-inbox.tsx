@@ -4,14 +4,22 @@ import { useId, useMemo, useState } from 'react';
 import { CheckCircle2, Search, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { TransitionLink } from '@/components/shared/transition-link';
 import { DataTable, type DataTableColumn } from '@/components/ui/data-table';
 import { StageBadge, StatusBadge } from '@/components/ui/status-badge';
 import { Card, CardContent, CardDescription, CardHeader } from '@/components/ui/card';
 import { format } from 'date-fns';
-import { getRoleLabel } from '@/lib/role-labels';
+import { getRoleFullName, getRoleLabel } from '@/lib/role-labels';
 import { isLongWait, LONG_WAIT_DAYS, type InboxTask } from '@/lib/task-inbox';
 import { cn } from '@/lib/utils';
+import { EmptyState } from '@/components/ui/empty-state';
+import { matchesSearch, searchWords } from '@/lib/search-text';
+import type { UserRole } from '@/lib/types';
+
+/** Workflow order of the roles a task can wait on, for the supervision filter */
+const ROLE_ORDER: UserRole[] = ['ST', 'SM', 'CE', 'SB', 'SOR', 'TP'];
 
 export interface TaskInboxProps {
   tasks: InboxTask[];
@@ -31,22 +39,19 @@ export interface TaskInboxProps {
 const days = (n: number) => `${n} jour${n > 1 ? 's' : ''}`;
 const plural = (n: number, one: string, many: string) => `${n} ${n > 1 ? many : one}`;
 
+/** The dossier opened on its Action tab: that is where the task is done. */
+const taskHref = (t: InboxTask) => `/dao/${t.projectId}?tab=action`;
+
 type Filter = 'all' | 'correction' | 'long' | 'draft';
 
 const FILTERS: { id: Filter; label: string; test: (t: InboxTask) => boolean }[] = [
   { id: 'all', label: 'Tous', test: () => true },
   { id: 'correction', label: 'Retournés', test: t => t.kind === 'correction' },
-  { id: 'long', label: `En attente depuis ${LONG_WAIT_DAYS} jours ou plus`, test: isLongWait },
+  { id: 'long', label: `Attente ≥ ${LONG_WAIT_DAYS} jours`, test: isLongWait },
   { id: 'draft', label: 'Brouillons', test: t => t.kind === 'draft' },
 ];
 
 /** Accent-insensitive "contains", so "reseau" finds "Réseau". */
-const normalise = (text: string) =>
-  text
-    .normalize('NFD')
-    .replace(/[\u0300-\u036f]/g, '')
-    .toLowerCase();
-
 /** The dossiers waiting for an action, as a sortable table with the next action on each row. */
 export function TaskInbox({
   tasks,
@@ -60,8 +65,25 @@ export function TaskInbox({
 }: TaskInboxProps) {
   const [filter, setFilter] = useState<Filter>('all');
   const [query, setQuery] = useState('');
+  // Supervision only: whose turn it is and which direction ('all': no filter)
+  const [role, setRole] = useState('all');
+  const [direction, setDirection] = useState('all');
   const searchId = useId();
   const headingId = useId();
+  const roleId = useId();
+  const directionId = useId();
+
+  // The options are the values the queue holds, so no choice leads to an empty list
+  const roleOptions = useMemo(() => {
+    const present = new Set(tasks.map(t => t.waitingFor));
+    return ROLE_ORDER.filter(r => present.has(r));
+  }, [tasks]);
+  const directionOptions = useMemo(() => {
+    const ids = [...new Set(tasks.map(t => t.directionId).filter((id): id is string => !!id))];
+    return ids
+      .map(id => ({ id, label: directionNames?.get(id) ?? id }))
+      .sort((a, b) => a.label.localeCompare(b.label, 'fr'));
+  }, [tasks, directionNames]);
 
   const counts = useMemo(
     () => Object.fromEntries(FILTERS.map(f => [f.id, tasks.filter(f.test).length])) as Record<Filter, number>,
@@ -72,19 +94,29 @@ export function TaskInbox({
 
   const visibleTasks = useMemo(() => {
     const test = FILTERS.find(f => f.id === filter)?.test ?? (() => true);
-    const words = normalise(query.trim()).split(/\s+/).filter(Boolean);
-    return tasks.filter(t => {
-      if (!test(t)) return false;
-      if (!words.length) return true;
-      const haystack = normalise([t.reference, t.title, t.action, t.note, getRoleLabel(t.waitingFor)].join(' '));
-      return words.every(w => haystack.includes(w));
-    });
-  }, [tasks, filter, query]);
+    const words = searchWords(query);
+    return tasks.filter(
+      t =>
+        test(t) &&
+        (role === 'all' || t.waitingFor === role) &&
+        (direction === 'all' || t.directionId === direction) &&
+        matchesSearch(words, [
+          t.reference,
+          t.title,
+          t.action,
+          t.note,
+          getRoleLabel(t.waitingFor),
+          getRoleFullName(t.waitingFor),
+        ])
+    );
+  }, [tasks, filter, query, role, direction]);
 
-  const filtered = filter !== 'all' || query.trim() !== '';
+  const filtered = filter !== 'all' || query.trim() !== '' || role !== 'all' || direction !== 'all';
   const clearFilters = () => {
     setFilter('all');
     setQuery('');
+    setRole('all');
+    setDirection('all');
   };
 
   const columns = useMemo(() => {
@@ -94,14 +126,18 @@ export function TaskInbox({
         header: 'Dossier',
         sortValue: t => t.reference ?? t.title,
         cell: t => (
-          <div className="min-w-[14rem] space-y-0.5">
+          <div className="min-w-56 max-w-xl space-y-1">
             <TransitionLink
-              href={`/dao/${t.projectId}`}
-              className="font-medium text-primary underline-offset-4 hover:underline"
+              href={taskHref(t)}
+              className="inline-flex min-h-6 items-center font-medium text-primary underline-offset-4 hover:underline"
             >
               {t.reference ? <span className="font-mono">{t.reference}</span> : t.title}
             </TransitionLink>
-            {t.reference && <p className="font-normal text-muted-foreground">{t.title}</p>}
+            {t.reference && (
+              <p className="line-clamp-2 font-normal text-muted-foreground" title={t.title}>
+                {t.title}
+              </p>
+            )}
           </div>
         ),
       },
@@ -110,7 +146,7 @@ export function TaskInbox({
         header: 'Action à faire',
         sortValue: t => t.action,
         cell: t => (
-          <div className="space-y-1">
+          <div className="min-w-48 space-y-1">
             <div className="flex flex-wrap items-center gap-2">
               <span className="font-medium">{t.action}</span>
               {t.kind === 'correction' && <StatusBadge tone="danger">Retourné</StatusBadge>}
@@ -127,7 +163,12 @@ export function TaskInbox({
         {
           id: 'waitingFor',
           header: 'En attente de',
-          cell: t => getRoleLabel(t.waitingFor),
+          cell: t => (
+            <div className="min-w-32 space-y-1">
+              <p className="font-medium">{getRoleLabel(t.waitingFor)}</p>
+              <p className="text-muted-foreground">{getRoleFullName(t.waitingFor)}</p>
+            </div>
+          ),
           sortValue: t => t.waitingFor,
         },
         {
@@ -146,13 +187,16 @@ export function TaskInbox({
         t.waitingDays === undefined ? (
           '—'
         ) : (
-          <div className="space-y-0.5 whitespace-nowrap">
+          <div className="space-y-1 whitespace-nowrap">
             {isLongWait(t) ? (
               <StatusBadge tone="warning">{days(t.waitingDays)}</StatusBadge>
             ) : (
               <span>{t.waitingDays === 0 ? 'Aujourd’hui' : days(t.waitingDays)}</span>
             )}
-            {t.since && <p className="text-muted-foreground">depuis le {format(t.since, 'dd/MM/yyyy')}</p>}
+            {/* The age counts from the dossier's latest recorded action, so say which date that is */}
+            {t.since && t.waitingDays > 0 && (
+              <p className="text-muted-foreground">dernière action le {format(t.since, 'dd/MM/yyyy')}</p>
+            )}
           </div>
         ),
     });
@@ -162,8 +206,8 @@ export function TaskInbox({
   return (
     <Card className={className} aria-labelledby={headingId}>
       <CardHeader className="space-y-3">
-        <div className="space-y-1.5">
-          <h2 id={headingId} className="text-xl font-semibold leading-none tracking-tight">
+        <div className="space-y-2">
+          <h2 id={headingId} className="text-xl font-semibold tracking-tight">
             {title} <span className="font-normal text-muted-foreground">({tasks.length})</span>
           </h2>
           {description && <CardDescription>{description}</CardDescription>}
@@ -183,7 +227,7 @@ export function TaskInbox({
                   {f.label}
                   <span
                     className={cn(
-                      'rounded-full px-1.5 text-xs font-semibold',
+                      'rounded-full px-2 text-xs font-semibold',
                       filter === f.id ? 'bg-primary-foreground text-primary' : 'bg-muted text-foreground'
                     )}
                   >
@@ -192,6 +236,42 @@ export function TaskInbox({
                 </Button>
               ))}
             </div>
+            {showWaitingFor && (roleOptions.length > 1 || role !== 'all') && (
+              <div className="w-full space-y-1 md:w-48">
+                <Label htmlFor={roleId}>En attente de</Label>
+                <Select value={role} onValueChange={setRole}>
+                  <SelectTrigger id={roleId}>
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="all">Tout le monde</SelectItem>
+                    {roleOptions.map(r => (
+                      <SelectItem key={r} value={r}>
+                        {getRoleLabel(r)} — {getRoleFullName(r)}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+            )}
+            {showWaitingFor && (directionOptions.length > 1 || direction !== 'all') && (
+              <div className="w-full space-y-1 md:w-40">
+                <Label htmlFor={directionId}>Direction</Label>
+                <Select value={direction} onValueChange={setDirection}>
+                  <SelectTrigger id={directionId}>
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="all">Toutes</SelectItem>
+                    {directionOptions.map(d => (
+                      <SelectItem key={d.id} value={d.id}>
+                        {d.label}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+            )}
             <div className="w-full space-y-1 md:w-72">
               <label htmlFor={searchId} className="text-sm font-medium">
                 Rechercher
@@ -229,8 +309,8 @@ export function TaskInbox({
             <div className="space-y-2">
               <div className="flex flex-wrap items-start justify-between gap-2">
                 <TransitionLink
-                  href={`/dao/${t.projectId}`}
-                  className="font-medium text-primary underline-offset-4 hover:underline"
+                  href={taskHref(t)}
+                  className="inline-flex min-h-6 items-center font-medium text-primary underline-offset-4 hover:underline"
                 >
                   {t.reference ? <span className="font-mono">{t.reference}</span> : t.title}
                 </TransitionLink>
@@ -246,7 +326,7 @@ export function TaskInbox({
               <p className="text-muted-foreground">
                 {showWaitingFor && (
                   <>
-                    En attente de <span className="font-medium text-foreground">{getRoleLabel(t.waitingFor)}</span>
+                    En attente du <span className="font-medium text-foreground">{getRoleFullName(t.waitingFor)}</span>
                     {t.directionId && directionNames?.get(t.directionId) && ` (${directionNames.get(t.directionId)})`}
                     {' · '}
                   </>
@@ -254,32 +334,35 @@ export function TaskInbox({
                 {t.waitingDays === undefined ? (
                   'Date inconnue'
                 ) : isLongWait(t) ? (
-                  <StatusBadge tone="warning">{days(t.waitingDays)}</StatusBadge>
+                  <>
+                    En attente depuis <StatusBadge tone="warning">{days(t.waitingDays)}</StatusBadge>
+                  </>
                 ) : t.waitingDays === 0 ? (
-                  'Aujourd’hui'
+                  'Dernière action aujourd’hui'
                 ) : (
-                  `depuis ${days(t.waitingDays)}`
+                  `En attente depuis ${days(t.waitingDays)}`
                 )}
               </p>
             </div>
           )}
           getRowId={t => t.id}
           caption={title}
-          rowClassName={t => cn(isLongWait(t) && 'bg-warning/5')}
+          rowClassName={t => cn(isLongWait(t) && 'bg-warning-subtle')}
           emptyState={
             filtered ? (
-              <span className="inline-flex flex-col items-center gap-3">
-                Aucun dossier ne correspond à ces filtres.
-                <Button type="button" variant="outline" size="sm" onClick={clearFilters}>
-                  <X aria-hidden="true" />
-                  Effacer les filtres
-                </Button>
-              </span>
+              <EmptyState
+                compact
+                title="Aucun résultat"
+                description="Aucun dossier ne correspond à ces filtres."
+                action={
+                  <Button type="button" variant="outline" size="sm" onClick={clearFilters}>
+                    <X aria-hidden="true" />
+                    Effacer les filtres
+                  </Button>
+                }
+              />
             ) : (
-              <span className="inline-flex flex-col items-center gap-2">
-                <CheckCircle2 className="h-8 w-8 text-success" aria-hidden="true" />
-                {emptyMessage}
-              </span>
+              <EmptyState compact title={emptyMessage} icon={CheckCircle2} />
             )
           }
         />

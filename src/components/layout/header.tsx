@@ -2,8 +2,9 @@
 import { TransitionLink } from '@/components/shared/transition-link';
 import { AccountMenu } from '@/components/layout/account-menu';
 import Image from 'next/image';
-import { Users, FolderKanban, AreaChart, LayoutDashboard, Library, Network, Menu, X } from 'lucide-react';
-import { usePathname } from 'next/navigation';
+import { Users, FolderKanban, AreaChart, LayoutDashboard, Library, Network, Menu, Search, X } from 'lucide-react';
+import { usePathname, useRouter } from 'next/navigation';
+import { Input } from '@/components/ui/input';
 import { cn } from '@/lib/utils';
 import { PAGE_GUTTER, PAGE_WIDTH } from '@/lib/page-frames';
 import { NotificationsPopover } from './notifications-popover';
@@ -55,6 +56,41 @@ function skipToContent(event: React.MouseEvent<HTMLAnchorElement>) {
   target.scrollIntoView();
 }
 
+/**
+ * "Aller à un appel d’offres": a reference or a few words from anywhere, opening the list filtered on them
+ * (/daos?q=…), instead of going to the list and typing there. Wide screens only; the list has its own search.
+ */
+function DaoQuickSearch() {
+  const router = useRouter();
+  const [text, setText] = useState('');
+  return (
+    <form
+      role="search"
+      aria-label="Rechercher un appel d’offres"
+      className="hidden xl:block"
+      onSubmit={event => {
+        event.preventDefault();
+        const query = text.trim();
+        if (!query) return;
+        router.push(`/daos?q=${encodeURIComponent(query)}`);
+        setText('');
+      }}
+    >
+      <div className="relative">
+        <Search className="pointer-events-none absolute left-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
+        <Input
+          type="search"
+          value={text}
+          onChange={event => setText(event.target.value)}
+          placeholder="Référence, titre…"
+          aria-label="Rechercher un appel d’offres (référence, titre, initiateur)"
+          className="h-9 w-52 pl-8"
+        />
+      </div>
+    </form>
+  );
+}
+
 export function Header() {
   const pathname = usePathname();
   const { user } = useAuthStore();
@@ -93,8 +129,9 @@ export function Header() {
           aria-current={active ? 'page' : undefined}
           title={item.label}
           className={cn(
-            'flex items-center gap-2 rounded-md px-3 py-2 text-sm font-medium text-muted-foreground transition-colors hover:text-primary whitespace-nowrap',
-            active && 'bg-muted text-primary'
+            'flex items-center gap-2 rounded-md border-b-2 border-transparent px-3 py-2 text-sm font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground whitespace-nowrap',
+            active &&
+              'rounded-b-none border-primary bg-primary-subtle text-primary-text hover:bg-primary-subtle hover:text-primary-text'
           )}
         >
           <item.icon className="h-4 w-4" aria-hidden="true" />
@@ -113,7 +150,7 @@ export function Header() {
       >
         Aller au contenu principal
       </a>
-      <header className="sticky top-0 z-40 border-b bg-card/95 backdrop-blur supports-[backdrop-filter]:bg-card/60 no-print">
+      <header className="sticky top-0 z-40 border-b bg-card backdrop-blur supports-[backdrop-filter]:bg-card no-print">
         <div className={cn(PAGE_WIDTH, PAGE_GUTTER, 'flex h-16 items-center gap-4')}>
           <TransitionLink
             href="/dashboard"
@@ -135,6 +172,7 @@ export function Header() {
           )}
 
           <div className="ml-auto flex items-center gap-2">
+            {currentNavItems.some(item => item.href === NAV.daos.href) && <DaoQuickSearch />}
             <NotificationsPopover />
             <AccountMenu />
 
@@ -164,7 +202,7 @@ export function Header() {
           <nav
             id="mobile-navigation"
             aria-label="Navigation principale"
-            className="md:hidden border-t bg-muted/30 px-4 py-2"
+            className="md:hidden border-t bg-muted-subtle px-4 py-2"
           >
             <div className="flex flex-col space-y-1">
               {currentNavItems.map(item => {
@@ -175,8 +213,8 @@ export function Header() {
                     href={item.href}
                     aria-current={active ? 'page' : undefined}
                     className={cn(
-                      'flex items-center gap-3 rounded-md px-3 py-3 text-base font-medium text-muted-foreground transition-colors hover:text-primary',
-                      active && 'bg-card text-primary shadow-sm'
+                      'flex items-center gap-3 rounded-md border-l-2 border-transparent px-3 py-3 text-base font-medium text-muted-foreground transition-colors hover:bg-card hover:text-foreground',
+                      active && 'rounded-l-none border-primary bg-card text-primary-text shadow-sm'
                     )}
                   >
                     <item.icon className="h-5 w-5" aria-hidden="true" />

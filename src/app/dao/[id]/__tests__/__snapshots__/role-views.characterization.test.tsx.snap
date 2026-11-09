@@ -8,8 +8,8 @@ exports[`Admin view > Actions tab at AWARDING 1`] = `
 ## Dossier
 <DaoDetails canEditDocuments=false project=Project#p1@AWARDING user=User#admin1(Admin)>
   children:
-##### Action en Attente
-Le projet est en attente d'une action du Service Marché.
+Action en attente
+Le projet est en attente d’une action du Service Marché.
 Responsable: SM"
 `;
 
@@ -21,7 +21,7 @@ exports[`Admin view > Actions tab at CLOSED 1`] = `
 ## Dossier
 <DaoDetails canEditDocuments=false project=Project#p1@CLOSED user=User#admin1(Admin)>
   children:
-##### Action en Attente
+Action en attente
 Ce projet est terminé et archivé."
 `;
 
@@ -33,7 +33,7 @@ exports[`Admin view > Actions tab at CONTRACTING 1`] = `
 ## Dossier
 <DaoDetails canEditDocuments=false project=Project#p1@CONTRACTING user=User#admin1(Admin)>
   children:
-##### Action en Attente
+Action en attente
 Le projet est en attente des actions de contractualisation.
 Responsable: SM"
 `;
@@ -46,8 +46,8 @@ exports[`Admin view > Actions tab at ELABORATION 1`] = `
 ## Dossier
 <DaoDetails canEditDocuments=false project=Project#p1@ELABORATION user=User#admin1(Admin)>
   children:
-##### Action en Attente
-Le projet est en cours d'élaboration ou de révision par le Service Technique.
+Action en attente
+Le projet est en cours d’élaboration ou de révision par le Service Technique.
 Responsable: ST"
 `;
 
@@ -59,8 +59,8 @@ exports[`Admin view > Actions tab at EXECUTION 1`] = `
 ## Dossier
 <DaoDetails canEditDocuments=false project=Project#p1@EXECUTION user=User#admin1(Admin)>
   children:
-##### Action en Attente
-Le projet est en cours d'exécution par le prestataire. Le ST doit demander la réception une fois le travail terminé.
+Action en attente
+Le projet est en cours d’exécution par le prestataire. Le ST doit demander la réception une fois le travail terminé.
 Responsable: ST"
 `;
 
@@ -72,7 +72,7 @@ exports[`Admin view > Actions tab at LIQUIDATION 1`] = `
 ## Dossier
 <DaoDetails canEditDocuments=false project=Project#p1@LIQUIDATION user=User#admin1(Admin)>
   children:
-##### Action en Attente
+Action en attente
 Le projet est en attente des actions de liquidation.
 Responsable: SM"
 `;
@@ -85,8 +85,8 @@ exports[`Admin view > Actions tab at READY_FOR_PUBLICATION 1`] = `
 ## Dossier
 <DaoDetails canEditDocuments=false project=Project#p1@READY_FOR_PUBLICATION user=User#admin1(Admin)>
   children:
-##### Action en Attente
-Le projet est en attente d'une action du Service Marché.
+Action en attente
+Le projet est en attente d’une action du Service Marché.
 Responsable: SM"
 `;
 
@@ -98,7 +98,7 @@ exports[`Admin view > Actions tab at RECEPTION 1`] = `
 ## Dossier
 <DaoDetails canEditDocuments=false project=Project#p1@RECEPTION user=User#admin1(Admin)>
   children:
-##### Action en Attente
+Action en attente
 Le projet est en attente des actions de réception par le Service Technique.
 Responsable: ST"
 `;
@@ -111,8 +111,8 @@ exports[`Admin view > Actions tab at TENDERING 1`] = `
 ## Dossier
 <DaoDetails canEditDocuments=false project=Project#p1@TENDERING user=User#admin1(Admin)>
   children:
-##### Action en Attente
-Le projet est en attente d'une action du Service Marché.
+Action en attente
+Le projet est en attente d’une action du Service Marché.
 Responsable: SM"
 `;
 
@@ -124,8 +124,8 @@ exports[`Admin view > Actions tab at VALIDATION_CE 1`] = `
 ## Dossier
 <DaoDetails canEditDocuments=false project=Project#p1@VALIDATION_CE user=User#admin1(Admin)>
   children:
-##### Action en Attente
-Le projet est en attente d'évaluation par le Contrôleur d'État.
+Action en attente
+Le projet est en attente d’évaluation par le Contrôleur d’État.
 Responsable: CE"
 `;
 
@@ -137,8 +137,8 @@ exports[`Admin view > Actions tab at VALIDATION_ESTIMATION_SB 1`] = `
 ## Dossier
 <DaoDetails canEditDocuments=false project=Project#p1@VALIDATION_ESTIMATION_SB user=User#admin1(Admin)>
   children:
-##### Action en Attente
-Le projet est en attente de validation de l'estimation par le Service Budgétaire.
+Action en attente
+Le projet est en attente de validation de l’estimation par le Service Budgétaire.
 Responsable: SB"
 `;
 
@@ -150,7 +150,7 @@ exports[`Admin view > Actions tab at VALIDATION_SM 1`] = `
 ## Dossier
 <DaoDetails canEditDocuments=false project=Project#p1@VALIDATION_SM user=User#admin1(Admin)>
   children:
-##### Action en Attente
+Action en attente
 Le projet est en attente de validation par le Service Marché.
 Responsable: SM"
 `;
@@ -163,19 +163,19 @@ exports[`Admin view > a CLOSED project 1`] = `
 ## Dossier
 <DaoDetails canEditDocuments=false project=Project#p1@CLOSED user=User#admin1(Admin)>
   children:
-##### Action en Attente
+Action en attente
 Ce projet est terminé et archivé."
 `;
 
-exports[`Admin view > is not affected by the viewer's role field (Admin view rendered for an ST user) 1`] = `
+exports[`Admin view > is not affected by the viewer’s role field (Admin view rendered for an ST user) 1`] = `
 "[tab: Dossier (selected)]
 [tab: Échéancier]
 [tab: Acteurs]
 ## Dossier
 <DaoDetails canEditDocuments=false project=Project#p1@VALIDATION_CE user=User#st1(ST)>
   children:
-##### Action en Attente
-Le projet est en attente d'évaluation par le Contrôleur d'État.
+Action en attente
+Le projet est en attente d’évaluation par le Contrôleur d’État.
 Responsable: CE"
 `;
 
@@ -187,7 +187,7 @@ exports[`Admin view > names the responsible actor per contracting market 1`] = `
 ## Dossier
 <DaoDetails canEditDocuments=false project=Project#p1@CONTRACTING user=User#admin1(Admin)>
   children:
-##### Action en Attente
+Action en attente
 Le projet est en attente de signature(s) technique(s). Le projet est en attente des actions de contractualisation.
 Responsable: ST, SM"
 `;
@@ -199,7 +199,7 @@ exports[`Admin view > the other tabs, and what they hand to the shared component
   "Dossier": "## Dossier
 <DaoDetails canEditDocuments=false project=Project#p1@CONTRACTING user=User#admin1(Admin)>
   children:
-##### Action en Attente
+Action en attente
 Le projet est en attente des actions de contractualisation.
 Responsable: SM",
   "Historique": "## Historique
@@ -267,17 +267,11 @@ exports[`CE actions (VALIDATION_CE) > request revisions needs a comment; with on
     "POST": "notifications",
     "body": {
       "actorId": "ce1",
-      "message": "La CE demande des révisions pour l'appel d'offres "Nettoyage des chambres froides".",
+      "message": "La CE demande des révisions pour l’appel d’offres "Nettoyage des chambres froides".",
       "projectId": "p1",
       "userRole": "SM",
     },
   },
-]
-`;
-
-exports[`CE actions (VALIDATION_CE) > validate is blocked until every document is consulted, and sends nothing 1`] = `
-[
-  "Avertissement — Avant de passer à l'étape suivante, veuillez vérifier les éléments ci-dessous. Documents à consulter Veuillez consulter chaque document ci-dessous avant de continuer. CPS.pdf RC.pdf",
 ]
 `;
 
@@ -305,7 +299,7 @@ exports[`CE actions (VALIDATION_CE) > validate, after consulting the documents 1
     "POST": "notifications",
     "body": {
       "actorId": "ce1",
-      "message": "L'appel d'offres "Nettoyage des chambres froides" a été validé par le CE et attend la validation de l'estimation par le SB.",
+      "message": "L’appel d’offres "Nettoyage des chambres froides" a été validé par le CE et attend la validation de l’estimation par le SB.",
       "projectId": "p1",
       "userRole": "SB",
     },
@@ -315,7 +309,7 @@ exports[`CE actions (VALIDATION_CE) > validate, after consulting the documents 1
 
 exports[`CE actions (VALIDATION_CE) > validate, after consulting the documents 2`] = `
 [
-  "[default] Validé! — L'appel d'offres a été validé et transmis au SB pour validation de l'estimation.",
+  "[default] Validé! — L’appel d’offres a été validé et transmis au SB pour validation de l’estimation.",
 ]
 `;
 
@@ -326,7 +320,7 @@ exports[`CE view > Actions tab at AWARDING 1`] = `
 [tab: Historique]
 ## Action
 ### Accès non requis
-Votre intervention n'est pas requise à ce stade du projet."
+Votre intervention n’est pas requise à ce stade du projet."
 `;
 
 exports[`CE view > Actions tab at CLOSED 1`] = `
@@ -336,7 +330,7 @@ exports[`CE view > Actions tab at CLOSED 1`] = `
 [tab: Historique]
 ## Action
 ### Accès non requis
-Votre intervention n'est pas requise à ce stade du projet."
+Votre intervention n’est pas requise à ce stade du projet."
 `;
 
 exports[`CE view > Actions tab at CONTRACTING 1`] = `
@@ -346,7 +340,7 @@ exports[`CE view > Actions tab at CONTRACTING 1`] = `
 [tab: Historique]
 ## Action
 ### Accès non requis
-Votre intervention n'est pas requise à ce stade du projet."
+Votre intervention n’est pas requise à ce stade du projet."
 `;
 
 exports[`CE view > Actions tab at ELABORATION 1`] = `
@@ -356,7 +350,7 @@ exports[`CE view > Actions tab at ELABORATION 1`] = `
 [tab: Historique]
 ## Action
 ### Accès non requis
-Votre intervention n'est pas requise à ce stade du projet."
+Votre intervention n’est pas requise à ce stade du projet."
 `;
 
 exports[`CE view > Actions tab at EXECUTION 1`] = `
@@ -366,7 +360,7 @@ exports[`CE view > Actions tab at EXECUTION 1`] = `
 [tab: Historique]
 ## Action
 ### Accès non requis
-Votre intervention n'est pas requise à ce stade du projet."
+Votre intervention n’est pas requise à ce stade du projet."
 `;
 
 exports[`CE view > Actions tab at LIQUIDATION 1`] = `
@@ -376,7 +370,7 @@ exports[`CE view > Actions tab at LIQUIDATION 1`] = `
 [tab: Historique]
 ## Action
 ### Accès non requis
-Votre intervention n'est pas requise à ce stade du projet."
+Votre intervention n’est pas requise à ce stade du projet."
 `;
 
 exports[`CE view > Actions tab at READY_FOR_PUBLICATION 1`] = `
@@ -386,7 +380,7 @@ exports[`CE view > Actions tab at READY_FOR_PUBLICATION 1`] = `
 [tab: Historique]
 ## Action
 ### Accès non requis
-Votre intervention n'est pas requise à ce stade du projet."
+Votre intervention n’est pas requise à ce stade du projet."
 `;
 
 exports[`CE view > Actions tab at RECEPTION 1`] = `
@@ -396,7 +390,7 @@ exports[`CE view > Actions tab at RECEPTION 1`] = `
 [tab: Historique]
 ## Action
 ### Accès non requis
-Votre intervention n'est pas requise à ce stade du projet."
+Votre intervention n’est pas requise à ce stade du projet."
 `;
 
 exports[`CE view > Actions tab at TENDERING 1`] = `
@@ -406,7 +400,7 @@ exports[`CE view > Actions tab at TENDERING 1`] = `
 [tab: Historique]
 ## Action
 ### Accès non requis
-Votre intervention n'est pas requise à ce stade du projet."
+Votre intervention n’est pas requise à ce stade du projet."
 `;
 
 exports[`CE view > Actions tab at VALIDATION_CE 1`] = `
@@ -415,24 +409,29 @@ exports[`CE view > Actions tab at VALIDATION_CE 1`] = `
 [tab: Échéancier]
 [tab: Historique]
 ## Action
-### Votre Décision
-Validez l'appel d'offres ou demandez des révisions.
-#### Gestion des Documents
-Vous pouvez consulter ou ajouter des documents avant de valider.
-[button: Gérer les documents]
-Commentaires / Remarques Obligatoire pour les révisions
-[textarea: Commentaires / RemarquesObligatoire pour les révisions = ""]
-Saisissez un commentaire pour demander des révisions
-[button: Valider l'Appel d'Offres]
-[button: Demander des Révisions (disabled)]
+### Votre décision
+Validez l’appel d’offres ou demandez des révisions.
+### Ce que vous validez
+Estimation totale 300 000,00 MAD ( 2 lots)
+Lot 1 : Chambres froides A 200 000,00 MAD
+Lot 2 : Chambres froides B 100 000,00 MAD
+Référence 12/2026
+Nature Travaux
+Mode de passation Appel d’offres ouvert
+Lancement prévu 01/04/2026
+Consultez encore 2 documents pour pouvoir décider.
+[button: Valider l’appel d’offres (disabled)]
+[button: Demander des révisions (disabled)]
 ### Documents à consulter
 0 sur 2 consulté. Requis avant de valider ou de retourner le DAO.
 CPS.pdf
-CPS · À consulter
-[button: Consulter : CPS.pdf]
+CPS Requis Non lu
+[button: Aperçu : CPS.pdf]
+[button: Télécharger : CPS.pdf]
 RC.pdf
-RC · À consulter
-[button: Consulter : RC.pdf]
+RC Requis Non lu
+[button: Aperçu : RC.pdf]
+[button: Télécharger : RC.pdf]
 Non déposé : Note de présentation, Avis de l’appel d’offre
 Consultez les documents restants pour continuer."
 `;
@@ -444,7 +443,7 @@ exports[`CE view > Actions tab at VALIDATION_ESTIMATION_SB 1`] = `
 [tab: Historique]
 ## Action
 ### Accès non requis
-Votre intervention n'est pas requise à ce stade du projet."
+Votre intervention n’est pas requise à ce stade du projet."
 `;
 
 exports[`CE view > Actions tab at VALIDATION_SM 1`] = `
@@ -454,32 +453,37 @@ exports[`CE view > Actions tab at VALIDATION_SM 1`] = `
 [tab: Historique]
 ## Action
 ### Accès non requis
-Votre intervention n'est pas requise à ce stade du projet."
+Votre intervention n’est pas requise à ce stade du projet."
 `;
 
-exports[`CE view > is not affected by the viewer's role field (CE view rendered for an ST user) 1`] = `
+exports[`CE view > is not affected by the viewer’s role field (CE view rendered for an ST user) 1`] = `
 "[tab: Action (selected)]
 [tab: Dossier]
 [tab: Échéancier]
 ## Action
-### Votre Décision
-Validez l'appel d'offres ou demandez des révisions.
-#### Gestion des Documents
-Vous pouvez consulter ou ajouter des documents avant de valider.
-[button: Gérer les documents]
-Commentaires / Remarques Obligatoire pour les révisions
-[textarea: Commentaires / RemarquesObligatoire pour les révisions = ""]
-Saisissez un commentaire pour demander des révisions
-[button: Valider l'Appel d'Offres]
-[button: Demander des Révisions (disabled)]
+### Votre décision
+Validez l’appel d’offres ou demandez des révisions.
+### Ce que vous validez
+Estimation totale 300 000,00 MAD ( 2 lots)
+Lot 1 : Chambres froides A 200 000,00 MAD
+Lot 2 : Chambres froides B 100 000,00 MAD
+Référence 12/2026
+Nature Travaux
+Mode de passation Appel d’offres ouvert
+Lancement prévu 01/04/2026
+Consultez encore 2 documents pour pouvoir décider.
+[button: Valider l’appel d’offres (disabled)]
+[button: Demander des révisions (disabled)]
 ### Documents à consulter
 0 sur 2 consulté. Requis avant de valider ou de retourner le DAO.
 CPS.pdf
-CPS · À consulter
-[button: Consulter : CPS.pdf]
+CPS Requis Non lu
+[button: Aperçu : CPS.pdf]
+[button: Télécharger : CPS.pdf]
 RC.pdf
-RC · À consulter
-[button: Consulter : RC.pdf]
+RC Requis Non lu
+[button: Aperçu : RC.pdf]
+[button: Télécharger : RC.pdf]
 Non déposé : Note de présentation, Avis de l’appel d’offre
 Consultez les documents restants pour continuer."
 `;
@@ -488,7 +492,7 @@ exports[`CE view > the other tabs, and what they hand to the shared components 1
 {
   "Action": "## Action
 ### Accès non requis
-Votre intervention n'est pas requise à ce stade du projet.",
+Votre intervention n’est pas requise à ce stade du projet.",
   "Dossier": "## Dossier
 <DaoDetails canEditDocuments=false project=Project#p1@CONTRACTING user=User#ce1(CE)>",
   "Historique": "## Historique
@@ -512,18 +516,16 @@ exports[`SB actions > a market signed by ST and not yet budget-approved shows th
 [tab: Échéancier]
 [tab: Historique]
 ## Action
-### Marchés en Attente d'Approbation
+### Marchés en attente d’Approbation
 1 marché(s) en attente de votre approbation budgétaire.
-#### Gestion des Documents
-Vous pouvez consulter ou ajouter des documents avant l'approbation.
+#### Gestion des documents
+Vous pouvez consulter ou ajouter des documents avant l’approbation.
 [button: Gérer les documents]
-Commentaires/Remarques (en cas de rejet)
-[textarea: Commentaires/Remarques (en cas de rejet) = ""]
 M-001/2026
 Chambres froides A
 Attributaire(s): Alpha 1
 [button: Approuver]
-[button: Rejeter (disabled)]"
+[button: Rejeter]"
 `;
 
 exports[`SB actions > approve a market budget 1`] = `
@@ -642,7 +644,7 @@ exports[`SB actions > reject the estimation needs a comment; with one it still m
     "POST": "notifications",
     "body": {
       "actorId": "sb1",
-      "message": "Le SB a émis une réserve sur l'estimation de l'appel d'offres "Nettoyage des chambres froides". À examiner avant publication.",
+      "message": "Le SB a émis une réserve sur l’estimation de l’appel d’offres "Nettoyage des chambres froides". À examiner avant publication.",
       "projectId": "p1",
       "userRole": "SM",
     },
@@ -674,7 +676,7 @@ exports[`SB actions > validate the estimation (VALIDATION_ESTIMATION_SB) 1`] = `
     "POST": "notifications",
     "body": {
       "actorId": "sb1",
-      "message": "L'estimation de l'appel d'offres "Nettoyage des chambres froides" a été validée par le SB. Prêt pour publication.",
+      "message": "L’estimation de l’appel d’offres "Nettoyage des chambres froides" a été validée par le SB. Prêt pour publication.",
       "projectId": "p1",
       "userRole": "SM",
     },
@@ -689,7 +691,7 @@ exports[`SB view > Actions tab at AWARDING 1`] = `
 [tab: Historique]
 ## Action
 ### Accès non requis
-Votre intervention n'est pas requise à ce stade du projet."
+Votre intervention n’est pas requise à ce stade du projet."
 `;
 
 exports[`SB view > Actions tab at CLOSED 1`] = `
@@ -699,7 +701,7 @@ exports[`SB view > Actions tab at CLOSED 1`] = `
 [tab: Historique]
 ## Action
 ### Accès non requis
-Votre intervention n'est pas requise à ce stade du projet."
+Votre intervention n’est pas requise à ce stade du projet."
 `;
 
 exports[`SB view > Actions tab at CONTRACTING 1`] = `
@@ -709,7 +711,7 @@ exports[`SB view > Actions tab at CONTRACTING 1`] = `
 [tab: Historique]
 ## Action
 ### Accès non requis
-Votre intervention n'est pas requise à ce stade du projet."
+Votre intervention n’est pas requise à ce stade du projet."
 `;
 
 exports[`SB view > Actions tab at ELABORATION 1`] = `
@@ -719,7 +721,7 @@ exports[`SB view > Actions tab at ELABORATION 1`] = `
 [tab: Historique]
 ## Action
 ### Accès non requis
-Votre intervention n'est pas requise à ce stade du projet."
+Votre intervention n’est pas requise à ce stade du projet."
 `;
 
 exports[`SB view > Actions tab at EXECUTION 1`] = `
@@ -729,7 +731,7 @@ exports[`SB view > Actions tab at EXECUTION 1`] = `
 [tab: Historique]
 ## Action
 ### Accès non requis
-Votre intervention n'est pas requise à ce stade du projet."
+Votre intervention n’est pas requise à ce stade du projet."
 `;
 
 exports[`SB view > Actions tab at LIQUIDATION 1`] = `
@@ -739,7 +741,7 @@ exports[`SB view > Actions tab at LIQUIDATION 1`] = `
 [tab: Historique]
 ## Action
 ### Accès non requis
-Votre intervention n'est pas requise à ce stade du projet."
+Votre intervention n’est pas requise à ce stade du projet."
 `;
 
 exports[`SB view > Actions tab at READY_FOR_PUBLICATION 1`] = `
@@ -749,7 +751,7 @@ exports[`SB view > Actions tab at READY_FOR_PUBLICATION 1`] = `
 [tab: Historique]
 ## Action
 ### Accès non requis
-Votre intervention n'est pas requise à ce stade du projet."
+Votre intervention n’est pas requise à ce stade du projet."
 `;
 
 exports[`SB view > Actions tab at RECEPTION 1`] = `
@@ -759,7 +761,7 @@ exports[`SB view > Actions tab at RECEPTION 1`] = `
 [tab: Historique]
 ## Action
 ### Accès non requis
-Votre intervention n'est pas requise à ce stade du projet."
+Votre intervention n’est pas requise à ce stade du projet."
 `;
 
 exports[`SB view > Actions tab at TENDERING 1`] = `
@@ -769,7 +771,7 @@ exports[`SB view > Actions tab at TENDERING 1`] = `
 [tab: Historique]
 ## Action
 ### Accès non requis
-Votre intervention n'est pas requise à ce stade du projet."
+Votre intervention n’est pas requise à ce stade du projet."
 `;
 
 exports[`SB view > Actions tab at VALIDATION_CE 1`] = `
@@ -779,7 +781,7 @@ exports[`SB view > Actions tab at VALIDATION_CE 1`] = `
 [tab: Historique]
 ## Action
 ### Accès non requis
-Votre intervention n'est pas requise à ce stade du projet."
+Votre intervention n’est pas requise à ce stade du projet."
 `;
 
 exports[`SB view > Actions tab at VALIDATION_ESTIMATION_SB 1`] = `
@@ -788,24 +790,31 @@ exports[`SB view > Actions tab at VALIDATION_ESTIMATION_SB 1`] = `
 [tab: Échéancier]
 [tab: Historique]
 ## Action
-### Validation de l'Estimation
-Validez l'estimation ou émettez une réserve. Dans les deux cas, l'appel d'offres est transmis au Service Marché, qui décide de la suite.
-#### Gestion des Documents
-Vous pouvez consulter les documents avant de valider l'estimation.
-[button: Gérer les documents]
-Commentaires/Remarques (obligatoire pour une réserve)
-[textarea: Commentaires/Remarques (obligatoire pour une réserve) = ""]
-[button: Valider l'Estimation]
-[button: Émettre une Réserve (disabled)]
+### Validation de l’Estimation
+Validez l’estimation ou émettez une réserve. Dans les deux cas, l’appel d’offres est transmis au Service Marché, qui décide de la suite.
+### L’estimation à valider
+Estimation totale 300 000,00 MAD ( 2 lots)
+Lot 1 : Chambres froides A 200 000,00 MAD
+Lot 2 : Chambres froides B 100 000,00 MAD
+Référence 12/2026
+Nature Travaux
+Mode de passation Appel d’offres ouvert
+Lancement prévu 01/04/2026
+Consultez encore 2 documents pour pouvoir décider.
+[button: Valider l’estimation (disabled)]
+[button: Émettre une réserve (disabled)]
 ### Documents à consulter
-0 sur 2 consulté. Recommandé avant de vous prononcer.
+0 sur 2 consulté. Requis avant de valider l’estimation ou d’émettre une réserve.
 CPS.pdf
-CPS · À consulter
-[button: Consulter : CPS.pdf]
+CPS Requis Non lu
+[button: Aperçu : CPS.pdf]
+[button: Télécharger : CPS.pdf]
 RC.pdf
-RC · À consulter
-[button: Consulter : RC.pdf]
-Non déposé : Note de présentation, Avis de l’appel d’offre"
+RC Requis Non lu
+[button: Aperçu : RC.pdf]
+[button: Télécharger : RC.pdf]
+Non déposé : Note de présentation, Avis de l’appel d’offre
+Consultez les documents restants pour continuer."
 `;
 
 exports[`SB view > Actions tab at VALIDATION_SM 1`] = `
@@ -815,23 +824,23 @@ exports[`SB view > Actions tab at VALIDATION_SM 1`] = `
 [tab: Historique]
 ## Action
 ### Accès non requis
-Votre intervention n'est pas requise à ce stade du projet."
+Votre intervention n’est pas requise à ce stade du projet."
 `;
 
-exports[`SB view > is not affected by the viewer's role field (SB view rendered for an ST user) 1`] = `
+exports[`SB view > is not affected by the viewer’s role field (SB view rendered for an ST user) 1`] = `
 "[tab: Action (selected)]
 [tab: Dossier]
 [tab: Échéancier]
 ## Action
 ### Accès non requis
-Votre intervention n'est pas requise à ce stade du projet."
+Votre intervention n’est pas requise à ce stade du projet."
 `;
 
 exports[`SB view > the other tabs, and what they hand to the shared components 1`] = `
 {
   "Action": "## Action
 ### Accès non requis
-Votre intervention n'est pas requise à ce stade du projet.",
+Votre intervention n’est pas requise à ce stade du projet.",
   "Dossier": "## Dossier
 <DaoDetails canEditDocuments=false project=Project#p1@CONTRACTING user=User#sb1(SB)>",
   "Historique": "## Historique
@@ -892,22 +901,22 @@ exports[`SOR actions (payment "En examen SOR") > shows the payment file panel 1`
 [tab: Échéancier]
 [tab: Historique]
 ## Action
-### Dossier de Paiement
+### Dossier de paiement
 Éléments clés pour la validation.
 Attributaire
 Alpha 1
 Montant à payer
-180 000 MAD
+180 000,00 MAD
 [link: Voir le dossier de paiement]
-#### Gestion des Documents
+#### Gestion des documents
 Vous pouvez consulter ou ajouter des documents liés au paiement.
 [button: Gérer les documents]
-### Votre Décision
+### Votre décision
 Validez le dossier ou demandez des corrections.
-Commentaires / Remarques (en cas de rejet) Obligatoire pour le rejet
-[textarea: Commentaires / Remarques (en cas de rejet)Obligatoire pour le rejet = ""]
+Commentaires / remarques (en cas de rejet) Obligatoire pour le rejet
+[textarea: Commentaires / remarques (en cas de rejet)Obligatoire pour le rejet = ""]
 Saisissez un commentaire pour rejeter le dossier
-[button: Valider et Transmettre]
+[button: Valider et transmettre]
 [button: Rejeter le Dossier (disabled)]"
 `;
 
@@ -954,7 +963,7 @@ exports[`SOR view > Actions tab at AWARDING 1`] = `
 [tab: Historique]
 ## Action
 ### Accès non requis
-Votre intervention n'est pas requise à ce stade du projet."
+Votre intervention n’est pas requise à ce stade du projet."
 `;
 
 exports[`SOR view > Actions tab at CLOSED 1`] = `
@@ -964,7 +973,7 @@ exports[`SOR view > Actions tab at CLOSED 1`] = `
 [tab: Historique]
 ## Action
 ### Accès non requis
-Votre intervention n'est pas requise à ce stade du projet."
+Votre intervention n’est pas requise à ce stade du projet."
 `;
 
 exports[`SOR view > Actions tab at CONTRACTING 1`] = `
@@ -974,7 +983,7 @@ exports[`SOR view > Actions tab at CONTRACTING 1`] = `
 [tab: Historique]
 ## Action
 ### Accès non requis
-Votre intervention n'est pas requise à ce stade du projet."
+Votre intervention n’est pas requise à ce stade du projet."
 `;
 
 exports[`SOR view > Actions tab at ELABORATION 1`] = `
@@ -984,7 +993,7 @@ exports[`SOR view > Actions tab at ELABORATION 1`] = `
 [tab: Historique]
 ## Action
 ### Accès non requis
-Votre intervention n'est pas requise à ce stade du projet."
+Votre intervention n’est pas requise à ce stade du projet."
 `;
 
 exports[`SOR view > Actions tab at EXECUTION 1`] = `
@@ -994,7 +1003,7 @@ exports[`SOR view > Actions tab at EXECUTION 1`] = `
 [tab: Historique]
 ## Action
 ### Accès non requis
-Votre intervention n'est pas requise à ce stade du projet."
+Votre intervention n’est pas requise à ce stade du projet."
 `;
 
 exports[`SOR view > Actions tab at LIQUIDATION 1`] = `
@@ -1004,7 +1013,7 @@ exports[`SOR view > Actions tab at LIQUIDATION 1`] = `
 [tab: Historique]
 ## Action
 ### Accès non requis
-Votre intervention n'est pas requise à ce stade du projet."
+Votre intervention n’est pas requise à ce stade du projet."
 `;
 
 exports[`SOR view > Actions tab at READY_FOR_PUBLICATION 1`] = `
@@ -1014,7 +1023,7 @@ exports[`SOR view > Actions tab at READY_FOR_PUBLICATION 1`] = `
 [tab: Historique]
 ## Action
 ### Accès non requis
-Votre intervention n'est pas requise à ce stade du projet."
+Votre intervention n’est pas requise à ce stade du projet."
 `;
 
 exports[`SOR view > Actions tab at RECEPTION 1`] = `
@@ -1024,7 +1033,7 @@ exports[`SOR view > Actions tab at RECEPTION 1`] = `
 [tab: Historique]
 ## Action
 ### Accès non requis
-Votre intervention n'est pas requise à ce stade du projet."
+Votre intervention n’est pas requise à ce stade du projet."
 `;
 
 exports[`SOR view > Actions tab at TENDERING 1`] = `
@@ -1034,7 +1043,7 @@ exports[`SOR view > Actions tab at TENDERING 1`] = `
 [tab: Historique]
 ## Action
 ### Accès non requis
-Votre intervention n'est pas requise à ce stade du projet."
+Votre intervention n’est pas requise à ce stade du projet."
 `;
 
 exports[`SOR view > Actions tab at VALIDATION_CE 1`] = `
@@ -1044,7 +1053,7 @@ exports[`SOR view > Actions tab at VALIDATION_CE 1`] = `
 [tab: Historique]
 ## Action
 ### Accès non requis
-Votre intervention n'est pas requise à ce stade du projet."
+Votre intervention n’est pas requise à ce stade du projet."
 `;
 
 exports[`SOR view > Actions tab at VALIDATION_ESTIMATION_SB 1`] = `
@@ -1054,7 +1063,7 @@ exports[`SOR view > Actions tab at VALIDATION_ESTIMATION_SB 1`] = `
 [tab: Historique]
 ## Action
 ### Accès non requis
-Votre intervention n'est pas requise à ce stade du projet."
+Votre intervention n’est pas requise à ce stade du projet."
 `;
 
 exports[`SOR view > Actions tab at VALIDATION_SM 1`] = `
@@ -1064,23 +1073,23 @@ exports[`SOR view > Actions tab at VALIDATION_SM 1`] = `
 [tab: Historique]
 ## Action
 ### Accès non requis
-Votre intervention n'est pas requise à ce stade du projet."
+Votre intervention n’est pas requise à ce stade du projet."
 `;
 
-exports[`SOR view > is not affected by the viewer's role field (SOR view rendered for an ST user) 1`] = `
+exports[`SOR view > is not affected by the viewer’s role field (SOR view rendered for an ST user) 1`] = `
 "[tab: Action (selected)]
 [tab: Dossier]
 [tab: Échéancier]
 ## Action
 ### Accès non requis
-Votre intervention n'est pas requise à ce stade du projet."
+Votre intervention n’est pas requise à ce stade du projet."
 `;
 
 exports[`SOR view > the other tabs, and what they hand to the shared components 1`] = `
 {
   "Action": "## Action
 ### Accès non requis
-Votre intervention n'est pas requise à ce stade du projet.",
+Votre intervention n’est pas requise à ce stade du projet.",
   "Dossier": "## Dossier
 <DaoDetails canEditDocuments=false project=Project#p1@CONTRACTING user=User#sor1(SOR)>",
   "Historique": "## Historique
@@ -1173,23 +1182,23 @@ exports[`TP actions (payment "En examen TP") > shows the payment approval panel 
 [tab: Échéancier]
 [tab: Historique]
 ## Action
-### Dossier de Paiement
+### Dossier de paiement
 Détails du paiement à valider.
 Projet
 Nettoyage des chambres froides
 Attributaire
 Alpha 1
 Montant à payer
-180 000 MAD
+180 000,00 MAD
 [link: Voir le dossier de paiement]
-[link: Voir l'ordre de paiement]
-#### Gestion des Documents
+[link: Voir l’ordre de paiement]
+#### Gestion des documents
 Vous pouvez consulter ou ajouter des documents (preuve de paiement, etc.).
 [button: Gérer les documents]
-### Votre Décision
+### Votre décision
 Approuvez le paiement ou rejetez le dossier.
-Raison du Rejet (si applicable) Obligatoire pour le rejet
-[textarea: Raison du Rejet (si applicable)Obligatoire pour le rejet = ""]
+Raison du rejet (si applicable) Obligatoire pour le rejet
+[textarea: Raison du rejet (si applicable)Obligatoire pour le rejet = ""]
 Saisissez un commentaire pour rejeter le dossier
 [button: Valider et Signer]
 [button: Rejeter le Dossier (disabled)]"
@@ -1202,7 +1211,7 @@ exports[`TP view > Actions tab at AWARDING 1`] = `
 [tab: Historique]
 ## Action
 ### Accès non requis
-Votre intervention n'est pas requise à ce stade du projet."
+Votre intervention n’est pas requise à ce stade du projet."
 `;
 
 exports[`TP view > Actions tab at CLOSED 1`] = `
@@ -1212,7 +1221,7 @@ exports[`TP view > Actions tab at CLOSED 1`] = `
 [tab: Historique]
 ## Action
 ### Accès non requis
-Votre intervention n'est pas requise à ce stade du projet."
+Votre intervention n’est pas requise à ce stade du projet."
 `;
 
 exports[`TP view > Actions tab at CONTRACTING 1`] = `
@@ -1222,7 +1231,7 @@ exports[`TP view > Actions tab at CONTRACTING 1`] = `
 [tab: Historique]
 ## Action
 ### Accès non requis
-Votre intervention n'est pas requise à ce stade du projet."
+Votre intervention n’est pas requise à ce stade du projet."
 `;
 
 exports[`TP view > Actions tab at ELABORATION 1`] = `
@@ -1232,7 +1241,7 @@ exports[`TP view > Actions tab at ELABORATION 1`] = `
 [tab: Historique]
 ## Action
 ### Accès non requis
-Votre intervention n'est pas requise à ce stade du projet."
+Votre intervention n’est pas requise à ce stade du projet."
 `;
 
 exports[`TP view > Actions tab at EXECUTION 1`] = `
@@ -1242,7 +1251,7 @@ exports[`TP view > Actions tab at EXECUTION 1`] = `
 [tab: Historique]
 ## Action
 ### Accès non requis
-Votre intervention n'est pas requise à ce stade du projet."
+Votre intervention n’est pas requise à ce stade du projet."
 `;
 
 exports[`TP view > Actions tab at LIQUIDATION 1`] = `
@@ -1252,7 +1261,7 @@ exports[`TP view > Actions tab at LIQUIDATION 1`] = `
 [tab: Historique]
 ## Action
 ### Accès non requis
-Votre intervention n'est pas requise à ce stade du projet."
+Votre intervention n’est pas requise à ce stade du projet."
 `;
 
 exports[`TP view > Actions tab at READY_FOR_PUBLICATION 1`] = `
@@ -1262,7 +1271,7 @@ exports[`TP view > Actions tab at READY_FOR_PUBLICATION 1`] = `
 [tab: Historique]
 ## Action
 ### Accès non requis
-Votre intervention n'est pas requise à ce stade du projet."
+Votre intervention n’est pas requise à ce stade du projet."
 `;
 
 exports[`TP view > Actions tab at RECEPTION 1`] = `
@@ -1272,7 +1281,7 @@ exports[`TP view > Actions tab at RECEPTION 1`] = `
 [tab: Historique]
 ## Action
 ### Accès non requis
-Votre intervention n'est pas requise à ce stade du projet."
+Votre intervention n’est pas requise à ce stade du projet."
 `;
 
 exports[`TP view > Actions tab at TENDERING 1`] = `
@@ -1282,7 +1291,7 @@ exports[`TP view > Actions tab at TENDERING 1`] = `
 [tab: Historique]
 ## Action
 ### Accès non requis
-Votre intervention n'est pas requise à ce stade du projet."
+Votre intervention n’est pas requise à ce stade du projet."
 `;
 
 exports[`TP view > Actions tab at VALIDATION_CE 1`] = `
@@ -1292,7 +1301,7 @@ exports[`TP view > Actions tab at VALIDATION_CE 1`] = `
 [tab: Historique]
 ## Action
 ### Accès non requis
-Votre intervention n'est pas requise à ce stade du projet."
+Votre intervention n’est pas requise à ce stade du projet."
 `;
 
 exports[`TP view > Actions tab at VALIDATION_ESTIMATION_SB 1`] = `
@@ -1302,7 +1311,7 @@ exports[`TP view > Actions tab at VALIDATION_ESTIMATION_SB 1`] = `
 [tab: Historique]
 ## Action
 ### Accès non requis
-Votre intervention n'est pas requise à ce stade du projet."
+Votre intervention n’est pas requise à ce stade du projet."
 `;
 
 exports[`TP view > Actions tab at VALIDATION_SM 1`] = `
@@ -1312,23 +1321,23 @@ exports[`TP view > Actions tab at VALIDATION_SM 1`] = `
 [tab: Historique]
 ## Action
 ### Accès non requis
-Votre intervention n'est pas requise à ce stade du projet."
+Votre intervention n’est pas requise à ce stade du projet."
 `;
 
-exports[`TP view > is not affected by the viewer's role field (TP view rendered for an ST user) 1`] = `
+exports[`TP view > is not affected by the viewer’s role field (TP view rendered for an ST user) 1`] = `
 "[tab: Action (selected)]
 [tab: Dossier]
 [tab: Échéancier]
 ## Action
 ### Accès non requis
-Votre intervention n'est pas requise à ce stade du projet."
+Votre intervention n’est pas requise à ce stade du projet."
 `;
 
 exports[`TP view > the other tabs, and what they hand to the shared components 1`] = `
 {
   "Action": "## Action
 ### Accès non requis
-Votre intervention n'est pas requise à ce stade du projet.",
+Votre intervention n’est pas requise à ce stade du projet.",
   "Dossier": "## Dossier
 <DaoDetails canEditDocuments=false project=Project#p1@CONTRACTING user=User#tp1(TP)>",
   "Historique": "## Historique

@@ -24,16 +24,16 @@ export function TimelineTable({ items }: TimelineTableProps) {
 
     switch (type) {
       case 'non_requis':
-        return <Badge variant="outline">Non Requis</Badge>;
+        return <Badge variant="outline">Non requis</Badge>;
       case 'completed':
         if (delay === null) return <Badge variant="secondary">Terminé</Badge>;
         if (delay < 0)
           return (
-            <Badge className="bg-chart-2/20 text-chart-2 border-chart-2/40">{`${Math.abs(delay)}j en avance`}</Badge>
+            <Badge variant="success">{`${Math.abs(delay)}j en avance`}</Badge>
           );
-        if (delay === 0) return <Badge className="bg-chart-2/20 text-chart-2 border-chart-2/40">À temps</Badge>;
+        if (delay === 0) return <Badge variant="success">À temps</Badge>;
         if (delay > 0 && delay <= 7)
-          return <Badge className="bg-chart-5/20 text-chart-5 border-chart-5/40">{`${delay}j de retard`}</Badge>;
+          return <Badge variant="warning">{`${delay}j de retard`}</Badge>;
         return <Badge variant="destructive">{`${delay}j de retard`}</Badge>;
       case 'overdue':
         return <Badge variant="destructive">{`En retard de ${delay} j`}</Badge>;
@@ -46,9 +46,9 @@ export function TimelineTable({ items }: TimelineTableProps) {
     <Table>
       <TableHeader>
         <TableRow className="hover:bg-transparent">
-          <TableHead className="font-semibold">Étape Jalon</TableHead>
-          <TableHead className="font-semibold">Date Estimée</TableHead>
-          <TableHead className="font-semibold">Date Réelle</TableHead>
+          <TableHead className="font-semibold">Étape jalon</TableHead>
+          <TableHead className="font-semibold">Date estimée</TableHead>
+          <TableHead className="font-semibold">Date réelle</TableHead>
           <TableHead className="font-semibold text-right">Respect du délai</TableHead>
         </TableRow>
       </TableHeader>
@@ -56,7 +56,7 @@ export function TimelineTable({ items }: TimelineTableProps) {
         {items.map((item, idx) => (
           <TableRow
             key={item.label}
-            className={cn(idx % 2 === 0 ? 'bg-background' : 'bg-muted/30', 'hover:bg-muted/50 transition-colors')}
+            className={cn(idx % 2 === 0 ? 'bg-background' : 'bg-muted-subtle', 'hover:bg-muted-subtle transition-colors')}
           >
             <TableCell className="font-medium text-sm">{item.label}</TableCell>
             <TableCell>
@@ -70,7 +70,7 @@ export function TimelineTable({ items }: TimelineTableProps) {
                                     )} */}
                 </div>
               ) : (
-                <Badge variant="outline">Non Requis</Badge>
+                <Badge variant="outline">Non requis</Badge>
               )}
             </TableCell>
             <TableCell className="text-sm">

@@ -105,6 +105,9 @@ function sentSince(before: Project) {
 const toasts = () => [...toastLog];
 
 beforeEach(() => {
+  // These tests pin the role views against the original "Documents du DAO" component (download-based reads, 3 required
+  // pieces). v2, the default, is covered by dao-documents-v2/__tests__ and the Playwright specs.
+  window.__SIGAO_FLAGS__ = { DAO_DOCUMENTS_V2: false };
   freezeClock();
   installFetchStub();
 });

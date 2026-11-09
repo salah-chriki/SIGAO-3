@@ -88,10 +88,10 @@ export function useDocumentUtils() {
       case 'add':
         return {
           title: 'Ajouter des documents',
-          description: "Téléversez de nouveaux documents pour votre appel d'offres",
+          description: "Téléversez de nouveaux documents pour votre appel d’offres",
           icon: Plus,
-          color: 'text-blue-600',
-          bgColor: 'bg-blue-50',
+          color: 'text-primary-text',
+          bgColor: 'bg-primary-subtle',
           showUploader: true,
           showDocumentList: false,
         };
@@ -100,8 +100,8 @@ export function useDocumentUtils() {
           title: 'Éditer les documents',
           description: 'Modifiez ou remplacez les documents existants',
           icon: Edit,
-          color: 'text-orange-600',
-          bgColor: 'bg-orange-50',
+          color: 'text-warning-text',
+          bgColor: 'bg-warning-subtle',
           showUploader: true,
           showDocumentList: true,
         };
@@ -110,8 +110,8 @@ export function useDocumentUtils() {
           title: 'Supprimer des documents',
           description: 'Supprimez les documents non nécessaires',
           icon: Trash2,
-          color: 'text-red-600',
-          bgColor: 'bg-red-50',
+          color: 'text-destructive',
+          bgColor: 'bg-destructive-subtle',
           showUploader: false,
           showDocumentList: true,
         };
@@ -120,8 +120,8 @@ export function useDocumentUtils() {
           title: 'Consulter les documents',
           description: 'Visualisez et téléchargez les documents',
           icon: Eye,
-          color: 'text-green-600',
-          bgColor: 'bg-green-50',
+          color: 'text-success',
+          bgColor: 'bg-success-subtle',
           showUploader: false,
           showDocumentList: true,
         };
@@ -130,8 +130,8 @@ export function useDocumentUtils() {
           title: 'Gestion des documents',
           description: 'Gérez tous vos documents en un seul endroit',
           icon: FolderOpen,
-          color: 'text-gray-600',
-          bgColor: 'bg-gray-50',
+          color: 'text-muted-foreground',
+          bgColor: 'bg-muted',
           showUploader: true,
           showDocumentList: true,
         };

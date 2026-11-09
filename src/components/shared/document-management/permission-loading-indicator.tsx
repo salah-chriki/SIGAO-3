@@ -52,7 +52,7 @@ export function PermissionLoadingIndicator({
       return (
         <div className="flex items-center gap-1 text-muted-foreground">
           <Loader2 className="h-3 w-3 animate-spin" />
-          {variant !== 'inline' && <span className="text-xs">Vérification...</span>}
+          {variant !== 'inline' && <span className="text-xs">Vérification…</span>}
         </div>
       );
     }
@@ -73,7 +73,7 @@ export function PermissionLoadingIndicator({
         <div className={cn('relative', className)}>
           {children}
           {(isLoading || hasError) && (
-            <div className="absolute inset-0 bg-background/80 backdrop-blur-sm flex items-center justify-center rounded">
+            <div /* design-token-ignore: a see-through loading veil */ className="absolute inset-0 bg-background/80 backdrop-blur-sm flex items-center justify-center rounded">
               {renderContent()}
             </div>
           )}
@@ -113,7 +113,7 @@ export function PermissionValidationStatus({
     return (
       <div className={cn('flex items-center gap-1 text-muted-foreground', className)}>
         <Loader2 className="h-3 w-3 animate-spin" />
-        <span className="text-xs">Vérification des permissions...</span>
+        <span className="text-xs">Vérification des permissions…</span>
       </div>
     );
   }
@@ -147,7 +147,7 @@ export function PermissionValidationStatus({
 
   if (hasPermission === true && isAdmin) {
     return (
-      <div className={cn('flex items-center gap-1 text-orange-600', className)}>
+      <div className={cn('flex items-center gap-1 text-warning-text', className)}>
         <Shield className="h-3 w-3" />
         <span className="text-xs">Accès administrateur</span>
       </div>

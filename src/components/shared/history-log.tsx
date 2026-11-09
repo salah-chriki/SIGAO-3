@@ -3,14 +3,12 @@
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import type { HistoryEvent, ProjectStage, UserRole, Market } from '@/lib/types';
-import { useHasHydrated } from '@/hooks/use-has-hydrated';
-import { Skeleton } from '@/components/ui/skeleton';
 import { Badge, badgeVariants } from '@/components/ui/badge';
+import { StageBadge } from '@/components/ui/status-badge';
 import { cn } from '@/lib/utils';
 import React, { useMemo } from 'react';
 import type { VariantProps } from 'class-variance-authority';
 import {
-  stageVariantMap,
   STAGE_DISPLAY_NAMES,
   HISTORY_ACTION_DISPLAY_NAMES,
   HISTORY_ACTIONS,
@@ -21,6 +19,7 @@ import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/
 import { FileText, Package } from 'lucide-react';
 import { useAuthStore } from '@/stores/auth-store';
 import { hasUserPermission } from '@/lib/user-permissions';
+import { EmptyState } from '@/components/ui/empty-state';
 
 const roleVariantMap: Record<UserRole, VariantProps<typeof badgeVariants>['variant']> = {
   Admin: 'destructive',
@@ -34,33 +33,6 @@ const roleVariantMap: Record<UserRole, VariantProps<typeof badgeVariants>['varia
   TP: 'secondary',
 };
 
-function HistoryLogSkeleton() {
-  return (
-    <Card>
-      <CardHeader>
-        <CardTitle>Historique des Actions</CardTitle>
-        <CardDescription>
-          Un journal d'audit détaillé de toutes les actions et changements de statut pour ce projet.
-        </CardDescription>
-      </CardHeader>
-      <CardContent>
-        <div className="border rounded-md p-4">
-          <div className="space-y-4">
-            {[...Array(5)].map((_, i) => (
-              <div key={i} className="flex items-center space-x-4">
-                <Skeleton className="h-5 w-32" />
-                <Skeleton className="h-5 w-24" />
-                <Skeleton className="h-5 w-16" />
-                <Skeleton className="h-5 flex-1" />
-              </div>
-            ))}
-          </div>
-        </div>
-      </CardContent>
-    </Card>
-  );
-}
-
 export const HistoryLog = React.memo(function HistoryLog({
   history,
   markets,
@@ -68,7 +40,6 @@ export const HistoryLog = React.memo(function HistoryLog({
   history: HistoryEvent[];
   markets?: Market[];
 }) {
-  const hasHydrated = useHasHydrated();
   const { user } = useAuthStore();
   const canAccessHistory = hasUserPermission(user, 'AccessAOHistory');
 
@@ -108,22 +79,22 @@ export const HistoryLog = React.memo(function HistoryLog({
   };
 
   const renderHistoryTable = (events: HistoryEvent[]) => (
-    <Table containerClassName="max-h-[400px] rounded-lg border shadow-sm" scrollLabel="Historique du dossier">
+    <Table containerClassName="max-h-96 rounded-lg border shadow-sm" scrollLabel="Historique du dossier">
       <TableHeader className="sticky top-0 z-10 bg-muted">
         <TableRow className="hover:bg-transparent">
-          <TableHead className="font-semibold">Date d'enregistrement</TableHead>
-          <TableHead className="font-semibold">Date de l'action</TableHead>
+          <TableHead className="font-semibold">Date d’enregistrement</TableHead>
+          <TableHead className="font-semibold">Date de l’action</TableHead>
           <TableHead className="font-semibold">Étape</TableHead>
           <TableHead className="font-semibold">Utilisateur</TableHead>
           <TableHead className="font-semibold">Rôle</TableHead>
-          <TableHead className="min-w-[16rem] font-semibold">Action & Détails</TableHead>
+          <TableHead className="min-w-64 font-semibold">Action & détails</TableHead>
         </TableRow>
       </TableHeader>
       <TableBody>
         {events.map((event, idx) => (
           <TableRow
             key={event.id}
-            className={cn(idx % 2 === 0 ? 'bg-background' : 'bg-muted/30', 'hover:bg-muted/50 transition-colors')}
+            className={cn(idx % 2 === 0 ? 'bg-background' : 'bg-muted-subtle', 'hover:bg-muted-subtle transition-colors')}
           >
             <TableCell className="whitespace-nowrap text-sm">
               {formatDateTime(event.timestamp, 'd MMMM yyyy HH:mm')}
@@ -137,9 +108,7 @@ export const HistoryLog = React.memo(function HistoryLog({
             </TableCell>
             <TableCell>
               {event.stage && (
-                <Badge variant={stageVariantMap[event.stage as ProjectStage] || 'secondary'} className="text-xs">
-                  {STAGE_DISPLAY_NAMES[event.stage as ProjectStage]}
-                </Badge>
+                <StageBadge stage={event.stage as ProjectStage} />
               )}
             </TableCell>
             <TableCell className="text-sm font-medium">{event.userName}</TableCell>
@@ -151,7 +120,7 @@ export const HistoryLog = React.memo(function HistoryLog({
             <TableCell>
               <div className="font-medium text-sm">{getActionDisplay(event.action)}</div>
               {event.details && (
-                <blockquote className="mt-1.5 pl-2 border-l-2 border-primary/30 italic text-muted-foreground text-xs">
+                <blockquote className="mt-2 pl-2 border-l-2 border-primary-border italic text-muted-foreground text-xs">
                   {event.details}
                 </blockquote>
               )}
@@ -162,10 +131,6 @@ export const HistoryLog = React.memo(function HistoryLog({
     </Table>
   );
 
-  if (!hasHydrated) {
-    return <HistoryLogSkeleton />;
-  }
-
   if (!canAccessHistory) {
     return null;
   }
@@ -173,9 +138,9 @@ export const HistoryLog = React.memo(function HistoryLog({
   return (
     <Card>
       <CardHeader>
-        <CardTitle>Historique des Actions</CardTitle>
+        <CardTitle>Historique des actions</CardTitle>
         <CardDescription>
-          Un journal d'audit détaillé de toutes les actions et changements de statut pour ce projet.
+          Un journal d’audit détaillé de toutes les actions et changements de statut pour ce projet.
         </CardDescription>
       </CardHeader>
       <CardContent>
@@ -195,10 +160,7 @@ export const HistoryLog = React.memo(function HistoryLog({
             {projectHistory.length > 0 ? (
               renderHistoryTable(projectHistory)
             ) : (
-              <div className="text-center py-12 border-2 border-dashed rounded-lg">
-                <FileText className="h-10 w-10 mx-auto text-muted-foreground/50 mb-3" />
-                <p className="text-muted-foreground">Aucun historique de projet.</p>
-              </div>
+              <EmptyState title="Aucun historique de projet." icon={FileText} />
             )}
           </TabsContent>
 
@@ -223,10 +185,7 @@ export const HistoryLog = React.memo(function HistoryLog({
                 ))}
               </Accordion>
             ) : (
-              <div className="text-center py-12 border-2 border-dashed rounded-lg">
-                <Package className="h-10 w-10 mx-auto text-muted-foreground/50 mb-3" />
-                <p className="text-muted-foreground">Aucun historique de marché.</p>
-              </div>
+              <EmptyState title="Aucun historique de marché." icon={Package} />
             )}
           </TabsContent>
         </Tabs>

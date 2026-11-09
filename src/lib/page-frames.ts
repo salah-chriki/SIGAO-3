@@ -2,25 +2,25 @@
 // loading skeletons, so every page has the same side margins and a placeholder sits in exactly the page's box.
 // (tailwind.config.ts scans src/lib so these class strings are generated.)
 
-// Side gutters that grow with the screen: 16 px on phones, 49 px on tablets, 57 px on laptops, 73 px on wide screens (2036 px and up).
+// Side gutters that grow with the screen: 16 px on phones, 48 px on tablets, 56 px on laptops, 72 px on wide screens (2036 px and up, the 3xl screen).
 // The header uses the same ones, so the logo lines up with the page content.
-export const PAGE_GUTTER = 'px-4 sm:px-[49px] lg:px-[57px] min-[2036px]:px-[73px]';
+export const PAGE_GUTTER = 'px-4 sm:px-12 lg:px-14 3xl:px-18';
 
 // Content stops widening at 2036 px and stays centred, so lines and tables don't stretch across a wide monitor.
-export const PAGE_WIDTH = 'mx-auto w-full max-w-[2036px]';
+export const PAGE_WIDTH = 'mx-auto w-full max-w-page';
 
 // The <main> the app layouts wrap their pages in
 export const APP_MAIN_FRAME =
-  'mx-auto w-full max-w-[2036px] px-4 sm:px-[49px] lg:px-[57px] min-[2036px]:px-[73px] flex flex-1 flex-col gap-4 py-4 md:gap-8 md:py-6 lg:py-8';
+  'mx-auto w-full max-w-page px-4 sm:px-12 lg:px-14 3xl:px-18 flex flex-1 flex-col gap-4 py-4 md:gap-8 md:py-6 lg:py-8';
 
 // DAO page, in every state (loading, error, content), so nothing jumps when the dossier arrives: 24 px between
 // sections on phones and 32 px from md up.
 export const DAO_PAGE_FRAME =
-  'mx-auto w-full max-w-[2036px] px-4 sm:px-[49px] lg:px-[57px] min-[2036px]:px-[73px] flex-1 space-y-6 py-4 md:space-y-8 md:py-8';
+  'mx-auto w-full max-w-page px-4 sm:px-12 lg:px-14 3xl:px-18 flex-1 space-y-6 py-4 md:space-y-8 md:py-8';
 
 export const NEW_DAO_PAGE_FRAME =
-  'mx-auto w-full max-w-[2036px] px-4 sm:px-[49px] lg:px-[57px] min-[2036px]:px-[73px] flex-1 space-y-8 py-4 md:py-8';
+  'mx-auto w-full max-w-page px-4 sm:px-12 lg:px-14 3xl:px-18 flex-1 space-y-8 py-4 md:py-8';
 
 // Profile: the same gutters, its card centred in the remaining height
 export const PROFILE_MAIN_FRAME =
-  'mx-auto w-full max-w-[2036px] px-4 sm:px-[49px] lg:px-[57px] min-[2036px]:px-[73px] flex flex-1 items-center justify-center py-4 md:py-6 lg:py-8';
+  'mx-auto w-full max-w-page px-4 sm:px-12 lg:px-14 3xl:px-18 flex flex-1 items-center justify-center py-4 md:py-6 lg:py-8';

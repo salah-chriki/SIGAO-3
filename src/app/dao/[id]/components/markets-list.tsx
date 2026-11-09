@@ -7,6 +7,7 @@ import type { Market } from '@/models/project';
 import { ChevronDown, ChevronUp } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { formatDateTime } from '@/lib/formatDateTime';
+import { formatMAD, formatAmount } from '@/lib/format-amount';
 
 interface MarketsListProps {
   markets: Market[];
@@ -87,8 +88,14 @@ export function MarketsList({ markets, title, defaultCollapsed = false }: Market
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-2">
           <h4 className="text-sm font-medium text-muted-foreground">Marchés ({displayTitle})</h4>
-          <Button variant="ghost" size="sm" onClick={() => setIsCollapsed(!isCollapsed)} className="h-6 w-6 p-0">
-            {isCollapsed ? <ChevronDown className="h-4 w-4" /> : <ChevronUp className="h-4 w-4" />}
+          <Button
+            variant="ghost"
+            size="icon-sm"
+            onClick={() => setIsCollapsed(!isCollapsed)}
+            aria-expanded={!isCollapsed}
+            aria-label={isCollapsed ? 'Afficher la liste' : 'Masquer la liste'}
+          >
+            {isCollapsed ? <ChevronDown aria-hidden="true" /> : <ChevronUp aria-hidden="true" />}
           </Button>
         </div>
       </div>
@@ -114,7 +121,7 @@ export function MarketsList({ markets, title, defaultCollapsed = false }: Market
                   const awardedBidInfo = getAwardedBidInfo(market);
                   return (
                     <TableRow key={market.id || index}>
-                      <TableCell className="font-medium">{market.reference || '-'}</TableCell>
+                      <TableCell className="font-medium">{market.reference || '—'}</TableCell>
                       <TableCell>
                         <div className="flex flex-wrap gap-1">
                           {market.lots.map(lot => (
@@ -124,7 +131,7 @@ export function MarketsList({ markets, title, defaultCollapsed = false }: Market
                           ))}
                         </div>
                       </TableCell>
-                      <TableCell>{awardedBidInfo?.companyName || '-'}</TableCell>
+                      <TableCell>{awardedBidInfo?.companyName || '—'}</TableCell>
                       <TableCell>
                         <Badge variant="secondary">{getStageLabel(market.stage)}</Badge>
                       </TableCell>
@@ -132,15 +139,15 @@ export function MarketsList({ markets, title, defaultCollapsed = false }: Market
                       <TableCell>
                         {market.contract?.osNotificationDate
                           ? formatDateTime(market.contract.osNotificationDate, 'd MMMM yyyy', false)
-                          : '-'}
+                          : '—'}
                       </TableCell>
                       <TableCell>
                         {market.contract?.osEffectiveDate
                           ? formatDateTime(market.contract.osEffectiveDate, 'd MMMM yyyy', false)
-                          : '-'}
+                          : '—'}
                       </TableCell>
                       <TableCell className="text-right font-semibold">
-                        {awardedBidInfo ? awardedBidInfo.amount.toLocaleString('fr-FR') : '-'}
+                        {awardedBidInfo ? formatAmount(awardedBidInfo.amount) : '—'}
                       </TableCell>
                     </TableRow>
                   );
@@ -149,10 +156,10 @@ export function MarketsList({ markets, title, defaultCollapsed = false }: Market
             </Table>
           </div>
           <div className="flex items-center justify-end">
-            <div className="flex items-center gap-4 bg-primary/5 rounded-lg px-4 py-3">
+            <div className="flex items-center gap-4 bg-primary-subtle rounded-lg px-4 py-3">
               <span className="text-sm font-medium text-muted-foreground">Montant total attribué:</span>
-              <span className="text-lg font-bold text-primary">
-                {totalBudget > 0 ? `${totalBudget.toLocaleString('fr-FR')} MAD` : '-'}
+              <span className="text-lg font-semibold text-primary-text">
+                {totalBudget > 0 ? `${formatMAD(totalBudget)}` : '—'}
               </span>
             </div>
           </div>

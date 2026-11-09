@@ -2,9 +2,9 @@
  * /dao/[id] (perf/adr/0002 step 3): the page fetches only its project from
  * GET /projects/{id}/full. Same expectations as the characterization (role views, header, not found, mutation),
  * plus what the new path adds: no full-list request, 403 shown as access denied, retry on errors, no stale result
- * when the user switches project, and the list's copy kept fresh for the next page.
+ * when the user switches project, and the list’s copy kept fresh for the next page.
  *
- * That /full returns the same Project as the list's element is checked against the API by
+ * That /full returns the same Project as the list’s element is checked against the API by
  * SIGAO-API perf/scripts/compare_project_full.py.
  */
 import { act, render, screen, waitFor } from '@testing-library/react';
@@ -67,14 +67,14 @@ describe('/dao/[id] (the project from /projects/{id}/full)', () => {
   it('shows "non trouvé" for an id that does not exist (404)', async () => {
     backend.routeId = 'missing';
     render(<DaoDetailsPage />);
-    expect(await screen.findByText("Cet appel d'offres n'existe pas ou a été supprimé.")).toBeTruthy();
+    expect(await screen.findByText("Cet appel d’offres n’existe pas ou a été supprimé.")).toBeTruthy();
     expect(screen.queryByTestId('view')).toBeNull();
   });
 
-  it('shows "accès refusé" for a project outside the user\'s scope (403; the old path said "non trouvé")', async () => {
+  it('shows "accès refusé" for a project outside the user’s scope (403; the old path said "non trouvé")', async () => {
     backend.scope = ['p2'];
     render(<DaoDetailsPage />);
-    expect(await screen.findByText("Vous n'avez pas accès à cet appel d'offres.")).toBeTruthy();
+    expect(await screen.findByText("Vous n’avez pas accès à cet appel d’offres.")).toBeTruthy();
     expect(screen.queryByTestId('view')).toBeNull();
   });
 
@@ -95,7 +95,7 @@ describe('/dao/[id] (the project from /projects/{id}/full)', () => {
     });
   });
 
-  it("keeps the list's copy of the project as fresh as the detail", async () => {
+  it("keeps the list’s copy of the project as fresh as the detail", async () => {
     useProjectStore.setState({ projects: structuredClone(backend.projects), _hydrated: true });
     backend.projects[0] = { ...backend.projects[0], stage: 'VALIDATION_CE' } as never;
     render(<DaoDetailsPage />);
@@ -106,7 +106,7 @@ describe('/dao/[id] (the project from /projects/{id}/full)', () => {
   it('shows an error with a retry when the request fails', async () => {
     backend.fail.add('projects/p1/full');
     render(<DaoDetailsPage />);
-    expect(await screen.findByText("L'appel d'offres n'a pas pu être chargé.")).toBeTruthy();
+    expect(await screen.findByText("L’appel d’offres n’a pas pu être chargé.")).toBeTruthy();
     backend.fail.clear();
     await userEvent.click(screen.getByRole('button', { name: 'Réessayer' }));
     expect((await screen.findByTestId('view')).textContent).toBe('SM view: p1 VALIDATION_SM');

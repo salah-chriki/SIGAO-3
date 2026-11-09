@@ -17,6 +17,7 @@ import {
   processTimelineSteps,
   getMarketBudget,
 } from '@/lib/milestone-utils';
+import { EmptyState } from '@/components/ui/empty-state';
 
 interface ProvisionalTimelineProps {
   project: Project;
@@ -42,14 +43,14 @@ export function ProvisionalTimeline({ project }: ProvisionalTimelineProps) {
 
     const initialSteps: TimelineItem[] = [
       {
-        label: "Date d'ouverture",
+        label: "Date d’ouverture",
         plannedDate: dates.dateOuverture,
-        actualDate: findEventDateForAo(project.history, AO_MILESTONE_ACTION_MAP["Date d'ouverture"]),
+        actualDate: findEventDateForAo(project.history, AO_MILESTONE_ACTION_MAP["Date d’ouverture"]),
       },
       {
-        label: "Date d'achèvement",
+        label: "Date d’achèvement",
         plannedDate: dates.dateAchevement,
-        actualDate: findEventDateForAo(project.history, AO_MILESTONE_ACTION_MAP["Date d'achèvement"]),
+        actualDate: findEventDateForAo(project.history, AO_MILESTONE_ACTION_MAP["Date d’achèvement"]),
       },
     ];
 
@@ -72,11 +73,11 @@ export function ProvisionalTimeline({ project }: ProvisionalTimelineProps) {
 
       const initialSteps: TimelineItem[] = [
         {
-          label: "Date d'approbation",
+          label: "Date d’approbation",
           plannedDate: dates.dateApprobation,
           actualDate: findEventDateForMarket(
             project.history,
-            MARKET_MILESTONE_ACTION_MAP["Date d'approbation"],
+            MARKET_MILESTONE_ACTION_MAP["Date d’approbation"],
             marketId
           ),
         },
@@ -86,20 +87,20 @@ export function ProvisionalTimeline({ project }: ProvisionalTimelineProps) {
           actualDate: findEventDateForMarket(project.history, MARKET_MILESTONE_ACTION_MAP['Date de visa'], marketId),
         },
         {
-          label: "Date de notification d'approbation",
+          label: "Date de notification d’approbation",
           plannedDate: dates.dateNotification,
           actualDate: findEventDateForMarket(
             project.history,
-            MARKET_MILESTONE_ACTION_MAP["Date de notification d'approbation"],
+            MARKET_MILESTONE_ACTION_MAP["Date de notification d’approbation"],
             marketId
           ),
         },
         {
-          label: "Date d'enregistrement du marché",
+          label: "Date d’enregistrement du marché",
           plannedDate: dates.dateEnregistrement,
           actualDate: findEventDateForMarket(
             project.history,
-            MARKET_MILESTONE_ACTION_MAP["Date d'enregistrement du marché"],
+            MARKET_MILESTONE_ACTION_MAP["Date d’enregistrement du marché"],
             marketId
           ),
         },
@@ -134,17 +135,11 @@ export function ProvisionalTimeline({ project }: ProvisionalTimelineProps) {
     return (
       <Card>
         <CardHeader>
-          <CardTitle>Échéancier Prévisionnel</CardTitle>
-          <CardDescription>Suivi des dates clés estimées pour l'appel d'offres et les marchés.</CardDescription>
+          <CardTitle>Échéancier prévisionnel</CardTitle>
+          <CardDescription>Suivi des dates clés estimées pour l’appel d’offres et les marchés.</CardDescription>
         </CardHeader>
         <CardContent>
-          <div className="text-center py-12 border-2 border-dashed rounded-lg">
-            <CalendarClock className="h-10 w-10 mx-auto text-muted-foreground/50 mb-3" />
-            <p className="text-muted-foreground">Aucune date de lancement prévue.</p>
-            <p className="text-muted-foreground text-sm mt-1">
-              L'échéancier sera disponible après la définition de la date de lancement.
-            </p>
-          </div>
+          <EmptyState title="Aucune date de lancement prévue." description="L’échéancier sera disponible après la définition de la date de lancement." icon={CalendarClock} />
         </CardContent>
       </Card>
     );
@@ -155,16 +150,16 @@ export function ProvisionalTimeline({ project }: ProvisionalTimelineProps) {
       <CardHeader>
         <div className="flex items-center justify-between">
           <div>
-            <CardTitle>Échéancier Prévisionnel vs. Réel</CardTitle>
+            <CardTitle>Échéancier prévisionnel vs. Réel</CardTitle>
             <CardDescription>
-              Comparaison des dates clés estimées et des dates réelles pour l'appel d'offres et les marchés.
+              Comparaison des dates clés estimées et des dates réelles pour l’appel d’offres et les marchés.
             </CardDescription>
           </div>
           <div className="text-right">
             <p className="text-xs text-muted-foreground">
               {fromCeValidation ? 'Date de validation CE' : 'Date de lancement prévue'}
             </p>
-            <p className="text-sm font-medium">{launchDate ? formatDateTime(launchDate, 'd MMMM yyyy') : '-'}</p>
+            <p className="text-sm font-medium">{launchDate ? formatDateTime(launchDate, 'd MMMM yyyy') : '—'}</p>
           </div>
         </div>
       </CardHeader>
@@ -179,7 +174,7 @@ export function ProvisionalTimeline({ project }: ProvisionalTimelineProps) {
             <AccordionTrigger className="hover:no-underline py-3">
               <div className="flex items-center gap-2">
                 <FileText className="h-4 w-4 text-primary" />
-                <span className="font-semibold text-sm text-primary">Appel d'Offres</span>
+                <span className="font-semibold text-sm text-primary">Appel d’Offres</span>
               </div>
             </AccordionTrigger>
             <AccordionContent className="space-y-4">
@@ -199,7 +194,7 @@ export function ProvisionalTimeline({ project }: ProvisionalTimelineProps) {
                     <AccordionItem
                       key={market.id || index}
                       value={market.id || `market-${index}`}
-                      className="border rounded-lg px-4 bg-muted/20"
+                      className="border rounded-lg px-4 bg-muted-subtle"
                     >
                       <AccordionTrigger className="hover:no-underline py-3">
                         <div className="flex items-center gap-2">
@@ -215,24 +210,14 @@ export function ProvisionalTimeline({ project }: ProvisionalTimelineProps) {
                             <TimelineTable items={timeline} />
                           </div>
                         ) : (
-                          <div className="text-center py-8 border-2 border-dashed rounded-lg mb-2 bg-background">
-                            <CalendarClock className="h-8 w-8 mx-auto text-muted-foreground/50 mb-2" />
-                            <p className="text-muted-foreground text-sm">
-                              L'échéancier sera disponible après le démarrage du processus de contractualisation.
-                            </p>
-                          </div>
+                          <EmptyState title="L’échéancier sera disponible après le démarrage du processus de contractualisation." icon={CalendarClock} className="py-8" />
                         )}
                       </AccordionContent>
                     </AccordionItem>
                   ))}
                 </Accordion>
               ) : (
-                <div className="text-center py-8 border-2 border-dashed rounded-lg">
-                  <Package className="h-8 w-8 mx-auto text-muted-foreground/50 mb-2" />
-                  <p className="text-muted-foreground text-sm">
-                    Les marchés seront affichés après l'attribution des lots.
-                  </p>
-                </div>
+                <EmptyState title="Les marchés seront affichés après l’attribution des lots." icon={Package} className="py-8" />
               )}
             </AccordionContent>
           </AccordionItem>

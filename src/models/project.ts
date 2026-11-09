@@ -101,6 +101,8 @@ export interface Market {
   id?: string;
   reference?: string;
   stage: ProjectStage;
+  /** Sum of the lots' awarded bids, sent by the slim dashboard lists (the full list carries lots[].bids instead) */
+  awardedAmount?: number;
   lots: Lot[]; // IDs of lots linked to this market
   contract?: Contract;
   execution?: Execution;

@@ -1,119 +1,87 @@
 'use client';
 
-import { Button, type ButtonProps } from '@/components/ui/button';
-import { actionDateDisabled } from '@/lib/action-date';
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-  DialogTrigger,
-  DialogClose,
-} from '@/components/ui/dialog';
-import { Label } from '@/components/ui/label';
-import { CalendarIcon } from 'lucide-react';
-import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
-import { Calendar } from '@/components/ui/calendar';
-import { useState } from 'react';
-import { cn } from '@/lib/utils';
-import { format } from 'date-fns';
-import { fr } from 'date-fns/locale';
+import * as React from 'react';
+import { startOfDay } from 'date-fns';
+import type { ButtonProps } from '@/components/ui/button';
+import { DecisionDialog, type DecisionDialogProps } from '@/components/ui/decision-dialog';
 
 interface ActionDialogWithDateProps {
-  triggerButton: React.ReactNode;
+  /** The button that opens the dialog. Its own onClick (if any) still runs. */
+  triggerButton: React.ReactElement<{ onClick?: React.MouseEventHandler }>;
   title: string;
-  description: string;
-  onConfirm: (date: Date) => void;
+  description?: React.ReactNode;
+  /**
+   * Records the decision. The dialog stays open with a spinner until it settles, and closes only when it was
+   * recorded: resolve to `false` (or throw) when it wasn't, so the user keeps what they typed.
+   */
+  onConfirm: (date: Date, comment: string) => unknown;
+  /** The dossier's latest action: the date can't be earlier (nor later than today), as the server requires. */
   lastActionDate: Date;
+  /** Kept for callers; the dialog shows its own spinner while `onConfirm` runs. */
   isLoading?: boolean;
   confirmButtonText?: string;
   confirmButtonVariant?: ButtonProps['variant'];
+  /** A comment field in the dialog (`required` for returns, reservations and rejections). */
+  comment?: DecisionDialogProps['comment'];
+  /** Keeps the comment as a local draft under this id until the decision is recorded. */
+  draftId?: string;
+  /** Extra content above the fields. */
+  children?: React.ReactNode;
 }
 
+/**
+ * A workflow decision with its action date, opened by `triggerButton`. Built on DecisionDialog: typed or picked
+ * date, comment kept as a draft, errors on the field, and the dialog stays open until the decision is saved.
+ */
 export function ActionDialogWithDate({
   triggerButton,
   title,
   description,
   onConfirm,
   lastActionDate,
-  isLoading = false,
   confirmButtonText = 'Confirmer',
   confirmButtonVariant = 'default',
+  comment,
+  draftId,
+  children,
 }: ActionDialogWithDateProps) {
-  const [actionDate, setActionDate] = useState<Date | undefined>();
-  const [isDatePickerOpen, setIsDatePickerOpen] = useState(false);
-  const [isDialogOpen, setIsDialogOpen] = useState(false);
+  const [open, setOpen] = React.useState(false);
+  const today = new Date();
+  const min = lastActionDate < today ? startOfDay(lastActionDate) : startOfDay(today);
 
-  const handleDialogOpen = (open: boolean) => {
-    if (open) {
-      const today = new Date();
-      const defaultDate = today;
-      setActionDate(defaultDate);
-    }
-    setIsDialogOpen(open);
-  };
-
-  const handleConfirm = () => {
-    if (actionDate) {
-      onConfirm(actionDate);
-    }
-  };
+  const trigger = React.cloneElement(triggerButton, {
+    onClick: (event: React.MouseEvent) => {
+      triggerButton.props.onClick?.(event);
+      if (!event.defaultPrevented) setOpen(true);
+    },
+  });
 
   return (
-    <Dialog open={isDialogOpen} onOpenChange={handleDialogOpen}>
-      <DialogTrigger asChild>{triggerButton}</DialogTrigger>
-      <DialogContent>
-        <DialogHeader>
-          <DialogTitle>{title}</DialogTitle>
-          <DialogDescription>{description}</DialogDescription>
-        </DialogHeader>
-        <div className="space-y-2 py-4">
-          <Label>Date de l'action</Label>
-          <Popover open={isDatePickerOpen} onOpenChange={setIsDatePickerOpen}>
-            <PopoverTrigger asChild>
-              <Button
-                variant={'outline'}
-                className={cn('w-full justify-start text-left font-normal', !actionDate && 'text-muted-foreground')}
-                disabled={isLoading}
-              >
-                <CalendarIcon className="mr-2 h-4 w-4" />
-                {actionDate ? format(actionDate, 'd MMMM yyyy', { locale: fr }) : <span>Choisir une date</span>}
-              </Button>
-            </PopoverTrigger>
-            <PopoverContent className="w-auto p-0">
-              <Calendar
-                disabled={actionDateDisabled(lastActionDate)}
-                mode="single"
-                selected={actionDate}
-                onSelect={d => {
-                  if (d) setActionDate(d);
-                  setIsDatePickerOpen(false);
-                }}
-                initialFocus
-              />
-            </PopoverContent>
-          </Popover>
-        </div>
-        <DialogFooter>
-          <DialogClose asChild>
-            <Button variant="outline" disabled={isLoading}>
-              Annuler
-            </Button>
-          </DialogClose>
-          <DialogClose asChild>
-            <Button
-              onClick={handleConfirm}
-              variant={confirmButtonVariant}
-              loading={isLoading}
-              disabled={!actionDate || isLoading}
-            >
-              {confirmButtonText}
-            </Button>
-          </DialogClose>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
+    <>
+      {trigger}
+      <DecisionDialog
+        open={open}
+        onOpenChange={setOpen}
+        title={title}
+        description={description}
+        confirmLabel={confirmButtonText}
+        tone={confirmButtonVariant === 'destructive' ? 'destructive' : 'default'}
+        comment={comment}
+        draftId={draftId}
+        date={{ min, max: today }}
+        onConfirm={async ({ date, comment: text }) => {
+          let recorded: unknown;
+          try {
+            recorded = await onConfirm(date ?? today, text);
+          } catch {
+            recorded = false;
+          }
+          if (recorded === false) return false;
+          setOpen(false);
+        }}
+      >
+        {children}
+      </DecisionDialog>
+    </>
   );
 }

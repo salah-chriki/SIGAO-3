@@ -1,5 +1,6 @@
 'use client';
 import { Button } from '@/components/ui/button';
+import { ActionDialogWithDate } from '@/components/shared/action-dialog-with-date';
 import { actionDateDisabled } from '@/lib/action-date';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
@@ -22,21 +23,60 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Calendar } from '@/components/ui/calendar';
 import { type Project, type Lot, type Bid, type Market, PROJECT_STAGES } from '@/lib/types';
-import { AlertTriangle, Trophy, FileSignature, OctagonX, CalendarIcon, XCircle, Eye } from 'lucide-react';
+import { AlertTriangle, Trophy, FileSignature, OctagonX, CalendarIcon, XCircle, Eye, Pencil } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { cn } from '@/lib/utils';
 import { format } from 'date-fns';
 import { fr } from 'date-fns/locale';
-import { toApiDate, formatDateTime } from '@/lib/formatDateTime';
+import { toApiDate, formatDateTime, parseApiDate } from '@/lib/formatDateTime';
 import { Separator } from '@/components/ui/separator';
 import { useProjectStore } from '@/stores/project-store';
 import { toast } from '@/hooks/use-toast';
 import { HISTORY_ACTIONS } from '@/lib/organization';
 import { useAuthStore } from '@/stores/auth-store';
 import { useNotificationStore } from '@/stores/notification-store';
+import { formatMAD } from '@/lib/format-amount';
 
 interface NewAwardActionsProps {
   project: Project;
+}
+
+/** "90 jours", "12 Mois", "1 an" → its number and the form's unit (case and plural ignored) */
+function parseTimeframe(text?: string): { value: string; unit?: 'Jours' | 'Mois' | 'Années' } {
+  const match = /^\s*(\d+(?:[.,]\d+)?)\s*(\S*)/.exec(text ?? '');
+  if (!match) return { value: '' };
+  const word = match[2].toLowerCase();
+  const unit = word.startsWith('jour')
+    ? 'Jours'
+    : word.startsWith('mois')
+      ? 'Mois'
+      : word.startsWith('an') || word.startsWith('année')
+        ? 'Années'
+        : undefined;
+  return { value: match[1], unit };
+}
+
+/** Gap from which the amount is flagged against the lot's estimate (a typo such as an extra zero stands out) */
+const AMOUNT_GAP_WARNING = 0.2;
+
+/**
+ * The amount as it will be recorded ("1 250 000,00 MAD") and its gap to the lot's estimate, under the field: an
+ * extra or missing zero is visible before saving.
+ */
+function AmountCheck({ id, amount, estimate }: { id: string; amount: string; estimate?: number }) {
+  const value = Number.parseFloat(amount);
+  if (!amount || Number.isNaN(value)) return <p id={id} className="sr-only" />;
+  const gap = estimate && estimate > 0 ? (value - estimate) / estimate : undefined;
+  const far = gap !== undefined && Math.abs(gap) >= AMOUNT_GAP_WARNING;
+  // rounded away from zero (-7.5 % shows as -8 %), with an explicit sign
+  const percent =
+    gap !== undefined ? `${gap > 0 ? '+' : gap < 0 ? '-' : ''}${Math.round(Math.abs(gap) * 100)} %` : undefined;
+  return (
+    <p id={id} role="status" className={cn('text-xs', far ? 'font-medium text-warning-text' : 'text-muted-foreground')}>
+      {formatMAD(value)}
+      {percent && ` · ${percent} par rapport à l’estimation du lot (${formatMAD(estimate)})`}
+    </p>
+  );
 }
 
 export function NewAwardActions({ project }: NewAwardActionsProps) {
@@ -51,7 +91,8 @@ export function NewAwardActions({ project }: NewAwardActionsProps) {
   const [selectedLot, setSelectedLot] = useState<Lot | null>(null);
   const [isAwardDialogOpen, setIsAwardDialogOpen] = useState(false);
   const [isViewMode, setIsViewMode] = useState(false);
-  const [isInfructueuxDialogOpen, setIsInfructueuxDialogOpen] = useState(false);
+  // The awarded bid being corrected (still possible until "Passer à la contractualisation")
+  const [editingBid, setEditingBid] = useState<Bid | null>(null);
   const [isLotInfructueuxDialogOpen, setIsLotInfructueuxDialogOpen] = useState(false);
   const [lotToMarkUnsuccessful, setLotToMarkUnsuccessful] = useState<Lot | null>(null);
   const [isContractualizationDialogOpen, setIsContractualizationDialogOpen] = useState(false);
@@ -73,17 +114,6 @@ export function NewAwardActions({ project }: NewAwardActionsProps) {
       .sort((a, b) => b.getTime() - a.getTime());
     return dates[0];
   }, [project.history]);
-
-  const openInfructueuxDialog = (open: boolean) => {
-    setIsInfructueuxDialogOpen(open);
-    if (open) {
-      const today = new Date();
-      const defaultDate = today;
-      setActionDate(defaultDate);
-    } else {
-      setActionDate(undefined);
-    }
-  };
 
   const openContractualizationDialog = (open: boolean) => {
     setIsContractualizationDialogOpen(open);
@@ -116,25 +146,49 @@ export function NewAwardActions({ project }: NewAwardActionsProps) {
     resetForm();
   };
 
-  const handleAwardDialogOpen = (open: boolean, lot?: Lot, viewMode: boolean = false) => {
+  const handleAwardDialogOpen = (open: boolean, lot?: Lot, mode: 'add' | 'view' | 'edit' = 'add') => {
     setIsAwardDialogOpen(open);
-    setIsViewMode(viewMode);
+    setIsViewMode(open && mode === 'view');
     if (open) {
       setSelectedLot(lot || null);
-      const today = new Date();
-      const defaultDate = today;
-      setActionDate(defaultDate);
+      const awarded = lot?.bids?.find(bid => bid.id === lot.awardedBidId) ?? null;
+      if (mode === 'edit' && awarded) {
+        // Correct the award as recorded: the form starts from it
+        setEditingBid(awarded);
+        setCompanyName(awarded.companyName);
+        setTaxId(awarded.taxId);
+        setBidAmount(String(awarded.amount ?? ''));
+        const parsed = parseTimeframe(awarded.executionTimeframe);
+        setTimeframeValue(parsed.value);
+        if (parsed.unit) setTimeframeUnit(parsed.unit);
+        setObservations(awarded.observations ?? '');
+        setActionDate(parseApiDate(awarded.submissionDate) ?? new Date());
+      } else {
+        setEditingBid(null);
+        setActionDate(new Date());
+      }
     } else {
       setSelectedLot(null);
       setActionDate(undefined);
       resetForm();
       setIsViewMode(false);
+      setEditingBid(null);
     }
+  };
+
+  // The delay as entered, or, when correcting and the delay wasn't touched, exactly as it was recorded ("90 jours")
+  const timeframeText = () => {
+    if (editingBid) {
+      const recorded = parseTimeframe(editingBid.executionTimeframe);
+      if (recorded.value === timeframeValue && (recorded.unit ?? timeframeUnit) === timeframeUnit)
+        return editingBid.executionTimeframe;
+    }
+    return `${timeframeValue} ${timeframeUnit}`;
   };
 
   const handleSubmitAwardedBid = async () => {
     if (!selectedLot?.id || !companyName || !taxId || !bidAmount || !timeframeValue || !actionDate) return;
-    if (!selectedBidFromSuggestion && !isIceValid) return;
+    if (!isIceAcceptable) return;
 
     setIsSubmitting(true);
     try {
@@ -142,12 +196,20 @@ export function NewAwardActions({ project }: NewAwardActionsProps) {
         companyName,
         taxId,
         amount: parseFloat(bidAmount),
-        executionTimeframe: `${timeframeValue} ${timeframeUnit}`,
+        executionTimeframe: timeframeText(),
         submissionDate: toApiDate(actionDate),
         observations,
       };
-      await handleConfirmAward(newBid, selectedLot, actionDate);
+      if (editingBid) await handleUpdateAward({ ...editingBid, ...newBid, id: editingBid.id }, editingBid, selectedLot);
+      else await handleConfirmAward(newBid, selectedLot, actionDate);
       handleAwardDialogOpen(false);
+    } catch (error) {
+      // the dialog stays open with what was typed
+      toast({
+        variant: 'destructive',
+        title: 'Échec de l’enregistrement',
+        description: error instanceof Error ? error.message : 'L’attributaire n’a pas pu être enregistré.',
+      });
     } finally {
       setIsSubmitting(false);
     }
@@ -155,11 +217,14 @@ export function NewAwardActions({ project }: NewAwardActionsProps) {
 
   // The Moroccan ICE (Identifiant Commun de l'Entreprise) is exactly 15 digits.
   const isIceValid = /^\d{15}$/.test(taxId);
-  const iceError = taxId.length === 0 ? null : !isIceValid ? "L'ICE doit contenir exactement 15 chiffres." : null;
+  // Correcting an award: the ICE as recorded is kept even if older data doesn't meet the rule; a new one must
+  const keepsRecordedIce = !!editingBid && taxId === editingBid.taxId;
+  const iceError =
+    taxId.length === 0 || keepsRecordedIce ? null : !isIceValid ? 'L’ICE doit contenir exactement 15 chiffres.' : null;
 
   // When a suggested bid is picked, the ICE is inherited from existing data and
   // the field is read-only, so skip the format rule for it.
-  const isIceAcceptable = selectedBidFromSuggestion ? !!taxId : isIceValid;
+  const isIceAcceptable = selectedBidFromSuggestion || keepsRecordedIce ? !!taxId : isIceValid;
   const isFormValid = companyName && isIceAcceptable && bidAmount && timeframeValue && actionDate;
 
   const openLotInfructueuxDialog = (open: boolean, lot?: Lot) => {
@@ -207,7 +272,7 @@ export function NewAwardActions({ project }: NewAwardActionsProps) {
 
       toast({
         variant: 'destructive',
-        title: 'Lot Infructueux',
+        title: 'Lot infructueux',
         description: `Le lot n°${lotToMarkUnsuccessful.lotNumber} a été marqué comme infructueux.`,
       });
 
@@ -223,12 +288,12 @@ export function NewAwardActions({ project }: NewAwardActionsProps) {
       <Alert>
         <AlertTriangle className="h-4 w-4" />
         <AlertTitle>Aucun lot disponible</AlertTitle>
-        <AlertDescription>Ajoutez d'abord des lots au DAO pour pouvoir attribuer le marché.</AlertDescription>
+        <AlertDescription>Ajoutez d’abord des lots au DAO pour pouvoir attribuer le marché.</AlertDescription>
       </Alert>
     );
   }
 
-  const handleDeclareUnsuccessful = async (actionDate: Date) => {
+  const handleDeclareUnsuccessful = async (actionDate: Date): Promise<boolean> => {
     const updatedProject: Project = {
       ...project,
       dao: { ...project.dao, stage: PROJECT_STAGES.CLOSED },
@@ -242,20 +307,30 @@ export function NewAwardActions({ project }: NewAwardActionsProps) {
         },
       ],
     };
-    await updateProject(updatedProject);
+    try {
+      await updateProject(updatedProject);
+    } catch (error) {
+      toast({
+        variant: 'destructive',
+        title: 'Échec de l’enregistrement',
+        description: error instanceof Error ? error.message : 'L’appel d’offres n’a pas pu être déclaré infructueux.',
+      });
+      return false;
+    }
 
     await addNotification({
       userRole: 'ST',
       actorId: user?.id!,
       projectId: project.id!,
-      message: `L'appel d'offres pour "${project.name}" a été déclaré infructueux.`,
+      message: `L’appel d’offres pour "${project.name}" a été déclaré infructueux.`,
     });
 
     toast({
       variant: 'destructive',
-      title: 'Déclaré Infructueux',
-      description: "L'appel d'offres a été déclaré infructueux et le dossier est clôturé.",
+      title: 'Déclaré infructueux',
+      description: 'L’appel d’offres a été déclaré infructueux et le dossier est clôturé.',
     });
+    return true;
   };
 
   const handleConfirmAward = async (newBid: Bid, lot: Lot, actionDate: Date) => {
@@ -290,7 +365,41 @@ export function NewAwardActions({ project }: NewAwardActionsProps) {
 
     await updateProject(updatedProject);
 
-    toast({ title: "L'ajout de l'attribution", description: "L'attribution ajoutée avec succès" });
+    toast({ title: 'L’ajout de l’attribution', description: 'L’attribution ajoutée avec succès' });
+  };
+
+  /** Corrects an awarded bid in place (same bid id, so the server updates it) and records what changed. */
+  const handleUpdateAward = async (bid: Bid, before: Bid, lot: Lot) => {
+    const updatedLots = project.dao.lots.map(l =>
+      l.id === lot.id ? { ...l, bids: (l.bids || []).map(b => (b.id === bid.id ? bid : b)) } : l
+    );
+    const changes = [
+      before.companyName !== bid.companyName && `entreprise ${before.companyName} → ${bid.companyName}`,
+      before.taxId !== bid.taxId && `ICE ${before.taxId} → ${bid.taxId}`,
+      before.amount !== bid.amount && `montant ${formatMAD(before.amount)} → ${formatMAD(bid.amount)}`,
+      before.executionTimeframe !== bid.executionTimeframe &&
+        `délai ${before.executionTimeframe} → ${bid.executionTimeframe}`,
+      (before.submissionDate ? toApiDate(before.submissionDate) : undefined) !== bid.submissionDate &&
+        'date d’attribution',
+      (before.observations ?? '') !== (bid.observations ?? '') && 'observations',
+    ].filter(Boolean);
+    const updatedProject: Project = {
+      ...project,
+      dao: { ...project.dao, lots: updatedLots, stage: PROJECT_STAGES.AWARDING },
+      history: [
+        {
+          timestamp: new Date(),
+          // the correction is dated today: the award keeps its own date in the bid
+          actionDate: toApiDate(new Date()),
+          userId: user?.id!,
+          action: HISTORY_ACTIONS.LOT_AWARD_UPDATED,
+          details: `Attribution du lot ${lot.lotNumber} corrigée${changes.length ? ` : ${changes.join(', ')}` : ''}.`,
+          stage: PROJECT_STAGES.AWARDING,
+        },
+      ],
+    };
+    await updateProject(updatedProject);
+    toast({ title: 'Attribution corrigée', description: `Lot ${lot.lotNumber} : ${bid.companyName}.` });
   };
 
   const handlePassToContractualization = async (contractDate: Date) => {
@@ -373,7 +482,7 @@ export function NewAwardActions({ project }: NewAwardActionsProps) {
   return (
     <div className="space-y-4">
       <div className="space-y-1">
-        <h3 className="text-lg font-semibold">Attribuer le Marché par Lot</h3>
+        <h3 className="text-lg font-semibold">Attribuer le marché par lot</h3>
         <p className="text-sm text-muted-foreground">
           Attribuez chaque lot au soumissionnaire retenu avant de passer à la contractualisation.
         </p>
@@ -405,7 +514,7 @@ export function NewAwardActions({ project }: NewAwardActionsProps) {
                     <TableCell className="font-medium">{lot.title}</TableCell>
                     <TableCell>
                       <Badge variant="outline" className="font-normal">
-                        {lot.estimatedBudget?.toLocaleString('fr-FR') ?? '-'} MAD
+                        {formatMAD(lot.estimatedBudget)}
                       </Badge>
                     </TableCell>
                     <TableCell className="max-w-48 w-48">
@@ -432,15 +541,26 @@ export function NewAwardActions({ project }: NewAwardActionsProps) {
                       {lotStatus === 'unsuccessful' ? (
                         <span className="text-muted-foreground text-sm">—</span>
                       ) : lotStatus === 'awarded' ? (
-                        <Button size="sm" variant="outline" onClick={() => handleAwardDialogOpen(true, lot, true)}>
-                          <Eye className="mr-2 h-4 w-4" />
-                          Voir l'attributaire
-                        </Button>
+                        <div className="flex justify-end gap-2">
+                          <Button size="sm" variant="outline" onClick={() => handleAwardDialogOpen(true, lot, 'view')}>
+                            <Eye className="mr-2 h-4 w-4" />
+                            Voir l’attributaire
+                          </Button>
+                          <Button
+                            size="sm"
+                            variant="ghost"
+                            onClick={() => handleAwardDialogOpen(true, lot, 'edit')}
+                            aria-label={`Corriger l’attributaire du lot ${lot.lotNumber}`}
+                          >
+                            <Pencil className="mr-2 h-4 w-4" aria-hidden="true" />
+                            Corriger
+                          </Button>
+                        </div>
                       ) : (
                         <div className="flex gap-2 justify-end">
-                          <Button size="sm" onClick={() => handleAwardDialogOpen(true, lot, false)}>
+                          <Button size="sm" onClick={() => handleAwardDialogOpen(true, lot, 'add')}>
                             <Trophy className="mr-2 h-4 w-4" />
-                            Ajouter l'attributaire
+                            Ajouter l’attributaire
                           </Button>
                           <Button size="sm" variant="destructive" onClick={() => openLotInfructueuxDialog(true, lot)}>
                             <XCircle className="mr-2 h-4 w-4" />
@@ -464,10 +584,16 @@ export function NewAwardActions({ project }: NewAwardActionsProps) {
             <DialogTitle>
               {isViewMode
                 ? `Attributaire - Lot n°${selectedLot?.lotNumber}`
-                : `Ajouter l'attributaire - Lot n°${selectedLot?.lotNumber}`}
+                : editingBid
+                  ? `Corriger l’attributaire - Lot n°${selectedLot?.lotNumber}`
+                  : `Ajouter l’attributaire - Lot n°${selectedLot?.lotNumber}`}
             </DialogTitle>
             <DialogDescription>
-              {isViewMode ? "Détails de l'attributaire pour ce lot." : "Renseignez les informations de l'attributaire."}
+              {isViewMode
+                ? 'Détails de l’attributaire pour ce lot.'
+                : editingBid
+                  ? 'Corrigez ce qui a été mal saisi. La correction est enregistrée dans l’historique.'
+                  : 'Renseignez les informations de l’attributaire.'}
             </DialogDescription>
           </DialogHeader>
 
@@ -487,7 +613,7 @@ export function NewAwardActions({ project }: NewAwardActionsProps) {
 
                   <Separator />
 
-                  <div className="bg-primary/5 p-4 rounded-lg space-y-3">
+                  <div className="bg-primary-subtle p-4 rounded-lg space-y-3">
                     <div className="flex items-center justify-between">
                       <span className="font-semibold text-lg">{awardedBid.companyName}</span>
                       <Badge variant="outline" className="ml-2">
@@ -497,15 +623,15 @@ export function NewAwardActions({ project }: NewAwardActionsProps) {
                     </div>
                     <div className="grid grid-cols-2 gap-3 text-sm">
                       <div>
-                        <p className="text-muted-foreground">Identifiant Commun de l'Entreprise (ICE)</p>
+                        <p className="text-muted-foreground">Identifiant commun de l’Entreprise (ICE)</p>
                         <p className="font-medium">{awardedBid.taxId}</p>
                       </div>
                       <div>
-                        <p className="text-muted-foreground">Montant de l'offre</p>
-                        <p className="font-semibold">{awardedBid.amount?.toLocaleString('fr-FR')} MAD</p>
+                        <p className="text-muted-foreground">Montant de l’offre</p>
+                        <p className="font-semibold">{formatMAD(awardedBid.amount)}</p>
                       </div>
                       <div>
-                        <p className="text-muted-foreground">Délai d'exécution</p>
+                        <p className="text-muted-foreground">Délai d’exécution</p>
                         <p className="font-medium">{awardedBid.executionTimeframe}</p>
                       </div>
                       <div>
@@ -513,7 +639,7 @@ export function NewAwardActions({ project }: NewAwardActionsProps) {
                         <p className="font-medium">
                           {awardedBid.submissionDate
                             ? formatDateTime(awardedBid.submissionDate, 'd MMMM yyyy', false)
-                            : '-'}
+                            : '—'}
                         </p>
                       </div>
                     </div>
@@ -551,7 +677,7 @@ export function NewAwardActions({ project }: NewAwardActionsProps) {
                   return acc;
                 }, [] as Bid[]);
 
-                if (uniqueBids.length === 0) return null;
+                if (uniqueBids.length === 0 || editingBid) return null;
 
                 return (
                   <div className="space-y-2">
@@ -587,7 +713,7 @@ export function NewAwardActions({ project }: NewAwardActionsProps) {
                         >
                           <div className="text-left">
                             <p className="font-medium">{bid.companyName}</p>
-                            <p className="text-xs opacity-70">ICE: {bid.taxId}</p>
+                            <p className="text-xs">ICE: {bid.taxId}</p>
                           </div>
                         </Button>
                       ))}
@@ -599,18 +725,18 @@ export function NewAwardActions({ project }: NewAwardActionsProps) {
 
               <div className="grid grid-cols-2 gap-4">
                 <div className="space-y-2">
-                  <Label htmlFor="company-name">Nom de l'entreprise *</Label>
+                  <Label htmlFor="company-name">Nom de l’entreprise *</Label>
                   <Input
                     id="company-name"
                     value={companyName}
                     onChange={e => setCompanyName(e.target.value)}
-                    placeholder="Nom de l'entreprise"
+                    placeholder="Nom de l’entreprise"
                     disabled={!!selectedBidFromSuggestion}
                     required
                   />
                 </div>
                 <div className="space-y-2">
-                  <Label htmlFor="tax-id">Identifiant Commun de l'Entreprise (ICE) *</Label>
+                  <Label htmlFor="tax-id">Identifiant commun de l’Entreprise (ICE) *</Label>
                   <Input
                     id="tax-id"
                     inputMode="numeric"
@@ -628,18 +754,20 @@ export function NewAwardActions({ project }: NewAwardActionsProps) {
                   {!selectedBidFromSuggestion && iceError && <p className="text-xs text-destructive">{iceError}</p>}
                 </div>
                 <div className="space-y-2">
-                  <Label htmlFor="bid-amount">Montant de l'offre (MAD) *</Label>
+                  <Label htmlFor="bid-amount">Montant de l’offre (MAD) *</Label>
                   <Input
                     id="bid-amount"
                     type="number"
                     value={bidAmount}
                     onChange={e => setBidAmount(e.target.value)}
                     placeholder="0.00"
+                    aria-describedby="bid-amount-check"
                     required
                   />
+                  <AmountCheck id="bid-amount-check" amount={bidAmount} estimate={selectedLot?.estimatedBudget} />
                 </div>
                 <div className="space-y-2">
-                  <Label htmlFor="execution-timeframe">Délai d'Exécution *</Label>
+                  <Label htmlFor="execution-timeframe">Délai d’Exécution *</Label>
                   <div className="flex gap-2">
                     <Input
                       id="execution-timeframe"
@@ -668,7 +796,7 @@ export function NewAwardActions({ project }: NewAwardActionsProps) {
               </div>
 
               <div className="space-y-2">
-                <Label>Date d'attribution *</Label>
+                <Label>Date d’attribution *</Label>
                 <Popover open={isDatePickerOpen} onOpenChange={setIsDatePickerOpen}>
                   <PopoverTrigger asChild>
                     <Button
@@ -698,12 +826,12 @@ export function NewAwardActions({ project }: NewAwardActionsProps) {
               </div>
 
               <div className="space-y-2">
-                <Label htmlFor="observations">Observations (Optionnel)</Label>
+                <Label htmlFor="observations">Observations (optionnel)</Label>
                 <Textarea
                   id="observations"
                   value={observations}
                   onChange={e => setObservations(e.target.value)}
-                  placeholder="Remarques supplémentaires..."
+                  placeholder="Remarques supplémentaires…"
                 />
               </div>
             </div>
@@ -721,7 +849,7 @@ export function NewAwardActions({ project }: NewAwardActionsProps) {
                 </DialogClose>
                 <Button onClick={handleSubmitAwardedBid} disabled={!isFormValid || isSubmitting}>
                   <Trophy className="mr-2 h-4 w-4" />
-                  {isSubmitting ? 'Enregistrement...' : "Enregistrer l'attributaire"}
+                  {isSubmitting ? 'Enregistrement…' : editingBid ? 'Enregistrer la correction' : 'Enregistrer l’attributaire'}
                 </Button>
               </div>
             )}
@@ -729,7 +857,7 @@ export function NewAwardActions({ project }: NewAwardActionsProps) {
         </DialogContent>
       </Dialog>
 
-      {/* Lot Infructueux Confirmation Dialog */}
+      {/* Lot infructueux Confirmation Dialog */}
       <Dialog open={isLotInfructueuxDialogOpen} onOpenChange={openLotInfructueuxDialog}>
         <DialogContent>
           <DialogHeader>
@@ -740,7 +868,7 @@ export function NewAwardActions({ project }: NewAwardActionsProps) {
             </DialogDescription>
           </DialogHeader>
           <div className="space-y-2 py-4">
-            <Label>Date de l'action</Label>
+            <Label>Date de l’action</Label>
             <Popover open={isDatePickerOpen} onOpenChange={setIsDatePickerOpen}>
               <PopoverTrigger asChild>
                 <Button
@@ -771,7 +899,7 @@ export function NewAwardActions({ project }: NewAwardActionsProps) {
             </DialogClose>
             <Button variant="destructive" onClick={handleMarkLotUnsuccessful} disabled={!actionDate || isSubmitting}>
               <XCircle className="mr-2 h-4 w-4" />
-              {isSubmitting ? 'Enregistrement...' : 'Confirmer'}
+              {isSubmitting ? 'Enregistrement…' : 'Confirmer'}
             </Button>
           </DialogFooter>
         </DialogContent>
@@ -789,12 +917,12 @@ export function NewAwardActions({ project }: NewAwardActionsProps) {
             <DialogHeader>
               <DialogTitle>Passer à la contractualisation ?</DialogTitle>
               <DialogDescription>
-                Cette action va créer les marchés pour les lots attribués et passer le projet à l'étape de
+                Cette action va créer les marchés pour les lots attribués et passer le projet à l’étape de
                 contractualisation.
               </DialogDescription>
             </DialogHeader>
             <div className="space-y-2 py-4">
-              <Label>Date de l'action</Label>
+              <Label>Date de l’action</Label>
               <Popover open={isDatePickerOpen} onOpenChange={setIsDatePickerOpen}>
                 <PopoverTrigger asChild>
                   <Button
@@ -828,68 +956,25 @@ export function NewAwardActions({ project }: NewAwardActionsProps) {
                 disabled={!actionDate || isSubmitting}
               >
                 <FileSignature className="mr-2 h-4 w-4" />
-                {isSubmitting ? 'En cours...' : 'Confirmer'}
+                {isSubmitting ? 'En cours…' : 'Confirmer'}
               </Button>
             </DialogFooter>
           </DialogContent>
         </Dialog>
-        <Dialog onOpenChange={openInfructueuxDialog}>
-          <DialogTrigger asChild>
+        <ActionDialogWithDate
+          triggerButton={
             <Button size="lg" variant="destructive" className="w-full sm:w-auto">
               <OctagonX className="mr-2 h-4 w-4" />
-              Marquer l'appel d'offres comme infructueux
+              Marquer l’appel d’offres comme infructueux
             </Button>
-          </DialogTrigger>
-          <DialogContent>
-            <DialogHeader>
-              <DialogTitle>Déclarer l'appel d'offres infructueux ?</DialogTitle>
-              <DialogDescription>
-                Cette action est irréversible. Le projet sera retourné à l'étape "Elaboration" et devra être soumis à
-                nouveau pour validation.
-              </DialogDescription>
-            </DialogHeader>
-            <div className="space-y-2 py-4">
-              <Label>Date de l'action</Label>
-              <Popover open={isDatePickerOpen} onOpenChange={setIsDatePickerOpen}>
-                <PopoverTrigger asChild>
-                  <Button
-                    variant="outline"
-                    className={cn('w-full justify-start text-left font-normal', !actionDate && 'text-muted-foreground')}
-                  >
-                    <CalendarIcon className="mr-2 h-4 w-4" />
-                    {actionDate ? format(actionDate, 'd MMMM yyyy', { locale: fr }) : <span>Choisir une date</span>}
-                  </Button>
-                </PopoverTrigger>
-                <PopoverContent className="w-auto p-0">
-                  <Calendar
-                    disabled={actionDateDisabled(lastActionDate)}
-                    mode="single"
-                    selected={actionDate}
-                    onSelect={d => {
-                      setActionDate(d);
-                      setIsDatePickerOpen(false);
-                    }}
-                    initialFocus
-                  />
-                </PopoverContent>
-              </Popover>
-            </div>
-            <DialogFooter>
-              <DialogClose asChild>
-                <Button variant="outline">Annuler</Button>
-              </DialogClose>
-              <DialogClose asChild>
-                <Button
-                  onClick={() => handleDeclareUnsuccessful(actionDate!)}
-                  className="bg-destructive hover:bg-destructive/90"
-                  disabled={!actionDate}
-                >
-                  Confirmer
-                </Button>
-              </DialogClose>
-            </DialogFooter>
-          </DialogContent>
-        </Dialog>
+          }
+          title="Déclarer l’appel d’offres infructueux ?"
+          description="Le dossier sera clôturé sans attribution et le Service Technique en sera informé. Cette action est irréversible."
+          onConfirm={date => handleDeclareUnsuccessful(date)}
+          lastActionDate={lastActionDate}
+          confirmButtonVariant="destructive"
+          confirmButtonText="Déclarer infructueux"
+        />
       </div>
     </div>
   );

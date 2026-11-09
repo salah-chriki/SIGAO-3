@@ -7,13 +7,16 @@ import { useDivisionStore } from '@/stores/division-store';
 import { useProjectStore } from '@/stores/project-store';
 import type { Direction, ProjectStage } from '@/lib/types';
 import { STAGES, STAGE_DISPLAY_NAMES } from '@/lib/organization';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Card, CardContent } from '@/components/ui/card';
+import { ProcessTableSkeleton } from '@/components/ui/loading-skeletons';
+import { LoadError } from '@/components/shared/load-error';
+import { PageHeader } from '@/components/ui/page-header';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Badge } from '@/components/ui/badge';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Label } from '@/components/ui/label';
 import { Button } from '@/components/ui/button';
-import { Network, Download, ArrowUpDown, SlidersHorizontal } from 'lucide-react';
+import { Download, ArrowUpDown, SlidersHorizontal } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useToast } from '@/hooks/use-toast';
 import { exportToCSV, exportToExcel } from '@/lib/export-utils';
@@ -41,10 +44,9 @@ type ProcessOverviewProps = {
   exportFileName: string;
 };
 
+// A count is not a status: no red for "many drafts". Neutral, fixed-width digits so columns line up.
 const getCountBadge = (count: number) => {
-  if (count === 0) return <span className="text-muted-foreground">-</span>;
-  if (count > 5) return <Badge variant="destructive">{count}</Badge>;
-  if (count > 2) return <Badge variant="warning">{count}</Badge>;
+  if (count === 0) return <span className="text-muted-foreground">—</span>;
   return <Badge variant="secondary">{count}</Badge>;
 };
 
@@ -52,7 +54,7 @@ export function ProcessOverview({ description, exportFileName }: ProcessOverview
   const { user } = useAuthStore();
   const { directions } = useDirectionStore();
   const { divisions } = useDivisionStore();
-  const { summaryProjects, fetchSummary, _summaryHydrated } = useProjectStore();
+  const { summaryProjects, fetchSummary, _summaryHydrated, _summaryError } = useProjectStore();
   const { toast } = useToast();
 
   const [selectedDirection, setSelectedDirection] = useState('all');
@@ -174,7 +176,7 @@ export function ProcessOverview({ description, exportFileName }: ProcessOverview
         const row: any = {
           Direction: group.name,
           Division: division.name,
-          'Total Projets': division.totalProjects,
+          'Total projets': division.totalProjects,
         };
 
         STAGES.forEach(stage => {
@@ -198,8 +200,8 @@ export function ProcessOverview({ description, exportFileName }: ProcessOverview
     } catch {
       toast({
         variant: 'destructive',
-        title: "Erreur d'export",
-        description: "Impossible d'exporter les données au format CSV.",
+        title: "Erreur d’export",
+        description: "Impossible d’exporter les données au format CSV.",
       });
     }
   };
@@ -214,8 +216,8 @@ export function ProcessOverview({ description, exportFileName }: ProcessOverview
     } catch {
       toast({
         variant: 'destructive',
-        title: "Erreur d'export",
-        description: "Impossible d'exporter les données au format Excel.",
+        title: "Erreur d’export",
+        description: "Impossible d’exporter les données au format Excel.",
       });
     }
   };
@@ -246,26 +248,18 @@ export function ProcessOverview({ description, exportFileName }: ProcessOverview
   );
 
   return (
-    <div>
+    <div className="space-y-6">
+      <PageHeader title="Suivi des processus" description={description} />
       <Card>
-        <CardHeader>
-          <div className="flex items-center gap-4">
-            <Network className="w-8 h-8 text-primary" />
-            <div>
-              <CardTitle>Suivi des Processus</CardTitle>
-              <CardDescription>{description}</CardDescription>
-            </div>
-          </div>
-        </CardHeader>
-        <CardContent className="space-y-6">
-          <div className="flex flex-col md:flex-row gap-4 justify-between items-center p-4 border rounded-lg bg-muted/50">
-            <div className="flex items-center gap-4">
-              <SlidersHorizontal className="w-5 h-5" />
-              <div className="flex items-center gap-2">
+        <CardContent className="space-y-6 pt-4 sm:pt-6">
+          <div className="flex flex-col md:flex-row gap-4 justify-between items-center p-4 border rounded-lg bg-muted-subtle">
+            <div className="flex w-full min-w-0 items-center gap-4 md:w-auto">
+              <SlidersHorizontal className="size-5 shrink-0 text-muted-foreground" aria-hidden="true" />
+              <div className="flex min-w-0 flex-1 items-center gap-2">
                 <Label htmlFor="direction-filter">Direction</Label>
                 <Select value={selectedDirection} onValueChange={setSelectedDirection}>
-                  <SelectTrigger id="direction-filter" className="w-[280px]">
-                    <SelectValue placeholder="Filtrer par direction..." />
+                  <SelectTrigger id="direction-filter" className="w-full md:w-72">
+                    <SelectValue placeholder="Filtrer par direction…" />
                   </SelectTrigger>
                   <SelectContent>
                     <SelectItem value="all">Toutes les directions</SelectItem>
@@ -290,6 +284,12 @@ export function ProcessOverview({ description, exportFileName }: ProcessOverview
             </div>
           </div>
 
+          {/* Until the summary answers every count would read 0: rows of placeholders instead, then the table */}
+          {_summaryError && !_summaryHydrated ? (
+            <LoadError title="Le suivi des processus n’a pas pu être chargé" onRetry={() => fetchSummary()} />
+          ) : !_summaryHydrated ? (
+            <ProcessTableSkeleton />
+          ) : (
           <div className="border rounded-lg">
             <Table>
               <TableHeader>
@@ -310,7 +310,7 @@ export function ProcessOverview({ description, exportFileName }: ProcessOverview
                     group.divisions.map((division, divisionIndex) => (
                       <TableRow key={`${group.name}-${division.name}`}>
                         {divisionIndex === 0 && (
-                          <TableCell rowSpan={group.divisions.length} className="font-bold align-middle bg-muted/50">
+                          <TableCell rowSpan={group.divisions.length} className="font-semibold align-middle bg-muted-subtle">
                             {group.name}
                           </TableCell>
                         )}
@@ -334,6 +334,7 @@ export function ProcessOverview({ description, exportFileName }: ProcessOverview
               </TableBody>
             </Table>
           </div>
+          )}
         </CardContent>
       </Card>
     </div>

@@ -40,17 +40,17 @@ export function DocumentItem({
     <article
       className={cn(
         'group relative p-2 border rounded transition-all duration-200',
-        'hover:shadow-sm hover:border-primary/20 focus-within:ring-1 focus-within:ring-primary/20',
-        status.status === 'draft' && 'border-dashed border-orange-200 bg-orange-50/30',
-        status.status === 'uploaded' && 'border-green-200 bg-green-50/30',
-        status.status === 'pending' && 'border-blue-200 bg-blue-50/30'
+        'hover:shadow-sm hover:border-primary-border focus-within:ring-1 focus-within:ring-primary-border',
+        status.status === 'draft' && 'border-dashed border-warning-border bg-warning-subtle',
+        status.status === 'uploaded' && 'border-success-border bg-success-subtle',
+        status.status === 'pending' && 'border-primary-border bg-primary-subtle'
       )}
       aria-labelledby={`document-${document.name}-title`}
     >
       <div className="flex items-start gap-2">
         {/* File Icon with status indicator */}
         <div className="relative flex-shrink-0">
-          <div className="flex items-center justify-center w-8 h-8 rounded bg-white shadow-sm border">
+          <div className="flex items-center justify-center w-8 h-8 rounded bg-card shadow-sm border">
             {React.createElement(getFileIcon(document.name), {
               className: 'h-4 w-4 text-muted-foreground',
               'aria-hidden': true,
@@ -59,7 +59,7 @@ export function DocumentItem({
           <div className="absolute -top-1 -right-1">
             <Badge
               variant={status.variant}
-              className="text-xs px-1 py-0 h-4 flex items-center gap-0.5 shadow-sm"
+              className="text-xs px-1 py-0 h-4 flex items-center gap-1 shadow-sm"
               aria-label={`Statut: ${status.label}`}
             >
               <StatusIcon className="h-2 w-2" aria-hidden="true" />
@@ -74,13 +74,13 @@ export function DocumentItem({
             <div className="min-w-0 flex-1">
               <h3
                 id={`document-${document.name}-title`}
-                className="font-medium text-xs text-gray-900 truncate"
+                className="font-medium text-xs text-foreground truncate"
                 title={document.name}
               >
                 {document.name}
               </h3>
 
-              <div className="flex items-center gap-2 text-xs text-muted-foreground mt-0.5 flex-wrap">
+              <div className="flex items-center gap-2 text-xs text-muted-foreground mt-1 flex-wrap">
                 <span className="flex items-center gap-1 whitespace-nowrap">
                   <FileText className="h-2.5 w-2.5" aria-hidden="true" />
                   <span aria-label={`Taille du fichier: ${formatFileSize(document.size)}`}>
@@ -91,7 +91,7 @@ export function DocumentItem({
                 {document.category && (
                   <Badge
                     variant="outline"
-                    className="text-xs px-1.5 py-0"
+                    className="text-xs px-2 py-0"
                     aria-label={`Catégorie: ${document.category}`}
                   >
                     {document.category}
@@ -129,7 +129,7 @@ export function DocumentItem({
           {/* Document Category Display */}
           {document.category && (
             <div
-              className="text-xs text-muted-foreground bg-muted/20 rounded px-1.5 py-0.5 max-w-fit mt-1"
+              className="text-xs text-muted-foreground bg-muted-subtle rounded px-2 py-1 max-w-fit mt-1"
               aria-label={`Catégorie complète: ${document.category}`}
             >
               {document.category}

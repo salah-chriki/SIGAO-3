@@ -77,3 +77,6 @@ src/node_modules/
 
 # pdf.js worker, copied from node_modules by scripts/copy-pdf-worker.mjs
 /public/pdf.worker.min.mjs
+
+# Visual audit output (screenshots, seed ids, review page) — regenerate with scripts/design-audit
+/docs/design-audit/out/

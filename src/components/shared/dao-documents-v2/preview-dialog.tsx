@@ -96,7 +96,7 @@ export function PreviewDialog({
         tabIndex={0}
         role="region"
         aria-label={`Contenu de ${doc.name}`}
-        className="min-h-0 flex-1 overflow-auto rounded-md border bg-muted/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        className="min-h-0 flex-1 overflow-auto rounded-md border bg-muted-subtle focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
       >
         {failed && (
           <p className="p-6 text-sm text-destructive">L’aperçu n’a pas pu être affiché. Téléchargez le fichier pour le lire.</p>
@@ -239,7 +239,7 @@ function PdfPreview({
     <div className="flex min-h-full flex-col">
       <div className="sticky top-0 z-10 flex flex-wrap items-center gap-1 border-b bg-card px-2 py-1 text-xs text-muted-foreground">
         <span className="px-1">{pdf ? `${pdf.numPages} page${pdf.numPages > 1 ? 's' : ''}` : 'PDF'}</span>
-        <div className="ml-auto flex items-center gap-0.5" role="group" aria-label="Zoom">
+        <div className="ml-auto flex items-center gap-1" role="group" aria-label="Zoom">
           <Button size="icon" variant="ghost" className="h-7 w-7" onClick={() => step(-1)} disabled={!pdf || (zoom ?? 1) <= ZOOMS[0]} aria-label="Réduire" title="Réduire">
             <ZoomOut />
           </Button>
@@ -356,6 +356,7 @@ function PdfPage({
   const w = base ? Math.floor(base.w * scale) : fitWidth;
   const h = base ? Math.floor(base.h * scale) : Math.floor(fitWidth * 1.414);
   return (
+    // design-token-ignore: a rendered PDF page is white paper whatever the theme
     <div ref={holder} className="mx-auto bg-white shadow-sm ring-1 ring-black/5" style={{ width: w, height: h }}>
       <canvas ref={canvas} role="img" aria-label={`Page ${pageNumber} sur ${pdf.numPages}`} style={{ width: w, height: h }} className="block" />
     </div>
@@ -401,7 +402,7 @@ function WordPreview({ blob, onRendered, onError }: { blob: Blob; onRendered: ()
       {!ready && <Preparing label="Word" />}
       <div
         ref={box}
-        className="[&_.docx-wrapper]:!items-start [&_.docx-wrapper]:!bg-transparent [&_.docx-wrapper]:!p-2 [&_section.docx]:!mb-4 [&_section.docx]:shadow"
+        className="[&_.docx-wrapper]:!items-start [&_.docx-wrapper]:!bg-transparent [&_.docx-wrapper]:!p-2 [&_section.docx]:!mb-4 [&_section.docx]:shadow-sm"
       />
     </div>
   );
@@ -487,7 +488,7 @@ function ExcelPreview({ blob, onRendered, onError }: { blob: Blob; onRendered: (
             role="tab"
             aria-selected={i === active}
             onClick={() => setActive(i)}
-            className={cn('whitespace-nowrap rounded px-3 py-1.5 text-sm', i === active ? 'bg-info/10 font-medium text-info-text' : 'hover:bg-muted')}
+            className={cn('whitespace-nowrap rounded px-3 py-2 text-sm', i === active ? 'bg-info-subtle font-medium text-info-text' : 'hover:bg-muted')}
           >
             {s.name}
           </button>

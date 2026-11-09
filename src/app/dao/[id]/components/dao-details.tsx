@@ -1,5 +1,6 @@
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
+import { PriorityBadge } from '@/components/ui/status-badge';
 import { Button } from '@/components/ui/button';
 import {
   Dialog,
@@ -18,6 +19,7 @@ import { LotsList } from './lots-list';
 import { MarketsList } from './markets-list';
 import { EditableDaoDocuments } from '@/components/shared/editable-dao-documents';
 import { PROJECT_STAGES } from '@/lib/organization';
+import { formatMAD } from '@/lib/format-amount';
 
 interface DaoDetailsProps {
   project: Project;
@@ -43,18 +45,18 @@ export function DaoDetails({ project, user, canEditDocuments = false, children, 
     <Card>
       <CardHeader>
         <CardTitle>{project.name}</CardTitle>
-        <CardDescription>Récapitulatif des informations de l'appel d'offres.</CardDescription>
+        <CardDescription>Récapitulatif des informations de l’appel d’offres.</CardDescription>
       </CardHeader>
       <CardContent className="space-y-6">
         <div className="grid md:grid-cols-2 gap-4 text-sm">
           <div className="space-y-1">
-            <p className="font-medium text-muted-foreground">Projet Associé</p>
+            <p className="font-medium text-muted-foreground">Projet associé</p>
             {projectMaster ? (
               <Dialog>
                 <DialogTrigger asChild>
                   <Button
                     variant="link"
-                    className="p-0 h-auto justify-start text-left text-sm font-normal leading-tight min-w-0 max-w-full"
+                    className="h-auto min-h-6 min-w-0 max-w-full justify-start p-0 text-left text-sm font-normal"
                     title={projectMaster.title}
                   >
                     <span className="truncate block">{projectMaster.title}</span>
@@ -84,7 +86,7 @@ export function DaoDetails({ project, user, canEditDocuments = false, children, 
                       <div className="space-y-1">
                         <p className="font-medium text-muted-foreground">Priorité</p>
                         <p>
-                          <Badge variant="outline">{projectMaster.priority}</Badge>
+                          <PriorityBadge priority={projectMaster.priority} />
                         </p>
                       </div>
                       <div className="space-y-1">
@@ -98,7 +100,7 @@ export function DaoDetails({ project, user, canEditDocuments = false, children, 
                         <p>{projectMaster.nature || 'Non défini'}</p>
                       </div>
                       <div className="space-y-1">
-                        <p className="font-medium text-muted-foreground">Mode passation</p>
+                        <p className="font-medium text-muted-foreground">Mode de passation</p>
                         <p>{projectMaster.passationMode || 'Non défini'}</p>
                       </div>
                     </div>
@@ -109,7 +111,7 @@ export function DaoDetails({ project, user, canEditDocuments = false, children, 
                           <Badge
                             className={
                               projectMaster.isPpm
-                                ? 'bg-success/10 text-success border-success/30'
+                                ? 'bg-success-subtle text-success border-success-border'
                                 : 'bg-muted text-muted-foreground border-border'
                             }
                           >
@@ -132,8 +134,8 @@ export function DaoDetails({ project, user, canEditDocuments = false, children, 
             </p>
           </div>
           <div className="space-y-1">
-            <p className="font-medium text-muted-foreground">Budget Estimé</p>
-            <p className="font-semibold">{project.dao.estimatedBudget?.toLocaleString('fr-FR')} MAD</p>
+            <p className="font-medium text-muted-foreground">Budget estimé</p>
+            <p className="font-semibold">{formatMAD(project.dao.estimatedBudget)}</p>
           </div>
           {project.dao.expectedLaunchDate && (
             <div className="space-y-1">
@@ -145,7 +147,7 @@ export function DaoDetails({ project, user, canEditDocuments = false, children, 
             <div className="space-y-1">
               <p className="font-medium text-muted-foreground">Priorité</p>
               <p className="font-semibold">
-                <Badge variant="outline">{project.dao.priority}</Badge>
+                <PriorityBadge priority={project.dao.priority} />
               </p>
             </div>
           )}
@@ -157,7 +159,7 @@ export function DaoDetails({ project, user, canEditDocuments = false, children, 
           )}
           {project.dao.passationMode && (
             <div className="space-y-1">
-              <p className="font-medium text-muted-foreground">Mode passation</p>
+              <p className="font-medium text-muted-foreground">Mode de passation</p>
               <p className="font-semibold">{project.dao.passationMode}</p>
             </div>
           )}
@@ -186,7 +188,7 @@ export function DaoDetails({ project, user, canEditDocuments = false, children, 
           project={project}
           user={user}
           canEdit={canEditDocuments}
-          title="Documents de l'appel d'offres"
+          title="Documents de l’appel d’offres"
           onDocumentsChange={onDocumentsChange}
         />
 

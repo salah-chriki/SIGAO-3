@@ -20,53 +20,59 @@ import { ProvisionalTimeline } from './provisional-timeline';
 import { useProjectMasterStore } from '@/stores/project-master-store';
 import { useAuthStore } from '@/stores/auth-store';
 import { useDocumentStore } from '@/stores/document-store';
-import { Badge } from '@/components/ui/badge';
+import { StageBadge } from '@/components/ui/status-badge';
 import { useDirectionStore } from '@/stores/direction-store';
 import { useDivisionStore } from '@/stores/division-store';
 import { Skeleton } from '@/components/ui/skeleton';
-import {
-  STAGE_DISPLAY_NAMES,
-  stageVariantMap,
-  PROJECT_STAGES,
-  HISTORY_ACTIONS,
-  CE_FULL_NAME,
-  isClosedUnsuccessful,
-} from '@/lib/organization';
+import { LoadingRegion } from '@/components/ui/loading-skeletons';
+import { PROJECT_STAGES, HISTORY_ACTIONS, CE_FULL_NAME, isClosedUnsuccessful } from '@/lib/organization';
 import { HistoryLog } from '@/components/shared/history-log';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { DaoDetails } from './dao-details';
 import { hasUserPermission } from '@/lib/user-permissions';
 import { useDocumentConsultation } from '@/hooks/useDocumentConsultation';
 import { useDocumentValidation } from '@/hooks/useDocumentValidation';
-import { checkPhaseGating, getPhaseGatingWarningMessage } from '@/lib/phase-gating';
+import { checkPhaseGating, gateBlockedReason, getPhaseGatingWarningMessage } from '@/lib/phase-gating';
 import { DocumentChecklist } from '@/components/shared/document-checklist';
 import { ConsultationChecklist } from './consultation-checklist';
+import { DecisionSummary } from './decision-summary';
+import { getRoleFullName } from '@/lib/role-labels';
 import { mapCategoryToFrontend } from '@/lib/document-category-mapping';
+
+// Placeholder of a lazily loaded action panel, at its usual height; held back briefly like every loading state
+const panelSkeleton = (height: string) =>
+  function PanelSkeleton() {
+    return (
+      <LoadingRegion label="Chargement des actions">
+        <Skeleton className={height} />
+      </LoadingRegion>
+    );
+  };
 
 // Dynamic imports for action components
 const ValidationActions = dynamic(() => import('./sm-dao-actions/validation-actions').then(m => m.ValidationActions), {
-  loading: () => <Skeleton className="h-24" />,
+  loading: panelSkeleton('h-24'),
 });
 const PublicationActions = dynamic(
   () => import('./sm-dao-actions/publication-actions').then(m => m.PublicationActions),
-  { loading: () => <Skeleton className="h-32" /> }
+  { loading: panelSkeleton('h-32') }
 );
 const BiddingActions = dynamic(() => import('./sm-dao-actions/bidding-actions').then(m => m.BiddingActions), {
-  loading: () => <Skeleton className="h-24" />,
+  loading: panelSkeleton('h-24'),
 });
 const NewAwardActions = dynamic(() => import('./sm-dao-actions/new-award-actions').then(m => m.NewAwardActions), {
-  loading: () => <Skeleton className="h-24" />,
+  loading: panelSkeleton('h-24'),
 });
 const ContractingActions = dynamic(
   () => import('./sm-dao-actions/contracting-actions').then(m => m.ContractingActions),
-  { loading: () => <Skeleton className="h-48" /> }
+  { loading: panelSkeleton('h-48') }
 );
 const ExecutionActions = dynamic(() => import('./sm-dao-actions/execution-actions').then(m => m.ExecutionActions), {
-  loading: () => <Skeleton className="h-24" />,
+  loading: panelSkeleton('h-24'),
 });
 const LiquidationActions = dynamic(
   () => import('./sm-dao-actions/liquidation-actions').then(m => m.LiquidationActions),
-  { loading: () => <Skeleton className="h-24" /> }
+  { loading: panelSkeleton('h-24') }
 );
 
 interface SmDaoViewProps {
@@ -150,6 +156,15 @@ export default function SmDaoView({ project, user }: SmDaoViewProps) {
     };
   }, [project.id, project.dao.documents, storedDocuments, fetchDocuments]);
 
+  // The validation gate, shown before the click: "Transmettre" and "Retourner" wait until it passes
+  const validationBlockedReason =
+    project.stage === PROJECT_STAGES.VALIDATION_SM
+      ? gateBlockedReason(
+          checkPhaseGating(documents || [], PROJECT_STAGES.VALIDATION_SM, getConsultedIds()),
+          documentsLoadFailed
+        )
+      : null;
+
   // Get awarded bids from lots (new architecture)
   const awardedBids = useMemo(() => {
     return project.dao.lots
@@ -176,28 +191,30 @@ export default function SmDaoView({ project, user }: SmDaoViewProps) {
       ? [...revisions].sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime())[0]
       : null;
 
-  const runAction = async (action: () => Promise<any>) => {
+  /** Runs an action; true when it was recorded (the action returns false when it stopped before saving). */
+  const runAction = async (action: () => Promise<unknown>): Promise<boolean> => {
     setIsActionLoading(true);
     try {
-      await action();
+      return (await action()) !== false;
     } catch (error) {
-      handleApiError(error, "exécution de l'action");
+      handleApiError(error, 'exécution de l’action');
+      return false;
     } finally {
       setIsActionLoading(false);
     }
   };
 
   const handleSendToCE = async (actionDate: Date, reference?: string) => {
-    await runAction(async () => {
+    return runAction(async () => {
       // Check document requirements and consultation before sending to CE
       if (documentsLoadFailed) {
         toast({
           title: 'Avertissement',
           description:
-            "Les documents n'ont pas pu être chargés : leur consultation ne peut pas être vérifiée. Veuillez recharger la page.",
+            'Les documents n’ont pas pu être chargés : leur consultation ne peut pas être vérifiée. Veuillez recharger la page.',
           duration: 10000,
         });
-        return;
+        return false;
       }
       const validationMap = new Map(
         Array.from(getAllValidations().entries()).map(([docId, validation]) => [docId, validation.status])
@@ -214,7 +231,7 @@ export default function SmDaoView({ project, user }: SmDaoViewProps) {
           description: getPhaseGatingWarningMessage(gatingCheck, PROJECT_STAGES.VALIDATION_SM),
           duration: 10000,
         });
-        return;
+        return false;
       }
 
       // Require reference to be provided manually (AUTO_GENERATE temporarily disabled)
@@ -268,16 +285,16 @@ export default function SmDaoView({ project, user }: SmDaoViewProps) {
           userRole: 'CE',
           actorId: user.id,
           projectId: project.id,
-          message: `L'appel d'offres "${project.name}" vous a été soumis pour évaluation.`,
+          message: `L’appel d’offres "${project.name}" vous a été soumis pour évaluation.`,
         });
       }
 
-      showSuccess('Transmis!', `L'appel d'offres a été envoyé au ${CE_FULL_NAME} pour évaluation.`);
+      showSuccess('Transmis!', `L’appel d’offres a été envoyé au ${CE_FULL_NAME} pour évaluation.`);
     });
   };
 
   const handleReturnToST = async (actionDate: Date, comments: string) => {
-    await runAction(async () => {
+    return runAction(async () => {
       if (!comments) {
         throw new Error('Les commentaires sont obligatoires.');
       }
@@ -287,10 +304,10 @@ export default function SmDaoView({ project, user }: SmDaoViewProps) {
         toast({
           title: 'Avertissement',
           description:
-            "Les documents n'ont pas pu être chargés : leur consultation ne peut pas être vérifiée. Veuillez recharger la page.",
+            'Les documents n’ont pas pu être chargés : leur consultation ne peut pas être vérifiée. Veuillez recharger la page.',
           duration: 10000,
         });
-        return;
+        return false;
       }
       const validationMap = new Map(
         Array.from(getAllValidations().entries()).map(([docId, validation]) => [docId, validation.status])
@@ -307,7 +324,7 @@ export default function SmDaoView({ project, user }: SmDaoViewProps) {
           description: getPhaseGatingWarningMessage(gatingCheck, PROJECT_STAGES.VALIDATION_SM),
           duration: 10000,
         });
-        return;
+        return false;
       }
 
       const updatedProject: Project = {
@@ -347,7 +364,7 @@ export default function SmDaoView({ project, user }: SmDaoViewProps) {
   };
 
   const handleSignDao = async (actionDate: Date) => {
-    await runAction(async () => {
+    return runAction(async () => {
       const updatedProject: Project = {
         ...project,
         dao: { ...project.dao, daoSigned: true },
@@ -362,12 +379,12 @@ export default function SmDaoView({ project, user }: SmDaoViewProps) {
         ],
       };
       await updateProject(updatedProject);
-      toast({ title: 'Signé!', description: "L'appel d'offres a été signé par le Service Marché." });
+      toast({ title: 'Signé!', description: 'L’appel d’offres a été signé par le Service Marché.' });
     });
   };
 
   const handlePublishTender = async (actionDate: Date, overrideJustification?: string) => {
-    await runAction(async () => {
+    return runAction(async () => {
       // Publishing over the SB's réserve: its own history code with the justification, and the SB's réserve is
       // closed (treated) by this decision (audit R6)
       const overridesSbReserve = !!overrideJustification;
@@ -406,7 +423,7 @@ export default function SmDaoView({ project, user }: SmDaoViewProps) {
           userRole: 'SB',
           actorId: user.id,
           projectId: project.id,
-          message: `Votre réserve sur l'estimation de "${project.name}" a été examinée : le Service Marché a décidé de publier l'appel d'offres. Justification : ${overrideJustification}`,
+          message: `Votre réserve sur l’estimation de "${project.name}" a été examinée : le Service Marché a décidé de publier l’appel d’offres. Justification : ${overrideJustification}`,
         });
       }
 
@@ -417,12 +434,12 @@ export default function SmDaoView({ project, user }: SmDaoViewProps) {
       //   message: `Votre DAO "${project.name}" a été publié et est maintenant en phase d'attribution.`,
       // });
 
-      toast({ title: "Appel d'Offres Publié!", description: 'Le projet est maintenant visible publiquement.' });
+      toast({ title: 'Appel d’Offres publié !', description: 'Le projet est maintenant visible publiquement.' });
     });
   };
 
   const handleTransmitToCommission = async (actionDate: Date) => {
-    await runAction(async () => {
+    return runAction(async () => {
       const updatedProject: Project = {
         ...project,
         dao: { ...project.dao, commissionTransmission: true, stage: PROJECT_STAGES.TENDERING },
@@ -437,12 +454,12 @@ export default function SmDaoView({ project, user }: SmDaoViewProps) {
         ],
       };
       await updateProject(updatedProject);
-      toast({ title: 'Transmis!', description: "L'appel d'offres a été transmis à la commission." });
+      toast({ title: 'Transmis!', description: 'L’appel d’offres a été transmis à la commission.' });
     });
   };
 
   const handleEndBidding = async (actionDate: Date) => {
-    await runAction(async () => {
+    return runAction(async () => {
       const updatedProject: Project = {
         ...project,
         dao: { ...project.dao, stage: PROJECT_STAGES.AWARDING },
@@ -457,7 +474,7 @@ export default function SmDaoView({ project, user }: SmDaoViewProps) {
         ],
       };
       await updateProject(updatedProject);
-      toast({ title: 'Étape suivante', description: "Le projet est maintenant en phase d'attribution." });
+      toast({ title: 'Étape suivante', description: 'Le projet est maintenant en phase d’attribution.' });
     });
   };
 
@@ -465,9 +482,9 @@ export default function SmDaoView({ project, user }: SmDaoViewProps) {
     // by id or reference, like every other market handler (this one used to match the id only)
     const isTarget = (m: { id?: string; reference?: string }) => m.id === marketId || m.reference === marketId;
     const targetMarket = project.markets?.find(isTarget);
-    if (!targetMarket) return;
+    if (!targetMarket) return false;
 
-    await runAction(async () => {
+    return runAction(async () => {
       // Require reference to be provided manually (AUTO_GENERATE temporarily disabled)
       if (!providedReference?.trim() && !targetMarket.reference) {
         throw new Error('La référence du marché est obligatoire.');
@@ -512,15 +529,15 @@ export default function SmDaoView({ project, user }: SmDaoViewProps) {
           message: `Le marché ${generatedReference} a été signé par le titulaire.`,
         });
       }
-      toast({ title: 'Signature Titulaire', description: `Le titulaire a signé le marché ${generatedReference}.` });
+      toast({ title: 'Signature titulaire', description: `Le titulaire a signé le marché ${generatedReference}.` });
     });
   };
 
   const handleApproveMarket = async (actionDate: Date, marketId: string) => {
     const targetMarket = project.markets?.find(m => m.id === marketId || m.reference === marketId);
-    if (!targetMarket) return;
+    if (!targetMarket) return false;
 
-    await runAction(async () => {
+    return runAction(async () => {
       const updatedMarkets = (project.markets || []).map(m => {
         if (m.id === marketId || m.reference === marketId) {
           if (!m.contract) {
@@ -545,15 +562,15 @@ export default function SmDaoView({ project, user }: SmDaoViewProps) {
         ],
       };
       await updateProject(updatedProject);
-      toast({ title: 'Marché Approuvé', description: `${targetMarket.reference} est prêt pour la suite.` });
+      toast({ title: 'Marché approuvé', description: `${targetMarket.reference} est prêt pour la suite.` });
     });
   };
 
   const handleVisaMarket = async (actionDate: Date, marketId: string) => {
     const targetMarket = project.markets?.find(m => m.id === marketId || m.reference === marketId);
-    if (!targetMarket) return;
+    if (!targetMarket) return false;
 
-    await runAction(async () => {
+    return runAction(async () => {
       const updatedMarkets = (project.markets || []).map(m => {
         if (m.id === marketId || m.reference === marketId) {
           if (!m.contract) {
@@ -578,15 +595,15 @@ export default function SmDaoView({ project, user }: SmDaoViewProps) {
         ],
       };
       await updateProject(updatedProject);
-      toast({ title: 'Marché Visé', description: `${targetMarket.reference} est prêt pour la notification.` });
+      toast({ title: 'Marché visé', description: `${targetMarket.reference} est prêt pour la notification.` });
     });
   };
 
   const handleNotifyApproval = async (actionDate: Date, marketId: string) => {
     const targetMarket = project.markets?.find(m => m.id === marketId || m.reference === marketId);
-    if (!targetMarket) return;
+    if (!targetMarket) return false;
 
-    await runAction(async () => {
+    return runAction(async () => {
       const updatedMarkets = (project.markets || []).map(m => {
         if (m.id === marketId || m.reference === marketId) {
           if (!m.contract) {
@@ -612,7 +629,7 @@ export default function SmDaoView({ project, user }: SmDaoViewProps) {
       };
       await updateProject(updatedProject);
       toast({
-        title: 'Approbation Notifiée',
+        title: 'Approbation notifiée',
         description: `Le prestataire de ${targetMarket.reference} a été notifié.`,
       });
     });
@@ -620,9 +637,9 @@ export default function SmDaoView({ project, user }: SmDaoViewProps) {
 
   const handleConfirmMarketHandover = async (actionDate: Date, marketId: string) => {
     const targetMarket = project.markets?.find(m => m.id === marketId || m.reference === marketId);
-    if (!targetMarket) return;
+    if (!targetMarket) return false;
 
-    await runAction(async () => {
+    return runAction(async () => {
       const updatedMarkets = (project.markets || []).map(m => {
         if (m.id === marketId || m.reference === marketId) {
           if (!m.contract) {
@@ -656,9 +673,9 @@ export default function SmDaoView({ project, user }: SmDaoViewProps) {
 
   const handleConfirmFinalGuarantee = async (actionDate: Date, marketId: string) => {
     const targetMarket = project.markets?.find(m => m.id === marketId || m.reference === marketId);
-    if (!targetMarket) return;
+    if (!targetMarket) return false;
 
-    await runAction(async () => {
+    return runAction(async () => {
       const updatedMarkets = (project.markets || []).map(m => {
         if (m.id === marketId || m.reference === marketId) {
           if (!m.contract) {
@@ -692,9 +709,9 @@ export default function SmDaoView({ project, user }: SmDaoViewProps) {
 
   const handleStartExecution = async (osNotificationDate: Date, osEffectiveDate: Date, marketId: string) => {
     const targetMarket = project.markets?.find(m => m.id === marketId || m.reference === marketId);
-    if (!targetMarket) return;
+    if (!targetMarket) return false;
 
-    await runAction(async () => {
+    return runAction(async () => {
       const updatedMarkets = (project.markets || []).map(m => {
         if (m.id === marketId || m.reference === marketId) {
           if (!m.contract) {
@@ -733,14 +750,14 @@ export default function SmDaoView({ project, user }: SmDaoViewProps) {
       await updateProject(updatedProject);
 
       toast({
-        title: 'Exécution Démarrée!',
-        description: `${targetMarket.reference} est officiellement en phase d'exécution.`,
+        title: 'Exécution démarrée !',
+        description: `${targetMarket.reference} est officiellement en phase d’exécution.`,
       });
     });
   };
 
   const handleStopOrder = async (reason: string, actionDate: Date) => {
-    await runAction(async () => {
+    return runAction(async () => {
       if (!project.execution) {
         throw new Error('Aucune execution associee a ce projet.');
       }
@@ -764,14 +781,14 @@ export default function SmDaoView({ project, user }: SmDaoViewProps) {
       await updateProject(updatedProject);
       toast({
         variant: 'destructive',
-        title: 'Exécution Suspendue',
-        description: "Un ordre d'arrêt a été transmis au prestataire.",
+        title: 'Exécution suspendue',
+        description: 'Un ordre d’arrêt a été transmis au prestataire.',
       });
     });
   };
 
   const handleResumeOrder = async (actionDate: Date) => {
-    await runAction(async () => {
+    return runAction(async () => {
       if (!project.execution) {
         throw new Error('Aucune execution associee a ce projet.');
       }
@@ -789,12 +806,12 @@ export default function SmDaoView({ project, user }: SmDaoViewProps) {
         ],
       };
       await updateProject(updatedProject);
-      toast({ title: 'Exécution Reprise', description: 'Un ordre de reprise a été transmis au prestataire.' });
+      toast({ title: 'Exécution reprise', description: 'Un ordre de reprise a été transmis au prestataire.' });
     });
   };
 
   const handleMiseEnDemeure = async (reason: string, actionDate: Date) => {
-    await runAction(async () => {
+    return runAction(async () => {
       if (!project.execution) {
         throw new Error('Aucune execution associee a ce projet.');
       }
@@ -815,14 +832,14 @@ export default function SmDaoView({ project, user }: SmDaoViewProps) {
       await updateProject(updatedProject);
       toast({
         variant: 'destructive',
-        title: 'Mise en Demeure Envoyée',
+        title: 'Mise en demeure envoyée',
         description: 'Le prestataire a été formellement mis en demeure.',
       });
     });
   };
 
   const handleInitiatePayment = async (actionDate: Date) => {
-    await runAction(async () => {
+    return runAction(async () => {
       const updatedProject: Project = {
         ...project,
         stage: PROJECT_STAGES.LIQUIDATION,
@@ -848,12 +865,12 @@ export default function SmDaoView({ project, user }: SmDaoViewProps) {
         });
       }
 
-      toast({ title: 'Dossier Transmis', description: 'Le dossier de paiement a été envoyé au Service Ordonnateur.' });
+      toast({ title: 'Dossier transmis', description: 'Le dossier de paiement a été envoyé au Service Ordonnateur.' });
     });
   };
 
   const handleResubmitToSor = async (actionDate: Date) => {
-    await runAction(async () => {
+    return runAction(async () => {
       const updatedProject: Project = {
         ...project,
         payment: {
@@ -884,7 +901,7 @@ export default function SmDaoView({ project, user }: SmDaoViewProps) {
         });
       }
 
-      toast({ title: 'Dossier Resoumis', description: 'Le dossier de paiement a été renvoyé au Service Ordonnateur.' });
+      toast({ title: 'Dossier resoumis', description: 'Le dossier de paiement a été renvoyé au Service Ordonnateur.' });
     });
   };
 
@@ -924,14 +941,19 @@ export default function SmDaoView({ project, user }: SmDaoViewProps) {
   //     };
 
   //     await updateProject(updatedProject);
-  //     toast({ title: 'Référence Assignée!', description: `La référence ${referenceToUse} a été assignée au DAO.` });
+  //     toast({ title: 'Référence assignée !', description: `La référence ${referenceToUse} a été assignée au DAO.` });
   //   });
   // };
 
   const renderActions = () => {
     if (isValidationSmStage) {
       return (
-        <ValidationActions project={project} handleSendToCE={handleSendToCE} handleReturnToST={handleReturnToST} />
+        <ValidationActions
+          project={project}
+          handleSendToCE={handleSendToCE}
+          handleReturnToST={handleReturnToST}
+          blockedReason={validationBlockedReason}
+        />
       );
     }
     if (isReadyToPublish) {
@@ -998,22 +1020,22 @@ export default function SmDaoView({ project, user }: SmDaoViewProps) {
 
     // Fallback: Show who has the current action
     let responsibleRole: UserRole | undefined;
-    let actionDescription = "Le projet est en attente d'une action.";
+    let actionDescription = 'Le projet est en attente d’une action.';
     const plannedDate: Date | null = null;
 
     switch (project.stage) {
       case 'ELABORATION':
         responsibleRole = 'ST';
-        actionDescription = `Le projet est en cours d'élaboration ou de révision par le Service Technique.`;
+        actionDescription = `Le projet est en cours d’élaboration ou de révision par le Service Technique.`;
         break;
       case 'VALIDATION_CE':
         responsibleRole = 'CE';
-        actionDescription = `Le projet est en attente d'évaluation par le ${CE_FULL_NAME}.`;
+        actionDescription = `Le projet est en attente d’évaluation par le ${CE_FULL_NAME}.`;
         break;
       case 'EXECUTION':
         if (project.execution?.status === 'En cours' || project.execution?.status === 'Suspendu') {
           responsibleRole = 'ST';
-          actionDescription = `Le projet est en cours d'exécution par le prestataire. Le ST doit demander la réception une fois le travail terminé.`;
+          actionDescription = `Le projet est en cours d’exécution par le prestataire. Le ST doit demander la réception une fois le travail terminé.`;
         }
         break;
       case 'RECEPTION':
@@ -1022,11 +1044,11 @@ export default function SmDaoView({ project, user }: SmDaoViewProps) {
         break;
       case 'CLOSED':
         actionDescription = isClosedUnsuccessful(project.history)
-          ? "Appel d'offres déclaré infructueux : le dossier est clôturé sans attribution."
+          ? 'Appel d’offres déclaré infructueux : le dossier est clôturé sans attribution.'
           : 'Ce projet est terminé et archivé.';
         break;
       default:
-        actionDescription = "Aucune action n'est requise de votre part pour le moment.";
+        actionDescription = 'Aucune action n’est requise de votre part pour le moment.';
     }
 
     // Calculate canEdit for current action context
@@ -1041,21 +1063,21 @@ export default function SmDaoView({ project, user }: SmDaoViewProps) {
     return (
       <div className="space-y-4">
         {canEditDocuments && (
-          <Card className="border-info/30 bg-info/5">
+          <Card className="border-info-border bg-info-subtle">
             <CardContent className="pt-6">
               <div className="flex items-start gap-4">
-                <div className="p-2 bg-info/10 rounded-full">
+                <div className="p-2 bg-info-subtle rounded-full">
                   <FileText className="h-5 w-5 text-info" />
                 </div>
                 <div className="flex-1">
-                  <h4 className="font-semibold text-info-text">Gestion des Documents</h4>
+                  <h4 className="font-semibold text-info-text">Gestion des documents</h4>
                   <p className="text-sm text-info-text mt-1">
-                    Vous pouvez modifier les documents de l'appel d'offres avant de procéder à l'action requise.
+                    Vous pouvez modifier les documents de l’appel d’offres avant de procéder à l’action requise.
                   </p>
                 </div>
                 <Button
                   variant="outline"
-                  className="border-info/40 text-info-text hover:bg-info/10 hover:text-info-text"
+                  className="border-info-border text-info-text hover:bg-info-subtle hover:text-info-text"
                   onClick={() => setActiveTab('dao')}
                 >
                   Gérer les documents
@@ -1067,12 +1089,12 @@ export default function SmDaoView({ project, user }: SmDaoViewProps) {
 
         <Alert>
           <UserCheck className="h-4 w-4" />
-          <AlertTitle>Action en Attente</AlertTitle>
+          <AlertTitle>Action en attente</AlertTitle>
           <AlertDescription>
             {actionDescription}
             {responsibleRole && (
               <p className="mt-2">
-                Responsable: <span className="font-semibold">{responsibleRole}</span>
+                Responsable : <span className="font-semibold">{getRoleFullName(responsibleRole)}</span>
               </p>
             )}
             {plannedDate && (
@@ -1094,46 +1116,50 @@ export default function SmDaoView({ project, user }: SmDaoViewProps) {
         {/* At validation the documents to consult sit beside the action they gate */}
         <div
           className={
-            isValidationSmStage ? 'grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(18rem,22rem)]' : undefined
+            isValidationSmStage ? 'grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(32rem,42rem)]' : undefined
           }
         >
-          <Card>
-            <CardHeader>
-              <CardTitle>Actions Contextuelles</CardTitle>
-              <CardDescription>
-                Effectuez des actions en fonction de l'étape actuelle du projet:{' '}
-                <Badge variant={stageVariantMap[currentStage] || 'secondary'}>
-                  {STAGE_DISPLAY_NAMES[currentStage] || currentStage}
-                </Badge>
-              </CardDescription>
-            </CardHeader>
-            <CardContent className="space-y-4">
-              {/* CE Revision Alert */}
-              {latestCeRevision !== null && latestCeRevision.treated === false && (
-                <Alert variant="destructive" className="border-destructive/50 bg-destructive/5">
-                  <div className="flex items-start">
-                    <AlertTriangle className="h-5 w-5 text-destructive mt-0.5 flex-shrink-0" />
-                    <div className="ml-3">
-                      <AlertTitle className="text-destructive font-semibold">
-                        Validation CE : Corrections demandées
-                      </AlertTitle>
-                      <AlertDescription className="text-destructive mt-2">
-                        <p className="font-medium">Remarques du {CE_FULL_NAME} :</p>
-                        <p className="mt-1 italic bg-card text-card-foreground p-3 rounded border">
-                          "{latestCeRevision.comment}"
-                        </p>
-                        <p className="mt-2 text-sm">
-                          L'appel d'offres n'a pas été validé par le CE. Veuillez apporter les corrections demandées
-                          avant de soumettre à nouveau pour validation.
-                        </p>
-                      </AlertDescription>
+          {/* At validation the decision bar sticks to the bottom of the screen (F02), so it never needs a scroll */}
+          <div className={isValidationSmStage ? 'flex min-w-0 flex-col gap-4 lg:self-stretch' : undefined}>
+            <Card>
+              <CardHeader>
+                <CardTitle>Actions contextuelles</CardTitle>
+                <CardDescription>
+                  Effectuez des actions en fonction de l’étape actuelle du projet: <StageBadge stage={currentStage} />
+                </CardDescription>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                {/* CE Revision Alert */}
+                {latestCeRevision !== null && latestCeRevision.treated === false && (
+                  <Alert variant="destructive" className="border-destructive-border bg-destructive-subtle">
+                    <div className="flex items-start">
+                      <AlertTriangle className="h-5 w-5 text-destructive mt-1 flex-shrink-0" />
+                      <div className="ml-3">
+                        <AlertTitle className="text-destructive font-semibold">
+                          Validation CE : Corrections demandées
+                        </AlertTitle>
+                        <AlertDescription className="text-destructive mt-2">
+                          <p className="font-medium">Remarques du {CE_FULL_NAME} :</p>
+                          <p className="mt-1 italic bg-card text-card-foreground p-3 rounded border">
+                            "{latestCeRevision.comment}"
+                          </p>
+                          <p className="mt-2 text-sm">
+                            L’appel d’offres n’a pas été validé par le CE. Veuillez apporter les corrections demandées
+                            avant de soumettre à nouveau pour validation.
+                          </p>
+                        </AlertDescription>
+                      </div>
                     </div>
-                  </div>
-                </Alert>
-              )}
-              {renderActions()}
-            </CardContent>
-          </Card>
+                  </Alert>
+                )}
+                {isValidationSmStage && <DecisionSummary project={project} />}
+                {!isValidationSmStage && renderActions()}
+              </CardContent>
+            </Card>
+            {isValidationSmStage && (
+              <div className="sticky bottom-0 z-10 mt-auto rounded-lg border bg-muted p-4">{renderActions()}</div>
+            )}
+          </div>
           {isValidationSmStage && (
             <ConsultationChecklist
               projectId={project.id || ''}

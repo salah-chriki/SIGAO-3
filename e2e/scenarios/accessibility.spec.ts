@@ -43,7 +43,7 @@ test.describe('Accessibility (axe, WCAG 2.1 AA)', () => {
   test('st/dao-new with errors shown', async ({ asRole }, testInfo) => {
     const { page } = await asRole('ST');
     await page.goto('/dao/new');
-    await page.getByRole('button', { name: /Soumettre pour Validation/ }).click();
+    await page.getByRole('button', { name: /Soumettre pour validation/ }).click();
     await expect(page.getByRole('alert').filter({ hasText: /à corriger/ })).toBeFocused();
     await expectNoNewA11yViolations(page, 'st/dao-new/errors', testInfo);
   });

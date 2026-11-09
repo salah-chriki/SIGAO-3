@@ -127,16 +127,16 @@ export function LifecycleTracker({ currentStage, history, variant = 'full' }: Li
 
     if (isCompleted) {
       return (
-        <div className="flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground w-full overflow-hidden">
+        <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground w-full overflow-hidden">
           {isUnsuccessful ? (
             <>
               <XCircle className="h-4 w-4 text-destructive shrink-0" />
-              <span className="font-bold text-destructive truncate">Infructueux</span>
+              <span className="font-semibold text-destructive truncate">Infructueux</span>
             </>
           ) : (
             <>
               <CheckCircle className="h-4 w-4 text-success shrink-0" />
-              <span className="font-bold text-success truncate">{stageText(currentStage)}</span>
+              <span className="font-semibold text-success truncate">{stageText(currentStage)}</span>
             </>
           )}
         </div>
@@ -144,19 +144,19 @@ export function LifecycleTracker({ currentStage, history, variant = 'full' }: Li
     }
 
     return (
-      <div className="flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground w-full">
+      <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground w-full">
         {prevStage && (
           <>
             <CheckCircle className="h-3 w-3 text-success shrink-0" />
             <span className="truncate">{stageText(prevStage)}</span>
-            <ChevronRight className="h-4 w-4 shrink-0 text-border" />
+            <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />
           </>
         )}
         <CircleDotDashed className="h-3 w-3 text-primary shrink-0" aria-hidden="true" />
-        <span className="font-bold text-primary truncate">{stageText(currentStage)}</span>
+        <span className="font-semibold text-primary-text truncate">{stageText(currentStage)}</span>
         {nextStage && (
           <>
-            <ChevronRight className="h-4 w-4 shrink-0 text-border" />
+            <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />
             <Circle className="h-3 w-3 shrink-0" />
             <span className="truncate">{stageText(nextStage)}</span>
           </>
@@ -172,7 +172,7 @@ export function LifecycleTracker({ currentStage, history, variant = 'full' }: Li
       role="region"
       aria-label="Détail des étapes du dossier"
       tabIndex={0}
-      className="scrollbar-themed relative flex items-stretch justify-between gap-1.5 overflow-x-auto p-1 -mx-1"
+      className="scrollbar-themed relative flex items-stretch justify-between gap-2 overflow-x-auto p-1 -mx-1"
     >
       {PHASES.map((phase, phaseIndex) => {
         const phaseStagesIndices = phase.stages.map(s => STAGES.indexOf(s));
@@ -214,26 +214,30 @@ export function LifecycleTracker({ currentStage, history, variant = 'full' }: Li
             <div
               data-active-phase={isPhaseActive ? 'true' : undefined}
               className={cn(
-                'flex-1 min-w-[230px] rounded-lg border px-3 py-2.5',
-                isPhaseSkipped ? 'border-destructive/30' : isPhaseActive ? phase.borderColorClass : 'border-border',
-                isPhaseSkipped ? 'bg-destructive/5' : isPhaseCompleted ? 'bg-success/5' : phase.colorClass
+                'flex-1 min-w-56 rounded-lg border px-3 py-3',
+                // One meaning per colour: the current phase is primary, a skipped one is danger, the rest stays neutral
+                isPhaseSkipped
+                  ? 'border-destructive-border bg-destructive-subtle'
+                  : isPhaseActive
+                    ? 'border-primary-border bg-primary-subtle'
+                    : 'border-border bg-card'
               )}
             >
               <p
                 className={cn(
-                  'text-sm font-bold leading-tight',
+                  'text-sm font-semibold leading-tight',
                   isPhaseSkipped
                     ? 'text-destructive'
                     : isPhaseActive
-                      ? phase.textColorClass
+                      ? 'text-primary-text'
                       : isPhaseCompleted
-                        ? 'text-success'
+                        ? 'text-foreground'
                         : 'text-muted-foreground'
                 )}
               >
                 {phase.title}
               </p>
-              <p className="mt-0.5 text-xs text-muted-foreground">{dateRange || 'À venir'}</p>
+              <p className="mt-1 text-xs text-muted-foreground">{dateRange || 'À venir'}</p>
               <ul className="mt-2 space-y-1">
                 {phase.stages.map(stage => {
                   const stageIndex = STAGES.indexOf(stage);
@@ -257,11 +261,11 @@ export function LifecycleTracker({ currentStage, history, variant = 'full' }: Li
                       ? 'text-primary'
                       : isCompleted
                         ? 'text-success'
-                        : 'text-muted-foreground/30';
+                        : 'text-muted-foreground';
                   const textColor = isSkipped
                     ? 'text-destructive'
                     : isActive
-                      ? 'text-primary font-bold'
+                      ? 'text-primary-text font-semibold'
                       : !isCompleted
                         ? 'text-muted-foreground'
                         : '';
@@ -278,9 +282,9 @@ export function LifecycleTracker({ currentStage, history, variant = 'full' }: Li
                     <li
                       key={stage}
                       aria-current={isActive ? 'step' : undefined}
-                      className="flex items-center justify-between gap-2 text-[13px] leading-5"
+                      className="flex items-center justify-between gap-2 text-sm leading-5"
                     >
-                      <div className={cn('flex min-w-0 items-center gap-1.5', textColor)}>
+                      <div className={cn('flex min-w-0 items-center gap-2', textColor)}>
                         <Icon className={cn('h-3.5 w-3.5 shrink-0', iconColor)} aria-hidden="true" />
                         {stageText}
                         <span className="sr-only">, {stateText}</span>
@@ -296,7 +300,7 @@ export function LifecycleTracker({ currentStage, history, variant = 'full' }: Li
               </ul>
             </div>
             {phaseIndex < PHASES.length - 1 && (
-              <ChevronRight className="h-4 w-4 shrink-0 self-center text-muted-foreground/50" aria-hidden="true" />
+              <ChevronRight className="h-4 w-4 shrink-0 self-center text-muted-foreground" aria-hidden="true" />
             )}
           </React.Fragment>
         );

@@ -21,6 +21,8 @@ export interface User {
   projectAccesses?: ProjectAccess[];
   permissions?: UserPermission[];
   isActive: boolean;
+  /** Sent by GET users/page only: active, inactive, locked, password, never (SIGAO-API Utilities/AccountStatus) */
+  accountStatus?: string;
   createdAt: string;
   updatedAt: string;
 }

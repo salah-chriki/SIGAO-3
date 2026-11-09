@@ -5,43 +5,69 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 
 // The pieces the page skeletons are built from. Each mirrors the real component's box (heights, paddings, borders),
 // so the content lands where the placeholder was instead of pushing the page around.
+//
+// Text placeholders keep the line box of the text they stand for: a bar thinner than the line, with vertical margins
+// making up the difference (text-sm = 20 px, text-base = 24 px, text-lg = 28 px, text-xl = 28 px).
 
 // Varied bar widths, so a table or a list reads as text rather than a grid of identical blocks
 const CELL_WIDTHS = ['w-16', 'w-28', 'w-20', 'w-24', 'w-14', 'w-32', 'w-20', 'w-16'];
 
-/** The h1 block of a page: optional back button, title, one-line description */
-export function PageHeaderSkeleton({ back = false, className }: { back?: boolean; className?: string }) {
+/** A form label (text-sm, 20 px line) */
+export function LabelSkeleton({ className }: { className?: string }) {
+  return <Skeleton className={cn('my-0.5 h-4 w-24 rounded-full', className)} />;
+}
+
+interface PageHeaderSkeletonProps {
+  /** The back button left of the title */
+  back?: boolean;
+  /** Widths of the action buttons on the right (they wrap under the title on phones), e.g. ['w-44'] */
+  actions?: string[];
+  /** The description line under the title */
+  description?: boolean;
+  className?: string;
+}
+
+/** The PageHeader of a page: optional back button, h1 (24 / 30 px), one-line description, actions */
+export function PageHeaderSkeleton({ back = false, actions = [], description = true, className }: PageHeaderSkeletonProps) {
   return (
-    <div className={cn('flex items-center gap-4', className)}>
-      {back && <Skeleton className="h-10 w-10 shrink-0" />}
-      <div className="min-w-0 flex-1 space-y-2">
-        <Skeleton className="h-9 w-full max-w-md md:h-10" />
-        <Skeleton className="h-5 w-full max-w-xl" />
+    <div className={cn('flex flex-col gap-4 md:flex-row md:items-start md:justify-between', className)}>
+      <div className="flex min-w-0 flex-1 items-start gap-3 md:gap-4">
+        {back && <Skeleton className="size-10 shrink-0" />}
+        <div className="min-w-0 flex-1 space-y-1">
+          <Skeleton className="my-0.5 h-7 w-full max-w-md md:my-1" />
+          {description && <Skeleton className="my-1 h-4 w-full max-w-xl rounded-full" />}
+        </div>
       </div>
+      {actions.length > 0 && (
+        <div className="flex shrink-0 flex-wrap items-center gap-2">
+          {actions.map((width, i) => (
+            <Skeleton key={i} className={cn('h-10', width)} />
+          ))}
+        </div>
+      )}
     </div>
   );
 }
 
-/** A list page's card header: icon, title and description, with room for action buttons on the right */
-export function CardTitleSkeleton({ actions = 0 }: { actions?: number }) {
+/** The "(n)" count next to a page title (text-2xl / 3xl), while the total is not known yet */
+export function TitleCountSkeleton() {
+  return <Skeleton className="my-0.5 h-7 w-12 md:my-1" />;
+}
+
+/** A CardHeader with a CardTitle (text-lg) and an optional CardDescription */
+export function CardTitleSkeleton({
+  description = true,
+  title = 'w-56',
+  className,
+}: {
+  description?: boolean;
+  title?: string;
+  className?: string;
+}) {
   return (
-    <CardHeader>
-      <div className="flex flex-col gap-4 md:flex-row md:items-start md:justify-between">
-        <div className="flex items-center gap-4">
-          <Skeleton className="h-8 w-8 shrink-0" />
-          <div className="space-y-2">
-            <Skeleton className="h-6 w-56" />
-            <Skeleton className="h-4 w-72 max-w-full" />
-          </div>
-        </div>
-        {actions > 0 && (
-          <div className="flex gap-2">
-            {Array.from({ length: actions }).map((_, i) => (
-              <Skeleton key={i} className="h-10 w-40" />
-            ))}
-          </div>
-        )}
-      </div>
+    <CardHeader className={className}>
+      <Skeleton className={cn('my-1 h-5 max-w-full', title)} />
+      {description && <Skeleton className="my-0.5 h-4 w-full max-w-md rounded-full" />}
     </CardHeader>
   );
 }
@@ -51,24 +77,27 @@ interface FilterSkeletonProps {
   filters?: number;
   /** The CSV / Excel export buttons at the end of the bar */
   showExport?: boolean;
+  /** No search field: only the select filters */
+  search?: boolean;
 }
 
-/** The muted filter bar above a list: search field, select filters, export buttons */
-export function FilterSkeleton({ filters = 4, showExport = true }: FilterSkeletonProps) {
+/** The muted filter bar above a list (shared/list-filters FilterBar): search field, select filters, export buttons */
+export function FilterSkeleton({ filters = 3, showExport = true, search = true }: FilterSkeletonProps) {
+  const fields = filters + (search ? 1 : 0);
   return (
-    <div className="mb-4 flex flex-col gap-4 rounded-lg border bg-muted/50 p-4 md:flex-row">
-      {Array.from({ length: filters + 1 }).map((_, i) => (
-        <div key={i} className="grid flex-1 gap-2">
-          <Skeleton className="h-4 w-24 rounded-full" />
+    <div className="mb-4 flex flex-col gap-4 rounded-lg border bg-muted-subtle p-4 md:flex-row md:items-end">
+      {Array.from({ length: fields }).map((_, i) => (
+        <div key={i} className="grid flex-1 gap-2 md:min-w-56">
+          <LabelSkeleton className={i === 0 && search ? 'w-20' : 'w-16'} />
           <Skeleton className="h-10 w-full" />
         </div>
       ))}
       {showExport && (
         <div className="grid gap-2">
-          <Skeleton className="h-4 w-20 rounded-full" />
+          <LabelSkeleton className="w-14" />
           <div className="flex gap-2">
-            <Skeleton className="h-10 w-16" />
-            <Skeleton className="h-10 w-16" />
+            <Skeleton className="h-8 w-20" />
+            <Skeleton className="h-8 w-20" />
           </div>
         </div>
       )}
@@ -76,48 +105,114 @@ export function FilterSkeleton({ filters = 4, showExport = true }: FilterSkeleto
   );
 }
 
+/** One column of a TableSkeleton: its responsive visibility and what its cells hold */
+export interface SkeletonColumn {
+  /** Visibility classes copied from the real column, e.g. 'hidden xl:table-cell' */
+  className?: string;
+  /** The cell holds a badge (status, priority), drawn as a pill */
+  badge?: boolean;
+  /** The cell holds two lines (name and role, direction and division) */
+  twoLines?: boolean;
+  align?: 'left' | 'center' | 'right';
+}
+
 interface TableSkeletonProps {
-  columns: number;
+  /** A column count, or one spec per column to follow the real table's hidden columns and badges */
+  columns: number | SkeletonColumn[];
   rows?: number;
-  /** Column indexes holding a badge (status, priority), drawn as a pill */
+  /** With a column count: indexes of the columns holding a badge */
   badgeColumns?: number[];
+  /** With a column count: alignment of every cell */
   align?: 'left' | 'center';
+  /** Background of the header row: the list pages use the card colour, DataTable the subtle muted one */
+  header?: 'card' | 'muted';
+  /**
+   * Below md, DataTable shows each row as a card: draw cards there too, so a phone doesn't get a wide table that
+   * turns into a list of cards when the rows arrive
+   */
+  mobileCards?: boolean;
+  className?: string;
+}
+
+const ALIGN_BAR = { left: '', center: 'mx-auto', right: 'ml-auto' } as const;
+
+function toColumns(columns: TableSkeletonProps['columns'], badgeColumns: number[], align: 'left' | 'center') {
+  if (Array.isArray(columns)) return columns;
+  return Array.from({ length: columns }, (_, i): SkeletonColumn => ({ badge: badgeColumns.includes(i), align }));
+}
+
+/** The card a DataTable shows for a row below md: reference and badge, then two lines of detail */
+export function RowCardSkeleton() {
+  return (
+    <div className="space-y-2 rounded-md border p-4">
+      <div className="flex items-start justify-between gap-2">
+        <Skeleton className="my-1 h-4 w-28 rounded-full" />
+        <Skeleton className="h-6 w-20 rounded-full" />
+      </div>
+      <Skeleton className="my-0.5 h-4 w-full max-w-xs rounded-full" />
+      <Skeleton className="my-0.5 h-4 w-40 rounded-full" />
+    </div>
+  );
 }
 
 /** A bordered data table: header row and body rows, with the same cell paddings as the real table */
-export function TableSkeleton({ columns, rows = 8, badgeColumns = [], align = 'left' }: TableSkeletonProps) {
-  const cellAlign = align === 'center' ? 'mx-auto' : '';
+export function TableSkeleton({
+  columns,
+  rows = 8,
+  badgeColumns = [],
+  align = 'left',
+  header = 'card',
+  mobileCards = false,
+  className,
+}: TableSkeletonProps) {
+  const specs = toColumns(columns, badgeColumns, align);
 
   return (
-    <div className="rounded-md border">
-      <Table>
-        <TableHeader className="bg-muted">
-          <TableRow>
-            {Array.from({ length: columns }).map((_, i) => (
-              <TableHead key={i}>
-                <Skeleton className={cn('h-4 w-20 rounded-full', cellAlign)} />
-              </TableHead>
-            ))}
-          </TableRow>
-        </TableHeader>
-        <TableBody>
-          {Array.from({ length: rows }).map((_, row) => (
-            <TableRow key={row}>
-              {Array.from({ length: columns }).map((_, col) => (
-                <TableCell key={col}>
-                  <Skeleton
-                    className={cn(
-                      'rounded-full',
-                      badgeColumns.includes(col) ? 'h-6 w-20' : cn('h-4', CELL_WIDTHS[(row + col) % CELL_WIDTHS.length]),
-                      cellAlign
-                    )}
-                  />
-                </TableCell>
+    <div className={className}>
+      {mobileCards && (
+        <div className="space-y-3 md:hidden">
+          {Array.from({ length: Math.min(rows, 4) }).map((_, i) => (
+            <RowCardSkeleton key={i} />
+          ))}
+        </div>
+      )}
+      <div className={cn('overflow-hidden rounded-md border', mobileCards && 'hidden md:block')}>
+        <Table>
+          <TableHeader className={header === 'muted' ? 'bg-muted-subtle' : 'border-b bg-card'}>
+            <TableRow>
+              {specs.map((col, i) => (
+                <TableHead key={i} className={col.className}>
+                  <Skeleton className={cn('my-0.5 h-4 w-20 rounded-full', ALIGN_BAR[col.align ?? 'left'])} />
+                </TableHead>
               ))}
             </TableRow>
-          ))}
-        </TableBody>
-      </Table>
+          </TableHeader>
+          <TableBody>
+            {Array.from({ length: rows }).map((_, row) => (
+              <TableRow key={row}>
+                {specs.map((col, i) => {
+                  const width = CELL_WIDTHS[(row + i) % CELL_WIDTHS.length];
+                  const bar = ALIGN_BAR[col.align ?? 'left'];
+                  return (
+                    <TableCell key={i} className={col.className}>
+                      {col.badge ? (
+                        <Skeleton className={cn('h-6 w-20 rounded-full', bar)} />
+                      ) : col.twoLines ? (
+                        <div className="space-y-1">
+                          <Skeleton className={cn('my-0.5 h-4 rounded-full', width, bar)} />
+                          <Skeleton className={cn('my-0.5 h-3 w-12 rounded-full', bar)} />
+                        </div>
+                      ) : (
+                        <Skeleton className={cn('my-0.5 h-4 rounded-full', width, bar)} />
+                      )}
+                    </TableCell>
+                  );
+                })}
+              </TableRow>
+            ))}
+          </TableBody>
+        </Table>
+      </div>
     </div>
   );
 }
@@ -129,7 +224,7 @@ export function FormSkeleton({ fields = 5, columns = 1 }: { fields?: number; col
       <div className={cn('grid gap-6', columns === 2 && 'md:grid-cols-2')}>
         {Array.from({ length: fields }).map((_, i) => (
           <div key={i} className="space-y-2">
-            <Skeleton className="h-4 w-28 rounded-full" />
+            <LabelSkeleton className="w-28" />
             <Skeleton className="h-10 w-full" />
           </div>
         ))}
@@ -142,21 +237,99 @@ export function FormSkeleton({ fields = 5, columns = 1 }: { fields?: number; col
   );
 }
 
-/** A row of KPI cards: label, big number, caption */
+/** A row of KPI cards, shaped like KpiCard: title and icon, big number (text-2xl), caption (text-xs) */
 export function KpiGridSkeleton({ count = 4 }: { count?: number }) {
   return (
     <div className={cn('grid gap-4 md:grid-cols-2', count === 3 ? 'lg:grid-cols-3' : 'lg:grid-cols-4')}>
       {Array.from({ length: count }).map((_, i) => (
         <Card key={i}>
-          <CardContent className="space-y-3 p-6">
-            <div className="flex items-center justify-between">
-              <Skeleton className="h-4 w-28 rounded-full" />
-              <Skeleton className="h-4 w-4" />
-            </div>
-            <Skeleton className="h-8 w-16" />
-            <Skeleton className="h-3 w-40 max-w-full rounded-full" />
+          <CardHeader className="flex flex-row items-center justify-between gap-2 pb-2">
+            <Skeleton className="my-0.5 h-4 w-28 rounded-full" />
+            <Skeleton className="size-4 shrink-0" />
+          </CardHeader>
+          <CardContent>
+            <Skeleton className="my-1 h-6 w-16" />
+            <Skeleton className="my-0.5 h-3 w-40 max-w-full rounded-full" />
           </CardContent>
         </Card>
+      ))}
+    </div>
+  );
+}
+
+/** A chart card: title, description, then horizontal bars (the charts are bar charts, 32 px a row) */
+export function ChartCardSkeleton({ bars = 7, className }: { bars?: number; className?: string }) {
+  const widths = ['w-11/12', 'w-3/4', 'w-1/2', 'w-2/3', 'w-1/3', 'w-5/6', 'w-1/4', 'w-3/5'];
+  return (
+    <Card className={className}>
+      <CardTitleSkeleton title="w-48" />
+      <CardContent>
+        <div className="space-y-2 pb-6">
+          {Array.from({ length: bars }).map((_, i) => (
+            <div key={i} className="flex h-6 items-center gap-3">
+              <Skeleton className="h-3 w-24 shrink-0 rounded-full" />
+              <Skeleton className={cn('h-5', widths[i % widths.length])} />
+            </div>
+          ))}
+        </div>
+      </CardContent>
+    </Card>
+  );
+}
+
+/** A section card's h2 header (text-xl), description, and optionally filter pills and a search field */
+export function SectionHeaderSkeleton({
+  pills = 0,
+  search = false,
+  title = 'w-80',
+}: {
+  pills?: number;
+  search?: boolean;
+  title?: string;
+}) {
+  return (
+    <CardHeader className="space-y-3">
+      <div className="space-y-2">
+        <Skeleton className={cn('my-1 h-5 max-w-full', title)} />
+        <Skeleton className="my-0.5 h-4 w-full max-w-lg rounded-full" />
+      </div>
+      {(pills > 0 || search) && (
+        <div className="flex flex-col gap-3 md:flex-row md:items-end md:justify-between">
+          <div className="flex flex-wrap gap-2">
+            {Array.from({ length: pills }).map((_, i) => (
+              <Skeleton key={i} className={cn('h-8', ['w-20', 'w-32', 'w-24'][i % 3])} />
+            ))}
+          </div>
+          {search && (
+            <div className="w-full space-y-1 md:w-72">
+              <LabelSkeleton className="w-20" />
+              <Skeleton className="h-10 w-full" />
+            </div>
+          )}
+        </div>
+      )}
+    </CardHeader>
+  );
+}
+
+/** A bare list of document rows (icon, name and size, status badge, action), for a list inside an existing card */
+export function DocumentRowsSkeleton({ count = 5 }: { count?: number }) {
+  return (
+    <div className="space-y-2">
+      {Array.from({ length: count }).map((_, i) => (
+        <div key={i} className="flex items-center justify-between gap-4 rounded border p-3">
+          <div className="flex min-w-0 items-center gap-3">
+            <Skeleton className="size-8 shrink-0 rounded-full" />
+            <div className="space-y-1">
+              <Skeleton className={cn('h-4 rounded-full', CELL_WIDTHS[(i + 5) % CELL_WIDTHS.length], 'min-w-24')} />
+              <Skeleton className="h-3 w-16 rounded-full" />
+            </div>
+          </div>
+          <div className="flex items-center gap-2">
+            <Skeleton className="hidden h-5 w-16 rounded-full sm:block" />
+            <Skeleton className="size-8 rounded-full" />
+          </div>
+        </div>
       ))}
     </div>
   );

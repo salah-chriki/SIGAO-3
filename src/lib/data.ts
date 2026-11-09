@@ -35,6 +35,8 @@ export interface UsersPageQuery {
   role?: string;
   directionId?: string;
   divisionId?: string;
+  /** Account status (SIGAO-API Utilities/AccountStatus): active, inactive, locked, password, never */
+  status?: string;
   page: number;
   pageSize: number;
 }
@@ -42,6 +44,7 @@ export interface UsersPageQuery {
 export interface ProjectMastersPageQuery {
   search?: string;
   directionId?: string;
+  divisionId?: string;
   priority?: string;
   page: number;
   pageSize: number;
@@ -77,14 +80,23 @@ export const getProjectsSummary = (): Promise<ProjectSummary[]> =>
 export interface ProjectsSummaryQuery {
   search?: string;
   directionId?: string;
+  divisionId?: string;
   stage?: string;
   projectMaster?: string;
+  /** A role (ST, SM, CE, SB): the dossiers waiting on it (SIGAO-API Utilities/DaoFollowUp, same rules as lib/task-inbox) */
+  waitingFor?: string;
+  /** 'late': planned launch passed, AO not launched; 'correction': back with the ST after remarks */
+  situation?: string;
+  launchYear?: string;
+  nature?: string;
+  passationMode?: string;
+  priority?: string;
   page?: number;
   /** 0: every matching row (Export) */
   pageSize?: number;
 }
 
-// perf/adr/0002: /daos filtered and paged on the server, with the same rules the page applied client-side
+// perf/adr/0002: /daos filtered and paged on the server (search rules: lib/search-text.ts)
 export const getProjectsSummaryPage = (query: ProjectsSummaryQuery): Promise<{ items: unknown[]; total: number }> => {
   const params = new URLSearchParams();
   for (const [key, value] of Object.entries(query)) {
@@ -94,11 +106,21 @@ export const getProjectsSummaryPage = (query: ProjectsSummaryQuery): Promise<{ i
   return fetchFromApi(`projects/summary?${params.toString()}`, { cache: 'no-store' });
 };
 
-export const getProjectsSummaryFacets = (): Promise<{
+export interface ProjectsSummaryFacets {
   directionIds: string[];
+  /** Absent from an API older than the division filter */
+  divisionIds?: string[];
   stages: string[];
   projectMasterIds: string[];
-}> => fetchFromApi('projects/summary/facets', { cache: 'no-store' });
+  /** Absent from an API older than the follow-up filters */
+  natures?: string[];
+  passationModes?: string[];
+  priorities?: string[];
+  launchYears?: number[];
+}
+
+export const getProjectsSummaryFacets = (): Promise<ProjectsSummaryFacets> =>
+  fetchFromApi('projects/summary/facets', { cache: 'no-store' });
 
 // perf/adr/0002 step 2: the input of the Admin dashboard's pending-actions widget, instead of the full project list
 export const getPendingActionProjects = (): Promise<Project[]> =>
@@ -109,7 +131,12 @@ export const getPendingActionProjects = (): Promise<Project[]> =>
 export const getDashboardProjects = (): Promise<Project[]> =>
   fetchFromApi<Project[]>('projects/dashboard-projects', { cache: 'no-store' });
 
-export const getRecentHistory = (): Promise<HistoryEvent[]> => fetchFromApi<HistoryEvent[]>('projects/recent-history');
+// The latest events of the user's scope; directionId keeps one direction's (filtered on the server, so a quiet
+// direction still gets its own latest events)
+export const getRecentHistory = (limit?: number, directionId?: string): Promise<HistoryEvent[]> => {
+  const query = pageQueryString({ limit, directionId });
+  return fetchFromApi<HistoryEvent[]>(query ? `projects/recent-history?${query}` : 'projects/recent-history');
+};
 export const getProjectActors = (projectId: string): Promise<User[]> =>
   fetchFromApi<User[]>(`projects/${projectId}/access`);
 

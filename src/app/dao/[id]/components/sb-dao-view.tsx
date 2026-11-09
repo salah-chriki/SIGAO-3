@@ -3,9 +3,7 @@
 import type { Document, Project, User } from '@/lib/types';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { Textarea } from '@/components/ui/textarea';
-import { Label } from '@/components/ui/label';
-import { Check, FileText, X } from 'lucide-react';
+import { AlertCircle, Check, FileText, X } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import { useToast } from '@/hooks/use-toast';
 import { useErrorHandler } from '@/hooks/useErrorHandler';
@@ -23,6 +21,9 @@ import { DaoTabPanel, DaoTabsList, useDaoTab, type DaoTab } from './dao-tabs';
 import { HistoryLog } from '@/components/shared/history-log';
 import { DaoDetails } from './dao-details';
 import { ConsultationChecklist } from './consultation-checklist';
+import { useDocumentConsultation } from '@/hooks/useDocumentConsultation';
+import { checkPhaseGating, gateBlockedReason } from '@/lib/phase-gating';
+import { DecisionSummary } from './decision-summary';
 import { useDocumentStore } from '@/stores/document-store';
 import { ProvisionalTimeline } from './provisional-timeline';
 import { hasUserPermission } from '@/lib/user-permissions';
@@ -41,7 +42,6 @@ export default function SbDaoView({ project, user }: SbDaoViewProps) {
   const { allUsers } = useAuthStore();
 
   const projectMaster = projectMasters.find(pm => pm.id === project.projectMasterId);
-  const [comments, setComments] = useState('');
   const [sbComments, setSbComments] = useState('');
   const canViewHistory = user.role === 'Admin' || hasUserPermission(user, 'AccessAOHistory');
   const tabs: DaoTab[] = canViewHistory ? ['actions', 'dao', 'timeline', 'history'] : ['actions', 'dao', 'timeline'];
@@ -88,6 +88,21 @@ export default function SbDaoView({ project, user }: SbDaoViewProps) {
     };
   }, [isEstimationStage, project.id, documents.length, fetchDocuments]);
 
+  // The server refuses the estimation decision until the SB has read the required pieces (DossierPolicy,
+  // VALIDATION_ESTIMATION_SB → READY_FOR_PUBLICATION): the buttons wait for the same rule, with the reason beside them
+  const { getConsultedIds } = useDocumentConsultation(project.id || '');
+  const estimationBlockedReason = isEstimationStage
+    ? gateBlockedReason(
+        checkPhaseGating(documents, PROJECT_STAGES.VALIDATION_ESTIMATION_SB, getConsultedIds()),
+        documentsLoadFailed
+      )
+    : null;
+  const passesConsultationGate = (): boolean => {
+    if (!estimationBlockedReason) return true;
+    toast({ title: 'Avertissement', description: estimationBlockedReason, duration: 10000 });
+    return false;
+  };
+
   const lastActionDate = useMemo(() => {
     if (project.history.length === 0) return new Date();
     const dates = project.history
@@ -96,9 +111,9 @@ export default function SbDaoView({ project, user }: SbDaoViewProps) {
     return dates[0];
   }, [project.history]);
 
-  const handleApprove = async (submissionDate: Date, marketId: string) => {
+  const handleApprove = async (submissionDate: Date, marketId: string): Promise<boolean> => {
     const targetMarket = project.markets?.find(m => m.id === marketId || m.reference === marketId);
-    if (!targetMarket?.contract) return;
+    if (!targetMarket?.contract) return false;
 
     setIsLoading(true);
     try {
@@ -136,26 +151,28 @@ export default function SbDaoView({ project, user }: SbDaoViewProps) {
         message: `Le budget pour le marché "${targetMarket.reference}" a été approuvé.`,
       });
 
-      showSuccess('Approuvé!', `L'engagement budgétaire pour ${targetMarket.reference} a été approuvé.`);
+      showSuccess('Approuvé!', `L’engagement budgétaire pour ${targetMarket.reference} a été approuvé.`);
+      return true;
     } catch (error) {
-      handleApiError(error, "approbation de l'engagement budgétaire");
+      handleApiError(error, "approbation de l’engagement budgétaire");
+      return false;
     } finally {
       setIsLoading(false);
     }
   };
 
-  const handleReject = async (submissionDate: Date, marketId: string) => {
+  const handleReject = async (submissionDate: Date, marketId: string, comments: string): Promise<boolean> => {
     if (!comments) {
       const errorDetails = handleApiError(
         new Error('Les commentaires sont obligatoires pour un rejet.'),
         'validation de formulaire'
       );
       toast({ variant: 'destructive', title: 'Erreur', description: errorDetails.userMessage });
-      return;
+      return false;
     }
 
     const targetMarket = project.markets?.find(m => m.id === marketId || m.reference === marketId);
-    if (!targetMarket?.contract) return;
+    if (!targetMarket?.contract) return false;
 
     setIsLoading(true);
     try {
@@ -194,15 +211,18 @@ export default function SbDaoView({ project, user }: SbDaoViewProps) {
         message: `Le budget pour le marché "${targetMarket.reference}" a été rejeté.`,
       });
 
-      showSuccess('Rejeté', `L'engagement budgétaire pour ${targetMarket.reference} a été rejeté.`);
+      showSuccess('Rejeté', `L’engagement budgétaire pour ${targetMarket.reference} a été rejeté.`);
+      return true;
     } catch (error) {
-      handleApiError(error, "rejet de l'engagement budgétaire");
+      handleApiError(error, "rejet de l’engagement budgétaire");
+      return false;
     } finally {
       setIsLoading(false);
     }
   };
 
-  const handleValidateEstimation = async (submissionDate: Date) => {
+  const handleValidateEstimation = async (submissionDate: Date, comments: string): Promise<boolean> => {
+    if (!passesConsultationGate()) return false;
     setIsLoading(true);
     try {
       // Mark the latest untreated revision as treated (sorted by date)
@@ -244,26 +264,29 @@ export default function SbDaoView({ project, user }: SbDaoViewProps) {
         userRole: 'SM',
         actorId: user.id,
         projectId: project.id!,
-        message: `L'estimation de l'appel d'offres "${project.name}" a été validée par le SB. Prêt pour publication.`,
+        message: `L’estimation de l’appel d’offres "${project.name}" a été validée par le SB. Prêt pour publication.`,
       });
 
-      showSuccess('Validé!', "L'estimation a été validée. L'appel d'offres est transmis au SM pour publication.");
+      showSuccess('Validé!', "L’estimation a été validée. L’appel d’offres est transmis au SM pour publication.");
+      return true;
     } catch (error) {
-      handleApiError(error, "validation de l'estimation");
+      handleApiError(error, "validation de l’estimation");
+      return false;
     } finally {
       setIsLoading(false);
     }
   };
 
-  const handleRejectEstimation = async (submissionDate: Date) => {
+  const handleRejectEstimation = async (submissionDate: Date, comments: string): Promise<boolean> => {
     if (!comments) {
       const errorDetails = handleApiError(
         new Error('Les commentaires sont obligatoires pour un rejet.'),
         'validation de formulaire'
       );
       toast({ variant: 'destructive', title: 'Erreur', description: errorDetails.userMessage });
-      return;
+      return false;
     }
+    if (!passesConsultationGate()) return false;
     setIsLoading(true);
     try {
       // Advisory reject: the DAO still moves to the SM for publication. The SB's
@@ -296,58 +319,14 @@ export default function SbDaoView({ project, user }: SbDaoViewProps) {
         userRole: 'SM',
         actorId: user.id,
         projectId: project.id!,
-        message: `Le SB a émis une réserve sur l'estimation de l'appel d'offres "${project.name}". À examiner avant publication.`,
+        message: `Le SB a émis une réserve sur l’estimation de l’appel d’offres "${project.name}". À examiner avant publication.`,
       });
 
-      showSuccess('Réserve enregistrée', "La réserve du SB sur l'estimation a été transmise au SM pour décision.");
+      showSuccess('Réserve enregistrée', "La réserve du SB sur l’estimation a été transmise au SM pour décision.");
+      return true;
     } catch (error) {
-      handleApiError(error, "rejet de l'estimation");
-    } finally {
-      setIsLoading(false);
-    }
-  };
-
-  const handleAddSbComment = async () => {
-    if (!sbComments.trim()) {
-      toast({ variant: 'destructive', title: 'Erreur', description: 'Veuillez entrer un commentaire.' });
-      return;
-    }
-
-    setIsLoading(true);
-    try {
-      // Create a new revision entry for SB comments
-      const newRevision = {
-        userId: user.id,
-        from: 'SB' as const,
-        comment: sbComments,
-        date: new Date(),
-        treated: false,
-      };
-
-      const updatedProject: Project = {
-        ...project,
-        dao: {
-          ...project.dao,
-          revisions: [...(project.dao.revisions || []), newRevision],
-        },
-        history: [
-          ...project.history,
-          {
-            timestamp: new Date(),
-            actionDate: toApiDate(new Date()),
-            userId: user.id,
-            action: HISTORY_ACTIONS.SB_COMMENT_ADDED,
-            details: sbComments,
-            stage: project.stage,
-          },
-        ],
-      };
-
-      await updateProject(updatedProject);
-      setSbComments(''); // Clear the comment input
-      showSuccess('Succès', 'Votre commentaire a été ajouté.');
-    } catch (error) {
-      handleApiError(error, 'ajout de commentaire SB');
+      handleApiError(error, "rejet de l’estimation");
+      return false;
     } finally {
       setIsLoading(false);
     }
@@ -359,81 +338,73 @@ export default function SbDaoView({ project, user }: SbDaoViewProps) {
 
       <DaoTabPanel value="actions">
         {isEstimationStage ? (
-          // The documents to read sit beside the decision; SB's decision is not gated on them
-          <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(18rem,22rem)]">
-            <Card className="overflow-hidden shadow-lg bg-card/50 backdrop-blur-sm">
+          // The documents to read sit beside the decision, which waits until they are read
+          <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(32rem,42rem)]">
+            <Card className="overflow-hidden shadow-lg bg-card backdrop-blur-sm">
               <CardHeader className="pb-4">
-                <CardTitle className="text-xl font-bold">Validation de l'Estimation</CardTitle>
+                <CardTitle className="text-xl font-semibold">Validation de l’Estimation</CardTitle>
                 <CardDescription>
-                  Validez l'estimation ou émettez une réserve. Dans les deux cas, l'appel d'offres est transmis au
+                  Validez l’estimation ou émettez une réserve. Dans les deux cas, l’appel d’offres est transmis au
                   Service Marché, qui décide de la suite.
                 </CardDescription>
               </CardHeader>
               <CardContent className="space-y-4">
-                <div className="bg-info/5 border border-info/30 rounded-lg p-4 flex items-start gap-4 mb-4">
-                  <div className="p-2 bg-info/10 rounded-full flex-shrink-0">
-                    <FileText className="h-5 w-5 text-info" />
-                  </div>
-                  <div className="flex-1">
-                    <h4 className="font-semibold text-info-text text-sm">Gestion des Documents</h4>
-                    <p className="text-xs text-info-text mt-1">
-                      Vous pouvez consulter les documents avant de valider l'estimation.
-                    </p>
-                  </div>
-                  <Button
-                    size="sm"
-                    variant="outline"
-                    className="border-info/40 text-info-text hover:bg-info/10 hover:text-info-text"
-                    onClick={() => setActiveTab('dao')}
-                  >
-                    Gérer les documents
-                  </Button>
-                </div>
-                <div className="space-y-2">
-                  <Label htmlFor="estimation-comments">Commentaires/Remarques (obligatoire pour une réserve)</Label>
-                  <Textarea
-                    id="estimation-comments"
-                    placeholder="Motif de la réserve... Vos remarques seront transmises au Service Marché."
-                    className="min-h-[120px] resize-none"
-                    value={comments}
-                    onChange={e => setComments(e.target.value)}
-                    disabled={isLoading}
-                  />
-                </div>
+                <DecisionSummary project={project} title="L’estimation à valider" />
+                {estimationBlockedReason && (
+                  <p id="sb-decision-blocked" role="status" className="flex items-center gap-2 text-sm font-medium text-warning-text">
+                    <AlertCircle className="h-4 w-4 shrink-0" aria-hidden="true" />
+                    {estimationBlockedReason}
+                  </p>
+                )}
               </CardContent>
-              <CardFooter className="flex flex-row justify-end gap-4 pt-6 bg-secondary/5 border-t">
+              <CardFooter className="sticky bottom-0 z-10 flex flex-row flex-wrap justify-end gap-4 rounded-b-lg bg-muted pt-6 border-t">
                 <ActionDialogWithDate
                   triggerButton={
-                    <Button className="h-11 font-bold shadow-sm" variant="success" loading={isLoading}>
+                    <Button
+                      className="h-11 font-semibold shadow-sm"
+                      variant="success"
+                      disabled={!!estimationBlockedReason}
+                      aria-describedby={estimationBlockedReason ? 'sb-decision-blocked' : undefined}
+                    >
                       <Check className="mr-2 h-5 w-5" />
-                      Valider l'Estimation
+                      Valider l’estimation
                     </Button>
                   }
-                  title="Confirmer la validation de l'estimation ?"
-                  description="L'estimation sera validée et l'appel d'offres transmis au Service Marché pour publication."
+                  title="Valider l’estimation ?"
+                  description="L’estimation sera validée et l’appel d’offres transmis au Service Marché pour publication."
+                  comment={{
+                    label: 'Observations (facultatif)',
+                    hint: 'Transmises au Service Marché avec votre validation.',
+                  }}
+                  draftId={`sb-validate:${project.id}`}
                   onConfirm={handleValidateEstimation}
                   lastActionDate={lastActionDate}
-                  isLoading={isLoading}
+                  confirmButtonText="Valider l’estimation"
                 />
                 <ActionDialogWithDate
                   triggerButton={
                     <Button
                       variant="destructive"
-                      className="h-11 font-bold shadow-sm"
-                      disabled={!comments}
-                      loading={isLoading}
+                      className="h-11 font-semibold shadow-sm"
+                      disabled={!!estimationBlockedReason}
+                      aria-describedby={estimationBlockedReason ? 'sb-decision-blocked' : undefined}
                     >
                       <X className="mr-2 h-5 w-5" />
-                      Émettre une Réserve
+                      Émettre une réserve
                     </Button>
                   }
-                  title="Émettre une réserve sur l'estimation ?"
-                  description="Votre réserve et vos commentaires seront transmis au Service Marché, qui décidera de publier ou non l'appel d'offres."
+                  title="Émettre une réserve sur l’estimation ?"
+                  description="Votre réserve est transmise au Service Marché, qui décidera de publier ou non l’appel d’offres."
+                  comment={{
+                    label: 'Motif de la réserve',
+                    hint: 'Chiffrez si possible l’écart constaté (lot, montant).',
+                    required: true,
+                  }}
+                  draftId={`sb-reserve:${project.id}`}
                   onConfirm={handleRejectEstimation}
                   lastActionDate={lastActionDate}
-                  isLoading={isLoading}
                   confirmButtonVariant="destructive"
-                  confirmButtonText="Confirmer la Réserve"
+                  confirmButtonText="Émettre la réserve"
                 />
               </CardFooter>
             </Card>
@@ -442,7 +413,7 @@ export default function SbDaoView({ project, user }: SbDaoViewProps) {
               stage={PROJECT_STAGES.VALIDATION_ESTIMATION_SB}
               documents={documents}
               loadFailed={documentsLoadFailed}
-              gated={false}
+              decisions={['valider l’estimation', 'émettre une réserve']}
             />
           </div>
         ) : !isApprovalStage ? (
@@ -451,48 +422,37 @@ export default function SbDaoView({ project, user }: SbDaoViewProps) {
               <CardTitle>Accès non requis</CardTitle>
             </CardHeader>
             <CardContent>
-              <p className="text-muted-foreground">Votre intervention n'est pas requise à ce stade du projet.</p>
+              <p className="text-muted-foreground">Votre intervention n’est pas requise à ce stade du projet.</p>
             </CardContent>
           </Card>
         ) : (
           <Card>
             <CardHeader>
-              <CardTitle>Marchés en Attente d'Approbation</CardTitle>
+              <CardTitle>Marchés en attente d’Approbation</CardTitle>
               <CardDescription>
                 {pendingBudgetMarkets.length} marché(s) en attente de votre approbation budgétaire.
               </CardDescription>
             </CardHeader>
             <CardContent className="space-y-4">
-              <div className="bg-info/5 border border-info/30 rounded-lg p-4 flex items-start gap-4 mb-4">
-                <div className="p-2 bg-info/10 rounded-full flex-shrink-0">
+              <div className="bg-info-subtle border border-info-border rounded-lg p-4 flex items-start gap-4 mb-4">
+                <div className="p-2 bg-info-subtle rounded-full flex-shrink-0">
                   <FileText className="h-5 w-5 text-info" />
                 </div>
                 <div className="flex-1">
-                  <h4 className="font-semibold text-info-text text-sm">Gestion des Documents</h4>
+                  <h4 className="font-semibold text-info-text text-sm">Gestion des documents</h4>
                   <p className="text-xs text-info-text mt-1">
-                    Vous pouvez consulter ou ajouter des documents avant l'approbation.
+                    Vous pouvez consulter ou ajouter des documents avant l’approbation.
                   </p>
                 </div>
                 <Button
                   size="sm"
                   variant="outline"
-                  className="border-info/40 text-info-text hover:bg-info/10 hover:text-info-text"
+                  className="border-info-border text-info-text hover:bg-info-subtle hover:text-info-text"
                   onClick={() => setActiveTab('dao')}
                 >
                   Gérer les documents
                 </Button>
               </div>
-              <div className="space-y-2">
-                <Label htmlFor="comments">Commentaires/Remarques (en cas de rejet)</Label>
-                <Textarea
-                  id="comments"
-                  placeholder="Raison du rejet... (obligatoire pour rejeter)"
-                  value={comments}
-                  onChange={e => setComments(e.target.value)}
-                  disabled={isLoading}
-                />
-              </div>
-
               {pendingBudgetMarkets.map(market => {
                 // Fallback to using market.lots if lotIds is not present
                 const marketLots =
@@ -516,31 +476,33 @@ export default function SbDaoView({ project, user }: SbDaoViewProps) {
                     <div className="flex gap-2">
                       <ActionDialogWithDate
                         triggerButton={
-                          <Button size="sm" variant="success" loading={isLoading}>
+                          <Button size="sm" variant="success">
                             <Check className="mr-2 h-4 w-4" />
                             Approuver
                           </Button>
                         }
                         title={`Approuver ${market.reference} ?`}
-                        description="Vous êtes sur le point d'approuver l'engagement budgétaire pour ce marché."
+                        description="Vous êtes sur le point d’approuver l’engagement budgétaire pour ce marché."
                         onConfirm={date => handleApprove(date, (market.id || market.reference)!)}
                         lastActionDate={lastActionDate}
                         isLoading={isLoading}
                       />
                       <ActionDialogWithDate
                         triggerButton={
-                          <Button size="sm" variant="destructive" disabled={!comments} loading={isLoading}>
+                          <Button size="sm" variant="destructive">
                             <X className="mr-2 h-4 w-4" />
                             Rejeter
                           </Button>
                         }
                         title={`Rejeter ${market.reference} ?`}
-                        description="L'engagement budgétaire sera rejeté avec vos commentaires."
-                        onConfirm={date => handleReject(date, (market.id || market.reference)!)}
+                        description="L’engagement budgétaire sera rejeté et le motif transmis au Service Marché."
+                        comment={{ label: 'Motif du rejet', required: true }}
+                        draftId={`sb-budget-reject:${market.id || market.reference}`}
+                        onConfirm={(date, comment) => handleReject(date, (market.id || market.reference)!, comment)}
                         lastActionDate={lastActionDate}
                         isLoading={isLoading}
                         confirmButtonVariant="destructive"
-                        confirmButtonText="Confirmer le Rejet"
+                        confirmButtonText="Confirmer le rejet"
                       />
                     </div>
                   </div>

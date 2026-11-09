@@ -8,11 +8,14 @@ const alertVariants = cva(
   {
     variants: {
       variant: {
-        default: 'bg-background text-foreground',
-        destructive: 'border-destructive/50 text-destructive dark:border-destructive [&>svg]:text-destructive',
-        success: 'border-success/50 bg-success/5 text-success-foreground dark:border-success [&>svg]:text-success',
-        warning: 'border-warning/50 bg-warning/5 text-warning-foreground dark:border-warning [&>svg]:text-warning',
-        accent: 'border-accent/50 bg-accent/5 text-accent-foreground dark:border-accent [&>svg]:text-accent',
+        // Text stays dark on every tint (the colour is carried by the border, the tint and the icon)
+        default: 'bg-card text-foreground',
+        destructive: 'border-destructive-border bg-destructive-subtle text-foreground [&>svg]:text-destructive',
+        success: 'border-success-border bg-success-subtle text-foreground [&>svg]:text-success',
+        warning: 'border-warning-border bg-warning-subtle text-foreground [&>svg]:text-warning-text',
+        info: 'border-primary-border bg-primary-subtle text-foreground [&>svg]:text-primary-text',
+        /** @deprecated use info */
+        accent: 'border-primary-border bg-primary-subtle text-foreground [&>svg]:text-primary-text',
       },
     },
     defaultVariants: {
@@ -31,8 +34,8 @@ Alert.displayName = 'Alert';
 
 const AlertTitle = React.forwardRef<HTMLParagraphElement, React.HTMLAttributes<HTMLHeadingElement>>(
   ({ className, ...props }, ref) => (
-    // Use h5 for correct heading hierarchy
-    <h5 ref={ref} className={cn('mb-1 font-medium leading-none tracking-tight', className)} {...props} />
+    // A paragraph, not an h5: an alert inside a card must not break the page's heading outline (h3 → h5)
+    <p ref={ref} className={cn('mb-1 font-semibold', className)} {...props} />
   )
 );
 AlertTitle.displayName = 'AlertTitle';

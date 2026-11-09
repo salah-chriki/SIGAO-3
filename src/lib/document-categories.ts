@@ -27,8 +27,8 @@ export const DOSSIER_PIECES: DossierPiece[] = [
   {
     category: 'Avis de l’appel d’offre',
     backend: 'AvisDeLAppelDOffre',
-    label: "Avis de l'appel d'offres",
-    addLabel: "Ajouter l'avis",
+    label: "Avis de l’appel d’offres",
+    addLabel: "Ajouter l’avis",
     requiredToSubmit: true,
     mustRead: true,
   },
@@ -56,9 +56,9 @@ export const DOSSIER_PIECES: DossierPiece[] = [
     requiredToSubmit: true,
     mustRead: true,
   },
-  { category: 'Accord du DG', backend: 'AccordDg', label: 'Accord du DG', addLabel: "Ajouter l'accord", requiredToSubmit: false, mustRead: false },
+  { category: 'Accord du DG', backend: 'AccordDg', label: 'Accord du DG', addLabel: "Ajouter l’accord", requiredToSubmit: false, mustRead: false },
   { category: 'Marché', backend: 'Marche', label: 'Marché', addLabel: 'Ajouter le marché', requiredToSubmit: false, mustRead: false },
-  { category: 'OS', backend: 'Os', label: 'Ordre de service (OS)', addLabel: "Ajouter l'OS", requiredToSubmit: false, mustRead: false },
+  { category: 'OS', backend: 'Os', label: 'Ordre de service (OS)', addLabel: "Ajouter l’OS", requiredToSubmit: false, mustRead: false },
   { category: 'Autre', backend: 'Autre', label: 'Autres documents', addLabel: 'Ajouter un document', requiredToSubmit: false, mustRead: false },
 ];
 

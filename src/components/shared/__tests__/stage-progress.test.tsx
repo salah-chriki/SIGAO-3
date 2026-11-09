@@ -21,6 +21,6 @@ describe('StageProgress', () => {
       { id: 'h3', action: 'TENDER_UNSUCCESSFUL', stage: 'CLOSED', timestamp: '2026-03-01T00:00:00Z' },
     ] as never;
     render(<StageProgress currentStage="CLOSED" history={history} />);
-    expect(screen.getByText("Appel d'offres déclaré infructueux : dossier clôturé.")).toBeInTheDocument();
+    expect(screen.getByText("Appel d’offres déclaré infructueux : dossier clôturé.")).toBeInTheDocument();
   });
 });

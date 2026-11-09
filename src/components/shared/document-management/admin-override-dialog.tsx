@@ -33,8 +33,8 @@ export interface AdminOverrideDialogProps {
   actionName: string;
   /** The action description for the user */
   actionDescription?: string;
-  /** Callback when admin confirms the action */
-  onConfirm: () => void;
+  /** Callback when admin confirms the action. A promise keeps the dialog open, with a spinner, until it settles. */
+  onConfirm: () => unknown;
   /** Callback when admin cancels the action */
   onCancel?: () => void;
   /** Whether the action is destructive (affects styling) */
@@ -55,10 +55,8 @@ export function AdminOverrideDialog({
   onCancel,
   destructive = false,
 }: AdminOverrideDialogProps) {
-  const handleConfirm = () => {
-    onConfirm();
-    onOpenChange(false);
-  };
+  // AlertDialogAction closes the dialog itself, once an async onConfirm has settled
+  const handleConfirm = () => onConfirm();
 
   const handleCancel = () => {
     onCancel?.();
@@ -74,44 +72,44 @@ export function AdminOverrideDialog({
       <AlertDialogContent className="max-w-md">
         <AlertDialogHeader>
           <div className="flex items-center gap-2 mb-2">
-            <div className="flex items-center justify-center w-8 h-8 rounded-full bg-orange-100">
-              <Shield className="h-4 w-4 text-orange-600" />
+            <div className="flex items-center justify-center w-8 h-8 rounded-full bg-warning-subtle">
+              <Shield className="h-4 w-4 text-warning-text" />
             </div>
-            <AlertDialogTitle className="text-left">Action d'Administrateur</AlertDialogTitle>
+            <AlertDialogTitle className="text-left">Action d’administrateur</AlertDialogTitle>
           </div>
           <AlertDialogDescription className="text-left">
-            Vous êtes sur le point d'effectuer une action d'administrateur sur un document que vous ne possédez pas.
+            Vous êtes sur le point d’effectuer une action d’administrateur sur un document que vous ne possédez pas.
           </AlertDialogDescription>
 
           <div className="space-y-4">
-            <div className="flex items-start gap-2 p-3 bg-orange-50 rounded-lg border border-orange-200">
-              <AlertTriangle className="h-4 w-4 text-orange-600 mt-0.5 flex-shrink-0" />
+            <div className="flex items-start gap-2 p-3 bg-warning-subtle rounded-lg border border-warning-border">
+              <AlertTriangle className="h-4 w-4 text-warning-text mt-1 flex-shrink-0" />
               <div className="text-sm">
-                <div className="font-medium text-orange-800 mb-1">Action d'administrateur requise</div>
-                <div className="text-orange-700">
-                  Ce document ne vous appartient pas. Cette action nécessite des privilèges d'administrateur.
+                <div className="font-medium text-warning-text mb-1">Action d’administrateur requise</div>
+                <div className="text-warning-text">
+                  Ce document ne vous appartient pas. Cette action nécessite des privilèges d’administrateur.
                 </div>
               </div>
             </div>
 
             <div className="space-y-2 text-sm">
               <div>
-                <span className="font-medium text-gray-700">Document :</span>
-                <div className="text-gray-600 break-words">{document?.name}</div>
+                <span className="font-medium text-muted-foreground">Document :</span>
+                <div className="text-muted-foreground break-words">{document?.name}</div>
               </div>
 
               <div>
-                <span className="font-medium text-gray-700">Propriétaire :</span>
-                <div className="text-gray-600">{ownerInfo}</div>
+                <span className="font-medium text-muted-foreground">Propriétaire :</span>
+                <div className="text-muted-foreground">{ownerInfo}</div>
               </div>
 
               <div>
-                <span className="font-medium text-gray-700">Action :</span>
-                <div className="text-gray-600">{actionDescription || actionName}</div>
+                <span className="font-medium text-muted-foreground">Action :</span>
+                <div className="text-muted-foreground">{actionDescription || actionName}</div>
               </div>
             </div>
 
-            <div className="text-sm text-gray-600">Voulez-vous continuer avec cette action d'administrateur ?</div>
+            <div className="text-sm text-muted-foreground">Voulez-vous continuer avec cette action d’administrateur ?</div>
           </div>
         </AlertDialogHeader>
 
@@ -119,14 +117,10 @@ export function AdminOverrideDialog({
           <AlertDialogCancel onClick={handleCancel}>Annuler</AlertDialogCancel>
           <AlertDialogAction
             onClick={handleConfirm}
-            className={
-              destructive
-                ? 'bg-red-600 hover:bg-red-700 focus:ring-red-600'
-                : 'bg-orange-600 hover:bg-orange-700 focus:ring-orange-600'
-            }
+            variant={destructive ? 'destructive' : 'warning'}
           >
-            <Shield className="h-4 w-4 mr-2" />
-            Confirmer l'Action
+            <Shield aria-hidden="true" />
+            {destructive ? 'Supprimer en tant qu’administrateur' : 'Continuer en tant qu’administrateur'}
           </AlertDialogAction>
         </AlertDialogFooter>
       </AlertDialogContent>
@@ -143,7 +137,7 @@ export function useAdminOverrideDialog() {
     document: Document | null;
     actionName: string;
     actionDescription?: string;
-    onConfirm: (() => void) | null;
+    onConfirm: (() => unknown) | null;
     destructive?: boolean;
   }>({
     open: false,
@@ -157,7 +151,7 @@ export function useAdminOverrideDialog() {
     (
       document: Document,
       actionName: string,
-      onConfirm: () => void,
+      onConfirm: () => unknown,
       options?: {
         actionDescription?: string;
         destructive?: boolean;
@@ -179,12 +173,9 @@ export function useAdminOverrideDialog() {
     setDialogState(prev => ({ ...prev, open: false }));
   }, []);
 
-  const handleConfirm = React.useCallback(() => {
-    if (dialogState.onConfirm) {
-      dialogState.onConfirm();
-    }
-    hideDialog();
-  }, [dialogState.onConfirm, hideDialog]);
+  // Returned so the dialog's confirm button can wait for it; the dialog closes itself afterwards
+  const confirmAction = dialogState.onConfirm;
+  const handleConfirm = React.useCallback(() => confirmAction?.(), [confirmAction]);
 
   return {
     dialogProps: {

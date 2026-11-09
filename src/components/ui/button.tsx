@@ -5,26 +5,45 @@ import { cva, type VariantProps } from 'class-variance-authority';
 import { cn } from '@/lib/utils';
 import { Loader2 } from 'lucide-react';
 
+/*
+ * States (see Storybook › UI › Button):
+ * - hover: one step darker (-hover token) or a grey surface; never a shadow
+ * - focus-visible: 2 px ring + 2 px offset, keyboard only
+ * - active: pressed, slightly darker
+ * - disabled: grey surface and grey text — not a faded copy of the variant, so a disabled destructive button
+ *   doesn't read as a soft pink one
+ * - loading: keeps its colour and label (accessible name), spinner first, aria-busy, not clickable
+ */
 const buttonVariants = cva(
-  'inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-md text-sm font-medium ring-offset-background transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 [&>svg]:pointer-events-none [&>svg]:size-4 [&>svg]:shrink-0',
+  [
+    'inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-md text-sm font-medium transition-colors',
+    'ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2',
+    'active:brightness-95',
+    // disabled but not loading (a loading button keeps its colour)
+    '[&:disabled:not([aria-busy=true])]:cursor-not-allowed [&:disabled:not([aria-busy=true])]:border-border [&:disabled:not([aria-busy=true])]:bg-muted [&:disabled:not([aria-busy=true])]:text-muted-foreground [&:disabled:not([aria-busy=true])]:brightness-100',
+    'aria-busy:cursor-progress',
+    '[&>svg]:pointer-events-none [&>svg]:size-4 [&>svg]:shrink-0',
+  ].join(' '),
   {
     variants: {
       variant: {
-        default: 'bg-primary text-primary-foreground shadow-sm hover:shadow-md hover:bg-primary/90',
-        destructive: 'bg-destructive text-destructive-foreground hover:bg-destructive/90',
-        success: 'bg-success text-success-foreground hover:bg-success/90',
-        warning: 'bg-warning text-warning-foreground hover:bg-warning/80',
-        accent: 'bg-accent text-accent-foreground hover:bg-accent/80',
-        outline: 'border border-input bg-background hover:bg-muted hover:text-foreground',
-        secondary: 'bg-secondary text-secondary-foreground hover:bg-secondary/80',
-        ghost: 'hover:bg-primary/10 hover:text-primary',
-        link: 'text-primary underline-offset-4 hover:underline',
+        default: 'bg-primary text-primary-foreground hover:bg-primary-hover',
+        destructive: 'bg-destructive text-destructive-foreground hover:bg-destructive-hover',
+        success: 'bg-success text-success-foreground hover:bg-success-hover',
+        warning: 'bg-warning text-warning-foreground hover:bg-warning-hover',
+        outline: 'border border-input bg-card text-foreground hover:bg-muted',
+        secondary: 'bg-secondary text-secondary-foreground hover:bg-border',
+        /** @deprecated same as secondary; kept so existing call sites compile */
+        accent: 'bg-secondary text-secondary-foreground hover:bg-border',
+        ghost: 'text-foreground hover:bg-muted [&:disabled]:!bg-transparent',
+        link: 'text-primary-text underline-offset-4 hover:underline [&:disabled]:!bg-transparent',
       },
       size: {
-        default: 'h-10 px-4 py-2',
-        sm: 'h-9 rounded-md px-3',
-        lg: 'h-11 rounded-md px-8',
-        icon: 'h-10 w-10',
+        default: 'h-10 px-4',
+        sm: 'h-8 px-3',
+        lg: 'h-11 px-6',
+        icon: 'size-10',
+        'icon-sm': 'size-8',
       },
     },
     defaultVariants: {
@@ -42,16 +61,17 @@ export interface ButtonProps
 }
 
 const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
-  ({ className, variant, size, asChild = false, loading = false, children, ...props }, ref) => {
+  ({ className, variant, size, asChild = false, loading = false, disabled, children, ...props }, ref) => {
     const Comp = asChild ? Slot : 'button';
 
     return (
       <Comp
-        className={cn(buttonVariants({ variant, size, className }), loading && 'relative')}
+        className={cn(buttonVariants({ variant, size, className }))}
         ref={ref}
-        disabled={loading || props.disabled}
-        aria-busy={loading || undefined}
         {...props}
+        // loading also blocks clicks; it keeps the variant's colour (the disabled style skips aria-busy)
+        disabled={loading || disabled}
+        aria-busy={loading || undefined}
       >
         {/* Keep the label while loading so the button keeps its accessible name (WCAG 4.1.2).
             Slot (asChild) takes a single child, so no spinner is added there. */}

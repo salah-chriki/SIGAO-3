@@ -7,7 +7,8 @@ import { Clock } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { cn } from '@/lib/utils';
 import type { Project, User, UserRole } from '@/lib/types';
-import { PROJECT_STAGES, STAGE_DISPLAY_NAMES, isClosedUnsuccessful, stageVariantMap } from '@/lib/organization';
+import { PROJECT_STAGES, STAGE_DISPLAY_NAMES, isClosedUnsuccessful } from '@/lib/organization';
+import { StatusBadge, stageTones } from '@/components/ui/status-badge';
 import { LONG_WAIT_DAYS, lastActivity, rulesFor, type TaskKind } from '@/lib/task-inbox';
 import { getRoleLabel } from '@/lib/role-labels';
 
@@ -18,21 +19,9 @@ export interface StageOwner {
   note?: string;
 }
 
-/**
- * Who has to act on the dossier now: the inbox rules (lib/task-inbox), plus the two SM stages those rules don't
- * list (the tender period and the award), so the page never says "no action" while the SM holds the dossier.
- */
+/** Who has to act on the dossier now: the inbox rules (lib/task-inbox), so the page and the inboxes agree. */
 export function currentOwners(project: Project): StageOwner[] {
-  const owners = rulesFor(project).map(rule => ({ ...rule, kind: rule.kind ?? 'action' }));
-  if (owners.length > 0) return owners;
-  switch (project.stage) {
-    case PROJECT_STAGES.TENDERING:
-      return [{ role: 'SM', action: "Clôturer l'appel d'offres et passer à l'attribution", kind: 'action' }];
-    case PROJECT_STAGES.AWARDING:
-      return [{ role: 'SM', action: 'Attribuer les lots', kind: 'action' }];
-    default:
-      return [];
-  }
+  return rulesFor(project).map(rule => ({ ...rule, kind: rule.kind ?? 'action' }));
 }
 
 /**
@@ -61,19 +50,19 @@ export function DaoStatusStrip({ project, user, now = new Date() }: { project: P
       aria-labelledby="dao-status-heading"
       className={cn(
         'flex flex-col gap-3 rounded-lg border bg-card p-4 md:flex-row md:items-start md:justify-between md:gap-6',
-        isMine && 'border-primary/50 bg-primary/5'
+        isMine && 'border-primary-border bg-primary-subtle'
       )}
     >
       <h2 id="dao-status-heading" className="sr-only">
         Statut du dossier
       </h2>
       <div className="flex min-w-0 flex-col gap-2 sm:flex-row sm:items-start sm:gap-3">
-        <Badge
-          variant={unsuccessful ? 'destructive' : (stage && stageVariantMap[stage]) || 'secondary'}
+        <StatusBadge
+          tone={unsuccessful ? 'danger' : (stage && stageTones[stage]) || 'neutral'}
           className="w-fit shrink-0"
         >
           {stageLabel}
-        </Badge>
+        </StatusBadge>
         <ul className="min-w-0 space-y-1 text-sm">
           {owners.length === 0 && (
             <li className="text-muted-foreground">
@@ -90,7 +79,7 @@ export function DaoStatusStrip({ project, user, now = new Date() }: { project: P
                   </Badge>
                 )}
                 {mine ? (
-                  <span className="font-semibold text-primary">À vous : {owner.action}</span>
+                  <span className="font-semibold text-primary-text">À vous : {owner.action}</span>
                 ) : (
                   <span>
                     <span className="text-muted-foreground">En attente de </span>
@@ -106,7 +95,7 @@ export function DaoStatusStrip({ project, user, now = new Date() }: { project: P
         </ul>
       </div>
       {since && !closed && (
-        <p className="flex shrink-0 flex-wrap items-center gap-x-1.5 gap-y-1 text-sm text-muted-foreground">
+        <p className="flex shrink-0 flex-wrap items-center gap-x-2 gap-y-1 text-sm text-muted-foreground">
           <Clock className="h-4 w-4 shrink-0" aria-hidden="true" />
           <span>
             Dernière activité le {format(since, 'd MMMM yyyy', { locale: fr })}

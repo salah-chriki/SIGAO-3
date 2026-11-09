@@ -1,5 +1,5 @@
 /**
- * restoreSession's `onReady`: the app is released as soon as the user is validated and the password check has
+ * restoreSession’s `onReady`: the app is released as soon as the user is validated and the password check has
  * passed, while the start-up datasets keep loading. And the full project list is requested once even when a page
  * asks for it while the start-up is still loading it.
  */

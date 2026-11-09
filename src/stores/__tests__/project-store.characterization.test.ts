@@ -1,8 +1,8 @@
 /**
- * Characterization of the project store's data access (cleanup hotspot #9): what each action requests, its
+ * Characterization of the project store’s data access (cleanup hotspot #9): what each action requests, its
  * caching flags, and how it reports failures. Failures are injected two ways: the error fetchFromApi really
  * throws today (one generic message for every status: BUGS-FOUND B12), and the status-carrying errors the
- * store's code is written for, so both the actual and the intended branches are pinned.
+ * store’s code is written for, so both the actual and the intended branches are pinned.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { backend, installFetchStub } from '@/test/characterization/fake-backend';

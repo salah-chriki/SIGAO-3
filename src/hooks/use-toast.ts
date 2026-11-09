@@ -80,10 +80,10 @@ function getEnhancedDescription(description: React.ReactNode): React.ReactNode {
 
   if (description.includes('Failed to fetch')) {
     if (description.includes('ECONNREFUSED')) {
-      return "Impossible de se connecter au serveur. Veuillez vérifier que le serveur est en cours d'exécution.";
+      return "Impossible de se connecter au serveur. Veuillez vérifier que le serveur est en cours d’exécution.";
     }
     if (description.includes('Not Found')) {
-      return "La ressource demandée n'a pas été trouvée sur le serveur.";
+      return "La ressource demandée n’a pas été trouvée sur le serveur.";
     }
     return 'Une erreur de connexion est survenue. Veuillez vérifier votre connexion internet et réessayer.';
   }
@@ -102,7 +102,7 @@ function getEnhancedDescription(description: React.ReactNode): React.ReactNode {
   }
 
   if (description.includes('403') || description.includes('Forbidden')) {
-    return "Vous n'avez pas les autorisations nécessaires pour effectuer cette action.";
+    return "Vous n’avez pas les autorisations nécessaires pour effectuer cette action.";
   }
 
   if (description.includes('500') || description.includes('Internal Server Error')) {

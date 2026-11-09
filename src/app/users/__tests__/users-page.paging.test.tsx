@@ -28,7 +28,10 @@ vi.mock('@/lib/api', () => ({
       const q = Object.fromEntries(new URLSearchParams(qs));
       backend.pageQueries.push(q);
       const matching = backend.users.filter(
-        u => (!q.search || u.fullName.toLowerCase().includes(q.search.toLowerCase())) && (!q.role || u.role === q.role)
+        u =>
+          (!q.search || u.fullName.toLowerCase().includes(q.search.toLowerCase())) &&
+          (!q.role || u.role === q.role) &&
+          (!q.status || (u as { accountStatus?: string }).accountStatus === q.status)
       );
       const size = Number(q.pageSize ?? 20);
       const page = Number(q.page ?? 1);
@@ -110,7 +113,8 @@ describe('/users paging', () => {
     expect(names()).toHaveLength(20);
     expect(names()[0]).toBe('Utilisateur 01');
     expect(screen.getByText('1–20 sur 45')).toBeInTheDocument();
-    expect(screen.getByText(/Liste des Utilisateurs \(45\)/)).toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 1, name: /Utilisateurs/ })).toBeInTheDocument();
+    expect(screen.getByText('(45)')).toBeInTheDocument();
     expect(backend.pageQueries[0]).toEqual({ page: '1', pageSize: '20' });
   });
 
@@ -140,12 +144,13 @@ describe('/users paging', () => {
   it('sends the search 300 ms after typing stops, once, and goes back to page 1', async () => {
     setUrl('/users?page=2');
     await renderPage();
-    await userEvent.setup().type(screen.getByPlaceholderText('Rechercher par nom...'), 'Utilisateur 3');
+    await userEvent.setup().type(screen.getByLabelText('Recherche'), 'Utilisateur 3');
     await waitFor(() => expect(backend.pageQueries.at(-1)).toMatchObject({ search: 'Utilisateur 3', page: '1' }), {
       timeout: 2000,
     });
     expect(backend.pageQueries.filter(q => q.search)).toHaveLength(1);
-    expect(window.location.search).toBe('');
+    // the search is kept in the URL (back from editing a user shows the same list), the page number is dropped
+    expect(window.location.search).toBe('?q=Utilisateur+3');
   });
 
   it('a role filter is sent to the server and goes back to page 1', async () => {
@@ -155,8 +160,33 @@ describe('/users paging', () => {
     await user.click(screen.getByRole('combobox', { name: 'Rôle' }));
     await user.click(await screen.findByRole('option', { name: 'ST' }));
     await waitFor(() => expect(backend.pageQueries.at(-1)).toMatchObject({ role: 'ST', page: '1' }));
-    await waitFor(() => expect(screen.getByText(/Liste des Utilisateurs \(23\)/)).toBeInTheDocument());
-    expect(window.location.search).toBe('');
+    await waitFor(() => expect(screen.getByText('(23)')).toBeInTheDocument());
+    expect(window.location.search).toBe('?role=ST');
+  });
+
+  it('the account status filter is sent to the server, and a row shows its state unless active', async () => {
+    backend.users = makeUsers(45).map((u, i) => ({ ...u, accountStatus: i === 2 ? 'locked' : 'active' }));
+    await renderPage();
+    const user = userEvent.setup();
+    expect(screen.getAllByText('Verrouillé')).toHaveLength(1);
+    expect(screen.queryByText('Actif')).not.toBeInTheDocument();
+    await user.click(screen.getByRole('combobox', { name: 'Statut du compte' }));
+    await user.click(await screen.findByRole('option', { name: 'Verrouillé' }));
+    await waitFor(() => expect(backend.pageQueries.at(-1)).toMatchObject({ status: 'locked', page: '1' }));
+    await waitFor(() => expect(realRows()).toBe(1));
+    expect(window.location.search).toBe('?statut=locked');
+  });
+
+  it('reads the filters from the URL and the reset button clears them', async () => {
+    setUrl('/users?role=ST&q=Utilisateur');
+    await renderPage();
+    await waitFor(() => expect(backend.pageQueries.at(-1)).toMatchObject({ role: 'ST', search: 'Utilisateur' }));
+    expect(screen.getByLabelText('Recherche')).toHaveValue('Utilisateur');
+
+    await userEvent.setup().click(screen.getByRole('button', { name: /Réinitialiser/ }));
+    await waitFor(() => expect(window.location.search).toBe(''));
+    await waitFor(() => expect(backend.pageQueries.at(-1)).not.toHaveProperty('role'));
+    expect(screen.getByLabelText('Recherche')).toHaveValue('');
   });
 
   it('after deleting the only user of the last page, goes back one page', async () => {
@@ -166,8 +196,10 @@ describe('/users paging', () => {
     expect(names()).toEqual(['Utilisateur 21']);
 
     const user = userEvent.setup();
-    await user.click(screen.getByRole('button', { name: 'Supprimer' }));
-    await user.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Supprimer' }));
+    await user.click(screen.getByRole('button', { name: 'Supprimer Utilisateur 21' }));
+    await user.click(
+      within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Supprimer l’utilisateur' })
+    );
 
     await waitFor(() => expect(names()).toHaveLength(20));
     expect(names()[0]).toBe('Utilisateur 01');

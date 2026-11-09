@@ -39,6 +39,6 @@ describe('LifecycleTracker', () => {
       rerender(<LifecycleTracker currentStage="VALIDATION_SM" history={history} variant={to} />)
     ).not.toThrow();
     // each variant has its own labels: the one switched to is what is shown
-    expect(container.textContent).toContain(to === 'compact' ? 'Validation SM' : "Préparation de l'appel d'offres");
+    expect(container.textContent).toContain(to === 'compact' ? 'Validation SM' : "Préparation de l’appel d’offres");
   });
 });

@@ -163,7 +163,7 @@ describe('PageHeader', () => {
       />
     );
     expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1);
-    const nav = screen.getByRole('navigation', { name: "Fil d'Ariane" });
+    const nav = screen.getByRole('navigation', { name: "Fil d’Ariane" });
     expect(within(nav).getByRole('link', { name: 'Appels d’offres' })).toHaveAttribute('href', '/daos');
     expect(within(nav).getByText('AO-2026-014')).toHaveAttribute('aria-current', 'page');
   });

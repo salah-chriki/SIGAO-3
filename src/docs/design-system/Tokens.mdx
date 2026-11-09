@@ -5,26 +5,35 @@ import { ContrastTable } from './token-swatches';
 
 # Tokens
 
-Les tokens sont définis une seule fois dans `src/app/globals.css` (variables CSS HSL) et exposés à Tailwind dans
-`tailwind.config.ts`. **N'utilisez jamais de couleur Tailwind brute** (`text-red-500`, `bg-emerald-500`…) dans un
-composant : passez par un token, sinon le contraste et le thème sombre ne suivent pas.
+Les tokens sont définis une seule fois : les couleurs dans `src/app/globals.css` (variables CSS HSL), les échelles
+dans `tailwind.config.ts`. Les échelles de taille, graisse, rayon et ombre **remplacent** celles de Tailwind : une
+valeur hors échelle n'existe pas. `npm run lint:tokens` (et le test `design-tokens.arch.test.ts`) refuse les valeurs
+ponctuelles : `[13px]`, `text-red-500`, `bg-primary/10`, `gap-1.5`, couleurs hexadécimales, `text-chart-*`.
+Exception revue uniquement : un commentaire `design-token-ignore: <raison>` sur la ligne.
 
-## Couleurs
+## Couleurs : des rôles, pas des teintes
 
-| Token                            | Classe Tailwind                                | Rôle                                                                           |
-| -------------------------------- | ---------------------------------------------- | ------------------------------------------------------------------------------ |
-| `--background` / `--foreground`  | `bg-background` / `text-foreground`            | Fond de page et texte courant                                                  |
-| `--card`                         | `bg-card`                                      | Cartes, panneaux, en-tête                                                      |
-| `--muted` / `--muted-foreground` | `bg-muted` / `text-muted-foreground`           | Zones secondaires, texte d'aide                                                |
-| `--primary`                      | `bg-primary`, `text-primary`                   | Action principale, lien, élément actif                                         |
-| `--destructive`                  | `bg-destructive`, `text-destructive`           | Retour, rejet, suppression, erreurs                                            |
-| `--success`                      | `bg-success`, `text-success`                   | Validation, clôture                                                            |
-| `--warning`                      | `bg-warning` (texte `text-warning-foreground`) | Fond d'avertissement uniquement                                                |
-| `--warning-text`                 | `text-warning-text`                            | Texte d'avertissement sur fond clair (l'ambre `--warning` n'atteint que 2,1:1) |
-| `--border`                       | `border-border`                                | Séparateurs décoratifs (pas d'exigence de contraste)                           |
-| `--input`                        | `border-input`                                 | Bordure des champs — 3:1 minimum (WCAG 1.4.11)                                 |
-| `--ring`                         | `ring-ring`                                    | Anneau de focus — 3:1 minimum                                                  |
-| `--phase-*`                      | `bg-phase-preparation`…                        | Couleur d'une phase dans les graphiques et la frise                            |
+Chaque rôle a une couleur pleine, un pas `-hover`, une teinte `-subtle` (fonds) et une bordure `-border`. Jamais
+d'opacité dans les pages (`bg-primary/10` → `bg-primary-subtle`).
+
+| Rôle | Classes | Usage |
+| --- | --- | --- |
+| Surface de page | `bg-background` | Fond de l'application |
+| Surface | `bg-card` | Cartes, dialogues, champs |
+| Surface secondaire | `bg-muted`, `bg-muted-subtle` | Zones de filtres, lignes survolées, valeurs en lecture seule |
+| Texte | `text-foreground` | Texte courant (20:1) |
+| Texte secondaire | `text-muted-foreground` | Aide, métadonnées (≥ 5,3:1 sur toutes les surfaces) |
+| Bordure | `border-border` | Séparateurs décoratifs |
+| Bordure de champ | `border-input` | Contour des champs (3,4:1, WCAG 1.4.11) |
+| Action | `bg-primary`, `hover:bg-primary-hover`, `bg-primary-subtle`, `border-primary-border` | Bouton principal, lien, focus, phase en cours. Bleu du logo ONSSA (#0082CC) assombri : #006DAD, 5,5:1 avec texte blanc |
+| Texte d'action sur teinte | `text-primary-text` | Texte bleu sur `bg-primary-subtle` (5,4:1 ; `text-primary` tombe à 4,47:1 sur une teinte posée sur `muted`) |
+| Succès | `success`, `success-hover`, `success-subtle`, `success-border` | Validé, clôturé, à temps |
+| Avertissement | `bg-warning` (remplissage seul), `text-warning-text`, `warning-subtle`, `warning-border` | En attente, priorité élevée, retard court. L'ambre n'est **jamais** du texte (2,1:1) |
+| Danger | `destructive`, `destructive-hover`, `destructive-subtle`, `destructive-border` | Rejet, suppression, erreur, retard long |
+| Graphiques | `chart-1…5`, `phase-*` | Uniquement pour les graphiques et les pastilles, jamais en texte |
+
+`accent` garde le sens shadcn : la surface grise de survol des menus et des options (ce n'est pas une deuxième
+couleur de marque).
 
 ### Contraste mesuré
 
@@ -32,28 +41,58 @@ Calculé en direct à partir de `globals.css` : si un token change, ce tableau c
 
 <ContrastTable />
 
-## Typographie
+## Typographie : 7 tailles, 3 graisses
 
-- **Police** : Inter (`font-body`, `font-headline`), JetBrains Mono pour les références (`font-mono`).
-- **Taille minimale du texte de données : 14 px** (`text-sm`). `text-xs` (12 px) est réservé aux mentions
-  secondaires, jamais au contenu d'un tableau ni à un message d'erreur.
-- **Titres** : un seul `h1` par page (via `PageHeader`), puis `h2` pour les sections. Ne sautez pas de niveau.
-- Le texte doit rester lisible à 200 % de zoom et à 320 px de large (WCAG 1.4.4, 1.4.10).
+| Classe | px / interligne | Usage |
+| --- | --- | --- |
+| `text-xs` | 12 / 16 | Métadonnées, compteurs, surtitre (`uppercase tracking-wide font-medium`). Jamais une donnée de tableau ni une erreur |
+| `text-sm` | 14 / 20 | **Par défaut** : texte, tableaux, champs, boutons, badges, erreurs |
+| `text-base` | 16 / 24 | Texte de lecture, description de page, champs sur téléphone (pas de zoom iOS) |
+| `text-lg` | 18 / 28 | Titre de carte, titre de dialogue |
+| `text-xl` | 20 / 28 | Titre de section (`h2`) |
+| `text-2xl` | 24 / 32 | Titre de page sur téléphone, chiffre d'un indicateur |
+| `text-3xl` | 30 / 36 | Titre de page à partir de `md` (`h1`) |
 
-## Espacement, rayons, élévation
+- Graisses : `font-normal` (texte), `font-medium` (libellés, boutons, badges), `font-semibold` (titres, chiffres).
+- L'interligne vient avec la taille : pas de `leading-none` (il coupait les accents des majuscules : « Ėlaboration »).
+- Titres longs : `PageHeader` les limite à 3 lignes (titre complet dans `title`), `CardTitle` passe à la ligne.
+- **Chiffres** : `tabular-nums` dans tous les tableaux ; montants avec `<Amount>` ou `formatMAD()` — toujours
+  2 décimales (`16 500 001,50 MAD`), alignés à droite (`<TableCell numeric>`).
+- Un seul `h1` par page, via `PageHeader`, puis `h2` pour les sections. Ne sautez pas de niveau.
+- Français : phrases en minuscules (« Créer un utilisateur », pas « Créer un Nouvel Utilisateur »), apostrophe `’`,
+  points de suspension `…`, espace insécable fine avant `?` et `!`.
 
-- Échelle Tailwind de 4 px. Entre champs d'un formulaire : `space-y-6` ; entre label, aide, champ et erreur : `space-y-2`.
-- Rayon : `--radius` = 0,75 rem (`rounded-lg`), `rounded-md` pour boutons et champs.
-- Ombres : `shadow-sm` sur les cartes, `shadow-lg` réservé aux couches flottantes (dialogues, toasts).
+## Espacement, rayons, élévation, bordures
+
+- **Espacement** : grille de 4 px — `1, 2, 3, 4, 5, 6, 8, 10, 12, 16`. Pas de demi-pas (`1.5`, `2.5`) dans les pages.
+  8 px dans un composant, 16 px entre champs, 24 px entre sections d'une carte, 32 px entre sections de page.
+- **Rayons** : `rounded-sm` 4 px (badge, puce) · `rounded-md` 8 px (bouton, champ, onglet) · `rounded-lg` 12 px
+  (carte, dialogue, tableau) · `rounded-full` pour avatars et pastilles.
+- **Ombres** : aucune dans la page (une carte a une bordure de 1 px) · `shadow-sm` pour une carte cliquable
+  (`<Card interactive>`) · `shadow-lg` pour les couches flottantes (dialogue, menu, popover, toast). Jamais
+  d'ombre au survol.
+- **Bordures** : 1 px partout ; 2 px seulement pour l'état sélectionné. Pas de bande colorée décorative.
+
+## États des composants
+
+| | défaut | survol | focus clavier | actif | désactivé | chargement | erreur |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Bouton | h-10 (sm h-8, lg h-11) | pas `-hover` | anneau 2 px + décalage | légèrement plus sombre | fond `muted`, texte `muted-foreground` (pas d'opacité) | garde sa couleur et son libellé, `aria-busy` | — |
+| Champ, liste | blanc, `border-input` | bordure plus sombre | anneau (clavier seulement) | — | fond `muted`, valeur lisible | — | intégré via `aria-invalid` |
+| Badge | teinte + texte foncé, 14 px | — | — | — | — | — | — |
 
 ## Focus et mouvement
 
 - Tous les éléments interactifs gardent un anneau visible au clavier : `focus-visible:ring-2 ring-ring ring-offset-2`.
+- Un tableau qui défile devient une région focalisable (WCAG 2.1.1).
 - `prefers-reduced-motion` coupe les animations (déjà dans `globals.css`).
 
 ## Messages et statuts
 
-- Un statut = **texte + icône + couleur** (`StatusBadge`), jamais la couleur seule (WCAG 1.4.1).
-- Les erreurs s'affichent **sous le champ** (`FormField`) avec un récapitulatif en haut du formulaire. Les toasts
-  servent aux confirmations ; une erreur en toast reste affichée jusqu'à sa fermeture.
-- Les décisions du circuit passent par `DecisionDialog` : le bouton de confirmation répète l'action.
+- Un statut = **texte + icône + couleur** (`StatusBadge`, `StageBadge`, `PriorityBadge`, `RoleBadge`,
+  `YesNoBadge`), jamais la couleur seule (WCAG 1.4.1). Une étape a le même ton partout (`stageTones`).
+- « Rien ici » : toujours `EmptyState`.
+- Les erreurs s'affichent **sous le champ** (`FormField`) avec un récapitulatif en haut du formulaire, et une seule
+  fois : pas de toast en plus d'une alerte qui dit la même chose.
+- Les décisions du circuit passent par `DecisionDialog` : le bouton de confirmation répète l'action, en rouge si elle
+  supprime ou rejette.

@@ -1,10 +1,10 @@
 /**
  * Fitness functions for perf/adr/0002 (SIGAO-API/perf/REPORT.md): the pages moved to per-view data must not go
- * back to the global project store's full list. Only /reports, /projects-cadres/[id] and /dao/new read it.
+ * back to the global project store’s full list. Only /reports/delais, /projects-cadres/[id] and /dao/new read it.
  *
- * Module-level imports can't express every rule (dashboard.tsx imports the store for its KPI datasets), so this
+ * Module-level imports can’t express every rule (dashboard.tsx imports the store for its KPI datasets), so this
  * reads the source with the TypeScript parser: starting from a component, it follows the functions and constants
- * of the same file that it references, and looks for uses of the store there. A detector check on /reports keeps
+ * of the same file that it references, and looks for uses of the store there. A detector check on /reports/delais keeps
  * the detectors from passing vacuously.
  */
 import fs from 'node:fs';
@@ -106,9 +106,9 @@ function projectListReads(fns: { name: string; node: ts.Node }[]) {
 }
 
 describe('(detector check) the detectors find a page that does read the list', () => {
-  it('/reports, which analyses every project', () => {
-    expect(storeUses(reachable('app/reports/page.tsx', 'MilestoneDelayReportPage'))).not.toEqual([]);
-    expect(projectListReads(reachable('app/reports/page.tsx', 'MilestoneDelayReportPage'))).not.toEqual([]);
+  it('/reports/delais, which analyses every project', () => {
+    expect(storeUses(reachable('app/reports/delais/page.tsx', 'MilestoneDelayReportPage'))).not.toEqual([]);
+    expect(projectListReads(reachable('app/reports/delais/page.tsx', 'MilestoneDelayReportPage'))).not.toEqual([]);
   });
 });
 
@@ -127,8 +127,8 @@ describe('ADR 0002 step 2: Admin and Consultant home', () => {
     expect(projectListReads(reachable('app/dashboard/components/role-home.tsx', 'SupervisionTasks'))).toEqual([]);
   });
 
-  it('the Admin dashboard does not read the project list', () => {
-    expect(projectListReads(reachable('app/dashboard/components/dashboard.tsx', 'Dashboard'))).toEqual([]);
+  it('the Admin overview (/reports) does not read the project list', () => {
+    expect(projectListReads(reachable('components/admin/dashboard/overview.tsx', 'AdminOverview'))).toEqual([]);
   });
 });
 
@@ -148,9 +148,13 @@ describe('ADR 0002 step 4: the role home pages', () => {
     expect(storeUses(reachable('app/dashboard/components/role-home.tsx', 'MyTasks'))).toEqual([]);
   });
 
-  it.each(['st', 'sm', 'ce', 'sb', 'sor', 'tp'])('the %s dashboard does not use the project store', role => {
+  it.each(['st', 'ce', 'sb', 'sor', 'tp'])('the %s dashboard does not use the project store', role => {
     const file = `app/dashboard/components/${role}-dashboard.tsx`;
     expect(storeUses(reachable(file, topLevelDefaultName(file)))).toEqual([]);
+  });
+
+  it('the SM board (the "Par étape" view of /daos) does not use the project store', () => {
+    expect(storeUses(reachable('components/shared/stage-board.tsx', 'StageBoard'))).toEqual([]);
   });
 
   it('the dashboard page does not load the project list', () => {

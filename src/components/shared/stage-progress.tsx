@@ -15,7 +15,7 @@ export function StageProgress({ currentStage, history }: { currentStage: Project
       <LifecycleTracker currentStage={currentStage} history={history} variant="full" />
       {finished && (
         <p className={cn('text-sm font-medium', unsuccessful ? 'text-destructive' : 'text-success')}>
-          {unsuccessful ? "Appel d'offres déclaré infructueux : dossier clôturé." : 'Dossier terminé et clôturé.'}
+          {unsuccessful ? "Appel d’offres déclaré infructueux : dossier clôturé." : 'Dossier terminé et clôturé.'}
         </p>
       )}
     </div>

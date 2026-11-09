@@ -3,9 +3,7 @@
 import type { Project, User, Document } from '@/lib/types';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { Textarea } from '@/components/ui/textarea';
-import { Label } from '@/components/ui/label';
-import { Check, FileText, X, MessageSquare, AlertCircle } from 'lucide-react';
+import { Check, X, MessageSquare, AlertCircle } from 'lucide-react';
 import { useEffect, useState, useMemo } from 'react';
 import { useToast } from '@/hooks/use-toast';
 import { useErrorHandler } from '@/hooks/useErrorHandler';
@@ -26,7 +24,8 @@ import { hasUserPermission } from '@/lib/user-permissions';
 import { useDocumentStore } from '@/stores/document-store';
 import { useDocumentConsultation } from '@/hooks/useDocumentConsultation';
 import { useDocumentValidation } from '@/hooks/useDocumentValidation';
-import { checkPhaseGating, getPhaseGatingWarningMessage } from '@/lib/phase-gating';
+import { checkPhaseGating, gateBlockedReason, getPhaseGatingWarningMessage } from '@/lib/phase-gating';
+import { DecisionSummary } from './decision-summary';
 import { ConsultationChecklist } from './consultation-checklist';
 
 interface CeDaoViewProps {
@@ -45,7 +44,6 @@ export default function CeDaoView({ project, user }: CeDaoViewProps) {
   const divisionAbbrMap = useMemo(() => new Map(divisions.map(d => [d.id, d.abbreviation])), [divisions]);
 
   const projectMaster = projectMasters.find(pm => pm.id === project.projectMasterId);
-  const [comments, setComments] = useState('');
   const [isLoading, setIsLoading] = useState(false);
   const canViewHistory = user.role === 'Admin' || hasUserPermission(user, 'AccessAOHistory');
   const tabs: DaoTab[] = canViewHistory ? ['actions', 'dao', 'timeline', 'history'] : ['actions', 'dao', 'timeline'];
@@ -106,7 +104,7 @@ export default function CeDaoView({ project, user }: CeDaoViewProps) {
       toast({
         title: 'Avertissement',
         description:
-          "Les documents n'ont pas pu être chargés : leur consultation ne peut pas être vérifiée. Veuillez recharger la page.",
+          "Les documents n’ont pas pu être chargés : leur consultation ne peut pas être vérifiée. Veuillez recharger la page.",
         duration: 10000,
       });
       return false;
@@ -131,6 +129,12 @@ export default function CeDaoView({ project, user }: CeDaoViewProps) {
     return true;
   };
 
+  // The same gate the actions run, shown before the click: the buttons wait until it passes
+  const blockedReason = gateBlockedReason(
+    checkPhaseGating(documents || [], PROJECT_STAGES.VALIDATION_CE, getConsultedIds()),
+    documentsLoadFailed
+  );
+
   const lastActionDate = useMemo(() => {
     if (project.history.length === 0) return new Date();
     const dates = project.history
@@ -142,8 +146,8 @@ export default function CeDaoView({ project, user }: CeDaoViewProps) {
   // Remove the automatic marking of revisions as treated when displayed
   // This will be handled in the action handlers instead
 
-  const handleValidate = async (submissionDate: Date) => {
-    if (!passesConsultationGate()) return;
+  const handleValidate = async (submissionDate: Date, comments: string): Promise<boolean> => {
+    if (!passesConsultationGate()) return false;
     setIsLoading(true);
     try {
       // Mark the latest untreated revision as treated (sorted by date)
@@ -186,28 +190,30 @@ export default function CeDaoView({ project, user }: CeDaoViewProps) {
           userRole: 'SB',
           actorId: user.id,
           projectId: project.id,
-          message: `L'appel d'offres "${project.name}" a été validé par le CE et attend la validation de l'estimation par le SB.`,
+          message: `L’appel d’offres "${project.name}" a été validé par le CE et attend la validation de l’estimation par le SB.`,
         });
       }
 
-      showSuccess('Validé!', "L'appel d'offres a été validé et transmis au SB pour validation de l'estimation.");
+      showSuccess('Validé!', "L’appel d’offres a été validé et transmis au SB pour validation de l’estimation.");
+      return true;
     } catch (error) {
-      handleApiError(error, "validation de l'appel d'offres");
+      handleApiError(error, "validation de l’appel d’offres");
+      return false;
     } finally {
       setIsLoading(false);
     }
   };
 
-  const handleRequestRevisions = async (submissionDate: Date) => {
+  const handleRequestRevisions = async (submissionDate: Date, comments: string): Promise<boolean> => {
     if (!comments) {
       const errorDetails = handleApiError(
         new Error('Les commentaires sont obligatoires pour une demande de révision.'),
         'validation de formulaire'
       );
       showErrorWithoutTitle(errorDetails.userMessage);
-      return;
+      return false;
     }
-    if (!passesConsultationGate()) return;
+    if (!passesConsultationGate()) return false;
     setIsLoading(true);
     try {
       const updatedProject: Project = {
@@ -238,13 +244,15 @@ export default function CeDaoView({ project, user }: CeDaoViewProps) {
           userRole: 'SM',
           actorId: user.id,
           projectId: project.id,
-          message: `La CE demande des révisions pour l'appel d'offres "${project.name}".`,
+          message: `La CE demande des révisions pour l’appel d’offres "${project.name}".`,
         });
       }
 
-      showSuccess('Révisions Demandées', 'Le projet a été retourné au Service Marché pour traitement.');
+      showSuccess('Révisions demandées', 'Le projet a été retourné au Service Marché pour traitement.');
+      return true;
     } catch (error) {
-      handleApiError(error, "demande de révisions pour l'appel d'offres");
+      handleApiError(error, "demande de révisions pour l’appel d’offres");
+      return false;
     } finally {
       setIsLoading(false);
     }
@@ -266,101 +274,82 @@ export default function CeDaoView({ project, user }: CeDaoViewProps) {
               <CardTitle>Accès non requis</CardTitle>
             </CardHeader>
             <CardContent>
-              <p className="text-muted-foreground">Votre intervention n'est pas requise à ce stade du projet.</p>
+              <p className="text-muted-foreground">Votre intervention n’est pas requise à ce stade du projet.</p>
             </CardContent>
           </Card>
         ) : (
           // The documents to consult sit beside the decision they gate
-          <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(18rem,22rem)]">
-            <Card className="overflow-hidden shadow-lg bg-card/50 backdrop-blur-sm">
+          <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(32rem,42rem)]">
+            <Card className="overflow-hidden shadow-lg bg-card backdrop-blur-sm">
               <CardHeader className="pb-4">
                 <div className="flex items-center gap-3">
-                  <div className="p-2 bg-primary/10 rounded-lg">
+                  <div className="p-2 bg-primary-subtle rounded-lg">
                     <MessageSquare className="h-5 w-5 text-primary" />
                   </div>
                   <div className="space-y-1">
-                    <CardTitle className="text-xl font-bold">Votre Décision</CardTitle>
-                    <CardDescription>Validez l'appel d'offres ou demandez des révisions.</CardDescription>
+                    <CardTitle className="text-xl font-semibold">Votre décision</CardTitle>
+                    <CardDescription>Validez l’appel d’offres ou demandez des révisions.</CardDescription>
                   </div>
                 </div>
               </CardHeader>
               <CardContent className="space-y-4">
-                <div className="bg-info/5 border border-info/30 rounded-lg p-4 flex items-start gap-4 mb-4">
-                  <div className="p-2 bg-info/10 rounded-full flex-shrink-0">
-                    <FileText className="h-5 w-5 text-info" />
-                  </div>
-                  <div className="flex-1">
-                    <h4 className="font-semibold text-info-text text-sm">Gestion des Documents</h4>
-                    <p className="text-xs text-info-text mt-1">
-                      Vous pouvez consulter ou ajouter des documents avant de valider.
-                    </p>
-                  </div>
-                  <Button
-                    size="sm"
-                    variant="outline"
-                    className="border-info/40 text-info-text hover:bg-info/10 hover:text-info-text"
-                    onClick={() => setActiveTab('dao')}
-                  >
-                    Gérer les documents
-                  </Button>
-                </div>
-
-                <div className="space-y-2">
-                  <Label htmlFor="comments" className="text-sm font-semibold flex items-center justify-between">
-                    <span>Commentaires / Remarques</span>
-                    <span className="text-[10px] uppercase tracking-wider text-muted-foreground font-bold bg-muted px-1.5 py-0.5 rounded">
-                      Obligatoire pour les révisions
-                    </span>
-                  </Label>
-                  <Textarea
-                    id="comments"
-                    placeholder="Laissez vos commentaires ici... Vos remarques seront transmises au Service Marché."
-                    className="min-h-[120px] resize-none transition-all focus:ring-4 focus:ring-primary/10 border-muted-foreground/20"
-                    value={comments}
-                    onChange={e => setComments(e.target.value)}
-                    disabled={isLoading}
-                  />
-                  {!comments && (
-                    <div className="flex items-center gap-1.5 text-xs text-warning-text font-medium">
-                      <AlertCircle className="h-3.5 w-3.5" />
-                      <span>Saisissez un commentaire pour demander des révisions</span>
-                    </div>
-                  )}
-                </div>
+                <DecisionSummary project={project} />
+                {blockedReason && (
+                  <p id="ce-decision-blocked" role="status" className="flex items-center gap-2 text-sm font-medium text-warning-text">
+                    <AlertCircle className="h-4 w-4 shrink-0" aria-hidden="true" />
+                    {blockedReason}
+                  </p>
+                )}
               </CardContent>
-              <CardFooter className="flex flex-row justify-end gap-4 pt-6 bg-secondary/5 border-t">
+              <CardFooter className="sticky bottom-0 z-10 flex flex-row flex-wrap justify-end gap-4 rounded-b-lg bg-muted pt-6 border-t">
                 <ActionDialogWithDate
                   triggerButton={
-                    <Button className="h-11 font-bold shadow-sm" variant="success" loading={isLoading}>
+                    <Button
+                      className="h-11 font-semibold shadow-sm"
+                      variant="success"
+                      disabled={!!blockedReason}
+                      aria-describedby={blockedReason ? 'ce-decision-blocked' : undefined}
+                    >
                       <Check className="mr-2 h-5 w-5" />
-                      Valider l'Appel d'Offres
+                      Valider l’appel d’offres
                     </Button>
                   }
-                  title="Confirmer la validation ?"
-                  description="L'appel d'offres sera validé et transmis au Service Budget pour la validation de l'estimation. Cette action est irréversible."
+                  title="Valider l’appel d’offres ?"
+                  description="L’appel d’offres sera validé et transmis au Service Budget pour la validation de l’estimation. Cette action est irréversible."
+                  comment={{
+                    label: 'Observations (facultatif)',
+                    hint: 'Jointes à votre validation et visibles dans l’historique.',
+                  }}
+                  draftId={`ce-validate:${project.id}`}
                   onConfirm={handleValidate}
                   lastActionDate={lastActionDate}
-                  isLoading={isLoading}
+                  confirmButtonText="Valider l’appel d’offres"
                 />
 
                 <ActionDialogWithDate
                   triggerButton={
                     <Button
                       variant="destructive"
-                      className="h-11 font-bold shadow-sm"
-                      disabled={!comments}
-                      loading={isLoading}
+                      className="h-11 font-semibold shadow-sm"
+                      disabled={!!blockedReason}
+                      aria-describedby={blockedReason ? 'ce-decision-blocked' : undefined}
                     >
                       <X className="mr-2 h-5 w-5" />
-                      Demander des Révisions
+                      Demander des révisions
                     </Button>
                   }
                   title="Demander des révisions ?"
-                  description="Le projet sera retourné au Service Marché avec vos commentaires. Assurez-vous que vos remarques sont claires et complètes."
+                  description="Le dossier sera retourné au Service Marché avec vos remarques."
+                  comment={{
+                    label: 'Remarques',
+                    hint: 'Précisez ce qui doit être corrigé : elles sont transmises au Service Marché.',
+                    required: true,
+                  }}
+                  draftId={`ce-revisions:${project.id}`}
                   onConfirm={handleRequestRevisions}
                   lastActionDate={lastActionDate}
-                  isLoading={isLoading}
                   confirmButtonVariant="destructive"
+                  confirmButtonText="Demander des révisions"
                 />
               </CardFooter>
             </Card>

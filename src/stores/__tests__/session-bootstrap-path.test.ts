@@ -1,6 +1,6 @@
 /**
  * Checks which start-up path runs (perf/adr/0001): with SESSION_BOOTSTRAP on, restoreSession() and login()
- * use one batched server action; with it off, they don't. Behaviour of both paths is pinned by
+ * use one batched server action; with it off, they don’t. Behaviour of both paths is pinned by
  * session-startup.characterization.test.ts.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';

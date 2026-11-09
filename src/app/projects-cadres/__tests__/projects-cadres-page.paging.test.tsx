@@ -100,7 +100,8 @@ describe('/projects-cadres paging', () => {
     expect(identifiers()).toHaveLength(20);
     expect(identifiers()[0]).toBe('PM-001');
     expect(screen.getByText('1–20 sur 45')).toBeInTheDocument();
-    expect(screen.getByText(/Liste des projets \(45\)/)).toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 1, name: /Projets/ })).toBeInTheDocument();
+    expect(screen.getByText('(45)')).toBeInTheDocument();
     expect(backend.pageQueries[0]).toEqual({ page: '1', pageSize: '20' });
   });
 
@@ -129,12 +130,12 @@ describe('/projects-cadres paging', () => {
   it('sends the search 300 ms after typing stops, once, and goes back to page 1', async () => {
     setUrl('/projects-cadres?page=2');
     await renderPage();
-    await userEvent.setup().type(screen.getByPlaceholderText('Titre, identifiant...'), 'cadre 3');
+    await userEvent.setup().type(screen.getByLabelText('Recherche'), 'cadre 3');
     await waitFor(() => expect(backend.pageQueries.at(-1)).toMatchObject({ search: 'cadre 3', page: '1' }), {
       timeout: 2000,
     });
     expect(backend.pageQueries.filter(q => q.search)).toHaveLength(1);
-    expect(window.location.search).toBe('');
+    expect(window.location.search).toBe('?q=cadre+3');
   });
 
   it('a priority filter is sent to the server and goes back to page 1', async () => {
@@ -144,15 +145,21 @@ describe('/projects-cadres paging', () => {
     await user.click(screen.getByRole('combobox', { name: 'Priorité' }));
     await user.click(await screen.findByRole('option', { name: 'Faible' }));
     await waitFor(() => expect(backend.pageQueries.at(-1)).toMatchObject({ priority: 'Faible', page: '1' }));
-    await waitFor(() => expect(screen.getByText(/Liste des projets \(22\)/)).toBeInTheDocument());
-    expect(window.location.search).toBe('');
+    await waitFor(() => expect(screen.getByText('(22)')).toBeInTheDocument());
+    expect(window.location.search).toBe('?priorite=Faible');
   });
 
   it('shows the empty state when nothing matches, and no pager', async () => {
     await renderPage();
-    await userEvent.setup().type(screen.getByPlaceholderText('Titre, identifiant...'), 'zzz');
-    expect(await screen.findByText('Aucun Résultat', {}, { timeout: 2000 })).toBeInTheDocument();
+    const user = userEvent.setup();
+    await user.type(screen.getByLabelText('Recherche'), 'zzz');
+    // filtered out, not empty: the empty state says so and offers to clear the filters
+    const empty = (await screen.findByText(/Aucun projet ne correspond/, {}, { timeout: 2000 })).closest(
+      '[role=status]'
+    )!;
     expect(screen.queryByText('Lignes par page')).not.toBeInTheDocument();
+    await user.click(within(empty as HTMLElement).getByRole('button', { name: 'Réinitialiser les filtres' }));
+    await waitFor(() => expect(screen.getByLabelText('Recherche')).toHaveValue(''));
   });
 
   it('shows no pager when the list fits the smallest page size', async () => {

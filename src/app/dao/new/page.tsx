@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useMemo, useRef } from 'react';
+import { useEffect, useState, useMemo, useRef } from 'react';
 import { useRouter } from 'next/navigation';
 import { useProjectStore } from '@/stores/project-store';
 import type { Project, Document, Priority, Nature, PassationMode } from '@/lib/types';
@@ -11,9 +11,11 @@ import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle }
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import { Label } from '@/components/ui/label';
+import { SearchableSelect } from '@/components/ui/searchable-select';
 import { Input } from '@/components/ui/input';
 import { AlertCircle, ArrowLeft, CalendarIcon, Save, Send } from 'lucide-react';
 import { FieldError, fieldErrorId, invalidFieldClass } from '@/components/ui/field-error';
+import { PageHeader } from '@/components/ui/page-header';
 import { useProjectMasterStore } from '@/stores/project-master-store';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
@@ -39,7 +41,7 @@ import { useAuthStore } from '@/stores/auth-store';
 import { useNotificationStore } from '@/stores/notification-store';
 import { withAuth } from '@/hooks/withAuth';
 import { DocumentOwnershipProvider } from '@/lib/document-ownership-context';
-import { formatDateTime, toApiDate } from '@/lib/formatDateTime';
+import { formatDateTime, parseApiDate, toApiDate } from '@/lib/formatDateTime';
 import {
   LotSection,
   areLotsValid as checkLotsValid,
@@ -100,6 +102,12 @@ function NewDaoPage() {
   // Ref to access DocumentUploader methods
   const documentUploaderRef = useRef<DocumentUploaderRef>(null);
 
+  // The "Projet associé" list can be long: it is searchable (SearchableSelect)
+  const projectMasterOptions = useMemo(
+    () => projectMasters.map(pm => ({ value: String(pm.id), label: pm.title })),
+    [projectMasters]
+  );
+
   // Derived state for direction and division from selected project master
   const selectedProjectMaster = useMemo(() => {
     return projectMasters.find(pm => pm.id === projectMasterId);
@@ -118,18 +126,35 @@ function NewDaoPage() {
     return divisions.find(d => d.id === divisionId)?.abbreviation || '';
   }, [divisionId, divisions]);
 
+  // The project's priority, nature, mode and launch date are taken over, and the user is told which fields changed
   const handleProjectMasterChange = (pmId: string) => {
     setProjectMasterId(pmId === 'none' ? undefined : pmId);
-    if (pmId !== 'none') {
-      const pm = projectMasters.find(p => p.id === pmId);
-      if (pm) {
-        if (pm.priority) setPriority(pm.priority as Priority);
-        if (pm.nature) setNature(pm.nature as Nature);
-        if (pm.passationMode) setPassationMode(pm.passationMode as PassationMode);
-        if (pm.expectedLaunchDate) {
-          setLaunchDate(new Date(pm.expectedLaunchDate));
-        }
-      }
+    if (pmId === 'none') return;
+    const pm = projectMasters.find(p => p.id === pmId);
+    if (!pm) return;
+    const changed: string[] = [];
+    if (pm.priority && pm.priority !== priority) {
+      setPriority(pm.priority as Priority);
+      changed.push('priorité');
+    }
+    if (pm.nature && pm.nature !== nature) {
+      setNature(pm.nature as Nature);
+      changed.push('nature');
+    }
+    if (pm.passationMode && pm.passationMode !== passationMode) {
+      setPassationMode(pm.passationMode as PassationMode);
+      changed.push('mode de passation');
+    }
+    const pmLaunch = pm.expectedLaunchDate ? parseApiDate(pm.expectedLaunchDate) ?? undefined : undefined;
+    if (pmLaunch && pmLaunch.getTime() !== launchDate?.getTime()) {
+      setLaunchDate(pmLaunch);
+      changed.push('date de lancement');
+    }
+    if (changed.length > 0) {
+      toast({
+        title: 'Champs repris du projet',
+        description: `${changed.join(', ')} : valeurs de « ${pm.title} ». Vous pouvez les modifier.`,
+      });
     }
   };
 
@@ -215,7 +240,7 @@ function NewDaoPage() {
         documentUploaderRef.current?.clearErrors();
 
         showSuccess(
-          'Brouillon Enregistré!',
+          'Brouillon enregistré !',
           `Le DAO "${title}" a été sauvegardé. Vous pouvez continuer à le modifier.`
         );
         draft.clear();
@@ -251,22 +276,6 @@ function NewDaoPage() {
             </ToastAction>
           ) : undefined,
       });
-
-      // If it's a retryable error, suggest retry
-      if (errorDetails.retryable) {
-        // Show additional toast with retry option
-        setTimeout(() => {
-          toast({
-            title: 'Suggestion',
-            description: 'Cette erreur peut être temporaire. Vous pouvez réessayer la sauvegarde.',
-            action: (
-              <ToastAction altText="Réessayer maintenant" onClick={() => handleSaveDraft()}>
-                Réessayer
-              </ToastAction>
-            ),
-          });
-        }, 2000);
-      }
     } finally {
       setIsLoading(false);
       setIsUploading(false);
@@ -393,25 +402,6 @@ function NewDaoPage() {
             </ToastAction>
           ) : undefined,
       });
-
-      // If it's a retryable error, suggest retry
-      if (errorDetails.retryable) {
-        // Show additional toast with retry option
-        setTimeout(() => {
-          toast({
-            title: 'Suggestion',
-            description: 'Cette erreur peut être temporaire. Vous pouvez réessayer la soumission.',
-            action: (
-              <ToastAction
-                altText="Réessayer la soumission maintenant"
-                onClick={() => handleCreateAndSubmit(submissionDate)}
-              >
-                Réessayer
-              </ToastAction>
-            ),
-          });
-        }, 2000);
-      }
     } finally {
       setIsLoading(false);
       setIsUploading(false);
@@ -432,6 +422,18 @@ function NewDaoPage() {
     formId: 'dao-new',
     value: { title, description, lots, projectMasterId, launchDate, priority, nature, passationMode },
   });
+
+  // Opened from a project's page ("Créer un DAO pour ce projet", ?projet=…): that project is chosen and its values
+  // taken over, once the project list has loaded. Read from location (no useSearchParams: the page has no Suspense).
+  const prefilled = useRef(false);
+  useEffect(() => {
+    if (prefilled.current || projectMasterId) return;
+    const id = new URLSearchParams(window.location.search).get('projet');
+    if (!id || !projectMasters.some(pm => pm.id === id)) return;
+    prefilled.current = true;
+    handleProjectMasterChange(id);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [projectMasters, projectMasterId]);
   type DaoNewDraft = NonNullable<typeof draft.pending>['value'];
   const restoreDraft = (d: DaoNewDraft) => {
     setTitle(d.title ?? '');
@@ -446,7 +448,7 @@ function NewDaoPage() {
 
   // Field order matches the screen so the summary reads top to bottom.
   const formErrors: Record<string, string> = {
-    ...(!title.trim() && { 'project-title': "Le titre de l'appel d'offres est obligatoire." }),
+    ...(!title.trim() && { 'project-title': "Le titre de l’appel d’offres est obligatoire." }),
     ...(!projectMasterId && { 'project-master': 'Sélectionnez le projet associé.' }),
     ...getLotErrors(lots),
     ...(!launchDate && { 'launch-date': 'La date prévue pour le lancement est obligatoire.' }),
@@ -481,20 +483,11 @@ function NewDaoPage() {
     <div className="flex min-h-screen w-full flex-col bg-background">
       <main className={NEW_DAO_PAGE_FRAME}>
         <DocumentOwnershipProvider>
-          <div className="flex items-center gap-4">
-            <Button variant="outline" size="icon" className="h-10 w-10 shrink-0" onClick={() => router.back()}>
-              <ArrowLeft className="h-5 w-5" />
-              <span className="sr-only">Retour</span>
-            </Button>
-            <div className="space-y-1">
-              <h1 className="text-3xl md:text-4xl font-bold font-headline">
-                Créer un nouveau Dossier d’Appel d’Offres (DAO)
-              </h1>
-              <p className="text-lg text-muted-foreground">
-                Remplissez les détails ci-dessous pour lancer un nouveau DAO.
-              </p>
-            </div>
-          </div>
+          <PageHeader
+            back={{ onClick: () => router.back() }}
+            title="Créer un dossier d’appel d’offres (DAO)"
+            description="Remplissez les informations ci-dessous pour lancer un nouveau DAO."
+          />
           <form onSubmit={e => e.preventDefault()} noValidate>
             <DraftRestoreBanner draft={draft} onRestore={restoreDraft} hasFiles />
             {errorEntries.length > 0 && (
@@ -503,7 +496,7 @@ function NewDaoPage() {
                 tabIndex={-1}
                 role="alert"
                 aria-labelledby="form-error-summary-title"
-                className="mb-6 rounded-md border-2 border-destructive bg-destructive/5 p-4 focus:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                className="mb-6 rounded-md border-2 border-destructive bg-destructive-subtle p-4 focus:outline-none focus-visible:ring-2 focus-visible:ring-ring"
               >
                 <h2 id="form-error-summary-title" className="flex items-center gap-2 font-semibold text-destructive">
                   <AlertCircle className="h-5 w-5" aria-hidden="true" />
@@ -530,13 +523,13 @@ function NewDaoPage() {
               <CardHeader>
                 <CardTitle>Détails du DAO</CardTitle>
                 <CardDescription>
-                  Fournissez toutes les informations nécessaires pour le dossier d'appel d'offres.
+                  Fournissez toutes les informations nécessaires pour le dossier d’appel d’offres.
                 </CardDescription>
               </CardHeader>
               <CardContent className="space-y-6">
                 <div className="grid md:grid-cols-2 gap-6">
                   <div className="space-y-2">
-                    <Label htmlFor="project-title">Titre de l'appel d'offres *</Label>
+                    <Label htmlFor="project-title">Titre de l’appel d’offres *</Label>
                     <Input
                       id="project-title"
                       placeholder="ex. : Rénovation du Système IT"
@@ -550,35 +543,28 @@ function NewDaoPage() {
                   </div>
                   <div className="space-y-2">
                     <Label htmlFor="project-master">Projet associé *</Label>
-                    <Select value={projectMasterId || ''} onValueChange={handleProjectMasterChange}>
-                      <SelectTrigger
-                        id="project-master"
-                        aria-required="true"
-                        {...fieldA11y('project-master')}
-                        className={invalidFieldClass}
-                      >
-                        <SelectValue placeholder="Sélectionner un projet ..." />
-                      </SelectTrigger>
-                      <SelectContent>
-                        {projectMasters.map(pm => (
-                          <SelectItem key={pm.id} value={pm.id}>
-                            {pm.title}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
+                    <SearchableSelect
+                      id="project-master"
+                      value={projectMasterId}
+                      onChange={handleProjectMasterChange}
+                      options={projectMasterOptions}
+                      placeholder="Sélectionner un projet…"
+                      searchPlaceholder="Rechercher un projet…"
+                      className={invalidFieldClass}
+                      {...fieldA11y('project-master')}
+                    />
                     <FieldError fieldId="project-master" message={visibleErrors['project-master']} />
                   </div>
                 </div>
 
                 <div className="grid md:grid-cols-2 gap-6">
                   <div className="space-y-2">
-                    <Label>Direction</Label>
-                    <Input value={directionAbbr} readOnly disabled />
+                    <Label htmlFor="dao-direction">Direction</Label>
+                    <Input id="dao-direction" value={directionAbbr} readOnly />
                   </div>
                   <div className="space-y-2">
-                    <Label>Division</Label>
-                    <Input value={divisionAbbr} readOnly disabled />
+                    <Label htmlFor="dao-division">Division</Label>
+                    <Input id="dao-division" value={divisionAbbr} readOnly />
                   </div>
                 </div>
 
@@ -587,9 +573,9 @@ function NewDaoPage() {
 
                 <div className="grid md:grid-cols-2 gap-6">
                   <div className="space-y-2">
-                    <Label>Priorité</Label>
+                    <Label htmlFor="dao-priority">Priorité</Label>
                     <Select value={priority} onValueChange={v => setPriority(v as Priority)}>
-                      <SelectTrigger>
+                      <SelectTrigger id="dao-priority">
                         <SelectValue placeholder="Priorité" />
                       </SelectTrigger>
                       <SelectContent>
@@ -635,9 +621,9 @@ function NewDaoPage() {
 
                 <div className="grid md:grid-cols-2 gap-6">
                   <div className="space-y-2">
-                    <Label>Nature des travaux</Label>
+                    <Label htmlFor="dao-nature">Nature des travaux</Label>
                     <Select value={nature} onValueChange={v => setNature(v as Nature)}>
-                      <SelectTrigger>
+                      <SelectTrigger id="dao-nature">
                         <SelectValue placeholder="Nature" />
                       </SelectTrigger>
                       <SelectContent>
@@ -648,9 +634,9 @@ function NewDaoPage() {
                     </Select>
                   </div>
                   <div className="space-y-2">
-                    <Label>Mode passation</Label>
+                    <Label htmlFor="dao-passation">Mode de passation</Label>
                     <Select value={passationMode} onValueChange={v => setPassationMode(v as PassationMode)}>
-                      <SelectTrigger>
+                      <SelectTrigger id="dao-passation">
                         <SelectValue placeholder="Mode" />
                       </SelectTrigger>
                       <SelectContent>
@@ -685,7 +671,7 @@ function NewDaoPage() {
                     documents={documents}
                     currentStage={PROJECT_STAGES.ELABORATION}
                     projectId=""
-                    className="mt-4 border-none bg-slate-50/30"
+                    className="mt-4 border-none bg-muted"
                     currentUserId={currentUser?.id}
                   />
                 </div>
@@ -703,7 +689,7 @@ function NewDaoPage() {
                   loading={isFormDisabled}
                 >
                   {!isFormDisabled && <Save className="mr-2" />}
-                  {isUploading ? 'Téléversement...' : 'Enregistrer en brouillon'}
+                  {isUploading ? 'Téléversement…' : 'Enregistrer en brouillon'}
                 </Button>
                 <Button
                   type="button"
@@ -715,7 +701,7 @@ function NewDaoPage() {
                   }}
                 >
                   {!isFormDisabled && <Send className="mr-2" />}
-                  {isUploading ? 'Téléversement...' : 'Soumettre pour Validation'}
+                  {isUploading ? 'Téléversement…' : 'Soumettre pour validation'}
                 </Button>
                 <Dialog open={isSubmitDialogOpen} onOpenChange={setIsSubmitDialogOpen}>
                   <DialogContent>
@@ -764,7 +750,7 @@ function NewDaoPage() {
                         </Button>
                       </DialogClose>
                       <Button onClick={() => handleCreateAndSubmit(actionDate)} loading={isFormDisabled}>
-                        {isUploading ? 'Téléversement...' : 'Confirmer et Soumettre'}
+                        {isUploading ? 'Téléversement…' : 'Confirmer et soumettre'}
                       </Button>
                     </DialogFooter>
                   </DialogContent>

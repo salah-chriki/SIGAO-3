@@ -68,7 +68,7 @@ exports[`execution → reception > request reception 1`] = `
     },
   ],
   "toasts": [
-    "[default] Réception Demandée — Le processus de réception a été initié.",
+    "[default] Réception demandée — Le processus de réception a été initié.",
   ],
 }
 `;
@@ -145,7 +145,7 @@ exports[`invoice and closure > certify the invoice: certified flag, notification
     },
   ],
   "toasts": [
-    "[default] Facture Certifiée — La facture est prête pour le processus de paiement.",
+    "[default] Facture certifiée — La facture est prête pour le processus de paiement.",
   ],
 }
 `;
@@ -186,7 +186,7 @@ exports[`invoice and closure > definitive reception shown once the payment is ma
   ],
   "shown": true,
   "toasts": [
-    "[default] Projet Clôturé — La réception définitive a été prononcée.",
+    "[default] Projet clôturé — La réception définitive a été prononcée.",
   ],
 }
 `;
@@ -223,7 +223,7 @@ exports[`invoice and closure > payment corrections after a rejection at CLOSED 1
   ],
   "shown": true,
   "toasts": [
-    "[default] Corrections Soumises — Les corrections ont été transmises au Service Marché pour resoumission.",
+    "[default] Corrections soumises — Les corrections ont été transmises au Service Marché pour resoumission.",
   ],
 }
 `;
@@ -260,7 +260,7 @@ exports[`invoice and closure > payment corrections after a rejection at LIQUIDAT
   ],
   "shown": true,
   "toasts": [
-    "[default] Corrections Soumises — Les corrections ont été transmises au Service Marché pour resoumission.",
+    "[default] Corrections soumises — Les corrections ont été transmises au Service Marché pour resoumission.",
   ],
 }
 `;
@@ -296,7 +296,7 @@ exports[`the reception commission > designate: complete members are kept, incomp
     },
   ],
   "toasts": [
-    "[default] Commission Désignée — La commission de réception a été enregistrée.",
+    "[default] Commission désignée — La commission de réception a été enregistrée.",
   ],
 }
 `;
@@ -427,7 +427,7 @@ exports[`validate or reject the reception > reject: remarks are required, then r
     },
   ],
   "toasts": [
-    "[default] Réception Traitée — Le rapport de réception a été enregistré comme: Non validé",
+    "[default] Réception traitée — Le rapport de réception a été enregistré comme: Non validé",
   ],
 }
 `;
@@ -438,12 +438,12 @@ exports[`validate or reject the reception > shown when a commission exists and t
 [tab: Échéancier]
 [tab: Historique]
 ## Action
-### Suivi de l'Exécution et du Paiement
-Actions relatives à la phase d'exécution et de paiement du projet.
-#### Gestion des Documents
-Vous pouvez consulter ou ajouter des documents relatifs à l'exécution.
+### Suivi de l’Exécution et du paiement
+Actions relatives à la phase d’exécution et de paiement du projet.
+#### Gestion des documents
+Vous pouvez consulter ou ajouter des documents relatifs à l’exécution.
 [button: Gérer les documents]
-[button: Valider/Rejeter la Réception]"
+[button: Valider ou rejeter la réception]"
 `;
 
 exports[`validate or reject the reception > validate: the project moves to LIQUIDATION and an invoice placeholder is stored 1`] = `
@@ -511,7 +511,7 @@ exports[`validate or reject the reception > validate: the project moves to LIQUI
     },
   ],
   "toasts": [
-    "[default] Réception Traitée — Le rapport de réception a été enregistré comme: Validé",
+    "[default] Réception traitée — Le rapport de réception a été enregistré comme: Validé",
   ],
 }
 `;

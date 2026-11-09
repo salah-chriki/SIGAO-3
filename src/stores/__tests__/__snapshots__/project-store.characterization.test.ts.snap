@@ -57,7 +57,7 @@ exports[`addProjectWithDocuments (bare fetch, not fetchFromApi) > success: one m
 
 exports[`addProjectWithDocuments (bare fetch, not fetchFromApi) > without a token: fails with the categorized message, without a request 1`] = `
 {
-  "message": "Token d'authentification manquant. Veuillez vous reconnecter.",
+  "message": "Token d’authentification manquant. Veuillez vous reconnecter.",
   "name": "UNKNOWN_ERROR",
   "requests": 0,
 }
@@ -94,7 +94,7 @@ exports[`reads and their hydration flags > fetchSummary error message for 401 1`
 
 exports[`reads and their hydration flags > fetchSummary error message for 403 1`] = `
 {
-  "error": "Vous n'avez pas les permissions nécessaires pour accéder à ces données.",
+  "error": "Vous n’avez pas les permissions nécessaires pour accéder à ces données.",
   "hydrated": false,
   "loading": false,
 }
@@ -102,7 +102,7 @@ exports[`reads and their hydration flags > fetchSummary error message for 403 1`
 
 exports[`reads and their hydration flags > fetchSummary error message for 404 1`] = `
 {
-  "error": "Le service demandé n'est pas disponible.",
+  "error": "Le service demandé n’est pas disponible.",
   "hydrated": false,
   "loading": false,
 }

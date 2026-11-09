@@ -61,17 +61,17 @@ export function AdminPasswordResetForm({ onSubmit, loading, error, success, user
 
   if (success) {
     return (
-      <Card className="shadow-2xl border-primary/20">
+      <Card className="shadow-sm">
         <CardHeader className="text-center">
-          <CheckCircle className="mx-auto h-12 w-12 text-primary" />
-          <CardTitle className="font-headline text-3xl mt-4 text-primary">Mot de passe réinitialisé</CardTitle>
-          <CardDescription>Le mot de passe de l'utilisateur a été réinitialisé avec succès.</CardDescription>
+          <CheckCircle className="mx-auto size-10 text-primary" aria-hidden="true" />
+          <h1 className="mt-4 text-2xl font-semibold tracking-tight">Mot de passe réinitialisé</h1>
+          <CardDescription>Le mot de passe de l’utilisateur a été réinitialisé avec succès.</CardDescription>
         </CardHeader>
         <CardContent>
-          <Alert className="border-primary/20">
+          <Alert className="border-primary-border">
             <AlertTitle>Succès</AlertTitle>
             <AlertDescription>
-              Le mot de passe de {selectedUser?.fullName || "l'utilisateur"} a été mis à jour.
+              Le mot de passe de {selectedUser?.fullName || "l’utilisateur"} a été mis à jour.
             </AlertDescription>
           </Alert>
           <div className="mt-6 flex justify-center">
@@ -93,13 +93,11 @@ export function AdminPasswordResetForm({ onSubmit, loading, error, success, user
   }
 
   return (
-    <Card className="shadow-2xl border-primary/20">
+    <Card className="shadow-sm">
       <CardHeader className="text-center">
-        <KeyRound className="mx-auto h-12 w-12 text-primary" />
-        <CardTitle className="font-headline text-3xl mt-4 text-primary">
-          Réinitialisation de mot de passe (Admin)
-        </CardTitle>
-        <CardDescription>Réinitialisez le mot de passe d'un utilisateur en tant qu'administrateur</CardDescription>
+        <KeyRound className="mx-auto size-10 text-primary" aria-hidden="true" />
+        <h1 className="mt-4 text-2xl font-semibold tracking-tight">Réinitialiser un mot de passe</h1>
+        <CardDescription>Réinitialisez le mot de passe d’un utilisateur en tant qu’administrateur</CardDescription>
       </CardHeader>
       <CardContent className="pt-6">
         <form onSubmit={handleSubmit} className="space-y-6">

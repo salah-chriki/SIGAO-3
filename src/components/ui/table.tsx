@@ -76,17 +76,43 @@ function useFitScreen(ref: React.RefObject<HTMLDivElement | null>, enabled: bool
   }, [enabled, fit]);
 }
 
+/** True while the element's content is larger than its box (it scrolls). */
+function useOverflowing(ref: React.RefObject<HTMLDivElement | null>) {
+  const [overflowing, setOverflowing] = React.useState(false);
+  React.useEffect(() => {
+    const el = ref.current;
+    if (!el || typeof ResizeObserver === 'undefined') return;
+    const check = () => setOverflowing(el.scrollWidth > el.clientWidth + 1 || el.scrollHeight > el.clientHeight + 1);
+    check();
+    const observer = new ResizeObserver(check);
+    observer.observe(el);
+    if (el.firstElementChild) observer.observe(el.firstElementChild);
+    return () => observer.disconnect();
+  }, [ref]);
+  return overflowing;
+}
+
 const Table = React.forwardRef<HTMLTableElement, TableProps>(
   ({ className, containerClassName, scrollLabel, fitScreen = false, ...props }, ref) => {
     const containerRef = React.useRef<HTMLDivElement>(null);
     useFitScreen(containerRef, fitScreen);
+    const overflowing = useOverflowing(containerRef);
+    // A container that scrolls must be reachable with the keyboard (WCAG 2.1.1): when it overflows — a wide table on
+    // a phone — it becomes a focusable, labelled region even if no scrollLabel was given.
+    const focusable = !!scrollLabel || overflowing;
     return (
       <div
         ref={containerRef}
-        className={cn('scrollbar-themed relative w-full overflow-auto', containerClassName)}
-        {...(scrollLabel ? { role: 'region', 'aria-label': scrollLabel, tabIndex: 0 } : {})}
+        className={cn(
+          'scrollbar-themed relative w-full overflow-auto',
+          focusable &&
+            'rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2',
+          containerClassName
+        )}
+        {...(focusable ? { role: 'region', 'aria-label': scrollLabel ?? 'Tableau défilant', tabIndex: 0 } : {})}
       >
-        <table ref={ref} className={cn('w-full caption-bottom text-sm', className)} {...props} />
+        {/* tabular-nums: digits keep the same width, so amounts and dates line up down a column */}
+        <table ref={ref} className={cn('w-full caption-bottom text-sm tabular-nums', className)} {...props} />
       </div>
     );
   }
@@ -107,7 +133,7 @@ TableBody.displayName = 'TableBody';
 
 const TableFooter = React.forwardRef<HTMLTableSectionElement, React.HTMLAttributes<HTMLTableSectionElement>>(
   ({ className, ...props }, ref) => (
-    <tfoot ref={ref} className={cn('border-t bg-muted/50 font-medium [&>tr]:last:border-b-0', className)} {...props} />
+    <tfoot ref={ref} className={cn('border-t bg-muted-subtle font-medium [&>tr]:last:border-b-0', className)} {...props} />
   )
 );
 TableFooter.displayName = 'TableFooter';
@@ -116,20 +142,26 @@ const TableRow = React.forwardRef<HTMLTableRowElement, React.HTMLAttributes<HTML
   ({ className, ...props }, ref) => (
     <tr
       ref={ref}
-      className={cn('border-b transition-colors hover:bg-muted/50 data-[state=selected]:bg-muted', className)}
+      className={cn('border-b transition-colors hover:bg-muted-subtle data-[state=selected]:bg-muted', className)}
       {...props}
     />
   )
 );
 TableRow.displayName = 'TableRow';
 
-const TableHead = React.forwardRef<HTMLTableCellElement, React.ThHTMLAttributes<HTMLTableCellElement>>(
-  ({ className, ...props }, ref) => (
+interface CellProps {
+  /** Amount or count column: right-aligned and never wrapped. Set it on the header too. */
+  numeric?: boolean;
+}
+
+const TableHead = React.forwardRef<HTMLTableCellElement, React.ThHTMLAttributes<HTMLTableCellElement> & CellProps>(
+  ({ className, numeric, ...props }, ref) => (
     <th
       ref={ref}
       className={cn(
         // Headers may wrap onto two lines so long French labels don't force the table wider than the screen
         'h-11 px-3 py-2 text-left align-middle font-medium text-muted-foreground [&:has([role=checkbox])]:pr-0',
+        numeric && 'text-right',
         className
       )}
       {...props}
@@ -138,12 +170,23 @@ const TableHead = React.forwardRef<HTMLTableCellElement, React.ThHTMLAttributes<
 );
 TableHead.displayName = 'TableHead';
 
-const TableCell = React.forwardRef<HTMLTableCellElement, React.TdHTMLAttributes<HTMLTableCellElement>>(
-  ({ className, ...props }, ref) => (
-    <td ref={ref} className={cn('px-3 py-3 align-middle [&:has([role=checkbox])]:pr-0', className)} {...props} />
+const TableCell = React.forwardRef<HTMLTableCellElement, React.TdHTMLAttributes<HTMLTableCellElement> & CellProps>(
+  ({ className, numeric, ...props }, ref) => (
+    <td
+      ref={ref}
+      className={cn(
+        'px-3 py-3 align-middle [&:has([role=checkbox])]:pr-0',
+        numeric && 'whitespace-nowrap text-right',
+        className
+      )}
+      {...props}
+    />
   )
 );
 TableCell.displayName = 'TableCell';
+
+/** The one marker for an empty cell. */
+export const EMPTY_CELL = '—';
 
 const TableCaption = React.forwardRef<HTMLTableCaptionElement, React.HTMLAttributes<HTMLTableCaptionElement>>(
   ({ className, ...props }, ref) => (

@@ -1,40 +1,17 @@
 'use client';
 
-import React, { useState, useCallback, useRef } from 'react';
-import {
-  FileText,
-  FileSpreadsheet,
-  Paperclip,
-  UploadCloud,
-  AlertCircle,
-  Loader2,
-  CheckCircle2,
-  XCircle,
-  X,
-  User,
-} from 'lucide-react';
+import React, { useState, useCallback } from 'react';
+import { AlertCircle, Loader2, Upload, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Alert, AlertDescription } from '@/components/ui/alert';
-import { Progress } from '@/components/ui/progress';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
 import type { Document, DocumentCategory } from '@/lib/types';
-import { cn } from '@/lib/utils';
 import { useToast } from '@/hooks/use-toast';
 import { useErrorHandler } from '@/hooks/useErrorHandler';
 import { validateFiles, formatMultipleErrors } from '@/lib/error-handling';
 import { uploadMultipleDocumentsToDao, type StandaloneUploadRequest } from '@/lib/standalone-document-upload-api';
 import { useCurrentUser } from '@/lib/document-ownership-context';
-
-const MAX_SIZE_MB = 10;
-const ACCEPTED_MIME_TYPES: { [key: string]: string } = {
-  'application/pdf': '.pdf',
-  'application/msword': '.doc',
-  'application/vnd.openxmlformats-officedocument.wordprocessingml.document': '.docx',
-  'application/vnd.ms-excel': '.xls',
-  'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet': '.xlsx',
-};
+import { FileDropZone, FileRow, FileRowList } from '@/components/shared/file-upload';
 
 const CATEGORIES: DocumentCategory[] = [
   'CPS',
@@ -46,31 +23,6 @@ const CATEGORIES: DocumentCategory[] = [
   'Accord du DG',
   'Autre',
 ];
-
-const getFileIcon = (fileName: string) => {
-  const extension = fileName.split('.').pop()?.toLowerCase();
-  switch (extension) {
-    case 'pdf':
-      return <FileText className="h-6 w-6 text-red-500" />;
-    case 'doc':
-    case 'docx':
-      return <FileText className="h-6 w-6 text-blue-500" />;
-    case 'xls':
-    case 'xlsx':
-      return <FileSpreadsheet className="h-6 w-6 text-green-500" />;
-    default:
-      return <Paperclip className="h-6 w-6 text-muted-foreground" />;
-  }
-};
-
-const formatFileSize = (bytes?: number): string => {
-  if (!bytes) return '';
-  if (bytes === 0) return '0 Bytes';
-  const k = 1024;
-  const sizes = ['Bytes', 'KB', 'MB', 'GB', 'TB'];
-  const i = Math.floor(Math.log(bytes) / Math.log(k));
-  return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
-};
 
 const detectCategoryFromFileName = (fileName: string): DocumentCategory => {
   const lowerName = fileName.toLowerCase();
@@ -121,7 +73,6 @@ export function StandaloneDocumentUploader({
     currentUser = undefined;
   }
 
-  const [isDragging, setIsDragging] = useState(false);
   const [pendingUploads, setPendingUploads] = useState<PendingUpload[]>([]);
   const [isProcessing, setIsProcessing] = useState(false);
   const [uploadProgress, setUploadProgress] = useState<{
@@ -129,10 +80,9 @@ export function StandaloneDocumentUploader({
     total: number;
     currentFile: string;
   } | null>(null);
-  const fileInputRef = useRef<HTMLInputElement>(null);
 
   const handleFiles = useCallback(
-    async (files: FileList | null) => {
+    async (files: File[] | null) => {
       if (!files || files.length === 0) return;
 
       // Check if user is authenticated before proceeding (only if context is available)
@@ -189,30 +139,6 @@ export function StandaloneDocumentUploader({
     },
     [toast, onError, currentUser, showSuccess]
   );
-
-  const handleDragEnter = (e: React.DragEvent<HTMLDivElement>) => {
-    e.preventDefault();
-    e.stopPropagation();
-    setIsDragging(true);
-  };
-
-  const handleDragLeave = (e: React.DragEvent<HTMLDivElement>) => {
-    e.preventDefault();
-    e.stopPropagation();
-    setIsDragging(false);
-  };
-
-  const handleDragOver = (e: React.DragEvent<HTMLDivElement>) => {
-    e.preventDefault();
-    e.stopPropagation();
-  };
-
-  const handleDrop = (e: React.DragEvent<HTMLDivElement>) => {
-    e.preventDefault();
-    e.stopPropagation();
-    setIsDragging(false);
-    handleFiles(e.dataTransfer.files);
-  };
 
   const updatePendingUpload = useCallback((index: number, updates: Partial<PendingUpload>) => {
     setPendingUploads(prev => prev.map((upload, i) => (i === index ? { ...upload, ...updates } : upload)));
@@ -308,19 +234,11 @@ export function StandaloneDocumentUploader({
     setPendingUploads(prev => prev.filter(upload => upload.status !== 'success' && upload.status !== 'error'));
   }, []);
 
-  return (
-    <div className="space-y-4">
-      {/* Ownership Information */}
-      {currentUser && currentUser !== undefined && (
-        <div className="flex items-center gap-2 p-3 bg-blue-50 border border-blue-200 rounded-lg">
-          <User className="h-4 w-4 text-blue-600" />
-          <span className="text-sm text-blue-800">
-            Les documents téléversés vous appartiendront en tant que <strong>{currentUser.fullName}</strong>
-          </span>
-        </div>
-      )}
+  const queued = pendingUploads.filter(upload => upload.status === 'pending').length;
+  const finished = pendingUploads.some(upload => upload.status === 'success' || upload.status === 'error');
 
-      {/* Authentication Warning */}
+  return (
+    <div className="space-y-3">
       {currentUser === null && (
         <Alert variant="destructive">
           <AlertCircle className="h-4 w-4" />
@@ -328,180 +246,82 @@ export function StandaloneDocumentUploader({
         </Alert>
       )}
 
-      {/* Upload Progress Display */}
-      {uploadProgress && (
-        <div className="space-y-3 p-4 border rounded-lg bg-muted/50">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-2">
-              <Loader2 className="h-4 w-4 animate-spin text-primary" />
-              <span className="font-medium">Téléversement en cours...</span>
-            </div>
-            <span className="text-sm text-muted-foreground">
-              {uploadProgress.completed}/{uploadProgress.total}
-            </span>
-          </div>
-          <Progress value={(uploadProgress.completed / uploadProgress.total) * 100} className="h-2" />
-          {uploadProgress.currentFile && (
-            <p className="text-xs text-muted-foreground">Fichier actuel: {uploadProgress.currentFile}</p>
-          )}
-        </div>
-      )}
+      <FileDropZone
+        label="Ajouter des documents"
+        busy={isProcessing}
+        disabled={currentUser === null}
+        onFiles={files => void handleFiles(files)}
+      />
 
-      {/* Drop Zone */}
-      <div
-        onDragEnter={handleDragEnter}
-        onDragLeave={handleDragLeave}
-        onDragOver={handleDragOver}
-        onDrop={handleDrop}
-        onClick={() => !isProcessing && currentUser !== null && fileInputRef.current?.click()}
-        className={cn(
-          'relative flex items-center justify-center w-full p-6 border-2 border-dashed rounded-lg cursor-pointer transition-colors',
-          isDragging ? 'border-primary bg-primary/10' : 'border-border hover:border-primary/50',
-          (isProcessing || currentUser === null) && 'opacity-50 cursor-not-allowed'
-        )}
-      >
-        <div className="flex items-center gap-4 text-center md:text-left">
-          <UploadCloud className="w-8 h-8 text-muted-foreground" />
-          <div>
-            <p className="font-semibold">
-              {currentUser === null
-                ? 'Connexion requise pour téléverser'
-                : isProcessing
-                  ? 'Téléversement en cours...'
-                  : 'Glissez-déposez ou cliquez pour téléverser'}
-            </p>
-            <p className="text-xs text-muted-foreground">
-              {currentUser === null
-                ? 'Vous devez être connecté pour téléverser des documents'
-                : 'PDF, DOC, DOCX, XLS, XLSX (Max 10MB)'}
-            </p>
-          </div>
-        </div>
-        <input
-          ref={fileInputRef}
-          type="file"
-          multiple
-          className="hidden"
-          onChange={e => handleFiles(e.target.files)}
-          accept={Object.values(ACCEPTED_MIME_TYPES).join(',')}
-          disabled={isProcessing || currentUser === null}
-        />
-      </div>
-
-      {/* Pending Uploads */}
       {pendingUploads.length > 0 && (
-        <div className="space-y-4">
-          <div className="flex items-center justify-between">
-            <h4 className="font-medium">Documents à téléverser</h4>
-            <div className="flex gap-2">
-              {pendingUploads.some(upload => upload.status === 'pending') && (
-                <Button onClick={uploadDocuments} disabled={isProcessing} size="sm">
-                  {isProcessing ? (
-                    <>
-                      <Loader2 className="h-4 w-4 mr-2 animate-spin" />
-                      Téléversement...
-                    </>
-                  ) : (
-                    'Téléverser tout'
-                  )}
-                </Button>
-              )}
-              <Button variant="outline" size="sm" onClick={clearCompletedUploads} disabled={isProcessing}>
+        <>
+          <FileRowList aria-label="Documents à téléverser">
+            {pendingUploads.map((upload, index) => (
+              <FileRow
+                key={index}
+                name={upload.name}
+                size={upload.file.size}
+                mime={upload.file.type}
+                error={upload.status === 'error' ? `Échec : ${upload.error ?? 'erreur inconnue'}` : undefined}
+                meta={upload.status === 'success' && <span className="font-medium text-success"> · Téléversé</span>}
+                actions={
+                  <>
+                    {upload.status === 'pending' && (
+                      <Select
+                        value={upload.category}
+                        onValueChange={value => updatePendingUpload(index, { category: value as DocumentCategory })}
+                        disabled={isProcessing}
+                      >
+                        <SelectTrigger className="h-8 w-48" aria-label={`Catégorie de ${upload.name}`}>
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {CATEGORIES.map(cat => (
+                            <SelectItem key={cat} value={cat}>
+                              {cat}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    )}
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      className="h-8 w-8"
+                      title="Retirer"
+                      aria-label={`Retirer ${upload.name}`}
+                      onClick={() => removePendingUpload(index)}
+                      disabled={isProcessing}
+                    >
+                      <X />
+                    </Button>
+                  </>
+                }
+              />
+            ))}
+          </FileRowList>
+          <div className="flex flex-wrap justify-end gap-2">
+            {finished && (
+              <Button variant="ghost" size="sm" onClick={clearCompletedUploads} disabled={isProcessing}>
                 Nettoyer
               </Button>
-            </div>
+            )}
+            {queued > 0 && (
+              <Button size="sm" onClick={uploadDocuments} disabled={isProcessing}>
+                {isProcessing ? (
+                  <>
+                    <Loader2 className="animate-spin" />
+                    Téléversement… {uploadProgress ? `${uploadProgress.completed}/${uploadProgress.total}` : ''}
+                  </>
+                ) : (
+                  <>
+                    <Upload /> Téléverser {queued > 1 ? `les ${queued} documents` : 'le document'}
+                  </>
+                )}
+              </Button>
+            )}
           </div>
-
-          <div className="space-y-2">
-            {pendingUploads.map((upload, index) => (
-              <div key={index} className="flex items-center gap-4 p-3 border rounded-lg">
-                <div className="relative">
-                  {getFileIcon(upload.file.name)}
-                  {/* Status indicator */}
-                  {upload.status === 'success' && (
-                    <CheckCircle2 className="absolute -top-1 -right-1 h-3 w-3 text-green-500 bg-background rounded-full" />
-                  )}
-                  {upload.status === 'error' && (
-                    <XCircle className="absolute -top-1 -right-1 h-3 w-3 text-red-500 bg-background rounded-full" />
-                  )}
-                  {upload.status === 'uploading' && (
-                    <Loader2 className="absolute -top-1 -right-1 h-3 w-3 text-primary bg-background rounded-full animate-spin" />
-                  )}
-                </div>
-
-                <div className="flex-1 grid grid-cols-1 md:grid-cols-3 gap-2">
-                  <div>
-                    <Label htmlFor={`name-${index}`} className="text-xs">
-                      Nom
-                    </Label>
-                    <Input
-                      id={`name-${index}`}
-                      value={upload.name}
-                      onChange={e => updatePendingUpload(index, { name: e.target.value })}
-                      disabled={upload.status !== 'pending'}
-                      className="h-8"
-                    />
-                  </div>
-
-                  <div>
-                    <Label htmlFor={`category-${index}`} className="text-xs">
-                      Catégorie
-                    </Label>
-                    <Select
-                      value={upload.category}
-                      onValueChange={value => updatePendingUpload(index, { category: value as DocumentCategory })}
-                      disabled={upload.status !== 'pending'}
-                    >
-                      <SelectTrigger className="h-8">
-                        <SelectValue />
-                      </SelectTrigger>
-                      <SelectContent>
-                        {CATEGORIES.map(cat => (
-                          <SelectItem key={cat} value={cat}>
-                            {cat}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                  </div>
-
-                  <div>
-                    <Label htmlFor={`description-${index}`} className="text-xs">
-                      Description
-                    </Label>
-                    <Input
-                      id={`description-${index}`}
-                      placeholder="Optionnel"
-                      value={upload.description || ''}
-                      onChange={e => updatePendingUpload(index, { description: e.target.value })}
-                      disabled={upload.status !== 'pending'}
-                      className="h-8"
-                    />
-                  </div>
-                </div>
-
-                <div className="flex items-center gap-2">
-                  {upload.status === 'error' && upload.error && (
-                    <div className="text-xs text-red-600 max-w-32 truncate" title={upload.error}>
-                      {upload.error}
-                    </div>
-                  )}
-                  {upload.status === 'success' && <span className="text-xs text-green-600">Téléversé</span>}
-                  <Button
-                    variant="ghost"
-                    size="icon"
-                    className="h-8 w-8"
-                    onClick={() => removePendingUpload(index)}
-                    disabled={upload.status === 'uploading'}
-                  >
-                    <X className="h-4 w-4" />
-                    <span className="sr-only">Retirer</span>
-                  </Button>
-                </div>
-              </div>
-            ))}
-          </div>
-        </div>
+        </>
       )}
     </div>
   );

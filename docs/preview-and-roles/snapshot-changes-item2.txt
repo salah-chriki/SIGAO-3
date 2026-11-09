@@ -1,0 +1,84 @@
+###      → Snapshot `CE view > Actions tab at VALIDATION_CE 1` mismatched
+###      → Snapshot `CE view > is not affected by the viewer’s role field (CE view rendered for an ST user) 1` mismatched
+###      → Snapshot `SB view > Actions tab at VALIDATION_ESTIMATION_SB 1` mismatched
+###      → Snapshot `revisions are marked treated by the action > a CE revision still untreated is shown to SM, ST; for CE/SB the views have no such alert 1` mismatched
+###      → Snapshot `SmDaoView: the panel per stage > at VALIDATION_SM 1` mismatched
+###      → Snapshot `SmDaoView: the panel per stage > an untreated CE revision shows the corrections alert 1` mismatched
+### Error: Snapshot `revisions are marked treated by the action > a CE revision still untreated is shown to SM, ST; for CE/SB the views have no such alert 1` mismatched
+- CPS · À consulter
+- [button: Consulter : CPS.pdf]
+- RC.pdf
+- RC · À consulter
+- [button: Consulter : RC.pdf]
++ CPS Requis Non lu
++ [button: Aperçu : CPS.pdf]
++ [button: Télécharger : CPS.pdf]
++ RC.pdf
++ RC Requis Non lu
++ [button: Aperçu : RC.pdf]
++ [button: Télécharger : RC.pdf]
+### Error: Snapshot `CE view > Actions tab at VALIDATION_CE 1` mismatched
+- CPS · À consulter
+- [button: Consulter : CPS.pdf]
+- RC.pdf
+- RC · À consulter
+- [button: Consulter : RC.pdf]
++ CPS Requis Non lu
++ [button: Aperçu : CPS.pdf]
++ [button: Télécharger : CPS.pdf]
++ RC.pdf
++ RC Requis Non lu
++ [button: Aperçu : RC.pdf]
++ [button: Télécharger : RC.pdf]
+### Error: Snapshot `CE view > is not affected by the viewer’s role field (CE view rendered for an ST user) 1` mismatched
+- CPS · À consulter
+- [button: Consulter : CPS.pdf]
+- RC.pdf
+- RC · À consulter
+- [button: Consulter : RC.pdf]
++ CPS Requis Non lu
++ [button: Aperçu : CPS.pdf]
++ [button: Télécharger : CPS.pdf]
++ RC.pdf
++ RC Requis Non lu
++ [button: Aperçu : RC.pdf]
++ [button: Télécharger : RC.pdf]
+### Error: Snapshot `SB view > Actions tab at VALIDATION_ESTIMATION_SB 1` mismatched
+- CPS · À consulter
+- [button: Consulter : CPS.pdf]
+- RC.pdf
+- RC · À consulter
+- [button: Consulter : RC.pdf]
++ CPS Recommandé Non lu
++ [button: Aperçu : CPS.pdf]
++ [button: Télécharger : CPS.pdf]
++ RC.pdf
++ RC Recommandé Non lu
++ [button: Aperçu : RC.pdf]
++ [button: Télécharger : RC.pdf]
+### Error: Snapshot `SmDaoView: the panel per stage > at VALIDATION_SM 1` mismatched
+- CPS · À consulter
+- [button: Consulter : CPS.pdf]
+- RC.pdf
+- RC · À consulter
+- [button: Consulter : RC.pdf]
++ CPS Requis Non lu
++ [button: Aperçu : CPS.pdf]
++ [button: Télécharger : CPS.pdf]
++ RC.pdf
++ RC Requis Non lu
++ [button: Aperçu : RC.pdf]
++ [button: Télécharger : RC.pdf]
+### Error: Snapshot `SmDaoView: the panel per stage > an untreated CE revision shows the corrections alert 1` mismatched
+- CPS · À consulter
+- [button: Consulter : CPS.pdf]
+- RC.pdf
+- RC · À consulter
+- [button: Consulter : RC.pdf]
++ CPS Requis Non lu
++ [button: Aperçu : CPS.pdf]
++ [button: Télécharger : CPS.pdf]
++ RC.pdf
++ RC Requis Non lu
++ [button: Aperçu : RC.pdf]
++ [button: Télécharger : RC.pdf]

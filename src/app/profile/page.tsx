@@ -8,26 +8,20 @@ import { Button } from '@/components/ui/button';
 import { Separator } from '@/components/ui/separator';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
+import { RoleBadge, YesNoBadge } from '@/components/ui/status-badge';
 import { useRouter } from 'next/navigation';
 import { useMemo } from 'react';
 import { Edit, Mail, MapPin, User as UserIcon } from 'lucide-react';
-import { useHasHydrated } from '@/hooks/use-has-hydrated';
-import { ProfilePageSkeleton } from '@/components/ui/loading-skeletons';
 
 export default function ProfilePage() {
   const { user } = useAuthStore();
   const { directions } = useDirectionStore();
   const { divisions } = useDivisionStore();
   const router = useRouter();
-  const hasHydrated = useHasHydrated();
 
   // Create maps for direction and division abbreviations
   const directionMap = useMemo(() => new Map((directions || []).map(d => [d.id, d])), [directions]);
   const divisionMap = useMemo(() => new Map((divisions || []).map(d => [d.id, d])), [divisions]);
-
-  if (!hasHydrated) {
-    return <ProfilePageSkeleton />;
-  }
 
   if (!user) {
     return (
@@ -46,6 +40,7 @@ export default function ProfilePage() {
 
   return (
     <div className="container py-8 flex items-center justify-center min-h-[calc(100vh-200px)]">
+      <h1 className="sr-only">Mon profil</h1>
       <div className="flex flex-col md:flex-row gap-6 w-full max-w-7xl">
         {/* Profile Card */}
         <Card className="md:w-1/3 flex-shrink-0">
@@ -55,7 +50,7 @@ export default function ProfilePage() {
             </Avatar>
             <CardTitle className="text-xl">{user.fullName}</CardTitle>
             <CardDescription className="flex items-center gap-2">
-              <Badge variant="secondary">{user.role}</Badge>
+              <RoleBadge>{user.role}</RoleBadge>
             </CardDescription>
           </CardHeader>
           <CardContent>
@@ -109,9 +104,7 @@ export default function ProfilePage() {
                 </div>
                 <div className="space-y-1 text-sm">
                   <p className="text-muted-foreground">Statut</p>
-                  <Badge variant={user.isActive ? 'default' : 'destructive'}>
-                    {user.isActive ? 'Actif' : 'Inactif'}
-                  </Badge>
+                  <YesNoBadge value={!!user.isActive} yes="Actif" no="Inactif" />
                 </div>
               </div>
 
@@ -119,7 +112,7 @@ export default function ProfilePage() {
                 <h3 className="font-medium">Informations organisationnelles</h3>
                 <div className="space-y-1 text-sm">
                   <p className="text-muted-foreground">Rôle</p>
-                  <Badge variant="secondary">{user.role}</Badge>
+                  <RoleBadge>{user.role}</RoleBadge>
                 </div>
 
                 {user.directionAbbreviation && (

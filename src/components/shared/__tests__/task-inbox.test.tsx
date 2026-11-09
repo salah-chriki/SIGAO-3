@@ -13,6 +13,12 @@ vi.mock('@/components/shared/transition-link', () => ({
   ),
 }));
 
+// Radix Select (the supervision filters) needs these in jsdom
+Element.prototype.hasPointerCapture ??= () => false;
+Element.prototype.setPointerCapture ??= () => {};
+Element.prototype.releasePointerCapture ??= () => {};
+Element.prototype.scrollIntoView ??= () => {};
+
 const task = (i: number, extra: Partial<InboxTask> = {}): InboxTask => ({
   id: `t${i}`,
   projectId: `p${i}`,
@@ -111,6 +117,44 @@ describe('TaskInbox', () => {
     expect(screen.getByText('21–23 sur 23')).toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: /Brouillons/ }));
     expect(refs()).toEqual(['AO-2026-003', 'AO-2026-004', 'AO-2026-005']);
+  });
+
+  it('supervision: filters by the role waited on and by direction, with only the values the queue holds', async () => {
+    const user = userEvent.setup();
+    const tasks = [
+      task(1, { waitingFor: 'SM', directionId: 'dir-a' }),
+      task(2, { waitingFor: 'CE', stage: 'VALIDATION_CE', directionId: 'dir-b' }),
+      task(3, { waitingFor: 'SB', stage: 'VALIDATION_ESTIMATION_SB', directionId: 'dir-a' }),
+    ];
+    render(
+      <TaskInbox
+        title="Supervision"
+        tasks={tasks}
+        showWaitingFor
+        directionNames={new Map([['dir-a', 'DA'], ['dir-b', 'DB']])}
+      />
+    );
+    await user.click(screen.getByRole('combobox', { name: 'En attente de' }));
+    expect(screen.getAllByRole('option').map(o => o.textContent)).toEqual([
+      'Tout le monde',
+      expect.stringMatching(/^SM — /),
+      expect.stringMatching(/^CE — /),
+      expect.stringMatching(/^SB — /),
+    ]);
+    await user.click(screen.getByRole('option', { name: /^CE — / }));
+    expect(refs()).toEqual(['AO-2026-002']);
+
+    await user.click(screen.getByRole('combobox', { name: 'Direction' }));
+    await user.click(await screen.findByRole('option', { name: 'DA' }));
+    expect(screen.queryAllByRole('rowheader')).toHaveLength(0);
+    await user.click(screen.getAllByRole('button', { name: 'Effacer les filtres' })[0]); // table and cards each have one
+    expect(refs()).toHaveLength(3);
+  });
+
+  it('shows no role or direction filter outside supervision', () => {
+    render(<TaskInbox title="Mes tâches" tasks={[task(1, { directionId: 'dir-a' }), task(2, { waitingFor: 'CE', directionId: 'dir-b' })]} />);
+    expect(screen.queryByRole('combobox', { name: 'En attente de' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('combobox', { name: 'Direction' })).not.toBeInTheDocument();
   });
 
   it('shows no filters or search when there is nothing to do', () => {

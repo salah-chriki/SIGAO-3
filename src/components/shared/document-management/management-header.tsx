@@ -30,9 +30,9 @@ export function ManagementHeader({ managementMode, documentsCount, onModeChange,
   const getModeDescription = (mode: ManagementMode): string => {
     switch (mode) {
       case 'add':
-        return "Utilisez l'interface de téléversement ci-dessous";
+        return "Utilisez l’interface de téléversement ci-dessous";
       case 'edit':
-        return "Cliquez sur les actions d'édition dans la liste";
+        return "Cliquez sur les actions d’édition dans la liste";
       case 'delete':
         return 'Utilisez les actions de suppression avec précaution';
       case 'view':
@@ -50,11 +50,11 @@ export function ManagementHeader({ managementMode, documentsCount, onModeChange,
     >
       <div className="flex items-center justify-between gap-3 flex-wrap">
         <div className="flex items-center gap-3 min-w-0 flex-1">
-          <div className={`p-2 rounded-lg bg-white shadow-sm ${content.color}`}>
+          <div className={`p-2 rounded-lg bg-card shadow-sm ${content.color}`}>
             <IconComponent className="h-5 w-5" aria-hidden="true" />
           </div>
           <div className="min-w-0 flex-1">
-            <h1 id="management-header-title" className="text-base font-semibold text-gray-900 truncate">
+            <h1 id="management-header-title" className="text-base font-semibold text-foreground truncate">
               {content.title}
             </h1>
             <p className="text-sm text-muted-foreground mt-1">{content.description}</p>
@@ -78,14 +78,14 @@ export function ManagementHeader({ managementMode, documentsCount, onModeChange,
             <DropdownMenuContent align="end" className="w-56">
               <DropdownMenuItem
                 onClick={() => onModeChange('overview')}
-                className={`${managementMode === 'overview' ? 'bg-primary/10' : ''} py-2`}
+                className={`${managementMode === 'overview' ? 'bg-primary-subtle' : ''} py-2`}
               >
                 <FolderOpen className="h-4 w-4 mr-2" aria-hidden="true" />
                 Vue générale
               </DropdownMenuItem>
               <DropdownMenuItem
                 onClick={() => onModeChange('add')}
-                className={`${managementMode === 'add' ? 'bg-primary/10' : ''} py-2`}
+                className={`${managementMode === 'add' ? 'bg-primary-subtle' : ''} py-2`}
               >
                 <Plus className="h-4 w-4 mr-2" aria-hidden="true" />
                 Ajouter des documents
@@ -95,14 +95,14 @@ export function ManagementHeader({ managementMode, documentsCount, onModeChange,
                   <DropdownMenuSeparator />
                   <DropdownMenuItem
                     onClick={() => onModeChange('edit')}
-                    className={`${managementMode === 'edit' ? 'bg-primary/10' : ''} py-2`}
+                    className={`${managementMode === 'edit' ? 'bg-primary-subtle' : ''} py-2`}
                   >
                     <Edit className="h-4 w-4 mr-2" aria-hidden="true" />
                     Éditer des documents
                   </DropdownMenuItem>
                   <DropdownMenuItem
                     onClick={() => onModeChange('view')}
-                    className={`${managementMode === 'view' ? 'bg-primary/10' : ''} py-2`}
+                    className={`${managementMode === 'view' ? 'bg-primary-subtle' : ''} py-2`}
                   >
                     <Eye className="h-4 w-4 mr-2" aria-hidden="true" />
                     Consulter les documents
@@ -110,8 +110,9 @@ export function ManagementHeader({ managementMode, documentsCount, onModeChange,
                   <DropdownMenuSeparator />
                   <DropdownMenuItem
                     onClick={() => onModeChange('delete')}
-                    className={`text-destructive focus:text-destructive focus:bg-red-50 ${
-                      managementMode === 'delete' ? 'bg-red-50' : ''
+                    variant="destructive"
+                    className={`${
+                      managementMode === 'delete' ? 'bg-destructive-subtle' : ''
                     } py-2`}
                   >
                     <Trash2 className="h-4 w-4 mr-2" aria-hidden="true" />
@@ -138,7 +139,7 @@ export function ManagementHeader({ managementMode, documentsCount, onModeChange,
       <div className="flex gap-2 flex-wrap">
         {managementMode === 'delete' ? (
           <div
-            className="text-sm text-destructive flex items-center gap-2 px-3 py-2 bg-red-50 rounded-md"
+            className="text-sm text-destructive flex items-center gap-2 px-3 py-2 bg-destructive-subtle rounded-md"
             role="alert"
             aria-live="polite"
           >
@@ -146,7 +147,7 @@ export function ManagementHeader({ managementMode, documentsCount, onModeChange,
             {getModeDescription(managementMode)}
           </div>
         ) : (
-          <div className="text-sm text-muted-foreground flex items-center gap-2 px-3 py-2 bg-muted/50 rounded-md">
+          <div className="text-sm text-muted-foreground flex items-center gap-2 px-3 py-2 bg-muted-subtle rounded-md">
             <span className="font-medium">ℹ️ Information:</span>
             {getModeDescription(managementMode)}
           </div>

@@ -1,7 +1,7 @@
 /**
  * Feature flags for migrations that keep the old and new code paths side by side (perf/adr/).
  *
- * A flag is on when it's set to "1" at build time (NEXT_PUBLIC_*; the pages are statically prerendered,
+ * A flag is on when it's set to "1" at build time (DAO_DOCUMENTS_V2 is the exception: on unless set to "0") (NEXT_PUBLIC_*; the pages are statically prerendered,
  * so a runtime env var wouldn't reach them). window.__SIGAO_FLAGS__ overrides it per browser, which the
  * tests and the perf comparison harness use to run both paths on one build.
  */
@@ -21,7 +21,8 @@ declare global {
 
 const buildTimeFlags: RuntimeFlags = {
   SESSION_BOOTSTRAP: process.env.NEXT_PUBLIC_SESSION_BOOTSTRAP === '1',
-  DAO_DOCUMENTS_V2: process.env.NEXT_PUBLIC_DAO_DOCUMENTS_V2 === '1',
+  // on by default; NEXT_PUBLIC_DAO_DOCUMENTS_V2=0 falls back to the original component
+  DAO_DOCUMENTS_V2: process.env.NEXT_PUBLIC_DAO_DOCUMENTS_V2 !== '0',
 };
 
 export function isFlagOn(name: keyof RuntimeFlags): boolean {

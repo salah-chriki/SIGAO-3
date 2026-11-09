@@ -1,43 +1,53 @@
 'use client';
 
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Card, CardContent } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Badge } from '@/components/ui/badge';
+import { PageHeader } from '@/components/ui/page-header';
 import { Button } from '@/components/ui/button';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
-import {
-  FolderKanban,
-  FileText,
-  AlertCircle,
-  RefreshCw,
-  Database,
-  PlusCircle,
-  ArrowLeft,
-  List,
-  Download,
-  Filter,
-} from 'lucide-react';
+import { FileText, AlertCircle, RefreshCw, PlusCircle, Download, List, Columns3, SlidersHorizontal } from 'lucide-react';
 import { TransitionLink } from '@/components/shared/transition-link';
-import type { ProjectStage } from '@/lib/types';
+import type { ProjectStage, UserRole } from '@/lib/types';
+import { getRoleFullName, getRoleLabel } from '@/lib/role-labels';
 import type { ProjectSummary } from '@/models/project';
 import { useAuthStore } from '@/stores/auth-store';
 import { useProjectMasterStore } from '@/stores/project-master-store';
-import { Suspense, memo, useCallback, useMemo, useState, useEffect, useRef } from 'react';
+import { Suspense, memo, useCallback, useMemo, useState, useEffect, useRef, type ReactNode } from 'react';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { STAGES, stageVariantMap, STAGE_DISPLAY_NAMES } from '@/lib/organization';
+import {
+  Select,
+  SelectContent,
+  SelectGroup,
+  SelectItem,
+  SelectLabel,
+  SelectSeparator,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
+import { STAGES, STAGE_DISPLAY_NAMES } from '@/lib/organization';
+import { StageBadge } from '@/components/ui/status-badge';
 import { useDirectionStore } from '@/stores/direction-store';
 import { withAuth } from '@/hooks/withAuth';
 import { useToast } from '@/hooks/use-toast';
-import { useRouter } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
+import { DashboardProjectsProvider, useDashboardProjects } from '@/hooks/use-dashboard-projects';
+import { LONG_WAIT_DAYS, lastActivity, rolesWaitedOn } from '@/lib/task-inbox';
+import { differenceInCalendarDays } from 'date-fns';
+import { StageBoard } from '@/components/shared/stage-board';
 import { DaosPageSkeleton } from '@/components/ui/loading-skeletons';
 import { exportToCSV, exportToExcel, formatProjectDataForExport } from '@/lib/export-utils';
 import { formatDateTime } from '@/lib/formatDateTime';
-import { getProjectsSummaryPage, getProjectsSummaryFacets } from '@/lib/data';
+import { getProjectsSummaryPage, getProjectsSummaryFacets, type ProjectsSummaryFacets } from '@/lib/data';
 import { useUrlPaging } from '@/hooks/use-url-paging';
 import { Pagination } from '@/components/shared/pagination';
 import { transformAndValidateProjectSummaryArray } from '@/models/project';
+import { formatAmount } from '@/lib/format-amount';
+import { useDivisionStore } from '@/stores/division-store';
+import { useUrlFilters, ANY } from '@/hooks/use-url-filters';
+import { FilterBar, NoResults, ResultCount } from '@/components/shared/list-filters';
+import { SearchableSelect } from '@/components/ui/searchable-select';
 
 // Error display component
 interface AdminDaosErrorProps {
@@ -61,33 +71,12 @@ function AdminDaosError({ error, onRetry }: AdminDaosErrorProps) {
   );
 }
 
-// Empty state component
-function AdminDaosEmptyState() {
-  return (
-    <div className="flex flex-col items-center justify-center py-12 text-center">
-      <Database className="h-12 w-12 text-muted-foreground mb-4" />
-      <h3 className="text-lg font-semibold mb-2">Aucun appel d'offres disponible</h3>
-      <p className="text-muted-foreground max-w-md">
-        Il n'y a actuellement aucun appel d'offres à afficher. Les appels d'offres apparaîtront ici une fois qu'ils
-        seront créés.
-      </p>
-    </div>
-  );
-}
-
-// Options mounted per batch while the project list opens (see ProjectFilter)
-const PROJECT_OPTIONS_BATCH = 200;
-
 /**
- * The "Projet" filter. Admin has one option per project master with a DAO (2,658 on the perf data), and Radix
- * Select renders its items even while closed, so each of the page's re-renders (every keystroke, every other
- * filter) reconciled them all: ~1 s of long tasks per visit and INP over 200 ms (SIGAO-API perf/round-2, D1).
- * - Closed, only "all" and the current choice are rendered, which is what the trigger needs for its label.
- *   Memoised, so the page's other re-renders skip it.
- * - Opening mounted every option in one task (~400 ms INP for Admin). The list now opens with its first batch
- *   (plus the current choice, which Radix scrolls to) and the rest is added one batch per frame, so the list paints
- *   at once and no single task blocks input for long. Same control, same options, same order once complete.
+ * The "Projet" filter: up to thousands of options (2,658 for Admin on the perf data), so it can be searched. The
+ * long list is mounted in batches while it opens (SearchableSelect), and the component is memoised so the page's
+ * other re-renders (each keystroke in the search box) skip it.
  */
+const ALL_PROJECTS = { value: 'all', label: 'Tous les projets' };
 const ProjectFilter = memo(function ProjectFilter({
   value,
   options,
@@ -97,60 +86,94 @@ const ProjectFilter = memo(function ProjectFilter({
   options: { id: string; title: string }[];
   onChange: (value: string) => void;
 }) {
-  const [open, setOpen] = useState(false);
-  const [count, setCount] = useState(PROJECT_OPTIONS_BATCH);
-  useEffect(() => {
-    if (!open) {
-      setCount(PROJECT_OPTIONS_BATCH);
-      return;
-    }
-    if (count >= options.length) return;
-    const frame = requestAnimationFrame(() => setCount(c => c + PROJECT_OPTIONS_BATCH));
-    return () => cancelAnimationFrame(frame);
-  }, [open, count, options.length]);
-  const shown = open ? options.filter((pm, i) => i < count || pm.id === value) : options.filter(pm => pm.id === value);
+  const items = useMemo(() => options.map(pm => ({ value: pm.id, label: pm.title })), [options]);
   return (
-    <Select value={value} onValueChange={onChange} open={open} onOpenChange={setOpen}>
-      <SelectTrigger id="pm-filter">
-        <SelectValue />
-      </SelectTrigger>
-      <SelectContent>
-        <SelectItem value="all">Tous les projets</SelectItem>
-        {shown.map(pm => (
-          <SelectItem key={pm.id} value={pm.id}>
-            {pm.title}
-          </SelectItem>
-        ))}
-      </SelectContent>
-    </Select>
+    <SearchableSelect
+      id="pm-filter"
+      value={value}
+      onChange={onChange}
+      options={items}
+      leading={ALL_PROJECTS}
+      searchPlaceholder="Rechercher un projet…"
+    />
   );
 });
 
 // One table row, memoized: typing in the search box re-renders the page, and without this every row
 // re-rendered on each keystroke (search INP ~1.9 s at 500 rows; perf/FIXES.md, L4)
-const DaoRow = memo(function DaoRow({ p }: { p: ProjectSummary }) {
+/** Who the dossier waits on and since how long, from the dashboards' slim list (null while it loads) */
+type Waiting = { roles: UserRole[]; mine: boolean; days?: number } | undefined | null;
+
+function WaitingCell({ waiting }: { waiting: Waiting }) {
+  if (waiting === null) return <span className="text-muted-foreground">…</span>;
+  if (!waiting || waiting.roles.length === 0) return <span className="text-muted-foreground">—</span>;
+  const long = waiting.days !== undefined && waiting.days >= LONG_WAIT_DAYS;
   return (
-    <TableRow>
-      <TableCell className="font-mono whitespace-nowrap">{p.dao.reference || '-'}</TableCell>
-      <TableCell className="min-w-[12rem] font-medium">
+    <div className="flex flex-col gap-1">
+      <span className={waiting.mine ? 'font-semibold text-primary' : undefined}>
+        {waiting.mine
+          ? 'Vous'
+          : waiting.roles.map((role, i) => (
+              <span key={role}>
+                {i > 0 && ', '}
+                <abbr title={getRoleFullName(role)} className="no-underline">
+                  {getRoleLabel(role)}
+                </abbr>
+              </span>
+            ))}
+      </span>
+      {waiting.days !== undefined &&
+        (long ? (
+          <Badge variant="warning" className="w-fit whitespace-nowrap">
+            depuis {waiting.days} j
+          </Badge>
+        ) : (
+          <span className="whitespace-nowrap text-xs text-muted-foreground">
+            {waiting.days === 0 ? 'depuis aujourd’hui' : `depuis ${waiting.days} j`}
+          </span>
+        ))}
+    </div>
+  );
+}
+
+const DaoRow = memo(function DaoRow({
+  p,
+  onOpen,
+  waiting,
+}: {
+  p: ProjectSummary;
+  onOpen: (id: string) => void;
+  waiting: Waiting;
+}) {
+  // The whole row opens the dossier with the mouse; the title stays the link for the keyboard and screen readers.
+  // Clicks on the row's own links, or that end a text selection, are left alone.
+  const openRow = (event: React.MouseEvent<HTMLTableRowElement>) => {
+    if ((event.target as HTMLElement).closest('a, button')) return;
+    if (window.getSelection()?.toString()) return;
+    onOpen(p.id);
+  };
+  return (
+    <TableRow className="cursor-pointer" onClick={openRow}>
+      <TableCell className="font-mono whitespace-nowrap">{p.dao.reference || '—'}</TableCell>
+      <TableCell className="min-w-48 font-medium">
         <TransitionLink href={`/dao/${p.id}`} className="hover:underline">
           {p.name}
         </TransitionLink>
       </TableCell>
-      <TableCell className="hidden min-w-[10rem] text-muted-foreground xl:table-cell">
+      <TableCell className="hidden min-w-40 text-muted-foreground xl:table-cell">
         {p.projectMaster ? (
           <TransitionLink href={`/projects-cadres/${p.projectMaster.id}`} className="hover:underline">
             {p.projectMaster.title}
           </TransitionLink>
         ) : (
-          '-'
+          '—'
         )}
       </TableCell>
       <TableCell>
         <div className="flex flex-col">
           <span>{p.initiator.name}</span>
           {p.initiator && (
-            <Badge variant="outline" className="w-fit mt-1">
+            <Badge variant="outline" className="w-fit mt-1" title={getRoleFullName(p.initiator.role as UserRole)}>
               {p.initiator.role}
             </Badge>
           )}
@@ -160,10 +183,13 @@ const DaoRow = memo(function DaoRow({ p }: { p: ProjectSummary }) {
         {p.directionAbbreviation} &gt; {p.divisionAbbreviation}
       </TableCell>
       <TableCell>
-        <Badge variant={stageVariantMap[p.stage] || 'secondary'}>{STAGE_DISPLAY_NAMES[p.stage]}</Badge>
+        <StageBadge stage={p.stage} />
       </TableCell>
-      <TableCell className="whitespace-nowrap">
-        {p.dao.expectedLaunchDate ? formatDateTime(p.dao.expectedLaunchDate, 'dd/MM/yyyy', false) : '-'}
+      <TableCell className="min-w-28">
+        <WaitingCell waiting={waiting} />
+      </TableCell>
+      <TableCell className="hidden whitespace-nowrap lg:table-cell">
+        {p.dao.expectedLaunchDate ? formatDateTime(p.dao.expectedLaunchDate, 'dd/MM/yyyy', false) : '—'}
       </TableCell>
       <TableCell className="hidden 2xl:table-cell">
         <span className="font-medium">{p.dao.lotsCount || 1}</span>
@@ -175,20 +201,86 @@ const DaoRow = memo(function DaoRow({ p }: { p: ProjectSummary }) {
             <span>{p.dao.documentsCount}</span>
           </div>
         ) : (
-          '-'
+          '—'
         )}
       </TableCell>
       <TableCell className="text-right font-semibold whitespace-nowrap">
-        {p.dao.estimatedBudget.toLocaleString('fr-FR')}
+        {formatAmount(p.dao.estimatedBudget)}
       </TableCell>
       <TableCell className="hidden whitespace-nowrap 2xl:table-cell">
-        {p.createdAt ? formatDateTime(p.createdAt, 'dd/MM/yyyy') : '-'}
+        {p.createdAt ? formatDateTime(p.createdAt, 'dd/MM/yyyy') : '—'}
       </TableCell>
     </TableRow>
   );
 });
 
-type DaosFilters = { search: string; directionId: string; stage: string; projectMaster: string };
+/** Each filter's URL parameter (French, like ?vue=etapes) */
+const DAO_FILTER_PARAMS = {
+  search: 'q',
+  directionId: 'direction',
+  divisionId: 'division',
+  stage: 'etape',
+  projectMaster: 'projet',
+  waitingFor: 'attente',
+  situation: 'situation',
+  launchYear: 'annee',
+  nature: 'nature',
+  passationMode: 'mode',
+  priority: 'priorite',
+} as const;
+const DAO_TEXT_FILTERS = ['search'] as const;
+/** The filters behind « Plus de filtres » */
+const DAO_MORE_FILTERS = ['launchYear', 'nature', 'passationMode', 'priority'] as const;
+
+/** Phases offered in the stage filter, besides each stage (SIGAO-API Utilities/DaoFollowUp.PhaseStages) */
+const PHASES = [
+  { value: 'PHASE_PREPARATION', label: 'Préparation', hint: 'de l’élaboration à l’estimation SB' },
+  { value: 'PHASE_PASSATION', label: 'Passation', hint: 'de la publication à l’attribution' },
+] as const;
+
+/** The roles a dossier can wait on, in workflow order (lib/task-inbox, up to contractualisation) */
+const WAITING_ROLES: UserRole[] = ['ST', 'SM', 'CE', 'SB'];
+
+const SITUATIONS = [
+  { value: 'late', label: 'Lancement en retard' },
+  { value: 'correction', label: 'Retourné pour correction' },
+] as const;
+
+/** One « all or a value » select of the follow-up filters */
+function OptionFilter({
+  id,
+  label,
+  value,
+  allLabel,
+  options,
+  onChange,
+}: {
+  id: string;
+  label: string;
+  value: string;
+  allLabel: string;
+  options: readonly { value: string; label: string }[];
+  onChange: (value: string) => void;
+}) {
+  return (
+    <div className="grid gap-2 flex-1">
+      <Label htmlFor={id}>{label}</Label>
+      <Select value={value} onValueChange={onChange}>
+        <SelectTrigger id={id}>
+          <SelectValue />
+        </SelectTrigger>
+        <SelectContent>
+          <SelectItem value="all">{allLabel}</SelectItem>
+          {options.map(o => (
+            <SelectItem key={o.value} value={o.value}>
+              {o.label}
+            </SelectItem>
+          ))}
+        </SelectContent>
+      </Select>
+    </div>
+  );
+}
 
 // The API sends projectMasterId: null for a project without a master, which isProjectSummary rejects; such
 // projects show like any other.
@@ -203,42 +295,60 @@ function toProjectSummaries(items: unknown[]): ProjectSummary[] {
 
 // perf/adr/0002 step 1: the list is filtered, sorted and paged on the server (rules in perf/contract/README.md),
 // so only one page of rows is loaded and rendered.
-function ServerPagedDaosPage() {
+function ServerPagedDaosPage({ viewSwitch }: { viewSwitch?: ReactNode }) {
   const { user } = useAuthStore();
   const { projectMasters } = useProjectMasterStore();
   const { directions } = useDirectionStore();
   const router = useRouter();
   const { toast } = useToast();
 
-  const [filters, setFilters] = useState<DaosFilters>({
-    search: '',
-    directionId: 'all',
-    stage: 'all',
-    projectMaster: 'all',
-  });
-  const [search, setSearch] = useState(''); // the search the list follows, 300 ms behind the input
+  // The filters live in the URL (?q=&direction=&division=&etape=&projet=), like the page number: coming back from a
+  // dossier, a refresh or a shared link shows the same filtered list (useUrlFilters).
+  const {
+    values: filters,
+    applied: query,
+    appliedKey,
+    setFilter,
+    setFilters,
+    reset: resetFilters,
+    activeCount,
+    isFiltered,
+  } = useUrlFilters({ params: DAO_FILTER_PARAMS, text: DAO_TEXT_FILTERS });
+  const { divisions } = useDivisionStore();
+
   const [result, setResult] = useState<{ items: ProjectSummary[]; total: number } | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [facets, setFacets] = useState<{ directionIds: string[]; stages: string[]; projectMasterIds: string[] } | null>(
-    null
-  );
+  const [facets, setFacets] = useState<ProjectsSummaryFacets | null>(null);
   const [reload, setReload] = useState(0);
   const requestId = useRef(0);
 
-  useEffect(() => {
-    const timer = setTimeout(() => setSearch(filters.search), 300);
-    return () => clearTimeout(timer);
-  }, [filters.search]);
-
-  const query = useMemo(
-    () => ({ search, directionId: filters.directionId, stage: filters.stage, projectMaster: filters.projectMaster }),
-    [search, filters.directionId, filters.stage, filters.projectMaster]
-  );
-
   // Page and size live in the URL; a new query starts at page 1 in the same render, so it is fetched once
   // (resetting in an effect fetched the old page number first)
-  const { page, pageSize, setPage, setPageSize, settled } = useUrlPaging(JSON.stringify(query), result?.total ?? null);
+  const openDao = useCallback((id: string) => router.push(`/dao/${id}`), [router]);
+
+  // "En attente de" and "depuis": the inbox rules (lib/task-inbox) run on the dashboards' slim list, which covers the
+  // same scope as this list and is already fetched at sign-in. Joined by id; rows show "…" until it arrives.
+  const slim = useDashboardProjects();
+  const waitingById = useMemo(() => {
+    if (!slim.loaded || slim.error) return null;
+    const now = new Date();
+    const map = new Map<string, NonNullable<Waiting>>();
+    for (const project of slim.projects) {
+      if (!project.id) continue;
+      const roles = rolesWaitedOn(project);
+      const since = lastActivity(project);
+      map.set(project.id, {
+        roles,
+        mine: !!user && roles.includes(user.role as UserRole),
+        days: roles.length > 0 && since ? Math.max(0, differenceInCalendarDays(now, since)) : undefined,
+      });
+    }
+    return map;
+  }, [slim.loaded, slim.error, slim.projects, user]);
+  const waitingFor = (id: string): Waiting => (waitingById ? waitingById.get(id) : slim.error ? undefined : null);
+
+  const { page, pageSize, setPage, setPageSize, settled } = useUrlPaging(appliedKey, result?.total ?? null);
 
   useEffect(() => {
     if (!settled) return; // the URL is still catching up with the page (a fetch during a navigation can hang)
@@ -261,23 +371,58 @@ function ServerPagedDaosPage() {
   useEffect(() => {
     getProjectsSummaryFacets()
       .then(setFacets)
-      .catch(() => setFacets({ directionIds: [], stages: [], projectMasterIds: [] }));
+      .catch(() => setFacets({ directionIds: [], divisionIds: [], stages: [], projectMasterIds: [] }));
   }, []);
 
-  // Same dropdown rules as AdminDaosPage, applied to the values present in the user's whole scope
+  // The dropdowns offer the values present in the user's whole scope. A value the URL asks for stays offered even
+  // when it isn't (a link from another user), so the control shows what the list is filtered by.
   const availableDirections = useMemo(() => {
     const used = new Set(facets?.directionIds ?? []);
-    return directions.filter(d => d.id !== 'dir-admin' && used.has(d.id));
-  }, [facets, directions]);
+    return directions.filter(d => d.id !== 'dir-admin' && (used.has(d.id) || d.id === filters.directionId));
+  }, [facets, directions, filters.directionId]);
+  // Divisions of the chosen direction only, so no combination leads to an empty list by construction
+  const availableDivisions = useMemo(() => {
+    const used = facets?.divisionIds ? new Set(facets.divisionIds) : null;
+    return divisions.filter(
+      d =>
+        d.id === filters.divisionId ||
+        ((!used || used.has(d.id)) && (filters.directionId === ANY || d.directionId === filters.directionId))
+    );
+  }, [facets, divisions, filters.directionId, filters.divisionId]);
   const availableStages = useMemo(() => {
     const used = new Set(facets?.stages ?? []);
-    return STAGES.filter(stage => used.has(stage));
-  }, [facets]);
+    return STAGES.filter(stage => used.has(stage) || stage === filters.stage);
+  }, [facets, filters.stage]);
   const availableProjectMasters = useMemo(() => {
     const used = new Set(facets?.projectMasterIds ?? []);
-    return projectMasters.filter(pm => used.has(pm.id));
-  }, [facets, projectMasters]);
-  const setProjectMaster = useCallback((value: string) => setFilters(prev => ({ ...prev, projectMaster: value })), []);
+    return projectMasters.filter(pm => used.has(pm.id) || pm.id === filters.projectMaster);
+  }, [facets, projectMasters, filters.projectMaster]);
+  const setProjectMaster = useCallback((value: string) => setFilter('projectMaster', value), [setFilter]);
+
+  // The follow-up filters' options: the values present in the user's scope, plus the one the URL asks for
+  const withCurrent = (values: string[] | undefined, current: string) =>
+    [...new Set([...(values ?? []), ...(current !== ANY ? [current] : [])])].map(v => ({ value: v, label: v }));
+  const natureOptions = withCurrent(facets?.natures, filters.nature);
+  const modeOptions = withCurrent(facets?.passationModes, filters.passationMode).map(o => ({
+    ...o,
+    label: o.value === 'AO' ? 'Appel d’offres (AO)' : o.value === 'BC' ? 'Bon de commande (BC)' : o.value,
+  }));
+  const priorityOptions = withCurrent(facets?.priorities, filters.priority);
+  const yearOptions = withCurrent(facets?.launchYears?.map(String), filters.launchYear);
+  const waitingOptions = WAITING_ROLES.map(role => ({
+    value: role,
+    label: role === user?.role ? `Moi (${getRoleLabel(role)})` : `${getRoleLabel(role)} — ${getRoleFullName(role)}`,
+  }));
+  // « Plus de filtres » stays open while one of its filters is on (a link, back from a dossier)
+  const moreActive = DAO_MORE_FILTERS.filter(k => query[k] !== ANY).length;
+  const [moreOpen, setMoreOpen] = useState(false);
+  const showMore = moreOpen || moreActive > 0;
+  // A new direction clears a division that belongs to another one, in the same navigation
+  const setDirection = (value: string) => {
+    const division = divisions.find(d => d.id === filters.divisionId);
+    const keepDivision = value === ANY || !division || division.directionId === value;
+    setFilters(keepDivision ? { directionId: value } : { directionId: value, divisionId: ANY });
+  };
 
   const exportRows = async (format: 'csv' | 'excel') => {
     try {
@@ -295,33 +440,48 @@ function ServerPagedDaosPage() {
     } catch {
       toast({
         variant: 'destructive',
-        title: "Erreur d'export",
+        title: 'Erreur d’export',
         description:
           format === 'csv'
-            ? "Impossible d'exporter les données au format CSV."
-            : "Impossible d'exporter les données au format Excel.",
+            ? 'Impossible d’exporter les données au format CSV.'
+            : 'Impossible d’exporter les données au format Excel.',
       });
     }
   };
 
-  if (!result && loading) return <DaosPageSkeleton />;
+  const isSt = user?.role === 'ST';
+
+  const pageTitle = isSt ? 'Appels d’offres' : 'Supervision des appels d’offres';
+  const pageDescription = isSt
+    ? 'Les appels d’offres de vos directions et divisions, du plus récent au plus ancien.'
+    : 'Tous les appels d’offres. Utilisez les filtres pour affiner la liste.';
+
+  if (!result && loading) {
+    // With the "Liste" / "Par étape" switch, the real header stays on screen while the list loads, so moving between
+    // the two views never hides the switch behind a skeleton.
+    return (
+      <DaosPageSkeleton
+        st={isSt}
+        canCreate={isSt && !!user?.projectAccesses?.length}
+        header={
+          viewSwitch && !isSt ? (
+            <PageHeader title={pageTitle} description={pageDescription} actions={viewSwitch} />
+          ) : undefined
+        }
+      />
+    );
+  }
 
   if (error && !result) {
     return (
-      <Card>
-        <CardHeader>
-          <div className="flex items-center gap-4">
-            <FolderKanban className="w-8 h-8 text-primary" />
-            <div>
-              <CardTitle>Supervision des appels d’offres</CardTitle>
-              <CardDescription>Une erreur est survenue lors du chargement</CardDescription>
-            </div>
-          </div>
-        </CardHeader>
-        <CardContent>
-          <AdminDaosError error={error} onRetry={() => setReload(n => n + 1)} />
-        </CardContent>
-      </Card>
+      <div className="space-y-6">
+        <PageHeader title={pageTitle} description="Une erreur est survenue lors du chargement." />
+        <Card>
+          <CardContent className="pt-4 sm:pt-6">
+            <AdminDaosError error={error} onRetry={() => setReload(n => n + 1)} />
+          </CardContent>
+        </Card>
+      </div>
     );
   }
 
@@ -329,75 +489,47 @@ function ServerPagedDaosPage() {
 
   return (
     <div className="space-y-6">
-      {user?.role == 'ST' && user.projectAccesses && user.projectAccesses.length > 0 && (
-        <div className="flex flex-col md:flex-row md:items-start md:justify-between gap-4">
-          <div className="flex items-center gap-4">
-            <Button variant="outline" size="icon" className="h-10 w-10 shrink-0" onClick={() => router.back()}>
-              <ArrowLeft className="h-5 w-5" />
-              <span className="sr-only">Retour</span>
+      {/* One page title for every role; ST users with project access also get the back button and "Nouveau DAO" */}
+      <PageHeader
+        title={pageTitle}
+        titleAddon={
+          <>
+            {!isSt && <span className="text-2xl font-normal text-muted-foreground md:text-3xl">({total})</span>}
+            {loading && <RefreshCw className="size-4 animate-spin text-muted-foreground" aria-hidden="true" />}
+          </>
+        }
+        description={pageDescription}
+        back={isSt ? { onClick: () => router.back() } : undefined}
+        actions={
+          isSt && user?.projectAccesses && user.projectAccesses.length > 0 ? (
+            <Button asChild>
+              <TransitionLink href="/dao/new">
+                <PlusCircle aria-hidden="true" />
+                Nouveau DAO
+              </TransitionLink>
             </Button>
-            <div className="space-y-1">
-              <h1 className="text-3xl md:text-4xl font-bold font-headline">Appels d'Offres</h1>
-              <p className="text-lg text-muted-foreground">
-                Liste de tous les appels d’offres pour vos directions et divisions.
-              </p>
-            </div>
-          </div>
-          <Button asChild>
-            <TransitionLink href="/dao/new">
-              <PlusCircle className="mr-2 h-4 w-4" />
-              Nouveau DAO
-            </TransitionLink>
-          </Button>
-        </div>
-      )}
+          ) : (
+            viewSwitch
+          )
+        }
+      />
       <Card>
-        <CardHeader>
-          <div className="flex flex-col md:flex-row md:items-start md:justify-between gap-4">
-            {user?.role !== 'ST' ? (
-              <div className="flex items-center gap-4">
-                <FolderKanban className="w-8 h-8 text-primary" />
-                <div>
-                  <CardTitle>
-                    Supervision des appels d’offres ({total})
-                    {loading && <RefreshCw className="inline-block ml-2 h-4 w-4 animate-spin" />}
-                  </CardTitle>
-                  <CardDescription>
-                    Vue d'ensemble de tous les appels d'offres. Utilisez les filtres pour affiner votre recherche.
-                  </CardDescription>
-                </div>
-              </div>
-            ) : (
-              <div className="flex items-center gap-4">
-                <List className="w-8 h-8 text-primary" />
-                <div>
-                  <CardTitle>Appels d’offres de vos Directions et Divisions</CardTitle>
-                  <CardDescription>
-                    Liste de tous les appels d’offres de vos directions et divisions, triés par date de création.
-                  </CardDescription>
-                </div>
-              </div>
-            )}
-          </div>
-        </CardHeader>
-        <CardContent>
-          <div className="flex flex-col md:flex-row gap-4 mb-4 p-4 border rounded-lg bg-muted/50">
-            <div className="grid gap-2 flex-1">
+        <CardContent className="pt-4 sm:pt-6">
+          <FilterBar label="Filtrer les appels d’offres" activeCount={activeCount} onReset={resetFilters}>
+            <div className="grid gap-2 flex-1 md:min-w-56">
               <Label htmlFor="search-filter">Recherche</Label>
               <Input
                 id="search-filter"
-                placeholder="Titre, référence..."
+                type="search"
+                placeholder="Titre, référence, initiateur, projet…"
                 value={filters.search}
-                onChange={e => setFilters(prev => ({ ...prev, search: e.target.value }))}
+                onChange={e => setFilter('search', e.target.value)}
               />
             </div>
             {user?.role !== 'ST' && (
               <div className="grid gap-2 flex-1">
                 <Label htmlFor="direction-filter">Direction</Label>
-                <Select
-                  value={filters.directionId}
-                  onValueChange={value => setFilters(prev => ({ ...prev, directionId: value }))}
-                >
+                <Select value={filters.directionId} onValueChange={setDirection}>
                   <SelectTrigger id="direction-filter">
                     <SelectValue />
                   </SelectTrigger>
@@ -412,19 +544,49 @@ function ServerPagedDaosPage() {
                 </Select>
               </div>
             )}
+            {(availableDivisions.length > 1 || filters.divisionId !== ANY) && (
+              <div className="grid gap-2 flex-1">
+                <Label htmlFor="division-filter">Division</Label>
+                <Select value={filters.divisionId} onValueChange={value => setFilter('divisionId', value)}>
+                  <SelectTrigger id="division-filter">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="all">Toutes les divisions</SelectItem>
+                    {availableDivisions.map(d => (
+                      <SelectItem key={d.id} value={d.id}>
+                        {d.abbreviation || d.name}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+            )}
             <div className="grid gap-2 flex-1">
               <Label htmlFor="stage-filter">Étape</Label>
-              <Select value={filters.stage} onValueChange={value => setFilters(prev => ({ ...prev, stage: value }))}>
+              <Select value={filters.stage} onValueChange={value => setFilter('stage', value)}>
                 <SelectTrigger id="stage-filter">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
                   <SelectItem value="all">Toutes les étapes</SelectItem>
-                  {availableStages.map(s => (
-                    <SelectItem key={s} value={s}>
-                      {STAGE_DISPLAY_NAMES[s as ProjectStage]}
-                    </SelectItem>
-                  ))}
+                  <SelectGroup>
+                    <SelectLabel>Phases</SelectLabel>
+                    {PHASES.map(phase => (
+                      <SelectItem key={phase.value} value={phase.value} textValue={phase.label}>
+                        {phase.label} <span className="text-muted-foreground">({phase.hint})</span>
+                      </SelectItem>
+                    ))}
+                  </SelectGroup>
+                  <SelectSeparator />
+                  <SelectGroup>
+                    <SelectLabel>Étapes</SelectLabel>
+                    {availableStages.map(s => (
+                      <SelectItem key={s} value={s}>
+                        {STAGE_DISPLAY_NAMES[s as ProjectStage]}
+                      </SelectItem>
+                    ))}
+                  </SelectGroup>
                 </SelectContent>
               </Select>
             </div>
@@ -436,6 +598,76 @@ function ServerPagedDaosPage() {
                 onChange={setProjectMaster}
               />
             </div>
+            <OptionFilter
+              id="waiting-filter"
+              label="En attente de"
+              value={filters.waitingFor}
+              allLabel="Tout le monde"
+              options={waitingOptions}
+              onChange={value => setFilter('waitingFor', value)}
+            />
+            <OptionFilter
+              id="situation-filter"
+              label="Situation"
+              value={filters.situation}
+              allLabel="Toutes les situations"
+              options={SITUATIONS}
+              onChange={value => setFilter('situation', value)}
+            />
+            {showMore && (
+              <>
+                <OptionFilter
+                  id="year-filter"
+                  label="Année de lancement"
+                  value={filters.launchYear}
+                  allLabel="Toutes les années"
+                  options={yearOptions}
+                  onChange={value => setFilter('launchYear', value)}
+                />
+                <OptionFilter
+                  id="nature-filter"
+                  label="Nature"
+                  value={filters.nature}
+                  allLabel="Toutes les natures"
+                  options={natureOptions}
+                  onChange={value => setFilter('nature', value)}
+                />
+                <OptionFilter
+                  id="mode-filter"
+                  label="Mode de passation"
+                  value={filters.passationMode}
+                  allLabel="Tous les modes"
+                  options={modeOptions}
+                  onChange={value => setFilter('passationMode', value)}
+                />
+                <OptionFilter
+                  id="priority-filter"
+                  label="Priorité"
+                  value={filters.priority}
+                  allLabel="Toutes les priorités"
+                  options={priorityOptions}
+                  onChange={value => setFilter('priority', value)}
+                />
+              </>
+            )}
+            {moreActive === 0 && (
+              <div className="grid gap-2">
+                <span className="text-sm font-medium" aria-hidden="true">
+                  &nbsp;
+                </span>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  className="h-10"
+                  aria-expanded={showMore}
+                  onClick={() => setMoreOpen(open => !open)}
+                >
+                  <SlidersHorizontal aria-hidden="true" />
+                  {showMore ? 'Moins de filtres' : 'Plus de filtres'}
+                </Button>
+              </div>
+            )}
             <div className="grid gap-2">
               <Label>Export</Label>
               <div className="flex gap-2">
@@ -449,7 +681,16 @@ function ServerPagedDaosPage() {
                 </Button>
               </div>
             </div>
-          </div>
+          </FilterBar>
+          {error && result && (
+            <div className="mb-4">
+              <AdminDaosError
+                error="La liste n’a pas pu être mise à jour : les lignes affichées correspondent aux filtres précédents."
+                onRetry={() => setReload(n => n + 1)}
+              />
+            </div>
+          )}
+          {isFiltered && <ResultCount total={result?.total ?? null} loading={loading} />}
           {result && result.items.length > 0 ? (
             <>
               <Table
@@ -457,15 +698,16 @@ function ServerPagedDaosPage() {
                 containerClassName="table-fit-screen rounded-md border"
                 scrollLabel="Liste des appels d’offres"
               >
-                <TableHeader className="sticky top-0 z-10 bg-card shadow-[0_1px_0_hsl(var(--border))]">
+                <TableHeader className="sticky top-0 z-10 bg-card border-b">
                   <TableRow>
                     <TableHead>Référence</TableHead>
-                    <TableHead>Titre de l'appel d'offres</TableHead>
+                    <TableHead>Titre de l’appel d’offres</TableHead>
                     <TableHead className="hidden xl:table-cell">Projet</TableHead>
                     <TableHead>Initiateur</TableHead>
                     <TableHead>Direction / Division</TableHead>
-                    <TableHead>Étape Actuelle</TableHead>
-                    <TableHead className="min-w-[7.5rem]">Date prévue pour le lancement</TableHead>
+                    <TableHead>Étape actuelle</TableHead>
+                    <TableHead>En attente de</TableHead>
+                    <TableHead className="hidden min-w-32 lg:table-cell">Date prévue pour le lancement</TableHead>
                     <TableHead className="hidden 2xl:table-cell">Lots</TableHead>
                     <TableHead className="hidden 2xl:table-cell">Documents</TableHead>
                     <TableHead className="text-right">Budget (MAD)</TableHead>
@@ -474,7 +716,7 @@ function ServerPagedDaosPage() {
                 </TableHeader>
                 <TableBody>
                   {result.items.map((p: ProjectSummary) => (
-                    <DaoRow key={p.id} p={p} />
+                    <DaoRow key={p.id} p={p} onOpen={openDao} waiting={waitingFor(p.id)} />
                   ))}
                 </TableBody>
               </Table>
@@ -488,11 +730,13 @@ function ServerPagedDaosPage() {
               />
             </>
           ) : (
-            <div className="flex flex-col items-center justify-center h-64 border-2 border-dashed rounded-lg">
-              <Filter className="h-12 w-12 text-muted-foreground mb-4" />
-              <h3 className="text-xl font-semibold">Aucun Résultat</h3>
-              <p className="text-muted-foreground mt-2">Aucun projet ne correspond aux filtres actuels.</p>
-            </div>
+            <NoResults
+              filtered={isFiltered}
+              onReset={resetFilters}
+              emptyTitle="Aucun appel d’offres"
+              emptyDescription="Les appels d’offres apparaîtront ici une fois créés."
+              noMatchDescription="Aucun appel d’offres ne correspond à ces filtres. Modifiez-les ou réinitialisez-les."
+            />
           )}
         </CardContent>
       </Card>
@@ -500,7 +744,61 @@ function ServerPagedDaosPage() {
   );
 }
 
-const AuthedDaosPage = withAuth(ServerPagedDaosPage, ['Admin', 'ST', 'SM', 'Consultant']);
+/** Roles that get the "Par étape" board besides the list. */
+const BOARD_ROLES = ['SM'];
+
+/** "Liste" / "Par étape", kept in ?vue= so a link or a refresh opens the same view. */
+function DaosViewSwitch({ view }: { view: 'liste' | 'etapes' }) {
+  const options = [
+    { id: 'liste', label: 'Liste', href: '/daos', icon: List },
+    { id: 'etapes', label: 'Par étape', href: '/daos?vue=etapes', icon: Columns3 },
+  ] as const;
+  return (
+    <nav aria-label="Affichage des appels d’offres" className="flex gap-2">
+      {options.map(o => (
+        <Button key={o.id} asChild size="sm" variant={view === o.id ? 'default' : 'outline'}>
+          <TransitionLink href={o.href} aria-current={view === o.id ? 'page' : undefined}>
+            <o.icon aria-hidden="true" />
+            {o.label}
+          </TransitionLink>
+        </Button>
+      ))}
+    </nav>
+  );
+}
+
+/** The SM's board: every dossier by stage, from the slim dashboard list (not the paged summary). */
+function StageBoardView({ viewSwitch }: { viewSwitch: ReactNode }) {
+  return (
+    <div className="space-y-6">
+      <PageHeader
+        title="Supervision des appels d’offres"
+        description="Tous les appels d’offres par étape, de l’élaboration à la contractualisation."
+        actions={viewSwitch}
+      />
+      <DashboardProjectsProvider enabled>
+        <StageBoard />
+      </DashboardProjectsProvider>
+    </div>
+  );
+}
+
+function DaosViews() {
+  const { user } = useAuthStore();
+  const params = useSearchParams();
+  const hasBoard = !!user && BOARD_ROLES.includes(user.role);
+  const view = hasBoard && params?.get('vue') === 'etapes' ? 'etapes' : 'liste';
+  const viewSwitch = hasBoard ? <DaosViewSwitch view={view} /> : undefined;
+  return view === 'etapes' ? (
+    <StageBoardView viewSwitch={viewSwitch} />
+  ) : (
+    <DashboardProjectsProvider enabled>
+      <ServerPagedDaosPage viewSwitch={viewSwitch} />
+    </DashboardProjectsProvider>
+  );
+}
+
+const AuthedDaosPage = withAuth(DaosViews, ['Admin', 'ST', 'SM', 'Consultant']);
 
 // useSearchParams (the page and size live in the URL) needs a Suspense boundary
 export default function DaosRoute() {

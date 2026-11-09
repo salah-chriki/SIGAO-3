@@ -35,7 +35,7 @@ export function DocumentList({
       <section className="space-y-3" aria-labelledby="documents-list-heading">
         {/* Header with statistics */}
         <header className="flex items-center justify-between gap-2 flex-wrap">
-          <h2 id="documents-list-heading" className="text-base font-medium flex items-center gap-1.5 text-gray-900">
+          <h2 id="documents-list-heading" className="text-base font-medium flex items-center gap-2 text-foreground">
             <FileText className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
             Documents
           </h2>
@@ -51,7 +51,7 @@ export function DocumentList({
             {stats.uploaded > 0 && (
               <Badge
                 variant="success"
-                className="text-xs px-1.5 py-0.5 flex items-center gap-1"
+                className="text-xs px-2 py-1 flex items-center gap-1"
                 aria-label={`${stats.uploaded} documents enregistrés`}
               >
                 <CheckCircle2 className="h-3 w-3" aria-hidden="true" />
@@ -62,7 +62,7 @@ export function DocumentList({
             {stats.pending > 0 && (
               <Badge
                 variant="warning"
-                className="text-xs px-1.5 py-0.5 flex items-center gap-1"
+                className="text-xs px-2 py-1 flex items-center gap-1"
                 aria-label={`${stats.pending} documents en attente`}
               >
                 <Clock className="h-3 w-3" aria-hidden="true" />
@@ -73,7 +73,7 @@ export function DocumentList({
             {stats.drafts > 0 && (
               <Badge
                 variant="outline"
-                className="text-xs px-1.5 py-0.5 flex items-center gap-1"
+                className="text-xs px-2 py-1 flex items-center gap-1"
                 aria-label={`${stats.drafts} brouillons`}
               >
                 <AlertTriangle className="h-3 w-3" aria-hidden="true" />

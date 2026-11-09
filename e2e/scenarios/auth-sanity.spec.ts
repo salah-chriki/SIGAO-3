@@ -4,7 +4,7 @@ import type { TestRole } from '../fixtures/test-users';
 /**
  * Authentication sanity smoke test.
  *
- * Independent check that each role's stored session can reach a protected
+ * Independent check that each role’s stored session can reach a protected
  * page. Catches expired tokens, broken storage state, or auth regressions
  * before the full journey hits them and produces noisier failures.
  */

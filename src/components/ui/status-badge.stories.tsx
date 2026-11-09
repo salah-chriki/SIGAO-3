@@ -9,7 +9,7 @@ const meta = {
     docs: {
       description: {
         component:
-          "Un statut = texte + icône + couleur (jamais la couleur seule, WCAG 1.4.1). Fond teinté et texte foncé : chaque ton atteint 4,5:1. `StageBadge` affiche l'étape d'un DAO avec le même libellé partout.",
+          "Un statut = texte + icône + couleur (jamais la couleur seule, WCAG 1.4.1). Fond teinté et texte foncé : chaque ton atteint 4,5:1. `StageBadge` affiche l’étape d’un DAO avec le même libellé partout.",
       },
     },
   },

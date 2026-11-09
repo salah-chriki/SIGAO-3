@@ -1,7 +1,7 @@
 /**
  * Characterization of the SM action panels in sm-dao-actions/ (cleanup hotspot #1), with the crawler: for each
  * panel and project state, every enabled button is clicked on a fresh render, its dialog confirmed, and the
- * callback calls, requests and toasts recorded. A second pass pre-fills the panel's own fields (comments).
+ * callback calls, requests and toasts recorded. A second pass pre-fills the panel’s own fields (comments).
  *
  * Snapshots are the current behavior; never update them to make a refactoring pass.
  */

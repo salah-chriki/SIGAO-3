@@ -67,8 +67,8 @@ export function useErrorHandler() {
    */
   const handlePermissionError = useCallback((error: any, action?: string) => {
     const defaultMessage = action
-      ? `Vous n'avez pas les permissions nécessaires pour ${action}.`
-      : "Vous n'avez pas les autorisations nécessaires pour effectuer cette action.";
+      ? `Vous n’avez pas les permissions nécessaires pour ${action}.`
+      : "Vous n’avez pas les autorisations nécessaires pour effectuer cette action.";
 
     const errorMessage = error?.message || defaultMessage;
 

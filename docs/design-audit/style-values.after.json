@@ -1,0 +1,4488 @@
+{
+  "label": "after",
+  "generatedAt": "2026-11-08T12:48:54.299Z",
+  "filesScanned": 263,
+  "tokens": {
+    "configColors": [
+      "border",
+      "input",
+      "ring",
+      "background",
+      "foreground",
+      "primary",
+      "primary-foreground",
+      "primary-hover",
+      "primary-text",
+      "primary-subtle",
+      "primary-border",
+      "secondary",
+      "secondary-foreground",
+      "destructive",
+      "destructive-foreground",
+      "destructive-hover",
+      "destructive-subtle",
+      "destructive-border",
+      "warning",
+      "warning-foreground",
+      "warning-hover",
+      "warning-text",
+      "warning-subtle",
+      "warning-border",
+      "success",
+      "success-foreground",
+      "success-hover",
+      "success-subtle",
+      "success-border",
+      "info",
+      "info-text",
+      "info-subtle",
+      "info-border",
+      "muted",
+      "muted-foreground",
+      "muted-subtle",
+      "accent",
+      "accent-foreground",
+      "popover",
+      "popover-foreground",
+      "card",
+      "card-foreground",
+      "chart-1",
+      "chart-2",
+      "chart-3",
+      "chart-4",
+      "chart-5",
+      "phase-preparation",
+      "phase-passation",
+      "phase-execution",
+      "phase-payment"
+    ],
+    "cssVars": [
+      "background",
+      "foreground",
+      "card",
+      "card-foreground",
+      "popover",
+      "popover-foreground",
+      "primary",
+      "primary-foreground",
+      "primary-hover",
+      "primary-text",
+      "secondary",
+      "secondary-foreground",
+      "muted",
+      "muted-foreground",
+      "accent",
+      "accent-foreground",
+      "destructive",
+      "destructive-foreground",
+      "destructive-hover",
+      "warning",
+      "warning-foreground",
+      "warning-hover",
+      "warning-text",
+      "success",
+      "success-foreground",
+      "success-hover",
+      "info",
+      "info-text",
+      "border",
+      "input",
+      "ring",
+      "radius",
+      "chart-1",
+      "chart-2",
+      "chart-3",
+      "chart-4",
+      "chart-5",
+      "phase-preparation",
+      "phase-passation",
+      "phase-execution",
+      "phase-payment"
+    ],
+    "unusedColorTokens": [
+      "chart-1",
+      "chart-2",
+      "chart-3",
+      "chart-4",
+      "chart-5",
+      "phase-preparation",
+      "phase-passation",
+      "phase-execution",
+      "phase-payment"
+    ],
+    "undocumentedColorTokens": [
+      "secondary",
+      "secondary-foreground",
+      "info",
+      "info-text",
+      "info-subtle",
+      "info-border"
+    ]
+  },
+  "distinct": {
+    "color": 76,
+    "colorFamily": 46,
+    "fontSize": 7,
+    "fontWeight": 3,
+    "lineHeight": 4,
+    "tracking": 2,
+    "fontFamily": 2,
+    "numeric": 1,
+    "spacing": 110,
+    "radius": 7,
+    "shadow": 4,
+    "borderWidth": 11,
+    "ringWidth": 6,
+    "opacitySteps": 5,
+    "arbitraryValues": 22,
+    "rawPaletteColors": 0,
+    "rawColorLiterals": 1
+  },
+  "categories": {
+    "color": [
+      {
+        "value": "text-muted-foreground",
+        "count": 329,
+        "files": 91,
+        "locs": [
+          "src/app/dao/new/components/lot-card.tsx:48",
+          "src/app/dao/new/components/lot-section.tsx:72",
+          "src/app/dao/new/page.tsx:604",
+          "src/app/dao/new/page.tsx:728",
+          "src/app/dao/[id]/components/ao-actors.tsx:63",
+          "src/app/dao/[id]/components/ao-actors.tsx:84",
+          "src/app/dao/[id]/components/ao-actors.tsx:96",
+          "src/app/dao/[id]/components/ce-dao-view.tsx:269",
+          "src/app/dao/[id]/components/ce-dao-view.tsx:311",
+          "src/app/dao/[id]/components/consultation-checklist.tsx:113",
+          "src/app/dao/[id]/components/consultation-checklist.tsx:119",
+          "src/app/dao/[id]/components/consultation-checklist.tsx:144"
+        ]
+      },
+      {
+        "value": "text-destructive",
+        "count": 67,
+        "files": 32,
+        "locs": [
+          "src/app/dao/new/components/lot-card.tsx:48",
+          "src/app/dao/new/page.tsx:500",
+          "src/app/dao/new/page.tsx:512",
+          "src/app/dao/[id]/components/sm-dao-actions/contracting-actions.tsx:274",
+          "src/app/dao/[id]/components/sm-dao-actions/contracting-actions.tsx:287",
+          "src/app/dao/[id]/components/sm-dao-actions/contracting-actions.tsx:526",
+          "src/app/dao/[id]/components/sm-dao-actions/contracting-actions.tsx:547",
+          "src/app/dao/[id]/components/sm-dao-actions/new-award-actions.tsx:629",
+          "src/app/dao/[id]/components/sm-dao-actions/publication-actions.tsx:247",
+          "src/app/dao/[id]/components/sm-dao-actions/validation-actions.tsx:207",
+          "src/app/dao/[id]/components/sm-dao-actions/validation-actions.tsx:227",
+          "src/app/dao/[id]/components/sm-dao-view.tsx:1111"
+        ]
+      },
+      {
+        "value": "text-foreground",
+        "count": 64,
+        "files": 29,
+        "locs": [
+          "src/app/dao/[id]/components/sm-dao-actions/dg-approval-card.tsx:53",
+          "src/app/dao/[id]/components/st-dao-view.tsx:1196",
+          "src/app/dashboard/components/sm-dashboard.tsx:141",
+          "src/app/globals.css:121",
+          "src/app/reports/page.tsx:415",
+          "src/app/reports/page.tsx:419",
+          "src/app/users/manage/page.tsx:457",
+          "src/app/users/manage/page.tsx:459",
+          "src/app/users/manage/page.tsx:487",
+          "src/app/users/manage/page.tsx:489",
+          "src/components/admin/admin-password-reset-form.tsx:152",
+          "src/components/admin/admin-password-reset-form.tsx:152"
+        ]
+      },
+      {
+        "value": "text-primary",
+        "count": 52,
+        "files": 28,
+        "locs": [
+          "src/app/dao/new/components/lot-section.tsx:73",
+          "src/app/dao/[id]/components/ce-dao-view.tsx:279",
+          "src/app/dao/[id]/components/dao-status-strip.tsx:94",
+          "src/app/dao/[id]/components/lots-list.tsx:75",
+          "src/app/dao/[id]/components/markets-list.tsx:161",
+          "src/app/dao/[id]/components/provisional-timeline.tsx:176",
+          "src/app/dao/[id]/components/provisional-timeline.tsx:177",
+          "src/app/dao/[id]/components/provisional-timeline.tsx:201",
+          "src/app/dao/[id]/components/provisional-timeline.tsx:202",
+          "src/app/dao/[id]/components/sor-dao-view.tsx:217",
+          "src/app/dao/[id]/components/tp-dao-view.tsx:229",
+          "src/app/dashboard/components/st-dashboard.tsx:126"
+        ]
+      },
+      {
+        "value": "bg-muted-subtle",
+        "count": 43,
+        "files": 29,
+        "locs": [
+          "src/app/dao/new/components/lot-card.tsx:36",
+          "src/app/dao/[id]/components/ce-dao-view.tsx:331",
+          "src/app/dao/[id]/components/provisional-timeline.tsx:197",
+          "src/app/dao/[id]/components/sb-dao-view.tsx:404",
+          "src/app/dao/[id]/components/sor-dao-view.tsx:249",
+          "src/app/dao/[id]/components/st-dao-view.tsx:1195",
+          "src/app/dao/[id]/components/tp-dao-view.tsx:261",
+          "src/app/daos/page.tsx:358",
+          "src/app/dashboard/components/sm-dashboard.tsx:170",
+          "src/app/overview/components/process-overview.tsx:253",
+          "src/app/overview/components/process-overview.tsx:305",
+          "src/app/projects-cadres/page.tsx:475"
+        ]
+      },
+      {
+        "value": "bg-muted",
+        "count": 36,
+        "files": 27,
+        "locs": [
+          "src/app/dao/new/page.tsx:680",
+          "src/app/dao/[id]/components/ce-dao-view.tsx:311",
+          "src/app/dao/[id]/components/dao-details.tsx:115",
+          "src/app/dao/[id]/components/sor-dao-view.tsx:229",
+          "src/app/dao/[id]/components/tp-dao-view.tsx:241",
+          "src/components/layout/header.tsx:97",
+          "src/components/shared/dao-documents-v2/documents-section.tsx:201",
+          "src/components/shared/dao-documents-v2/documents-section.tsx:505",
+          "src/components/shared/dao-documents-v2/preview-dialog.tsx:491",
+          "src/components/shared/dao-documents-v2/preview-dialog.tsx:506",
+          "src/components/shared/document-checklist.tsx:59",
+          "src/components/shared/document-checklist.tsx:69"
+        ]
+      },
+      {
+        "value": "bg-background",
+        "count": 35,
+        "files": 30,
+        "locs": [
+          "src/app/change-password/page.tsx:81",
+          "src/app/dao/new/loading.tsx:7",
+          "src/app/dao/new/page.tsx:482",
+          "src/app/dao/[id]/components/provisional-timeline.tsx:209",
+          "src/app/dao/[id]/components/sm-dao-actions/dg-approval-card.tsx:53",
+          "src/app/daos/layout.tsx:6",
+          "src/app/dashboard/components/sm-dashboard.tsx:134",
+          "src/app/dashboard/layout.tsx:6",
+          "src/app/forgot-password/page.tsx:45",
+          "src/app/globals.css:117",
+          "src/app/globals.css:121",
+          "src/app/login/page.tsx:35"
+        ]
+      },
+      {
+        "value": "bg-primary-subtle",
+        "count": 33,
+        "files": 28,
+        "locs": [
+          "src/app/dao/new/components/lot-card.tsx:38",
+          "src/app/dao/new/components/lot-section.tsx:71",
+          "src/app/dao/[id]/components/admin-dao-view.tsx:131",
+          "src/app/dao/[id]/components/ce-dao-view.tsx:278",
+          "src/app/dao/[id]/components/dao-status-strip.tsx:65",
+          "src/app/dao/[id]/components/lots-list.tsx:73",
+          "src/app/dao/[id]/components/markets-list.tsx:159",
+          "src/app/dao/[id]/components/sm-dao-actions/new-award-actions.tsx:491",
+          "src/app/dao/[id]/components/sor-dao-view.tsx:216",
+          "src/app/dao/[id]/components/tp-dao-view.tsx:228",
+          "src/app/dashboard/components/sm-dashboard.tsx:166",
+          "src/app/dashboard/components/tp-dashboard.tsx:31"
+        ]
+      },
+      {
+        "value": "text-info-text",
+        "count": 33,
+        "files": 7,
+        "locs": [
+          "src/app/dao/[id]/components/ce-dao-view.tsx:293",
+          "src/app/dao/[id]/components/ce-dao-view.tsx:294",
+          "src/app/dao/[id]/components/ce-dao-view.tsx:301",
+          "src/app/dao/[id]/components/ce-dao-view.tsx:301",
+          "src/app/dao/[id]/components/sb-dao-view.tsx:378",
+          "src/app/dao/[id]/components/sb-dao-view.tsx:379",
+          "src/app/dao/[id]/components/sb-dao-view.tsx:386",
+          "src/app/dao/[id]/components/sb-dao-view.tsx:386",
+          "src/app/dao/[id]/components/sb-dao-view.tsx:471",
+          "src/app/dao/[id]/components/sb-dao-view.tsx:472",
+          "src/app/dao/[id]/components/sb-dao-view.tsx:479",
+          "src/app/dao/[id]/components/sb-dao-view.tsx:479"
+        ]
+      },
+      {
+        "value": "bg-card",
+        "count": 29,
+        "files": 25,
+        "locs": [
+          "src/app/dao/[id]/components/ce-dao-view.tsx:275",
+          "src/app/dao/[id]/components/dao-status-strip.tsx:64",
+          "src/app/dao/[id]/components/sb-dao-view.tsx:364",
+          "src/app/dao/[id]/components/sm-dao-view.tsx:1118",
+          "src/app/dao/[id]/components/sor-dao-view.tsx:213",
+          "src/app/dao/[id]/components/st-dao-view.tsx:853",
+          "src/app/dao/[id]/components/tp-dao-view.tsx:225",
+          "src/app/daos/page.tsx:434",
+          "src/app/projects-cadres/page.tsx:538",
+          "src/app/users/page.tsx:247",
+          "src/components/layout/header.tsx:116",
+          "src/components/layout/header.tsx:116"
+        ]
+      },
+      {
+        "value": "bg-info-subtle",
+        "count": 25,
+        "files": 7,
+        "locs": [
+          "src/app/dao/[id]/components/ce-dao-view.tsx:288",
+          "src/app/dao/[id]/components/ce-dao-view.tsx:289",
+          "src/app/dao/[id]/components/ce-dao-view.tsx:301",
+          "src/app/dao/[id]/components/sb-dao-view.tsx:373",
+          "src/app/dao/[id]/components/sb-dao-view.tsx:374",
+          "src/app/dao/[id]/components/sb-dao-view.tsx:386",
+          "src/app/dao/[id]/components/sb-dao-view.tsx:466",
+          "src/app/dao/[id]/components/sb-dao-view.tsx:467",
+          "src/app/dao/[id]/components/sb-dao-view.tsx:479",
+          "src/app/dao/[id]/components/sm-dao-view.tsx:1042",
+          "src/app/dao/[id]/components/sm-dao-view.tsx:1045",
+          "src/app/dao/[id]/components/sm-dao-view.tsx:1056"
+        ]
+      },
+      {
+        "value": "ring-ring",
+        "count": 24,
+        "files": 16,
+        "locs": [
+          "src/app/dao/new/page.tsx:498",
+          "src/app/dashboard/components/sm-dashboard.tsx:134",
+          "src/app/users/manage/page.tsx:584",
+          "src/app/users/manage/page.tsx:607",
+          "src/app/users/manage/page.tsx:631",
+          "src/app/users/manage/page.tsx:666",
+          "src/app/users/manage/page.tsx:676",
+          "src/components/layout/account-menu.tsx:41",
+          "src/components/shared/dao-documents-v2/documents-section.tsx:362",
+          "src/components/shared/dao-documents-v2/preview-dialog.tsx:99",
+          "src/components/shared/document-management/admin-override-dialog.tsx:124",
+          "src/components/shared/document-management/admin-override-dialog.tsx:125"
+        ]
+      },
+      {
+        "value": "border-primary-border",
+        "count": 24,
+        "files": 19,
+        "locs": [
+          "src/app/dao/[id]/components/admin-dao-view.tsx:131",
+          "src/app/dao/[id]/components/dao-status-strip.tsx:65",
+          "src/app/dao/[id]/components/sm-dao-actions/contracting-actions.tsx:477",
+          "src/app/session-expired/page.tsx:20",
+          "src/components/admin/admin-password-reset-form.tsx:71",
+          "src/components/auth/forgot-password-form.tsx:55",
+          "src/components/auth/reset-password-form.tsx:127",
+          "src/components/shared/dao-documents-v2/documents-section.tsx:362",
+          "src/components/shared/document-management/document-item.tsx:43",
+          "src/components/shared/document-management/document-item.tsx:46",
+          "src/components/shared/document-uploader.tsx:504",
+          "src/components/shared/document-uploader.tsx:582"
+        ]
+      },
+      {
+        "value": "text-warning-text",
+        "count": 24,
+        "files": 16,
+        "locs": [
+          "src/app/dao/[id]/components/ce-dao-view.tsx:324",
+          "src/app/dao/[id]/components/consultation-checklist.tsx:149",
+          "src/app/dao/[id]/components/sor-dao-view.tsx:242",
+          "src/app/dao/[id]/components/tp-dao-view.tsx:254",
+          "src/components/admin/dashboard/dashboard-kpis.tsx:30",
+          "src/components/shared/dao-documents-v2/documents-section.tsx:408",
+          "src/components/shared/dao-documents-v2/documents-section.tsx:413",
+          "src/components/shared/document-checklist.tsx:65",
+          "src/components/shared/document-checklist.tsx:81",
+          "src/components/shared/document-management/admin-indicator.tsx:40",
+          "src/components/shared/document-management/admin-indicator.tsx:56",
+          "src/components/shared/document-management/admin-override-dialog.tsx:78"
+        ]
+      },
+      {
+        "value": "text-success",
+        "count": 24,
+        "files": 16,
+        "locs": [
+          "src/app/dao/[id]/components/consultation-checklist.tsx:111",
+          "src/app/dao/[id]/components/consultation-checklist.tsx:149",
+          "src/app/dao/[id]/components/dao-details.tsx:114",
+          "src/app/dao/[id]/components/sm-dao-actions/contracting-actions.tsx:273",
+          "src/app/dao/[id]/components/sm-dao-actions/dg-approval-card.tsx:32",
+          "src/components/shared/dao-document-list.tsx:27",
+          "src/components/shared/dao-documents-v2/documents-section.tsx:411",
+          "src/components/shared/document-checklist.tsx:63",
+          "src/components/shared/document-checklist.tsx:80",
+          "src/components/shared/document-management/hooks.ts:123",
+          "src/components/shared/document-uploader.tsx:63",
+          "src/components/shared/editable-dao-documents.tsx:1609"
+        ]
+      },
+      {
+        "value": "text-primary-text",
+        "count": 21,
+        "files": 15,
+        "locs": [
+          "src/app/dao/new/components/lot-card.tsx:38",
+          "src/app/dashboard/components/sm-dashboard.tsx:166",
+          "src/components/shared/dao-document-list.tsx:24",
+          "src/components/shared/dao-documents-v2/documents-section.tsx:362",
+          "src/components/shared/document-management/hooks.ts:93",
+          "src/components/shared/document-uploader.tsx:60",
+          "src/components/shared/document-uploader.tsx:505",
+          "src/components/shared/document-uploader.tsx:506",
+          "src/components/shared/document-uploader.tsx:654",
+          "src/components/shared/editable-dao-documents.tsx:1106",
+          "src/components/shared/lifecycle-tracker.tsx:232",
+          "src/components/shared/standalone-document-uploader.tsx:57"
+        ]
+      },
+      {
+        "value": "bg-destructive-subtle",
+        "count": 20,
+        "files": 17,
+        "locs": [
+          "src/app/dao/new/page.tsx:498",
+          "src/app/dao/[id]/components/sm-dao-actions/contracting-actions.tsx:287",
+          "src/app/dao/[id]/components/sm-dao-view.tsx:1109",
+          "src/app/dao/[id]/components/st-dao-view.tsx:846",
+          "src/app/unauthorized/page.tsx:13",
+          "src/components/layout/account-menu.tsx:81",
+          "src/components/shared/dao-documents-v2/documents-section.tsx:397",
+          "src/components/shared/dao-documents-v2/documents-section.tsx:493",
+          "src/components/shared/document-checklist.tsx:82",
+          "src/components/shared/document-management/admin-indicator.tsx:55",
+          "src/components/shared/document-management/document-actions.tsx:202",
+          "src/components/shared/document-management/document-actions.tsx:202"
+        ]
+      },
+      {
+        "value": "bg-warning-subtle",
+        "count": 17,
+        "files": 13,
+        "locs": [
+          "src/app/dao/[id]/components/st-dao-view.tsx:1583",
+          "src/components/shared/document-checklist.tsx:81",
+          "src/components/shared/document-management/admin-indicator.tsx:56",
+          "src/components/shared/document-management/admin-override-dialog.tsx:77",
+          "src/components/shared/document-management/admin-override-dialog.tsx:87",
+          "src/components/shared/document-management/document-actions.tsx:187",
+          "src/components/shared/document-management/document-actions.tsx:187",
+          "src/components/shared/document-management/document-item.tsx:44",
+          "src/components/shared/document-management/hooks.ts:104",
+          "src/components/shared/document-management/ownership-badge.tsx:67",
+          "src/components/shared/document-management/ownership-badge.tsx:67",
+          "src/components/shared/editable-dao-documents.tsx:1618"
+        ]
+      },
+      {
+        "value": "bg-transparent",
+        "count": 17,
+        "files": 12,
+        "locs": [
+          "src/app/dashboard/components/sm-dashboard.tsx:134",
+          "src/app/users/manage/page.tsx:451",
+          "src/app/users/manage/page.tsx:481",
+          "src/components/admin/admin-password-reset-form.tsx:147",
+          "src/components/admin/admin-password-reset-form.tsx:175",
+          "src/components/auth/reset-password-form.tsx:186",
+          "src/components/auth/reset-password-form.tsx:214",
+          "src/components/auth/reset-password-form.tsx:244",
+          "src/components/layout/login-form.tsx:140",
+          "src/components/shared/dao-documents-v2/preview-dialog.tsx:405",
+          "src/components/shared/history-log.tsx:114",
+          "src/components/shared/timeline-table.tsx:48"
+        ]
+      },
+      {
+        "value": "border-info-border",
+        "count": 16,
+        "files": 6,
+        "locs": [
+          "src/app/dao/[id]/components/ce-dao-view.tsx:288",
+          "src/app/dao/[id]/components/ce-dao-view.tsx:301",
+          "src/app/dao/[id]/components/sb-dao-view.tsx:373",
+          "src/app/dao/[id]/components/sb-dao-view.tsx:386",
+          "src/app/dao/[id]/components/sb-dao-view.tsx:466",
+          "src/app/dao/[id]/components/sb-dao-view.tsx:479",
+          "src/app/dao/[id]/components/sm-dao-view.tsx:1042",
+          "src/app/dao/[id]/components/sm-dao-view.tsx:1056",
+          "src/app/dao/[id]/components/sor-dao-view.tsx:190",
+          "src/app/dao/[id]/components/sor-dao-view.tsx:204",
+          "src/app/dao/[id]/components/st-dao-view.tsx:1091",
+          "src/app/dao/[id]/components/st-dao-view.tsx:1104"
+        ]
+      },
+      {
+        "value": "border-border",
+        "count": 16,
+        "files": 14,
+        "locs": [
+          "src/app/dao/[id]/components/ce-dao-view.tsx:318",
+          "src/app/dao/[id]/components/consultation-checklist.tsx:107",
+          "src/app/dao/[id]/components/dao-details.tsx:115",
+          "src/app/dao/[id]/components/sor-dao-view.tsx:236",
+          "src/app/dao/[id]/components/tp-dao-view.tsx:248",
+          "src/app/globals.css:111",
+          "src/components/shared/document-checklist.tsx:59",
+          "src/components/shared/document-management/ownership-badge.tsx:48",
+          "src/components/shared/document-uploader.tsx:582",
+          "src/components/shared/lifecycle-tracker.tsx:223",
+          "src/components/shared/standalone-document-uploader.tsx:359",
+          "src/components/ui/badge.tsx:17"
+        ]
+      },
+      {
+        "value": "border-destructive",
+        "count": 14,
+        "files": 7,
+        "locs": [
+          "src/app/dao/new/page.tsx:498",
+          "src/app/dao/[id]/components/sm-dao-actions/new-award-actions.tsx:625",
+          "src/components/shared/document-management/action-buttons.tsx:43",
+          "src/components/shared/editable-dao-documents.tsx:1419",
+          "src/components/shared/editable-dao-documents.tsx:1419",
+          "src/components/shared/editable-dao-documents.tsx:1449",
+          "src/components/shared/editable-dao-documents.tsx:1449",
+          "src/components/shared/editable-dao-documents.tsx:1493",
+          "src/components/shared/editable-dao-documents.tsx:1493",
+          "src/components/shared/editable-dao-documents.tsx:1590",
+          "src/components/shared/editable-dao-documents.tsx:1590",
+          "src/components/ui/field-error.tsx:23"
+        ]
+      },
+      {
+        "value": "bg-primary",
+        "count": 13,
+        "files": 10,
+        "locs": [
+          "src/app/logout/page.tsx:49",
+          "src/components/layout/header.tsx:112",
+          "src/components/layout/notifications-popover.tsx:72",
+          "src/components/layout/page-loader.tsx:16",
+          "src/components/shared/dao-documents-v2/documents-section.tsx:512",
+          "src/components/shared/editable-dao-documents.tsx:1589",
+          "src/components/ui/button.tsx:30",
+          "src/components/ui/calendar.tsx:45",
+          "src/components/ui/calendar.tsx:47",
+          "src/components/ui/calendar.tsx:47",
+          "src/components/ui/calendar.tsx:47",
+          "src/components/ui/progress.tsx:18"
+        ]
+      },
+      {
+        "value": "bg-success-subtle",
+        "count": 12,
+        "files": 11,
+        "locs": [
+          "src/app/dao/[id]/components/consultation-checklist.tsx:107",
+          "src/app/dao/[id]/components/dao-details.tsx:114",
+          "src/app/dao/[id]/components/st-dao-view.tsx:1590",
+          "src/components/shared/document-checklist.tsx:80",
+          "src/components/shared/document-management/document-actions.tsx:157",
+          "src/components/shared/document-management/document-actions.tsx:157",
+          "src/components/shared/document-management/document-item.tsx:45",
+          "src/components/shared/document-management/hooks.ts:124",
+          "src/components/shared/editable-dao-documents.tsx:1608",
+          "src/components/ui/alert.tsx:14",
+          "src/components/ui/badge.tsx:20",
+          "src/components/ui/status-badge.tsx:15"
+        ]
+      },
+      {
+        "value": "border-warning-border",
+        "count": 11,
+        "files": 10,
+        "locs": [
+          "src/app/dao/[id]/components/st-dao-view.tsx:1583",
+          "src/components/shared/document-checklist.tsx:81",
+          "src/components/shared/document-management/admin-indicator.tsx:56",
+          "src/components/shared/document-management/admin-override-dialog.tsx:87",
+          "src/components/shared/document-management/document-item.tsx:44",
+          "src/components/shared/document-management/ownership-badge.tsx:67",
+          "src/components/shared/editable-dao-documents.tsx:1618",
+          "src/components/ui/alert.tsx:15",
+          "src/components/ui/badge.tsx:19",
+          "src/components/ui/status-badge.tsx:14",
+          "src/components/ui/status-badge.tsx:16"
+        ]
+      },
+      {
+        "value": "border-primary",
+        "count": 10,
+        "files": 6,
+        "locs": [
+          "src/app/users/manage/page.tsx:584",
+          "src/app/users/manage/page.tsx:607",
+          "src/app/users/manage/page.tsx:631",
+          "src/app/users/manage/page.tsx:666",
+          "src/app/users/manage/page.tsx:676",
+          "src/components/layout/account-menu.tsx:51",
+          "src/components/shared/document-uploader.tsx:582",
+          "src/components/shared/project-card.tsx:82",
+          "src/components/shared/standalone-document-uploader.tsx:359",
+          "src/components/ui/radio-group.tsx:25"
+        ]
+      },
+      {
+        "value": "border-success-border",
+        "count": 9,
+        "files": 9,
+        "locs": [
+          "src/app/dao/[id]/components/consultation-checklist.tsx:107",
+          "src/app/dao/[id]/components/dao-details.tsx:114",
+          "src/app/dao/[id]/components/st-dao-view.tsx:1590",
+          "src/components/shared/document-checklist.tsx:80",
+          "src/components/shared/document-management/document-item.tsx:45",
+          "src/components/shared/editable-dao-documents.tsx:1608",
+          "src/components/ui/alert.tsx:14",
+          "src/components/ui/badge.tsx:20",
+          "src/components/ui/status-badge.tsx:15"
+        ]
+      },
+      {
+        "value": "bg-destructive",
+        "count": 9,
+        "files": 8,
+        "locs": [
+          "src/app/dao/[id]/components/sm-dao-actions/execution-actions.tsx:282",
+          "src/app/dao/[id]/components/sm-dao-actions/new-award-actions.tsx:885",
+          "src/components/layout/notifications-popover.tsx:42",
+          "src/components/shared/document-management/action-buttons.tsx:43",
+          "src/components/shared/document-management/admin-override-dialog.tsx:124",
+          "src/components/shared/editable-dao-documents.tsx:1372",
+          "src/components/ui/button.tsx:31",
+          "src/components/ui/toast.tsx:33",
+          "src/components/ui/toast.tsx:57"
+        ]
+      },
+      {
+        "value": "border-destructive-border",
+        "count": 9,
+        "files": 9,
+        "locs": [
+          "src/app/dao/[id]/components/sm-dao-view.tsx:1109",
+          "src/app/dao/[id]/components/st-dao-view.tsx:846",
+          "src/components/shared/document-checklist.tsx:82",
+          "src/components/shared/document-management/admin-indicator.tsx:55",
+          "src/components/shared/lifecycle-tracker.tsx:220",
+          "src/components/ui/alert.tsx:13",
+          "src/components/ui/badge.tsx:18",
+          "src/components/ui/status-badge.tsx:17",
+          "src/components/ui/toast.tsx:57"
+        ]
+      },
+      {
+        "value": "ring-offset-background",
+        "count": 9,
+        "files": 8,
+        "locs": [
+          "src/app/dashboard/components/sm-dashboard.tsx:134",
+          "src/components/layout/account-menu.tsx:41",
+          "src/components/ui/button.tsx:20",
+          "src/components/ui/field-styles.ts:13",
+          "src/components/ui/radio-group.tsx:25",
+          "src/components/ui/switch.tsx:14",
+          "src/components/ui/tabs.tsx:33",
+          "src/components/ui/tabs.tsx:48",
+          "src/components/ui/toast.tsx:57"
+        ]
+      },
+      {
+        "value": "text-info",
+        "count": 8,
+        "files": 6,
+        "locs": [
+          "src/app/dao/[id]/components/ce-dao-view.tsx:290",
+          "src/app/dao/[id]/components/sb-dao-view.tsx:375",
+          "src/app/dao/[id]/components/sb-dao-view.tsx:468",
+          "src/app/dao/[id]/components/sm-dao-view.tsx:1046",
+          "src/app/dao/[id]/components/sor-dao-view.tsx:194",
+          "src/app/dao/[id]/components/st-dao-view.tsx:1093",
+          "src/app/dao/[id]/components/st-dao-view.tsx:1237",
+          "src/app/dao/[id]/components/tp-dao-view.tsx:206"
+        ]
+      },
+      {
+        "value": "border-input",
+        "count": 8,
+        "files": 6,
+        "locs": [
+          "src/app/dashboard/components/sm-dashboard.tsx:134",
+          "src/components/layout/account-menu.tsx:51",
+          "src/components/shared/dao-documents-v2/documents-section.tsx:362",
+          "src/components/ui/button.tsx:34",
+          "src/components/ui/card.tsx:19",
+          "src/components/ui/field-styles.ts:11",
+          "src/components/ui/field-styles.ts:14",
+          "src/components/ui/field-styles.ts:15"
+        ]
+      },
+      {
+        "value": "text-primary-foreground",
+        "count": 8,
+        "files": 5,
+        "locs": [
+          "src/app/logout/page.tsx:49",
+          "src/components/layout/header.tsx:112",
+          "src/components/shared/editable-dao-documents.tsx:1589",
+          "src/components/ui/button.tsx:30",
+          "src/components/ui/calendar.tsx:45",
+          "src/components/ui/calendar.tsx:47",
+          "src/components/ui/calendar.tsx:47",
+          "src/components/ui/calendar.tsx:47"
+        ]
+      },
+      {
+        "value": "text-destructive-foreground",
+        "count": 7,
+        "files": 4,
+        "locs": [
+          "src/components/layout/notifications-popover.tsx:42",
+          "src/components/shared/document-management/action-buttons.tsx:43",
+          "src/components/ui/button.tsx:31",
+          "src/components/ui/toast.tsx:33",
+          "src/components/ui/toast.tsx:57",
+          "src/components/ui/toast.tsx:73",
+          "src/components/ui/toast.tsx:73"
+        ]
+      },
+      {
+        "value": "bg-destructive-hover",
+        "count": 6,
+        "files": 6,
+        "locs": [
+          "src/app/dao/[id]/components/sm-dao-actions/execution-actions.tsx:282",
+          "src/app/dao/[id]/components/sm-dao-actions/new-award-actions.tsx:885",
+          "src/components/shared/document-management/admin-override-dialog.tsx:124",
+          "src/components/shared/editable-dao-documents.tsx:1372",
+          "src/components/ui/button.tsx:31",
+          "src/components/ui/toast.tsx:73"
+        ]
+      },
+      {
+        "value": "bg-accent",
+        "count": 6,
+        "files": 2,
+        "locs": [
+          "src/components/ui/dropdown-menu.tsx:30",
+          "src/components/ui/dropdown-menu.tsx:30",
+          "src/components/ui/dropdown-menu.tsx:84",
+          "src/components/ui/dropdown-menu.tsx:100",
+          "src/components/ui/dropdown-menu.tsx:123",
+          "src/components/ui/select.tsx:114"
+        ]
+      },
+      {
+        "value": "ring-primary-border",
+        "count": 5,
+        "files": 5,
+        "locs": [
+          "src/app/dao/[id]/components/ce-dao-view.tsx:318",
+          "src/app/dao/[id]/components/sor-dao-view.tsx:236",
+          "src/app/dao/[id]/components/tp-dao-view.tsx:248",
+          "src/components/shared/document-management/document-item.tsx:43",
+          "src/components/shared/project-card.tsx:82"
+        ]
+      },
+      {
+        "value": "bg-border",
+        "count": 5,
+        "files": 4,
+        "locs": [
+          "src/components/ui/button.tsx:35",
+          "src/components/ui/button.tsx:37",
+          "src/components/ui/scroll-area.tsx:35",
+          "src/components/ui/select.tsx:134",
+          "src/components/ui/separator.tsx:16"
+        ]
+      },
+      {
+        "value": "bg-popover",
+        "count": 5,
+        "files": 4,
+        "locs": [
+          "src/components/ui/dropdown-menu.tsx:49",
+          "src/components/ui/dropdown-menu.tsx:66",
+          "src/components/ui/popover.tsx:22",
+          "src/components/ui/select.tsx:74",
+          "src/components/ui/tooltip.tsx:22"
+        ]
+      },
+      {
+        "value": "text-popover-foreground",
+        "count": 5,
+        "files": 4,
+        "locs": [
+          "src/components/ui/dropdown-menu.tsx:49",
+          "src/components/ui/dropdown-menu.tsx:66",
+          "src/components/ui/popover.tsx:22",
+          "src/components/ui/select.tsx:74",
+          "src/components/ui/tooltip.tsx:22"
+        ]
+      },
+      {
+        "value": "ring-destructive",
+        "count": 4,
+        "files": 4,
+        "locs": [
+          "src/app/dao/[id]/components/sm-dao-actions/new-award-actions.tsx:625",
+          "src/components/ui/field-error.tsx:23",
+          "src/components/ui/field-styles.ts:16",
+          "src/components/ui/toast.tsx:57"
+        ]
+      },
+      {
+        "value": "text-card-foreground",
+        "count": 4,
+        "files": 4,
+        "locs": [
+          "src/app/dao/[id]/components/sm-dao-view.tsx:1118",
+          "src/app/dao/[id]/components/st-dao-view.tsx:853",
+          "src/components/ui/card.tsx:18",
+          "src/components/ui/tabs.tsx:33"
+        ]
+      },
+      {
+        "value": "bg-warning",
+        "count": 4,
+        "files": 4,
+        "locs": [
+          "src/app/dao/[id]/components/st-dao-view.tsx:1294",
+          "src/components/shared/document-management/admin-override-dialog.tsx:125",
+          "src/components/shared/editable-dao-documents.tsx:1653",
+          "src/components/ui/button.tsx:33"
+        ]
+      },
+      {
+        "value": "bg-warning-hover",
+        "count": 4,
+        "files": 4,
+        "locs": [
+          "src/app/dao/[id]/components/st-dao-view.tsx:1294",
+          "src/components/shared/document-management/admin-override-dialog.tsx:125",
+          "src/components/shared/editable-dao-documents.tsx:1653",
+          "src/components/ui/button.tsx:33"
+        ]
+      },
+      {
+        "value": "from-background",
+        "count": 4,
+        "files": 3,
+        "locs": [
+          "src/app/dashboard/components/sm-dashboard.tsx:193",
+          "src/app/dashboard/components/sm-dashboard.tsx:194",
+          "src/app/session-expired/page.tsx:19",
+          "src/components/ui/loading-skeletons/page-skeletons.tsx:83"
+        ]
+      },
+      {
+        "value": "bg-secondary",
+        "count": 4,
+        "files": 3,
+        "locs": [
+          "src/components/ui/button.tsx:35",
+          "src/components/ui/button.tsx:37",
+          "src/components/ui/progress.tsx:14",
+          "src/components/ui/toast.tsx:57"
+        ]
+      },
+      {
+        "value": "text-accent-foreground",
+        "count": 4,
+        "files": 2,
+        "locs": [
+          "src/components/ui/dropdown-menu.tsx:84",
+          "src/components/ui/dropdown-menu.tsx:100",
+          "src/components/ui/dropdown-menu.tsx:123",
+          "src/components/ui/select.tsx:114"
+        ]
+      },
+      {
+        "value": "border-l-warning",
+        "count": 3,
+        "files": 2,
+        "locs": [
+          "src/app/dao/[id]/components/sm-dao-actions/dg-approval-card.tsx:42",
+          "src/app/dao/[id]/components/sm-dao-actions/publication-actions.tsx:117",
+          "src/app/dao/[id]/components/sm-dao-actions/publication-actions.tsx:228"
+        ]
+      },
+      {
+        "value": "bg-primary-hover",
+        "count": 3,
+        "files": 3,
+        "locs": [
+          "src/app/logout/page.tsx:49",
+          "src/components/shared/editable-dao-documents.tsx:1589",
+          "src/components/ui/button.tsx:30"
+        ]
+      },
+      {
+        "value": "border-l-success",
+        "count": 2,
+        "files": 2,
+        "locs": [
+          "src/app/dao/[id]/components/sm-dao-actions/dg-approval-card.tsx:31",
+          "src/app/dao/[id]/components/sm-dao-actions/publication-actions.tsx:117"
+        ]
+      },
+      {
+        "value": "text-warning-foreground",
+        "count": 2,
+        "files": 2,
+        "locs": [
+          "src/app/dao/[id]/components/st-dao-view.tsx:1294",
+          "src/components/ui/button.tsx:33"
+        ]
+      },
+      {
+        "value": "to-transparent",
+        "count": 2,
+        "files": 1,
+        "locs": [
+          "src/app/dashboard/components/sm-dashboard.tsx:193",
+          "src/app/dashboard/components/sm-dashboard.tsx:194"
+        ]
+      },
+      {
+        "value": "border-t-transparent",
+        "count": 2,
+        "files": 2,
+        "locs": [
+          "src/app/logout/page.tsx:53",
+          "src/components/ui/scroll-area.tsx:30"
+        ]
+      },
+      {
+        "value": "to-muted",
+        "count": 2,
+        "files": 2,
+        "locs": [
+          "src/app/session-expired/page.tsx:19",
+          "src/components/ui/loading-skeletons/page-skeletons.tsx:83"
+        ]
+      },
+      {
+        "value": "text-border",
+        "count": 2,
+        "files": 1,
+        "locs": [
+          "src/components/shared/lifecycle-tracker.tsx:152",
+          "src/components/shared/lifecycle-tracker.tsx:159"
+        ]
+      },
+      {
+        "value": "text-secondary-foreground",
+        "count": 2,
+        "files": 1,
+        "locs": [
+          "src/components/ui/button.tsx:35",
+          "src/components/ui/button.tsx:37"
+        ]
+      },
+      {
+        "value": "fill-current",
+        "count": 2,
+        "files": 2,
+        "locs": [
+          "src/components/ui/dropdown-menu.tsx:130",
+          "src/components/ui/radio-group.tsx:31"
+        ]
+      },
+      {
+        "value": "border-l-destructive",
+        "count": 1,
+        "files": 1,
+        "locs": [
+          "src/app/dao/[id]/components/sm-dao-actions/contracting-actions.tsx:360"
+        ]
+      },
+      {
+        "value": "outline-ring",
+        "count": 1,
+        "files": 1,
+        "locs": [
+          "src/app/globals.css:129"
+        ]
+      },
+      {
+        "value": "border-current",
+        "count": 1,
+        "files": 1,
+        "locs": [
+          "src/app/logout/page.tsx:53"
+        ]
+      },
+      {
+        "value": "border-t-primary-border",
+        "count": 1,
+        "files": 1,
+        "locs": [
+          "src/app/reports/page.tsx:483"
+        ]
+      },
+      {
+        "value": "bg-white",
+        "count": 1,
+        "files": 1,
+        "locs": [
+          "src/components/shared/dao-documents-v2/preview-dialog.tsx:360"
+        ]
+      },
+      {
+        "value": "ring-black/5",
+        "count": 1,
+        "files": 1,
+        "locs": [
+          "src/components/shared/dao-documents-v2/preview-dialog.tsx:360"
+        ]
+      },
+      {
+        "value": "bg-background/80",
+        "count": 1,
+        "files": 1,
+        "locs": [
+          "src/components/shared/document-management/permission-loading-indicator.tsx:76"
+        ]
+      },
+      {
+        "value": "bg-primary-foreground",
+        "count": 1,
+        "files": 1,
+        "locs": [
+          "src/components/shared/task-inbox.tsx:188"
+        ]
+      },
+      {
+        "value": "bg-success",
+        "count": 1,
+        "files": 1,
+        "locs": [
+          "src/components/ui/button.tsx:32"
+        ]
+      },
+      {
+        "value": "text-success-foreground",
+        "count": 1,
+        "files": 1,
+        "locs": [
+          "src/components/ui/button.tsx:32"
+        ]
+      },
+      {
+        "value": "bg-success-hover",
+        "count": 1,
+        "files": 1,
+        "locs": [
+          "src/components/ui/button.tsx:32"
+        ]
+      },
+      {
+        "value": "bg-accent/50",
+        "count": 1,
+        "files": 1,
+        "locs": [
+          "src/components/ui/calendar.tsx:48"
+        ]
+      },
+      {
+        "value": "bg-foreground/60",
+        "count": 1,
+        "files": 1,
+        "locs": [
+          "src/components/ui/dialog-styles.ts:3"
+        ]
+      },
+      {
+        "value": "border-muted-foreground",
+        "count": 1,
+        "files": 1,
+        "locs": [
+          "src/components/ui/field-styles.ts:12"
+        ]
+      },
+      {
+        "value": "text-current",
+        "count": 1,
+        "files": 1,
+        "locs": [
+          "src/components/ui/radio-group.tsx:31"
+        ]
+      },
+      {
+        "value": "border-l-transparent",
+        "count": 1,
+        "files": 1,
+        "locs": [
+          "src/components/ui/scroll-area.tsx:29"
+        ]
+      },
+      {
+        "value": "border-transparent",
+        "count": 1,
+        "files": 1,
+        "locs": [
+          "src/components/ui/switch.tsx:14"
+        ]
+      },
+      {
+        "value": "bg-input",
+        "count": 1,
+        "files": 1,
+        "locs": [
+          "src/components/ui/switch.tsx:14"
+        ]
+      },
+      {
+        "value": "border-muted/40",
+        "count": 1,
+        "files": 1,
+        "locs": [
+          "src/components/ui/toast.tsx:57"
+        ]
+      }
+    ],
+    "colorFamily": [
+      {
+        "value": "muted-foreground",
+        "count": 330,
+        "files": 91,
+        "locs": [
+          "src/app/dao/new/components/lot-card.tsx:48",
+          "src/app/dao/new/components/lot-section.tsx:72",
+          "src/app/dao/new/page.tsx:604",
+          "src/app/dao/new/page.tsx:728",
+          "src/app/dao/[id]/components/ao-actors.tsx:63",
+          "src/app/dao/[id]/components/ao-actors.tsx:84",
+          "src/app/dao/[id]/components/ao-actors.tsx:96",
+          "src/app/dao/[id]/components/ce-dao-view.tsx:269",
+          "src/app/dao/[id]/components/ce-dao-view.tsx:311",
+          "src/app/dao/[id]/components/consultation-checklist.tsx:113",
+          "src/app/dao/[id]/components/consultation-checklist.tsx:119",
+          "src/app/dao/[id]/components/consultation-checklist.tsx:144"
+        ]
+      },
+      {
+        "value": "destructive",
+        "count": 95,
+        "files": 38,
+        "locs": [
+          "src/app/dao/new/components/lot-card.tsx:48",
+          "src/app/dao/new/page.tsx:498",
+          "src/app/dao/new/page.tsx:500",
+          "src/app/dao/new/page.tsx:512",
+          "src/app/dao/[id]/components/sm-dao-actions/contracting-actions.tsx:274",
+          "src/app/dao/[id]/components/sm-dao-actions/contracting-actions.tsx:287",
+          "src/app/dao/[id]/components/sm-dao-actions/contracting-actions.tsx:360",
+          "src/app/dao/[id]/components/sm-dao-actions/contracting-actions.tsx:526",
+          "src/app/dao/[id]/components/sm-dao-actions/contracting-actions.tsx:547",
+          "src/app/dao/[id]/components/sm-dao-actions/execution-actions.tsx:282",
+          "src/app/dao/[id]/components/sm-dao-actions/new-award-actions.tsx:625",
+          "src/app/dao/[id]/components/sm-dao-actions/new-award-actions.tsx:625"
+        ]
+      },
+      {
+        "value": "primary",
+        "count": 75,
+        "files": 37,
+        "locs": [
+          "src/app/dao/new/components/lot-section.tsx:73",
+          "src/app/dao/[id]/components/ce-dao-view.tsx:279",
+          "src/app/dao/[id]/components/dao-status-strip.tsx:94",
+          "src/app/dao/[id]/components/lots-list.tsx:75",
+          "src/app/dao/[id]/components/markets-list.tsx:161",
+          "src/app/dao/[id]/components/provisional-timeline.tsx:176",
+          "src/app/dao/[id]/components/provisional-timeline.tsx:177",
+          "src/app/dao/[id]/components/provisional-timeline.tsx:201",
+          "src/app/dao/[id]/components/provisional-timeline.tsx:202",
+          "src/app/dao/[id]/components/sor-dao-view.tsx:217",
+          "src/app/dao/[id]/components/tp-dao-view.tsx:229",
+          "src/app/dashboard/components/st-dashboard.tsx:126"
+        ]
+      },
+      {
+        "value": "foreground",
+        "count": 65,
+        "files": 30,
+        "locs": [
+          "src/app/dao/[id]/components/sm-dao-actions/dg-approval-card.tsx:53",
+          "src/app/dao/[id]/components/st-dao-view.tsx:1196",
+          "src/app/dashboard/components/sm-dashboard.tsx:141",
+          "src/app/globals.css:121",
+          "src/app/reports/page.tsx:415",
+          "src/app/reports/page.tsx:419",
+          "src/app/users/manage/page.tsx:457",
+          "src/app/users/manage/page.tsx:459",
+          "src/app/users/manage/page.tsx:487",
+          "src/app/users/manage/page.tsx:489",
+          "src/components/admin/admin-password-reset-form.tsx:152",
+          "src/components/admin/admin-password-reset-form.tsx:152"
+        ]
+      },
+      {
+        "value": "background",
+        "count": 49,
+        "files": 37,
+        "locs": [
+          "src/app/change-password/page.tsx:81",
+          "src/app/dao/new/loading.tsx:7",
+          "src/app/dao/new/page.tsx:482",
+          "src/app/dao/[id]/components/provisional-timeline.tsx:209",
+          "src/app/dao/[id]/components/sm-dao-actions/dg-approval-card.tsx:53",
+          "src/app/daos/layout.tsx:6",
+          "src/app/dashboard/components/sm-dashboard.tsx:134",
+          "src/app/dashboard/components/sm-dashboard.tsx:134",
+          "src/app/dashboard/components/sm-dashboard.tsx:193",
+          "src/app/dashboard/components/sm-dashboard.tsx:194",
+          "src/app/dashboard/layout.tsx:6",
+          "src/app/forgot-password/page.tsx:45"
+        ]
+      },
+      {
+        "value": "muted-subtle",
+        "count": 43,
+        "files": 29,
+        "locs": [
+          "src/app/dao/new/components/lot-card.tsx:36",
+          "src/app/dao/[id]/components/ce-dao-view.tsx:331",
+          "src/app/dao/[id]/components/provisional-timeline.tsx:197",
+          "src/app/dao/[id]/components/sb-dao-view.tsx:404",
+          "src/app/dao/[id]/components/sor-dao-view.tsx:249",
+          "src/app/dao/[id]/components/st-dao-view.tsx:1195",
+          "src/app/dao/[id]/components/tp-dao-view.tsx:261",
+          "src/app/daos/page.tsx:358",
+          "src/app/dashboard/components/sm-dashboard.tsx:170",
+          "src/app/overview/components/process-overview.tsx:253",
+          "src/app/overview/components/process-overview.tsx:305",
+          "src/app/projects-cadres/page.tsx:475"
+        ]
+      },
+      {
+        "value": "muted",
+        "count": 39,
+        "files": 29,
+        "locs": [
+          "src/app/dao/new/page.tsx:680",
+          "src/app/dao/[id]/components/ce-dao-view.tsx:311",
+          "src/app/dao/[id]/components/dao-details.tsx:115",
+          "src/app/dao/[id]/components/sor-dao-view.tsx:229",
+          "src/app/dao/[id]/components/tp-dao-view.tsx:241",
+          "src/app/session-expired/page.tsx:19",
+          "src/components/layout/header.tsx:97",
+          "src/components/shared/dao-documents-v2/documents-section.tsx:201",
+          "src/components/shared/dao-documents-v2/documents-section.tsx:505",
+          "src/components/shared/dao-documents-v2/preview-dialog.tsx:491",
+          "src/components/shared/dao-documents-v2/preview-dialog.tsx:506",
+          "src/components/shared/document-checklist.tsx:59"
+        ]
+      },
+      {
+        "value": "primary-subtle",
+        "count": 33,
+        "files": 28,
+        "locs": [
+          "src/app/dao/new/components/lot-card.tsx:38",
+          "src/app/dao/new/components/lot-section.tsx:71",
+          "src/app/dao/[id]/components/admin-dao-view.tsx:131",
+          "src/app/dao/[id]/components/ce-dao-view.tsx:278",
+          "src/app/dao/[id]/components/dao-status-strip.tsx:65",
+          "src/app/dao/[id]/components/lots-list.tsx:73",
+          "src/app/dao/[id]/components/markets-list.tsx:159",
+          "src/app/dao/[id]/components/sm-dao-actions/new-award-actions.tsx:491",
+          "src/app/dao/[id]/components/sor-dao-view.tsx:216",
+          "src/app/dao/[id]/components/tp-dao-view.tsx:228",
+          "src/app/dashboard/components/sm-dashboard.tsx:166",
+          "src/app/dashboard/components/tp-dashboard.tsx:31"
+        ]
+      },
+      {
+        "value": "info-text",
+        "count": 33,
+        "files": 7,
+        "locs": [
+          "src/app/dao/[id]/components/ce-dao-view.tsx:293",
+          "src/app/dao/[id]/components/ce-dao-view.tsx:294",
+          "src/app/dao/[id]/components/ce-dao-view.tsx:301",
+          "src/app/dao/[id]/components/ce-dao-view.tsx:301",
+          "src/app/dao/[id]/components/sb-dao-view.tsx:378",
+          "src/app/dao/[id]/components/sb-dao-view.tsx:379",
+          "src/app/dao/[id]/components/sb-dao-view.tsx:386",
+          "src/app/dao/[id]/components/sb-dao-view.tsx:386",
+          "src/app/dao/[id]/components/sb-dao-view.tsx:471",
+          "src/app/dao/[id]/components/sb-dao-view.tsx:472",
+          "src/app/dao/[id]/components/sb-dao-view.tsx:479",
+          "src/app/dao/[id]/components/sb-dao-view.tsx:479"
+        ]
+      },
+      {
+        "value": "primary-border",
+        "count": 30,
+        "files": 24,
+        "locs": [
+          "src/app/dao/[id]/components/admin-dao-view.tsx:131",
+          "src/app/dao/[id]/components/ce-dao-view.tsx:318",
+          "src/app/dao/[id]/components/dao-status-strip.tsx:65",
+          "src/app/dao/[id]/components/sm-dao-actions/contracting-actions.tsx:477",
+          "src/app/dao/[id]/components/sor-dao-view.tsx:236",
+          "src/app/dao/[id]/components/tp-dao-view.tsx:248",
+          "src/app/reports/page.tsx:483",
+          "src/app/session-expired/page.tsx:20",
+          "src/components/admin/admin-password-reset-form.tsx:71",
+          "src/components/auth/forgot-password-form.tsx:55",
+          "src/components/auth/reset-password-form.tsx:127",
+          "src/components/shared/dao-documents-v2/documents-section.tsx:362"
+        ]
+      },
+      {
+        "value": "card",
+        "count": 29,
+        "files": 25,
+        "locs": [
+          "src/app/dao/[id]/components/ce-dao-view.tsx:275",
+          "src/app/dao/[id]/components/dao-status-strip.tsx:64",
+          "src/app/dao/[id]/components/sb-dao-view.tsx:364",
+          "src/app/dao/[id]/components/sm-dao-view.tsx:1118",
+          "src/app/dao/[id]/components/sor-dao-view.tsx:213",
+          "src/app/dao/[id]/components/st-dao-view.tsx:853",
+          "src/app/dao/[id]/components/tp-dao-view.tsx:225",
+          "src/app/daos/page.tsx:434",
+          "src/app/projects-cadres/page.tsx:538",
+          "src/app/users/page.tsx:247",
+          "src/components/layout/header.tsx:116",
+          "src/components/layout/header.tsx:116"
+        ]
+      },
+      {
+        "value": "success",
+        "count": 27,
+        "files": 18,
+        "locs": [
+          "src/app/dao/[id]/components/consultation-checklist.tsx:111",
+          "src/app/dao/[id]/components/consultation-checklist.tsx:149",
+          "src/app/dao/[id]/components/dao-details.tsx:114",
+          "src/app/dao/[id]/components/sm-dao-actions/contracting-actions.tsx:273",
+          "src/app/dao/[id]/components/sm-dao-actions/dg-approval-card.tsx:31",
+          "src/app/dao/[id]/components/sm-dao-actions/dg-approval-card.tsx:32",
+          "src/app/dao/[id]/components/sm-dao-actions/publication-actions.tsx:117",
+          "src/components/shared/dao-document-list.tsx:27",
+          "src/components/shared/dao-documents-v2/documents-section.tsx:411",
+          "src/components/shared/document-checklist.tsx:63",
+          "src/components/shared/document-checklist.tsx:80",
+          "src/components/shared/document-management/hooks.ts:123"
+        ]
+      },
+      {
+        "value": "ring",
+        "count": 25,
+        "files": 17,
+        "locs": [
+          "src/app/dao/new/page.tsx:498",
+          "src/app/dashboard/components/sm-dashboard.tsx:134",
+          "src/app/globals.css:129",
+          "src/app/users/manage/page.tsx:584",
+          "src/app/users/manage/page.tsx:607",
+          "src/app/users/manage/page.tsx:631",
+          "src/app/users/manage/page.tsx:666",
+          "src/app/users/manage/page.tsx:676",
+          "src/components/layout/account-menu.tsx:41",
+          "src/components/shared/dao-documents-v2/documents-section.tsx:362",
+          "src/components/shared/dao-documents-v2/preview-dialog.tsx:99",
+          "src/components/shared/document-management/admin-override-dialog.tsx:124"
+        ]
+      },
+      {
+        "value": "info-subtle",
+        "count": 25,
+        "files": 7,
+        "locs": [
+          "src/app/dao/[id]/components/ce-dao-view.tsx:288",
+          "src/app/dao/[id]/components/ce-dao-view.tsx:289",
+          "src/app/dao/[id]/components/ce-dao-view.tsx:301",
+          "src/app/dao/[id]/components/sb-dao-view.tsx:373",
+          "src/app/dao/[id]/components/sb-dao-view.tsx:374",
+          "src/app/dao/[id]/components/sb-dao-view.tsx:386",
+          "src/app/dao/[id]/components/sb-dao-view.tsx:466",
+          "src/app/dao/[id]/components/sb-dao-view.tsx:467",
+          "src/app/dao/[id]/components/sb-dao-view.tsx:479",
+          "src/app/dao/[id]/components/sm-dao-view.tsx:1042",
+          "src/app/dao/[id]/components/sm-dao-view.tsx:1045",
+          "src/app/dao/[id]/components/sm-dao-view.tsx:1056"
+        ]
+      },
+      {
+        "value": "warning-text",
+        "count": 24,
+        "files": 16,
+        "locs": [
+          "src/app/dao/[id]/components/ce-dao-view.tsx:324",
+          "src/app/dao/[id]/components/consultation-checklist.tsx:149",
+          "src/app/dao/[id]/components/sor-dao-view.tsx:242",
+          "src/app/dao/[id]/components/tp-dao-view.tsx:254",
+          "src/components/admin/dashboard/dashboard-kpis.tsx:30",
+          "src/components/shared/dao-documents-v2/documents-section.tsx:408",
+          "src/components/shared/dao-documents-v2/documents-section.tsx:413",
+          "src/components/shared/document-checklist.tsx:65",
+          "src/components/shared/document-checklist.tsx:81",
+          "src/components/shared/document-management/admin-indicator.tsx:40",
+          "src/components/shared/document-management/admin-indicator.tsx:56",
+          "src/components/shared/document-management/admin-override-dialog.tsx:78"
+        ]
+      },
+      {
+        "value": "border",
+        "count": 23,
+        "files": 17,
+        "locs": [
+          "src/app/dao/[id]/components/ce-dao-view.tsx:318",
+          "src/app/dao/[id]/components/consultation-checklist.tsx:107",
+          "src/app/dao/[id]/components/dao-details.tsx:115",
+          "src/app/dao/[id]/components/sor-dao-view.tsx:236",
+          "src/app/dao/[id]/components/tp-dao-view.tsx:248",
+          "src/app/globals.css:111",
+          "src/components/shared/document-checklist.tsx:59",
+          "src/components/shared/document-management/ownership-badge.tsx:48",
+          "src/components/shared/document-uploader.tsx:582",
+          "src/components/shared/lifecycle-tracker.tsx:152",
+          "src/components/shared/lifecycle-tracker.tsx:159",
+          "src/components/shared/lifecycle-tracker.tsx:223"
+        ]
+      },
+      {
+        "value": "transparent",
+        "count": 23,
+        "files": 15,
+        "locs": [
+          "src/app/dashboard/components/sm-dashboard.tsx:134",
+          "src/app/dashboard/components/sm-dashboard.tsx:193",
+          "src/app/dashboard/components/sm-dashboard.tsx:194",
+          "src/app/logout/page.tsx:53",
+          "src/app/users/manage/page.tsx:451",
+          "src/app/users/manage/page.tsx:481",
+          "src/components/admin/admin-password-reset-form.tsx:147",
+          "src/components/admin/admin-password-reset-form.tsx:175",
+          "src/components/auth/reset-password-form.tsx:186",
+          "src/components/auth/reset-password-form.tsx:214",
+          "src/components/auth/reset-password-form.tsx:244",
+          "src/components/layout/login-form.tsx:140"
+        ]
+      },
+      {
+        "value": "primary-text",
+        "count": 21,
+        "files": 15,
+        "locs": [
+          "src/app/dao/new/components/lot-card.tsx:38",
+          "src/app/dashboard/components/sm-dashboard.tsx:166",
+          "src/components/shared/dao-document-list.tsx:24",
+          "src/components/shared/dao-documents-v2/documents-section.tsx:362",
+          "src/components/shared/document-management/hooks.ts:93",
+          "src/components/shared/document-uploader.tsx:60",
+          "src/components/shared/document-uploader.tsx:505",
+          "src/components/shared/document-uploader.tsx:506",
+          "src/components/shared/document-uploader.tsx:654",
+          "src/components/shared/editable-dao-documents.tsx:1106",
+          "src/components/shared/lifecycle-tracker.tsx:232",
+          "src/components/shared/standalone-document-uploader.tsx:57"
+        ]
+      },
+      {
+        "value": "destructive-subtle",
+        "count": 20,
+        "files": 17,
+        "locs": [
+          "src/app/dao/new/page.tsx:498",
+          "src/app/dao/[id]/components/sm-dao-actions/contracting-actions.tsx:287",
+          "src/app/dao/[id]/components/sm-dao-view.tsx:1109",
+          "src/app/dao/[id]/components/st-dao-view.tsx:846",
+          "src/app/unauthorized/page.tsx:13",
+          "src/components/layout/account-menu.tsx:81",
+          "src/components/shared/dao-documents-v2/documents-section.tsx:397",
+          "src/components/shared/dao-documents-v2/documents-section.tsx:493",
+          "src/components/shared/document-checklist.tsx:82",
+          "src/components/shared/document-management/admin-indicator.tsx:55",
+          "src/components/shared/document-management/document-actions.tsx:202",
+          "src/components/shared/document-management/document-actions.tsx:202"
+        ]
+      },
+      {
+        "value": "warning-subtle",
+        "count": 17,
+        "files": 13,
+        "locs": [
+          "src/app/dao/[id]/components/st-dao-view.tsx:1583",
+          "src/components/shared/document-checklist.tsx:81",
+          "src/components/shared/document-management/admin-indicator.tsx:56",
+          "src/components/shared/document-management/admin-override-dialog.tsx:77",
+          "src/components/shared/document-management/admin-override-dialog.tsx:87",
+          "src/components/shared/document-management/document-actions.tsx:187",
+          "src/components/shared/document-management/document-actions.tsx:187",
+          "src/components/shared/document-management/document-item.tsx:44",
+          "src/components/shared/document-management/hooks.ts:104",
+          "src/components/shared/document-management/ownership-badge.tsx:67",
+          "src/components/shared/document-management/ownership-badge.tsx:67",
+          "src/components/shared/editable-dao-documents.tsx:1618"
+        ]
+      },
+      {
+        "value": "info-border",
+        "count": 16,
+        "files": 6,
+        "locs": [
+          "src/app/dao/[id]/components/ce-dao-view.tsx:288",
+          "src/app/dao/[id]/components/ce-dao-view.tsx:301",
+          "src/app/dao/[id]/components/sb-dao-view.tsx:373",
+          "src/app/dao/[id]/components/sb-dao-view.tsx:386",
+          "src/app/dao/[id]/components/sb-dao-view.tsx:466",
+          "src/app/dao/[id]/components/sb-dao-view.tsx:479",
+          "src/app/dao/[id]/components/sm-dao-view.tsx:1042",
+          "src/app/dao/[id]/components/sm-dao-view.tsx:1056",
+          "src/app/dao/[id]/components/sor-dao-view.tsx:190",
+          "src/app/dao/[id]/components/sor-dao-view.tsx:204",
+          "src/app/dao/[id]/components/st-dao-view.tsx:1091",
+          "src/app/dao/[id]/components/st-dao-view.tsx:1104"
+        ]
+      },
+      {
+        "value": "success-subtle",
+        "count": 12,
+        "files": 11,
+        "locs": [
+          "src/app/dao/[id]/components/consultation-checklist.tsx:107",
+          "src/app/dao/[id]/components/dao-details.tsx:114",
+          "src/app/dao/[id]/components/st-dao-view.tsx:1590",
+          "src/components/shared/document-checklist.tsx:80",
+          "src/components/shared/document-management/document-actions.tsx:157",
+          "src/components/shared/document-management/document-actions.tsx:157",
+          "src/components/shared/document-management/document-item.tsx:45",
+          "src/components/shared/document-management/hooks.ts:124",
+          "src/components/shared/editable-dao-documents.tsx:1608",
+          "src/components/ui/alert.tsx:14",
+          "src/components/ui/badge.tsx:20",
+          "src/components/ui/status-badge.tsx:15"
+        ]
+      },
+      {
+        "value": "warning-border",
+        "count": 11,
+        "files": 10,
+        "locs": [
+          "src/app/dao/[id]/components/st-dao-view.tsx:1583",
+          "src/components/shared/document-checklist.tsx:81",
+          "src/components/shared/document-management/admin-indicator.tsx:56",
+          "src/components/shared/document-management/admin-override-dialog.tsx:87",
+          "src/components/shared/document-management/document-item.tsx:44",
+          "src/components/shared/document-management/ownership-badge.tsx:67",
+          "src/components/shared/editable-dao-documents.tsx:1618",
+          "src/components/ui/alert.tsx:15",
+          "src/components/ui/badge.tsx:19",
+          "src/components/ui/status-badge.tsx:14",
+          "src/components/ui/status-badge.tsx:16"
+        ]
+      },
+      {
+        "value": "success-border",
+        "count": 9,
+        "files": 9,
+        "locs": [
+          "src/app/dao/[id]/components/consultation-checklist.tsx:107",
+          "src/app/dao/[id]/components/dao-details.tsx:114",
+          "src/app/dao/[id]/components/st-dao-view.tsx:1590",
+          "src/components/shared/document-checklist.tsx:80",
+          "src/components/shared/document-management/document-item.tsx:45",
+          "src/components/shared/editable-dao-documents.tsx:1608",
+          "src/components/ui/alert.tsx:14",
+          "src/components/ui/badge.tsx:20",
+          "src/components/ui/status-badge.tsx:15"
+        ]
+      },
+      {
+        "value": "destructive-border",
+        "count": 9,
+        "files": 9,
+        "locs": [
+          "src/app/dao/[id]/components/sm-dao-view.tsx:1109",
+          "src/app/dao/[id]/components/st-dao-view.tsx:846",
+          "src/components/shared/document-checklist.tsx:82",
+          "src/components/shared/document-management/admin-indicator.tsx:55",
+          "src/components/shared/lifecycle-tracker.tsx:220",
+          "src/components/ui/alert.tsx:13",
+          "src/components/ui/badge.tsx:18",
+          "src/components/ui/status-badge.tsx:17",
+          "src/components/ui/toast.tsx:57"
+        ]
+      },
+      {
+        "value": "input",
+        "count": 9,
+        "files": 7,
+        "locs": [
+          "src/app/dashboard/components/sm-dashboard.tsx:134",
+          "src/components/layout/account-menu.tsx:51",
+          "src/components/shared/dao-documents-v2/documents-section.tsx:362",
+          "src/components/ui/button.tsx:34",
+          "src/components/ui/card.tsx:19",
+          "src/components/ui/field-styles.ts:11",
+          "src/components/ui/field-styles.ts:14",
+          "src/components/ui/field-styles.ts:15",
+          "src/components/ui/switch.tsx:14"
+        ]
+      },
+      {
+        "value": "primary-foreground",
+        "count": 9,
+        "files": 6,
+        "locs": [
+          "src/app/logout/page.tsx:49",
+          "src/components/layout/header.tsx:112",
+          "src/components/shared/editable-dao-documents.tsx:1589",
+          "src/components/shared/task-inbox.tsx:188",
+          "src/components/ui/button.tsx:30",
+          "src/components/ui/calendar.tsx:45",
+          "src/components/ui/calendar.tsx:47",
+          "src/components/ui/calendar.tsx:47",
+          "src/components/ui/calendar.tsx:47"
+        ]
+      },
+      {
+        "value": "info",
+        "count": 8,
+        "files": 6,
+        "locs": [
+          "src/app/dao/[id]/components/ce-dao-view.tsx:290",
+          "src/app/dao/[id]/components/sb-dao-view.tsx:375",
+          "src/app/dao/[id]/components/sb-dao-view.tsx:468",
+          "src/app/dao/[id]/components/sm-dao-view.tsx:1046",
+          "src/app/dao/[id]/components/sor-dao-view.tsx:194",
+          "src/app/dao/[id]/components/st-dao-view.tsx:1093",
+          "src/app/dao/[id]/components/st-dao-view.tsx:1237",
+          "src/app/dao/[id]/components/tp-dao-view.tsx:206"
+        ]
+      },
+      {
+        "value": "warning",
+        "count": 7,
+        "files": 6,
+        "locs": [
+          "src/app/dao/[id]/components/sm-dao-actions/dg-approval-card.tsx:42",
+          "src/app/dao/[id]/components/sm-dao-actions/publication-actions.tsx:117",
+          "src/app/dao/[id]/components/sm-dao-actions/publication-actions.tsx:228",
+          "src/app/dao/[id]/components/st-dao-view.tsx:1294",
+          "src/components/shared/document-management/admin-override-dialog.tsx:125",
+          "src/components/shared/editable-dao-documents.tsx:1653",
+          "src/components/ui/button.tsx:33"
+        ]
+      },
+      {
+        "value": "destructive-foreground",
+        "count": 7,
+        "files": 4,
+        "locs": [
+          "src/components/layout/notifications-popover.tsx:42",
+          "src/components/shared/document-management/action-buttons.tsx:43",
+          "src/components/ui/button.tsx:31",
+          "src/components/ui/toast.tsx:33",
+          "src/components/ui/toast.tsx:57",
+          "src/components/ui/toast.tsx:73",
+          "src/components/ui/toast.tsx:73"
+        ]
+      },
+      {
+        "value": "accent",
+        "count": 7,
+        "files": 3,
+        "locs": [
+          "src/components/ui/calendar.tsx:48",
+          "src/components/ui/dropdown-menu.tsx:30",
+          "src/components/ui/dropdown-menu.tsx:30",
+          "src/components/ui/dropdown-menu.tsx:84",
+          "src/components/ui/dropdown-menu.tsx:100",
+          "src/components/ui/dropdown-menu.tsx:123",
+          "src/components/ui/select.tsx:114"
+        ]
+      },
+      {
+        "value": "destructive-hover",
+        "count": 6,
+        "files": 6,
+        "locs": [
+          "src/app/dao/[id]/components/sm-dao-actions/execution-actions.tsx:282",
+          "src/app/dao/[id]/components/sm-dao-actions/new-award-actions.tsx:885",
+          "src/components/shared/document-management/admin-override-dialog.tsx:124",
+          "src/components/shared/editable-dao-documents.tsx:1372",
+          "src/components/ui/button.tsx:31",
+          "src/components/ui/toast.tsx:73"
+        ]
+      },
+      {
+        "value": "popover",
+        "count": 5,
+        "files": 4,
+        "locs": [
+          "src/components/ui/dropdown-menu.tsx:49",
+          "src/components/ui/dropdown-menu.tsx:66",
+          "src/components/ui/popover.tsx:22",
+          "src/components/ui/select.tsx:74",
+          "src/components/ui/tooltip.tsx:22"
+        ]
+      },
+      {
+        "value": "popover-foreground",
+        "count": 5,
+        "files": 4,
+        "locs": [
+          "src/components/ui/dropdown-menu.tsx:49",
+          "src/components/ui/dropdown-menu.tsx:66",
+          "src/components/ui/popover.tsx:22",
+          "src/components/ui/select.tsx:74",
+          "src/components/ui/tooltip.tsx:22"
+        ]
+      },
+      {
+        "value": "card-foreground",
+        "count": 4,
+        "files": 4,
+        "locs": [
+          "src/app/dao/[id]/components/sm-dao-view.tsx:1118",
+          "src/app/dao/[id]/components/st-dao-view.tsx:853",
+          "src/components/ui/card.tsx:18",
+          "src/components/ui/tabs.tsx:33"
+        ]
+      },
+      {
+        "value": "warning-hover",
+        "count": 4,
+        "files": 4,
+        "locs": [
+          "src/app/dao/[id]/components/st-dao-view.tsx:1294",
+          "src/components/shared/document-management/admin-override-dialog.tsx:125",
+          "src/components/shared/editable-dao-documents.tsx:1653",
+          "src/components/ui/button.tsx:33"
+        ]
+      },
+      {
+        "value": "current",
+        "count": 4,
+        "files": 3,
+        "locs": [
+          "src/app/logout/page.tsx:53",
+          "src/components/ui/dropdown-menu.tsx:130",
+          "src/components/ui/radio-group.tsx:31",
+          "src/components/ui/radio-group.tsx:31"
+        ]
+      },
+      {
+        "value": "secondary",
+        "count": 4,
+        "files": 3,
+        "locs": [
+          "src/components/ui/button.tsx:35",
+          "src/components/ui/button.tsx:37",
+          "src/components/ui/progress.tsx:14",
+          "src/components/ui/toast.tsx:57"
+        ]
+      },
+      {
+        "value": "accent-foreground",
+        "count": 4,
+        "files": 2,
+        "locs": [
+          "src/components/ui/dropdown-menu.tsx:84",
+          "src/components/ui/dropdown-menu.tsx:100",
+          "src/components/ui/dropdown-menu.tsx:123",
+          "src/components/ui/select.tsx:114"
+        ]
+      },
+      {
+        "value": "primary-hover",
+        "count": 3,
+        "files": 3,
+        "locs": [
+          "src/app/logout/page.tsx:49",
+          "src/components/shared/editable-dao-documents.tsx:1589",
+          "src/components/ui/button.tsx:30"
+        ]
+      },
+      {
+        "value": "warning-foreground",
+        "count": 2,
+        "files": 2,
+        "locs": [
+          "src/app/dao/[id]/components/st-dao-view.tsx:1294",
+          "src/components/ui/button.tsx:33"
+        ]
+      },
+      {
+        "value": "secondary-foreground",
+        "count": 2,
+        "files": 1,
+        "locs": [
+          "src/components/ui/button.tsx:35",
+          "src/components/ui/button.tsx:37"
+        ]
+      },
+      {
+        "value": "white",
+        "count": 1,
+        "files": 1,
+        "locs": [
+          "src/components/shared/dao-documents-v2/preview-dialog.tsx:360"
+        ]
+      },
+      {
+        "value": "black",
+        "count": 1,
+        "files": 1,
+        "locs": [
+          "src/components/shared/dao-documents-v2/preview-dialog.tsx:360"
+        ]
+      },
+      {
+        "value": "success-foreground",
+        "count": 1,
+        "files": 1,
+        "locs": [
+          "src/components/ui/button.tsx:32"
+        ]
+      },
+      {
+        "value": "success-hover",
+        "count": 1,
+        "files": 1,
+        "locs": [
+          "src/components/ui/button.tsx:32"
+        ]
+      }
+    ],
+    "fontSize": [
+      {
+        "value": "text-sm",
+        "count": 206,
+        "files": 81,
+        "locs": [
+          "src/app/dao/new/components/lot-card.tsx:38",
+          "src/app/dao/new/components/lot-section.tsx:72",
+          "src/app/dao/new/page.tsx:506",
+          "src/app/dao/[id]/components/ce-dao-view.tsx:293",
+          "src/app/dao/[id]/components/ce-dao-view.tsx:309",
+          "src/app/dao/[id]/components/consultation-checklist.tsx:116",
+          "src/app/dao/[id]/components/consultation-checklist.tsx:149",
+          "src/app/dao/[id]/components/dao-details.tsx:51",
+          "src/app/dao/[id]/components/dao-details.tsx:59",
+          "src/app/dao/[id]/components/dao-details.tsx:70",
+          "src/app/dao/[id]/components/dao-details.tsx:167",
+          "src/app/dao/[id]/components/dao-details.tsx:168"
+        ]
+      },
+      {
+        "value": "text-xs",
+        "count": 143,
+        "files": 43,
+        "locs": [
+          "src/app/dao/[id]/components/ao-actors.tsx:84",
+          "src/app/dao/[id]/components/ce-dao-view.tsx:294",
+          "src/app/dao/[id]/components/ce-dao-view.tsx:311",
+          "src/app/dao/[id]/components/ce-dao-view.tsx:324",
+          "src/app/dao/[id]/components/consultation-checklist.tsx:119",
+          "src/app/dao/[id]/components/consultation-checklist.tsx:144",
+          "src/app/dao/[id]/components/dao-status-strip.tsx:103",
+          "src/app/dao/[id]/components/markets-list.tsx:128",
+          "src/app/dao/[id]/components/provisional-timeline.tsx:159",
+          "src/app/dao/[id]/components/sb-dao-view.tsx:379",
+          "src/app/dao/[id]/components/sb-dao-view.tsx:472",
+          "src/app/dao/[id]/components/sm-dao-actions/contracting-actions.tsx:263"
+        ]
+      },
+      {
+        "value": "text-lg",
+        "count": 23,
+        "files": 18,
+        "locs": [
+          "src/app/dao/new/components/lot-section.tsx:73",
+          "src/app/dao/[id]/components/lots-list.tsx:75",
+          "src/app/dao/[id]/components/markets-list.tsx:161",
+          "src/app/dao/[id]/components/sm-dao-actions/new-award-actions.tsx:377",
+          "src/app/dao/[id]/components/sm-dao-actions/new-award-actions.tsx:493",
+          "src/app/dao/[id]/components/sor-dao-view.tsx:175",
+          "src/app/dao/[id]/components/tp-dao-view.tsx:180",
+          "src/app/daos/page.tsx:70",
+          "src/app/dashboard/components/ce-dashboard.tsx:28",
+          "src/app/dashboard/components/sb-dashboard.tsx:43",
+          "src/app/dashboard/components/sb-dashboard.tsx:67",
+          "src/app/dashboard/components/sm-dashboard.tsx:165"
+        ]
+      },
+      {
+        "value": "text-xl",
+        "count": 16,
+        "files": 15,
+        "locs": [
+          "src/app/dao/[id]/components/ce-dao-view.tsx:282",
+          "src/app/dao/[id]/components/sb-dao-view.tsx:366",
+          "src/app/dao/[id]/components/sor-dao-view.tsx:220",
+          "src/app/dao/[id]/components/tp-dao-view.tsx:232",
+          "src/app/dashboard/components/ce-dashboard.tsx:21",
+          "src/app/dashboard/components/dashboard.tsx:82",
+          "src/app/dashboard/components/sb-dashboard.tsx:36",
+          "src/app/dashboard/components/sm-dashboard.tsx:112",
+          "src/app/dashboard/components/sor-dashboard.tsx:23",
+          "src/app/dashboard/components/st-dashboard.tsx:85",
+          "src/app/dashboard/components/tp-dashboard.tsx:23",
+          "src/app/globals.css:225"
+        ]
+      },
+      {
+        "value": "text-2xl",
+        "count": 16,
+        "files": 13,
+        "locs": [
+          "src/app/daos/page.tsx:335",
+          "src/app/globals.css:225",
+          "src/app/profile/page.tsx:56",
+          "src/app/projects-cadres/page.tsx:277",
+          "src/app/reports/page.tsx:75",
+          "src/app/session-expired/page.tsx:34",
+          "src/app/unauthorized/page.tsx:16",
+          "src/app/users/page.tsx:158",
+          "src/components/admin/admin-password-reset-form.tsx:67",
+          "src/components/admin/admin-password-reset-form.tsx:99",
+          "src/components/admin/dashboard/dashboard-kpis.tsx:39",
+          "src/components/auth/forgot-password-form.tsx:49"
+        ]
+      },
+      {
+        "value": "text-base",
+        "count": 13,
+        "files": 12,
+        "locs": [
+          "src/app/dao/[id]/components/consultation-checklist.tsx:86",
+          "src/app/dao/[id]/components/sm-dao-actions/new-award-actions.tsx:385",
+          "src/app/globals.css:221",
+          "src/components/layout/header.tsx:178",
+          "src/components/shared/dao-documents-v2/documents-section.tsx:177",
+          "src/components/shared/document-management/document-list-with-filters.tsx:105",
+          "src/components/shared/document-management/document-list.tsx:38",
+          "src/components/shared/document-management/management-header.tsx:57",
+          "src/components/shared/editable-dao-documents.tsx:1394",
+          "src/components/shared/editable-dao-documents.tsx:1563",
+          "src/components/ui/empty-state.tsx:33",
+          "src/components/ui/field-styles.ts:11"
+        ]
+      },
+      {
+        "value": "text-3xl",
+        "count": 4,
+        "files": 4,
+        "locs": [
+          "src/app/daos/page.tsx:335",
+          "src/app/projects-cadres/page.tsx:277",
+          "src/app/users/page.tsx:158",
+          "src/components/ui/page-header.tsx:100"
+        ]
+      }
+    ],
+    "fontWeight": [
+      {
+        "value": "font-medium",
+        "count": 178,
+        "files": 64,
+        "locs": [
+          "src/app/dao/new/components/lot-card.tsx:38",
+          "src/app/dao/new/components/lot-section.tsx:72",
+          "src/app/dao/[id]/components/ao-actors.tsx:77",
+          "src/app/dao/[id]/components/ce-dao-view.tsx:324",
+          "src/app/dao/[id]/components/consultation-checklist.tsx:116",
+          "src/app/dao/[id]/components/consultation-checklist.tsx:149",
+          "src/app/dao/[id]/components/dao-details.tsx:53",
+          "src/app/dao/[id]/components/dao-details.tsx:72",
+          "src/app/dao/[id]/components/dao-details.tsx:77",
+          "src/app/dao/[id]/components/dao-details.tsx:81",
+          "src/app/dao/[id]/components/dao-details.tsx:87",
+          "src/app/dao/[id]/components/dao-details.tsx:93"
+        ]
+      },
+      {
+        "value": "font-semibold",
+        "count": 145,
+        "files": 56,
+        "locs": [
+          "src/app/dao/new/components/lot-section.tsx:73",
+          "src/app/dao/new/page.tsx:500",
+          "src/app/dao/[id]/components/admin-dao-view.tsx:138",
+          "src/app/dao/[id]/components/ce-dao-view.tsx:282",
+          "src/app/dao/[id]/components/ce-dao-view.tsx:293",
+          "src/app/dao/[id]/components/ce-dao-view.tsx:309",
+          "src/app/dao/[id]/components/ce-dao-view.tsx:311",
+          "src/app/dao/[id]/components/ce-dao-view.tsx:334",
+          "src/app/dao/[id]/components/ce-dao-view.tsx:350",
+          "src/app/dao/[id]/components/dao-details.tsx:138",
+          "src/app/dao/[id]/components/dao-details.tsx:143",
+          "src/app/dao/[id]/components/dao-details.tsx:149"
+        ]
+      },
+      {
+        "value": "font-normal",
+        "count": 39,
+        "files": 19,
+        "locs": [
+          "src/app/dao/new/page.tsx:603",
+          "src/app/dao/new/page.tsx:727",
+          "src/app/dao/[id]/components/dao-details.tsx:59",
+          "src/app/dao/[id]/components/sm-dao-actions/bidding-actions.tsx:98",
+          "src/app/dao/[id]/components/sm-dao-actions/contracting-actions.tsx:115",
+          "src/app/dao/[id]/components/sm-dao-actions/contracting-actions.tsx:149",
+          "src/app/dao/[id]/components/sm-dao-actions/contracting-actions.tsx:281",
+          "src/app/dao/[id]/components/sm-dao-actions/contracting-actions.tsx:562",
+          "src/app/dao/[id]/components/sm-dao-actions/execution-actions.tsx:118",
+          "src/app/dao/[id]/components/sm-dao-actions/execution-actions.tsx:182",
+          "src/app/dao/[id]/components/sm-dao-actions/execution-actions.tsx:250",
+          "src/app/dao/[id]/components/sm-dao-actions/liquidation-actions.tsx:103"
+        ]
+      }
+    ],
+    "lineHeight": [
+      {
+        "value": "leading-5",
+        "count": 6,
+        "files": 2,
+        "locs": [
+          "src/components/shared/dao-documents-v2/documents-section.tsx:201",
+          "src/components/shared/dao-documents-v2/documents-section.tsx:401",
+          "src/components/shared/dao-documents-v2/documents-section.tsx:497",
+          "src/components/shared/dao-documents-v2/documents-section.tsx:560",
+          "src/components/shared/dao-documents-v2/documents-section.tsx:574",
+          "src/components/shared/lifecycle-tracker.tsx:285"
+        ]
+      },
+      {
+        "value": "leading-tight",
+        "count": 2,
+        "files": 2,
+        "locs": [
+          "src/components/shared/dao-documents-v2/documents-section.tsx:177",
+          "src/components/shared/lifecycle-tracker.tsx:228"
+        ]
+      },
+      {
+        "value": "leading-4",
+        "count": 2,
+        "files": 1,
+        "locs": [
+          "src/components/shared/dao-documents-v2/documents-section.tsx:405",
+          "src/components/shared/dao-documents-v2/documents-section.tsx:498"
+        ]
+      },
+      {
+        "value": "leading-relaxed",
+        "count": 1,
+        "files": 1,
+        "locs": [
+          "src/components/ui/alert.tsx:45"
+        ]
+      }
+    ],
+    "tracking": [
+      {
+        "value": "tracking-tight",
+        "count": 9,
+        "files": 6,
+        "locs": [
+          "src/app/unauthorized/page.tsx:16",
+          "src/components/admin/admin-password-reset-form.tsx:67",
+          "src/components/admin/admin-password-reset-form.tsx:99",
+          "src/components/auth/forgot-password-form.tsx:49",
+          "src/components/auth/forgot-password-form.tsx:76",
+          "src/components/auth/reset-password-form.tsx:119",
+          "src/components/auth/reset-password-form.tsx:152",
+          "src/components/shared/task-inbox.tsx:167",
+          "src/components/ui/page-header.tsx:100"
+        ]
+      },
+      {
+        "value": "tracking-wide",
+        "count": 8,
+        "files": 7,
+        "locs": [
+          "src/app/dao/[id]/components/ce-dao-view.tsx:311",
+          "src/app/dao/[id]/components/sor-dao-view.tsx:229",
+          "src/app/dao/[id]/components/tp-dao-view.tsx:241",
+          "src/components/shared/dao-documents-v2/documents-section.tsx:233",
+          "src/components/shared/dao-documents-v2/documents-section.tsx:243",
+          "src/components/shared/document-checklist.tsx:93",
+          "src/components/ui/dropdown-menu.tsx:161",
+          "src/components/ui/select.tsx:102"
+        ]
+      }
+    ],
+    "fontFamily": [
+      {
+        "value": "font-mono",
+        "count": 10,
+        "files": 7,
+        "locs": [
+          "src/app/dao/[id]/page.tsx:221",
+          "src/app/daos/page.tsx:135",
+          "src/app/projects-cadres/page.tsx:554",
+          "src/app/projects-cadres/[id]/page.tsx:72",
+          "src/app/projects-cadres/[id]/page.tsx:150",
+          "src/components/shared/editable-dao-documents.tsx:1307",
+          "src/components/shared/editable-dao-documents.tsx:1314",
+          "src/components/shared/project-card.tsx:86",
+          "src/components/shared/task-inbox.tsx:103",
+          "src/components/shared/task-inbox.tsx:236"
+        ]
+      },
+      {
+        "value": "font-body",
+        "count": 1,
+        "files": 1,
+        "locs": [
+          "src/app/layout.tsx:56"
+        ]
+      }
+    ],
+    "numeric": [
+      {
+        "value": "tabular-nums",
+        "count": 7,
+        "files": 6,
+        "locs": [
+          "src/components/admin/dashboard/dashboard-kpis.tsx:39",
+          "src/components/layout/notifications-popover.tsx:42",
+          "src/components/shared/dao-documents-v2/preview-dialog.tsx:246",
+          "src/components/shared/dao-documents-v2/preview-dialog.tsx:513",
+          "src/components/shared/lifecycle-tracker.tsx:293",
+          "src/components/ui/amount.tsx:18",
+          "src/components/ui/table.tsx:115"
+        ]
+      }
+    ],
+    "spacing": [
+      {
+        "value": "gap-2",
+        "count": 182,
+        "files": 63,
+        "locs": [
+          "src/app/dao/new/page.tsx:500",
+          "src/app/dao/[id]/components/ce-dao-view.tsx:324",
+          "src/app/dao/[id]/components/consultation-checklist.tsx:149",
+          "src/app/dao/[id]/components/dao-status-strip.tsx:71",
+          "src/app/dao/[id]/components/lots-list.tsx:32",
+          "src/app/dao/[id]/components/markets-list.tsx:89",
+          "src/app/dao/[id]/components/provisional-timeline.tsx:175",
+          "src/app/dao/[id]/components/provisional-timeline.tsx:200",
+          "src/app/dao/[id]/components/sb-dao-view.tsx:516",
+          "src/app/dao/[id]/components/sm-dao-actions/contracting-actions.tsx:277",
+          "src/app/dao/[id]/components/sm-dao-actions/contracting-actions.tsx:485",
+          "src/app/dao/[id]/components/sm-dao-actions/new-award-actions.tsx:441"
+        ]
+      },
+      {
+        "value": "space-y-2",
+        "count": 120,
+        "files": 40,
+        "locs": [
+          "src/app/dao/new/components/lot-card.tsx:57",
+          "src/app/dao/new/components/lot-card.tsx:72",
+          "src/app/dao/new/components/lot-card.tsx:91",
+          "src/app/dao/new/page.tsx:530",
+          "src/app/dao/new/page.tsx:543",
+          "src/app/dao/new/page.tsx:567",
+          "src/app/dao/new/page.tsx:571",
+          "src/app/dao/new/page.tsx:581",
+          "src/app/dao/new/page.tsx:594",
+          "src/app/dao/new/page.tsx:629",
+          "src/app/dao/new/page.tsx:642",
+          "src/app/dao/new/page.tsx:656"
+        ]
+      },
+      {
+        "value": "mr-2",
+        "count": 119,
+        "files": 33,
+        "locs": [
+          "src/app/dao/new/components/lot-section.tsx:64",
+          "src/app/dao/new/page.tsx:608",
+          "src/app/dao/new/page.tsx:697",
+          "src/app/dao/new/page.tsx:709",
+          "src/app/dao/new/page.tsx:731",
+          "src/app/dao/[id]/components/ce-dao-view.tsx:335",
+          "src/app/dao/[id]/components/ce-dao-view.tsx:354",
+          "src/app/dao/[id]/components/dao-status-strip.tsx:89",
+          "src/app/dao/[id]/components/sb-dao-view.tsx:408",
+          "src/app/dao/[id]/components/sb-dao-view.tsx:426",
+          "src/app/dao/[id]/components/sb-dao-view.tsx:520",
+          "src/app/dao/[id]/components/sb-dao-view.tsx:533"
+        ]
+      },
+      {
+        "value": "gap-4",
+        "count": 88,
+        "files": 42,
+        "locs": [
+          "src/app/dao/new/components/lot-card.tsx:56",
+          "src/app/dao/new/components/lot-section.tsx:71",
+          "src/app/dao/new/page.tsx:685",
+          "src/app/dao/[id]/components/ce-dao-view.tsx:288",
+          "src/app/dao/[id]/components/ce-dao-view.tsx:331",
+          "src/app/dao/[id]/components/dao-details.tsx:51",
+          "src/app/dao/[id]/components/dao-details.tsx:70",
+          "src/app/dao/[id]/components/dao-details.tsx:75",
+          "src/app/dao/[id]/components/dao-details.tsx:85",
+          "src/app/dao/[id]/components/dao-details.tsx:97",
+          "src/app/dao/[id]/components/dao-details.tsx:107",
+          "src/app/dao/[id]/components/lots-list.tsx:73"
+        ]
+      },
+      {
+        "value": "space-y-1",
+        "count": 71,
+        "files": 25,
+        "locs": [
+          "src/app/dao/new/page.tsx:506",
+          "src/app/dao/[id]/components/ce-dao-view.tsx:281",
+          "src/app/dao/[id]/components/consultation-checklist.tsx:85",
+          "src/app/dao/[id]/components/dao-details.tsx:52",
+          "src/app/dao/[id]/components/dao-details.tsx:71",
+          "src/app/dao/[id]/components/dao-details.tsx:76",
+          "src/app/dao/[id]/components/dao-details.tsx:80",
+          "src/app/dao/[id]/components/dao-details.tsx:86",
+          "src/app/dao/[id]/components/dao-details.tsx:92",
+          "src/app/dao/[id]/components/dao-details.tsx:98",
+          "src/app/dao/[id]/components/dao-details.tsx:102",
+          "src/app/dao/[id]/components/dao-details.tsx:108"
+        ]
+      },
+      {
+        "value": "space-y-4",
+        "count": 63,
+        "files": 36,
+        "locs": [
+          "src/app/dao/new/components/lot-card.tsx:36",
+          "src/app/dao/new/components/lot-section.tsx:46",
+          "src/app/dao/[id]/components/ce-dao-view.tsx:287",
+          "src/app/dao/[id]/components/provisional-timeline.tsx:166",
+          "src/app/dao/[id]/components/provisional-timeline.tsx:180",
+          "src/app/dao/[id]/components/sb-dao-view.tsx:372",
+          "src/app/dao/[id]/components/sb-dao-view.tsx:465",
+          "src/app/dao/[id]/components/sm-dao-actions/bidding-actions.tsx:61",
+          "src/app/dao/[id]/components/sm-dao-actions/contracting-actions.tsx:107",
+          "src/app/dao/[id]/components/sm-dao-actions/contracting-actions.tsx:334",
+          "src/app/dao/[id]/components/sm-dao-actions/contracting-actions.tsx:375",
+          "src/app/dao/[id]/components/sm-dao-actions/contracting-actions.tsx:380"
+        ]
+      },
+      {
+        "value": "p-4",
+        "count": 52,
+        "files": 38,
+        "locs": [
+          "src/app/change-password/page.tsx:81",
+          "src/app/dao/new/components/lot-card.tsx:36",
+          "src/app/dao/new/page.tsx:498",
+          "src/app/dao/[id]/components/ce-dao-view.tsx:288",
+          "src/app/dao/[id]/components/dao-status-strip.tsx:64",
+          "src/app/dao/[id]/components/sb-dao-view.tsx:373",
+          "src/app/dao/[id]/components/sb-dao-view.tsx:466",
+          "src/app/dao/[id]/components/sb-dao-view.tsx:510",
+          "src/app/dao/[id]/components/sm-dao-actions/contracting-actions.tsx:375",
+          "src/app/dao/[id]/components/sm-dao-actions/new-award-actions.tsx:491",
+          "src/app/dao/[id]/components/st-dao-view.tsx:1091",
+          "src/app/dao/[id]/components/st-dao-view.tsx:1134"
+        ]
+      },
+      {
+        "value": "gap-1",
+        "count": 52,
+        "files": 20,
+        "locs": [
+          "src/app/dao/[id]/components/markets-list.tsx:126",
+          "src/app/dao/[id]/components/st-dao-view.tsx:1394",
+          "src/app/dao/[id]/components/st-dao-view.tsx:1402",
+          "src/components/admin/dashboard/recent-activity.tsx:38",
+          "src/components/shared/dao-documents-v2/documents-section.tsx:421",
+          "src/components/shared/dao-documents-v2/documents-section.tsx:426",
+          "src/components/shared/dao-documents-v2/documents-section.tsx:432",
+          "src/components/shared/dao-documents-v2/documents-section.tsx:518",
+          "src/components/shared/dao-documents-v2/documents-section.tsx:525",
+          "src/components/shared/dao-documents-v2/preview-dialog.tsx:240",
+          "src/components/shared/dao-documents-v2/preview-dialog.tsx:242",
+          "src/components/shared/dao-documents-v2/preview-dialog.tsx:484"
+        ]
+      },
+      {
+        "value": "mt-1",
+        "count": 47,
+        "files": 20,
+        "locs": [
+          "src/app/dao/[id]/components/ce-dao-view.tsx:294",
+          "src/app/dao/[id]/components/sb-dao-view.tsx:379",
+          "src/app/dao/[id]/components/sb-dao-view.tsx:472",
+          "src/app/dao/[id]/components/sm-dao-view.tsx:1050",
+          "src/app/dao/[id]/components/sm-dao-view.tsx:1077",
+          "src/app/dao/[id]/components/sm-dao-view.tsx:1111",
+          "src/app/dao/[id]/components/sm-dao-view.tsx:1118",
+          "src/app/dao/[id]/components/sor-dao-view.tsx:198",
+          "src/app/dao/[id]/components/st-dao-view.tsx:848",
+          "src/app/dao/[id]/components/st-dao-view.tsx:853",
+          "src/app/dao/[id]/components/st-dao-view.tsx:1097",
+          "src/app/dao/[id]/components/st-dao-view.tsx:1241"
+        ]
+      },
+      {
+        "value": "p-0",
+        "count": 40,
+        "files": 17,
+        "locs": [
+          "src/app/dao/new/page.tsx:612",
+          "src/app/dao/new/page.tsx:739",
+          "src/app/dao/[id]/components/dao-details.tsx:59",
+          "src/app/dao/[id]/components/sm-dao-actions/bidding-actions.tsx:104",
+          "src/app/dao/[id]/components/sm-dao-actions/contracting-actions.tsx:128",
+          "src/app/dao/[id]/components/sm-dao-actions/contracting-actions.tsx:162",
+          "src/app/dao/[id]/components/sm-dao-actions/contracting-actions.tsx:574",
+          "src/app/dao/[id]/components/sm-dao-actions/execution-actions.tsx:126",
+          "src/app/dao/[id]/components/sm-dao-actions/execution-actions.tsx:190",
+          "src/app/dao/[id]/components/sm-dao-actions/execution-actions.tsx:258",
+          "src/app/dao/[id]/components/sm-dao-actions/liquidation-actions.tsx:109",
+          "src/app/dao/[id]/components/sm-dao-actions/liquidation-actions.tsx:190"
+        ]
+      },
+      {
+        "value": "space-y-3",
+        "count": 38,
+        "files": 28,
+        "locs": [
+          "src/app/dao/new/components/lot-section.tsx:41",
+          "src/app/dao/[id]/components/consultation-checklist.tsx:100",
+          "src/app/dao/[id]/components/lots-list.tsx:30",
+          "src/app/dao/[id]/components/markets-list.tsx:87",
+          "src/app/dao/[id]/components/provisional-timeline.tsx:170",
+          "src/app/dao/[id]/components/provisional-timeline.tsx:191",
+          "src/app/dao/[id]/components/sb-dao-view.tsx:510",
+          "src/app/dao/[id]/components/sm-dao-actions/dg-approval-card.tsx:45",
+          "src/app/dao/[id]/components/sm-dao-actions/new-award-actions.tsx:491",
+          "src/app/dao/[id]/components/sm-dao-actions/new-award-actions.tsx:537",
+          "src/app/dao/[id]/page.tsx:62",
+          "src/app/session-expired/page.tsx:38"
+        ]
+      },
+      {
+        "value": "mt-2",
+        "count": 38,
+        "files": 18,
+        "locs": [
+          "src/app/dao/new/page.tsx:506",
+          "src/app/dao/[id]/components/admin-dao-view.tsx:137",
+          "src/app/dao/[id]/components/sm-dao-actions/contracting-actions.tsx:363",
+          "src/app/dao/[id]/components/sm-dao-actions/contracting-actions.tsx:364",
+          "src/app/dao/[id]/components/sm-dao-actions/contracting-actions.tsx:380",
+          "src/app/dao/[id]/components/sm-dao-actions/contracting-actions.tsx:716",
+          "src/app/dao/[id]/components/sm-dao-actions/publication-actions.tsx:129",
+          "src/app/dao/[id]/components/sm-dao-view.tsx:1072",
+          "src/app/dao/[id]/components/sm-dao-view.tsx:1116",
+          "src/app/dao/[id]/components/sm-dao-view.tsx:1121",
+          "src/app/dao/[id]/components/st-dao-view.tsx:851",
+          "src/app/dao/[id]/components/st-dao-view.tsx:854"
+        ]
+      },
+      {
+        "value": "space-y-6",
+        "count": 38,
+        "files": 22,
+        "locs": [
+          "src/app/dao/new/page.tsx:528",
+          "src/app/dao/[id]/components/dao-details.tsx:50",
+          "src/app/dao/[id]/components/sor-dao-view.tsx:189",
+          "src/app/dao/[id]/components/st-dao-view.tsx:835",
+          "src/app/dao/[id]/components/st-dao-view.tsx:842",
+          "src/app/dao/[id]/components/tp-dao-view.tsx:201",
+          "src/app/daos/page.tsx:315",
+          "src/app/daos/page.tsx:329",
+          "src/app/overview/components/process-overview.tsx:249",
+          "src/app/overview/components/process-overview.tsx:252",
+          "src/app/projects-cadres/page.tsx:273",
+          "src/app/projects-cadres/[id]/page.tsx:68"
+        ]
+      },
+      {
+        "value": "px-3",
+        "count": 37,
+        "files": 21,
+        "locs": [
+          "src/app/dao/new/components/lot-card.tsx:38",
+          "src/app/dao/[id]/components/consultation-checklist.tsx:106",
+          "src/app/dao/[id]/components/sm-dao-actions/new-award-actions.tsx:587",
+          "src/app/users/manage/page.tsx:451",
+          "src/app/users/manage/page.tsx:481",
+          "src/components/admin/admin-password-reset-form.tsx:147",
+          "src/components/admin/admin-password-reset-form.tsx:175",
+          "src/components/auth/reset-password-form.tsx:186",
+          "src/components/auth/reset-password-form.tsx:214",
+          "src/components/auth/reset-password-form.tsx:244",
+          "src/components/layout/header.tsx:96",
+          "src/components/layout/header.tsx:178"
+        ]
+      },
+      {
+        "value": "px-2",
+        "count": 36,
+        "files": 19,
+        "locs": [
+          "src/app/dao/[id]/components/ce-dao-view.tsx:311",
+          "src/app/dao/[id]/components/sm-dao-actions/contracting-actions.tsx:287",
+          "src/app/dao/[id]/components/sor-dao-view.tsx:229",
+          "src/app/dao/[id]/components/tp-dao-view.tsx:241",
+          "src/components/shared/dao-documents-v2/documents-section.tsx:348",
+          "src/components/shared/dao-documents-v2/documents-section.tsx:397",
+          "src/components/shared/dao-documents-v2/documents-section.tsx:493",
+          "src/components/shared/dao-documents-v2/preview-dialog.tsx:240",
+          "src/components/shared/dao-documents-v2/preview-dialog.tsx:252",
+          "src/components/shared/dao-documents-v2/preview-dialog.tsx:496",
+          "src/components/shared/dao-documents-v2/preview-dialog.tsx:506",
+          "src/components/shared/dao-documents-v2/preview-dialog.tsx:513"
+        ]
+      },
+      {
+        "value": "gap-6",
+        "count": 33,
+        "files": 18,
+        "locs": [
+          "src/app/dao/new/page.tsx:529",
+          "src/app/dao/new/page.tsx:566",
+          "src/app/dao/new/page.tsx:580",
+          "src/app/dao/new/page.tsx:628",
+          "src/app/dao/[id]/components/ce-dao-view.tsx:274",
+          "src/app/dao/[id]/components/dao-status-strip.tsx:64",
+          "src/app/dao/[id]/components/sb-dao-view.tsx:363",
+          "src/app/dao/[id]/components/sm-dao-view.tsx:1095",
+          "src/app/dao/[id]/components/sor-dao-view.tsx:161",
+          "src/app/dao/[id]/components/st-dao-view.tsx:863",
+          "src/app/dao/[id]/components/st-dao-view.tsx:892",
+          "src/app/dao/[id]/components/st-dao-view.tsx:906"
+        ]
+      },
+      {
+        "value": "gap-3",
+        "count": 33,
+        "files": 21,
+        "locs": [
+          "src/app/dao/[id]/components/ce-dao-view.tsx:277",
+          "src/app/dao/[id]/components/consultation-checklist.tsx:106",
+          "src/app/dao/[id]/components/dao-status-strip.tsx:64",
+          "src/app/dao/[id]/components/dao-status-strip.tsx:71",
+          "src/app/dao/[id]/components/sm-dao-actions/new-award-actions.tsx:499",
+          "src/app/dao/[id]/components/sor-dao-view.tsx:215",
+          "src/app/dao/[id]/components/tp-dao-view.tsx:227",
+          "src/app/users/manage/page.tsx:659",
+          "src/components/layout/account-menu.tsx:25",
+          "src/components/layout/account-menu.tsx:41",
+          "src/components/layout/header.tsx:178",
+          "src/components/layout/notifications-popover.tsx:70"
+        ]
+      },
+      {
+        "value": "py-4",
+        "count": 32,
+        "files": 16,
+        "locs": [
+          "src/app/dao/new/page.tsx:720",
+          "src/app/dao/[id]/components/ao-actors.tsx:63",
+          "src/app/dao/[id]/components/ao-actors.tsx:96",
+          "src/app/dao/[id]/components/dao-details.tsx:70",
+          "src/app/dao/[id]/components/sm-dao-actions/bidding-actions.tsx:92",
+          "src/app/dao/[id]/components/sm-dao-actions/contracting-actions.tsx:107",
+          "src/app/dao/[id]/components/sm-dao-actions/execution-actions.tsx:110",
+          "src/app/dao/[id]/components/sm-dao-actions/execution-actions.tsx:175",
+          "src/app/dao/[id]/components/sm-dao-actions/execution-actions.tsx:233",
+          "src/app/dao/[id]/components/sm-dao-actions/liquidation-actions.tsx:97",
+          "src/app/dao/[id]/components/sm-dao-actions/liquidation-actions.tsx:178",
+          "src/app/dao/[id]/components/sm-dao-actions/new-award-actions.tsx:480"
+        ]
+      },
+      {
+        "value": "mx-auto",
+        "count": 31,
+        "files": 12,
+        "locs": [
+          "src/app/globals.css:186",
+          "src/app/session-expired/page.tsx:29",
+          "src/app/unauthorized/page.tsx:13",
+          "src/components/admin/admin-password-reset-form.tsx:66",
+          "src/components/admin/admin-password-reset-form.tsx:98",
+          "src/components/auth/forgot-password-form.tsx:48",
+          "src/components/auth/forgot-password-form.tsx:75",
+          "src/components/auth/reset-password-form.tsx:118",
+          "src/components/auth/reset-password-form.tsx:151",
+          "src/components/layout/login-form.tsx:95",
+          "src/components/shared/dao-documents-v2/preview-dialog.tsx:360",
+          "src/components/shared/dao-documents-v2/preview-dialog.tsx:369"
+        ]
+      },
+      {
+        "value": "mb-4",
+        "count": 30,
+        "files": 21,
+        "locs": [
+          "src/app/dao/[id]/components/ce-dao-view.tsx:288",
+          "src/app/dao/[id]/components/sb-dao-view.tsx:373",
+          "src/app/dao/[id]/components/sb-dao-view.tsx:466",
+          "src/app/dao/[id]/components/st-dao-view.tsx:1091",
+          "src/app/dao/[id]/components/st-dao-view.tsx:1235",
+          "src/app/daos/page.tsx:69",
+          "src/app/daos/page.tsx:358",
+          "src/app/dashboard/components/ce-dashboard.tsx:28",
+          "src/app/dashboard/components/sb-dashboard.tsx:43",
+          "src/app/dashboard/components/sb-dashboard.tsx:67",
+          "src/app/dashboard/components/sor-dashboard.tsx:30",
+          "src/app/dashboard/components/st-dashboard.tsx:101"
+        ]
+      },
+      {
+        "value": "py-1",
+        "count": 27,
+        "files": 17,
+        "locs": [
+          "src/app/dao/new/components/lot-card.tsx:38",
+          "src/app/dao/[id]/components/ce-dao-view.tsx:311",
+          "src/app/dao/[id]/components/sm-dao-actions/contracting-actions.tsx:287",
+          "src/app/dao/[id]/components/sm-dao-actions/new-award-actions.tsx:537",
+          "src/app/dao/[id]/components/sor-dao-view.tsx:229",
+          "src/app/dao/[id]/components/tp-dao-view.tsx:241",
+          "src/components/shared/dao-documents-v2/preview-dialog.tsx:240",
+          "src/components/shared/dao-documents-v2/preview-dialog.tsx:513",
+          "src/components/shared/document-checklist.tsx:69",
+          "src/components/shared/document-management/admin-indicator.tsx:53",
+          "src/components/shared/document-management/document-filters.tsx:67",
+          "src/components/shared/document-management/document-filters.tsx:84"
+        ]
+      },
+      {
+        "value": "py-2",
+        "count": 27,
+        "files": 13,
+        "locs": [
+          "src/app/dao/[id]/components/consultation-checklist.tsx:106",
+          "src/app/dao/[id]/components/sm-dao-actions/new-award-actions.tsx:587",
+          "src/app/dashboard/components/sm-dashboard.tsx:134",
+          "src/app/logout/page.tsx:49",
+          "src/components/layout/header.tsx:96",
+          "src/components/layout/header.tsx:112",
+          "src/components/layout/header.tsx:167",
+          "src/components/shared/dao-documents-v2/documents-section.tsx:201",
+          "src/components/shared/dao-documents-v2/documents-section.tsx:335",
+          "src/components/shared/dao-documents-v2/documents-section.tsx:362",
+          "src/components/shared/dao-documents-v2/documents-section.tsx:397",
+          "src/components/shared/dao-documents-v2/documents-section.tsx:493"
+        ]
+      },
+      {
+        "value": "p-3",
+        "count": 23,
+        "files": 19,
+        "locs": [
+          "src/app/dao/[id]/components/sm-dao-actions/dg-approval-card.tsx:53",
+          "src/app/dao/[id]/components/sm-dao-view.tsx:1118",
+          "src/app/dao/[id]/components/st-dao-view.tsx:853",
+          "src/app/dao/[id]/components/st-dao-view.tsx:1195",
+          "src/app/logout/page.tsx:33",
+          "src/app/profile/page.tsx:149",
+          "src/app/unauthorized/page.tsx:13",
+          "src/app/users/manage/page.tsx:578",
+          "src/app/users/manage/page.tsx:659",
+          "src/components/shared/dao-documents-v2/documents-section.tsx:160",
+          "src/components/shared/dao-documents-v2/preview-dialog.tsx:260",
+          "src/components/shared/document-checklist.tsx:74"
+        ]
+      },
+      {
+        "value": "p-2",
+        "count": 21,
+        "files": 12,
+        "locs": [
+          "src/app/dao/[id]/components/ce-dao-view.tsx:278",
+          "src/app/dao/[id]/components/ce-dao-view.tsx:289",
+          "src/app/dao/[id]/components/sb-dao-view.tsx:374",
+          "src/app/dao/[id]/components/sb-dao-view.tsx:467",
+          "src/app/dao/[id]/components/sm-dao-view.tsx:1045",
+          "src/app/dao/[id]/components/sor-dao-view.tsx:193",
+          "src/app/dao/[id]/components/sor-dao-view.tsx:216",
+          "src/app/dao/[id]/components/st-dao-view.tsx:1092",
+          "src/app/dao/[id]/components/st-dao-view.tsx:1236",
+          "src/app/dao/[id]/components/tp-dao-view.tsx:205",
+          "src/app/dao/[id]/components/tp-dao-view.tsx:228",
+          "src/app/users/manage/page.tsx:562"
+        ]
+      },
+      {
+        "value": "px-4",
+        "count": 20,
+        "files": 13,
+        "locs": [
+          "src/app/dao/new/components/lot-section.tsx:71",
+          "src/app/dao/[id]/components/lots-list.tsx:73",
+          "src/app/dao/[id]/components/markets-list.tsx:159",
+          "src/app/dao/[id]/components/provisional-timeline.tsx:173",
+          "src/app/dao/[id]/components/provisional-timeline.tsx:197",
+          "src/app/globals.css:186",
+          "src/app/logout/page.tsx:49",
+          "src/components/layout/header.tsx:112",
+          "src/components/layout/header.tsx:167",
+          "src/components/shared/document-checklist.tsx:60",
+          "src/components/shared/history-log.tsx:205",
+          "src/components/shared/store-provider.tsx:40"
+        ]
+      },
+      {
+        "value": "pt-6",
+        "count": 18,
+        "files": 15,
+        "locs": [
+          "src/app/dao/[id]/components/ce-dao-view.tsx:331",
+          "src/app/dao/[id]/components/sb-dao-view.tsx:404",
+          "src/app/dao/[id]/components/sm-dao-view.tsx:1043",
+          "src/app/dao/[id]/components/sor-dao-view.tsx:191",
+          "src/app/dao/[id]/components/sor-dao-view.tsx:249",
+          "src/app/dao/[id]/components/st-dao-view.tsx:1601",
+          "src/app/dao/[id]/components/tp-dao-view.tsx:203",
+          "src/app/dao/[id]/components/tp-dao-view.tsx:261",
+          "src/app/daos/page.tsx:318",
+          "src/app/daos/page.tsx:357",
+          "src/app/overview/components/process-overview.tsx:252",
+          "src/app/projects-cadres/page.tsx:474"
+        ]
+      },
+      {
+        "value": "mr-1",
+        "count": 16,
+        "files": 4,
+        "locs": [
+          "src/app/dao/[id]/components/sm-dao-actions/contracting-actions.tsx:96",
+          "src/app/dao/[id]/components/sm-dao-actions/contracting-actions.tsx:511",
+          "src/app/dao/[id]/components/sm-dao-actions/contracting-actions.tsx:624",
+          "src/app/dao/[id]/components/sm-dao-actions/contracting-actions.tsx:640",
+          "src/app/dao/[id]/components/sm-dao-actions/contracting-actions.tsx:656",
+          "src/app/dao/[id]/components/sm-dao-actions/contracting-actions.tsx:672",
+          "src/app/dao/[id]/components/sm-dao-actions/contracting-actions.tsx:688",
+          "src/app/dao/[id]/components/sm-dao-actions/new-award-actions.tsx:420",
+          "src/app/dao/[id]/components/sm-dao-actions/new-award-actions.tsx:426",
+          "src/app/dao/[id]/components/sm-dao-actions/new-award-actions.tsx:495",
+          "src/app/dao/[id]/components/sm-dao-actions/new-award-actions.tsx:569",
+          "src/components/shared/document-uploader.tsx:531"
+        ]
+      },
+      {
+        "value": "p-6",
+        "count": 16,
+        "files": 8,
+        "locs": [
+          "src/app/dao/[id]/page.tsx:248",
+          "src/app/users/manage/page.tsx:374",
+          "src/app/users/manage/page.tsx:685",
+          "src/components/shared/dao-documents-v2/preview-dialog.tsx:102",
+          "src/components/shared/dao-documents-v2/preview-dialog.tsx:112",
+          "src/components/shared/dao-documents-v2/preview-dialog.tsx:133",
+          "src/components/shared/standalone-document-uploader.tsx:358",
+          "src/components/ui/card.tsx:29",
+          "src/components/ui/card.tsx:53",
+          "src/components/ui/card.tsx:59",
+          "src/components/ui/dialog-styles.ts:7",
+          "src/components/ui/loading-skeletons/building-blocks.tsx:151"
+        ]
+      },
+      {
+        "value": "pt-4",
+        "count": 15,
+        "files": 13,
+        "locs": [
+          "src/app/dao/new/components/lot-section.tsx:70",
+          "src/app/dao/[id]/components/sm-dao-actions/new-award-actions.tsx:387",
+          "src/app/dao/[id]/components/sor-dao-view.tsx:177",
+          "src/app/daos/page.tsx:318",
+          "src/app/daos/page.tsx:357",
+          "src/app/overview/components/process-overview.tsx:252",
+          "src/app/projects-cadres/page.tsx:474",
+          "src/app/session-expired/page.tsx:37",
+          "src/app/users/page.tsx:179",
+          "src/components/layout/login-form.tsx:161",
+          "src/components/shared/editable-dao-documents.tsx:1322",
+          "src/components/shared/pagination.tsx:28"
+        ]
+      },
+      {
+        "value": "mt-4",
+        "count": 13,
+        "files": 10,
+        "locs": [
+          "src/app/dao/new/page.tsx:680",
+          "src/app/unauthorized/page.tsx:16",
+          "src/app/users/reset-password/page.tsx:94",
+          "src/components/admin/admin-password-reset-form.tsx:67",
+          "src/components/admin/admin-password-reset-form.tsx:99",
+          "src/components/auth/forgot-password-form.tsx:49",
+          "src/components/auth/forgot-password-form.tsx:76",
+          "src/components/auth/reset-password-form.tsx:119",
+          "src/components/auth/reset-password-form.tsx:152",
+          "src/components/layout/notifications-popover.tsx:91",
+          "src/components/shared/dao-documents-v2/documents-section.tsx:242",
+          "src/components/ui/loading-skeletons/page-skeletons.tsx:73"
+        ]
+      },
+      {
+        "value": "py-8",
+        "count": 12,
+        "files": 7,
+        "locs": [
+          "src/app/dao/[id]/components/provisional-timeline.tsx:213",
+          "src/app/dao/[id]/components/provisional-timeline.tsx:220",
+          "src/app/dashboard/components/sm-dashboard.tsx:183",
+          "src/app/profile/page.tsx:35",
+          "src/app/profile/page.tsx:49",
+          "src/components/shared/document-management/document-list-with-filters.tsx:167",
+          "src/components/ui/empty-state.tsx:28",
+          "src/components/ui/loading-skeletons/page-skeletons.tsx:409",
+          "src/lib/page-frames.ts:14",
+          "src/lib/page-frames.ts:19",
+          "src/lib/page-frames.ts:22",
+          "src/lib/page-frames.ts:26"
+        ]
+      },
+      {
+        "value": "ml-auto",
+        "count": 12,
+        "files": 8,
+        "locs": [
+          "src/app/dao/[id]/components/st-dao-view.tsx:1012",
+          "src/app/reports/page.tsx:359",
+          "src/components/layout/header.tsx:137",
+          "src/components/shared/dao-documents-v2/preview-dialog.tsx:242",
+          "src/components/shared/dao-documents-v2/preview-dialog.tsx:496",
+          "src/components/shared/document-management/document-actions.tsx:255",
+          "src/components/shared/document-management/document-actions.tsx:278",
+          "src/components/shared/document-management/document-actions.tsx:303",
+          "src/components/shared/document-uploader.tsx:662",
+          "src/components/shared/editable-dao-documents.tsx:1505",
+          "src/components/ui/dropdown-menu.tsx:37",
+          "src/components/ui/dropdown-menu.tsx:161"
+        ]
+      },
+      {
+        "value": "py-3",
+        "count": 10,
+        "files": 9,
+        "locs": [
+          "src/app/dao/new/components/lot-section.tsx:71",
+          "src/app/dao/[id]/components/lots-list.tsx:73",
+          "src/app/dao/[id]/components/markets-list.tsx:159",
+          "src/app/dao/[id]/components/provisional-timeline.tsx:174",
+          "src/app/dao/[id]/components/provisional-timeline.tsx:199",
+          "src/components/layout/header.tsx:178",
+          "src/components/shared/document-checklist.tsx:60",
+          "src/components/shared/history-log.tsx:206",
+          "src/components/shared/lifecycle-tracker.tsx:217",
+          "src/components/ui/table.tsx:178"
+        ]
+      },
+      {
+        "value": "mb-2",
+        "count": 10,
+        "files": 8,
+        "locs": [
+          "src/app/dao/[id]/components/provisional-timeline.tsx:209",
+          "src/app/daos/page.tsx:70",
+          "src/app/profile/page.tsx:39",
+          "src/app/users/manage/page.tsx:597",
+          "src/components/shared/dao-documents-v2/documents-section.tsx:233",
+          "src/components/shared/dao-documents-v2/documents-section.tsx:243",
+          "src/components/shared/document-management/admin-override-dialog.tsx:76",
+          "src/components/shared/document-management/document-list-with-filters.tsx:168",
+          "src/components/shared/PermissionErrorHandler.tsx:163",
+          "src/components/shared/PermissionErrorHandler.tsx:214"
+        ]
+      },
+      {
+        "value": "space-y-8",
+        "count": 10,
+        "files": 9,
+        "locs": [
+          "src/app/dashboard/components/ce-dashboard.tsx:19",
+          "src/app/dashboard/components/dashboard.tsx:79",
+          "src/app/dashboard/components/role-home.tsx:62",
+          "src/app/dashboard/components/sb-dashboard.tsx:34",
+          "src/app/dashboard/components/sor-dashboard.tsx:21",
+          "src/app/dashboard/components/st-dashboard.tsx:82",
+          "src/app/dashboard/components/tp-dashboard.tsx:21",
+          "src/components/ui/loading-skeletons/page-skeletons.tsx:325",
+          "src/lib/page-frames.ts:19",
+          "src/lib/page-frames.ts:22"
+        ]
+      },
+      {
+        "value": "ml-2",
+        "count": 9,
+        "files": 8,
+        "locs": [
+          "src/app/dao/[id]/components/consultation-checklist.tsx:138",
+          "src/app/dao/[id]/components/sm-dao-actions/contracting-actions.tsx:281",
+          "src/app/dao/[id]/components/sm-dao-actions/new-award-actions.tsx:494",
+          "src/app/dashboard/components/sm-dashboard.tsx:166",
+          "src/components/shared/document-management/management-header.tsx:75",
+          "src/components/shared/editable-dao-documents.tsx:1039",
+          "src/components/shared/history-log.tsx:212",
+          "src/components/shared/PermissionErrorHandler.tsx:176",
+          "src/components/shared/PermissionErrorHandler.tsx:272"
+        ]
+      },
+      {
+        "value": "pl-8",
+        "count": 9,
+        "files": 4,
+        "locs": [
+          "src/app/users/manage/page.tsx:596",
+          "src/components/shared/task-inbox.tsx:211",
+          "src/components/ui/dropdown-menu.tsx:31",
+          "src/components/ui/dropdown-menu.tsx:85",
+          "src/components/ui/dropdown-menu.tsx:100",
+          "src/components/ui/dropdown-menu.tsx:123",
+          "src/components/ui/dropdown-menu.tsx:146",
+          "src/components/ui/select.tsx:102",
+          "src/components/ui/select.tsx:114"
+        ]
+      },
+      {
+        "value": "pr-10",
+        "count": 8,
+        "files": 4,
+        "locs": [
+          "src/app/users/manage/page.tsx:444",
+          "src/app/users/manage/page.tsx:474",
+          "src/components/admin/admin-password-reset-form.tsx:140",
+          "src/components/admin/admin-password-reset-form.tsx:168",
+          "src/components/auth/reset-password-form.tsx:180",
+          "src/components/auth/reset-password-form.tsx:207",
+          "src/components/auth/reset-password-form.tsx:237",
+          "src/components/layout/login-form.tsx:133"
+        ]
+      },
+      {
+        "value": "pt-2",
+        "count": 7,
+        "files": 6,
+        "locs": [
+          "src/app/dao/[id]/components/sm-dao-actions/contracting-actions.tsx:485",
+          "src/app/dao/[id]/components/sm-dao-actions/new-award-actions.tsx:522",
+          "src/app/dao/[id]/components/sm-dao-actions/new-award-actions.tsx:781",
+          "src/app/dao/[id]/components/tp-dao-view.tsx:183",
+          "src/components/shared/document-uploader.tsx:622",
+          "src/components/ui/loading-skeletons/building-blocks.tsx:137",
+          "src/components/ui/loading-skeletons/page-skeletons.tsx:88"
+        ]
+      },
+      {
+        "value": "space-x-2",
+        "count": 7,
+        "files": 4,
+        "locs": [
+          "src/app/dao/[id]/components/st-dao-view.tsx:1473",
+          "src/app/dao/[id]/components/st-dao-view.tsx:1477",
+          "src/app/projects-cadres/page.tsx:440",
+          "src/app/users/manage/page.tsx:578",
+          "src/app/users/manage/page.tsx:601",
+          "src/app/users/manage/page.tsx:625",
+          "src/components/shared/PermissionErrorHandler.tsx:166"
+        ]
+      },
+      {
+        "value": "py-1.5",
+        "count": 7,
+        "files": 3,
+        "locs": [
+          "src/components/ui/dropdown-menu.tsx:30",
+          "src/components/ui/dropdown-menu.tsx:84",
+          "src/components/ui/dropdown-menu.tsx:100",
+          "src/components/ui/dropdown-menu.tsx:123",
+          "src/components/ui/dropdown-menu.tsx:146",
+          "src/components/ui/tabs.tsx:33",
+          "src/components/ui/tooltip.tsx:22"
+        ]
+      },
+      {
+        "value": "mb-6",
+        "count": 6,
+        "files": 5,
+        "locs": [
+          "src/app/dao/new/page.tsx:498",
+          "src/app/dashboard/components/ce-dashboard.tsx:33",
+          "src/app/dashboard/components/sb-dashboard.tsx:48",
+          "src/app/dashboard/components/sb-dashboard.tsx:70",
+          "src/app/dashboard/components/sor-dashboard.tsx:33",
+          "src/app/dashboard/components/tp-dashboard.tsx:31"
+        ]
+      },
+      {
+        "value": "p-1",
+        "count": 6,
+        "files": 5,
+        "locs": [
+          "src/components/shared/dao-documents-v2/preview-dialog.tsx:484",
+          "src/components/shared/lifecycle-tracker.tsx:175",
+          "src/components/ui/dropdown-menu.tsx:49",
+          "src/components/ui/dropdown-menu.tsx:66",
+          "src/components/ui/select.tsx:85",
+          "src/components/ui/tabs.tsx:18"
+        ]
+      },
+      {
+        "value": "mt-6",
+        "count": 5,
+        "files": 5,
+        "locs": [
+          "src/app/dao/[id]/components/admin-dao-view.tsx:131",
+          "src/app/dao/[id]/components/dao-tabs.tsx:69",
+          "src/app/dao/[id]/components/sm-dao-view.tsx:1162",
+          "src/components/admin/admin-password-reset-form.tsx:77",
+          "src/components/shared/editable-dao-documents.tsx:1237"
+        ]
+      },
+      {
+        "value": "pb-4",
+        "count": 5,
+        "files": 5,
+        "locs": [
+          "src/app/dao/[id]/components/ce-dao-view.tsx:276",
+          "src/app/dao/[id]/components/sb-dao-view.tsx:365",
+          "src/app/dao/[id]/components/sor-dao-view.tsx:214",
+          "src/app/dao/[id]/components/tp-dao-view.tsx:226",
+          "src/components/ui/accordion.tsx:48"
+        ]
+      },
+      {
+        "value": "pb-2",
+        "count": 5,
+        "files": 5,
+        "locs": [
+          "src/app/dao/[id]/components/sm-dao-actions/publication-actions.tsx:245",
+          "src/app/reports/page.tsx:70",
+          "src/components/admin/dashboard/dashboard-kpis.tsx:34",
+          "src/components/shared/dao-document-list.tsx:211",
+          "src/components/shared/editable-dao-documents.tsx:1185"
+        ]
+      },
+      {
+        "value": "pr-2",
+        "count": 5,
+        "files": 3,
+        "locs": [
+          "src/app/dao/[id]/components/st-dao-view.tsx:1391",
+          "src/components/ui/dropdown-menu.tsx:100",
+          "src/components/ui/dropdown-menu.tsx:123",
+          "src/components/ui/select.tsx:102",
+          "src/components/ui/select.tsx:114"
+        ]
+      },
+      {
+        "value": "mb-1",
+        "count": 5,
+        "files": 3,
+        "locs": [
+          "src/components/shared/document-management/admin-override-dialog.tsx:90",
+          "src/components/shared/editable-dao-documents.tsx:1109",
+          "src/components/shared/editable-dao-documents.tsx:1572",
+          "src/components/shared/editable-dao-documents.tsx:1622",
+          "src/components/ui/alert.tsx:38"
+        ]
+      },
+      {
+        "value": "pt-0",
+        "count": 5,
+        "files": 2,
+        "locs": [
+          "src/components/ui/accordion.tsx:48",
+          "src/components/ui/card.tsx:53",
+          "src/components/ui/card.tsx:53",
+          "src/components/ui/card.tsx:59",
+          "src/components/ui/card.tsx:59"
+        ]
+      },
+      {
+        "value": "px-12",
+        "count": 5,
+        "files": 1,
+        "locs": [
+          "src/lib/page-frames.ts:7",
+          "src/lib/page-frames.ts:14",
+          "src/lib/page-frames.ts:19",
+          "src/lib/page-frames.ts:22",
+          "src/lib/page-frames.ts:26"
+        ]
+      },
+      {
+        "value": "px-14",
+        "count": 5,
+        "files": 1,
+        "locs": [
+          "src/lib/page-frames.ts:7",
+          "src/lib/page-frames.ts:14",
+          "src/lib/page-frames.ts:19",
+          "src/lib/page-frames.ts:22",
+          "src/lib/page-frames.ts:26"
+        ]
+      },
+      {
+        "value": "px-18",
+        "count": 5,
+        "files": 1,
+        "locs": [
+          "src/lib/page-frames.ts:7",
+          "src/lib/page-frames.ts:14",
+          "src/lib/page-frames.ts:19",
+          "src/lib/page-frames.ts:22",
+          "src/lib/page-frames.ts:26"
+        ]
+      },
+      {
+        "value": "gap-y-1",
+        "count": 4,
+        "files": 3,
+        "locs": [
+          "src/app/dao/[id]/components/dao-status-strip.tsx:110",
+          "src/app/dao/[id]/page.tsx:219",
+          "src/components/shared/dao-documents-v2/documents-section.tsx:336",
+          "src/components/shared/dao-documents-v2/documents-section.tsx:362"
+        ]
+      },
+      {
+        "value": "px-6",
+        "count": 4,
+        "files": 4,
+        "locs": [
+          "src/app/globals.css:186",
+          "src/components/shared/store-provider.tsx:64",
+          "src/components/ui/button.tsx:44",
+          "src/components/ui/empty-state.tsx:28"
+        ]
+      },
+      {
+        "value": "pt-3",
+        "count": 4,
+        "files": 2,
+        "locs": [
+          "src/components/layout/login-form.tsx:98",
+          "src/components/layout/login-form.tsx:100",
+          "src/components/shared/editable-dao-documents.tsx:1510",
+          "src/components/shared/editable-dao-documents.tsx:1633"
+        ]
+      },
+      {
+        "value": "ml-1",
+        "count": 4,
+        "files": 3,
+        "locs": [
+          "src/components/shared/dao-documents-v2/documents-section.tsx:340",
+          "src/components/shared/document-management/document-filters.tsx:67",
+          "src/components/shared/document-management/document-filters.tsx:84",
+          "src/components/shared/editable-dao-documents.tsx:1478"
+        ]
+      },
+      {
+        "value": "pb-3",
+        "count": 3,
+        "files": 3,
+        "locs": [
+          "src/app/dao/[id]/components/consultation-checklist.tsx:85",
+          "src/app/dao/[id]/components/sm-dao-actions/contracting-actions.tsx:477",
+          "src/app/users/manage/page.tsx:596"
+        ]
+      },
+      {
+        "value": "gap-x-2",
+        "count": 3,
+        "files": 2,
+        "locs": [
+          "src/app/dao/[id]/components/dao-status-strip.tsx:110",
+          "src/components/shared/dao-documents-v2/documents-section.tsx:336",
+          "src/components/shared/dao-documents-v2/documents-section.tsx:362"
+        ]
+      },
+      {
+        "value": "pl-5",
+        "count": 3,
+        "files": 3,
+        "locs": [
+          "src/app/dao/[id]/components/sm-dao-actions/contracting-actions.tsx:263",
+          "src/components/layout/notifications-popover.tsx:74",
+          "src/lib/phase-gating.ts:150"
+        ]
+      },
+      {
+        "value": "pb-0",
+        "count": 3,
+        "files": 3,
+        "locs": [
+          "src/app/dao/[id]/components/sm-dao-actions/new-award-actions.tsx:384",
+          "src/components/shared/dao-document-list.tsx:211",
+          "src/components/shared/editable-dao-documents.tsx:1185"
+        ]
+      },
+      {
+        "value": "gap-x-3",
+        "count": 3,
+        "files": 3,
+        "locs": [
+          "src/app/dao/[id]/page.tsx:219",
+          "src/components/shared/dao-documents-v2/documents-section.tsx:175",
+          "src/components/ui/page-header.tsx:98"
+        ]
+      },
+      {
+        "value": "my-6",
+        "count": 3,
+        "files": 2,
+        "locs": [
+          "src/app/daos/page.tsx:51",
+          "src/components/shared/editable-dao-documents.tsx:1100",
+          "src/components/shared/editable-dao-documents.tsx:1170"
+        ]
+      },
+      {
+        "value": "py-12",
+        "count": 3,
+        "files": 3,
+        "locs": [
+          "src/app/daos/page.tsx:68",
+          "src/app/profile/page.tsx:37",
+          "src/components/ui/empty-state.tsx:28"
+        ]
+      },
+      {
+        "value": "px-1",
+        "count": 3,
+        "files": 3,
+        "locs": [
+          "src/app/dashboard/components/sm-dashboard.tsx:164",
+          "src/components/shared/dao-documents-v2/preview-dialog.tsx:241",
+          "src/components/shared/document-management/document-item.tsx:62"
+        ]
+      },
+      {
+        "value": "p-8",
+        "count": 3,
+        "files": 3,
+        "locs": [
+          "src/app/session-expired/page.tsx:21",
+          "src/components/layout/notifications-popover.tsx:89",
+          "src/components/ui/loading-skeletons/page-skeletons.tsx:86"
+        ]
+      },
+      {
+        "value": "space-x-1",
+        "count": 3,
+        "files": 3,
+        "locs": [
+          "src/components/layout/header.tsx:130",
+          "src/components/shared/PermissionErrorHandler.tsx:176",
+          "src/components/ui/calendar.tsx:31"
+        ]
+      },
+      {
+        "value": "-mx-1",
+        "count": 3,
+        "files": 3,
+        "locs": [
+          "src/components/shared/lifecycle-tracker.tsx:175",
+          "src/components/ui/dropdown-menu.tsx:156",
+          "src/components/ui/select.tsx:134"
+        ]
+      },
+      {
+        "value": "pr-0",
+        "count": 3,
+        "files": 2,
+        "locs": [
+          "src/components/ui/alert-dialog.tsx:50",
+          "src/components/ui/table.tsx:163",
+          "src/components/ui/table.tsx:178"
+        ]
+      },
+      {
+        "value": "mr-auto",
+        "count": 2,
+        "files": 2,
+        "locs": [
+          "src/app/dao/new/page.tsx:686",
+          "src/app/projects-cadres/page.tsx:446"
+        ]
+      },
+      {
+        "value": "ml-3",
+        "count": 2,
+        "files": 2,
+        "locs": [
+          "src/app/dao/[id]/components/sm-dao-view.tsx:1112",
+          "src/app/dao/[id]/components/st-dao-view.tsx:849"
+        ]
+      },
+      {
+        "value": "mb-3",
+        "count": 2,
+        "files": 2,
+        "locs": [
+          "src/app/daos/page.tsx:55",
+          "src/app/dashboard/components/sm-dashboard.tsx:164"
+        ]
+      },
+      {
+        "value": "px-8",
+        "count": 2,
+        "files": 2,
+        "locs": [
+          "src/app/globals.css:186",
+          "src/components/shared/store-provider.tsx:40"
+        ]
+      },
+      {
+        "value": "my-2",
+        "count": 2,
+        "files": 2,
+        "locs": [
+          "src/app/profile/page.tsx:78",
+          "src/components/ui/loading-skeletons/page-skeletons.tsx:425"
+        ]
+      },
+      {
+        "value": "space-y-0",
+        "count": 2,
+        "files": 2,
+        "locs": [
+          "src/app/reports/page.tsx:70",
+          "src/components/ui/calendar.tsx:27"
+        ]
+      },
+      {
+        "value": "ml-4",
+        "count": 2,
+        "files": 2,
+        "locs": [
+          "src/app/users/manage/page.tsx:625",
+          "src/components/shared/document-uploader.tsx:562"
+        ]
+      },
+      {
+        "value": "gap-y-2",
+        "count": 2,
+        "files": 2,
+        "locs": [
+          "src/components/shared/dao-documents-v2/documents-section.tsx:175",
+          "src/components/ui/page-header.tsx:98"
+        ]
+      },
+      {
+        "value": "mt-3",
+        "count": 2,
+        "files": 1,
+        "locs": [
+          "src/components/shared/dao-documents-v2/documents-section.tsx:201",
+          "src/components/shared/dao-documents-v2/documents-section.tsx:209"
+        ]
+      },
+      {
+        "value": "pl-6",
+        "count": 2,
+        "files": 1,
+        "locs": [
+          "src/components/shared/dao-documents-v2/documents-section.tsx:432",
+          "src/components/shared/dao-documents-v2/documents-section.tsx:525"
+        ]
+      },
+      {
+        "value": "pl-0",
+        "count": 2,
+        "files": 1,
+        "locs": [
+          "src/components/shared/dao-documents-v2/documents-section.tsx:432",
+          "src/components/shared/dao-documents-v2/documents-section.tsx:525"
+        ]
+      },
+      {
+        "value": "py-0",
+        "count": 2,
+        "files": 1,
+        "locs": [
+          "src/components/shared/document-management/document-item.tsx:62",
+          "src/components/shared/document-management/document-item.tsx:94"
+        ]
+      },
+      {
+        "value": "my-3",
+        "count": 2,
+        "files": 2,
+        "locs": [
+          "src/components/shared/document-management/document-list-with-filters.tsx:100",
+          "src/components/shared/document-management/document-list.tsx:34"
+        ]
+      },
+      {
+        "value": "space-x-4",
+        "count": 2,
+        "files": 2,
+        "locs": [
+          "src/components/shared/history-log.tsx:51",
+          "src/components/ui/calendar.tsx:27"
+        ]
+      },
+      {
+        "value": "py-0.5",
+        "count": 2,
+        "files": 2,
+        "locs": [
+          "src/components/ui/badge.tsx:12",
+          "src/components/ui/status-badge.tsx:34"
+        ]
+      },
+      {
+        "value": "py-10",
+        "count": 2,
+        "files": 1,
+        "locs": [
+          "src/components/ui/data-table.tsx:143",
+          "src/components/ui/data-table.tsx:198"
+        ]
+      },
+      {
+        "value": "my-1",
+        "count": 2,
+        "files": 2,
+        "locs": [
+          "src/components/ui/dropdown-menu.tsx:156",
+          "src/components/ui/select.tsx:134"
+        ]
+      },
+      {
+        "value": "p-[1px]",
+        "count": 2,
+        "files": 1,
+        "locs": [
+          "src/components/ui/scroll-area.tsx:29",
+          "src/components/ui/scroll-area.tsx:30"
+        ]
+      },
+      {
+        "value": "py-6",
+        "count": 2,
+        "files": 1,
+        "locs": [
+          "src/lib/page-frames.ts:14",
+          "src/lib/page-frames.ts:26"
+        ]
+      },
+      {
+        "value": "pl-9",
+        "count": 1,
+        "files": 1,
+        "locs": [
+          "src/app/dao/new/page.tsx:506"
+        ]
+      },
+      {
+        "value": "ml-5",
+        "count": 1,
+        "files": 1,
+        "locs": [
+          "src/app/dao/[id]/components/sm-dao-actions/contracting-actions.tsx:287"
+        ]
+      },
+      {
+        "value": "pl-3",
+        "count": 1,
+        "files": 1,
+        "locs": [
+          "src/app/dao/[id]/components/sm-dao-actions/contracting-actions.tsx:477"
+        ]
+      },
+      {
+        "value": "pl-4",
+        "count": 1,
+        "files": 1,
+        "locs": [
+          "src/app/dashboard/components/sm-dashboard.tsx:134"
+        ]
+      },
+      {
+        "value": "pr-4",
+        "count": 1,
+        "files": 1,
+        "locs": [
+          "src/app/dashboard/components/sm-dashboard.tsx:134"
+        ]
+      },
+      {
+        "value": "space-x-6",
+        "count": 1,
+        "files": 1,
+        "locs": [
+          "src/app/dashboard/components/sm-dashboard.tsx:159"
+        ]
+      },
+      {
+        "value": "pr-3",
+        "count": 1,
+        "files": 1,
+        "locs": [
+          "src/app/users/manage/page.tsx:596"
+        ]
+      },
+      {
+        "value": "px-0",
+        "count": 1,
+        "files": 1,
+        "locs": [
+          "src/components/layout/notifications-popover.tsx:54"
+        ]
+      },
+      {
+        "value": "pr-6",
+        "count": 1,
+        "files": 1,
+        "locs": [
+          "src/components/shared/dao-documents-v2/preview-dialog.tsx:87"
+        ]
+      },
+      {
+        "value": "pl-2",
+        "count": 1,
+        "files": 1,
+        "locs": [
+          "src/components/shared/history-log.tsx:153"
+        ]
+      },
+      {
+        "value": "pl-7",
+        "count": 1,
+        "files": 1,
+        "locs": [
+          "src/components/ui/alert.tsx:7"
+        ]
+      },
+      {
+        "value": "pt-1",
+        "count": 1,
+        "files": 1,
+        "locs": [
+          "src/components/ui/calendar.tsx:29"
+        ]
+      },
+      {
+        "value": "-mx-2",
+        "count": 1,
+        "files": 1,
+        "locs": [
+          "src/components/ui/data-table.tsx:179"
+        ]
+      },
+      {
+        "value": "gap-0",
+        "count": 1,
+        "files": 1,
+        "locs": [
+          "src/components/ui/decision-dialog.tsx:203"
+        ]
+      },
+      {
+        "value": "pr-8",
+        "count": 1,
+        "files": 1,
+        "locs": [
+          "src/components/ui/dialog-styles.ts:9"
+        ]
+      },
+      {
+        "value": "gap-1.5",
+        "count": 1,
+        "files": 1,
+        "locs": [
+          "src/components/ui/field-error.tsx:14"
+        ]
+      },
+      {
+        "value": "ml-0.5",
+        "count": 1,
+        "files": 1,
+        "locs": [
+          "src/components/ui/form-field.tsx:71"
+        ]
+      },
+      {
+        "value": "pb-6",
+        "count": 1,
+        "files": 1,
+        "locs": [
+          "src/components/ui/loading-skeletons/page-skeletons.tsx:42"
+        ]
+      },
+      {
+        "value": "space-y-1.5",
+        "count": 1,
+        "files": 1,
+        "locs": [
+          "src/components/ui/loading-skeletons/page-skeletons.tsx:146"
+        ]
+      },
+      {
+        "value": "mt-0",
+        "count": 1,
+        "files": 1,
+        "locs": [
+          "src/components/ui/page-header.tsx:81"
+        ]
+      },
+      {
+        "value": "mt-px",
+        "count": 1,
+        "files": 1,
+        "locs": [
+          "src/components/ui/page-header.tsx:81"
+        ]
+      },
+      {
+        "value": "pr-12",
+        "count": 1,
+        "files": 1,
+        "locs": [
+          "src/components/ui/toast.tsx:28"
+        ]
+      },
+      {
+        "value": "gap-8",
+        "count": 1,
+        "files": 1,
+        "locs": [
+          "src/lib/page-frames.ts:14"
+        ]
+      }
+    ],
+    "radius": [
+      {
+        "value": "rounded-full",
+        "count": 69,
+        "files": 30,
+        "locs": [
+          "src/app/dao/new/components/lot-card.tsx:38",
+          "src/app/dao/[id]/components/ce-dao-view.tsx:289",
+          "src/app/dao/[id]/components/sb-dao-view.tsx:374",
+          "src/app/dao/[id]/components/sb-dao-view.tsx:467",
+          "src/app/dao/[id]/components/sm-dao-actions/contracting-actions.tsx:278",
+          "src/app/dao/[id]/components/sm-dao-view.tsx:1045",
+          "src/app/dao/[id]/components/sor-dao-view.tsx:193",
+          "src/app/dao/[id]/components/st-dao-view.tsx:1092",
+          "src/app/dao/[id]/components/st-dao-view.tsx:1236",
+          "src/app/dao/[id]/components/tp-dao-view.tsx:205",
+          "src/app/dashboard/components/sm-dashboard.tsx:166",
+          "src/app/logout/page.tsx:33"
+        ]
+      },
+      {
+        "value": "rounded-lg",
+        "count": 54,
+        "files": 34,
+        "locs": [
+          "src/app/dao/new/components/lot-card.tsx:36",
+          "src/app/dao/new/components/lot-section.tsx:71",
+          "src/app/dao/[id]/components/ce-dao-view.tsx:278",
+          "src/app/dao/[id]/components/ce-dao-view.tsx:288",
+          "src/app/dao/[id]/components/dao-status-strip.tsx:64",
+          "src/app/dao/[id]/components/lots-list.tsx:48",
+          "src/app/dao/[id]/components/lots-list.tsx:73",
+          "src/app/dao/[id]/components/markets-list.tsx:105",
+          "src/app/dao/[id]/components/markets-list.tsx:159",
+          "src/app/dao/[id]/components/provisional-timeline.tsx:173",
+          "src/app/dao/[id]/components/provisional-timeline.tsx:182",
+          "src/app/dao/[id]/components/provisional-timeline.tsx:197"
+        ]
+      },
+      {
+        "value": "rounded-md",
+        "count": 49,
+        "files": 33,
+        "locs": [
+          "src/app/dao/new/page.tsx:498",
+          "src/app/dao/[id]/components/consultation-checklist.tsx:106",
+          "src/app/dao/[id]/components/sm-dao-actions/dg-approval-card.tsx:53",
+          "src/app/dao/[id]/components/st-dao-view.tsx:1195",
+          "src/app/daos/page.tsx:431",
+          "src/app/dashboard/components/sm-dashboard.tsx:134",
+          "src/app/logout/page.tsx:49",
+          "src/app/projects-cadres/page.tsx:533",
+          "src/app/users/manage/page.tsx:562",
+          "src/app/users/manage/page.tsx:577",
+          "src/app/users/manage/page.tsx:659",
+          "src/app/users/page.tsx:242"
+        ]
+      },
+      {
+        "value": "rounded",
+        "count": 25,
+        "files": 14,
+        "locs": [
+          "src/app/dao/[id]/components/ce-dao-view.tsx:311",
+          "src/app/dao/[id]/components/sm-dao-actions/contracting-actions.tsx:287",
+          "src/app/dao/[id]/components/sm-dao-view.tsx:1118",
+          "src/app/dao/[id]/components/sor-dao-view.tsx:229",
+          "src/app/dao/[id]/components/st-dao-view.tsx:853",
+          "src/app/dao/[id]/components/tp-dao-view.tsx:241",
+          "src/app/users/manage/page.tsx:584",
+          "src/app/users/manage/page.tsx:607",
+          "src/app/users/manage/page.tsx:631",
+          "src/app/users/manage/page.tsx:666",
+          "src/app/users/manage/page.tsx:676",
+          "src/components/shared/dao-documents-v2/preview-dialog.tsx:491"
+        ]
+      },
+      {
+        "value": "rounded-sm",
+        "count": 12,
+        "files": 9,
+        "locs": [
+          "src/components/layout/login-form.tsx:165",
+          "src/components/ui/badge.tsx:12",
+          "src/components/ui/data-table.tsx:179",
+          "src/components/ui/dropdown-menu.tsx:30",
+          "src/components/ui/dropdown-menu.tsx:84",
+          "src/components/ui/dropdown-menu.tsx:100",
+          "src/components/ui/dropdown-menu.tsx:123",
+          "src/components/ui/page-header.tsx:58",
+          "src/components/ui/select.tsx:114",
+          "src/components/ui/status-badge.tsx:34",
+          "src/components/ui/table.tsx:109",
+          "src/components/ui/tabs.tsx:33"
+        ]
+      },
+      {
+        "value": "rounded-[inherit]",
+        "count": 1,
+        "files": 1,
+        "locs": [
+          "src/components/ui/scroll-area.tsx:13"
+        ]
+      },
+      {
+        "value": "rounded-none",
+        "count": 1,
+        "files": 1,
+        "locs": [
+          "src/components/ui/skeleton.tsx:14"
+        ]
+      }
+    ],
+    "shadow": [
+      {
+        "value": "shadow-sm",
+        "count": 27,
+        "files": 17,
+        "locs": [
+          "src/app/dao/[id]/components/ce-dao-view.tsx:334",
+          "src/app/dao/[id]/components/ce-dao-view.tsx:350",
+          "src/app/dao/[id]/components/provisional-timeline.tsx:182",
+          "src/app/dao/[id]/components/provisional-timeline.tsx:209",
+          "src/app/dao/[id]/components/sb-dao-view.tsx:407",
+          "src/app/dao/[id]/components/sb-dao-view.tsx:422",
+          "src/app/dao/[id]/components/sor-dao-view.tsx:252",
+          "src/app/dao/[id]/components/sor-dao-view.tsx:269",
+          "src/app/dao/[id]/components/tp-dao-view.tsx:264",
+          "src/app/dao/[id]/components/tp-dao-view.tsx:280",
+          "src/components/admin/admin-password-reset-form.tsx:64",
+          "src/components/admin/admin-password-reset-form.tsx:96"
+        ]
+      },
+      {
+        "value": "shadow-lg",
+        "count": 17,
+        "files": 15,
+        "locs": [
+          "src/app/dao/[id]/components/ce-dao-view.tsx:275",
+          "src/app/dao/[id]/components/sb-dao-view.tsx:364",
+          "src/app/dao/[id]/components/sor-dao-view.tsx:213",
+          "src/app/dao/[id]/components/tp-dao-view.tsx:225",
+          "src/app/logout/page.tsx:30",
+          "src/app/session-expired/page.tsx:20",
+          "src/components/layout/header.tsx:112",
+          "src/components/ui/dialog-styles.ts:7",
+          "src/components/ui/dropdown-menu.tsx:49",
+          "src/components/ui/dropdown-menu.tsx:66",
+          "src/components/ui/loading-skeletons/page-skeletons.tsx:41",
+          "src/components/ui/loading-skeletons/page-skeletons.tsx:85"
+        ]
+      },
+      {
+        "value": "shadow-none",
+        "count": 1,
+        "files": 1,
+        "locs": [
+          "src/components/layout/notifications-popover.tsx:50"
+        ]
+      },
+      {
+        "value": "shadow",
+        "count": 1,
+        "files": 1,
+        "locs": [
+          "src/components/shared/dao-documents-v2/preview-dialog.tsx:405"
+        ]
+      }
+    ],
+    "borderWidth": [
+      {
+        "value": "border",
+        "count": 89,
+        "files": 50,
+        "locs": [
+          "src/app/dao/new/components/lot-card.tsx:36",
+          "src/app/dao/[id]/components/ce-dao-view.tsx:288",
+          "src/app/dao/[id]/components/consultation-checklist.tsx:106",
+          "src/app/dao/[id]/components/dao-status-strip.tsx:64",
+          "src/app/dao/[id]/components/lots-list.tsx:48",
+          "src/app/dao/[id]/components/markets-list.tsx:105",
+          "src/app/dao/[id]/components/provisional-timeline.tsx:173",
+          "src/app/dao/[id]/components/provisional-timeline.tsx:182",
+          "src/app/dao/[id]/components/provisional-timeline.tsx:197",
+          "src/app/dao/[id]/components/provisional-timeline.tsx:209",
+          "src/app/dao/[id]/components/sb-dao-view.tsx:373",
+          "src/app/dao/[id]/components/sb-dao-view.tsx:466"
+        ]
+      },
+      {
+        "value": "border-b",
+        "count": 17,
+        "files": 13,
+        "locs": [
+          "src/app/daos/page.tsx:434",
+          "src/app/projects-cadres/page.tsx:538",
+          "src/app/users/page.tsx:247",
+          "src/components/layout/header.tsx:116",
+          "src/components/layout/notifications-popover.tsx:51",
+          "src/components/layout/notifications-popover.tsx:68",
+          "src/components/shared/dao-document-list.tsx:211",
+          "src/components/shared/dao-documents-v2/preview-dialog.tsx:240",
+          "src/components/shared/dao-documents-v2/preview-dialog.tsx:484",
+          "src/components/shared/dao-documents-v2/preview-dialog.tsx:505",
+          "src/components/shared/document-checklist.tsx:60",
+          "src/components/shared/document-uploader.tsx:633"
+        ]
+      },
+      {
+        "value": "border-t",
+        "count": 13,
+        "files": 11,
+        "locs": [
+          "src/app/dao/new/components/lot-section.tsx:70",
+          "src/app/dao/[id]/components/ce-dao-view.tsx:331",
+          "src/app/dao/[id]/components/sb-dao-view.tsx:404",
+          "src/app/dao/[id]/components/sor-dao-view.tsx:249",
+          "src/app/dao/[id]/components/tp-dao-view.tsx:261",
+          "src/components/layout/header.tsx:167",
+          "src/components/layout/login-form.tsx:161",
+          "src/components/shared/editable-dao-documents.tsx:1322",
+          "src/components/shared/editable-dao-documents.tsx:1510",
+          "src/components/shared/editable-dao-documents.tsx:1633",
+          "src/components/ui/loading-skeletons/page-skeletons.tsx:67",
+          "src/components/ui/scroll-area.tsx:30"
+        ]
+      },
+      {
+        "value": "border-2",
+        "count": 10,
+        "files": 6,
+        "locs": [
+          "src/app/dao/new/page.tsx:498",
+          "src/app/logout/page.tsx:53",
+          "src/app/users/manage/page.tsx:584",
+          "src/app/users/manage/page.tsx:607",
+          "src/app/users/manage/page.tsx:631",
+          "src/app/users/manage/page.tsx:666",
+          "src/app/users/manage/page.tsx:676",
+          "src/components/shared/document-uploader.tsx:581",
+          "src/components/shared/standalone-document-uploader.tsx:358",
+          "src/components/ui/switch.tsx:14"
+        ]
+      },
+      {
+        "value": "border-l-4",
+        "count": 5,
+        "files": 3,
+        "locs": [
+          "src/app/dao/[id]/components/sm-dao-actions/contracting-actions.tsx:360",
+          "src/app/dao/[id]/components/sm-dao-actions/dg-approval-card.tsx:31",
+          "src/app/dao/[id]/components/sm-dao-actions/dg-approval-card.tsx:42",
+          "src/app/dao/[id]/components/sm-dao-actions/publication-actions.tsx:117",
+          "src/app/dao/[id]/components/sm-dao-actions/publication-actions.tsx:228"
+        ]
+      },
+      {
+        "value": "border-0",
+        "count": 4,
+        "files": 4,
+        "locs": [
+          "src/app/dashboard/components/sm-dashboard.tsx:134",
+          "src/components/shared/editable-dao-documents.tsx:1589",
+          "src/components/ui/input.tsx:13",
+          "src/components/ui/table.tsx:129"
+        ]
+      },
+      {
+        "value": "border-b-0",
+        "count": 4,
+        "files": 4,
+        "locs": [
+          "src/components/shared/dao-document-list.tsx:211",
+          "src/components/shared/document-uploader.tsx:633",
+          "src/components/shared/editable-dao-documents.tsx:1185",
+          "src/components/ui/table.tsx:136"
+        ]
+      },
+      {
+        "value": "border-r",
+        "count": 3,
+        "files": 1,
+        "locs": [
+          "src/app/reports/page.tsx:409",
+          "src/app/reports/page.tsx:442",
+          "src/app/reports/page.tsx:488"
+        ]
+      },
+      {
+        "value": "border-l-2",
+        "count": 2,
+        "files": 2,
+        "locs": [
+          "src/app/dao/[id]/components/sm-dao-actions/contracting-actions.tsx:477",
+          "src/components/shared/history-log.tsx:153"
+        ]
+      },
+      {
+        "value": "border-l",
+        "count": 2,
+        "files": 2,
+        "locs": [
+          "src/components/shared/dao-documents-v2/preview-dialog.tsx:513",
+          "src/components/ui/scroll-area.tsx:29"
+        ]
+      },
+      {
+        "value": "border-t-2",
+        "count": 1,
+        "files": 1,
+        "locs": [
+          "src/app/reports/page.tsx:483"
+        ]
+      }
+    ],
+    "ringWidth": [
+      {
+        "value": "ring-2",
+        "count": 18,
+        "files": 15,
+        "locs": [
+          "src/app/dao/new/page.tsx:498",
+          "src/app/dashboard/components/sm-dashboard.tsx:134",
+          "src/components/layout/account-menu.tsx:41",
+          "src/components/shared/dao-documents-v2/documents-section.tsx:362",
+          "src/components/shared/dao-documents-v2/preview-dialog.tsx:99",
+          "src/components/shared/project-card.tsx:82",
+          "src/components/ui/button.tsx:20",
+          "src/components/ui/data-table.tsx:138",
+          "src/components/ui/data-table.tsx:179",
+          "src/components/ui/dialog.tsx:48",
+          "src/components/ui/field-styles.ts:13",
+          "src/components/ui/radio-group.tsx:25"
+        ]
+      },
+      {
+        "value": "ring-offset-2",
+        "count": 11,
+        "files": 10,
+        "locs": [
+          "src/app/dashboard/components/sm-dashboard.tsx:134",
+          "src/components/layout/account-menu.tsx:41",
+          "src/components/ui/button.tsx:20",
+          "src/components/ui/dialog.tsx:48",
+          "src/components/ui/field-styles.ts:13",
+          "src/components/ui/radio-group.tsx:25",
+          "src/components/ui/switch.tsx:14",
+          "src/components/ui/table.tsx:109",
+          "src/components/ui/tabs.tsx:33",
+          "src/components/ui/tabs.tsx:48",
+          "src/components/ui/toast.tsx:57"
+        ]
+      },
+      {
+        "value": "ring-offset-1",
+        "count": 5,
+        "files": 1,
+        "locs": [
+          "src/app/users/manage/page.tsx:584",
+          "src/app/users/manage/page.tsx:607",
+          "src/app/users/manage/page.tsx:631",
+          "src/app/users/manage/page.tsx:666",
+          "src/app/users/manage/page.tsx:676"
+        ]
+      },
+      {
+        "value": "ring-1",
+        "count": 4,
+        "files": 4,
+        "locs": [
+          "src/components/shared/dao-documents-v2/preview-dialog.tsx:360",
+          "src/components/shared/document-management/document-item.tsx:43",
+          "src/components/ui/field-error.tsx:23",
+          "src/components/ui/field-styles.ts:16"
+        ]
+      },
+      {
+        "value": "ring-4",
+        "count": 3,
+        "files": 3,
+        "locs": [
+          "src/app/dao/[id]/components/ce-dao-view.tsx:318",
+          "src/app/dao/[id]/components/sor-dao-view.tsx:236",
+          "src/app/dao/[id]/components/tp-dao-view.tsx:248"
+        ]
+      },
+      {
+        "value": "ring-0",
+        "count": 1,
+        "files": 1,
+        "locs": [
+          "src/components/ui/switch.tsx:22"
+        ]
+      }
+    ]
+  },
+  "opacityByFamily": {
+    "black": {
+      "5": 1
+    },
+    "background": {
+      "80": 1
+    },
+    "accent": {
+      "50": 1
+    },
+    "foreground": {
+      "60": 1
+    },
+    "muted": {
+      "40": 1
+    }
+  },
+  "contrast": [
+    {
+      "fg": "foreground",
+      "bg": "background",
+      "kind": "text",
+      "ratio": 19.61,
+      "need": 4.5,
+      "pass": true
+    },
+    {
+      "fg": "muted-foreground",
+      "bg": "background",
+      "kind": "text",
+      "ratio": 5.88,
+      "need": 4.5,
+      "pass": true
+    },
+    {
+      "fg": "muted-foreground",
+      "bg": "card",
+      "kind": "text",
+      "ratio": 6.04,
+      "need": 4.5,
+      "pass": true
+    },
+    {
+      "fg": "muted-foreground",
+      "bg": "muted",
+      "kind": "text",
+      "ratio": 5.49,
+      "need": 4.5,
+      "pass": true
+    },
+    {
+      "fg": "muted-foreground",
+      "bg": "muted/50",
+      "kind": "text",
+      "ratio": 5.76,
+      "need": 4.5,
+      "pass": true
+    },
+    {
+      "fg": "muted-foreground/50",
+      "bg": "card",
+      "kind": "text",
+      "ratio": 2.15,
+      "need": 4.5,
+      "pass": false
+    },
+    {
+      "fg": "muted-foreground/70",
+      "bg": "card",
+      "kind": "text",
+      "ratio": 3.13,
+      "need": 4.5,
+      "pass": false
+    },
+    {
+      "fg": "primary",
+      "bg": "card",
+      "kind": "text",
+      "ratio": 5.17,
+      "need": 4.5,
+      "pass": true
+    },
+    {
+      "fg": "primary",
+      "bg": "primary/10",
+      "kind": "text",
+      "ratio": 4.5,
+      "need": 4.5,
+      "pass": true
+    },
+    {
+      "fg": "primary",
+      "bg": "primary/5",
+      "kind": "text",
+      "ratio": 4.83,
+      "need": 4.5,
+      "pass": true
+    },
+    {
+      "fg": "primary-foreground",
+      "bg": "primary",
+      "kind": "text",
+      "ratio": 5.17,
+      "need": 4.5,
+      "pass": true
+    },
+    {
+      "fg": "destructive",
+      "bg": "card",
+      "kind": "text",
+      "ratio": 6.02,
+      "need": 4.5,
+      "pass": true
+    },
+    {
+      "fg": "destructive",
+      "bg": "destructive/10",
+      "kind": "text",
+      "ratio": 5.11,
+      "need": 4.5,
+      "pass": true
+    },
+    {
+      "fg": "destructive-foreground",
+      "bg": "destructive",
+      "kind": "text",
+      "ratio": 6.02,
+      "need": 4.5,
+      "pass": true
+    },
+    {
+      "fg": "success",
+      "bg": "card",
+      "kind": "text",
+      "ratio": 5.77,
+      "need": 4.5,
+      "pass": true
+    },
+    {
+      "fg": "success",
+      "bg": "success/10",
+      "kind": "text",
+      "ratio": 5.01,
+      "need": 4.5,
+      "pass": true
+    },
+    {
+      "fg": "success-foreground",
+      "bg": "success",
+      "kind": "text",
+      "ratio": 5.77,
+      "need": 4.5,
+      "pass": true
+    },
+    {
+      "fg": "warning-text",
+      "bg": "card",
+      "kind": "text",
+      "ratio": 6.05,
+      "need": 4.5,
+      "pass": true
+    },
+    {
+      "fg": "warning-text",
+      "bg": "warning/10",
+      "kind": "text",
+      "ratio": 5.62,
+      "need": 4.5,
+      "pass": true
+    },
+    {
+      "fg": "warning-foreground",
+      "bg": "warning",
+      "kind": "text",
+      "ratio": 9.66,
+      "need": 4.5,
+      "pass": true
+    },
+    {
+      "fg": "warning",
+      "bg": "card",
+      "kind": "text",
+      "ratio": 2.08,
+      "need": 4.5,
+      "pass": false
+    },
+    {
+      "fg": "phase-preparation",
+      "bg": "phase-preparation/5",
+      "kind": "text",
+      "ratio": 2.01,
+      "need": 4.5,
+      "pass": false
+    },
+    {
+      "fg": "phase-passation",
+      "bg": "phase-passation/5",
+      "kind": "text",
+      "ratio": 4.83,
+      "need": 4.5,
+      "pass": true
+    },
+    {
+      "fg": "phase-execution",
+      "bg": "phase-execution/10",
+      "kind": "text",
+      "ratio": 4.27,
+      "need": 4.5,
+      "pass": false
+    },
+    {
+      "fg": "phase-payment",
+      "bg": "phase-payment/5",
+      "kind": "text",
+      "ratio": 2.91,
+      "need": 4.5,
+      "pass": false
+    },
+    {
+      "fg": "muted-foreground",
+      "bg": "phase-execution/10",
+      "kind": "text",
+      "ratio": 5.34,
+      "need": 4.5,
+      "pass": true
+    },
+    {
+      "fg": "info-text",
+      "bg": "card",
+      "kind": "text",
+      "ratio": 10.54,
+      "need": 4.5,
+      "pass": true
+    },
+    {
+      "fg": "info-text",
+      "bg": "info/10",
+      "kind": "text",
+      "ratio": 9.18,
+      "need": 4.5,
+      "pass": true
+    },
+    {
+      "fg": "info",
+      "bg": "card",
+      "kind": "text",
+      "ratio": 5.17,
+      "need": 4.5,
+      "pass": true
+    },
+    {
+      "fg": "chart-2",
+      "bg": "card",
+      "kind": "text",
+      "ratio": 3.07,
+      "need": 4.5,
+      "pass": false
+    },
+    {
+      "fg": "chart-2",
+      "bg": "chart-2/20",
+      "kind": "text",
+      "ratio": 2.47,
+      "need": 4.5,
+      "pass": false
+    },
+    {
+      "fg": "chart-1",
+      "bg": "chart-1/20",
+      "kind": "text",
+      "ratio": 3.9,
+      "need": 4.5,
+      "pass": false
+    },
+    {
+      "fg": "sidebar-foreground",
+      "bg": "sidebar-background",
+      "kind": "text",
+      "ratio": null
+    },
+    {
+      "fg": "input",
+      "bg": "card",
+      "kind": "ui",
+      "ratio": 3.4,
+      "need": 3,
+      "pass": true
+    },
+    {
+      "fg": "border",
+      "bg": "card",
+      "kind": "ui",
+      "ratio": 1.24,
+      "need": 3,
+      "pass": false
+    },
+    {
+      "fg": "ring",
+      "bg": "card",
+      "kind": "ui",
+      "ratio": 5.17,
+      "need": 3,
+      "pass": true
+    }
+  ],
+  "ruleChecks": [
+    {
+      "rule": "Tokens.mdx: « N’utilisez jamais de couleur Tailwind brute »",
+      "violations": 0,
+      "sample": []
+    },
+    {
+      "rule": "Tokens.mdx: ombres = shadow-sm (cartes) et shadow-lg (couches flottantes) uniquement",
+      "violations": 1,
+      "sample": [
+        "shadow×1 e.g. src/components/shared/dao-documents-v2/preview-dialog.tsx:405"
+      ]
+    },
+    {
+      "rule": "Tokens.mdx: rayons = rounded-lg (cartes) et rounded-md (boutons, champs) (+ rounded-full pour pastilles)",
+      "violations": 38,
+      "sample": [
+        "rounded×25 e.g. src/app/dao/[id]/components/ce-dao-view.tsx:311",
+        "rounded-sm×12 e.g. src/components/layout/login-form.tsx:165",
+        "rounded-[inherit]×1 e.g. src/components/ui/scroll-area.tsx:13"
+      ]
+    },
+    {
+      "rule": "Tokens.mdx: taille minimale 12 px (text-xs) — pas de text-[10px]/[11px]",
+      "violations": 0,
+      "sample": []
+    }
+  ],
+  "offenders": {
+    "rawPaletteColor": [],
+    "arbitraryValue": [
+      {
+        "token": "lg:grid-cols-[minmax(0,1fr)_minmax(18rem,22rem)]",
+        "kind": "layout/size",
+        "at": "src/app/dao/[id]/components/ce-dao-view.tsx:274"
+      },
+      {
+        "token": "lg:grid-cols-[minmax(0,1fr)_minmax(18rem,22rem)]",
+        "kind": "layout/size",
+        "at": "src/app/dao/[id]/components/sb-dao-view.tsx:363"
+      },
+      {
+        "token": "lg:grid-cols-[minmax(0,1fr)_minmax(18rem,22rem)]",
+        "kind": "layout/size",
+        "at": "src/app/dao/[id]/components/sm-dao-view.tsx:1095"
+      },
+      {
+        "token": "[data-radix-scroll-area-viewport]",
+        "kind": "layout/size",
+        "at": "src/app/dashboard/components/sm-dashboard.tsx:172"
+      },
+      {
+        "token": "min-h-[calc(100vh-200px)]",
+        "kind": "layout/size",
+        "at": "src/app/profile/page.tsx:35"
+      },
+      {
+        "token": "min-h-[calc(100vh-200px)]",
+        "kind": "layout/size",
+        "at": "src/app/profile/page.tsx:49"
+      },
+      {
+        "token": "focus:z-[60]",
+        "kind": "layout/size",
+        "at": "src/components/layout/header.tsx:112"
+      },
+      {
+        "token": "max-w-[calc(100vw-350px)]",
+        "kind": "layout/size",
+        "at": "src/components/layout/header.tsx:129"
+      },
+      {
+        "token": "z-[100]",
+        "kind": "layout/size",
+        "at": "src/components/layout/page-transition-manager.tsx:23"
+      },
+      {
+        "token": "[overflow-wrap:anywhere]",
+        "kind": "property",
+        "at": "src/components/shared/dao-documents-v2/documents-section.tsx:401"
+      },
+      {
+        "token": "[overflow-wrap:anywhere]",
+        "kind": "property",
+        "at": "src/components/shared/dao-documents-v2/documents-section.tsx:497"
+      },
+      {
+        "token": "[overflow-wrap:anywhere]",
+        "kind": "property",
+        "at": "src/components/shared/dao-documents-v2/documents-section.tsx:676"
+      },
+      {
+        "token": "max-h-[92vh]",
+        "kind": "layout/size",
+        "at": "src/components/shared/dao-documents-v2/preview-dialog.tsx:85"
+      },
+      {
+        "token": "[overflow-wrap:anywhere]",
+        "kind": "property",
+        "at": "src/components/shared/dao-documents-v2/preview-dialog.tsx:87"
+      },
+      {
+        "token": "max-h-[70vh]",
+        "kind": "layout/size",
+        "at": "src/components/shared/dao-documents-v2/preview-dialog.tsx:369"
+      },
+      {
+        "token": "[data-active-phase=\"true\"]",
+        "kind": "layout/size",
+        "at": "src/components/shared/lifecycle-tracker.tsx:113"
+      },
+      {
+        "token": "[&>svg+div]:translate-y-[-3px]",
+        "kind": "layout/size",
+        "at": "src/components/ui/alert.tsx:7"
+      },
+      {
+        "token": "max-h-[calc(100dvh-2rem)]",
+        "kind": "layout/size",
+        "at": "src/components/ui/dialog-styles.ts:7"
+      },
+      {
+        "token": "w-[calc(100%-2rem)]",
+        "kind": "layout/size",
+        "at": "src/components/ui/dialog-styles.ts:7"
+      },
+      {
+        "token": "min-h-[calc(100vh-200px)]",
+        "kind": "layout/size",
+        "at": "src/components/ui/loading-skeletons/page-skeletons.tsx:409"
+      },
+      {
+        "token": "rounded-[inherit]",
+        "kind": "radius",
+        "at": "src/components/ui/scroll-area.tsx:13"
+      },
+      {
+        "token": "p-[1px]",
+        "kind": "spacing",
+        "at": "src/components/ui/scroll-area.tsx:29"
+      },
+      {
+        "token": "p-[1px]",
+        "kind": "spacing",
+        "at": "src/components/ui/scroll-area.tsx:30"
+      },
+      {
+        "token": "h-[var(--radix-select-trigger-height)]",
+        "kind": "layout/size",
+        "at": "src/components/ui/select.tsx:87"
+      },
+      {
+        "token": "min-w-[var(--radix-select-trigger-width)]",
+        "kind": "layout/size",
+        "at": "src/components/ui/select.tsx:87"
+      },
+      {
+        "token": "h-[1px]",
+        "kind": "layout/size",
+        "at": "src/components/ui/separator.tsx:16"
+      },
+      {
+        "token": "w-[1px]",
+        "kind": "layout/size",
+        "at": "src/components/ui/separator.tsx:16"
+      },
+      {
+        "token": "z-[100]",
+        "kind": "layout/size",
+        "at": "src/components/ui/toast.tsx:19"
+      },
+      {
+        "token": "md:max-w-[420px]",
+        "kind": "layout/size",
+        "at": "src/components/ui/toast.tsx:19"
+      },
+      {
+        "token": "data-[swipe=end]:translate-x-[var(--radix-toast-swipe-end-x)]",
+        "kind": "layout/size",
+        "at": "src/components/ui/toast.tsx:28"
+      },
+      {
+        "token": "data-[swipe=move]:translate-x-[var(--radix-toast-swipe-move-x)]",
+        "kind": "layout/size",
+        "at": "src/components/ui/toast.tsx:28"
+      }
+    ],
+    "rawColorLiteral": [
+      {
+        "value": "#1a2332",
+        "at": "src/app/layout.tsx:54"
+      }
+    ],
+    "inlineStyle": [
+      {
+        "code": "width: `${strength}%`",
+        "at": "src/components/auth/password-strength-indicator.tsx:82"
+      },
+      {
+        "code": "width: `${item.progress}%`",
+        "at": "src/components/shared/dao-documents-v2/documents-section.tsx:512"
+      },
+      {
+        "code": "width: w, height: h",
+        "at": "src/components/shared/dao-documents-v2/preview-dialog.tsx:360"
+      },
+      {
+        "code": "width: w, height: h",
+        "at": "src/components/shared/dao-documents-v2/preview-dialog.tsx:361"
+      },
+      {
+        "code": "transform: `translateX(-${100 - (value || 0)}%)`",
+        "at": "src/components/ui/progress.tsx:19"
+      }
+    ],
+    "unknownColorToken": []
+  }
+}

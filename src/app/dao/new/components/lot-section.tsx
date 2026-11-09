@@ -5,6 +5,7 @@ import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
 import { Plus } from 'lucide-react';
 import { LotCard, type FormLot } from './lot-card';
+import { formatMAD } from '@/lib/format-amount';
 
 interface LotSectionProps {
   lots: FormLot[];
@@ -67,9 +68,9 @@ export function LotSection({ lots, onLotsChange, disabled, errors }: LotSectionP
 
       {/* Total Budget Display */}
       <div className="flex items-center justify-end border-t pt-4">
-        <div className="flex items-center gap-4 bg-primary/5 rounded-lg px-4 py-3">
+        <div className="flex items-center gap-4 bg-primary-subtle rounded-lg px-4 py-3">
           <span className="text-sm font-medium text-muted-foreground">Montant total estimé:</span>
-          <span className="text-lg font-bold text-primary">{totalBudget.toLocaleString('fr-FR')} MAD</span>
+          <span className="text-lg font-semibold text-primary-text">{formatMAD(totalBudget)}</span>
         </div>
       </div>
     </div>

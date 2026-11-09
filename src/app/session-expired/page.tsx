@@ -17,7 +17,7 @@ export default function SessionExpiredPage() {
 
   return (
     <div className="flex min-h-screen w-full flex-col items-center justify-center bg-gradient-to-br from-background to-muted p-4">
-      <Card className="w-full max-w-md shadow-xl border-primary/20">
+      <Card className="w-full max-w-md shadow-lg border-primary-border">
         <CardContent className="p-8">
           <div className="flex flex-col items-center space-y-6">
             <div className="relative">
@@ -32,7 +32,7 @@ export default function SessionExpiredPage() {
             </div>
             <div className="text-center space-y-2">
               <div className="text-2xl font-semibold text-primary">Session expirée</div>
-              <div className="text-muted-foreground">Déconnexion...</div>
+              <div className="text-muted-foreground">Déconnexion…</div>
             </div>
             <div className="w-full space-y-4 pt-4">
               <div className="space-y-3">

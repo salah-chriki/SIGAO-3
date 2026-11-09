@@ -23,7 +23,7 @@ import { StoreProvider } from '../store-provider';
 const renderProvider = () =>
   render(
     <StoreProvider>
-      <p>Contenu de l'application</p>
+      <p>Contenu de l’application</p>
     </StoreProvider>
   );
 
@@ -39,7 +39,7 @@ describe('StoreProvider', () => {
     });
     await act(async () => vi.advanceTimersByTimeAsync(1000));
     expect(screen.queryByRole('status')).not.toBeInTheDocument();
-    expect(screen.getByText("Contenu de l'application")).toBeInTheDocument();
+    expect(screen.getByText("Contenu de l’application")).toBeInTheDocument();
   });
 
   it('shows the frame and an announced loading status instead of a blank screen while the restore runs', async () => {
@@ -47,7 +47,7 @@ describe('StoreProvider', () => {
     await act(async () => vi.advanceTimersByTimeAsync(200));
     expect(screen.getByRole('status')).toHaveTextContent('Chargement de votre session…');
     expect(screen.getByAltText('ONSSA')).toBeInTheDocument();
-    expect(screen.queryByText("Contenu de l'application")).not.toBeInTheDocument();
+    expect(screen.queryByText("Contenu de l’application")).not.toBeInTheDocument();
   });
 
   it('says the load is slow after 5 seconds, then shows the app once the restore ends', async () => {
@@ -59,6 +59,6 @@ describe('StoreProvider', () => {
       resolveRestore(true);
     });
     expect(screen.queryByRole('status')).not.toBeInTheDocument();
-    expect(screen.getByText("Contenu de l'application")).toBeInTheDocument();
+    expect(screen.getByText("Contenu de l’application")).toBeInTheDocument();
   });
 });

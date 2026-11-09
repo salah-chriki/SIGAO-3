@@ -9,12 +9,12 @@ import { WCAG_TAGS } from '../helpers/a11y';
 /**
  * "Documents du DAO" v2 (ux-audit phase 3), end to end on a stack with both flags on:
  *   API  DocumentManagement:DossierV2Enabled=true   web  NEXT_PUBLIC_DAO_DOCUMENTS_V2=1
- * Run with E2E_DAO_DOCUMENTS_V2=1 (skipped otherwise, so the v1 suite is unaffected).
+ * Skipped when E2E_DAO_DOCUMENTS_V2=0 (v2 switched off).
  *
  * ST assembles the dossier slot by slot (Word + Excel files) → submits; SM reads by downloading → transmits;
  * CE reads each piece in the page preview, by keyboard → validates. axe (WCAG 2.1 A/AA) on the section: 0 violations.
  */
-test.skip(process.env.E2E_DAO_DOCUMENTS_V2 !== '1', 'needs the v2 flags on the API and the web app');
+test.skip(process.env.E2E_DAO_DOCUMENTS_V2 === '0', 'v2 switched off on the API and the web app');
 
 const SAMPLES = path.resolve(process.cwd(), 'e2e/fixtures/files/dossier-v2');
 const file = (name: string, sample: string) => ({
@@ -58,7 +58,7 @@ test('Dossier v2: ST assembles, SM and CE read, CE validates', async ({ asRole }
   });
 
   await test.step('ST fills each slot (Word) and adds a bordereau (Excel)', async () => {
-    await addTo(st, stSection, /Ajouter l'avis/, [file('Avis_AO.docx', 'cps.docx')]);
+    await addTo(st, stSection, /Ajouter l’avis/, [file('Avis_AO.docx', 'cps.docx')]);
     await addTo(st, stSection, /Ajouter le RC/, [file('RC_AO.docx', 'cps.docx')]);
     await addTo(st, stSection, /Ajouter le CPS/, [file('CPS_AO.docx', 'cps.docx')]);
     await expect(stSection.getByText(/Manque : Note de présentation\. Le DAO ne peut pas être soumis avant/)).toBeVisible();
@@ -71,8 +71,8 @@ test('Dossier v2: ST assembles, SM and CE read, CE validates', async ({ asRole }
   });
 
   await test.step('ST submits to the SM (server checks the pieces)', async () => {
-    await st.getByRole('button', { name: /Soumettre pour Validation/i }).click();
-    await st.getByRole('button', { name: /Confirmer la Soumission/i }).click();
+    await st.getByRole('button', { name: /Soumettre pour validation/i }).click();
+    await st.getByRole('dialog').getByRole('button', { name: 'Soumettre', exact: true }).click();
     await expect(st.getByText(/Validation SM/i).first()).toBeVisible({ timeout: 15_000 });
   });
 
@@ -83,8 +83,13 @@ test('Dossier v2: ST assembles, SM and CE read, CE validates', async ({ asRole }
     await consultAllDocumentsViaUi(sm);
     await sm.getByRole('button', { name: /Transmettre (à la|au) CE pour Validation/i }).click();
     await sm.locator('#dao-reference').fill(`V2/${Date.now().toString().slice(-6)}`);
-    await sm.getByRole('button', { name: /Confirmer et Transmettre/i }).click();
-    await expect(sm.getByRole('button', { name: /Transmettre (à la|au) CE pour Validation/i })).toBeHidden({ timeout: 15_000 });
+    // the reference's uniqueness check runs after typing; the dialog refuses (and stays open) until it's done
+    const dialog = sm.getByRole('dialog');
+    await expect(async () => {
+      await dialog.getByRole('button', { name: 'Transmettre au CE', exact: true }).click();
+      await expect(dialog).toBeHidden({ timeout: 3_000 });
+    }).toPass({ timeout: 20_000 });
+    await expect(sm.getByRole('region', { name: 'Statut du dossier' })).toContainText('Validation CE', { timeout: 15_000 });
   });
 
   // ---------------- CE ----------------
@@ -142,9 +147,10 @@ test('Dossier v2: ST assembles, SM and CE read, CE validates', async ({ asRole }
 
   await test.step('CE validates (server checks the reads)', async () => {
     await ce.getByRole('tab', { name: 'Action', exact: true }).click();
-    await ce.getByRole('button', { name: /Valider l'Appel d'Offres/i }).click();
-    await ce.getByRole('dialog').getByRole('button', { name: /^Confirmer$/i }).click();
-    await expect(ce.getByRole('button', { name: /Valider l'Appel d'Offres/i })).toBeHidden({ timeout: 15_000 });
+    await ce.getByRole('button', { name: /Valider l’appel d’offres/i }).click();
+    await ce.getByRole('dialog').getByRole('button', { name: 'Valider l’appel d’offres', exact: true }).click();
+    await expect(ce.getByRole('dialog')).toBeHidden({ timeout: 15_000 });
+    await expect(ce.getByRole('region', { name: 'Statut du dossier' })).toContainText('Validation estimation SB', { timeout: 15_000 });
   });
 
   await test.step('mobile 375 px: the section fits, nothing inside it overflows', async () => {

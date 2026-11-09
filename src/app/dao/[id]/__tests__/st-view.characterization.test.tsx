@@ -1,9 +1,9 @@
 /**
  * Characterization of StDaoView (cleanup hotspot #2): the 1,059-line component that holds the ST draft form,
  * the ST workflow steps (submit, contract signature, execution, reception, payment corrections) and their
- * rendering. Pins the outline per stage, every button's effect through the crawler, and the draft form's
+ * rendering. Pins the outline per stage, every button’s effect through the crawler, and the draft form’s
  * save/submit payloads with their guards. Shared children are stubbed; the lot editor (dao/new components)
- * stays real because editing lots is part of this view's behavior.
+ * stays real because editing lots is part of this view’s behavior.
  *
  * Snapshots are the current behavior; never update them to make a refactoring pass.
  */
@@ -77,6 +77,9 @@ const sent = (before: Project) =>
     );
 
 beforeEach(() => {
+  // These tests pin the role views against the original "Documents du DAO" component (download-based reads, 3 required
+  // pieces). v2, the default, is covered by dao-documents-v2/__tests__ and the Playwright specs.
+  window.__SIGAO_FLAGS__ = { DAO_DOCUMENTS_V2: false };
   freezeClock();
   installFetchStub();
 });
@@ -200,6 +203,15 @@ describe('StDaoView: the draft form', () => {
     prepare(p);
     view(p);
     const submit = screen.getAllByRole('button').find(b => /Soumettre/.test(b.textContent || ''))!;
+    // a missing piece is shown before the click: the button waits, with the reason under it
+    if ((submit as HTMLButtonElement).disabled) {
+      expect({
+        submitDisabled: true,
+        reason: document.getElementById('st-submit-blocked')?.textContent,
+        sent: sent(p),
+      }).toMatchSnapshot();
+      return;
+    }
     await userEvent.click(submit);
     const confirm = dialog()
       .getAllByRole('button')

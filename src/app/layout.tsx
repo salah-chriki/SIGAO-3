@@ -16,8 +16,8 @@ export const viewport: Viewport = {
 };
 export const metadata: Metadata = {
   title: 'SIGAO',
-  description: "Système Informatique de Gestion d'Appels d'Offres",
-  keywords: "Tenders Manager, appels d'offres, gestion, tenders, procurement",
+  description: "Système Informatique de Gestion d’Appels d’Offres",
+  keywords: "Tenders Manager, appels d’offres, gestion, tenders, procurement",
   authors: [{ name: 'Tenders Manager' }],
   viewport: 'width=device-width, initial-scale=1, maximum-scale=5',
   robots: 'noindex, nofollow', // Since this is internal
@@ -50,6 +50,7 @@ export default async function RootLayout({
         <link rel="dns-prefetch" href={apiHost} />
         {/* Optimize rendering */}
         <meta name="color-scheme" content="light dark" />
+        {/* design-token-ignore: a meta tag needs a literal colour (browser chrome) */}
         <meta name="theme-color" content="#1a2332" />
       </head>
       <body className={cn('font-body antialiased', inter.variable, jetbrainsMono.variable)} suppressHydrationWarning>

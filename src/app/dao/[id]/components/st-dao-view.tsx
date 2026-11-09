@@ -1,11 +1,12 @@
 'use client';
 
 import type { Project, User, Document, ProjectStage, Priority, Nature, PassationMode } from '@/lib/types';
-import { actionDateDisabled } from '@/lib/action-date';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
+import { EmptyState } from '@/components/ui/empty-state';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import { Label } from '@/components/ui/label';
+import { SearchableSelect } from '@/components/ui/searchable-select';
 import { Input } from '@/components/ui/input';
 import {
   FileSignature,
@@ -20,7 +21,6 @@ import {
   FileText,
   Plus,
   Trash2,
-  Loader2,
 } from 'lucide-react';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { useFormDraft } from '@/hooks/use-form-draft';
@@ -47,8 +47,6 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Calendar } from '@/components/ui/calendar';
 import { cn, completePreviousStage } from '@/lib/utils';
-import { format } from 'date-fns';
-import { fr } from 'date-fns/locale';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -75,7 +73,10 @@ import type { FormLot } from '@/app/dao/new/components/lot-card';
 import { hasUserPermission } from '@/lib/user-permissions';
 import { useDocumentConsultation } from '@/hooks/useDocumentConsultation';
 // import { useDocumentValidation } from '@/hooks/useDocumentValidation'; // Disabled — validation feature turned off
-import { checkPhaseGating, getPhaseGatingWarningMessage } from '@/lib/phase-gating';
+import { checkPhaseGating, gateBlockedReason, getPhaseGatingWarningMessage } from '@/lib/phase-gating';
+import { ActionDialogWithDate } from '@/components/shared/action-dialog-with-date';
+import { DecisionDialog } from '@/components/ui/decision-dialog';
+import { formatMAD } from '@/lib/format-amount';
 
 interface StDaoViewProps {
   project: Project;
@@ -159,6 +160,12 @@ export default function StDaoView({ project: initialProject, user }: StDaoViewPr
   // const { getAllValidations } = useDocumentValidation(project.id || ''); // Disabled — validation feature turned off
 
   const [comments, setComments] = useState('');
+  // Dialogs that stay open until their save has succeeded (and so keep what was typed after a failure)
+  const [terminationOpen, setTerminationOpen] = useState(false);
+  const [commissionOpen, setCommissionOpen] = useState(false);
+  const [receptionOpen, setReceptionOpen] = useState(false);
+  // The draft button's own spinner: the shared isLoading also runs during the other actions
+  const [savingDraft, setSavingDraft] = useState(false);
   const [receptionStatus, setReceptionStatus] = useState<'Validé' | 'Non validé'>('Validé');
   const [commissionMembers, setCommissionMembers] = useState<{ firstName: string; lastName: string }[]>([
     { firstName: '', lastName: '' },
@@ -204,8 +211,6 @@ export default function StDaoView({ project: initialProject, user }: StDaoViewPr
     setProjectMasterId(d.projectMasterId);
   };
   const [isLaunchDatePickerOpen, setIsLaunchDatePickerOpen] = useState(false);
-  const [isActionDatePickerOpen, setIsActionDatePickerOpen] = useState(false);
-  const [actionDate, setActionDate] = useState<Date | undefined>();
 
   const lastActionDate = useMemo(() => {
     if (project.history.length === 0) return new Date();
@@ -220,15 +225,7 @@ export default function StDaoView({ project: initialProject, user }: StDaoViewPr
     revisions.length > 0
       ? [...revisions].sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime())[0]
       : null;
-  const handleDialogOpen = (open: boolean) => {
-    if (!open) {
-      setIsActionDatePickerOpen(false);
-      return;
-    }
-    const today = new Date();
-    const defaultDate = today;
-    setActionDate(defaultDate);
-  };
+
 
   useEffect(() => {
     const checkDirty = () => {
@@ -256,30 +253,43 @@ export default function StDaoView({ project: initialProject, user }: StDaoViewPr
     checkDirty();
   }, [title, description, launchDate, documents, lots, priority, nature, passationMode, projectMasterId, initialState]);
 
+  // A project's priority, nature, mode and launch date are taken over when it is chosen, but only the values the
+  // project actually has (no reset to defaults), and the user is told which fields changed
   const handleProjectMasterChange = (newPmId: string) => {
     setProjectMasterId(newPmId);
-
-    // Find the project master and update fields immediately
     const pm = projectMasters.find(p => String(p.id) === String(newPmId));
-
-    if (pm) {
-      // Update Priority (with fallback to current or default)
-      const newPriority = (pm.priority as Priority) || 'Moyenne';
-      setPriority(newPriority);
-
-      // Update Nature
-      const newNature = (pm.nature as Nature) || 'Services';
-      setNature(newNature);
-
-      // Update Passation Mode
-      const newMode = (pm.passationMode as PassationMode) || 'AO';
-      setPassationMode(newMode);
-
-      if (pm.expectedLaunchDate) {
-        setLaunchDate(parseApiDate(pm.expectedLaunchDate) ?? undefined);
-      }
+    if (!pm) return;
+    const changed: string[] = [];
+    if (pm.priority && pm.priority !== priority) {
+      setPriority(pm.priority as Priority);
+      changed.push('priorité');
+    }
+    if (pm.nature && pm.nature !== nature) {
+      setNature(pm.nature as Nature);
+      changed.push('nature');
+    }
+    if (pm.passationMode && pm.passationMode !== passationMode) {
+      setPassationMode(pm.passationMode as PassationMode);
+      changed.push('mode de passation');
+    }
+    const pmLaunch = pm.expectedLaunchDate ? parseApiDate(pm.expectedLaunchDate) ?? undefined : undefined;
+    if (pmLaunch && pmLaunch.getTime() !== launchDate?.getTime()) {
+      setLaunchDate(pmLaunch);
+      changed.push('date de lancement');
+    }
+    if (changed.length > 0) {
+      toast({
+        title: 'Champs repris du projet',
+        description: `${changed.join(', ')} : valeurs de « ${pm.title} ». Vous pouvez les modifier.`,
+      });
     }
   };
+
+  // The "Projet associé" list can be long: it is searchable (SearchableSelect)
+  const projectMasterOptions = useMemo(
+    () => projectMasters.map(pm => ({ value: String(pm.id), label: pm.title })),
+    [projectMasters]
+  );
 
   const handleSaveDraft = async () => {
     setIsLoading(true);
@@ -342,7 +352,7 @@ export default function StDaoView({ project: initialProject, user }: StDaoViewPr
     }
   };
 
-  const handleSubmitForValidation = async (submissionDate: Date) => {
+  const handleSubmitForValidation = async (submissionDate: Date): Promise<boolean> => {
     // Validate lots
     if (!areLotsValid(lots)) {
       const errorDetails = handleApiError(
@@ -350,7 +360,7 @@ export default function StDaoView({ project: initialProject, user }: StDaoViewPr
         'validation de formulaire'
       );
       toast({ variant: 'destructive', title: 'Erreur', description: errorDetails.userMessage });
-      return;
+      return false;
     }
     if (!title || !launchDate) {
       const errorDetails = handleApiError(
@@ -358,7 +368,7 @@ export default function StDaoView({ project: initialProject, user }: StDaoViewPr
         'validation de formulaire'
       );
       toast({ variant: 'destructive', title: 'Erreur', description: errorDetails.userMessage });
-      return;
+      return false;
     }
 
     // Check document requirements and consultation
@@ -370,7 +380,7 @@ export default function StDaoView({ project: initialProject, user }: StDaoViewPr
         description: getPhaseGatingWarningMessage(gatingCheck, PROJECT_STAGES.ELABORATION),
         duration: 10000,
       });
-      return;
+      return false;
     }
 
     setIsLoading(true);
@@ -455,16 +465,18 @@ export default function StDaoView({ project: initialProject, user }: StDaoViewPr
       }
 
       showSuccess('Soumis!', 'Le projet a été envoyé au Service Marché pour validation.');
+      return true;
     } catch (error) {
       handleApiError(error, 'soumission du projet pour validation');
+      return false;
     } finally {
       setIsLoading(false);
     }
   };
 
-  const handleSignContract = async (submissionDate: Date, marketId?: string) => {
+  const handleSignContract = async (submissionDate: Date, marketId?: string): Promise<boolean> => {
     const targetMarket = project.markets?.find(m => m.id === marketId);
-    if (!targetMarket?.contract) return;
+    if (!targetMarket?.contract) return false;
 
     setIsLoading(true);
     try {
@@ -500,15 +512,17 @@ export default function StDaoView({ project: initialProject, user }: StDaoViewPr
           userRole: 'SB',
           actorId: user.id,
           projectId: project.id,
-          message: `Le contrat pour le marché "${targetMarket.reference}" attend l'engagement budgétaire.`,
+          message: `Le contrat pour le marché "${targetMarket.reference}" attend l’engagement budgétaire.`,
         });
       }
       showSuccess(
         'Signé!',
         `Signature technique appliquée pour ${targetMarket.reference}. Le contrat est transmis pour engagement budgétaire.`
       );
+      return true;
     } catch (error) {
       handleApiError(error, 'signature du contrat');
+      return false;
     } finally {
       setIsLoading(false);
     }
@@ -545,6 +559,7 @@ export default function StDaoView({ project: initialProject, user }: StDaoViewPr
       showSuccess('Suspension demandée', 'La demande a été transmise au Service Marché.');
     } catch (error) {
       handleApiError(error, 'demande de suspension');
+      return false;
     } finally {
       setIsLoading(false);
     }
@@ -577,6 +592,7 @@ export default function StDaoView({ project: initialProject, user }: StDaoViewPr
       showSuccess('Résiliation demandée', 'La demande a été transmise au Service Marché.');
     } catch (error) {
       handleApiError(error, 'demande de résiliation');
+      return false;
     } finally {
       setIsLoading(false);
     }
@@ -601,9 +617,10 @@ export default function StDaoView({ project: initialProject, user }: StDaoViewPr
         ],
       };
       await updateProject(updatedProject);
-      showSuccess('Réception Demandée', 'Le processus de réception a été initié.');
+      showSuccess('Réception demandée', 'Le processus de réception a été initié.');
     } catch (error) {
       handleApiError(error, 'demande de réception');
+      return false;
     } finally {
       setIsLoading(false);
     }
@@ -637,7 +654,7 @@ export default function StDaoView({ project: initialProject, user }: StDaoViewPr
         ],
       };
       await updateProject(updatedProject);
-      showSuccess('Commission Désignée', 'La commission de réception a été enregistrée.');
+      showSuccess('Commission désignée', 'La commission de réception a été enregistrée.');
       return true; // Indicate success for closing dialog
     } catch (error) {
       handleApiError(error, 'désignation de la commission de réception');
@@ -650,11 +667,11 @@ export default function StDaoView({ project: initialProject, user }: StDaoViewPr
   const handleReception = async () => {
     if (receptionStatus === 'Non validé' && !comments) {
       const errorDetails = handleApiError(
-        new Error("Les remarques sont obligatoires si la réception n'est pas validée."),
+        new Error("Les remarques sont obligatoires si la réception n’est pas validée."),
         'validation de formulaire'
       );
       toast({ variant: 'destructive', title: 'Erreur', description: errorDetails.userMessage });
-      return;
+      return false;
     }
 
     setIsLoading(true);
@@ -701,9 +718,11 @@ export default function StDaoView({ project: initialProject, user }: StDaoViewPr
 
       await updateProject(updatedProject);
 
-      showSuccess('Réception Traitée', `Le rapport de réception a été enregistré comme: ${receptionStatus}`);
+      showSuccess('Réception traitée', `Le rapport de réception a été enregistré comme: ${receptionStatus}`);
+      return true;
     } catch (error) {
       handleApiError(error, 'traitement de la réception');
+      return false;
     } finally {
       setIsLoading(false);
     }
@@ -732,9 +751,10 @@ export default function StDaoView({ project: initialProject, user }: StDaoViewPr
         });
       }
 
-      showSuccess('Facture Certifiée', 'La facture est prête pour le processus de paiement.');
+      showSuccess('Facture certifiée', 'La facture est prête pour le processus de paiement.');
     } catch (error) {
       toast({ variant: 'destructive', title: 'Erreur', description: 'Échec de la certification de la facture.' });
+      return false;
     } finally {
       setIsLoading(false);
     }
@@ -760,9 +780,10 @@ export default function StDaoView({ project: initialProject, user }: StDaoViewPr
       };
       await updateProject(updatedProject);
 
-      showSuccess('Projet Clôturé', 'La réception définitive a été prononcée.');
+      showSuccess('Projet clôturé', 'La réception définitive a été prononcée.');
     } catch (error) {
       toast({ variant: 'destructive', title: 'Erreur', description: 'Échec de la clôture du projet.' });
+      return false;
     } finally {
       setIsLoading(false);
     }
@@ -794,7 +815,7 @@ export default function StDaoView({ project: initialProject, user }: StDaoViewPr
         });
       }
 
-      showSuccess('Corrections Soumises', 'Les corrections ont été transmises au Service Marché pour resoumission.');
+      showSuccess('Corrections soumises', 'Les corrections ont été transmises au Service Marché pour resoumission.');
     } catch (error) {
       toast({ variant: 'destructive', title: 'Erreur', description: 'Échec de la soumission des corrections.' });
     } finally {
@@ -807,7 +828,16 @@ export default function StDaoView({ project: initialProject, user }: StDaoViewPr
   const pmDirectionAbbr = selectedProjectMaster ? directionAbbrMap.get(selectedProjectMaster.directionId) : '';
   const pmDivisionAbbr = selectedProjectMaster ? divisionAbbrMap.get(selectedProjectMaster.divisionId) : '';
 
-  const isFormSubmittable = !!title && !!budget && !!launchDate;
+  // Why "Soumettre" is disabled, from the same checks the submission runs, shown under the button
+  const missingFields = [!title && 'le titre', !launchDate && 'la date prévue pour le lancement'].filter(Boolean);
+  const submitBlockedReason = !areLotsValid(lots)
+    ? 'Complétez chaque lot (titre et budget) pour soumettre.'
+    : missingFields.length > 0
+      ? `Renseignez ${missingFields.join(' et ')} pour soumettre.`
+      : gateBlockedReason(
+          // computed on every render, so guard against a documents value that isn't a list yet
+          checkPhaseGating(Array.isArray(documents) ? documents : [], PROJECT_STAGES.ELABORATION, getConsultedIds(), undefined, user.id)
+        );
 
   const handleMemberChange = (index: number, field: 'firstName' | 'lastName', value: string) => {
     const newMembers = [...commissionMembers];
@@ -835,15 +865,15 @@ export default function StDaoView({ project: initialProject, user }: StDaoViewPr
             <Card>
               <CardHeader>
                 <CardTitle>Élaboration du DAO</CardTitle>
-                <CardDescription>Modifiez les détails du Dossier d'Appel d'Offres.</CardDescription>
+                <CardDescription>Modifiez les détails du dossier d’Appel d’Offres.</CardDescription>
               </CardHeader>
               <CardContent className="space-y-6">
                 <DraftRestoreBanner draft={elaborationDraft} onRestore={restoreElaborationDraft} />
                 <DraftSavedStatus savedAt={elaborationDraft.savedAt} />
                 {latestSmRevision !== null && latestSmRevision.treated === false && (
-                  <Alert variant="destructive" className="border-destructive/50 bg-destructive/5">
+                  <Alert variant="destructive" className="border-destructive-border bg-destructive-subtle">
                     <div className="flex items-start">
-                      <AlertTriangle className="h-5 w-5 text-destructive mt-0.5 flex-shrink-0" />
+                      <AlertTriangle className="h-5 w-5 text-destructive mt-1 flex-shrink-0" />
                       <div className="ml-3">
                         <AlertTitle className="text-destructive font-semibold">Corrections requises</AlertTitle>
                         <AlertDescription className="text-destructive mt-2">
@@ -860,7 +890,7 @@ export default function StDaoView({ project: initialProject, user }: StDaoViewPr
 
                 <div className="grid md:grid-cols-2 gap-6">
                   <div className="space-y-2">
-                    <Label htmlFor="project-title">Titre de l'appel d'offres *</Label>
+                    <Label htmlFor="project-title">Titre de l’appel d’offres *</Label>
                     <Input
                       id="project-title"
                       value={title}
@@ -871,30 +901,27 @@ export default function StDaoView({ project: initialProject, user }: StDaoViewPr
                     />
                   </div>
                   <div className="space-y-2">
-                    <Label>Projet associé *</Label>
-                    <Select value={projectMasterId} onValueChange={handleProjectMasterChange} disabled={isLoading}>
-                      <SelectTrigger>
-                        <SelectValue placeholder="Sélectionner un projet parent" />
-                      </SelectTrigger>
-                      <SelectContent>
-                        {projectMasters.map(pm => (
-                          <SelectItem key={pm.id} value={pm.id}>
-                            {pm.title}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
+                    <Label htmlFor="edit-project-master">Projet associé *</Label>
+                    <SearchableSelect
+                      id="edit-project-master"
+                      value={projectMasterId}
+                      onChange={handleProjectMasterChange}
+                      options={projectMasterOptions}
+                      placeholder="Sélectionner un projet parent"
+                      searchPlaceholder="Rechercher un projet…"
+                      disabled={isLoading}
+                    />
                   </div>
                 </div>
 
                 <div className="grid md:grid-cols-2 gap-6">
                   <div className="space-y-2">
-                    <Label>Direction</Label>
-                    <Input value={directionAbbr} readOnly disabled />
+                    <Label htmlFor="edit-direction">Direction</Label>
+                    <Input id="edit-direction" value={directionAbbr} readOnly />
                   </div>
                   <div className="space-y-2">
-                    <Label>Division</Label>
-                    <Input value={divisionAbbr} readOnly disabled />
+                    <Label htmlFor="edit-division">Division</Label>
+                    <Input id="edit-division" value={divisionAbbr} readOnly />
                   </div>
                 </div>
 
@@ -903,9 +930,9 @@ export default function StDaoView({ project: initialProject, user }: StDaoViewPr
 
                 <div className="grid md:grid-cols-2 gap-6">
                   <div className="space-y-2">
-                    <Label>Priorité</Label>
+                    <Label htmlFor="edit-priority">Priorité</Label>
                     <Select value={priority} onValueChange={v => setPriority(v as Priority)} disabled={isLoading}>
-                      <SelectTrigger>
+                      <SelectTrigger id="edit-priority">
                         <SelectValue placeholder="Priorité" />
                       </SelectTrigger>
                       <SelectContent>
@@ -916,11 +943,12 @@ export default function StDaoView({ project: initialProject, user }: StDaoViewPr
                     </Select>
                   </div>
                   <div className="space-y-2">
-                    <Label>Date prévue pour le lancement *</Label>
+                    <Label htmlFor="edit-launch-date">Date prévue pour le lancement *</Label>
                     <Popover open={isLaunchDatePickerOpen} onOpenChange={setIsLaunchDatePickerOpen}>
                       <PopoverTrigger asChild>
                         <Button
-                          variant={'outline'}
+                          id="edit-launch-date"
+                          variant="outline"
                           className={cn(
                             'w-full justify-start text-left font-normal',
                             !launchDate && 'text-muted-foreground'
@@ -950,9 +978,9 @@ export default function StDaoView({ project: initialProject, user }: StDaoViewPr
 
                 <div className="grid md:grid-cols-2 gap-6">
                   <div className="space-y-2">
-                    <Label>Nature des travaux</Label>
+                    <Label htmlFor="edit-nature">Nature des travaux</Label>
                     <Select value={nature} onValueChange={v => setNature(v as Nature)} disabled={isLoading}>
-                      <SelectTrigger>
+                      <SelectTrigger id="edit-nature">
                         <SelectValue placeholder="Nature" />
                       </SelectTrigger>
                       <SelectContent>
@@ -963,13 +991,13 @@ export default function StDaoView({ project: initialProject, user }: StDaoViewPr
                     </Select>
                   </div>
                   <div className="space-y-2">
-                    <Label>Mode passation</Label>
+                    <Label htmlFor="edit-passation">Mode de passation</Label>
                     <Select
                       value={passationMode}
                       onValueChange={v => setPassationMode(v as PassationMode)}
                       disabled={isLoading}
                     >
-                      <SelectTrigger>
+                      <SelectTrigger id="edit-passation">
                         <SelectValue placeholder="Mode" />
                       </SelectTrigger>
                       <SelectContent>
@@ -1000,78 +1028,45 @@ export default function StDaoView({ project: initialProject, user }: StDaoViewPr
                 />
               </CardContent>
               <CardFooter>
-                <Button variant="outline" onClick={handleSaveDraft} disabled={isLoading || !isDirty}>
-                  {isLoading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Save className="mr-2 h-4 w-4" />}
-                  Enregistrer le Brouillon
+                <Button
+                  variant="outline"
+                  onClick={async () => {
+                    setSavingDraft(true);
+                    try {
+                      await handleSaveDraft();
+                    } finally {
+                      setSavingDraft(false);
+                    }
+                  }}
+                  disabled={isLoading || !isDirty}
+                  loading={savingDraft}
+                >
+                  {!savingDraft && <Save aria-hidden="true" />}
+                  Enregistrer le brouillon
                 </Button>
-                <Dialog onOpenChange={handleDialogOpen}>
-                  <DialogTrigger asChild>
-                    <Button className="ml-auto" disabled={!isFormSubmittable || isLoading}>
-                      {isLoading ? (
-                        <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                      ) : (
+                <div className="ml-auto flex flex-col items-end gap-1">
+                  <ActionDialogWithDate
+                    triggerButton={
+                      <Button
+                        disabled={!!submitBlockedReason || isLoading}
+                        aria-describedby={submitBlockedReason ? 'st-submit-blocked' : undefined}
+                      >
                         <Send className="mr-2 h-4 w-4" />
-                      )}
-                      Soumettre pour Validation
-                    </Button>
-                  </DialogTrigger>
-                  <DialogContent>
-                    <DialogHeader>
-                      <DialogTitle>Confirmer la soumission ?</DialogTitle>
-                      <DialogDescription>
-                        Le DAO sera soumis au Service Marché pour validation. Vous pouvez ajuster la date de soumission
-                        si nécessaire.
-                      </DialogDescription>
-                    </DialogHeader>
-                    <div className="space-y-2 py-4">
-                      <Label>Date de soumission</Label>
-                      <Popover open={isActionDatePickerOpen} onOpenChange={setIsActionDatePickerOpen}>
-                        <PopoverTrigger asChild>
-                          <Button
-                            variant={'outline'}
-                            className={cn(
-                              'w-full justify-start text-left font-normal',
-                              !actionDate && 'text-muted-foreground'
-                            )}
-                          >
-                            <CalendarIcon className="mr-2 h-4 w-4" />
-                            {actionDate ? (
-                              format(actionDate, 'd MMMM yyyy', { locale: fr })
-                            ) : (
-                              <span>Choisir une date</span>
-                            )}
-                          </Button>
-                        </PopoverTrigger>
-                        <PopoverContent className="w-auto p-0">
-                          <Calendar
-                            disabled={actionDateDisabled(lastActionDate)}
-                            mode="single"
-                            selected={actionDate}
-                            onSelect={d => {
-                              if (d) setActionDate(d);
-                              setIsActionDatePickerOpen(false);
-                            }}
-                            initialFocus
-                          />
-                        </PopoverContent>
-                      </Popover>
-                    </div>
-                    <DialogFooter>
-                      <DialogClose asChild>
-                        <Button variant="outline">Annuler</Button>
-                      </DialogClose>
-                      <DialogClose asChild>
-                        <Button
-                          onClick={() => actionDate && handleSubmitForValidation(actionDate)}
-                          disabled={!actionDate || isLoading}
-                        >
-                          {isLoading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-                          Confirmer la Soumission
-                        </Button>
-                      </DialogClose>
-                    </DialogFooter>
-                  </DialogContent>
-                </Dialog>
+                        Soumettre pour validation
+                      </Button>
+                    }
+                    title="Soumettre le DAO au Service Marché ?"
+                    description="Le DAO, avec vos dernières modifications, sera soumis au Service Marché pour validation."
+                    onConfirm={date => handleSubmitForValidation(date)}
+                    lastActionDate={lastActionDate}
+                    confirmButtonText="Soumettre"
+                  />
+                  {submitBlockedReason && (
+                    <p id="st-submit-blocked" role="status" className="text-right text-sm text-warning-text">
+                      {submitBlockedReason}
+                    </p>
+                  )}
+                </div>
               </CardFooter>
             </Card>
           )}
@@ -1085,12 +1080,12 @@ export default function StDaoView({ project: initialProject, user }: StDaoViewPr
                 </CardDescription>
               </CardHeader>
               <CardContent className="space-y-4">
-                <div className="bg-info/5 border border-info/30 rounded-lg p-4 flex items-start gap-4 mb-4">
-                  <div className="p-2 bg-info/10 rounded-full flex-shrink-0">
+                <div className="bg-info-subtle border border-info-border rounded-lg p-4 flex items-start gap-4 mb-4">
+                  <div className="p-2 bg-info-subtle rounded-full flex-shrink-0">
                     <FileText className="h-5 w-5 text-info" />
                   </div>
                   <div className="flex-1">
-                    <h4 className="font-semibold text-info-text text-sm">Gestion des Documents</h4>
+                    <h4 className="font-semibold text-info-text text-sm">Gestion des documents</h4>
                     <p className="text-xs text-info-text mt-1">
                       Vous pouvez consulter ou ajouter des documents avant de signer.
                     </p>
@@ -1098,7 +1093,7 @@ export default function StDaoView({ project: initialProject, user }: StDaoViewPr
                   <Button
                     size="sm"
                     variant="outline"
-                    className="border-info/40 text-info-text hover:bg-info/10 hover:text-info-text"
+                    className="border-info-border text-info-text hover:bg-info-subtle hover:text-info-text"
                     onClick={() => setActiveTab('dao')}
                   >
                     Gérer les documents
@@ -1120,10 +1115,10 @@ export default function StDaoView({ project: initialProject, user }: StDaoViewPr
                       .map(lot => {
                         const bid = lot.bids?.find(b => b.id === lot.awardedBidId);
                         const amount =
-                          typeof bid?.amount === 'number' ? `${bid.amount.toLocaleString('fr-FR')} MAD` : '-';
-                        return `Lot ${lot.lotNumber}: ${bid?.companyName || '-'}${amount !== '-' ? ` (${amount})` : ''}`;
+                          typeof bid?.amount === 'number' ? `${formatMAD(bid.amount)}` : '—';
+                        return `Lot ${lot.lotNumber}: ${bid?.companyName || '—'}${amount !== '—' ? ` (${amount})` : ''}`;
                       })
-                      .join(' • ') || '-';
+                      .join(' • ') || '—';
 
                   return (
                     <div
@@ -1131,90 +1126,33 @@ export default function StDaoView({ project: initialProject, user }: StDaoViewPr
                       className="flex items-center justify-between p-4 border rounded-lg"
                     >
                       <div className="space-y-1">
-                        <p className="font-medium">{market.reference || '-'}</p>
+                        <p className="font-medium">{market.reference || '—'}</p>
                         <p className="text-sm text-muted-foreground">Lots: {lotTitles}</p>
                         <p className="text-sm text-muted-foreground">Attributaires: {awardedLine}</p>
                         <p className="text-sm font-semibold">
-                          Montant attribué: {totalAwarded > 0 ? `${totalAwarded.toLocaleString('fr-FR')} MAD` : '-'}
+                          Montant attribué: {totalAwarded > 0 ? `${formatMAD(totalAwarded)}` : '—'}
                         </p>
                       </div>
-                      <Dialog onOpenChange={open => handleDialogOpen(open)}>
-                        <DialogTrigger asChild>
-                          <Button size="sm" disabled={isLoading}>
-                            {isLoading ? (
-                              <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                            ) : (
-                              <FileSignature className="mr-2 h-4 w-4" />
-                            )}
+                      <ActionDialogWithDate
+                        triggerButton={
+                          <Button size="sm">
+                            <FileSignature className="mr-2 h-4 w-4" />
                             Signer
                           </Button>
-                        </DialogTrigger>
-                        <DialogContent>
-                          <DialogHeader>
-                            <DialogTitle>Signer le marché {market.reference || 'Nouveau marché'} ?</DialogTitle>
-                            <DialogDescription>Vérifiez la date avant de signer.</DialogDescription>
-                          </DialogHeader>
-                          <div className="space-y-4 py-4">
-                            <div className="space-y-1">
-                              <Label>Date de l'action</Label>
-                              <Popover open={isActionDatePickerOpen} onOpenChange={setIsActionDatePickerOpen}>
-                                <PopoverTrigger asChild>
-                                  <Button
-                                    variant={'outline'}
-                                    className={cn(
-                                      'w-full justify-start text-left font-normal',
-                                      !actionDate && 'text-muted-foreground'
-                                    )}
-                                  >
-                                    <CalendarIcon className="mr-2 h-4 w-4" />
-                                    {actionDate ? (
-                                      format(actionDate, 'd MMMM yyyy', { locale: fr })
-                                    ) : (
-                                      <span>Choisir une date</span>
-                                    )}
-                                  </Button>
-                                </PopoverTrigger>
-                                <PopoverContent className="w-auto p-0">
-                                  <Calendar
-                                    disabled={actionDateDisabled(lastActionDate)}
-                                    mode="single"
-                                    selected={actionDate}
-                                    onSelect={d => {
-                                      if (d) setActionDate(d);
-                                      setIsActionDatePickerOpen(false);
-                                    }}
-                                    initialFocus
-                                  />
-                                </PopoverContent>
-                              </Popover>
-                            </div>
-
-                            <div className="space-y-1 text-sm text-muted-foreground bg-muted/40 rounded-md p-3">
-                              <p className="font-medium text-foreground">Récapitulatif</p>
-                              <p>Lots: {lotTitles}</p>
-                              <p>Attributaires: {awardedLine}</p>
-                              <p>
-                                Montant attribué:{' '}
-                                {totalAwarded > 0 ? `${totalAwarded.toLocaleString('fr-FR')} MAD` : '-'}
-                              </p>
-                            </div>
-                          </div>
-                          <DialogFooter>
-                            <DialogClose asChild>
-                              <Button variant="outline">Annuler</Button>
-                            </DialogClose>
-                            <DialogClose asChild>
-                              <Button
-                                onClick={() => actionDate && handleSignContract(actionDate, market.id)}
-                                disabled={!actionDate || isLoading}
-                              >
-                                {isLoading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-                                Signer
-                              </Button>
-                            </DialogClose>
-                          </DialogFooter>
-                        </DialogContent>
-                      </Dialog>
+                        }
+                        title={`Signer le marché ${market.reference || 'Nouveau marché'} ?`}
+                        description="Vérifiez le récapitulatif et la date avant de signer."
+                        onConfirm={date => handleSignContract(date, market.id)}
+                        lastActionDate={lastActionDate}
+                        confirmButtonText="Signer"
+                      >
+                        <div className="space-y-1 rounded-md bg-muted-subtle p-3 text-sm text-muted-foreground">
+                          <p className="font-medium text-foreground">Récapitulatif</p>
+                          <p>Lots : {lotTitles}</p>
+                          <p>Attributaires : {awardedLine}</p>
+                          <p>Montant attribué : {totalAwarded > 0 ? formatMAD(totalAwarded) : '—'}</p>
+                        </div>
+                      </ActionDialogWithDate>
                     </div>
                   );
                 })}
@@ -1225,24 +1163,24 @@ export default function StDaoView({ project: initialProject, user }: StDaoViewPr
           {isExecutionPhase && (
             <Card>
               <CardHeader>
-                <CardTitle>Suivi de l'Exécution et du Paiement</CardTitle>
-                <CardDescription>Actions relatives à la phase d'exécution et de paiement du projet.</CardDescription>
+                <CardTitle>Suivi de l’Exécution et du paiement</CardTitle>
+                <CardDescription>Actions relatives à la phase d’exécution et de paiement du projet.</CardDescription>
               </CardHeader>
               <CardContent className="space-y-4">
-                <div className="bg-info/5 border border-info/30 rounded-lg p-4 flex items-start gap-4 mb-4">
-                  <div className="p-2 bg-info/10 rounded-full flex-shrink-0">
+                <div className="bg-info-subtle border border-info-border rounded-lg p-4 flex items-start gap-4 mb-4">
+                  <div className="p-2 bg-info-subtle rounded-full flex-shrink-0">
                     <FileText className="h-5 w-5 text-info" />
                   </div>
                   <div className="flex-1">
-                    <h4 className="font-semibold text-info-text text-sm">Gestion des Documents</h4>
+                    <h4 className="font-semibold text-info-text text-sm">Gestion des documents</h4>
                     <p className="text-xs text-info-text mt-1">
-                      Vous pouvez consulter ou ajouter des documents relatifs à l'exécution.
+                      Vous pouvez consulter ou ajouter des documents relatifs à l’exécution.
                     </p>
                   </div>
                   <Button
                     size="sm"
                     variant="outline"
-                    className="border-info/40 text-info-text hover:bg-info/10 hover:text-info-text"
+                    className="border-info-border text-info-text hover:bg-info-subtle hover:text-info-text"
                     onClick={() => setActiveTab('dao')}
                   >
                     Gérer les documents
@@ -1251,7 +1189,7 @@ export default function StDaoView({ project: initialProject, user }: StDaoViewPr
                 {isPaymentRejected && !project.payment?.correctionsSubmitted && (
                   <Alert variant="destructive">
                     <AlertTriangle className="h-4 w-4" />
-                    <AlertTitle>Dossier de Paiement Rejeté</AlertTitle>
+                    <AlertTitle>Dossier de paiement rejeté</AlertTitle>
                     <AlertDescription>
                       Le dossier de paiement a été rejeté. Veuillez fournir les corrections nécessaires.
                       {project.payment?.sorRemarks && (
@@ -1265,111 +1203,96 @@ export default function StDaoView({ project: initialProject, user }: StDaoViewPr
                 )}
                 {isPaymentRejected && !project.payment?.correctionsSubmitted && (
                   <div className="mt-2">
-                    <Button className="w-full" disabled={isLoading} onClick={handlePaymentCorrections}>
-                      {isLoading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-                      Soumettre les Corrections
+                    <Button className="w-full" loading={isLoading} onClick={handlePaymentCorrections}>
+                      Soumettre les corrections
                     </Button>
                   </div>
                 )}
                 {isPaymentRejected && project.payment?.correctionsSubmitted && (
                   <Alert>
                     <Check className="h-4 w-4" />
-                    <AlertTitle>Corrections Soumises</AlertTitle>
+                    <AlertTitle>Corrections soumises</AlertTitle>
                     <AlertDescription>
                       Les corrections ont été transmises au Service Marché pour resoumission.
                     </AlertDescription>
                   </Alert>
                 )}
+                {/* The confirm buttons below wait for the save (spinner, dialog kept open) and name their action.
+                    The buttons that open them are only disabled while another action runs. */}
                 <div className="flex flex-wrap items-center gap-4">
                   {project.stage === PROJECT_STAGES.EXECUTION && (
                     <>
                       <AlertDialog>
                         <AlertDialogTrigger asChild>
-                          <Button
-                            disabled={!!project.execution?.stopOrder?.requestedBy || isLoading}
-                            variant="destructive"
-                            className="bg-warning text-warning-foreground hover:bg-warning/90"
-                          >
-                            {isLoading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
-                            Demander la Suspension
+                          <Button disabled={!!project.execution?.stopOrder?.requestedBy || isLoading} variant="warning">
+                            Demander la suspension
                           </Button>
                         </AlertDialogTrigger>
                         <AlertDialogContent>
                           <AlertDialogHeader>
-                            <AlertDialogTitle>Demander la suspension de l'exécution ?</AlertDialogTitle>
+                            <AlertDialogTitle>Demander la suspension de l’exécution ?</AlertDialogTitle>
                             <AlertDialogDescription>
-                              Une demande sera envoyée au Service Marché pour émettre un ordre d'arrêt.
+                              Une demande sera envoyée au Service Marché pour émettre un ordre d’arrêt.
                             </AlertDialogDescription>
                           </AlertDialogHeader>
                           <AlertDialogFooter>
                             <AlertDialogCancel>Annuler</AlertDialogCancel>
-                            <AlertDialogAction onClick={handleRequestSuspension}>Confirmer</AlertDialogAction>
+                            <AlertDialogAction variant="warning" onClick={handleRequestSuspension}>
+                              Demander la suspension
+                            </AlertDialogAction>
                           </AlertDialogFooter>
                         </AlertDialogContent>
                       </AlertDialog>
                       <AlertDialog>
                         <AlertDialogTrigger asChild>
                           <Button disabled={project.execution?.status === 'Suspendu' || isLoading} variant="secondary">
-                            {isLoading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
-                            Demander la Réception des Prestations
+                            Demander la réception des prestations
                           </Button>
                         </AlertDialogTrigger>
                         <AlertDialogContent>
                           <AlertDialogHeader>
                             <AlertDialogTitle>Demander la réception ?</AlertDialogTitle>
                             <AlertDialogDescription>
-                              Le projet passera à l'étape "Réception" et une commission devra être désignée pour valider
-                              les prestations du fournisseur.
+                              Le projet passera à l’étape « Réception » et une commission devra être désignée pour
+                              valider les prestations du fournisseur.
                             </AlertDialogDescription>
                           </AlertDialogHeader>
                           <AlertDialogFooter>
                             <AlertDialogCancel>Annuler</AlertDialogCancel>
-                            <AlertDialogAction onClick={handleRequestReception}>Demander</AlertDialogAction>
+                            <AlertDialogAction onClick={handleRequestReception}>Demander la réception</AlertDialogAction>
                           </AlertDialogFooter>
                         </AlertDialogContent>
                       </AlertDialog>
-                      <Dialog>
-                        <DialogTrigger asChild>
-                          <Button variant="destructive" disabled={isLoading}>
-                            {isLoading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
-                            Demander la Résiliation
-                          </Button>
-                        </DialogTrigger>
-                        <DialogContent>
-                          <DialogHeader>
-                            <DialogTitle>Demander la Résiliation du Contrat</DialogTitle>
-                            <DialogDescription>
-                              Veuillez fournir une raison pour cette demande. Ceci est une action sérieuse qui sera
-                              examinée par le Service Marché.
-                            </DialogDescription>
-                          </DialogHeader>
-                          <Textarea
-                            placeholder="Motifs de la demande de résiliation..."
-                            value={comments}
-                            onChange={e => setComments(e.target.value)}
-                          />
-                          <DialogFooter>
-                            <DialogClose asChild>
-                              <Button variant="outline">Annuler</Button>
-                            </DialogClose>
-                            <DialogClose asChild>
-                              <Button
-                                variant="destructive"
-                                disabled={!comments || isLoading}
-                                onClick={() => handleRequestTermination(comments)}
-                              >
-                                {isLoading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-                                Confirmer la Demande
-                              </Button>
-                            </DialogClose>
-                          </DialogFooter>
-                        </DialogContent>
-                      </Dialog>
+                      <Button variant="destructive" disabled={isLoading} onClick={() => setTerminationOpen(true)}>
+                        Demander la résiliation
+                      </Button>
+                      <DecisionDialog
+                        open={terminationOpen}
+                        onOpenChange={setTerminationOpen}
+                        title="Demander la résiliation du contrat ?"
+                        description="La demande et ses motifs seront examinés par le Service Marché."
+                        confirmLabel="Demander la résiliation"
+                        tone="destructive"
+                        comment={{
+                          label: 'Motifs de la demande',
+                          placeholder: 'Motifs de la demande de résiliation…',
+                          required: true,
+                        }}
+                        draftId={project.id ? `termination:${project.id}` : undefined}
+                        onConfirm={async ({ comment }) => {
+                          const recorded = await handleRequestTermination(comment);
+                          if (recorded === false) return false;
+                          setTerminationOpen(false);
+                        }}
+                      />
                     </>
                   )}
                   {project.stage === PROJECT_STAGES.RECEPTION && !project.execution?.receptionCommission && (
                     <Dialog
+                      open={commissionOpen}
                       onOpenChange={o => {
+                        if (isLoading) return; // not while the commission is being saved
+                        setCommissionOpen(o);
                         if (!o) {
                           setCommissionMembers([{ firstName: '', lastName: '' }]);
                         }
@@ -1377,15 +1300,18 @@ export default function StDaoView({ project: initialProject, user }: StDaoViewPr
                     >
                       <DialogTrigger asChild>
                         <Button disabled={isLoading}>
-                          {isLoading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Users className="mr-2" />}
-                          Désigner la Commission de Réception
+                          <Users aria-hidden="true" />
+                          Désigner la commission de réception
                         </Button>
                       </DialogTrigger>
                       <DialogContent>
                         <DialogHeader>
-                          <DialogTitle>Désigner la Commission</DialogTitle>
+                          <DialogTitle>Désigner la commission</DialogTitle>
+                          <DialogDescription>
+                            Ajoutez chaque membre avec son prénom et son nom. Les lignes incomplètes sont ignorées.
+                          </DialogDescription>
                         </DialogHeader>
-                        <div className="space-y-4 py-4 max-h-[400px] overflow-y-auto pr-2">
+                        <div className="space-y-4 py-4 max-h-96 overflow-y-auto pr-2">
                           {commissionMembers.map((member, index) => (
                             <div key={index} className="flex items-end gap-2">
                               <div className="grid gap-1 flex-1">
@@ -1405,43 +1331,56 @@ export default function StDaoView({ project: initialProject, user }: StDaoViewPr
                                 />
                               </div>
                               <Button
+                                type="button"
                                 variant="ghost"
                                 size="icon"
                                 onClick={() => removeMember(index)}
                                 disabled={commissionMembers.length <= 1}
+                                aria-label={`Retirer le membre ${index + 1}`}
+                                title="Retirer ce membre"
                               >
-                                <Trash2 className="h-4 w-4" />
+                                <Trash2 className="h-4 w-4" aria-hidden="true" />
                               </Button>
                             </div>
                           ))}
                         </div>
-                        <Button variant="outline" size="sm" onClick={addMember} className="mt-2 self-start">
-                          <Plus className="mr-2 h-4 w-4" />
+                        <Button type="button" variant="outline" size="sm" onClick={addMember} className="mt-2 self-start">
+                          <Plus aria-hidden="true" />
                           Ajouter un membre
                         </Button>
                         <DialogFooter>
                           <DialogClose asChild>
-                            <Button variant="outline">Annuler</Button>
+                            <Button variant="outline" disabled={isLoading}>
+                              Annuler
+                            </Button>
                           </DialogClose>
                           <AlertDialog>
                             <AlertDialogTrigger asChild>
                               <Button disabled={commissionMembers.every(m => !m.firstName || !m.lastName) || isLoading}>
-                                {isLoading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
                                 Enregistrer
                               </Button>
                             </AlertDialogTrigger>
                             <AlertDialogContent>
                               <AlertDialogHeader>
-                                <AlertDialogTitle>Confirmer la commission ?</AlertDialogTitle>
+                                <AlertDialogTitle>Désigner cette commission ?</AlertDialogTitle>
                                 <AlertDialogDescription>
                                   Les membres seront officiellement désignés pour la commission de réception.
                                 </AlertDialogDescription>
                               </AlertDialogHeader>
                               <AlertDialogFooter>
                                 <AlertDialogCancel>Annuler</AlertDialogCancel>
-                                <DialogClose asChild>
-                                  <AlertDialogAction onClick={handleDesignateCommission}>Confirmer</AlertDialogAction>
-                                </DialogClose>
+                                <AlertDialogAction
+                                  onClick={async () => {
+                                    const recorded = await handleDesignateCommission();
+                                    if (recorded) {
+                                      setCommissionOpen(false);
+                                      setCommissionMembers([{ firstName: '', lastName: '' }]);
+                                    }
+                                    return recorded;
+                                  }}
+                                >
+                                  Désigner la commission
+                                </AlertDialogAction>
                               </AlertDialogFooter>
                             </AlertDialogContent>
                           </AlertDialog>
@@ -1452,20 +1391,32 @@ export default function StDaoView({ project: initialProject, user }: StDaoViewPr
                   {project.stage === PROJECT_STAGES.RECEPTION &&
                     project.execution?.receptionCommission &&
                     !project.execution.receptionReport && (
-                      <Dialog onOpenChange={o => !o && setComments('')}>
+                      <Dialog
+                        open={receptionOpen}
+                        onOpenChange={o => {
+                          if (isLoading) return; // not while the decision is being saved
+                          setReceptionOpen(o);
+                          if (!o) setComments('');
+                        }}
+                      >
                         <DialogTrigger asChild>
                           <Button disabled={isLoading}>
-                            {isLoading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Check className="mr-2" />}
-                            Valider/Rejeter la Réception
+                            <Check aria-hidden="true" />
+                            Valider ou rejeter la réception
                           </Button>
                         </DialogTrigger>
                         <DialogContent>
                           <DialogHeader>
-                            <DialogTitle>Valider les Prestations</DialogTitle>
+                            <DialogTitle>Valider les prestations</DialogTitle>
+                            <DialogDescription>
+                              Choisissez la décision de la commission. Les remarques sont obligatoires si la réception
+                              n’est pas validée.
+                            </DialogDescription>
                           </DialogHeader>
                           <RadioGroup
-                            defaultValue="Validé"
+                            value={receptionStatus}
                             onValueChange={(value: 'Validé' | 'Non validé') => setReceptionStatus(value)}
+                            aria-label="Décision de la commission"
                           >
                             <div className="flex items-center space-x-2">
                               <RadioGroupItem value="Validé" id="r-yes" />
@@ -1473,25 +1424,30 @@ export default function StDaoView({ project: initialProject, user }: StDaoViewPr
                             </div>
                             <div className="flex items-center space-x-2">
                               <RadioGroupItem value="Non validé" id="r-no" />
-                              <Label htmlFor="r-no">Non validé (Constatation des manquements)</Label>
+                              <Label htmlFor="r-no">Non validé (constatation des manquements)</Label>
                             </div>
                           </RadioGroup>
                           {receptionStatus === 'Non validé' && (
                             <>
-                              <Label htmlFor="reception-remarks">Remarques (obligatoire si non validé)</Label>
+                              <Label htmlFor="reception-remarks">Remarques (obligatoires si non validé)</Label>
                               <Textarea
                                 id="reception-remarks"
                                 value={comments}
                                 onChange={e => setComments(e.target.value)}
-                                placeholder="Constatation des manquements..."
+                                placeholder="Constatation des manquements…"
+                                aria-required="true"
                               />
                             </>
                           )}
                           <DialogFooter>
+                            <DialogClose asChild>
+                              <Button variant="outline" disabled={isLoading}>
+                                Annuler
+                              </Button>
+                            </DialogClose>
                             <AlertDialog>
                               <AlertDialogTrigger asChild>
                                 <Button disabled={(receptionStatus === 'Non validé' && !comments) || isLoading}>
-                                  {isLoading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
                                   Enregistrer
                                 </Button>
                               </AlertDialogTrigger>
@@ -1499,18 +1455,28 @@ export default function StDaoView({ project: initialProject, user }: StDaoViewPr
                                 <AlertDialogHeader>
                                   <AlertDialogTitle>Enregistrer la décision ?</AlertDialogTitle>
                                   <AlertDialogDescription>
-                                    Vous êtes sur le point d'enregistrer le statut de la réception comme "
-                                    {receptionStatus}".
+                                    Vous êtes sur le point d’enregistrer le statut de la réception comme « {receptionStatus}
+                                    ».
                                     {receptionStatus === 'Validé'
-                                      ? " Le projet passera à l'étape de Liquidation."
+                                      ? ' Le projet passera à l’étape de Liquidation.'
                                       : ' Des réserves seront notifiées au prestataire.'}
                                   </AlertDialogDescription>
                                 </AlertDialogHeader>
                                 <AlertDialogFooter>
                                   <AlertDialogCancel>Annuler</AlertDialogCancel>
-                                  <DialogClose asChild>
-                                    <AlertDialogAction onClick={handleReception}>Enregistrer</AlertDialogAction>
-                                  </DialogClose>
+                                  <AlertDialogAction
+                                    variant={receptionStatus === 'Validé' ? 'default' : 'destructive'}
+                                    onClick={async () => {
+                                      const recorded = await handleReception();
+                                      if (recorded) {
+                                        setReceptionOpen(false);
+                                        setComments('');
+                                      }
+                                      return recorded;
+                                    }}
+                                  >
+                                    Enregistrer
+                                  </AlertDialogAction>
                                 </AlertDialogFooter>
                               </AlertDialogContent>
                             </AlertDialog>
@@ -1524,12 +1490,8 @@ export default function StDaoView({ project: initialProject, user }: StDaoViewPr
                       <AlertDialog>
                         <AlertDialogTrigger asChild>
                           <Button disabled={isLoading}>
-                            {isLoading ? (
-                              <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                            ) : (
-                              <FileCheck2 className="mr-2" />
-                            )}
-                            Certifier la Facture
+                            <FileCheck2 aria-hidden="true" />
+                            Certifier la facture
                           </Button>
                         </AlertDialogTrigger>
                         <AlertDialogContent>
@@ -1542,7 +1504,7 @@ export default function StDaoView({ project: initialProject, user }: StDaoViewPr
                           </AlertDialogHeader>
                           <AlertDialogFooter>
                             <AlertDialogCancel>Annuler</AlertDialogCancel>
-                            <AlertDialogAction onClick={handleCertifyInvoice}>Certifier</AlertDialogAction>
+                            <AlertDialogAction onClick={handleCertifyInvoice}>Certifier la facture</AlertDialogAction>
                           </AlertDialogFooter>
                         </AlertDialogContent>
                       </AlertDialog>
@@ -1551,12 +1513,8 @@ export default function StDaoView({ project: initialProject, user }: StDaoViewPr
                     <AlertDialog>
                       <AlertDialogTrigger asChild>
                         <Button variant="success" disabled={isLoading}>
-                          {isLoading ? (
-                            <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                          ) : (
-                            <ShieldCheck className="mr-2" />
-                          )}
-                          Prononcer la Réception Définitive
+                          <ShieldCheck aria-hidden="true" />
+                          Prononcer la réception définitive
                         </Button>
                       </AlertDialogTrigger>
                       <AlertDialogContent>
@@ -1569,7 +1527,9 @@ export default function StDaoView({ project: initialProject, user }: StDaoViewPr
                         </AlertDialogHeader>
                         <AlertDialogFooter>
                           <AlertDialogCancel>Annuler</AlertDialogCancel>
-                          <AlertDialogAction onClick={handleFinalReception}>Confirmer</AlertDialogAction>
+                          <AlertDialogAction variant="success" onClick={handleFinalReception}>
+                            Prononcer la réception définitive
+                          </AlertDialogAction>
                         </AlertDialogFooter>
                       </AlertDialogContent>
                     </AlertDialog>
@@ -1577,15 +1537,15 @@ export default function StDaoView({ project: initialProject, user }: StDaoViewPr
                 </div>
                 {project.stage === PROJECT_STAGES.CLOSED &&
                   (isClosedUnsuccessful(project.history) ? (
-                    <Alert variant="default" className="bg-warning/10 border-warning/40">
-                      <AlertTitle>Appel d'offres infructueux</AlertTitle>
+                    <Alert variant="default" className="bg-warning-subtle border-warning-border">
+                      <AlertTitle>Appel d’offres infructueux</AlertTitle>
                       <AlertDescription>
                         Le dossier est clôturé sans attribution. Ses documents et son historique sont conservés.
                       </AlertDescription>
                     </Alert>
                   ) : (
-                    <Alert variant="default" className="bg-success/10 border-success/30">
-                      <AlertTitle>Projet Clôturé</AlertTitle>
+                    <Alert variant="default" className="bg-success-subtle border-success-border">
+                      <AlertTitle>Projet clôturé</AlertTitle>
                       <AlertDescription>Ce projet est terminé et archivé.</AlertDescription>
                     </Alert>
                   ))}
@@ -1596,15 +1556,12 @@ export default function StDaoView({ project: initialProject, user }: StDaoViewPr
           {!isElaboration && !isContracting && !isExecutionPhase && (
             <Card>
               <CardContent className="pt-6">
-                <div className="text-center py-8">
-                  <div className="flex flex-col items-center justify-center space-y-2">
-                    <div className="h-12 w-12 rounded-full bg-muted flex items-center justify-center">
-                      <Check className="h-6 w-6 text-muted-foreground" />
-                    </div>
-                    <p className="text-lg font-medium">Aucune action requise</p>
-                    <p className="text-muted-foreground">Votre intervention n'est pas requise à ce stade du projet.</p>
-                  </div>
-                </div>
+                <EmptyState
+                  compact
+                  title="Aucune action requise"
+                  description="Votre intervention n’est pas requise à ce stade du projet."
+                  icon={Check}
+                />
               </CardContent>
             </Card>
           )}

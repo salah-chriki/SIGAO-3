@@ -1,14 +1,18 @@
 'use client';
 
-import type { ProjectKpis, ProjectStage } from '@/lib/types';
+import type { ProjectKpis } from '@/lib/types';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { FolderKanban, Banknote, Clock, AlertTriangle } from 'lucide-react';
+import { FolderKanban, Banknote, Gavel, AlertTriangle } from 'lucide-react';
 import { useMemo } from 'react';
 import { cn } from '@/lib/utils';
 import { PROJECT_STAGES } from '@/lib/organization';
+import { formatMAD } from '@/lib/format-amount';
+import { isLongWait, LONG_WAIT_DAYS, type InboxTask } from '@/lib/task-inbox';
 
 interface DashboardKpisProps {
   projects: ProjectKpis[];
+  /** The supervision inbox's tasks (same filter), so this figure and the list above always agree; null while loading */
+  tasks: InboxTask[] | null;
 }
 
 const KpiCard = ({
@@ -16,95 +20,72 @@ const KpiCard = ({
   value,
   icon: Icon,
   description,
-  color,
+  alert = false,
 }: {
   title: string;
   value: string | number;
   icon: React.ElementType;
   description: string;
-  color: 'primary' | 'accent' | 'warning' | 'destructive';
-}) => {
-  const colorClasses = {
-    primary: 'text-primary border-l-primary',
-    accent: 'text-success border-l-success',
-    warning: 'text-warning-text border-l-warning',
-    destructive: 'text-destructive border-l-destructive',
-  };
+  alert?: boolean;
+}) => (
+  // Neutral by default: a figure is not good or bad news by itself. Only an alert gets a tone, on its icon.
+  <Card>
+    <CardHeader className="flex flex-row items-center justify-between gap-2 pb-2">
+      <CardTitle className="text-sm font-medium text-muted-foreground">{title}</CardTitle>
+      <Icon className={cn('size-4 shrink-0', alert ? 'text-warning-text' : 'text-muted-foreground')} aria-hidden="true" />
+    </CardHeader>
+    <CardContent>
+      <div className="text-2xl font-semibold tabular-nums">{value}</div>
+      <p className="text-xs text-muted-foreground">{description}</p>
+    </CardContent>
+  </Card>
+);
 
-  return (
-    <Card className={cn('border-l-4', colorClasses[color])}>
-      <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-        <CardTitle className="text-sm font-medium">{title}</CardTitle>
-        <Icon className={cn('h-4 w-4 text-muted-foreground', colorClasses[color])} />
-      </CardHeader>
-      <CardContent>
-        <div className="text-2xl font-bold">{value}</div>
-        <p className="text-xs text-muted-foreground">{description}</p>
-      </CardContent>
-    </Card>
-  );
-};
+/** Stages where the tender is out: published, being awarded or being contracted. */
+const PASSATION: string[] = [PROJECT_STAGES.TENDERING, PROJECT_STAGES.AWARDING, PROJECT_STAGES.CONTRACTING];
 
-export function DashboardKpis({ projects }: DashboardKpisProps) {
+export function DashboardKpis({ projects, tasks }: DashboardKpisProps) {
   const kpis = useMemo(() => {
-    const totalBudget = projects.reduce((acc, p) => acc + p.estimatedBudget, 0);
-    const projectsInProgress = projects.filter(p => p.stage !== PROJECT_STAGES.CLOSED).length;
-    const needsAttention = projects.filter(
-      p =>
-        [
-          PROJECT_STAGES.VALIDATION_SM,
-          PROJECT_STAGES.VALIDATION_CE,
-          PROJECT_STAGES.VALIDATION_ESTIMATION_SB,
-          PROJECT_STAGES.CONTRACTING,
-          PROJECT_STAGES.RECEPTION as ProjectStage,
-        ].includes(p.stage) ||
-        (p.stage === PROJECT_STAGES.ELABORATION && p.revisionsCount > 0)
-    ).length;
-
-    return {
-      totalProjects: projects.length,
-      totalBudget: totalBudget.toLocaleString('fr-FR') + ' MAD',
-      projectsInProgress,
-      needsAttention,
-    };
+    const totalBudget = projects.reduce((acc, p) => acc + (p.estimatedBudget ?? 0), 0);
+    const inElaboration = projects.filter(p => p.stage === PROJECT_STAGES.ELABORATION).length;
+    const inPassation = projects.filter(p => PASSATION.includes(p.stage)).length;
+    const contracting = projects.filter(p => p.stage === PROJECT_STAGES.CONTRACTING).length;
+    return { totalBudget, inElaboration, inPassation, contracting };
   }, [projects]);
 
-  const kpiCards = [
-    {
-      title: 'Appels d’Offres Totaux',
-      value: kpis.totalProjects,
-      icon: FolderKanban,
-      description: 'Nombre total de projets dans le système',
-      color: 'primary' as const,
-    },
-    {
-      title: 'Budget Total Engagé',
-      value: kpis.totalBudget,
-      icon: Banknote,
-      description: 'Somme des budgets de tous les projets',
-      color: 'accent' as const,
-    },
-    {
-      title: 'Appels d’Offres en Cours',
-      value: kpis.projectsInProgress,
-      icon: Clock,
-      description: `${projects.length - kpis.projectsInProgress} projets clôturés`,
-      color: 'warning' as const,
-    },
-    {
-      title: 'Actions Requises',
-      value: kpis.needsAttention,
-      icon: AlertTriangle,
-      description: 'Projets en attente de validation/action',
-      color: 'destructive' as const,
-    },
-  ];
+  const longWaits = tasks?.filter(isLongWait).length ?? 0;
 
   return (
     <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
-      {kpiCards.map((kpi, index) => (
-        <KpiCard key={index} {...kpi} />
-      ))}
+      <KpiCard
+        title="Appels d’offres"
+        value={projects.length}
+        icon={FolderKanban}
+        description={`dont ${kpis.inElaboration} en élaboration`}
+      />
+      <KpiCard
+        title="Budget estimé total"
+        value={formatMAD(kpis.totalBudget)}
+        icon={Banknote}
+        description="Somme des estimations des appels d’offres"
+      />
+      <KpiCard
+        title="En passation"
+        value={kpis.inPassation}
+        icon={Gavel}
+        description={`Publiés, en attribution ou en contractualisation (dont ${kpis.contracting} en contractualisation)`}
+      />
+      <KpiCard
+        title="Actions en attente"
+        value={tasks ? tasks.length : '…'}
+        icon={AlertTriangle}
+        alert={longWaits > 0}
+        description={
+          tasks
+            ? `dont ${longWaits} en attente depuis ${LONG_WAIT_DAYS} jours ou plus`
+            : 'Chargement…'
+        }
+      />
     </div>
   );
 }

@@ -7,7 +7,7 @@
  *   npx playwright test e2e/scenarios/accessibility.spec.ts                       check (CI)
  *   A11Y_BASELINE=update npx playwright test e2e/scenarios/accessibility.spec.ts  rewrite the counts from this run
  *
- * Update the baseline only to record a fix (counts go down) or, with a reviewer's agreement, a violation that
+ * Update the baseline only to record a fix (counts go down) or, with a reviewer’s agreement, a violation that
  * cannot be fixed yet; never to make a red build green.
  */
 import fs from 'node:fs';

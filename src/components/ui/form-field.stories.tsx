@@ -11,11 +11,11 @@ const meta = {
     docs: {
       description: {
         component:
-          "Label, aide, champ et erreur reliés une seule fois : `<label for>`, `aria-describedby` vers l'aide et l'erreur, `aria-invalid` et bordure rouge. Passez un seul élément, ou une fonction pour les contrôles composés (Select, sélecteur de date).",
+          "Label, aide, champ et erreur reliés une seule fois : `<label for>`, `aria-describedby` vers l’aide et l’erreur, `aria-invalid` et bordure rouge. Passez un seul élément, ou une fonction pour les contrôles composés (Select, sélecteur de date).",
       },
     },
   },
-  args: { label: "Titre de l'appel d'offres", children: <Input placeholder="ex. : Rénovation du réseau" /> },
+  args: { label: "Titre de l’appel d’offres", children: <Input placeholder="ex. : Rénovation du réseau" /> },
 } satisfies Meta<typeof FormField>;
 
 export default meta;

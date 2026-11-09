@@ -168,7 +168,9 @@ export function PermissionErrorHandler({
           <div className="flex-1">
             <AlertDescription className="text-sm">
               {error.userMessage}
-              {error.documentName && <div className="mt-1 text-xs opacity-75">Document: {error.documentName}</div>}
+              {error.documentName && (
+                <div className="mt-1 text-xs text-muted-foreground">Document: {error.documentName}</div>
+              )}
             </AlertDescription>
           </div>
         </div>
@@ -178,24 +180,24 @@ export function PermissionErrorHandler({
           {(error.type === 'authentication' || error.type === 'general') && onRetry && (
             <Button
               variant="ghost"
-              size="sm"
+              size="icon-sm"
               onClick={() => handleRetry(error)}
-              className="h-6 w-6 p-0"
               title="Réessayer"
+              aria-label="Réessayer"
             >
-              <RefreshCw className="h-3 w-3" />
+              <RefreshCw aria-hidden="true" />
             </Button>
           )}
 
           {/* Dismiss button */}
           <Button
             variant="ghost"
-            size="sm"
+            size="icon-sm"
             onClick={() => dismissError(error.id)}
-            className="h-6 w-6 p-0"
-            title="Fermer"
+            title="Fermer le message"
+            aria-label="Fermer le message"
           >
-            <X className="h-3 w-3" />
+            <X aria-hidden="true" />
           </Button>
         </div>
       </div>
@@ -269,8 +271,8 @@ export function InlinePermissionError({
       <AlertDescription className="flex items-center justify-between">
         <span>{error.userMessage}</span>
         {onDismiss && (
-          <Button variant="ghost" size="sm" onClick={onDismiss} className="h-6 w-6 p-0 ml-2">
-            <X className="h-3 w-3" />
+          <Button variant="ghost" size="icon-sm" onClick={onDismiss} className="ml-2" aria-label="Fermer le message" title="Fermer le message">
+            <X aria-hidden="true" />
           </Button>
         )}
       </AlertDescription>

@@ -1,7 +1,7 @@
 /**
  * Characterization tests for withAuth + restoreSession on a hard load (perf/adr/0002, Phase 5).
  *
- * They pin down withAuth's own logic: when a protected page mounts relative to the session start-up fetches,
+ * They pin down withAuth’s own logic: when a protected page mounts relative to the session start-up fetches,
  * and the redirects:
  * no token → /login, rejected token → /login, role not allowed → /unauthorized. The backend is faked at the
  * two boundaries the code uses (fetchFromApi for server actions, global fetch for browser calls), as in
@@ -9,9 +9,9 @@
  *
  * In a real browser the page mounts later than these tests show: Next.js holds the commit until the in-flight
  * Server Action (the large `projects` load) finishes (SIGAO-API perf/diagnosis/s3-mount-probe.md). That timing comes
- * from the Server Action path, not from withAuth, and isn't reproducible without the Next.js router.
+ * from the Server Action path, not from withAuth, and isn’t reproducible without the Next.js router.
  *
- * Since ADR 0002 the session start-up doesn't load the project list at all; the first case pins that.
+ * Since ADR 0002 the session start-up doesn’t load the project list at all; the first case pins that.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, render, screen, waitFor } from '@testing-library/react';

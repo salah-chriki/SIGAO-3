@@ -108,7 +108,7 @@ describe('isProjectSummary', () => {
   });
 
   it('rejects functions that carry the right properties (the typeof "object" checks)', () => {
-    // defineProperty, not Object.assign: a function's own `name` is read-only
+    // defineProperty, not Object.assign: a function’s own `name` is read-only
     const fn = (props: Record<string, unknown>) =>
       Object.entries(props).reduce(
         (f, [k, value]) => Object.defineProperty(f, k, { value, enumerable: true }),

@@ -9,7 +9,7 @@ import {
 } from '@/components/ui/dropdown-menu';
 import { Download, Settings, Trash2, MoreVertical, RotateCcw, Loader2 } from 'lucide-react';
 import { useDocumentPermissions, useCurrentUser } from '@/lib/document-ownership-context';
-import { PermissionTooltip, usePermissionScenario } from './permission-tooltip';
+import { PermissionTooltip, getPermissionScenario } from './permission-tooltip';
 import { AdminOverrideDialog, useAdminOverrideDialog } from './admin-override-dialog';
 import { AdminIndicator } from './admin-indicator';
 import type { DocumentActionsProps } from './types';
@@ -84,7 +84,7 @@ export function DocumentActions({
     const isLoading = isActionLoading || isPermissionLoading;
 
     // Determine the appropriate permission scenario for tooltip
-    const permissionScenario = usePermissionScenario(permissions, isAuthenticated, actionType);
+    const permissionScenario = getPermissionScenario(permissions, isAuthenticated, actionType);
 
     if (!canPerformAction && !isPermissionLoading) {
       return (
@@ -93,7 +93,7 @@ export function DocumentActions({
             variant="ghost"
             size="icon"
             disabled
-            className="h-6 w-6 p-0 opacity-30 cursor-not-allowed"
+            className="size-8 text-muted-foreground cursor-not-allowed"
             aria-label={`${ariaLabel} (non autorisé)`}
           >
             {icon}
@@ -109,8 +109,8 @@ export function DocumentActions({
         onClick={handleClick}
         disabled={isLoading}
         className={className}
-        aria-label={isLoading ? `${ariaLabel} (en cours...)` : ariaLabel}
-        title={isLoading ? 'Opération en cours...' : title}
+        aria-label={isLoading ? `${ariaLabel} (en cours…)` : ariaLabel}
+        title={isLoading ? 'Opération en cours…' : title}
       >
         {permissions.isAdmin && !permissions.isOwner && showAdminWarnings && !isLoading && (
           <AdminIndicator
@@ -120,7 +120,7 @@ export function DocumentActions({
             className="-top-0.5 -right-0.5"
           />
         )}
-        {isLoading ? <Loader2 className="h-3 w-3 animate-spin" aria-hidden="true" /> : icon}
+        {isLoading ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : icon}
       </Button>
     );
 
@@ -140,7 +140,7 @@ export function DocumentActions({
     <>
       <AdminOverrideDialog {...adminDialog.dialogProps} />
       <div
-        className="flex items-center gap-0.5 opacity-100 transition-opacity duration-200"
+        className="flex items-center gap-1 opacity-100 transition-opacity duration-200"
         role="toolbar"
         aria-label={`Actions pour le document ${document.name}`}
       >
@@ -154,13 +154,13 @@ export function DocumentActions({
               disabled={
                 isDownloadDisabled || (loadingStates?.isPerformingAction && loadingStates?.actionType === 'download')
               }
-              className="h-6 w-6 p-0 hover:bg-green-100 focus:bg-green-100 disabled:opacity-50"
+              className="size-8 hover:bg-success-subtle focus:bg-success-subtle"
               aria-label={`Télécharger ${document.name}`}
             >
               {loadingStates?.isPerformingAction && loadingStates?.actionType === 'download' ? (
-                <Loader2 className="h-3 w-3 animate-spin" aria-hidden="true" />
+                <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
               ) : (
-                <Download className="h-3 w-3" aria-hidden="true" />
+                <Download className="h-4 w-4" aria-hidden="true" />
               )}
             </Button>
           </>
@@ -170,21 +170,21 @@ export function DocumentActions({
         {(managementMode === 'edit' || managementMode === 'overview') && (
           <>
             {renderActionButton(
-              <Settings className="h-3 w-3" aria-hidden="true" />,
+              <Settings className="h-4 w-4" aria-hidden="true" />,
               () => onEditMetadata(document),
               `Paramètres de ${document.name}`,
               'Modifier les paramètres du document',
-              'h-6 w-6 p-0 hover:bg-blue-100 focus:bg-blue-100',
+              'size-8 hover:bg-primary-subtle focus:bg-primary-subtle',
               permissions.canEdit,
               'edit',
               'Modifier les paramètres du document'
             )}
             {renderActionButton(
-              <RotateCcw className="h-3 w-3" aria-hidden="true" />,
+              <RotateCcw className="h-4 w-4" aria-hidden="true" />,
               () => onUpdateFile(document),
               `Remplacer le fichier ${document.name}`,
               'Remplacer le fichier',
-              'h-6 w-6 p-0 hover:bg-orange-100 focus:bg-orange-100',
+              'size-8 hover:bg-warning-subtle focus:bg-warning-subtle',
               permissions.canEdit,
               'edit',
               'Remplacer le fichier du document'
@@ -195,11 +195,11 @@ export function DocumentActions({
         {/* Delete action - Available in delete and overview modes with permission check */}
         {(managementMode === 'delete' || managementMode === 'overview') &&
           renderActionButton(
-            <Trash2 className="h-3 w-3" aria-hidden="true" />,
+            <Trash2 className="h-4 w-4" aria-hidden="true" />,
             () => onDelete(document),
             `Supprimer ${document.name}`,
             'Supprimer le document',
-            'h-6 w-6 p-0 text-destructive hover:text-destructive hover:bg-red-100 focus:bg-red-100',
+            'size-8 text-destructive hover:text-destructive hover:bg-destructive-subtle focus:bg-destructive-subtle',
             permissions.canDelete,
             'delete',
             'Supprimer définitivement le document'
@@ -212,10 +212,10 @@ export function DocumentActions({
               <Button
                 variant="ghost"
                 size="icon"
-                className="h-6 w-6 p-0 hover:bg-gray-100 focus:bg-gray-100"
-                aria-label={`Plus d'actions pour ${document.name}`}
+                className="size-8 hover:bg-muted focus:bg-muted"
+                aria-label={`Plus d’actions pour ${document.name}`}
               >
-                <MoreVertical className="h-3 w-3" aria-hidden="true" />
+                <MoreVertical className="h-4 w-4" aria-hidden="true" />
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end" className="w-48">
@@ -234,7 +234,7 @@ export function DocumentActions({
               </DropdownMenuItem>
               <DropdownMenuSeparator />
               <PermissionTooltip
-                scenario={usePermissionScenario(permissions, isAuthenticated, 'edit')}
+                scenario={getPermissionScenario(permissions, isAuthenticated, 'edit')}
                 permissions={permissions}
                 show={!permissions.canEdit}
               >
@@ -247,7 +247,7 @@ export function DocumentActions({
                     )
                   }
                   disabled={!permissions.canEdit}
-                  className={!permissions.canEdit ? 'opacity-50 cursor-not-allowed' : ''}
+                  className={!permissions.canEdit ? 'cursor-not-allowed' : ''}
                 >
                   <Settings className="h-3 w-3 mr-2" aria-hidden="true" />
                   Paramètres du document
@@ -257,7 +257,7 @@ export function DocumentActions({
                 </DropdownMenuItem>
               </PermissionTooltip>
               <PermissionTooltip
-                scenario={usePermissionScenario(permissions, isAuthenticated, 'edit')}
+                scenario={getPermissionScenario(permissions, isAuthenticated, 'edit')}
                 permissions={permissions}
                 show={!permissions.canEdit}
               >
@@ -270,7 +270,7 @@ export function DocumentActions({
                     )
                   }
                   disabled={!permissions.canEdit}
-                  className={!permissions.canEdit ? 'opacity-50 cursor-not-allowed' : ''}
+                  className={!permissions.canEdit ? 'cursor-not-allowed' : ''}
                 >
                   <RotateCcw className="h-3 w-3 mr-2" aria-hidden="true" />
                   Remplacer le fichier
@@ -281,7 +281,7 @@ export function DocumentActions({
               </PermissionTooltip>
               <DropdownMenuSeparator />
               <PermissionTooltip
-                scenario={usePermissionScenario(permissions, isAuthenticated, 'delete')}
+                scenario={getPermissionScenario(permissions, isAuthenticated, 'delete')}
                 permissions={permissions}
                 show={!permissions.canDelete}
               >
@@ -295,7 +295,8 @@ export function DocumentActions({
                     )
                   }
                   disabled={!permissions.canDelete}
-                  className={`${!permissions.canDelete ? 'opacity-50 cursor-not-allowed' : 'text-destructive focus:text-destructive focus:bg-red-50'}`}
+                  variant="destructive"
+                  className={!permissions.canDelete ? 'cursor-not-allowed' : ''}
                 >
                   <Trash2 className="h-3 w-3 mr-2" aria-hidden="true" />
                   Supprimer

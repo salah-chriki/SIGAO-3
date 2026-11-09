@@ -80,9 +80,10 @@ function show(View: View, project: Project, viewer: User) {
   return render(<View project={project} user={viewer} />);
 }
 
-/** Open a confirm-with-date dialog by its trigger and confirm it */
-async function confirmAction(trigger: string | RegExp, confirm: string | RegExp) {
+/** Open a decision dialog by its trigger, type the comment (when given) and confirm it */
+async function confirmAction(trigger: string | RegExp, confirm: string | RegExp, comment?: string) {
   await userEvent.click(screen.getByRole('button', { name: trigger }));
+  if (comment) await userEvent.type(dialog().getByRole('textbox'), comment);
   await userEvent.click(dialog().getByRole('button', { name: confirm }));
 }
 
@@ -105,6 +106,9 @@ async function sent(before: Project, expectedWrites: number) {
 const toasts = () => [...toastLog];
 
 beforeEach(() => {
+  // These tests pin the role views against the original "Documents du DAO" component (download-based reads, 3 required
+  // pieces). v2, the default, is covered by dao-documents-v2/__tests__ and the Playwright specs.
+  window.__SIGAO_FLAGS__ = { DAO_DOCUMENTS_V2: false };
   freezeClock();
   installFetchStub();
 });
@@ -136,7 +140,7 @@ describe.each(VIEWS)('%s view', (name, View, role) => {
     expect(screen.getAllByRole('tab').map(t => t.textContent)).toMatchSnapshot();
   });
 
-  it(`is not affected by the viewer's role field (${name} view rendered for an ST user)`, () => {
+  it(`is not affected by the viewer’s role field (${name} view rendered for an ST user)`, () => {
     show(View, projectAt('VALIDATION_CE'), user('ST', { permissions: [] }));
     expect(outline()).toMatchSnapshot();
   });
@@ -145,15 +149,16 @@ describe.each(VIEWS)('%s view', (name, View, role) => {
 describe('CE actions (VALIDATION_CE)', () => {
   const ce = user('CE');
 
-  it('validate is blocked until every document is consulted, and sends nothing', async () => {
+  it('validate and request revisions wait until every document is consulted, and say why', async () => {
     const p = projectAt('VALIDATION_CE');
     show(CeDaoView as View, p, ce);
-    await confirmAction("Valider l'Appel d'Offres", 'Confirmer');
-    await act(async () => {
-      await new Promise(r => setTimeout(r, 0));
-    });
+    for (const name of ["Valider l’appel d’offres", 'Demander des révisions']) {
+      const button = screen.getByRole('button', { name }) as HTMLButtonElement;
+      expect(button.disabled).toBe(true);
+      expect(button.getAttribute('aria-describedby')).toBe('ce-decision-blocked');
+    }
+    expect(screen.getByText('Consultez encore 2 documents pour pouvoir décider.')).toBeTruthy();
     expect(backend.writes()).toEqual([]);
-    expect(toasts()).toMatchSnapshot();
   });
 
   it('validate, after consulting the documents', async () => {
@@ -161,7 +166,7 @@ describe('CE actions (VALIDATION_CE)', () => {
     resetStores(ce, [p]);
     consult('p1', ce.id, ['doc-1', 'doc-2']);
     render(<CeDaoView project={p} user={ce} />);
-    await confirmAction("Valider l'Appel d'Offres", 'Confirmer');
+    await confirmAction("Valider l’appel d’offres", "Valider l’appel d’offres");
     expect(await sent(p, 2)).toMatchSnapshot();
     expect(toasts()).toMatchSnapshot();
   });
@@ -171,9 +176,12 @@ describe('CE actions (VALIDATION_CE)', () => {
     resetStores(ce, [p]);
     consult('p1', ce.id, ['doc-1', 'doc-2']);
     render(<CeDaoView project={p} user={ce} />);
-    expect((screen.getByRole('button', { name: 'Demander des Révisions' }) as HTMLButtonElement).disabled).toBe(true);
-    await userEvent.type(screen.getByRole('textbox'), 'Revoir le CPS');
-    await confirmAction('Demander des Révisions', 'Confirmer');
+    // without a comment the dialog refuses, on the field, and sends nothing
+    await confirmAction('Demander des révisions', 'Demander des révisions');
+    expect(dialog().getByText('Un commentaire est obligatoire pour cette décision.')).toBeTruthy();
+    expect(backend.writes()).toEqual([]);
+    await userEvent.type(dialog().getByRole('textbox'), 'Revoir le CPS');
+    await userEvent.click(dialog().getByRole('button', { name: 'Demander des révisions' }));
     expect(await sent(p, 2)).toMatchSnapshot();
   });
 });
@@ -181,22 +189,36 @@ describe('CE actions (VALIDATION_CE)', () => {
 describe('SB actions', () => {
   const sb = user('SB');
 
+  it('validate and reserve wait until the required pieces are read, and say why', () => {
+    show(SbDaoView as View, projectAt('VALIDATION_ESTIMATION_SB'), sb);
+    for (const name of ['Valider l’estimation', 'Émettre une réserve']) {
+      const button = screen.getByRole('button', { name }) as HTMLButtonElement;
+      expect(button.disabled).toBe(true);
+      expect(button.getAttribute('aria-describedby')).toBe('sb-decision-blocked');
+    }
+    expect(screen.getByText('Consultez encore 2 documents pour pouvoir décider.')).toBeTruthy();
+    expect(screen.getByText(/Requis avant de valider l’estimation ou d’émettre une réserve\./)).toBeTruthy();
+    expect(backend.writes()).toEqual([]);
+  });
+
   it('validate the estimation (VALIDATION_ESTIMATION_SB)', async () => {
     const p = projectAt('VALIDATION_ESTIMATION_SB');
     resetStores(sb, [p]);
     consult('p1', sb.id, ['doc-1', 'doc-2']);
     render(<SbDaoView project={p} user={sb} />);
-    await confirmAction("Valider l'Estimation", 'Confirmer');
+    await confirmAction("Valider l’estimation", "Valider l’estimation");
     expect(await sent(p, 2)).toMatchSnapshot();
   });
 
   it('reject the estimation needs a comment; with one it still moves to READY_FOR_PUBLICATION', async () => {
     const p = projectAt('VALIDATION_ESTIMATION_SB');
     resetStores(sb, [p]);
+    consult('p1', sb.id, ['doc-1', 'doc-2']); // the decision waits for the required pieces, as the server does
     render(<SbDaoView project={p} user={sb} />);
-    expect((screen.getByRole('button', { name: 'Émettre une Réserve' }) as HTMLButtonElement).disabled).toBe(true);
-    await userEvent.type(screen.getByRole('textbox'), 'Estimation trop haute');
-    await confirmAction('Émettre une Réserve', 'Confirmer la Réserve');
+    await confirmAction('Émettre une réserve', 'Émettre la réserve');
+    expect(dialog().getByText('Un commentaire est obligatoire pour cette décision.')).toBeTruthy();
+    await userEvent.type(dialog().getByRole('textbox'), 'Estimation trop haute');
+    await userEvent.click(dialog().getByRole('button', { name: 'Émettre la réserve' }));
     expect(await sent(p, 2)).toMatchSnapshot();
   });
 
@@ -221,9 +243,7 @@ describe('SB actions', () => {
   it('reject a market budget (needs a comment)', async () => {
     const p = signedBySt();
     show(SbDaoView as View, p, sb);
-    expect((screen.getByRole('button', { name: 'Rejeter' }) as HTMLButtonElement).disabled).toBe(true);
-    await userEvent.type(screen.getByRole('textbox'), 'Crédits insuffisants');
-    await confirmAction('Rejeter', 'Confirmer le Rejet');
+    await confirmAction('Rejeter', 'Confirmer le rejet', 'Crédits insuffisants');
     expect(await sent(p, 2)).toMatchSnapshot();
   });
 });
@@ -241,7 +261,7 @@ describe('SOR actions (payment "En examen SOR")', () => {
   it('validate and transmit to TP', async () => {
     const p = atReview();
     show(SorDaoView as View, p, sor);
-    await confirmAction('Valider et Transmettre', 'Valider et Transmettre');
+    await confirmAction('Valider et transmettre', 'Valider et transmettre');
     expect(await sent(p, 2)).toMatchSnapshot();
   });
 
@@ -250,7 +270,7 @@ describe('SOR actions (payment "En examen SOR")', () => {
     show(SorDaoView as View, p, sor);
     expect((screen.getByRole('button', { name: /Rejeter le Dossier/ }) as HTMLButtonElement).disabled).toBe(true);
     await userEvent.type(screen.getByRole('textbox'), 'Facture manquante');
-    await confirmAction(/Rejeter le Dossier/, 'Confirmer le Rejet');
+    await confirmAction(/Rejeter le Dossier/, 'Confirmer le rejet');
     expect(await sent(p, 2)).toMatchSnapshot();
   });
 });
@@ -270,7 +290,7 @@ describe('TP actions (payment "En examen TP")', () => {
   it('approve the payment', async () => {
     const p = atReview();
     show(TpDaoView as View, p, tp);
-    await confirmAction('Valider et Signer', 'Valider et Payer');
+    await confirmAction('Valider et Signer', 'Valider et payer');
     expect(await sent(p, 2)).toMatchSnapshot();
   });
 
@@ -278,7 +298,7 @@ describe('TP actions (payment "En examen TP")', () => {
     const p = atReview();
     show(TpDaoView as View, p, tp);
     await userEvent.type(screen.getByRole('textbox'), 'Montant erroné');
-    await confirmAction('Rejeter le Dossier', 'Confirmer le Rejet');
+    await confirmAction('Rejeter le Dossier', 'Confirmer le rejet');
     expect(await sent(p, 2)).toMatchSnapshot();
   });
 });

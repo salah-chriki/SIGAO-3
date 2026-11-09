@@ -11,9 +11,7 @@ import { Button } from '@/components/ui/button';
 import { LogIn, AlertCircle, Eye, EyeOff } from 'lucide-react';
 import { useState, useTransition } from 'react';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
-import { useToast } from '@/hooks/use-toast';
-import { useErrorHandler } from '@/hooks/useErrorHandler';
-import { ToastAction } from '@/components/ui/toast';
+import { categorizeError } from '@/lib/error-handling';
 import Link from 'next/link';
 import { SplashSkeleton } from '@/components/ui/loading-skeletons';
 
@@ -25,8 +23,6 @@ export default function LoginForm({ from }: LoginFormProps) {
   const router = useRouter();
   const searchParams = useSearchParams();
   const { login, user } = useAuthStore();
-  const { toast } = useToast();
-  const { handleApiError, showSuccess } = useErrorHandler();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
@@ -64,31 +60,9 @@ export default function LoginForm({ from }: LoginFormProps) {
 
         console.error('Login error:', err);
 
-        // Use the error handling system to properly localize the error message
-        const errorDetails = handleApiError(err, 'connexion');
-        const errorMessage = errorDetails.userMessage;
-
-        setError(errorMessage);
-
-        // Show toast notification for additional feedback
-        toast({
-          variant: 'destructive',
-          title: 'Échec de la connexion',
-          description: errorMessage,
-          action: (
-            <ToastAction
-              altText="Réessayer"
-              onClick={() => {
-                const form = e.target as HTMLFormElement;
-                if (form) {
-                  handleLogin({ ...e, target: form } as unknown as React.FormEvent);
-                }
-              }}
-            >
-              Réessayer
-            </ToastAction>
-          ),
-        });
+        // One message, in one place: the alert above the form (role=alert, read out by screen readers). No toast on
+        // top of it — the same error used to appear three times (alert + two toasts).
+        setError(categorizeError(err).userMessage);
       }
     });
   };
@@ -110,8 +84,9 @@ export default function LoginForm({ from }: LoginFormProps) {
   }
 
   return (
-    <Card className="shadow-2xl border-primary/20">
+    <Card className="shadow-sm">
       <CardHeader className="text-center">
+        <h1 className="sr-only">Connexion à SIGAO</h1>
         <Image
           src="/images/onssa.png"
           alt="Logo ONSSA"
@@ -120,7 +95,7 @@ export default function LoginForm({ from }: LoginFormProps) {
           className="mx-auto object-contain"
           priority
         />
-        <CardDescription className="pt-3">Système Informatique de Gestion des Appels d’Offres</CardDescription>
+        <CardDescription className="pt-3">Système informatique de gestion des appels d’Offres</CardDescription>
       </CardHeader>
       <CardContent className="pt-3">
         <form onSubmit={handleLogin} className="space-y-6">
@@ -185,7 +160,10 @@ export default function LoginForm({ from }: LoginFormProps) {
       </CardContent>
       <CardFooter className="flex flex-col items-center justify-center pt-4 border-t">
         <div className="w-full flex flex-col gap-2">
-          <Link href={getForgotPasswordLink()} className="text-sm text-primary hover:underline text-center">
+          <Link
+            href={getForgotPasswordLink()}
+            className="inline-flex min-h-6 items-center justify-center rounded-sm text-sm text-primary hover:underline"
+          >
             Mot de passe oublié ?
           </Link>
           <p className="text-sm text-muted-foreground text-center">

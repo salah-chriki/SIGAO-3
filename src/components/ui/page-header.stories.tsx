@@ -11,7 +11,7 @@ const meta = {
     docs: {
       description: {
         component:
-          "Le haut de chaque page : fil d'Ariane, un seul `<h1>`, une description courte et les actions principales.",
+          "Le haut de chaque page : fil d’Ariane, un seul `<h1>`, une description courte et les actions principales.",
       },
     },
   },
@@ -52,4 +52,32 @@ export const DetailPage: Story = {
       </div>
     ),
   },
+};
+
+/** A long DAO name: 24 px on phones, 30 px from md, clamped to 3 lines (full name in the tooltip). */
+export const LongTitleWithBack: Story = {
+  args: {
+    back: { href: '/daos' },
+    title:
+      'Acquisition, installation et mise en service d’équipements de laboratoire d’analyses phytosanitaires et vétérinaires pour les postes frontaliers de Tanger Med, Bab Sebta et Guerguerat',
+    description: 'AO-2026-014',
+  },
+};
+
+/** On a phone the actions wrap under the title instead of pushing the page wider. */
+export const NarrowWithActions: Story = {
+  args: {
+    title: 'Utilisateurs',
+    description: 'Tous les utilisateurs du système.',
+    actions: (
+      <>
+        <Button variant="outline">Réinitialiser un mot de passe</Button>
+        <Button>
+          <PlusCircle aria-hidden="true" />
+          Créer un utilisateur
+        </Button>
+      </>
+    ),
+  },
+  decorators: [Story => <div className="w-80">{Story()}</div>],
 };

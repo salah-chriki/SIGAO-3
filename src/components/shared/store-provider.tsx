@@ -5,7 +5,8 @@ import Image from 'next/image';
 import { usePathname } from 'next/navigation';
 import { useAuthStore } from '@/stores/auth-store';
 import { LoadingRegionScope, skeletonForPath } from '@/components/ui/loading-skeletons';
-import { APP_MAIN_FRAME } from '@/lib/page-frames';
+import { APP_MAIN_FRAME, PAGE_GUTTER, PAGE_WIDTH } from '@/lib/page-frames';
+import { cn } from '@/lib/utils';
 
 // A quick restore (or no session at all, on /login) never shows the placeholder, so it doesn't flash
 const SHOW_PLACEHOLDER_AFTER_MS = 200;
@@ -37,7 +38,7 @@ function SessionRestorePlaceholder() {
   if (!visible) return null;
 
   const notice = (
-    <div role="status" aria-live="polite" className="px-4 pt-4 text-sm text-muted-foreground md:px-8">
+    <div role="status" aria-live="polite" className={cn(PAGE_WIDTH, PAGE_GUTTER, slow && 'pt-4', 'text-sm text-muted-foreground')}>
       {slow ? (
         'Le chargement prend plus de temps que prévu, merci de patienter…'
       ) : (
@@ -61,8 +62,11 @@ function SessionRestorePlaceholder() {
 
   return (
     <div className="flex min-h-screen w-full flex-col bg-background" aria-busy="true">
-      <div className="flex h-16 items-center border-b bg-card px-4 sm:px-6">
-        <Image src="/images/onssa.png" alt="ONSSA" width={110} height={110} className="object-contain" priority />
+      {/* The header's bar with the same width and gutters, so the logo doesn't shift when the real one mounts */}
+      <div className="sticky top-0 z-40 border-b bg-card">
+        <div className={cn(PAGE_WIDTH, PAGE_GUTTER, 'flex h-16 items-center gap-4')}>
+          <Image src="/images/onssa.png" alt="ONSSA" width={110} height={110} className="object-contain" priority />
+        </div>
       </div>
       {notice}
       {skeleton}

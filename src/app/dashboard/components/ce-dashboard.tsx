@@ -1,54 +1,160 @@
 'use client';
-import type { User } from '@/lib/types';
+
+import { useMemo } from 'react';
+import { format } from 'date-fns';
+import type { Project, User } from '@/lib/types';
 import { useDashboardProjects } from '@/hooks/use-dashboard-projects';
-import { ProjectCard } from '@/components/shared/project-card';
-import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
-import { ListChecks } from 'lucide-react';
-import { PROJECT_STAGES, CE_FULL_NAME } from '@/lib/organization';
+import { useDirectionStore } from '@/stores/direction-store';
+import { Card, CardContent, CardDescription, CardHeader } from '@/components/ui/card';
+import { DataTable, type DataTableColumn } from '@/components/ui/data-table';
+import { StageBadge, StatusBadge } from '@/components/ui/status-badge';
+import { EmptyState } from '@/components/ui/empty-state';
+import { DashboardSectionSkeleton } from '@/components/ui/loading-skeletons';
+import { TransitionLink } from '@/components/shared/transition-link';
+import { HISTORY_ACTIONS } from '@/lib/organization';
 
 interface CeDashboardProps {
   user: User;
 }
 
-export default function CeDashboard({ user }: CeDashboardProps) {
-  const { projects: allProjects } = useDashboardProjects();
-  const projectsForEvaluation = allProjects.filter(p => p.stage === PROJECT_STAGES.VALIDATION_CE);
+interface Decision {
+  id: string;
+  project: Project;
+  validated: boolean;
+  date: Date;
+}
+
+const toDate = (value: Date | string | undefined) => {
+  if (!value) return undefined;
+  const d = value instanceof Date ? value : new Date(value);
+  return Number.isNaN(d.getTime()) ? undefined : d;
+};
+
+/**
+ * The CE's record: the DAOs they validated or sent back, latest first, and where each one is now. What waits on the
+ * CE is in the inbox above and is not repeated here.
+ */
+export default function CeDashboard(_props: CeDashboardProps) {
+  const { projects, loaded, error } = useDashboardProjects();
+  const { directions } = useDirectionStore();
+  const abbr = useMemo(() => new Map(directions.map(d => [d.id, d.abbreviation || d.name])), [directions]);
+
+  const decisions = useMemo(() => {
+    const rows: Decision[] = [];
+    for (const project of projects) {
+      // The latest CE decision on each dossier
+      let latest: Decision | undefined;
+      for (const event of project.history ?? []) {
+        const validated = event.action === HISTORY_ACTIONS.DAO_VALIDATED_CE;
+        if (!validated && event.action !== HISTORY_ACTIONS.DAO_REVISION_REQUEST_CE) continue;
+        const date = toDate(event.actionDate) ?? toDate(event.timestamp);
+        if (!date) continue;
+        if (!latest || date > latest.date) latest = { id: project.id ?? '', project, validated, date };
+      }
+      if (latest) rows.push(latest);
+    }
+    return rows.sort((a, b) => b.date.getTime() - a.date.getTime());
+  }, [projects]);
+
+  const columns = useMemo<DataTableColumn<Decision>[]>(
+    () => [
+      {
+        id: 'dossier',
+        header: 'Dossier',
+        sortValue: d => d.project.dao?.reference ?? d.project.name,
+        cell: d => (
+          <div className="min-w-56 max-w-xl space-y-1">
+            <TransitionLink
+              href={`/dao/${d.project.id}`}
+              className="inline-flex min-h-6 items-center font-medium text-primary underline-offset-4 hover:underline"
+            >
+              {d.project.dao?.reference ? <span className="font-mono">{d.project.dao.reference}</span> : d.project.name}
+            </TransitionLink>
+            {d.project.dao?.reference && (
+              <p className="line-clamp-2 text-muted-foreground" title={d.project.name}>
+                {d.project.name}
+              </p>
+            )}
+          </div>
+        ),
+      },
+      {
+        id: 'direction',
+        header: 'Direction',
+        sortValue: d => abbr.get(d.project.directionId) ?? '',
+        cell: d => abbr.get(d.project.directionId) ?? '—',
+      },
+      {
+        id: 'decision',
+        header: 'Votre avis',
+        sortValue: d => (d.validated ? 0 : 1),
+        cell: d =>
+          d.validated ? (
+            <StatusBadge tone="success">Validé</StatusBadge>
+          ) : (
+            <StatusBadge tone="danger">Révision demandée</StatusBadge>
+          ),
+      },
+      { id: 'date', header: 'Date', sortValue: d => d.date, cell: d => format(d.date, 'dd/MM/yyyy') },
+      { id: 'stage', header: 'Étape actuelle', sortValue: d => d.project.stage, cell: d => <StageBadge stage={d.project.stage} /> },
+    ],
+    [abbr]
+  );
+
+  if (error) return null;
+  if (!loaded) return <DashboardSectionSkeleton variant="table" />;
 
   return (
-    <div className="space-y-8">
-      <div>
-        <h2 className="text-3xl font-bold tracking-tight font-headline">
-          Tableau de Bord d'Évaluation ({CE_FULL_NAME})
-        </h2>
-        <p className="text-muted-foreground">Examinez et validez les dossiers d'appel d'offres pour votre direction.</p>
-      </div>
-
-      <section>
-        <h3 className="text-2xl font-semibold tracking-tight font-headline mb-4">
-          Les appels d’Offres pour Évaluation
-        </h3>
-        {projectsForEvaluation.length > 0 ? (
-          <>
-            <Alert className="mb-6">
-              <ListChecks className="h-4 w-4" />
-              <AlertTitle>Évaluations en Attente</AlertTitle>
-              <AlertDescription>
-                Vous avez {projectsForEvaluation.length} appels d'offres en attente de votre évaluation. Veuillez
-                cliquer sur un projet pour voir les détails et donner votre avis.
-              </AlertDescription>
-            </Alert>
-            <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-              {projectsForEvaluation.map(project => (
-                <ProjectCard key={project.id} project={project} highlight />
-              ))}
-            </div>
-          </>
-        ) : (
-          <div className="text-center py-12 border-2 border-dashed rounded-lg">
-            <p className="text-muted-foreground">Il n'y a aucun projet nécessitant une évaluation pour le moment.</p>
-          </div>
-        )}
-      </section>
-    </div>
+    <section aria-labelledby="ce-decisions">
+      <Card>
+        <CardHeader className="space-y-2">
+          <h2 id="ce-decisions" className="text-xl font-semibold tracking-tight">
+            Mes derniers avis <span className="font-normal text-muted-foreground">({decisions.length})</span>
+          </h2>
+          <CardDescription>
+            Les DAO que vous avez validés ou renvoyés pour révision, toutes directions, et leur étape actuelle.
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          <DataTable
+            columns={columns}
+            rows={decisions}
+            getRowId={d => d.id}
+            caption="Mes derniers avis"
+            pageSize={10}
+            renderCard={d => (
+              <div className="space-y-2">
+                <div className="flex flex-wrap items-start justify-between gap-2">
+                  <TransitionLink
+                    href={`/dao/${d.project.id}`}
+                    className="inline-flex min-h-6 items-center font-medium text-primary underline-offset-4 hover:underline"
+                  >
+                    {d.project.dao?.reference ? <span className="font-mono">{d.project.dao.reference}</span> : d.project.name}
+                  </TransitionLink>
+                  <StageBadge stage={d.project.stage} />
+                </div>
+                {d.project.dao?.reference && <p className="text-muted-foreground">{d.project.name}</p>}
+                <p className="flex flex-wrap items-center gap-2 text-muted-foreground">
+                  {d.validated ? (
+                    <StatusBadge tone="success">Validé</StatusBadge>
+                  ) : (
+                    <StatusBadge tone="danger">Révision demandée</StatusBadge>
+                  )}
+                  le {format(d.date, 'dd/MM/yyyy')}
+                  {abbr.get(d.project.directionId) && ` · ${abbr.get(d.project.directionId)}`}
+                </p>
+              </div>
+            )}
+            emptyState={
+              <EmptyState
+                compact
+                title="Aucun avis pour le moment"
+                description="Les DAO que vous validerez ou renverrez pour révision apparaîtront ici."
+              />
+            }
+          />
+        </CardContent>
+      </Card>
+    </section>
   );
 }

@@ -9,6 +9,7 @@ import { DocumentFilters, useDocumentFilter, useDocumentFilterState } from './do
 import { useDocumentUtils } from './hooks';
 import type { DocumentListProps } from './types';
 import { Skeleton } from '@/components/ui/skeleton';
+import { DocumentRowsSkeleton, LoadingRegion } from '@/components/ui/loading-skeletons';
 
 interface DocumentListWithFiltersProps extends DocumentListProps {
   isLoading?: boolean;
@@ -59,39 +60,21 @@ export function DocumentListWithFilters({
   // Show skeleton when loading
   if (isLoading) {
     return (
-      <div className="space-y-3">
-        <div className="flex items-center justify-between gap-4 flex-wrap">
+      <LoadingRegion label="Chargement des documents" className="space-y-3">
+        <div className="flex flex-wrap items-center justify-between gap-4">
           <div className="flex items-center gap-4">
             <Skeleton className="h-5 w-24" />
-            <div className="flex items-center gap-2 flex-wrap">
+            <div className="flex flex-wrap items-center gap-2">
               <Skeleton className="h-4 w-20" />
               <Skeleton className="h-5 w-12" />
               <Skeleton className="h-5 w-12" />
               <Skeleton className="h-5 w-12" />
             </div>
           </div>
-
           {showFilters && <Skeleton className="h-8 w-32" />}
         </div>
-
-        <div className="space-y-2">
-          {Array.from({ length: 5 }).map((_, i) => (
-            <div key={i} className="flex items-center justify-between gap-4 p-3 border rounded">
-              <div className="flex items-center gap-3">
-                <Skeleton className="h-8 w-8 rounded-full" />
-                <div className="space-y-1">
-                  <Skeleton className="h-4 w-32" />
-                  <Skeleton className="h-3 w-16" />
-                </div>
-              </div>
-              <div className="flex items-center gap-2">
-                <Skeleton className="h-5 w-16" />
-                <Skeleton className="h-8 w-8 rounded-full" />
-              </div>
-            </div>
-          ))}
-        </div>
-      </div>
+        <DocumentRowsSkeleton />
+      </LoadingRegion>
     );
   }
 
@@ -102,7 +85,7 @@ export function DocumentListWithFilters({
         {/* Header with statistics and filters */}
         <header className="flex items-center justify-between gap-4 flex-wrap">
           <div className="flex items-center gap-4">
-            <h2 id="documents-list-heading" className="text-base font-medium flex items-center gap-1.5 text-gray-900">
+            <h2 id="documents-list-heading" className="text-base font-medium flex items-center gap-2 text-foreground">
               <FileText className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
               Documents
             </h2>
@@ -119,7 +102,7 @@ export function DocumentListWithFilters({
               {stats.uploaded > 0 && (
                 <Badge
                   variant="success"
-                  className="text-xs px-1.5 py-0.5 flex items-center gap-1"
+                  className="text-xs px-2 py-1 flex items-center gap-1"
                   aria-label={`${stats.uploaded} documents enregistrés`}
                 >
                   <CheckCircle2 className="h-3 w-3" aria-hidden="true" />
@@ -130,7 +113,7 @@ export function DocumentListWithFilters({
               {stats.pending > 0 && (
                 <Badge
                   variant="warning"
-                  className="text-xs px-1.5 py-0.5 flex items-center gap-1"
+                  className="text-xs px-2 py-1 flex items-center gap-1"
                   aria-label={`${stats.pending} documents en attente`}
                 >
                   <Clock className="h-3 w-3" aria-hidden="true" />
@@ -141,7 +124,7 @@ export function DocumentListWithFilters({
               {stats.drafts > 0 && (
                 <Badge
                   variant="outline"
-                  className="text-xs px-1.5 py-0.5 flex items-center gap-1"
+                  className="text-xs px-2 py-1 flex items-center gap-1"
                   aria-label={`${stats.drafts} brouillons`}
                 >
                   <AlertTriangle className="h-3 w-3" aria-hidden="true" />
@@ -172,8 +155,8 @@ export function DocumentListWithFilters({
               </p>
               <p className="text-sm">
                 {filter === 'mine'
-                  ? "Vous n'avez pas encore uploadé de documents pour ce projet."
-                  : "Aucun document n'a été ajouté à ce projet."}
+                  ? "Vous n’avez pas encore uploadé de documents pour ce projet."
+                  : "Aucun document n’a été ajouté à ce projet."}
               </p>
             </div>
           </div>

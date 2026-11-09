@@ -113,10 +113,10 @@ export function ResetPasswordForm({
 
   if (success) {
     return (
-      <Card className="shadow-2xl border-primary/20">
+      <Card className="shadow-sm">
         <CardHeader className="text-center">
-          <KeyRound className="mx-auto h-12 w-12 text-primary" />
-          <CardTitle className="font-headline text-3xl mt-4 text-primary">Mot de passe mis à jour</CardTitle>
+          <KeyRound className="mx-auto size-10 text-primary" aria-hidden="true" />
+          <h1 className="mt-4 text-2xl font-semibold tracking-tight">Mot de passe mis à jour</h1>
           <CardDescription>
             {mode === 'change'
               ? 'Votre mot de passe expiré a été mis à jour avec succès.'
@@ -124,7 +124,7 @@ export function ResetPasswordForm({
           </CardDescription>
         </CardHeader>
         <CardContent>
-          <Alert className="border-primary/20">
+          <Alert className="border-primary-border">
             <AlertTitle>Succès</AlertTitle>
             <AlertDescription>
               {mode === 'change'
@@ -146,12 +146,10 @@ export function ResetPasswordForm({
   }
 
   return (
-    <Card className="shadow-2xl border-primary/20">
+    <Card className="shadow-sm">
       <CardHeader className="text-center">
-        <KeyRound className="mx-auto h-12 w-12 text-primary" />
-        <CardTitle className="font-headline text-3xl mt-4 text-primary">
-          {mode === 'change' ? 'Changer le mot de passe' : 'Réinitialiser le mot de passe'}
-        </CardTitle>
+        <KeyRound className="mx-auto size-10 text-primary" aria-hidden="true" />
+        <h1 className="mt-4 text-2xl font-semibold tracking-tight">{mode === 'change' ? 'Changer le mot de passe' : 'Réinitialiser le mot de passe'}</h1>
         <CardDescription>
           {mode === 'change'
             ? 'Votre mot de passe a expiré. Veuillez le mettre à jour pour continuer.'

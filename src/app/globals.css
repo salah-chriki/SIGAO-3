@@ -13,60 +13,63 @@
     --popover: 0 0% 100%;
     --popover-foreground: 224 71.4% 4.1%;
 
-    --primary: 221.2 83.2% 53.3%; /* electric-blue */
+    /*
+     * Colour roles. Each role has a solid colour, a -hover step, a -subtle tint (backgrounds) and a -border tint,
+     * declared in tailwind.config.ts from these variables, so pages never use opacity modifiers (bg-primary/10).
+     * Contrast of every pair is measured live in Storybook › Design system › Tokens.
+     */
+    /* ONSSA logo blue (#0082CC, hue 202) taken 6 points darker so text and white-on-blue pass 4.5:1 */
+    --primary: 202 100% 34%; /* #006DAD action, link, focus — 5.5:1 with white text, 5.0:1 on --muted */
     --primary-foreground: 0 0% 100%;
+    --primary-hover: 202 100% 30%; /* #006099 — 6.6:1 with white text */
+    /* Primary-coloured text on a tint (badges, lot pills): plain --primary drops below 4.5:1 on a tint over --muted */
+    --primary-text: 202 100% 30%; /* 5.4:1 on a primary tint over --muted */
 
-    --secondary: 220 14.3% 95.9%; /* medium-gray */
-    --secondary-foreground: 224 71.4% 4.1%; /* deep-navy */
+    --secondary: 220 14.3% 95.9%;
+    --secondary-foreground: 224 71.4% 4.1%;
 
-    --muted: 220 14.3% 95.9%;
-    --muted-foreground: 220 9% 42%; /* slate-gray — 5.1:1 on --muted (WCAG 1.4.3) */
+    --muted: 220 14.3% 95.9%; /* secondary surface */
+    --muted-foreground: 220 9% 40%; /* secondary text — 6.0:1 on white, ≥5.3:1 on every -subtle tint */
 
-    --accent: 221.2 83.2% 53.3%;
-    --accent-foreground: 0 0% 100%;
+    /* Hover surface of menus, select options and ghost buttons (shadcn meaning), not a second brand colour */
+    --accent: 220 14.3% 95.9%;
+    --accent-foreground: 224 71.4% 4.1%;
 
-    --destructive: 0 72% 45%; /* red — 5.8:1 with white text (WCAG 1.4.3) */
+    --destructive: 0 72% 44%; /* danger — 6.0:1 with white text */
     --destructive-foreground: 0 0% 100%;
+    --destructive-hover: 0 72% 38%;
 
-    --warning: 38.8 92.1% 50.2%; /* amber-orange */
+    --warning: 38.8 92.1% 50.2%; /* fill only (badge dot, phase); never as text: 2.1:1 */
     --warning-foreground: 224 71.4% 4.1%;
-    /* Amber fails as text on light backgrounds (2.1:1); use text-warning-text for warning-coloured text */
-    --warning-text: 32 95% 32%;
+    --warning-hover: 38.8 92.1% 44%;
+    --warning-text: 32 95% 30%; /* warning-coloured text — 5.1:1 on a warning tint over --muted */
 
-    --success: 152 76% 28%; /* green — 5.1:1 with white text (WCAG 1.4.3) */
+    --success: 152 76% 26%; /* 5.8:1 with white text, 4.7:1 on its tint over --muted */
     --success-foreground: 0 0% 100%;
+    --success-hover: 152 76% 21%;
 
-    /* Informational boxes: tint with info/5–10, border with info/30, text in text-info-text (8.6:1 on white) */
-    --info: 221.2 83.2% 53.3%;
-    --info-text: 224 76% 33%;
+    /* Information = the primary colour; info-text kept for long informational copy (8.6:1 on white) */
+    --info: 202 100% 34%;
+    --info-text: 202 100% 24%;
 
-    --border: 220 13% 91%; /* medium-gray */
-    --input: 220 9% 58%; /* field boundary — 3.2:1 on white (WCAG 1.4.11) */
-    --ring: 221.2 83.2% 53.3%;
+    --border: 220 13% 91%; /* decorative separators */
+    --input: 220 9% 56%; /* field boundary — 3.4:1 on white (WCAG 1.4.11) */
+    --ring: 202 100% 34%;
 
+    /* Radii: lg 12 px (card, dialog, table frame) · md 8 px (button, field, tab) · sm 4 px (badge, chip) */
     --radius: 0.75rem;
 
     /* Custom Chart/Phase colors */
-    --chart-1: 221.2 83.2% 53.3%;
+    --chart-1: 202 100% 40%; /* the logo blue itself: fills only (4.2:1 on white, ≥3:1 for graphics) */
     --chart-2: 151.2 82.2% 36.3%;
     --chart-3: 38.8 92.1% 50.2%;
     --chart-4: 220 8.9% 46.1%;
     --chart-5: 0 84.2% 60.2%;
 
     --phase-preparation: 38.8 92.1% 50.2%;
-    --phase-passation: 221.2 83.2% 53.3%;
+    --phase-passation: 202 100% 40%;
     --phase-execution: 220 8.9% 46.1%;
     --phase-payment: 151.2 82.2% 36.3%;
-
-    /* Sidebar Specific Colors */
-    --sidebar-background: 224 71.4% 4.1%; /* deep-navy */
-    --sidebar-foreground: 220 14.3% 95.9%; /* light-gray */
-    --sidebar-primary: 221.2 83.2% 53.3%;
-    --sidebar-primary-foreground: 0 0% 100%;
-    --sidebar-accent: 221.2 83.2% 53.3%;
-    --sidebar-accent-foreground: 0 0% 100%;
-    --sidebar-border: 220 13% 20.1%; /* slightly-lighter-navy */
-    --sidebar-ring: 221.2 83.2% 53.3%;
   }
 
   .dark {
@@ -76,26 +79,31 @@
     --card-foreground: 220 60% 99%;
     --popover: 224 71.4% 4.1%;
     --popover-foreground: 220 60% 99%;
-    --primary: 221.2 83.2% 53.3%;
+    --primary: 202 100% 34%;
     --primary-foreground: 0 0% 100%;
+    --primary-hover: 202 100% 30%;
+    --primary-text: 202 90% 65%;
     --secondary: 220 13% 18%;
     --secondary-foreground: 220 60% 99%;
     --muted: 220 13% 18%;
     --muted-foreground: 220 10% 68%;
-    --accent: 221.2 83.2% 53.3%;
-    --accent-foreground: 0 0% 100%;
+    --accent: 220 13% 18%;
+    --accent-foreground: 220 60% 99%;
     --destructive: 0 84.2% 60.2%;
     --destructive-foreground: 0 0% 100%;
+    --destructive-hover: 0 84.2% 66%;
     --warning: 38.8 92.1% 50.2%;
     --warning-foreground: 224 71.4% 4.1%;
+    --warning-hover: 38.8 92.1% 56%;
     --warning-text: 38.8 92.1% 50.2%;
     --success: 151.2 82.2% 36.3%;
     --success-foreground: 0 0% 100%;
-    --info: 213 94% 68%;
-    --info-text: 213 97% 87%;
+    --success-hover: 151.2 82.2% 42%;
+    --info: 202 90% 65%;
+    --info-text: 202 95% 85%;
     --border: 220 13% 18%;
     --input: 220 10% 45%;
-    --ring: 221.2 83.2% 53.3%;
+    --ring: 202 90% 55%;
   }
 }
 
@@ -106,6 +114,8 @@
 
   html {
     scroll-behavior: smooth;
+    /* Same as body, so a page shorter than the window has no white band under it */
+    @apply bg-background;
   }
 
   body {
@@ -118,6 +128,21 @@
 
   :focus-visible {
     @apply outline-2 outline-offset-2 outline-ring;
+  }
+
+  /*
+   * Grid and flex items default to min-width: auto, so one long word, a nowrap title or a wide table inside them
+   * pushes the whole page wider than a phone screen (10 screens scrolled sideways at 375 px, WCAG 1.4.10).
+   * Grid items may shrink; their content wraps or scrolls inside its own container instead.
+   */
+  .grid > * {
+    min-width: 0;
+  }
+
+  /* The browser's bold is 700, outside the 3-weight scale */
+  b,
+  strong {
+    @apply font-semibold;
   }
 }
 
@@ -140,7 +165,7 @@
    */
   .scrollbar-themed {
     scrollbar-width: thin;
-    scrollbar-color: hsl(var(--muted-foreground) / 0.45) transparent;
+    scrollbar-color: hsl(var(--muted-foreground) / 0.75) transparent; /* thumb 3.3:1 on muted, 3.5:1 on white (WCAG 1.4.11) */
   }
 
   @supports not (scrollbar-color: auto) {
@@ -153,14 +178,14 @@
       background: transparent;
     }
     .scrollbar-themed::-webkit-scrollbar-thumb {
-      background-color: hsl(var(--muted-foreground) / 0.45);
+      background-color: hsl(var(--muted-foreground) / 0.75);
       border: 3px solid transparent;
       border-radius: 9999px;
       background-clip: content-box;
     }
     .scrollbar-themed::-webkit-scrollbar-thumb:hover,
     .scrollbar-themed::-webkit-scrollbar-thumb:active {
-      background-color: hsl(var(--muted-foreground) / 0.7);
+      background-color: hsl(var(--muted-foreground));
     }
   }
 

@@ -14,7 +14,7 @@ async function globalSetup() {
   }
 
   const roles = Object.keys(TEST_USERS) as TestRole[];
-  console.log(`\n[e2e setup] Authenticating ${roles.length} test users...`);
+  console.log(`\n[e2e setup] Authenticating ${roles.length} test users…`);
 
   for (const role of roles) {
     const user = TEST_USERS[role];

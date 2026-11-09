@@ -33,7 +33,7 @@ export function Pagination({ page, pageSize, total, onPageChange, onPageSizeChan
         <div className="flex items-center gap-2">
           <span id={sizeLabelId}>Lignes par page</span>
           <Select value={String(pageSize)} onValueChange={value => onPageSizeChange(Number(value))}>
-            <SelectTrigger className="h-8 w-[72px]" aria-labelledby={sizeLabelId}>
+            <SelectTrigger className="h-8 w-18" aria-labelledby={sizeLabelId}>
               <SelectValue />
             </SelectTrigger>
             <SelectContent>

@@ -2,6 +2,7 @@ import type { Meta, StoryObj } from '@storybook/nextjs-vite';
 import { DataTable, type DataTableColumn } from './data-table';
 import { StageBadge, StatusBadge } from './status-badge';
 import type { ProjectStage } from '@/lib/types';
+import { formatMAD } from '@/lib/format-amount';
 
 interface Row {
   id: string;
@@ -60,7 +61,7 @@ const columns: DataTableColumn<Row>[] = [
     id: 'budget',
     header: 'Montant estimé',
     align: 'right',
-    cell: r => `${r.budget.toLocaleString('fr-FR')} MAD`,
+    cell: r => `${formatMAD(r.budget)}`,
     sortValue: r => r.budget,
   },
   {
@@ -83,7 +84,7 @@ const meta = {
     docs: {
       description: {
         component:
-          "Tableau de données : tri au clavier (bouton dans l'en-tête, `aria-sort`), légende pour les lecteurs d'écran, en-tête de ligne, état vide. Texte des cellules en 14 px.",
+          "Tableau de données : tri au clavier (bouton dans l’en-tête, `aria-sort`), légende pour les lecteurs d’écran, en-tête de ligne, état vide. Texte des cellules en 14 px.",
       },
     },
   },
@@ -91,7 +92,7 @@ const meta = {
     columns,
     rows,
     getRowId: r => r.id,
-    caption: "Appels d'offres de la direction",
+    caption: "Appels d’offres de la direction",
     defaultSort: { columnId: 'waiting', direction: 'desc' },
   },
 } satisfies Meta<typeof DataTable<Row>>;

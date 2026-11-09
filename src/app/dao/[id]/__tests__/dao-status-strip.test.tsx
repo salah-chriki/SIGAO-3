@@ -21,7 +21,7 @@ describe('currentOwners', () => {
     expect(currentOwners(project())).toEqual([{ role: 'SM', action: 'Valider le DAO', kind: 'action' }]);
   });
 
-  it('names the SM during the tender period and the award, which the inbox rules leave out', () => {
+  it('names the SM during the tender period and the award', () => {
     expect(currentOwners(project({ stage: 'TENDERING' }))[0].role).toBe('SM');
     expect(currentOwners(project({ stage: 'AWARDING' }))).toEqual([
       { role: 'SM', action: 'Attribuer les lots', kind: 'action' },

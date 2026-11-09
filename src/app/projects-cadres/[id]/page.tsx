@@ -5,7 +5,7 @@ import { useProjectMasterStore } from '@/stores/project-master-store';
 import { useProjectStore } from '@/stores/project-store';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { ArrowLeft, Building2, Calendar, FileText, ListChecks, Shapes, Handshake, CheckSquare } from 'lucide-react';
+import { ArrowLeft, Building2, PlusCircle, Calendar, FileText, ListChecks, Shapes, Handshake, CheckSquare } from 'lucide-react';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
@@ -14,7 +14,7 @@ import { useMemo } from 'react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { TransitionLink } from '@/components/shared/transition-link';
 import { DaoDocumentList } from '@/components/shared/dao-document-list';
-import { ProjectCadreDetailSkeleton } from '@/components/ui/loading-skeletons';
+import { AssociatedDaosTableSkeleton, LoadingRegion, ProjectCadreDetailSkeleton } from '@/components/ui/loading-skeletons';
 import { useDirectionStore } from '@/stores/direction-store';
 import { useDivisionStore } from '@/stores/division-store';
 import { STAGE_DISPLAY_NAMES } from '@/lib/organization';
@@ -22,34 +22,17 @@ import { withAuth } from '@/hooks/withAuth';
 import { useAuthStore } from '@/stores/auth-store';
 import { formatDateTime } from '@/lib/formatDateTime';
 import { useProjectsDataset } from '@/hooks/use-projects-dataset';
-
-const stageColorMap: Record<ProjectStage, string> = {
-  ELABORATION: 'bg-chart-1/20 text-chart-1 border-chart-1/40',
-  VALIDATION_SM: 'bg-chart-1/20 text-chart-1 border-chart-1/40',
-  VALIDATION_CE: 'bg-chart-1/20 text-chart-1 border-chart-1/40',
-  VALIDATION_ESTIMATION_SB: 'bg-chart-1/20 text-chart-1 border-chart-1/40',
-  READY_FOR_PUBLICATION: 'bg-chart-1/20 text-chart-1 border-chart-1/40',
-  TENDERING: 'bg-chart-2/20 text-chart-2 border-chart-2/40',
-  AWARDING: 'bg-chart-2/20 text-chart-2 border-chart-2/40',
-  CONTRACTING: 'bg-chart-2/20 text-chart-2 border-chart-2/40',
-  EXECUTION: 'bg-chart-3/20 text-chart-3 border-chart-3/40',
-  RECEPTION: 'bg-chart-3/20 text-chart-3 border-chart-3/40',
-  LIQUIDATION: 'bg-chart-4/20 text-chart-4 border-chart-4/40',
-  CLOSED: 'bg-muted text-muted-foreground',
-};
-
-const priorityColor: Record<Priority, string> = {
-  Élevée: 'bg-destructive/20 text-destructive border-destructive/30',
-  Moyenne: 'bg-primary/20 text-primary border-primary/30',
-  Faible: 'bg-secondary text-secondary-foreground border-border',
-};
+import { formatAmount } from '@/lib/format-amount';
+import { PriorityBadge, StageBadge } from '@/components/ui/status-badge';
+import { PageHeader } from '@/components/ui/page-header';
+import { EmptyState } from '@/components/ui/empty-state';
 
 function ProjectCadreDetailPage() {
-  useProjectsDataset();
+  const { loaded: projectsLoaded, failed: projectsFailed } = useProjectsDataset();
   const params = useParams();
   const id = params.id as string;
   const router = useRouter();
-  const { projectMasters } = useProjectMasterStore();
+  const { projectMasters, _hydrated: projectMastersLoaded, _loading: projectMastersLoading } = useProjectMasterStore();
   const { projects } = useProjectStore();
   const { user, allUsers } = useAuthStore();
   const { directions } = useDirectionStore();
@@ -66,12 +49,20 @@ function ProjectCadreDetailPage() {
   const projectMaster = projectMasters.find(pm => pm.id === id);
   const associatedProjects = projects.filter(p => p.projectMasterId === id);
 
+  // The projects are loaded at session start: until they are, "not found" would be a guess
+  if (!projectMaster && !projectMastersLoaded && projectMastersLoading) {
+    return <ProjectCadreDetailSkeleton />;
+  }
+
   if (!projectMaster) {
     return (
-      <Alert variant="destructive">
-        <AlertTitle>Projet non trouvé</AlertTitle>
-        <AlertDescription>Le projet avec l'ID '{id}' n'a pas pu être trouvé.</AlertDescription>
-      </Alert>
+      <div className="space-y-4">
+        <h1 className="sr-only">Projet introuvable</h1>
+        <Alert variant="destructive">
+          <AlertTitle>Projet introuvable</AlertTitle>
+          <AlertDescription>Le projet « {id} » n’existe pas ou n’est pas accessible.</AlertDescription>
+        </Alert>
+      </div>
     );
   }
 
@@ -80,20 +71,25 @@ function ProjectCadreDetailPage() {
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center gap-4">
-        <Button variant="outline" size="icon" className="h-10 w-10 shrink-0" onClick={() => router.back()}>
-          <ArrowLeft className="h-5 w-5" />
-          <span className="sr-only">Retour</span>
-        </Button>
-        <div>
-          <h1 className="text-3xl md:text-4xl font-bold font-headline">{projectMaster.title}</h1>
-          <p className="text-lg text-muted-foreground font-mono">{projectMaster.identifier}</p>
-        </div>
-      </div>
+      <PageHeader
+        back={{ onClick: () => router.back() }}
+        title={projectMaster.title}
+        description={<span className="font-mono text-sm">{projectMaster.identifier}</span>}
+        actions={
+          user.role === 'ST' || user.role === 'Admin' ? (
+            <Button asChild>
+              <TransitionLink href={`/dao/new?projet=${encodeURIComponent(projectMaster.id)}`}>
+                <PlusCircle className="mr-2 h-4 w-4" aria-hidden="true" />
+                Créer un DAO pour ce projet
+              </TransitionLink>
+            </Button>
+          ) : undefined
+        }
+      />
 
       <Card>
         <CardHeader>
-          <CardTitle>Détails du Projet Cadre</CardTitle>
+          <CardTitle>Détails du projet-cadre</CardTitle>
         </CardHeader>
         <CardContent className="space-y-6">
           <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-4 text-sm">
@@ -109,7 +105,7 @@ function ProjectCadreDetailPage() {
               <p className="font-medium text-muted-foreground flex items-center gap-2">
                 <ListChecks className="h-4 w-4" /> Priorité
               </p>
-              <Badge className={priorityColor[projectMaster.priority]}>{projectMaster.priority}</Badge>
+              <PriorityBadge priority={projectMaster.priority} />
             </div>
             <div className="space-y-1">
               <p className="font-medium text-muted-foreground flex items-center gap-2">
@@ -145,11 +141,15 @@ function ProjectCadreDetailPage() {
 
       <Card>
         <CardHeader>
-          <CardTitle>Appels d'Offres Associés</CardTitle>
+          <CardTitle>Appels d’Offres associés</CardTitle>
           <CardDescription>Liste des appels d’offres lancés dans le cadre de ce projet.</CardDescription>
         </CardHeader>
         <CardContent>
-          {associatedProjects.length > 0 ? (
+          {!projectsLoaded && !projectsFailed ? (
+            <LoadingRegion label="Chargement des appels d’offres du projet">
+              <AssociatedDaosTableSkeleton />
+            </LoadingRegion>
+          ) : associatedProjects.length > 0 ? (
             <Table>
               <TableHeader>
                 <TableRow>
@@ -166,7 +166,7 @@ function ProjectCadreDetailPage() {
                   const initiator = userMap.get(p.initiatorId);
                   return (
                     <TableRow key={p.id}>
-                      <TableCell className="font-mono text-xs">{p.dao.reference || '-'}</TableCell>
+                      <TableCell className="font-mono text-xs">{p.dao.reference || '—'}</TableCell>
                       <TableCell>
                         <TransitionLink href={`/dao/${p.id}`} className="font-medium hover:underline">
                           {p.name}
@@ -199,22 +199,20 @@ function ProjectCadreDetailPage() {
                             </DialogContent>
                           </Dialog>
                         ) : (
-                          '-'
+                          '—'
                         )}
                       </TableCell>
                       <TableCell>
-                        <Badge className={stageColorMap[p.stage!]}>{STAGE_DISPLAY_NAMES[p.stage!]}</Badge>
+                        <StageBadge stage={p.stage} />
                       </TableCell>
-                      <TableCell className="text-right">{(p.dao.estimatedBudget ?? 0).toLocaleString('fr-FR')}</TableCell>
+                      <TableCell className="text-right">{formatAmount(p.dao.estimatedBudget ?? 0)}</TableCell>
                     </TableRow>
                   );
                 })}
               </TableBody>
             </Table>
           ) : (
-            <div className="text-center py-12 border-2 border-dashed rounded-lg">
-              <p className="text-muted-foreground">Aucun DAO n'est encore associé à ce projet.</p>
-            </div>
+            <EmptyState title="Aucun DAO n’est encore associé à ce projet." />
           )}
         </CardContent>
       </Card>

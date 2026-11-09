@@ -260,7 +260,7 @@ export function ContractingActions({
 
   const ContractStepsList = ({
     steps,
-    listClassName = 'list-disc pl-5 space-y-0.5 text-xs',
+    listClassName = 'list-disc pl-5 space-y-1 text-xs',
   }: {
     steps: any[];
     listClassName?: string;
@@ -284,7 +284,7 @@ export function ContractingActions({
             )}
           </div>
           {step.rejected && (
-            <span className="ml-5 text-xs bg-destructive/10 text-destructive px-1.5 py-0.5 rounded">Rejeté</span>
+            <span className="ml-5 text-xs bg-destructive-subtle text-destructive px-2 py-1 rounded">Rejeté</span>
           )}
         </li>
       ))}
@@ -304,22 +304,22 @@ export function ContractingActions({
       date: getActionDate(HISTORY_ACTIONS.BUDGET_APPROVED) || getActionDate('Engagement budgétaire approuvé'),
     },
     {
-      label: 'Approbation Marché (SM)',
+      label: 'Approbation marché (SM)',
       completed: !!project.contract?.marketApproved,
       date: getActionDate(HISTORY_ACTIONS.MARKET_APPROVED_SM),
     },
     {
-      label: 'Notification au Prestataire (SM)',
+      label: 'Notification au prestataire (SM)',
       completed: !!project.contract?.approvalNotified,
       date: getActionDate(HISTORY_ACTIONS.APPROVAL_NOTIFIED_PROVIDER),
     },
     {
-      label: 'Remise du Marché (SM)',
+      label: 'Remise du marché (SM)',
       completed: !!project.contract?.prestataireSigned,
       date: getActionDate(HISTORY_ACTIONS.MARKET_HANDOVER_CONFIRMED),
     },
     {
-      label: 'Dépôt Caution Définitive (SM)',
+      label: 'Dépôt caution définitive (SM)',
       completed: !!project.contract?.finalGuaranteeUrl,
       date: getActionDate(HISTORY_ACTIONS.FINAL_GUARANTEE_CONFIRMED),
     },
@@ -371,10 +371,10 @@ export function ContractingActions({
           return null;
         })()}
 
-      {/* <h4 className="font-semibold">Workflow de Contractualisation</h4> */}
+      {/* <h4 className="font-semibold">Workflow de contractualisation</h4> */}
       <div className="p-4 border rounded-lg space-y-4">
         <Alert>
-          <AlertTitle>Suivi de la Contractualisation</AlertTitle>
+          <AlertTitle>Suivi de la contractualisation</AlertTitle>
           <AlertDescription>
             {activeMarkets.length > 0 ? (
               <div className="mt-2 space-y-4">
@@ -393,7 +393,7 @@ export function ContractingActions({
 
                   const marketSteps = [
                     {
-                      label: 'Signature du Titulaire (SM)',
+                      label: 'Signature du titulaire (SM)',
                       completed: !!market.contract?.signedByHolder,
                       date: getActionDate(HISTORY_ACTIONS.MARKET_SIGNED_HOLDER, market.id),
                     },
@@ -403,7 +403,7 @@ export function ContractingActions({
                       date: getActionDate(HISTORY_ACTIONS.CONTRACT_SIGNED_ST, market.id),
                     },
                     {
-                      label: 'Approbation Marché (SM)',
+                      label: 'Approbation marché (SM)',
                       completed: !!market.contract?.marketApproved,
                       date: getActionDate(HISTORY_ACTIONS.MARKET_APPROVED_SM, market.id),
                     },
@@ -417,23 +417,23 @@ export function ContractingActions({
                     },
                     getVisaRequired(market)
                       ? {
-                          label: 'Visa Marché (SM)',
+                          label: 'Visa marché (SM)',
                           completed: !!market.contract?.marketVisa,
                           date: getActionDate(HISTORY_ACTIONS.MARKET_VISA_SM, market.id),
                         }
                       : null,
                     {
-                      label: 'Notification au Prestataire (SM)',
+                      label: 'Notification au prestataire (SM)',
                       completed: !!market.contract?.approvalNotified,
                       date: getActionDate(HISTORY_ACTIONS.APPROVAL_NOTIFIED_PROVIDER, market.id),
                     },
                     {
-                      label: 'Remise du Marché (SM)',
+                      label: 'Remise du marché (SM)',
                       completed: !!market.contract?.prestataireSigned,
                       date: getActionDate(HISTORY_ACTIONS.MARKET_HANDOVER_CONFIRMED, market.id),
                     },
                     {
-                      label: 'Dépôt Caution Définitive (SM)',
+                      label: 'Dépôt caution définitive (SM)',
                       completed: !!market.contract?.finalGuaranteeUrl,
                       date: getActionDate(HISTORY_ACTIONS.FINAL_GUARANTEE_CONFIRMED, market.id),
                     },
@@ -474,7 +474,7 @@ export function ContractingActions({
                   return (
                     <div
                       key={market.id || market.reference}
-                      className="border-l-2 border-primary/30 pl-3 pb-3 space-y-2"
+                      className="border-l-2 border-primary-border pl-3 pb-3 space-y-2"
                     >
                       <div>
                         <p className="font-medium text-sm">{market.reference}</p>
@@ -514,9 +514,9 @@ export function ContractingActions({
                               </DialogTrigger>
                               <DialogContent>
                                 <DialogHeader>
-                                  <DialogTitle>Signature du Titulaire {market.reference}</DialogTitle>
+                                  <DialogTitle>Signature du titulaire {market.reference}</DialogTitle>
                                   <DialogDescription>
-                                    Vous êtes sur le point de valider la signature du titulaire et d'assigner la
+                                    Vous êtes sur le point de valider la signature du titulaire et d’assigner la
                                     référence de marché.
                                   </DialogDescription>
                                 </DialogHeader>
@@ -553,7 +553,7 @@ export function ContractingActions({
                                     )}
                                   </div>
                                   <div className="space-y-1">
-                                    <Label>Date de l'action</Label>
+                                    <Label>Date de l’action</Label>
                                     <Popover open={isDatePickerOpen} onOpenChange={setIsDatePickerOpen}>
                                       <PopoverTrigger asChild>
                                         <Button
@@ -626,7 +626,7 @@ export function ContractingActions({
                                 </Button>
                               }
                               title={`Approuver ${market.reference} ?`}
-                              description="Vous êtes sur le point d'approuver ce marché."
+                              description="Vous êtes sur le point d’approuver ce marché."
                               onConfirm={date => handleApproveMarket(date, marketId)}
                               lastActionDate={lastActionDate}
                               isLoading={isLoading}
@@ -642,7 +642,7 @@ export function ContractingActions({
                                 </Button>
                               }
                               title={`Viser ${market.reference} ?`}
-                              description="Vous êtes sur le point d'appliquer un visa."
+                              description="Vous êtes sur le point d’appliquer un visa."
                               onConfirm={date => handleVisaMarket(date, marketId)}
                               lastActionDate={lastActionDate}
                               isLoading={isLoading}
@@ -654,7 +654,7 @@ export function ContractingActions({
                               triggerButton={
                                 <Button size="sm" loading={isLoading}>
                                   <Send className="mr-1 h-3 w-3" />
-                                  Notifier l'Approbation
+                                  Notifier l’Approbation
                                 </Button>
                               }
                               title={`Notifier ${market.reference} ?`}
@@ -713,7 +713,7 @@ export function ContractingActions({
                 })}
               </div>
             ) : (
-              <ContractStepsList steps={contractSteps} listClassName="mt-2 space-y-1.5" />
+              <ContractStepsList steps={contractSteps} listClassName="mt-2 space-y-2" />
             )}
           </AlertDescription>
         </Alert>

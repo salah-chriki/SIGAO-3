@@ -41,8 +41,8 @@ export const AUTH_ERRORS = {
   },
   ACCOUNT_LOCKED: {
     code: 'ACCOUNT_LOCKED',
-    message: "Votre compte est verrouillé. Veuillez contacter l'administrateur.",
-    userMessage: "Votre compte est verrouillé. Veuillez contacter l'administrateur.",
+    message: "Votre compte est verrouillé. Veuillez contacter l’administrateur.",
+    userMessage: "Votre compte est verrouillé. Veuillez contacter l’administrateur.",
     retryable: false,
   },
   PASSWORD_EXPIRED: {
@@ -57,8 +57,8 @@ export const AUTH_ERRORS = {
 export const PERMISSION_ERRORS = {
   INSUFFICIENT_PRIVILEGES: {
     code: 'INSUFFICIENT_PRIVILEGES',
-    message: "Vous n'avez pas les autorisations nécessaires pour effectuer cette action.",
-    userMessage: "Vous n'avez pas les autorisations nécessaires pour effectuer cette action.",
+    message: "Vous n’avez pas les autorisations nécessaires pour effectuer cette action.",
+    userMessage: "Vous n’avez pas les autorisations nécessaires pour effectuer cette action.",
     retryable: false,
   },
   DOCUMENT_OWNERSHIP_REQUIRED: {
@@ -69,8 +69,8 @@ export const PERMISSION_ERRORS = {
   },
   ADMIN_PRIVILEGES_REQUIRED: {
     code: 'ADMIN_PRIVILEGES_REQUIRED',
-    message: "Cette action nécessite des privilèges d'administrateur.",
-    userMessage: "Cette action nécessite des privilèges d'administrateur.",
+    message: "Cette action nécessite des privilèges d’administrateur.",
+    userMessage: "Cette action nécessite des privilèges d’administrateur.",
     retryable: false,
   },
 } as const;
@@ -91,8 +91,8 @@ export const VALIDATION_ERRORS = {
   },
   INVALID_FORMAT: {
     code: 'INVALID_FORMAT',
-    message: "Le format saisi n'est pas valide.",
-    userMessage: "Le format saisi n'est pas valide.",
+    message: "Le format saisi n’est pas valide.",
+    userMessage: "Le format saisi n’est pas valide.",
     retryable: false,
   },
   CURRENT_PASSWORD_INCORRECT: {
@@ -103,8 +103,8 @@ export const VALIDATION_ERRORS = {
   },
   NEW_PASSWORD_SAME_AS_CURRENT: {
     code: 'NEW_PASSWORD_SAME_AS_CURRENT',
-    message: "Le nouveau mot de passe doit être différent de l'ancien.",
-    userMessage: "Le nouveau mot de passe doit être différent de l'ancien.",
+    message: "Le nouveau mot de passe doit être différent de l’ancien.",
+    userMessage: "Le nouveau mot de passe doit être différent de l’ancien.",
     retryable: false,
   },
 } as const;

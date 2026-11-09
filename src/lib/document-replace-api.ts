@@ -47,7 +47,7 @@ export interface ReplaceDocumentFileError {
 export async function replaceDocumentFile(documentId: string, file: File): Promise<ReplaceDocumentFileResponse> {
   // Validate inputs
   if (!documentId || !documentId.trim()) {
-    throw new Error("L'ID du document est requis");
+    throw new Error("L’ID du document est requis");
   }
 
   if (!file) {
@@ -111,7 +111,7 @@ export async function replaceDocumentFile(documentId: string, file: File): Promi
         if (response.status === 401) {
           errorMessage = 'Votre session a expiré. Veuillez vous reconnecter pour continuer.';
         } else if (response.status === 403) {
-          errorMessage = "Vous n'avez pas l'autorisation de remplacer ce document.";
+          errorMessage = "Vous n’avez pas l’autorisation de remplacer ce document.";
         } else if (response.status === 404) {
           errorMessage = 'Le document est introuvable. Il a peut-être été supprimé.';
         } else {

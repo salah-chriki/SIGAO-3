@@ -83,7 +83,7 @@ export function LiquidationActions({ project, handleInitiatePayment, handleResub
           <DialogTrigger asChild>
             <Button>
               <CreditCard className="mr-2" />
-              Initier le Dossier de Paiement
+              Initier le Dossier de paiement
             </Button>
           </DialogTrigger>
           <DialogContent>
@@ -95,7 +95,7 @@ export function LiquidationActions({ project, handleInitiatePayment, handleResub
               </DialogDescription>
             </DialogHeader>
             <div className="space-y-2 py-4">
-              <Label>Date de l'action</Label>
+              <Label>Date de l’action</Label>
               <Popover open={isDatePickerOpen} onOpenChange={setIsDatePickerOpen}>
                 <PopoverTrigger asChild>
                   <Button
@@ -154,7 +154,7 @@ export function LiquidationActions({ project, handleInitiatePayment, handleResub
 
         <Alert variant="destructive">
           <AlertTriangle className="h-4 w-4" />
-          <AlertTitle>Dossier de Paiement Rejeté</AlertTitle>
+          <AlertTitle>Dossier de paiement rejeté</AlertTitle>
           <AlertDescription>
             Le dossier a été rejeté. Le ST doit apporter les corrections nécessaires avant que vous ne puissiez le
             resoumettre.
@@ -176,7 +176,7 @@ export function LiquidationActions({ project, handleInitiatePayment, handleResub
               </DialogDescription>
             </DialogHeader>
             <div className="space-y-2 py-4">
-              <Label>Date de l'action</Label>
+              <Label>Date de l’action</Label>
               <Popover open={isDatePickerOpen} onOpenChange={setIsDatePickerOpen}>
                 <PopoverTrigger asChild>
                   <Button

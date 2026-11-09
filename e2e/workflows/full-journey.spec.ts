@@ -11,7 +11,7 @@ import {
  * One real user story drives the system from "create draft DAO" all the way
  * through to "Ordre de Service issued", across four role handoffs:
  *
- *   ST   creates the draft, uploads CPS + RC + Avis, submits for validation
+ *   ST   creates the draft, uploads CPS + RC + Avis + Note de présentation, submits for validation
  *   SM   consults the documents, transmits to the CE
  *   CE   consults the documents, validates
  *   SB   consults the documents, validates the estimation (→ READY_FOR_PUBLICATION)
@@ -32,7 +32,7 @@ test('Full DAO journey: ST draft → SM/CE/SB handoffs → Ordre de Service', as
   asRole,
 }) => {
   // ~20 sequential UI steps across 4 roles. The global 60s per-test timeout
-  // isn't enough — bump to 3 minutes so we don't race natural backend latency.
+  // isn’t enough — bump to 3 minutes so we don’t race natural backend latency.
   test.setTimeout(180_000);
 
   // ============================================================
@@ -63,9 +63,13 @@ test('Full DAO journey: ST draft → SM/CE/SB handoffs → Ordre de Service', as
     });
   });
 
+  await test.step('ST uploads the Note de présentation document', async () => {
+    await uploadDocumentViaUi(stPage, { fileName: 'note.docx', category: 'Note de présentation' });
+  });
+
   await test.step('ST submits the DAO for SM validation', async () => {
-    await stPage.getByRole('button', { name: /Soumettre pour Validation/i }).click();
-    await stPage.getByRole('button', { name: /Confirmer la Soumission/i }).click();
+    await stPage.getByRole('button', { name: /Soumettre pour validation/i }).click();
+    await stPage.getByRole('dialog').getByRole('button', { name: 'Soumettre', exact: true }).click();
 
     await expect(
       stPage.getByText(/VALIDATION_SM|Validation SM|En attente/i).first(),
@@ -88,7 +92,7 @@ test('Full DAO journey: ST draft → SM/CE/SB handoffs → Ordre de Service', as
       .getByRole('button', { name: /Transmettre (à la|au) CE pour Validation/i })
       .click();
     await smPage.locator('#dao-reference').fill(`E2E/${Date.now().toString().slice(-4)}`);
-    await smPage.getByRole('button', { name: /Confirmer et Transmettre/i }).click();
+    await smPage.getByRole('button', { name: /Confirmer et transmettre/i }).click();
 
     // Fail fast if phase gating blocked the transition: the app toasts an
     // "Avertissement" and keeps the transmit button visible. Surfacing the
@@ -119,11 +123,11 @@ test('Full DAO journey: ST draft → SM/CE/SB handoffs → Ordre de Service', as
   });
 
   await test.step('CE validates the DAO', async () => {
-    await cePage.getByRole('button', { name: /Valider l'Appel d'Offres/i }).click();
+    await cePage.getByRole('button', { name: /Valider l’appel d’offres/i }).click();
     await cePage.getByRole('dialog').getByRole('button', { name: /^Confirmer$/i }).click();
 
     await expect(
-      cePage.getByRole('button', { name: /Valider l'Appel d'Offres/i }),
+      cePage.getByRole('button', { name: /Valider l’appel d’offres/i }),
     ).toBeHidden({ timeout: 15_000 });
   });
 
@@ -139,7 +143,7 @@ test('Full DAO journey: ST draft → SM/CE/SB handoffs → Ordre de Service', as
   });
 
   await test.step('SB validates the estimation', async () => {
-    const validate = sbPage.getByRole('button', { name: /Valider l'Estimation/i });
+    const validate = sbPage.getByRole('button', { name: /Valider l’estimation/i });
     await expect(validate).toBeVisible({ timeout: 15_000 });
     await validate.click();
 
@@ -161,7 +165,7 @@ test('Full DAO journey: ST draft → SM/CE/SB handoffs → Ordre de Service', as
   });
 
   await test.step('SM signs the DAO', async () => {
-    await smPage.getByRole('button', { name: /Signer l'Appel d'Offres/i }).click();
+    await smPage.getByRole('button', { name: /Signer l’Appel d’Offres/i }).click();
     await smPage.getByRole('button', { name: /Confirmer la Signature/i }).click();
   });
 
@@ -172,8 +176,8 @@ test('Full DAO journey: ST draft → SM/CE/SB handoffs → Ordre de Service', as
   });
 
   await test.step('SM publishes the DAO', async () => {
-    await smPage.getByRole('button', { name: /Publier l'Appel d'Offres/i }).click();
-    await smPage.getByRole('button', { name: /Confirmer et Publier/i }).click();
+    await smPage.getByRole('button', { name: /Publier l’Appel d’Offres/i }).click();
+    await smPage.getByRole('button', { name: /Confirmer et publier/i }).click();
   });
 
   await test.step('SM transmits the DAO to the commission (stage → TENDERING)', async () => {
@@ -181,7 +185,7 @@ test('Full DAO journey: ST draft → SM/CE/SB handoffs → Ordre de Service', as
     await smPage.getByRole('dialog').getByRole('button', { name: /^Confirmer$/i }).click();
 
     await expect(
-      smPage.getByRole('button', { name: /Clôturer et Passer à l'Attribution/i }),
+      smPage.getByRole('button', { name: /Clôturer et Passer à l’Attribution/i }),
     ).toBeVisible({ timeout: 15_000 });
   });
 
@@ -190,25 +194,25 @@ test('Full DAO journey: ST draft → SM/CE/SB handoffs → Ordre de Service', as
   // ============================================================
   await test.step('SM closes the bidding period (stage → AWARDING)', async () => {
     await smPage
-      .getByRole('button', { name: /Clôturer et Passer à l'Attribution/i })
+      .getByRole('button', { name: /Clôturer et Passer à l’Attribution/i })
       .click();
     await smPage.getByRole('dialog').getByRole('button', { name: /^Clôturer$/i }).click();
 
     await expect(
-      smPage.getByRole('button', { name: /Ajouter l'attributaire/i }).first(),
+      smPage.getByRole('button', { name: /Ajouter l’attributaire/i }).first(),
     ).toBeVisible({ timeout: 15_000 });
   });
 
   await test.step('SM awards the lot to a winning bidder', async () => {
     await smPage
-      .getByRole('button', { name: /Ajouter l'attributaire/i })
+      .getByRole('button', { name: /Ajouter l’attributaire/i })
       .first()
       .click();
 
     const dialog = smPage.getByRole('dialog');
     await expect(dialog).toBeVisible();
 
-    // Scope all form interactions to the dialog so we don't collide with
+    // Scope all form interactions to the dialog so we don’t collide with
     // matching ids elsewhere in the page.
     await dialog.locator('#company-name').fill('Entreprise Test E2E');
     // ICE must be exactly 15 digits.
@@ -217,14 +221,14 @@ test('Full DAO journey: ST draft → SM/CE/SB handoffs → Ordre de Service', as
     await dialog.locator('#execution-timeframe').fill('60');
     // Bid amount stays below 1 000 000 MAD so visa is NOT required later.
 
-    const submit = dialog.getByRole('button', { name: /Enregistrer l'attributaire/i });
+    const submit = dialog.getByRole('button', { name: /Enregistrer l’attributaire/i });
     await expect(submit).toBeEnabled({ timeout: 5_000 });
     await submit.click();
 
     // The dialog closes only after the PATCH + project-store refetch.
     await expect(dialog).toBeHidden({ timeout: 20_000 });
 
-    // Anchor the badge assertion to the lot's row.
+    // Anchor the badge assertion to the lot’s row.
     const lotRow = smPage.getByRole('row', { name: /Lot principal/i });
     await expect(lotRow.getByText(/Attribué/i)).toBeVisible({ timeout: 20_000 });
   });
@@ -249,7 +253,7 @@ test('Full DAO journey: ST draft → SM/CE/SB handoffs → Ordre de Service', as
       smPage.getByRole('button', { name: /Passer à la contractualisation/i }),
     ).toBeHidden({ timeout: 15_000 });
     await expect(
-      smPage.getByText(/Suivi de la Contractualisation/i),
+      smPage.getByText(/Suivi de la contractualisation/i),
     ).toBeVisible({ timeout: 15_000 });
     await expect(
       smPage.getByRole('button', { name: /Signer par le Titulaire/i }).first(),
@@ -260,7 +264,7 @@ test('Full DAO journey: ST draft → SM/CE/SB handoffs → Ordre de Service', as
   // CONTRACTING — sequential signature/approval chain.
   //
   // Order (each next button is frontend-gated on prior contract state):
-  //   1. SM   Signature du Titulaire        (signedByHolder)
+  //   1. SM   Signature du titulaire        (signedByHolder)
   //   2. ST   Signature Technique           (signedByST)
   //   3. SM   Approbation Marché            (marketApproved)
   //   4. SB   Engagement Budgétaire         (budgetApproved)
@@ -358,7 +362,7 @@ test('Full DAO journey: ST draft → SM/CE/SB handoffs → Ordre de Service', as
   await test.step('SM notifies the holder of the approval', async () => {
     await smPage.reload();
 
-    const notify = smPage.getByRole('button', { name: /Notifier l'Approbation/i }).first();
+    const notify = smPage.getByRole('button', { name: /Notifier l’Approbation/i }).first();
     await expect(notify).toBeVisible({ timeout: 20_000 });
     await notify.click();
 
@@ -367,7 +371,7 @@ test('Full DAO journey: ST draft → SM/CE/SB handoffs → Ordre de Service', as
     await dialog.getByRole('button', { name: /^Confirmer$/i }).click();
 
     await expect(
-      smPage.getByRole('button', { name: /Notifier l'Approbation/i }),
+      smPage.getByRole('button', { name: /Notifier l’Approbation/i }),
     ).toBeHidden({ timeout: 20_000 });
   });
 
@@ -412,8 +416,8 @@ test('Full DAO journey: ST draft → SM/CE/SB handoffs → Ordre de Service', as
     await expect(confirm).toBeEnabled({ timeout: 5_000 });
     await confirm.click();
 
-    // OS issuance flips the market's serviceOrderUrl. The project-level
-    // dao.stage stays at CONTRACTING in the current app — only the market's
+    // OS issuance flips the market’s serviceOrderUrl. The project-level
+    // dao.stage stays at CONTRACTING in the current app — only the market’s
     // own stage flips to EXECUTION — so we assert on the unambiguous signal:
     // the OS button is gone and the "Ordre de Service (SM)" checklist line
     // is now rendered as completed.

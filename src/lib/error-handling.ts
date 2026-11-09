@@ -220,7 +220,7 @@ export function validateFile(file: File): ErrorDetails | null {
     return {
       code: 'FILE_TYPE_ERROR',
       message: `File ${file.name} has unsupported type: ${file.type}`,
-      userMessage: `Le fichier "${file.name}" n'est pas pris en charge. Formats acceptés : PDF, DOC, DOCX, XLS, XLSX.`,
+      userMessage: `Le fichier "${file.name}" n’est pas pris en charge. Formats acceptés : PDF, DOC, DOCX, XLS, XLSX.`,
       retryable: false,
       field: 'file_type',
     };
@@ -333,7 +333,7 @@ export function mapToOwnershipError(errorResponse: any, documentId?: string, doc
         message,
         documentId,
         documentName,
-        userMessage: "Cette action nécessite des privilèges d'administrateur.",
+        userMessage: "Cette action nécessite des privilèges d’administrateur.",
       };
 
     case 'AUTHENTICATION_REQUIRED':
@@ -367,7 +367,7 @@ export function mapToOwnershipError(errorResponse: any, documentId?: string, doc
         message,
         documentId,
         documentName,
-        userMessage: "Une erreur de permission est survenue. Veuillez réessayer ou contacter l'administrateur.",
+        userMessage: "Une erreur de permission est survenue. Veuillez réessayer ou contacter l’administrateur.",
       };
   }
 }
@@ -388,7 +388,7 @@ export function formatBulkPermissionErrors(
     if (failedDocuments.length === 1) {
       return failedDocuments[0].error.userMessage;
     }
-    return `Aucun document n'a pu être traité. ${failedDocuments.length} document(s) nécessitent des permissions de propriétaire.`;
+    return `Aucun document n’a pu être traité. ${failedDocuments.length} document(s) nécessitent des permissions de propriétaire.`;
   }
 
   // Mixed results
@@ -403,7 +403,7 @@ export function formatBulkPermissionErrors(
   }
 
   if (adminErrors > 0) {
-    message += `${adminErrors} document(s) nécessitent des privilèges d'administrateur. `;
+    message += `${adminErrors} document(s) nécessitent des privilèges d’administrateur. `;
   }
 
   if (authErrors > 0) {

@@ -1,22 +1,10 @@
 'use client';
 
 import React, { useState, useRef } from 'react';
-import {
-  FileText,
-  FileSpreadsheet,
-  X,
-  Paperclip,
-  UploadCloud,
-  AlertCircle,
-  RefreshCw,
-  Loader2,
-  XCircle,
-  User,
-} from 'lucide-react';
+import { X, AlertCircle, RefreshCw } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Alert, AlertDescription } from '@/components/ui/alert';
-import { Progress } from '@/components/ui/progress';
 import type { Document, DocumentCategory } from '@/lib/types';
 import type {
   DocumentWithFile,
@@ -29,16 +17,7 @@ import { useToast } from '@/hooks/use-toast';
 import { useErrorHandler } from '@/hooks/useErrorHandler';
 import { validateFiles, formatMultipleErrors, type ErrorDetails } from '@/lib/error-handling';
 import { useCurrentUser } from '@/lib/document-ownership-context';
-
-const MAX_SIZE_MB = 10;
-const MAX_SIZE_BYTES = MAX_SIZE_MB * 1024 * 1024;
-const ACCEPTED_MIME_TYPES: { [key: string]: string } = {
-  'application/pdf': '.pdf',
-  'application/msword': '.doc',
-  'application/vnd.openxmlformats-officedocument.wordprocessingml.document': '.docx',
-  'application/vnd.ms-excel': '.xls',
-  'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet': '.xlsx',
-};
+import { FileDropZone, FileRow, FileRowList } from '@/components/shared/file-upload';
 
 const CATEGORIES: DocumentCategory[] = [
   'CPS',
@@ -49,31 +28,6 @@ const CATEGORIES: DocumentCategory[] = [
   'OS',
   'Autre',
 ];
-
-const getFileIcon = (fileName: string) => {
-  const extension = fileName.split('.').pop()?.toLowerCase();
-  switch (extension) {
-    case 'pdf':
-      return <FileText className="h-6 w-6 text-red-500" />;
-    case 'doc':
-    case 'docx':
-      return <FileText className="h-6 w-6 text-blue-500" />;
-    case 'xls':
-    case 'xlsx':
-      return <FileSpreadsheet className="h-6 w-6 text-green-500" />;
-    default:
-      return <Paperclip className="h-6 w-6 text-muted-foreground" />;
-  }
-};
-
-const formatFileSize = (bytes?: number): string => {
-  if (!bytes) return '';
-  if (bytes === 0) return '0 Bytes';
-  const k = 1024;
-  const sizes = ['Bytes', 'KB', 'MB', 'GB', 'TB'];
-  const i = Math.floor(Math.log(bytes) / Math.log(k));
-  return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
-};
 
 // DocumentUploaderProps is now imported from document-upload-types
 
@@ -104,11 +58,9 @@ export const DocumentUploader = React.forwardRef<DocumentUploaderRef, DocumentUp
       currentUser = undefined;
     }
 
-    const [isDragging, setIsDragging] = useState(false);
     const [errors, setErrors] = useState<ErrorDetails[]>([]);
     const [failedFiles, setFailedFiles] = useState<File[]>([]);
     const [isProcessing, setIsProcessing] = useState(false);
-    const fileInputRef = useRef<HTMLInputElement>(null);
 
     // Upload progress state
     const [uploadState, setUploadState] = useState<UploadState>({
@@ -196,7 +148,7 @@ export const DocumentUploader = React.forwardRef<DocumentUploaderRef, DocumentUp
       });
     };
 
-    const handleFiles = async (files: FileList | null) => {
+    const handleFiles = async (files: FileList | File[] | null) => {
       if (!files || files.length === 0) return;
 
       // Check if user is authenticated before proceeding (only if context is available)
@@ -367,30 +319,6 @@ export const DocumentUploader = React.forwardRef<DocumentUploaderRef, DocumentUp
       }
     };
 
-    const handleDragEnter = (e: React.DragEvent<HTMLDivElement>) => {
-      e.preventDefault();
-      e.stopPropagation();
-      setIsDragging(true);
-    };
-
-    const handleDragLeave = (e: React.DragEvent<HTMLDivElement>) => {
-      e.preventDefault();
-      e.stopPropagation();
-      setIsDragging(false);
-    };
-
-    const handleDragOver = (e: React.DragEvent<HTMLDivElement>) => {
-      e.preventDefault();
-      e.stopPropagation();
-    };
-
-    const handleDrop = (e: React.DragEvent<HTMLDivElement>) => {
-      e.preventDefault();
-      e.stopPropagation();
-      setIsDragging(false);
-      handleFiles(e.dataTransfer.files);
-    };
-
     const handleRemoveFile = (fileName: string) => {
       setDocuments(documents.filter(doc => doc.name !== fileName));
       setDocumentsWithFiles(documentsWithFiles.filter(dwf => dwf.document.name !== fileName));
@@ -467,18 +395,7 @@ export const DocumentUploader = React.forwardRef<DocumentUploaderRef, DocumentUp
         errors: [],
       }));
 
-      // Convert to FileList-like object for handleFiles
-      const fileList = {
-        length: filesToRetry.length,
-        item: (index: number) => filesToRetry[index] || null,
-        [Symbol.iterator]: function* () {
-          for (let i = 0; i < this.length; i++) {
-            yield this.item(i);
-          }
-        },
-      } as FileList;
-
-      await handleFiles(fileList);
+      await handleFiles(filesToRetry);
     };
 
     // Expose methods through ref for parent components to access
@@ -497,19 +414,10 @@ export const DocumentUploader = React.forwardRef<DocumentUploaderRef, DocumentUp
       [documentsWithFiles, failedFiles, uploadState]
     );
 
-    return (
-      <div className="space-y-4">
-        {/* Ownership Information */}
-        {currentUser && currentUser !== undefined && (
-          <div className="flex items-center gap-2 p-3 bg-blue-50 border border-blue-200 rounded-lg">
-            <User className="h-4 w-4 text-blue-600" />
-            <span className="text-sm text-blue-800">
-              Les documents téléversés vous appartiendront en tant que <strong>{currentUser.fullName}</strong>
-            </span>
-          </div>
-        )}
+    const busy = isProcessing || uploadState.isUploading;
 
-        {/* Authentication Warning */}
+    return (
+      <div className="space-y-3">
         {currentUser === null && (
           <Alert variant="destructive">
             <AlertCircle className="h-4 w-4" />
@@ -517,156 +425,63 @@ export const DocumentUploader = React.forwardRef<DocumentUploaderRef, DocumentUp
           </Alert>
         )}
 
-        {/* Upload Progress Display */}
-        {uploadState.isUploading && uploadState.progress && (
-          <div className="space-y-3 p-4 border rounded-lg bg-muted/50">
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-2">
-                <Loader2 className="h-4 w-4 animate-spin text-primary" />
-                <span className="font-medium">Téléversement en cours...</span>
-              </div>
-              <div className="flex items-center gap-2">
-                <span className="text-sm text-muted-foreground">{uploadState.progress.percentage}%</span>
-                <Button variant="outline" size="sm" onClick={cancelUpload} className="h-8 px-3">
-                  <X className="h-3 w-3 mr-1" />
-                  Annuler
-                </Button>
-              </div>
-            </div>
-            <Progress value={uploadState.progress.percentage} className="h-2" />
-            <div className="flex justify-between text-xs text-muted-foreground">
-              <span>
-                {Math.round(uploadState.progress.loaded / (1024 * 1024))}MB /{' '}
-                {Math.round(uploadState.progress.total / (1024 * 1024))}MB
-              </span>
-              <span>{uploadState.progress.file && `Fichier: ${uploadState.progress.file}`}</span>
-            </div>
-          </div>
-        )}
-
-        {/* Error Display */}
         {errors.length > 0 && (
           <Alert variant="destructive">
             <AlertCircle className="h-4 w-4" />
-            <AlertDescription className="flex items-center justify-between">
-              <div>
-                <p className="font-medium">Erreurs de téléversement</p>
-                <p className="text-sm mt-1">{formatMultipleErrors(errors)}</p>
-              </div>
+            <AlertDescription className="flex flex-wrap items-center gap-3">
+              <span>
+                <span className="block font-medium">Erreurs de téléversement</span>
+                {formatMultipleErrors(errors)}
+              </span>
               {(failedFiles.length > 0 || uploadState.failedFiles.length > 0) && (
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={retryFailedUploads}
-                  disabled={isProcessing || uploadState.isUploading}
-                  className="ml-4 shrink-0"
-                >
-                  <RefreshCw className={cn('h-4 w-4 mr-2', isProcessing && 'animate-spin')} />
-                  Réessayer
+                <Button variant="outline" size="sm" onClick={retryFailedUploads} disabled={busy}>
+                  <RefreshCw className={cn(isProcessing && 'animate-spin')} /> Réessayer
                 </Button>
               )}
             </AlertDescription>
           </Alert>
         )}
 
-        <div
-          onDragEnter={handleDragEnter}
-          onDragLeave={handleDragLeave}
-          onDragOver={handleDragOver}
-          onDrop={handleDrop}
-          onClick={() =>
-            !isProcessing && !uploadState.isUploading && currentUser !== null && fileInputRef.current?.click()
-          }
-          className={cn(
-            'relative flex items-center justify-center w-full p-4 border-2 border-dashed rounded-lg cursor-pointer transition-colors',
-            isDragging ? 'border-primary bg-primary/10' : 'border-border hover:border-primary/50',
-            (isProcessing || uploadState.isUploading || currentUser === null) && 'opacity-50 cursor-not-allowed'
-          )}
-        >
-          <div className="flex items-center gap-4 text-center md:text-left">
-            {uploadState.isUploading ? (
-              <Loader2 className="w-8 h-8 text-primary animate-spin hidden md:block" />
-            ) : (
-              <UploadCloud
-                className={cn('w-8 h-8 text-muted-foreground hidden md:block', isProcessing && 'animate-pulse')}
-              />
-            )}
-            <div>
-              <p className="font-semibold">
-                {currentUser === null
-                  ? 'Connexion requise pour téléverser'
-                  : uploadState.isUploading
-                    ? 'Téléversement en cours...'
-                    : isProcessing
-                      ? 'Traitement en cours...'
-                      : 'Glissez-déposez ou cliquez pour téléverser'}
-              </p>
-              <p className="text-xs text-muted-foreground">
-                {currentUser === null
-                  ? 'Vous devez être connecté pour téléverser des documents'
-                  : 'PDF, DOC, DOCX, XLS, XLSX (Max 10MB)'}
-              </p>
-            </div>
-          </div>
-          <input
-            ref={fileInputRef}
-            type="file"
-            multiple
-            className="hidden"
-            onChange={e => handleFiles(e.target.files)}
-            accept={Object.values(ACCEPTED_MIME_TYPES).join(',')}
-            disabled={isProcessing || uploadState.isUploading || currentUser === null}
+        <div className="flex items-center gap-2">
+          <FileDropZone
+            label={
+              uploadState.isUploading && uploadState.progress
+                ? `Ajout en cours… ${uploadState.progress.percentage} %`
+                : isProcessing
+                  ? 'Traitement en cours…'
+                  : 'Ajouter des documents'
+            }
+            busy={busy}
+            disabled={currentUser === null}
+            onFiles={files => void handleFiles(files)}
           />
+          {uploadState.isUploading && (
+            <Button variant="ghost" size="sm" className="h-8 px-3" onClick={cancelUpload}>
+              Annuler
+            </Button>
+          )}
         </div>
-        {documents.length > 0 && (
-          <div className="space-y-2 pt-2">
-            <h4 className="font-medium">Documents joints</h4>
-            <div className="border rounded-md">
-              {documents.map(file => {
-                const isCompleted = uploadState.completedFiles.includes(file.name);
-                const isFailed = uploadState.failedFiles.includes(file.name);
-                const isUploading = uploadState.isUploading && !isCompleted && !isFailed;
 
-                return (
-                  <div
-                    key={file.name}
-                    className="flex items-center justify-between text-sm p-3 border-b last:border-b-0 flex-wrap gap-4"
-                  >
-                    <div className="flex items-center gap-4 flex-1 min-w-0">
-                      <div className="relative">
-                        {getFileIcon(file.name)}
-                        {/* Upload status indicator */}
-                        {/* Removed green check icon and Téléversé badge to avoid confusion during local attachment */}
-                        {isFailed && (
-                          <XCircle className="absolute -top-1 -right-1 h-3 w-3 text-red-500 bg-background rounded-full" />
-                        )}
-                        {isUploading && (
-                          <Loader2 className="absolute -top-1 -right-1 h-3 w-3 text-primary bg-background rounded-full animate-spin" />
-                        )}
-                      </div>
-                      <div className="min-w-0">
-                        <div className="flex items-center gap-2">
-                          <p className="font-medium truncate">{file.name}</p>
-                          {isFailed && (
-                            <span className="text-xs text-red-600 bg-red-50 px-2 py-0.5 rounded-full">Échec</span>
-                          )}
-                          {isUploading && (
-                            <span className="text-xs text-blue-600 bg-blue-50 px-2 py-0.5 rounded-full">
-                              En cours...
-                            </span>
-                          )}
-                        </div>
-                        <p className="text-xs text-muted-foreground">{formatFileSize(file.size)}</p>
-                      </div>
-                    </div>
-                    <div className="flex items-center gap-4 ml-auto">
+        {documents.length > 0 && (
+          <FileRowList aria-label="Documents joints">
+            {documents.map(file => {
+              const isFailed = uploadState.failedFiles.includes(file.name);
+              return (
+                <FileRow
+                  key={file.name}
+                  name={file.name}
+                  size={file.size}
+                  mime={file.type}
+                  error={isFailed ? 'Échec' : undefined}
+                  actions={
+                    <>
                       <Select
                         value={file.category}
                         onValueChange={value => handleCategoryChange(file.name, value as DocumentCategory)}
-                        disabled={isUploading}
+                        disabled={busy}
                       >
-                        <SelectTrigger className="w-[220px]">
-                          <SelectValue placeholder="Catégoriser..." />
+                        <SelectTrigger className="h-8 w-48" aria-label={`Catégorie de ${file.name}`}>
+                          <SelectValue placeholder="Catégoriser…" />
                         </SelectTrigger>
                         <SelectContent>
                           {CATEGORIES.map(cat => (
@@ -679,19 +494,20 @@ export const DocumentUploader = React.forwardRef<DocumentUploaderRef, DocumentUp
                       <Button
                         variant="ghost"
                         size="icon"
-                        className="h-8 w-8 text-muted-foreground hover:text-destructive"
+                        className="h-8 w-8"
+                        title="Retirer"
+                        aria-label={`Retirer ${file.name}`}
                         onClick={() => handleRemoveFile(file.name)}
-                        disabled={isUploading}
+                        disabled={busy}
                       >
-                        <X className="h-4 w-4" />
-                        <span className="sr-only">Retirer {file.name}</span>
+                        <X />
                       </Button>
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-          </div>
+                    </>
+                  }
+                />
+              );
+            })}
+          </FileRowList>
         )}
       </div>
     );

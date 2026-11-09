@@ -33,9 +33,9 @@ export function LotCard({ lot, lotIndex, totalLots, showDelete, disabled, errors
   const titleError = errors?.[titleId];
   const budgetError = errors?.[budgetId];
   return (
-    <div className="border rounded-lg p-4 bg-muted/30 space-y-4">
+    <div className="border rounded-lg p-4 bg-muted-subtle space-y-4">
       <div className="flex items-center justify-between">
-        <span className="inline-flex items-center rounded-full bg-primary/10 px-3 py-1 text-sm font-medium text-primary">
+        <span className="inline-flex items-center rounded-full bg-primary-subtle px-3 py-1 text-sm font-medium text-primary-text">
           {totalLots === 1 ? 'Lot unique' : `Lot ${lot.lotNumber}`}
         </span>
         {showDelete && (
@@ -92,7 +92,7 @@ export function LotCard({ lot, lotIndex, totalLots, showDelete, disabled, errors
         <Label htmlFor={`lot-description-${lotIndex}`}>Description du lot</Label>
         <Textarea
           id={`lot-description-${lotIndex}`}
-          placeholder="Description détaillée du lot..."
+          placeholder="Description détaillée du lot…"
           value={lot.description}
           onChange={e => onChange(lotIndex, 'description', e.target.value)}
           disabled={disabled}

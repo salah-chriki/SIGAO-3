@@ -36,7 +36,7 @@ const meta = {
     docs: {
       description: {
         component:
-          "Le dialogue unique des décisions du circuit (valider, retourner, réserve, rejet). Il dit ce qui va se passer, exige un commentaire quand c'est obligatoire, propose une date saisissable au clavier, et le bouton de confirmation répète l'action — jamais « OK ».",
+          "Le dialogue unique des décisions du circuit (valider, retourner, réserve, rejet). Il dit ce qui va se passer, exige un commentaire quand c’est obligatoire, propose une date saisissable au clavier, et le bouton de confirmation répète l’action — jamais « OK ».",
       },
     },
   },

@@ -4,4 +4,5 @@
 export * from './loading-region';
 export * from './building-blocks';
 export * from './page-skeletons';
+export * from './route-skeletons';
 export * from './route-skeleton';

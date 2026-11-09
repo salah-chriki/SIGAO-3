@@ -9,15 +9,15 @@ exports[`StDaoView: every button (crawler) > ELABORATION draft 1`] = `
 [tab: Historique]
 ## Action
 ### Élaboration du DAO
-Modifiez les détails du Dossier d'Appel d'Offres.
-Titre de l'appel d'offres *
-[text: Titre de l'appel d'offres * = "Nettoyage des chambres froides"]
+Modifiez les détails du dossier d’Appel d’Offres.
+Titre de l’appel d’offres *
+[text: Titre de l’appel d’offres * = "Nettoyage des chambres froides"]
 Projet associé *
 [button: Programme froid 2026]
 Direction
-[text:  = "DA" (disabled)]
+[text: Direction = "DA"]
 Division
-[text:  = "DivA" (disabled)]
+[text: Division = "DivA"]
 Lots *
 Lot 1
 [button: Supprimer le lot]
@@ -36,21 +36,22 @@ Montant estimé (MAD) *
 Description du lot
 [textarea: Description du lot = "Bloc B"]
 [button: Ajouter un lot]
-Montant total estimé: 300 000 MAD
+Montant total estimé: 300 000,00 MAD
 Priorité
 [button: Moyenne]
 Date prévue pour le lancement *
 [button: 1 avril 2026]
 Nature des travaux
 [button: Travaux]
-Mode passation
+Mode de passation
 [button: AO]
 Description détaillée
 [textarea: Description détaillée = "Nettoyage et désinfection"]
 <EditableDaoDocuments canEdit=true project=Project#p1@ELABORATION title="Documents du DAO" user=User#st1(ST) callbacks=onDocumentsChange>
   [EditableDaoDocuments.onDocumentsChange]
-[button: Enregistrer le Brouillon]
-[button: Soumettre pour Validation]",
+[button: Enregistrer le brouillon]
+[button: Soumettre pour validation (disabled)]
+Pièce manquante : Avis de l’appel d’offre.",
     "steps": {
       "Ajouter un lot": {
         "calls": {},
@@ -62,7 +63,7 @@ Description détaillée
         "sent": [],
         "toasts": [],
       },
-      "Enregistrer le Brouillon": {
+      "Enregistrer le brouillon": {
         "calls": {},
         "sent": [
           {
@@ -77,7 +78,7 @@ Description détaillée
                 "<absent>",
               ],
               "dao.passationMode": [
-                "Appel d'offres ouvert",
+                "Appel d’offres ouvert",
                 "AO",
               ],
               "dao.title": [
@@ -98,21 +99,6 @@ Description détaillée
         ],
         "toasts": [
           "[default] Succès — Brouillon enregistré avec succès.",
-        ],
-      },
-      "Soumettre pour Validation": {
-        "calls": {},
-        "confirm": "Confirmer la Soumission",
-        "dialog": "## Confirmer la soumission ?
-Le DAO sera soumis au Service Marché pour validation. Vous pouvez ajuster la date de soumission si nécessaire.
-Date de soumission
-[button: 15 avril 2026]
-[button: Annuler]
-[button: Confirmer la Soumission]
-[button: Fermer]",
-        "sent": [],
-        "toasts": [
-          "Avertissement — Avant de passer à l'étape suivante, veuillez vérifier les éléments ci-dessous. Fichiers requis pour cette étape CPS RC Avis de l’appel d’offre Documents manquants Avis de l’appel d’offre",
         ],
       },
       "Supprimer le lot": {
@@ -134,15 +120,15 @@ Date de soumission
 [tab: Historique]
 ## Action
 ### Élaboration du DAO
-Modifiez les détails du Dossier d'Appel d'Offres.
-Titre de l'appel d'offres *
-[text: Titre de l'appel d'offres * = "Nettoyage des chambres froides"]
+Modifiez les détails du dossier d’Appel d’Offres.
+Titre de l’appel d’offres *
+[text: Titre de l’appel d’offres * = "Nettoyage des chambres froides"]
 Projet associé *
 [button: Programme froid 2026]
 Direction
-[text:  = "DA" (disabled)]
+[text: Direction = "DA"]
 Division
-[text:  = "DivA" (disabled)]
+[text: Division = "DivA"]
 Lots *
 Lot 1
 [button: Supprimer le lot]
@@ -161,21 +147,22 @@ Montant estimé (MAD) *
 Description du lot
 [textarea: Description du lot = "Bloc B"]
 [button: Ajouter un lot]
-Montant total estimé: 300 000 MAD
+Montant total estimé: 300 000,00 MAD
 Priorité
 [button: Moyenne]
 Date prévue pour le lancement *
 [button: 1 avril 2026]
 Nature des travaux
 [button: Travaux]
-Mode passation
+Mode de passation
 [button: AO]
 Description détaillée
 [textarea: Description détaillée = "Nettoyage et désinfection"]
 <EditableDaoDocuments canEdit=true project=Project#p1@ELABORATION title="Documents du DAO" user=User#st1(ST) callbacks=onDocumentsChange>
   [EditableDaoDocuments.onDocumentsChange]
-[button: Enregistrer le Brouillon]
-[button: Soumettre pour Validation]",
+[button: Enregistrer le brouillon]
+[button: Soumettre pour validation (disabled)]
+Pièce manquante : Avis de l’appel d’offre.",
     "steps": {
       "Ajouter un lot": {
         "calls": {},
@@ -187,7 +174,7 @@ Description détaillée
         "sent": [],
         "toasts": [],
       },
-      "Enregistrer le Brouillon": {
+      "Enregistrer le brouillon": {
         "calls": {},
         "sent": [
           {
@@ -202,7 +189,7 @@ Description détaillée
                 "<absent>",
               ],
               "dao.passationMode": [
-                "Appel d'offres ouvert",
+                "Appel d’offres ouvert",
                 "AO",
               ],
               "dao.title": [
@@ -223,21 +210,6 @@ Description détaillée
         ],
         "toasts": [
           "[default] Succès — Brouillon enregistré avec succès.",
-        ],
-      },
-      "Soumettre pour Validation": {
-        "calls": {},
-        "confirm": "Confirmer la Soumission",
-        "dialog": "## Confirmer la soumission ?
-Le DAO sera soumis au Service Marché pour validation. Vous pouvez ajuster la date de soumission si nécessaire.
-Date de soumission
-[button: 15 avril 2026]
-[button: Annuler]
-[button: Confirmer la Soumission]
-[button: Fermer]",
-        "sent": [],
-        "toasts": [
-          "Avertissement — Avant de passer à l'étape suivante, veuillez vérifier les éléments ci-dessous. Fichiers requis pour cette étape CPS RC Avis de l’appel d’offre Documents manquants Avis de l’appel d’offre",
         ],
       },
       "Supprimer le lot": {
@@ -263,22 +235,22 @@ exports[`StDaoView: every button (crawler) > EXECUTION running 1`] = `
 [tab: Échéancier]
 [tab: Historique]
 ## Action
-### Suivi de l'Exécution et du Paiement
-Actions relatives à la phase d'exécution et de paiement du projet.
-#### Gestion des Documents
-Vous pouvez consulter ou ajouter des documents relatifs à l'exécution.
+### Suivi de l’Exécution et du paiement
+Actions relatives à la phase d’exécution et de paiement du projet.
+#### Gestion des documents
+Vous pouvez consulter ou ajouter des documents relatifs à l’exécution.
 [button: Gérer les documents]
-[button: Demander la Suspension]
-[button: Demander la Réception des Prestations]
-[button: Demander la Résiliation]",
+[button: Demander la suspension]
+[button: Demander la réception des prestations]
+[button: Demander la résiliation]",
     "steps": {
-      "Demander la Réception des Prestations": {
+      "Demander la réception des prestations": {
         "calls": {},
-        "confirm": "Demander",
+        "confirm": "Demander la réception",
         "dialog": "## Demander la réception ?
-Le projet passera à l'étape "Réception" et une commission devra être désignée pour valider les prestations du fournisseur.
+Le projet passera à l’étape « Réception » et une commission devra être désignée pour valider les prestations du fournisseur.
 [button: Annuler]
-[button: Demander]",
+[button: Demander la réception]",
         "sent": [
           {
             "PATCH": "projects/p1",
@@ -304,17 +276,18 @@ Le projet passera à l'étape "Réception" et une commission devra être désign
           },
         ],
         "toasts": [
-          "[default] Réception Demandée — Le processus de réception a été initié.",
+          "[default] Réception demandée — Le processus de réception a été initié.",
         ],
       },
-      "Demander la Résiliation": {
+      "Demander la résiliation": {
         "calls": {},
-        "confirm": "Confirmer la Demande",
-        "dialog": "## Demander la Résiliation du Contrat
-Veuillez fournir une raison pour cette demande. Ceci est une action sérieuse qui sera examinée par le Service Marché.
-[textarea: Motifs de la demande de résiliation... = "Texte de test"]
+        "confirm": "Demander la résiliation",
+        "dialog": "## Demander la résiliation du contrat ?
+La demande et ses motifs seront examinés par le Service Marché.
+Motifs de la demande (obligatoire)
+[textarea: Motifs de la demande* (obligatoire) = "Texte de test"]
 [button: Annuler]
-[button: Confirmer la Demande]
+[button: Demander la résiliation]
 [button: Fermer]",
         "sent": [
           {
@@ -353,13 +326,13 @@ Veuillez fournir une raison pour cette demande. Ceci est une action sérieuse qu
           "[default] Résiliation demandée — La demande a été transmise au Service Marché.",
         ],
       },
-      "Demander la Suspension": {
+      "Demander la suspension": {
         "calls": {},
-        "confirm": "Confirmer",
-        "dialog": "## Demander la suspension de l'exécution ?
-Une demande sera envoyée au Service Marché pour émettre un ordre d'arrêt.
+        "confirm": "Demander la suspension",
+        "dialog": "## Demander la suspension de l’exécution ?
+Une demande sera envoyée au Service Marché pour émettre un ordre d’arrêt.
 [button: Annuler]
-[button: Confirmer]",
+[button: Demander la suspension]",
         "sent": [
           {
             "PATCH": "projects/p1",
@@ -410,22 +383,22 @@ Une demande sera envoyée au Service Marché pour émettre un ordre d'arrêt.
 [tab: Échéancier]
 [tab: Historique]
 ## Action
-### Suivi de l'Exécution et du Paiement
-Actions relatives à la phase d'exécution et de paiement du projet.
-#### Gestion des Documents
-Vous pouvez consulter ou ajouter des documents relatifs à l'exécution.
+### Suivi de l’Exécution et du paiement
+Actions relatives à la phase d’exécution et de paiement du projet.
+#### Gestion des documents
+Vous pouvez consulter ou ajouter des documents relatifs à l’exécution.
 [button: Gérer les documents]
-[button: Demander la Suspension]
-[button: Demander la Réception des Prestations]
-[button: Demander la Résiliation]",
+[button: Demander la suspension]
+[button: Demander la réception des prestations]
+[button: Demander la résiliation]",
     "steps": {
-      "Demander la Réception des Prestations": {
+      "Demander la réception des prestations": {
         "calls": {},
-        "confirm": "Demander",
+        "confirm": "Demander la réception",
         "dialog": "## Demander la réception ?
-Le projet passera à l'étape "Réception" et une commission devra être désignée pour valider les prestations du fournisseur.
+Le projet passera à l’étape « Réception » et une commission devra être désignée pour valider les prestations du fournisseur.
 [button: Annuler]
-[button: Demander]",
+[button: Demander la réception]",
         "sent": [
           {
             "PATCH": "projects/p1",
@@ -451,17 +424,18 @@ Le projet passera à l'étape "Réception" et une commission devra être désign
           },
         ],
         "toasts": [
-          "[default] Réception Demandée — Le processus de réception a été initié.",
+          "[default] Réception demandée — Le processus de réception a été initié.",
         ],
       },
-      "Demander la Résiliation": {
+      "Demander la résiliation": {
         "calls": {},
-        "confirm": "Confirmer la Demande",
-        "dialog": "## Demander la Résiliation du Contrat
-Veuillez fournir une raison pour cette demande. Ceci est une action sérieuse qui sera examinée par le Service Marché.
-[textarea: Motifs de la demande de résiliation... = "Texte de test"]
+        "confirm": "Demander la résiliation",
+        "dialog": "## Demander la résiliation du contrat ?
+La demande et ses motifs seront examinés par le Service Marché.
+Motifs de la demande (obligatoire)
+[textarea: Motifs de la demande* (obligatoire) = "Texte de test"]
 [button: Annuler]
-[button: Confirmer la Demande]
+[button: Demander la résiliation]
 [button: Fermer]",
         "sent": [
           {
@@ -500,13 +474,13 @@ Veuillez fournir une raison pour cette demande. Ceci est une action sérieuse qu
           "[default] Résiliation demandée — La demande a été transmise au Service Marché.",
         ],
       },
-      "Demander la Suspension": {
+      "Demander la suspension": {
         "calls": {},
-        "confirm": "Confirmer",
-        "dialog": "## Demander la suspension de l'exécution ?
-Une demande sera envoyée au Service Marché pour émettre un ordre d'arrêt.
+        "confirm": "Demander la suspension",
+        "dialog": "## Demander la suspension de l’exécution ?
+Une demande sera envoyée au Service Marché pour émettre un ordre d’arrêt.
 [button: Annuler]
-[button: Confirmer]",
+[button: Demander la suspension]",
         "sent": [
           {
             "PATCH": "projects/p1",
@@ -562,22 +536,22 @@ exports[`StDaoView: every button (crawler) > EXECUTION waiting for reception 1`]
 [tab: Échéancier]
 [tab: Historique]
 ## Action
-### Suivi de l'Exécution et du Paiement
-Actions relatives à la phase d'exécution et de paiement du projet.
-#### Gestion des Documents
-Vous pouvez consulter ou ajouter des documents relatifs à l'exécution.
+### Suivi de l’Exécution et du paiement
+Actions relatives à la phase d’exécution et de paiement du projet.
+#### Gestion des documents
+Vous pouvez consulter ou ajouter des documents relatifs à l’exécution.
 [button: Gérer les documents]
-[button: Demander la Suspension]
-[button: Demander la Réception des Prestations]
-[button: Demander la Résiliation]",
+[button: Demander la suspension]
+[button: Demander la réception des prestations]
+[button: Demander la résiliation]",
     "steps": {
-      "Demander la Réception des Prestations": {
+      "Demander la réception des prestations": {
         "calls": {},
-        "confirm": "Demander",
+        "confirm": "Demander la réception",
         "dialog": "## Demander la réception ?
-Le projet passera à l'étape "Réception" et une commission devra être désignée pour valider les prestations du fournisseur.
+Le projet passera à l’étape « Réception » et une commission devra être désignée pour valider les prestations du fournisseur.
 [button: Annuler]
-[button: Demander]",
+[button: Demander la réception]",
         "sent": [
           {
             "PATCH": "projects/p1",
@@ -599,17 +573,18 @@ Le projet passera à l'étape "Réception" et une commission devra être désign
           },
         ],
         "toasts": [
-          "[default] Réception Demandée — Le processus de réception a été initié.",
+          "[default] Réception demandée — Le processus de réception a été initié.",
         ],
       },
-      "Demander la Résiliation": {
+      "Demander la résiliation": {
         "calls": {},
-        "confirm": "Confirmer la Demande",
-        "dialog": "## Demander la Résiliation du Contrat
-Veuillez fournir une raison pour cette demande. Ceci est une action sérieuse qui sera examinée par le Service Marché.
-[textarea: Motifs de la demande de résiliation... = "Texte de test"]
+        "confirm": "Demander la résiliation",
+        "dialog": "## Demander la résiliation du contrat ?
+La demande et ses motifs seront examinés par le Service Marché.
+Motifs de la demande (obligatoire)
+[textarea: Motifs de la demande* (obligatoire) = "Texte de test"]
 [button: Annuler]
-[button: Confirmer la Demande]
+[button: Demander la résiliation]
 [button: Fermer]",
         "sent": [
           {
@@ -648,13 +623,13 @@ Veuillez fournir une raison pour cette demande. Ceci est une action sérieuse qu
           "[default] Résiliation demandée — La demande a été transmise au Service Marché.",
         ],
       },
-      "Demander la Suspension": {
+      "Demander la suspension": {
         "calls": {},
-        "confirm": "Confirmer",
-        "dialog": "## Demander la suspension de l'exécution ?
-Une demande sera envoyée au Service Marché pour émettre un ordre d'arrêt.
+        "confirm": "Demander la suspension",
+        "dialog": "## Demander la suspension de l’exécution ?
+Une demande sera envoyée au Service Marché pour émettre un ordre d’arrêt.
 [button: Annuler]
-[button: Confirmer]",
+[button: Demander la suspension]",
         "sent": [
           {
             "PATCH": "projects/p1",
@@ -705,22 +680,22 @@ Une demande sera envoyée au Service Marché pour émettre un ordre d'arrêt.
 [tab: Échéancier]
 [tab: Historique]
 ## Action
-### Suivi de l'Exécution et du Paiement
-Actions relatives à la phase d'exécution et de paiement du projet.
-#### Gestion des Documents
-Vous pouvez consulter ou ajouter des documents relatifs à l'exécution.
+### Suivi de l’Exécution et du paiement
+Actions relatives à la phase d’exécution et de paiement du projet.
+#### Gestion des documents
+Vous pouvez consulter ou ajouter des documents relatifs à l’exécution.
 [button: Gérer les documents]
-[button: Demander la Suspension]
-[button: Demander la Réception des Prestations]
-[button: Demander la Résiliation]",
+[button: Demander la suspension]
+[button: Demander la réception des prestations]
+[button: Demander la résiliation]",
     "steps": {
-      "Demander la Réception des Prestations": {
+      "Demander la réception des prestations": {
         "calls": {},
-        "confirm": "Demander",
+        "confirm": "Demander la réception",
         "dialog": "## Demander la réception ?
-Le projet passera à l'étape "Réception" et une commission devra être désignée pour valider les prestations du fournisseur.
+Le projet passera à l’étape « Réception » et une commission devra être désignée pour valider les prestations du fournisseur.
 [button: Annuler]
-[button: Demander]",
+[button: Demander la réception]",
         "sent": [
           {
             "PATCH": "projects/p1",
@@ -742,17 +717,18 @@ Le projet passera à l'étape "Réception" et une commission devra être désign
           },
         ],
         "toasts": [
-          "[default] Réception Demandée — Le processus de réception a été initié.",
+          "[default] Réception demandée — Le processus de réception a été initié.",
         ],
       },
-      "Demander la Résiliation": {
+      "Demander la résiliation": {
         "calls": {},
-        "confirm": "Confirmer la Demande",
-        "dialog": "## Demander la Résiliation du Contrat
-Veuillez fournir une raison pour cette demande. Ceci est une action sérieuse qui sera examinée par le Service Marché.
-[textarea: Motifs de la demande de résiliation... = "Texte de test"]
+        "confirm": "Demander la résiliation",
+        "dialog": "## Demander la résiliation du contrat ?
+La demande et ses motifs seront examinés par le Service Marché.
+Motifs de la demande (obligatoire)
+[textarea: Motifs de la demande* (obligatoire) = "Texte de test"]
 [button: Annuler]
-[button: Confirmer la Demande]
+[button: Demander la résiliation]
 [button: Fermer]",
         "sent": [
           {
@@ -791,13 +767,13 @@ Veuillez fournir une raison pour cette demande. Ceci est une action sérieuse qu
           "[default] Résiliation demandée — La demande a été transmise au Service Marché.",
         ],
       },
-      "Demander la Suspension": {
+      "Demander la suspension": {
         "calls": {},
-        "confirm": "Confirmer",
-        "dialog": "## Demander la suspension de l'exécution ?
-Une demande sera envoyée au Service Marché pour émettre un ordre d'arrêt.
+        "confirm": "Demander la suspension",
+        "dialog": "## Demander la suspension de l’exécution ?
+Une demande sera envoyée au Service Marché pour émettre un ordre d’arrêt.
 [button: Annuler]
-[button: Confirmer]",
+[button: Demander la suspension]",
         "sent": [
           {
             "PATCH": "projects/p1",
@@ -853,20 +829,20 @@ exports[`StDaoView: every button (crawler) > LIQUIDATION invoice to certify 1`] 
 [tab: Échéancier]
 [tab: Historique]
 ## Action
-### Suivi de l'Exécution et du Paiement
-Actions relatives à la phase d'exécution et de paiement du projet.
-#### Gestion des Documents
-Vous pouvez consulter ou ajouter des documents relatifs à l'exécution.
+### Suivi de l’Exécution et du paiement
+Actions relatives à la phase d’exécution et de paiement du projet.
+#### Gestion des documents
+Vous pouvez consulter ou ajouter des documents relatifs à l’exécution.
 [button: Gérer les documents]
-[button: Certifier la Facture]",
+[button: Certifier la facture]",
     "steps": {
-      "Certifier la Facture": {
+      "Certifier la facture": {
         "calls": {},
-        "confirm": "Certifier",
+        "confirm": "Certifier la facture",
         "dialog": "## Certifier la facture ?
 Vous confirmez que les prestations facturées ont été réalisées conformément au contrat. Le dossier sera ensuite préparé pour le paiement.
 [button: Annuler]
-[button: Certifier]",
+[button: Certifier la facture]",
         "sent": [
           {
             "PATCH": "projects/p1",
@@ -896,7 +872,7 @@ Vous confirmez que les prestations facturées ont été réalisées conformémen
           },
         ],
         "toasts": [
-          "[default] Facture Certifiée — La facture est prête pour le processus de paiement.",
+          "[default] Facture certifiée — La facture est prête pour le processus de paiement.",
         ],
       },
       "Gérer les documents": {
@@ -912,20 +888,20 @@ Vous confirmez que les prestations facturées ont été réalisées conformémen
 [tab: Échéancier]
 [tab: Historique]
 ## Action
-### Suivi de l'Exécution et du Paiement
-Actions relatives à la phase d'exécution et de paiement du projet.
-#### Gestion des Documents
-Vous pouvez consulter ou ajouter des documents relatifs à l'exécution.
+### Suivi de l’Exécution et du paiement
+Actions relatives à la phase d’exécution et de paiement du projet.
+#### Gestion des documents
+Vous pouvez consulter ou ajouter des documents relatifs à l’exécution.
 [button: Gérer les documents]
-[button: Certifier la Facture]",
+[button: Certifier la facture]",
     "steps": {
-      "Certifier la Facture": {
+      "Certifier la facture": {
         "calls": {},
-        "confirm": "Certifier",
+        "confirm": "Certifier la facture",
         "dialog": "## Certifier la facture ?
 Vous confirmez que les prestations facturées ont été réalisées conformément au contrat. Le dossier sera ensuite préparé pour le paiement.
 [button: Annuler]
-[button: Certifier]",
+[button: Certifier la facture]",
         "sent": [
           {
             "PATCH": "projects/p1",
@@ -955,7 +931,7 @@ Vous confirmez que les prestations facturées ont été réalisées conformémen
           },
         ],
         "toasts": [
-          "[default] Facture Certifiée — La facture est prête pour le processus de paiement.",
+          "[default] Facture certifiée — La facture est prête pour le processus de paiement.",
         ],
       },
       "Gérer les documents": {
@@ -976,26 +952,28 @@ exports[`StDaoView: every button (crawler) > RECEPTION with reserves 1`] = `
 [tab: Échéancier]
 [tab: Historique]
 ## Action
-### Suivi de l'Exécution et du Paiement
-Actions relatives à la phase d'exécution et de paiement du projet.
-#### Gestion des Documents
-Vous pouvez consulter ou ajouter des documents relatifs à l'exécution.
+### Suivi de l’Exécution et du paiement
+Actions relatives à la phase d’exécution et de paiement du projet.
+#### Gestion des documents
+Vous pouvez consulter ou ajouter des documents relatifs à l’exécution.
 [button: Gérer les documents]
-[button: Valider/Rejeter la Réception]",
+[button: Valider ou rejeter la réception]",
     "steps": {
       "Gérer les documents": {
         "calls": {},
         "sent": [],
         "toasts": [],
       },
-      "Valider/Rejeter la Réception": {
+      "Valider ou rejeter la réception": {
         "calls": {},
         "confirm": "Enregistrer",
-        "dialog": "## Valider les Prestations
+        "dialog": "## Valider les prestations
+Choisissez la décision de la commission. Les remarques sont obligatoires si la réception n’est pas validée.
 [button: ]
 Validé
 [button: ]
-Non validé (Constatation des manquements)
+Non validé (constatation des manquements)
+[button: Annuler]
 [button: Enregistrer]
 [button: Fermer]",
         "sent": [],
@@ -1009,26 +987,28 @@ Non validé (Constatation des manquements)
 [tab: Échéancier]
 [tab: Historique]
 ## Action
-### Suivi de l'Exécution et du Paiement
-Actions relatives à la phase d'exécution et de paiement du projet.
-#### Gestion des Documents
-Vous pouvez consulter ou ajouter des documents relatifs à l'exécution.
+### Suivi de l’Exécution et du paiement
+Actions relatives à la phase d’exécution et de paiement du projet.
+#### Gestion des documents
+Vous pouvez consulter ou ajouter des documents relatifs à l’exécution.
 [button: Gérer les documents]
-[button: Valider/Rejeter la Réception]",
+[button: Valider ou rejeter la réception]",
     "steps": {
       "Gérer les documents": {
         "calls": {},
         "sent": [],
         "toasts": [],
       },
-      "Valider/Rejeter la Réception": {
+      "Valider ou rejeter la réception": {
         "calls": {},
         "confirm": "Enregistrer",
-        "dialog": "## Valider les Prestations
+        "dialog": "## Valider les prestations
+Choisissez la décision de la commission. Les remarques sont obligatoires si la réception n’est pas validée.
 [button: ]
 Validé
 [button: ]
-Non validé (Constatation des manquements)
+Non validé (constatation des manquements)
+[button: Annuler]
 [button: Enregistrer]
 [button: Fermer]",
         "sent": [],
@@ -1049,13 +1029,13 @@ exports[`StDaoView: every button (crawler) > a market waiting for the ST signatu
 ## Action
 ### Signature des Marchés
 1 marché(s) en attente de votre signature technique.
-#### Gestion des Documents
+#### Gestion des documents
 Vous pouvez consulter ou ajouter des documents avant de signer.
 [button: Gérer les documents]
 M-001/2026
 Lots: Chambres froides A
-Attributaires: Lot 1: Alpha 1 (180 000 MAD)
-Montant attribué: 180 000 MAD
+Attributaires: Lot 1: Alpha 1 (180 000,00 MAD)
+Montant attribué: 180 000,00 MAD
 [button: Signer]",
     "steps": {
       "Gérer les documents": {
@@ -1067,13 +1047,14 @@ Montant attribué: 180 000 MAD
         "calls": {},
         "confirm": "Signer",
         "dialog": "## Signer le marché M-001/2026 ?
-Vérifiez la date avant de signer.
-Date de l'action
-[button: 15 avril 2026]
+Vérifiez le récapitulatif et la date avant de signer.
 Récapitulatif
-Lots: Chambres froides A
-Attributaires: Lot 1: Alpha 1 (180 000 MAD)
-Montant attribué: 180 000 MAD
+Lots : Chambres froides A
+Attributaires : Lot 1: Alpha 1 (180 000,00 MAD)
+Montant attribué : 180 000,00 MAD
+Date de l’action (obligatoire)
+Saisissez la date ou choisissez-la dans le calendrier.
+[date: Date de l’action* (obligatoire) = "2026-04-15"]
 [button: Annuler]
 [button: Signer]
 [button: Fermer]",
@@ -1101,7 +1082,7 @@ Montant attribué: 180 000 MAD
             "POST": "notifications",
             "body": {
               "actorId": "st1",
-              "message": "Le contrat pour le marché "M-001/2026" attend l'engagement budgétaire.",
+              "message": "Le contrat pour le marché "M-001/2026" attend l’engagement budgétaire.",
               "projectId": "p1",
               "userRole": "SB",
             },
@@ -1121,13 +1102,13 @@ Montant attribué: 180 000 MAD
 ## Action
 ### Signature des Marchés
 1 marché(s) en attente de votre signature technique.
-#### Gestion des Documents
+#### Gestion des documents
 Vous pouvez consulter ou ajouter des documents avant de signer.
 [button: Gérer les documents]
 M-001/2026
 Lots: Chambres froides A
-Attributaires: Lot 1: Alpha 1 (180 000 MAD)
-Montant attribué: 180 000 MAD
+Attributaires: Lot 1: Alpha 1 (180 000,00 MAD)
+Montant attribué: 180 000,00 MAD
 [button: Signer]",
     "steps": {
       "Gérer les documents": {
@@ -1139,13 +1120,14 @@ Montant attribué: 180 000 MAD
         "calls": {},
         "confirm": "Signer",
         "dialog": "## Signer le marché M-001/2026 ?
-Vérifiez la date avant de signer.
-Date de l'action
-[button: 15 avril 2026]
+Vérifiez le récapitulatif et la date avant de signer.
 Récapitulatif
-Lots: Chambres froides A
-Attributaires: Lot 1: Alpha 1 (180 000 MAD)
-Montant attribué: 180 000 MAD
+Lots : Chambres froides A
+Attributaires : Lot 1: Alpha 1 (180 000,00 MAD)
+Montant attribué : 180 000,00 MAD
+Date de l’action (obligatoire)
+Saisissez la date ou choisissez-la dans le calendrier.
+[date: Date de l’action* (obligatoire) = "2026-04-15"]
 [button: Annuler]
 [button: Signer]
 [button: Fermer]",
@@ -1173,7 +1155,7 @@ Montant attribué: 180 000 MAD
             "POST": "notifications",
             "body": {
               "actorId": "st1",
-              "message": "Le contrat pour le marché "M-001/2026" attend l'engagement budgétaire.",
+              "message": "Le contrat pour le marché "M-001/2026" attend l’engagement budgétaire.",
               "projectId": "p1",
               "userRole": "SB",
             },
@@ -1196,22 +1178,22 @@ exports[`StDaoView: every button (crawler) > payment rejected by SOR 1`] = `
 [tab: Échéancier]
 [tab: Historique]
 ## Action
-### Suivi de l'Exécution et du Paiement
-Actions relatives à la phase d'exécution et de paiement du projet.
-#### Gestion des Documents
-Vous pouvez consulter ou ajouter des documents relatifs à l'exécution.
+### Suivi de l’Exécution et du paiement
+Actions relatives à la phase d’exécution et de paiement du projet.
+#### Gestion des documents
+Vous pouvez consulter ou ajouter des documents relatifs à l’exécution.
 [button: Gérer les documents]
-##### Dossier de Paiement Rejeté
+Dossier de paiement rejeté
 Le dossier de paiement a été rejeté. Veuillez fournir les corrections nécessaires.
 Remarques SOR: Facture manquante
-[button: Soumettre les Corrections]",
+[button: Soumettre les corrections]",
     "steps": {
       "Gérer les documents": {
         "calls": {},
         "sent": [],
         "toasts": [],
       },
-      "Soumettre les Corrections": {
+      "Soumettre les corrections": {
         "calls": {},
         "sent": [
           {
@@ -1242,7 +1224,7 @@ Remarques SOR: Facture manquante
           },
         ],
         "toasts": [
-          "[default] Corrections Soumises — Les corrections ont été transmises au Service Marché pour resoumission.",
+          "[default] Corrections soumises — Les corrections ont été transmises au Service Marché pour resoumission.",
         ],
       },
     },
@@ -1253,22 +1235,22 @@ Remarques SOR: Facture manquante
 [tab: Échéancier]
 [tab: Historique]
 ## Action
-### Suivi de l'Exécution et du Paiement
-Actions relatives à la phase d'exécution et de paiement du projet.
-#### Gestion des Documents
-Vous pouvez consulter ou ajouter des documents relatifs à l'exécution.
+### Suivi de l’Exécution et du paiement
+Actions relatives à la phase d’exécution et de paiement du projet.
+#### Gestion des documents
+Vous pouvez consulter ou ajouter des documents relatifs à l’exécution.
 [button: Gérer les documents]
-##### Dossier de Paiement Rejeté
+Dossier de paiement rejeté
 Le dossier de paiement a été rejeté. Veuillez fournir les corrections nécessaires.
 Remarques SOR: Facture manquante
-[button: Soumettre les Corrections]",
+[button: Soumettre les corrections]",
     "steps": {
       "Gérer les documents": {
         "calls": {},
         "sent": [],
         "toasts": [],
       },
-      "Soumettre les Corrections": {
+      "Soumettre les corrections": {
         "calls": {},
         "sent": [
           {
@@ -1299,7 +1281,7 @@ Remarques SOR: Facture manquante
           },
         ],
         "toasts": [
-          "[default] Corrections Soumises — Les corrections ont été transmises au Service Marché pour resoumission.",
+          "[default] Corrections soumises — Les corrections ont été transmises au Service Marché pour resoumission.",
         ],
       },
     },
@@ -1314,7 +1296,7 @@ exports[`StDaoView: outline per stage > at AWARDING 1`] = `
 [tab: Historique]
 ## Action
 Aucune action requise
-Votre intervention n'est pas requise à ce stade du projet."
+Votre intervention n’est pas requise à ce stade du projet."
 `;
 
 exports[`StDaoView: outline per stage > at CLOSED 1`] = `
@@ -1323,12 +1305,12 @@ exports[`StDaoView: outline per stage > at CLOSED 1`] = `
 [tab: Échéancier]
 [tab: Historique]
 ## Action
-### Suivi de l'Exécution et du Paiement
-Actions relatives à la phase d'exécution et de paiement du projet.
-#### Gestion des Documents
-Vous pouvez consulter ou ajouter des documents relatifs à l'exécution.
+### Suivi de l’Exécution et du paiement
+Actions relatives à la phase d’exécution et de paiement du projet.
+#### Gestion des documents
+Vous pouvez consulter ou ajouter des documents relatifs à l’exécution.
 [button: Gérer les documents]
-##### Projet Clôturé
+Projet clôturé
 Ce projet est terminé et archivé."
 `;
 
@@ -1339,7 +1321,7 @@ exports[`StDaoView: outline per stage > at CONTRACTING 1`] = `
 [tab: Historique]
 ## Action
 Aucune action requise
-Votre intervention n'est pas requise à ce stade du projet."
+Votre intervention n’est pas requise à ce stade du projet."
 `;
 
 exports[`StDaoView: outline per stage > at ELABORATION 1`] = `
@@ -1349,15 +1331,15 @@ exports[`StDaoView: outline per stage > at ELABORATION 1`] = `
 [tab: Historique]
 ## Action
 ### Élaboration du DAO
-Modifiez les détails du Dossier d'Appel d'Offres.
-Titre de l'appel d'offres *
-[text: Titre de l'appel d'offres * = "Nettoyage des chambres froides"]
+Modifiez les détails du dossier d’Appel d’Offres.
+Titre de l’appel d’offres *
+[text: Titre de l’appel d’offres * = "Nettoyage des chambres froides"]
 Projet associé *
 [button: Programme froid 2026]
 Direction
-[text:  = "DA" (disabled)]
+[text: Direction = "DA"]
 Division
-[text:  = "DivA" (disabled)]
+[text: Division = "DivA"]
 Lots *
 Lot 1
 [button: Supprimer le lot]
@@ -1376,21 +1358,22 @@ Montant estimé (MAD) *
 Description du lot
 [textarea: Description du lot = "Bloc B"]
 [button: Ajouter un lot]
-Montant total estimé: 300 000 MAD
+Montant total estimé: 300 000,00 MAD
 Priorité
 [button: Moyenne]
 Date prévue pour le lancement *
 [button: 1 avril 2026]
 Nature des travaux
 [button: Travaux]
-Mode passation
+Mode de passation
 [button: AO]
 Description détaillée
 [textarea: Description détaillée = "Nettoyage et désinfection"]
 <EditableDaoDocuments canEdit=true project=Project#p1@ELABORATION title="Documents du DAO" user=User#st1(ST) callbacks=onDocumentsChange>
   [EditableDaoDocuments.onDocumentsChange]
-[button: Enregistrer le Brouillon]
-[button: Soumettre pour Validation]"
+[button: Enregistrer le brouillon]
+[button: Soumettre pour validation (disabled)]
+Pièce manquante : Avis de l’appel d’offre."
 `;
 
 exports[`StDaoView: outline per stage > at EXECUTION 1`] = `
@@ -1399,14 +1382,14 @@ exports[`StDaoView: outline per stage > at EXECUTION 1`] = `
 [tab: Échéancier]
 [tab: Historique]
 ## Action
-### Suivi de l'Exécution et du Paiement
-Actions relatives à la phase d'exécution et de paiement du projet.
-#### Gestion des Documents
-Vous pouvez consulter ou ajouter des documents relatifs à l'exécution.
+### Suivi de l’Exécution et du paiement
+Actions relatives à la phase d’exécution et de paiement du projet.
+#### Gestion des documents
+Vous pouvez consulter ou ajouter des documents relatifs à l’exécution.
 [button: Gérer les documents]
-[button: Demander la Suspension]
-[button: Demander la Réception des Prestations]
-[button: Demander la Résiliation]"
+[button: Demander la suspension]
+[button: Demander la réception des prestations]
+[button: Demander la résiliation]"
 `;
 
 exports[`StDaoView: outline per stage > at LIQUIDATION 1`] = `
@@ -1415,10 +1398,10 @@ exports[`StDaoView: outline per stage > at LIQUIDATION 1`] = `
 [tab: Échéancier]
 [tab: Historique]
 ## Action
-### Suivi de l'Exécution et du Paiement
-Actions relatives à la phase d'exécution et de paiement du projet.
-#### Gestion des Documents
-Vous pouvez consulter ou ajouter des documents relatifs à l'exécution.
+### Suivi de l’Exécution et du paiement
+Actions relatives à la phase d’exécution et de paiement du projet.
+#### Gestion des documents
+Vous pouvez consulter ou ajouter des documents relatifs à l’exécution.
 [button: Gérer les documents]"
 `;
 
@@ -1429,7 +1412,7 @@ exports[`StDaoView: outline per stage > at READY_FOR_PUBLICATION 1`] = `
 [tab: Historique]
 ## Action
 Aucune action requise
-Votre intervention n'est pas requise à ce stade du projet."
+Votre intervention n’est pas requise à ce stade du projet."
 `;
 
 exports[`StDaoView: outline per stage > at RECEPTION 1`] = `
@@ -1438,12 +1421,12 @@ exports[`StDaoView: outline per stage > at RECEPTION 1`] = `
 [tab: Échéancier]
 [tab: Historique]
 ## Action
-### Suivi de l'Exécution et du Paiement
-Actions relatives à la phase d'exécution et de paiement du projet.
-#### Gestion des Documents
-Vous pouvez consulter ou ajouter des documents relatifs à l'exécution.
+### Suivi de l’Exécution et du paiement
+Actions relatives à la phase d’exécution et de paiement du projet.
+#### Gestion des documents
+Vous pouvez consulter ou ajouter des documents relatifs à l’exécution.
 [button: Gérer les documents]
-[button: Désigner la Commission de Réception]"
+[button: Désigner la commission de réception]"
 `;
 
 exports[`StDaoView: outline per stage > at TENDERING 1`] = `
@@ -1453,7 +1436,7 @@ exports[`StDaoView: outline per stage > at TENDERING 1`] = `
 [tab: Historique]
 ## Action
 Aucune action requise
-Votre intervention n'est pas requise à ce stade du projet."
+Votre intervention n’est pas requise à ce stade du projet."
 `;
 
 exports[`StDaoView: outline per stage > at VALIDATION_CE 1`] = `
@@ -1463,7 +1446,7 @@ exports[`StDaoView: outline per stage > at VALIDATION_CE 1`] = `
 [tab: Historique]
 ## Action
 Aucune action requise
-Votre intervention n'est pas requise à ce stade du projet."
+Votre intervention n’est pas requise à ce stade du projet."
 `;
 
 exports[`StDaoView: outline per stage > at VALIDATION_ESTIMATION_SB 1`] = `
@@ -1473,7 +1456,7 @@ exports[`StDaoView: outline per stage > at VALIDATION_ESTIMATION_SB 1`] = `
 [tab: Historique]
 ## Action
 Aucune action requise
-Votre intervention n'est pas requise à ce stade du projet."
+Votre intervention n’est pas requise à ce stade du projet."
 `;
 
 exports[`StDaoView: outline per stage > at VALIDATION_SM 1`] = `
@@ -1483,7 +1466,7 @@ exports[`StDaoView: outline per stage > at VALIDATION_SM 1`] = `
 [tab: Historique]
 ## Action
 Aucune action requise
-Votre intervention n'est pas requise à ce stade du projet."
+Votre intervention n’est pas requise à ce stade du projet."
 `;
 
 exports[`StDaoView: outline per stage > with SM revisions on the draft 1`] = `
@@ -1493,19 +1476,19 @@ exports[`StDaoView: outline per stage > with SM revisions on the draft 1`] = `
 [tab: Historique]
 ## Action
 ### Élaboration du DAO
-Modifiez les détails du Dossier d'Appel d'Offres.
-##### Corrections requises
+Modifiez les détails du dossier d’Appel d’Offres.
+Corrections requises
 Commentaire :
 " Compléter le CPS "
 Veuillez apporter les corrections nécessaires avant de soumettre à nouveau pour validation.
-Titre de l'appel d'offres *
-[text: Titre de l'appel d'offres * = "Nettoyage des chambres froides"]
+Titre de l’appel d’offres *
+[text: Titre de l’appel d’offres * = "Nettoyage des chambres froides"]
 Projet associé *
 [button: Programme froid 2026]
 Direction
-[text:  = "DA" (disabled)]
+[text: Direction = "DA"]
 Division
-[text:  = "DivA" (disabled)]
+[text: Division = "DivA"]
 Lots *
 Lot 1
 [button: Supprimer le lot]
@@ -1524,33 +1507,34 @@ Montant estimé (MAD) *
 Description du lot
 [textarea: Description du lot = "Bloc B"]
 [button: Ajouter un lot]
-Montant total estimé: 300 000 MAD
+Montant total estimé: 300 000,00 MAD
 Priorité
 [button: Moyenne]
 Date prévue pour le lancement *
 [button: 1 avril 2026]
 Nature des travaux
 [button: Travaux]
-Mode passation
+Mode de passation
 [button: AO]
 Description détaillée
 [textarea: Description détaillée = "Nettoyage et désinfection"]
 <EditableDaoDocuments canEdit=true project=Project#p1@ELABORATION title="Documents du DAO" user=User#st1(ST) callbacks=onDocumentsChange>
   [EditableDaoDocuments.onDocumentsChange]
-[button: Enregistrer le Brouillon]
-[button: Soumettre pour Validation]"
+[button: Enregistrer le brouillon]
+[button: Soumettre pour validation (disabled)]
+Pièce manquante : Avis de l’appel d’offre."
 `;
 
 exports[`StDaoView: the draft form > Save is disabled until something changes, then saves the form into dao 1`] = `
 {
   "after": [
-    "Enregistrer le Brouillon disabled=false",
+    "Enregistrer le brouillon disabled=false",
   ],
   "afterSave": [
-    "Enregistrer le Brouillon disabled=true",
+    "Enregistrer le brouillon disabled=true",
   ],
   "before": [
-    "Enregistrer le Brouillon disabled=false",
+    "Enregistrer le brouillon disabled=false",
   ],
   "sent": [
     {
@@ -1565,7 +1549,7 @@ exports[`StDaoView: the draft form > Save is disabled until something changes, t
           "<absent>",
         ],
         "dao.passationMode": [
-          "Appel d'offres ouvert",
+          "Appel d’offres ouvert",
           "AO",
         ],
         "dao.title": [
@@ -1598,15 +1582,15 @@ exports[`StDaoView: the draft form > choosing another project master copies its 
 [tab: Historique]
 ## Action
 ### Élaboration du DAO
-Modifiez les détails du Dossier d'Appel d'Offres.
-Titre de l'appel d'offres *
-[text: Titre de l'appel d'offres * = "Nettoyage des chambres froides"]
+Modifiez les détails du dossier d’Appel d’Offres.
+Titre de l’appel d’offres *
+[text: Titre de l’appel d’offres * = "Nettoyage des chambres froides"]
 Projet associé *
 [button: Programme eau 2026]
 Direction
-[text:  = "DA" (disabled)]
+[text: Direction = "DA"]
 Division
-[text:  = "DivA" (disabled)]
+[text: Division = "DivA"]
 Lots *
 Lot 1
 [button: Supprimer le lot]
@@ -1625,31 +1609,31 @@ Montant estimé (MAD) *
 Description du lot
 [textarea: Description du lot = "Bloc B"]
 [button: Ajouter un lot]
-Montant total estimé: 300 000 MAD
+Montant total estimé: 300 000,00 MAD
 Priorité
 [button: Élevée]
 Date prévue pour le lancement *
 [button: 1 septembre 2026]
 Nature des travaux
 [button: Fournitures]
-Mode passation
+Mode de passation
 [button: ]
 Description détaillée
 [textarea: Description détaillée = "Nettoyage et désinfection"]
 <EditableDaoDocuments canEdit=true project=Project#p1@ELABORATION title="Documents du DAO" user=User#st1(ST) callbacks=onDocumentsChange>
   [EditableDaoDocuments.onDocumentsChange]
-[button: Enregistrer le Brouillon]
-[button: Soumettre pour Validation]",
+[button: Enregistrer le brouillon]
+[button: Soumettre pour validation (disabled)]
+Pièce manquante : Avis de l’appel d’offre.",
   "found": true,
 }
 `;
 
 exports[`StDaoView: the draft form > submit for validation is blocked while a required document is missing 1`] = `
 {
+  "reason": "Pièce manquante : Avis de l’appel d’offre.",
   "sent": [],
-  "toasts": [
-    "Avertissement — Avant de passer à l'étape suivante, veuillez vérifier les éléments ci-dessous. Fichiers requis pour cette étape CPS RC Avis de l’appel d’offre Documents manquants Avis de l’appel d’offre",
-  ],
+  "submitDisabled": true,
 }
 `;
 
@@ -1668,7 +1652,7 @@ exports[`StDaoView: the draft form > submit for validation with every required d
           "<absent>",
         ],
         "dao.passationMode": [
-          "Appel d'offres ouvert",
+          "Appel d’offres ouvert",
           "AO",
         ],
         "dao.revisions.1.treated": [
@@ -1713,22 +1697,16 @@ exports[`StDaoView: the draft form > submit for validation with every required d
 exports[`StDaoView: the draft form > submit is refused with a lot budget of 0 1`] = `
 {
   "sent": [],
-  "submitDisabled": false,
-  "toasts": [
-    "[destructive] Erreur — Veuillez remplir correctement tous les lots (titre et budget requis).",
-    "[destructive] Erreur — Veuillez remplir correctement tous les lots (titre et budget requis).",
-  ],
+  "submitDisabled": true,
+  "toasts": [],
 }
 `;
 
 exports[`StDaoView: the draft form > submit is refused with a lot missing its title 1`] = `
 {
   "sent": [],
-  "submitDisabled": false,
-  "toasts": [
-    "[destructive] Erreur — Veuillez remplir correctement tous les lots (titre et budget requis).",
-    "[destructive] Erreur — Veuillez remplir correctement tous les lots (titre et budget requis).",
-  ],
+  "submitDisabled": true,
+  "toasts": [],
 }
 `;
 

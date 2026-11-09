@@ -56,17 +56,17 @@ export function DocumentChecklist({
   }
 
   return (
-    <Card className={cn('bg-slate-50/50 border-slate-200 shadow-sm overflow-hidden', className)}>
-      <div className="px-4 py-3 border-b bg-white/50 flex items-center justify-between">
-        <h3 className="text-sm font-semibold flex items-center gap-2 text-slate-700">
+    <Card className={cn('bg-muted border-border shadow-sm overflow-hidden', className)}>
+      <div className="px-4 py-3 border-b bg-card flex items-center justify-between">
+        <h3 className="text-sm font-semibold flex items-center gap-2 text-muted-foreground">
           {isComplete ? (
-            <CheckCircle2 className="h-4 w-4 text-green-500" />
+            <CheckCircle2 className="h-4 w-4 text-success" />
           ) : (
-            <Clock className="h-4 w-4 text-orange-500" />
+            <Clock className="h-4 w-4 text-warning-text" />
           )}
           Documents requis pour cette étape
         </h3>
-        <span className="text-xs font-medium text-slate-500 bg-slate-100 px-2 py-0.5 rounded-full">
+        <span className="text-xs font-medium text-muted-foreground bg-muted px-2 py-1 rounded-full">
           {completedCount}/{checklistItems.length}
         </span>
       </div>
@@ -77,9 +77,9 @@ export function DocumentChecklist({
             key={item.category}
             className={cn(
               'flex items-center gap-2 px-3 py-2 rounded-md border text-xs transition-all',
-              item.status === 'completed' && 'bg-green-50/50 border-green-100 text-green-700',
-              item.status === 'pending' && 'bg-orange-50/50 border-orange-100 text-orange-700',
-              item.status === 'missing' && 'bg-red-50/50 border-red-100 text-red-700'
+              item.status === 'completed' && 'bg-success-subtle border-success-border text-success',
+              item.status === 'pending' && 'bg-warning-subtle border-warning-border text-warning-text',
+              item.status === 'missing' && 'bg-destructive-subtle border-destructive-border text-destructive'
             )}
           >
             {item.status === 'completed' && <CheckCircle2 className="h-3.5 w-3.5 shrink-0" />}
@@ -90,7 +90,7 @@ export function DocumentChecklist({
               {item.category}
             </span>
 
-            <span className="opacity-70 font-bold uppercase text-[10px]">
+            <span className="text-xs font-medium uppercase tracking-wide">
               {item.status === 'completed' && 'OK'}
               {item.status === 'pending' && 'À LIRE'}
               {item.status === 'missing' && 'MANQUANT'}

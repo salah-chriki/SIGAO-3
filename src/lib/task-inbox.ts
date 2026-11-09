@@ -6,7 +6,7 @@
  * dashboards and the admin queue agree. Pure functions: no store, no React.
  */
 import { differenceInCalendarDays } from 'date-fns';
-import type { Project, ProjectStage, User, UserRole } from '@/lib/types';
+import type { Market, Project, ProjectStage, User, UserRole } from '@/lib/types';
 import { HISTORY_ACTIONS, PROJECT_STAGES } from '@/lib/organization';
 
 /** Above this many days without activity a task is flagged "Attente longue". A UI hint, not a legal deadline. */
@@ -44,26 +44,75 @@ const toDate = (value: Date | string | undefined) => {
 };
 
 /** Latest event date in the history (the action date when one was entered, else the time it was recorded). */
+/**
+ * Events that don't move the dossier: an author saving their own draft. They don't restart the waiting clock, or a
+ * dossier would look fresh each time the ST touched it without anyone acting on it.
+ */
+const NOT_ACTIVITY: string[] = [HISTORY_ACTIONS.DAO_DRAFT_SAVED];
+
 export function lastActivity(project: Project): Date | undefined {
   let latest: Date | undefined;
   for (const event of project.history ?? []) {
+    if (NOT_ACTIVITY.includes(event.action)) continue;
     const d = toDate(event.actionDate) ?? toDate(event.timestamp);
     if (d && (!latest || d > latest)) latest = d;
   }
   return latest;
 }
 
-const latestOf = (project: Project, actions: string[]) =>
-  [...(project.history ?? [])].reverse().find(h => actions.includes(h.action))?.action;
+/** The most recent of these actions in the history, whatever order the history comes in (the API sends newest first). */
+function latestOf(project: Project, actions: string[]) {
+  let found: { action: string; at: number } | undefined;
+  for (const event of project.history ?? []) {
+    if (!actions.includes(event.action)) continue;
+    const at = (toDate(event.actionDate) ?? toDate(event.timestamp))?.getTime() ?? 0;
+    if (!found || at >= found.at) found = { action: event.action, at };
+  }
+  return found?.action;
+}
 
 function contractingMarkets(project: Project) {
   return (project.markets ?? []).filter(m => m.stage === PROJECT_STAGES.CONTRACTING);
 }
 
-/** Every action pending on a project, for every role. A project can wait on several roles at once. */
+/** From this awarded amount (MAD) the SM must put a visa on the market (contracting-actions.tsx). */
+export const VISA_THRESHOLD = 1_000_000;
+
+/** The market's awarded amount: sent by the slim lists, else the sum of its lots' awarded bids (full ProjectDto). */
+function awardedAmount(market: Market): number {
+  if (typeof market.awardedAmount === 'number') return market.awardedAmount;
+  return (market.lots ?? []).reduce((sum, lot) => {
+    const bid = lot.bids?.find(b => b.id === lot.awardedBidId);
+    return sum + (typeof bid?.amount === 'number' ? bid.amount : 0);
+  }, 0);
+}
+
+/**
+ * The SM's next contracting step on a market, in the order of contracting-actions.tsx; undefined when the market
+ * waits on someone else (the ST's signature, the SB's engagement) or has left contracting.
+ */
+export function smContractingStep(market: Market): string | undefined {
+  const c = market.contract;
+  if (!c?.signedByHolder) return 'Enregistrer la signature du titulaire';
+  if (!c.signedByST) return undefined; // the ST signs
+  if (!c.marketApproved) return 'Approuver le marché';
+  if (!c.budgetApproved) return undefined; // the SB engages the budget
+  const visaRequired = awardedAmount(market) >= VISA_THRESHOLD;
+  if (visaRequired && !c.marketVisa) return 'Viser le marché';
+  if (!c.approvalNotified) return 'Notifier l’approbation au titulaire';
+  if (!c.prestataireSigned) return 'Confirmer la remise du marché au titulaire';
+  if (!c.finalGuaranteeUrl) return 'Confirmer la caution définitive';
+  return 'Notifier l’ordre de service';
+}
+
+/**
+ * Every action pending on a project, for every role. A project can wait on several roles at once.
+ * The workflow ends at contractualisation: execution, reception and liquidation give no task, except the SOR and TP
+ * payment reviews, kept as they were.
+ */
 export function rulesFor(project: Project): Rule[] {
   const rules: Rule[] = [];
-  const { stage, payment, execution } = project;
+  const { stage, payment } = project;
 
   switch (stage) {
     case PROJECT_STAGES.ELABORATION:
@@ -83,7 +132,7 @@ export function rulesFor(project: Project): Rule[] {
       break;
 
     case PROJECT_STAGES.VALIDATION_ESTIMATION_SB:
-      rules.push({ role: 'SB', action: "Valider l'estimation" });
+      rules.push({ role: 'SB', action: 'Valider l’estimation' });
       break;
 
     case PROJECT_STAGES.READY_FOR_PUBLICATION: {
@@ -93,11 +142,19 @@ export function rulesFor(project: Project): Rule[] {
       ]);
       rules.push({
         role: 'SM',
-        action: "Transmettre, signer et publier l'appel d'offres",
-        note: sbVerdict === HISTORY_ACTIONS.DAO_ESTIMATION_REJECTED_SB ? "Réserve du SB sur l'estimation" : undefined,
+        action: 'Transmettre, signer et publier l’appel d’offres',
+        note: sbVerdict === HISTORY_ACTIONS.DAO_ESTIMATION_REJECTED_SB ? 'Réserve du SB sur l’estimation' : undefined,
       });
       break;
     }
+
+    case PROJECT_STAGES.TENDERING:
+      rules.push({ role: 'SM', action: 'Clôturer l’appel d’offres et passer à l’attribution' });
+      break;
+
+    case PROJECT_STAGES.AWARDING:
+      rules.push({ role: 'SM', action: 'Attribuer les lots' });
+      break;
 
     case PROJECT_STAGES.CONTRACTING: {
       const markets = contractingMarkets(project);
@@ -114,47 +171,24 @@ export function rulesFor(project: Project): Rule[] {
             !m.contract?.budgetApproved
         )
       ) {
-        rules.push({ role: 'SB', action: "Approuver l'engagement budgétaire" });
+        rules.push({ role: 'SB', action: 'Approuver l’engagement budgétaire' });
+      }
+      const smSteps = markets.map(smContractingStep).filter((step): step is string => !!step);
+      if (smSteps.length > 0) {
+        const distinct = [...new Set(smSteps)];
+        rules.push({
+          role: 'SM',
+          action: distinct.length === 1 ? distinct[0] : 'Faire avancer la contractualisation des marchés',
+          note:
+            distinct.length > 1
+              ? distinct.join(' · ')
+              : smSteps.length > 1
+                ? `${smSteps.length} marchés concernés`
+                : undefined,
+        });
       }
       break;
     }
-
-    case PROJECT_STAGES.EXECUTION:
-      if (execution?.status === 'En cours') {
-        rules.push({ role: 'ST', action: 'Demander la réception des prestations' });
-      }
-      break;
-
-    case PROJECT_STAGES.RECEPTION:
-      if (!execution?.receptionCommission) {
-        rules.push({ role: 'ST', action: 'Désigner la commission de réception' });
-      } else if (!execution?.receptionReport) {
-        rules.push({ role: 'ST', action: 'Valider la réception provisoire' });
-      }
-      break;
-
-    case PROJECT_STAGES.LIQUIDATION:
-      if (execution?.invoice?.url && !execution.invoice.isCertified) {
-        rules.push({ role: 'ST', action: 'Certifier la facture' });
-      }
-      if (execution?.invoice?.isCertified && payment?.status === 'À traiter') {
-        rules.push({ role: 'SM', action: 'Initier le dossier de paiement' });
-      }
-      if (
-        (payment?.status === 'Rejeté par SOR' || payment?.status === 'Rejeté par TP') &&
-        payment.correctionsSubmitted === false
-      ) {
-        rules.push({
-          role: 'ST',
-          action: 'Corriger le dossier de paiement',
-          kind: 'correction',
-          note: payment.status === 'Rejeté par SOR' ? payment.sorRemarks : payment.tpRemarks,
-        });
-      }
-      if (payment?.status === 'Payé' && !execution?.finalReceptionDate) {
-        rules.push({ role: 'ST', action: 'Prononcer la réception définitive' });
-      }
-      break;
   }
 
   // Payment reviews are keyed on the payment status, whatever the stage says
@@ -162,6 +196,11 @@ export function rulesFor(project: Project): Rule[] {
   if (payment?.status === 'En examen TP') rules.push({ role: 'TP', action: 'Approuver et signer le paiement' });
 
   return rules;
+}
+
+/** The roles a project currently waits on, in rule order (no duplicates). */
+export function rolesWaitedOn(project: Project): UserRole[] {
+  return [...new Set(rulesFor(project).map(r => r.role))];
 }
 
 function toTask(project: Project, rule: Rule, now: Date): InboxTask {

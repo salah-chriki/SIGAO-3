@@ -30,7 +30,7 @@ export default function LogoutPage() {
       <Card className="w-full max-w-md shadow-lg">
         <CardHeader className="text-center">
           <div className="flex justify-center mb-4">
-            <div className="bg-primary/10 p-3 rounded-full">
+            <div className="bg-primary-subtle p-3 rounded-full">
               <LogOut className="h-6 w-6 text-primary" />
             </div>
           </div>
@@ -46,12 +46,12 @@ export default function LogoutPage() {
               onClick={handleLogout}
               disabled={isLoggingOut}
               aria-busy={isLoggingOut}
-              className="w-full rounded-md bg-primary px-4 py-2 text-primary-foreground hover:bg-primary/90 disabled:opacity-50 disabled:cursor-not-allowed transition-colors flex items-center justify-center"
+              className="w-full rounded-md bg-primary px-4 py-2 text-primary-foreground hover:bg-primary-hover disabled:opacity-50 disabled:cursor-not-allowed transition-colors flex items-center justify-center"
             >
               {isLoggingOut ? (
                 <>
                   <span className="h-4 w-4 animate-spin rounded-full border-2 border-current border-t-transparent mr-2"></span>
-                  Déconnexion en cours...
+                  Déconnexion en cours…
                 </>
               ) : (
                 'Se déconnecter maintenant'

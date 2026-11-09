@@ -2,21 +2,42 @@ import * as React from 'react';
 
 import { cn } from '@/lib/utils';
 
-const Card = React.forwardRef<HTMLDivElement, React.HTMLAttributes<HTMLDivElement>>(({ className, ...props }, ref) => (
-  <div ref={ref} className={cn('rounded-lg border bg-card text-card-foreground shadow-sm', className)} {...props} />
+export interface CardProps extends React.HTMLAttributes<HTMLDivElement> {
+  /**
+   * A card that is itself a link or button: raised (shadow-sm) and its border darkens on hover. In-page cards stay
+   * flat — a 1 px border and no shadow — so elevation only ever means "you can click this".
+   */
+  interactive?: boolean;
+}
+
+const Card = React.forwardRef<HTMLDivElement, CardProps>(({ className, interactive, ...props }, ref) => (
+  <div
+    ref={ref}
+    className={cn(
+      // min-w-0: a card inside a flex/grid row never grows past the screen because of a long word or title
+      'min-w-0 rounded-lg border bg-card text-card-foreground',
+      interactive && 'shadow-sm transition-colors hover:border-input',
+      className
+    )}
+    {...props}
+  />
 ));
 Card.displayName = 'Card';
 
 const CardHeader = React.forwardRef<HTMLDivElement, React.HTMLAttributes<HTMLDivElement>>(
   ({ className, ...props }, ref) => (
-    <div ref={ref} className={cn('flex flex-col space-y-1.5 p-6', className)} {...props} />
+    <div ref={ref} className={cn('flex min-w-0 flex-col gap-1 p-4 sm:p-6', className)} {...props} />
   )
 );
 CardHeader.displayName = 'CardHeader';
 
+/**
+ * 18 px, wraps instead of being cut: a long French title stays readable and its accents are never clipped
+ * (no `truncate`, no `leading-none`). Pass `line-clamp-2` when a card in a grid must keep a fixed height.
+ */
 const CardTitle = React.forwardRef<HTMLParagraphElement, React.HTMLAttributes<HTMLHeadingElement>>(
   ({ className, ...props }, ref) => (
-    <h3 ref={ref} className={cn('text-2xl font-semibold leading-none tracking-tight truncate', className)} {...props} />
+    <h3 ref={ref} className={cn('min-w-0 break-words text-lg font-semibold', className)} {...props} />
   )
 );
 CardTitle.displayName = 'CardTitle';
@@ -29,12 +50,14 @@ const CardDescription = React.forwardRef<HTMLParagraphElement, React.HTMLAttribu
 CardDescription.displayName = 'CardDescription';
 
 const CardContent = React.forwardRef<HTMLDivElement, React.HTMLAttributes<HTMLDivElement>>(
-  ({ className, ...props }, ref) => <div ref={ref} className={cn('p-6 pt-0', className)} {...props} />
+  ({ className, ...props }, ref) => <div ref={ref} className={cn('p-4 pt-0 sm:p-6 sm:pt-0', className)} {...props} />
 );
 CardContent.displayName = 'CardContent';
 
 const CardFooter = React.forwardRef<HTMLDivElement, React.HTMLAttributes<HTMLDivElement>>(
-  ({ className, ...props }, ref) => <div ref={ref} className={cn('flex items-center p-6 pt-0', className)} {...props} />
+  ({ className, ...props }, ref) => (
+    <div ref={ref} className={cn('flex flex-wrap items-center gap-2 p-4 pt-0 sm:p-6 sm:pt-0', className)} {...props} />
+  )
 );
 CardFooter.displayName = 'CardFooter';
 

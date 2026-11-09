@@ -43,16 +43,16 @@ export function ForgotPasswordForm({ onSubmit, loading, error, success }: Forgot
 
   if (success) {
     return (
-      <Card className="shadow-2xl border-primary/20">
+      <Card className="shadow-sm">
         <CardHeader className="text-center">
-          <Mail className="mx-auto h-12 w-12 text-primary" />
-          <CardTitle className="font-headline text-3xl mt-4 text-primary">Vérifiez votre email</CardTitle>
+          <Mail className="mx-auto size-10 text-primary" aria-hidden="true" />
+          <h1 className="mt-4 text-2xl font-semibold tracking-tight">Vérifiez votre email</h1>
           <CardDescription>
             Si un compte existe avec cette adresse email, vous recevrez un lien pour réinitialiser votre mot de passe.
           </CardDescription>
         </CardHeader>
         <CardContent>
-          <Alert className="border-primary/20">
+          <Alert className="border-primary-border">
             <AlertTitle>Instructions envoyées</AlertTitle>
             <AlertDescription>
               Veuillez vérifier votre boîte de réception et suivez les instructions pour réinitialiser votre mot de
@@ -70,10 +70,10 @@ export function ForgotPasswordForm({ onSubmit, loading, error, success }: Forgot
   }
 
   return (
-    <Card className="shadow-2xl border-primary/20">
+    <Card className="shadow-sm">
       <CardHeader className="text-center">
-        <Mail className="mx-auto h-12 w-12 text-primary" />
-        <CardTitle className="font-headline text-3xl mt-4 text-primary">Mot de passe oublié</CardTitle>
+        <Mail className="mx-auto size-10 text-primary" aria-hidden="true" />
+        <h1 className="mt-4 text-2xl font-semibold tracking-tight">Mot de passe oublié</h1>
         <CardDescription>
           Entrez votre adresse email et nous vous enverrons un lien pour réinitialiser votre mot de passe.
         </CardDescription>
