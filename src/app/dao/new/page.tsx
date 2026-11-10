@@ -361,6 +361,7 @@ function NewDaoPage() {
         <DocumentOwnershipProvider>
           <PageHeader
             back={{ onClick: () => router.back() }}
+            breadcrumbs={[{ label: 'Appels d’offres', href: '/daos' }, { label: 'Nouveau DAO' }]}
             title="Créer un dossier d’appel d’offres (DAO)"
             description="Remplissez les informations ci-dessous pour lancer un nouveau DAO. Les champs marqués d’un * sont obligatoires."
           />

@@ -2,12 +2,13 @@ import type { ProjectStage } from '@/lib/types';
 import { PROJECT_STAGES } from '@/lib/organization';
 
 /**
- * The 4 macro-phases of the project lifecycle, shared by LifecycleTracker and StageProgress.
+ * The 4 macro-phases of the project lifecycle, used by the stage journey (lib/stage-journey) and its tracker. Phases 3
+ * and 4 are shown only for a dossier that went past contractualisation, where the application workflow stops.
  * Each phase groups several sequential stages. Phases are not colour-coded: the tracker shows the state of a phase
  * (current = primary, done = check icons, skipped = danger), so a colour always means the same thing.
  *
  * Phase 1: Préparation        → ELABORATION → READY_FOR_PUBLICATION
- * Phase 2: Passation marché   → TENDERING → CONTRACTING
+ * Phase 2: Passation du marché→ TENDERING → CONTRACTING
  * Phase 3: Exécution          → EXECUTION → RECEPTION
  * Phase 4: Paiement & clôture → LIQUIDATION → CLOSED
  */
@@ -16,7 +17,7 @@ export const PHASES: {
   stages: ProjectStage[];
 }[] = [
   {
-    title: "Préparation de l’appel d’offres",
+    title: 'Préparation de l’appel d’offres',
     stages: [
       PROJECT_STAGES.ELABORATION,
       PROJECT_STAGES.VALIDATION_SM,
@@ -26,7 +27,7 @@ export const PHASES: {
     ],
   },
   {
-    title: 'Passation marché',
+    title: 'Passation du marché',
     stages: [PROJECT_STAGES.TENDERING, PROJECT_STAGES.AWARDING, PROJECT_STAGES.CONTRACTING],
   },
   {

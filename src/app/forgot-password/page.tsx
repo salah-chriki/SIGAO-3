@@ -1,5 +1,6 @@
 'use client';
 
+import { useDocumentTitle } from '@/hooks/use-document-title';
 import { useState } from 'react';
 import { ForgotPasswordForm } from '@/components/auth/forgot-password-form';
 import { useErrorHandler } from '@/hooks/useErrorHandler';
@@ -8,6 +9,7 @@ import { passwordApiService } from '@/lib/password-api-service';
 import type { ForgotPasswordRequest } from '@/models/password';
 
 export default function ForgotPasswordPage() {
+  useDocumentTitle('Mot de passe oublié');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState(false);

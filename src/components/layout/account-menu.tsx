@@ -14,9 +14,11 @@ import {
 } from '@/components/ui/dropdown-menu';
 import { LogOut, User as UserIcon } from 'lucide-react';
 import { Skeleton } from '../ui/skeleton';
-import { getRoleLabel } from '@/lib/role-labels';
+import { getRoleFullName, getRoleLabel } from '@/lib/role-labels';
+import { cn } from '@/lib/utils';
 
-export function AccountMenu() {
+/** `nameClassName`: extra classes for the name beside the avatar, e.g. to hide it where the header is full. */
+export function AccountMenu({ nameClassName }: { nameClassName?: string }) {
   const { user, logoutAction } = useAuthStore();
 
   if (!user) {
@@ -43,9 +45,11 @@ export function AccountMenu() {
           aria-label={`Menu du compte : ${user.fullName}`}
           className="flex items-center gap-3 rounded-md text-left ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
         >
-          <span className="hidden text-right sm:block">
-            <span className="block text-sm font-semibold">{user.fullName}</span>
-            <span className="block text-xs text-muted-foreground">
+          {/* One line each: a long name is cut with an ellipsis (it is in the menu in full) instead of wrapping and
+              pushing the header taller */}
+          <span className={cn('hidden max-w-44 text-right sm:block xl:max-w-64', nameClassName)}>
+            <span className="block truncate text-sm font-semibold">{user.fullName}</span>
+            <span className="block truncate text-xs text-muted-foreground">
               {getRoleLabel(user.role)}
               {user.directionAbbreviation ? ` - ${user.directionAbbreviation}` : ''}
               {user.divisionAbbreviation ? ` > ${user.divisionAbbreviation}` : ''}
@@ -58,15 +62,16 @@ export function AccountMenu() {
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="w-56">
         <DropdownMenuLabel>
-          <p className="font-semibold text-sm">{user.fullName}</p>
-          <p className="text-xs text-muted-foreground font-normal">{user.email}</p>
+          <p className="break-words text-sm font-semibold">{user.fullName}</p>
+          <p className="break-all text-xs font-normal text-muted-foreground">{user.email}</p>
+          <p className="mt-1 text-xs font-normal text-muted-foreground">{getRoleFullName(user.role)}</p>
         </DropdownMenuLabel>
         <DropdownMenuSeparator />
         {/* A link, so it can be opened in a new tab. "Paramètres" and "Support" were removed: they led nowhere. */}
         <DropdownMenuItem asChild>
           <Link href="/profile">
             <UserIcon aria-hidden="true" />
-            <span>Profil</span>
+            <span>Mon profil</span>
           </Link>
         </DropdownMenuItem>
         <DropdownMenuSeparator />

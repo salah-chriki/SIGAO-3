@@ -11,7 +11,6 @@ import { NotificationsPopover } from './notifications-popover';
 import { useAuthStore } from '@/stores/auth-store';
 import { useState, useEffect } from 'react';
 import { Button } from '@/components/ui/button';
-import { ScrollArea } from '@/components/ui/scroll-area';
 import { hasUserPermission } from '@/lib/user-permissions';
 
 type NavItem = { href: string; label: string; icon: typeof LayoutDashboard };
@@ -60,14 +59,14 @@ function skipToContent(event: React.MouseEvent<HTMLAnchorElement>) {
  * "Aller à un appel d’offres": a reference or a few words from anywhere, opening the list filtered on them
  * (/daos?q=…), instead of going to the list and typing there. Wide screens only; the list has its own search.
  */
-function DaoQuickSearch() {
+function DaoQuickSearch({ className }: { className: string }) {
   const router = useRouter();
   const [text, setText] = useState('');
   return (
     <form
       role="search"
       aria-label="Rechercher un appel d’offres"
-      className="hidden xl:block"
+      className={className}
       onSubmit={event => {
         event.preventDefault();
         const query = text.trim();
@@ -119,6 +118,10 @@ export function Header() {
     return true;
   });
 
+  // Six sections (Admin) don't fit next to the search box and the account name on a laptop: their labels then
+  // appear from xl instead of lg, and the search box from 2xl instead of xl. Nothing wraps or gets cut off.
+  const manyItems = currentNavItems.length > 4;
+
   const NavContent = () =>
     currentNavItems.map(item => {
       const active = isActive(item.href, pathname);
@@ -136,7 +139,15 @@ export function Header() {
         >
           <item.icon className="h-4 w-4" aria-hidden="true" />
           {/* Icon-only between md and lg, but the label stays available to screen readers (WCAG 2.4.4) */}
-          <span className="sr-only lg:not-sr-only">{item.label}</span>
+          {/* not-sr-only resets white-space, which let the labels wrap onto two lines: set it again */}
+          <span
+            className={cn(
+              'sr-only',
+              manyItems ? 'xl:not-sr-only xl:whitespace-nowrap' : 'lg:not-sr-only lg:whitespace-nowrap'
+            )}
+          >
+            {item.label}
+          </span>
         </TransitionLink>
       );
     });
@@ -162,19 +173,19 @@ export function Header() {
 
           {/* Main Navigation */}
           {currentNavItems.length > 0 && (
-            <nav aria-label="Navigation principale" className="hidden md:flex items-center overflow-x-auto">
-              <ScrollArea className="max-w-[calc(100vw-350px)] whitespace-nowrap">
-                <div className="flex items-center space-x-1">
-                  <NavContent />
-                </div>
-              </ScrollArea>
+            <nav aria-label="Navigation principale" className="hidden min-w-0 items-center overflow-hidden md:flex">
+              <div className="flex items-center gap-1">
+                <NavContent />
+              </div>
             </nav>
           )}
 
-          <div className="ml-auto flex items-center gap-2">
-            {currentNavItems.some(item => item.href === NAV.daos.href) && <DaoQuickSearch />}
+          <div className="ml-auto flex shrink-0 items-center gap-2">
+            {currentNavItems.some(item => item.href === NAV.daos.href) && (
+              <DaoQuickSearch className={manyItems ? 'hidden 2xl:block' : 'hidden xl:block'} />
+            )}
             <NotificationsPopover />
-            <AccountMenu />
+            <AccountMenu nameClassName={manyItems ? 'xl:hidden 2xl:block' : undefined} />
 
             {/* Mobile Menu Button */}
             {currentNavItems.length > 0 && (

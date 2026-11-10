@@ -98,7 +98,7 @@ describe('export-utils', () => {
 
       expect(result[0]['Référence']).toBe('REF-001');
       expect(result[0]["Titre de l'appel d'offres"]).toBe('Projet Test');
-      expect(result[0]['Étape Actuelle']).toBe('ELABORATION');
+      expect(result[0]['Étape actuelle']).toBe('Élaboration');
       expect(result[0]['Budget (MAD)']).toBe((500000).toLocaleString('fr-FR'));
     });
 
@@ -119,7 +119,7 @@ describe('export-utils', () => {
       expect(result[0]['Référence']).toBe('-');
       expect(result[0]['Projet']).toBe('-');
       expect(result[0]['Direction']).toBe('-');
-      expect(result[0]['Date de Création']).toBe('-');
+      expect(result[0]['Date de création']).toBe('-');
     });
 
     it('returns empty array for empty input', () => {

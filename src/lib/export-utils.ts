@@ -1,5 +1,8 @@
 import { ProjectSummary } from '@/models/project';
 import { formatDateTime } from '@/lib/formatDateTime';
+import { STAGE_DISPLAY_NAMES } from '@/lib/organization';
+import { getRoleFullName } from '@/lib/role-labels';
+import type { ProjectStage, UserRole } from '@/lib/types';
 
 /**
  * Neutralise spreadsheet formulas (CSV injection, CWE-1236): a text cell that starts with = + - @ tab or CR is
@@ -90,15 +93,15 @@ export function formatProjectDataForExport(projects: ProjectSummary[]): any[] {
     "Titre de l'appel d'offres": project.name,
     Projet: project.projectMaster?.title || '-',
     Initiateur: project.initiator.name,
-    "Rôle de l'initiateur": project.initiator.role || '-',
+    "Rôle de l'initiateur": project.initiator.role ? getRoleFullName(project.initiator.role as UserRole) : '-',
     Direction: project.directionAbbreviation || '-',
     Division: project.divisionAbbreviation || '-',
-    'Étape Actuelle': project.stage,
+    'Étape actuelle': STAGE_DISPLAY_NAMES[project.stage as ProjectStage] ?? project.stage,
     'Date prévue pour le lancement': project.dao.expectedLaunchDate
       ? formatDateTime(project.dao.expectedLaunchDate, 'dd/MM/yyyy', false)
       : '-',
-    'Nombre de Documents': project.dao.documentsCount,
+    'Nombre de documents': project.dao.documentsCount,
     'Budget (MAD)': project.dao.estimatedBudget.toLocaleString('fr-FR'),
-    'Date de Création': project.createdAt ? new Date(project.createdAt).toLocaleDateString('fr-FR') : '-',
+    'Date de création': project.createdAt ? new Date(project.createdAt).toLocaleDateString('fr-FR') : '-',
   }));
 }

@@ -19,6 +19,10 @@ import {
 
 /** Link targets a reviewer may follow out of a document; anything else (javascript:, data:, file:…) is dropped. */
 const SAFE_LINK = /^(https?:|mailto:)/i;
+/** What the rendered document may load by itself: its own embedded pictures and fonts, nothing from the network. */
+const LOCAL_RESOURCE = /^(blob:|data:image\/|#)/i;
+/** `url(…)` in CSS that points anywhere but an embedded resource */
+const REMOTE_CSS_URL = /url\(\s*['"]?(?!blob:|data:|#)[^)]*\)/gi;
 
 /**
  * docx-preview builds the page from the file's content: a crafted .docx can carry `javascript:` link targets and
@@ -30,13 +34,25 @@ export function sanitizeRenderedDocument(root: ParentNode) {
     .querySelectorAll('script, iframe, frame, frameset, object, embed, applet, form, base, meta, link[rel]:not([rel="stylesheet"])')
     .forEach(el => el.remove());
   root.querySelectorAll('*').forEach(el => {
+    const tag = el.localName.toLowerCase();
     for (const attr of Array.from(el.attributes)) {
       const name = attr.name.toLowerCase();
       const value = attr.value.trim();
       if (name.startsWith('on')) el.removeAttribute(attr.name);
       else if ((name === 'href' || name === 'xlink:href' || name === 'src' || name === 'action' || name === 'formaction') && /^\s*(javascript|vbscript|data:text\/html)/i.test(value))
         el.removeAttribute(attr.name);
+      // a picture "linked" rather than embedded in the .docx loads from its author's server when shown: the
+      // request would tell them who opened the file, when, and from where. Embedded pictures are blob:/data:.
+      else if ((name === 'src' || name === 'srcset' || ((name === 'href' || name === 'xlink:href') && tag !== 'a')) && !LOCAL_RESOURCE.test(value))
+        el.removeAttribute(attr.name);
+      else if (name === 'style' && REMOTE_CSS_URL.test(value)) el.setAttribute('style', value.replace(REMOTE_CSS_URL, 'none'));
+      REMOTE_CSS_URL.lastIndex = 0;
     }
+  });
+  root.querySelectorAll('style').forEach(style => {
+    const css = style.textContent ?? '';
+    const safe = css.replace(/@import[^;]*;?/gi, '').replace(REMOTE_CSS_URL, 'none');
+    if (safe !== css) style.textContent = safe;
   });
   // docx-preview writes the run's language even when the file has none ("null"), and gives pictures no text
   root.querySelectorAll('[lang]').forEach(el => {
@@ -74,6 +90,7 @@ export function WordPreview({
   const root = React.useRef<HTMLDivElement>(null);
   const host = React.useRef<HTMLDivElement>(null);
   const body = React.useRef<HTMLDivElement | null>(null);
+  const shadowRef = React.useRef<ShadowRoot | null>(null);
   const [natural, setNatural] = React.useState(0);
   const [zoom, setZoom] = React.useState<number | null>(null);
   const avail = useContentWidth(root);
@@ -87,6 +104,7 @@ export function WordPreview({
         const el = host.current;
         if (!el) return;
         const shadow = el.shadowRoot ?? el.attachShadow({ mode: 'open' });
+        shadowRef.current = shadow;
         shadow.replaceChildren();
         const style = document.createElement('style');
         style.textContent = WORD_CSS;
@@ -124,6 +142,14 @@ export function WordPreview({
     })();
     return () => {
       cancelled = true;
+      // docx-preview hands pictures and fonts over as blob: URLs and never frees them: a long annex full of scans
+      // would stay in memory after the dialog closed
+      const shadow = shadowRef.current;
+      if (shadow) {
+        const urls = new Set(shadow.innerHTML.match(/blob:[^"')\s]+/g) ?? []);
+        shadow.querySelectorAll('style').forEach(st => (st.textContent?.match(/blob:[^"')\s]+/g) ?? []).forEach(u => urls.add(u)));
+        urls.forEach(u => URL.revokeObjectURL(u));
+      }
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [blob]);
@@ -299,6 +325,7 @@ export function ExcelPreview({
   const [sheets, setSheets] = React.useState<SheetData[] | null>(null);
   const [active, setActive] = React.useState(0);
   const reported = React.useRef(false);
+  const panel = React.useRef<HTMLDivElement>(null);
 
   React.useEffect(() => {
     let cancelled = false;
@@ -327,6 +354,10 @@ export function ExcelPreview({
   React.useEffect(() => {
     if (!sheets || reported.current) return;
     reported.current = true;
+    // the dialog put the keyboard on its reading area, which doesn't scroll for a spreadsheet: hand it to the grid
+    // so the arrows and Page Down move through the rows straight away
+    const outer = panel.current?.closest<HTMLElement>('[data-preview-scroller]');
+    if (outer && document.activeElement === outer) panel.current?.focus({ preventScroll: true });
     onRendered();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [sheets]);
@@ -397,6 +428,7 @@ export function ExcelPreview({
         </div>
       )}
       <div
+        ref={panel}
         id="xl-panel"
         role="tabpanel"
         aria-labelledby={tabId(active)}

@@ -164,12 +164,14 @@ export const useAuthStore = create<AuthState>()(
 
         if (!response.ok) {
           const errorText = await response.text();
+          let serverMessage = errorText;
           try {
-            const errorData = JSON.parse(errorText);
-            throw new Error(errorData.message || 'Identifiants invalides');
-          } catch (e) {
-            throw new Error(errorText || 'Identifiants invalides');
+            serverMessage = JSON.parse(errorText).message || '';
+          } catch {
+            // not JSON: keep the text
           }
+          // The status travels with the error so the sign-in form can say what went wrong (lib/login-error.ts)
+          throw Object.assign(new Error(serverMessage || 'Identifiants invalides'), { status: response.status });
         }
 
         // `token` is a placeholder with the real token's expiry: the JWT itself is in an HttpOnly cookie that the

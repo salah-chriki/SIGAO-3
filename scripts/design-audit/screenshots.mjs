@@ -66,7 +66,8 @@ const click = locate => async page => {
   await locate(page).first().click();
   await page.waitForTimeout(700);
 };
-const openTab = name => click(p => p.getByRole('tab', { name, exact: true }));
+// The tab's name can carry a hint (« Historique 20 événements »): match its start
+const openTab = name => click(p => p.getByRole('tab', { name: new RegExp(`^${name}`) }));
 const openAccountMenu = click(p => p.locator('header [aria-haspopup="menu"]'));
 const openNotifications = click(p => p.locator('header button:has(svg.lucide-bell)'));
 const openMobileMenu = click(p => p.getByRole('button', { name: 'Ouvrir le menu' }));
@@ -94,7 +95,7 @@ async function main() {
     ['dashboard-admin', 'Dashboard', 'ADMIN', '/dashboard'],
     ['overview', 'Dashboard', 'ADMIN', '/overview'],
     ['daos', 'DAO', 'ST', '/daos', null, '24+ DAOs, long titles'],
-    ['daos-empty', 'DAO', 'ST', '/daos', typeIn('Titre, référence…', 'zzzz-aucun-résultat'), 'Search with no result'],
+    ['daos-empty', 'DAO', 'ST', '/daos', typeIn('Titre, référence, initiateur, projet…', 'zzzz-aucun-résultat'), 'Search with no result'],
     ['dao-new', 'DAO', 'ST', '/dao/new'],
     ['dao-new-errors', 'DAO', 'ST', '/dao/new', clickButton(/Enregistrer en brouillon/i), 'Submitted empty'],
     ['dao-worst-st', 'DAO', 'ST', `/dao/${seed.worstDaoId}`, null, '16 lots, 12-digit budgets'],
@@ -102,12 +103,12 @@ async function main() {
     ['dao-sm', 'DAO', 'SM', `/dao/${smDao}`],
     ['dao-not-found', 'DAO', 'ST', `/dao/${BOGUS}`, null, 'Unknown id'],
     ['projects-cadres', 'Projets-cadres', 'ST', '/projects-cadres'],
-    ['projects-cadres-empty', 'Projets-cadres', 'ST', '/projects-cadres', typeIn('Titre, identifiant…', 'zzzz-aucun-résultat'), 'Search with no result'],
+    ['projects-cadres-empty', 'Projets-cadres', 'ST', '/projects-cadres', typeIn('Titre, identifiant, description…', 'zzzz-aucun-résultat'), 'Search with no result'],
     ['project-cadre-detail', 'Projets-cadres', 'ST', `/projects-cadres/${seed.masterId}`, null, 'Long title, many DAOs'],
     ['project-cadre-not-found', 'Projets-cadres', 'ST', `/projects-cadres/${BOGUS}`, null, 'Unknown id'],
     ['reports', 'Rapports', 'ADMIN', '/reports'],
     ['users', 'Utilisateurs', 'ADMIN', '/users'],
-    ['users-empty', 'Utilisateurs', 'ADMIN', '/users', typeIn('Rechercher par nom…', 'zzzz-aucun-résultat'), 'Search with no result'],
+    ['users-empty', 'Utilisateurs', 'ADMIN', '/users', typeIn('Nom ou e-mail…', 'zzzz-aucun-résultat'), 'Search with no result'],
     ['users-manage', 'Utilisateurs', 'ADMIN', '/users/manage'],
     ['users-reset-password', 'Utilisateurs', 'ADMIN', '/users/reset-password'],
     ['profile', 'Compte', 'ST', '/profile'],
@@ -124,7 +125,7 @@ async function main() {
     ['overlay-select', 'Overlays', 'ST', '/daos', openFirstSelect, 'Select open'],
     ['overlay-delete-dialog', 'Overlays', 'ADMIN', '/users', clickButton(/^Supprimer$/), 'Delete confirmation (not confirmed)'],
     ['overlay-decision-dialog', 'Overlays', 'CE', `/dao/${ceDao}`, clickButton(/Valider l.appel d.offres/i), 'CE validation dialog (not confirmed)'],
-  ].filter(s => !ONLY || s[0].includes(ONLY));
+  ].filter(s => !ONLY || ONLY.split(',').some(part => s[0].includes(part))); // --only daos,users
 
   fs.mkdirSync(OUT, { recursive: true });
   const browser = await chromium.launch();

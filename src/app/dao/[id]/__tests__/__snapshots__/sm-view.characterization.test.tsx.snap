@@ -1038,7 +1038,7 @@ exports[`SmDaoView: what each handler sends > publish the tender 1`] = `
     },
   ],
   "toasts": [
-    "Appel d’Offres publié ! — Le projet est maintenant visible publiquement.",
+    "Appel d’offres publié — Le projet est maintenant visible publiquement.",
   ],
 }
 `;

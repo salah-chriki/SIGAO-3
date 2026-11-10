@@ -1,7 +1,7 @@
 'use client';
 
 import * as React from 'react';
-import { AlertCircle, CheckCircle2, Download, Loader2, Maximize2, Minimize2, RefreshCw } from 'lucide-react';
+import { AlertCircle, CheckCircle2, ChevronLeft, ChevronRight, Download, Loader2, Maximize2, Minimize2, RefreshCw } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { cn } from '@/lib/utils';
@@ -77,6 +77,15 @@ function failureCopy(kind: PreviewErrorKind, label: string): { title: string; bo
 
 type ReadState = 'idle' | 'saving' | 'saved' | 'failed';
 
+/** Moving to the neighbouring documents of the list the dialog was opened from, without closing it. */
+export interface PreviewNavigation {
+  /** 1-based position of this document in the list */
+  position: number;
+  total: number;
+  onPrevious?: () => void;
+  onNext?: () => void;
+}
+
 /**
  * Shows a document in the page (PDF, image, Word, Excel; decision 8) and reports when its content is actually on
  * screen, in a visible tab, which is what records the read: once per opening, never on failure. Old formats (.doc,
@@ -85,18 +94,58 @@ type ReadState = 'idle' | 'saving' | 'saved' | 'failed';
  * `onRead` may return whether the server recorded the read (or a promise of it): the dialog then says "Lecture
  * enregistrée", or that it wasn't, with a retry. Returning nothing means there was nothing to record.
  */
-export function PreviewDialog({
-  doc,
-  readRequired,
-  onRead,
-  onCloseAutoFocus,
-}: {
+export function PreviewDialog(props: PreviewDialogProps) {
+  // full screen is the reader's choice for the whole session of reading; everything else belongs to one document
+  // (its bytes, its read, its viewer state), so moving to another document starts those afresh
+  const [full, setFull] = React.useState(false);
+  // Moving to another document remounts the dialog's content, and Radix then "closes" the old one: its focus return
+  // (to the row the dialog was opened from) must not run, the keyboard stays in the new document.
+  const moving = React.useRef(false);
+  const { navigation, onCloseAutoFocus } = props;
+  const move = (go?: () => void) =>
+    go &&
+    (() => {
+      moving.current = true;
+      go();
+    });
+  return (
+    <PreviewDialogBody
+      key={`${props.doc.id}:${props.doc.fileVersion ?? 1}`}
+      {...props}
+      navigation={navigation && { ...navigation, onPrevious: move(navigation.onPrevious), onNext: move(navigation.onNext) }}
+      onCloseAutoFocus={e => {
+        if (moving.current) {
+          moving.current = false;
+          e.preventDefault();
+          return;
+        }
+        onCloseAutoFocus(e);
+      }}
+      full={full}
+      setFull={setFull}
+    />
+  );
+}
+
+interface PreviewDialogProps {
   doc: DossierDocument;
   /** the viewer must read this piece: say so when it's recorded */
   readRequired: boolean;
   onRead: (how: 'viewed' | 'downloaded') => boolean | void | Promise<boolean | void>;
   onCloseAutoFocus: (e: Event) => void;
-}) {
+  /** previous / next document in the list the dialog was opened from */
+  navigation?: PreviewNavigation;
+}
+
+function PreviewDialogBody({
+  doc,
+  readRequired,
+  onRead,
+  onCloseAutoFocus,
+  navigation,
+  full,
+  setFull,
+}: PreviewDialogProps & { full: boolean; setFull: React.Dispatch<React.SetStateAction<boolean>> }) {
   const kind = kindOf(doc.name, doc.type);
   const previewable = canPreview(kind);
   const [blob, setBlob] = React.useState<Blob | null>(null);
@@ -107,24 +156,34 @@ export function PreviewDialog({
   const [lastHow, setLastHow] = React.useState<'viewed' | 'downloaded'>('viewed');
   const [downloading, setDownloading] = React.useState(false);
   const [downloadError, setDownloadError] = React.useState<string | null>(null);
-  const [full, setFull] = React.useState(false);
+  const [progress, setProgress] = React.useState<number | null>(null);
 
   const onReadRef = React.useRef(onRead);
   onReadRef.current = onRead;
   const recorded = React.useRef(false);
+  // a read waiting for the tab to become visible must not be recorded once the dialog is gone
+  const stopWaiting = React.useRef<(() => void) | null>(null);
+  React.useEffect(() => () => stopWaiting.current?.(), []);
 
   React.useEffect(() => {
     if (!previewable) return;
     const controller = new AbortController();
     setBlob(null);
     setError(null);
-    fetchFile(doc, { preview: true, signal: controller.signal })
+    setProgress(null);
+    fetchFile(doc, {
+      preview: true,
+      signal: controller.signal,
+      // whole tenths: enough to see it move, without a re-render (and an announcement) per network chunk
+      onProgress: share => setProgress(Math.floor(share * 10) / 10),
+    })
       .then(setBlob)
       .catch(e => {
         if (isAbort(e)) return;
         report(e);
       });
-    return () => controller.abort();
+    // an explicit AbortError reason: a bare abort() surfaces as "signal is aborted without reason" in the dev overlay
+    return () => controller.abort(new DOMException('Aperçu fermé', 'AbortError'));
     // a new file version is a new file; anything else about the row doesn't change the bytes
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [doc.id, doc.fileVersion, previewable, attempt]);
@@ -157,12 +216,17 @@ export function PreviewDialog({
       void record('viewed');
     };
     if (typeof document === 'undefined' || document.visibilityState !== 'hidden') return go();
+    if (stopWaiting.current) return;
     const onVisible = () => {
       if (document.visibilityState === 'hidden') return;
-      document.removeEventListener('visibilitychange', onVisible);
+      stopWaiting.current?.();
       go();
     };
     document.addEventListener('visibilitychange', onVisible);
+    stopWaiting.current = () => {
+      document.removeEventListener('visibilitychange', onVisible);
+      stopWaiting.current = null;
+    };
   }, [record]);
 
   const download = async () => {
@@ -229,7 +293,8 @@ export function PreviewDialog({
         {readRequired && <ReadStatus state={readState} shown={shown} onRetry={() => void record(lastHow)} />}
       </DialogHeader>
       <div
-        tabIndex={0}
+        // a spreadsheet scrolls in its own grid, which takes the keyboard: this area is then not a stop of its own
+        tabIndex={kind === 'excel' && blob && !error ? -1 : 0}
         role="region"
         aria-label={`Contenu de ${doc.name}`}
         data-preview-scroller
@@ -253,7 +318,7 @@ export function PreviewDialog({
             </div>
           </div>
         )}
-        {!failure && previewable && !blob && <Preparing label={KIND_LABEL[kind]} />}
+        {!failure && previewable && !blob && <Preparing label={KIND_LABEL[kind]} progress={progress} />}
         {!failure && blob && <Viewer kind={kind} blob={blob} name={doc.name} onRendered={rendered} onError={report} />}
         {!previewable && (
           <div className="p-6 text-sm">
@@ -267,6 +332,25 @@ export function PreviewDialog({
         )}
       </div>
       <DialogFooter className="items-center gap-2 sm:gap-3">
+        {navigation && navigation.total > 1 && (
+          <nav aria-label="Documents" className="flex items-center justify-between gap-1 sm:mr-auto sm:justify-start">
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={navigation.onPrevious}
+              disabled={!navigation.onPrevious}
+              aria-label="Document précédent"
+            >
+              <ChevronLeft /> <span className="hidden sm:inline">Précédent</span>
+            </Button>
+            <span className="px-1 text-sm tabular-nums text-muted-foreground">
+              {navigation.position} sur {navigation.total}
+            </span>
+            <Button variant="ghost" size="sm" onClick={navigation.onNext} disabled={!navigation.onNext} aria-label="Document suivant">
+              <span className="hidden sm:inline">Suivant</span> <ChevronRight />
+            </Button>
+          </nav>
+        )}
         {downloadError && (
           <p role="alert" className="text-sm text-destructive sm:mr-auto">
             Téléchargement impossible : {downloadError}

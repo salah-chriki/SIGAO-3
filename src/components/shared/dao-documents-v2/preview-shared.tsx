@@ -52,7 +52,16 @@ export function toPreviewError(e: unknown, fallback: PreviewErrorKind = 'render'
  */
 export async function fetchFile(
   doc: Pick<DossierDocument, 'id'>,
-  { preview = false, signal }: { preview?: boolean; signal?: AbortSignal } = {}
+  {
+    preview = false,
+    signal,
+    onProgress,
+  }: {
+    preview?: boolean;
+    signal?: AbortSignal;
+    /** share of the file received so far (0 to 1), when the server says how big it is */
+    onProgress?: (share: number) => void;
+  } = {}
 ): Promise<Blob> {
   let res: Response;
   try {
@@ -79,10 +88,35 @@ export async function fetchFile(
   }
   // a 204 (seen when some engines turn an "attachment" answer into a download) carries no file
   if (res.status === 204) throw new PreviewError('server', 'HTTP 204, no body');
-  const blob = await res.blob();
+  let blob: Blob;
+  try {
+    blob = onProgress ? await readWithProgress(res, onProgress) : await res.blob();
+  } catch (e) {
+    if (isAbort(e)) throw e;
+    // the connection dropped mid-file: same advice as a failed request
+    throw new PreviewError('network', String((e as Error)?.message ?? e), e);
+  }
   // a stored file of 0 bytes: nothing any viewer could show
   if (blob.size === 0) throw new PreviewError('damaged', 'empty file');
   return blob;
+}
+
+/** Reads the body chunk by chunk to report progress: a 10 MB annex on a regional office's link takes a while. */
+async function readWithProgress(res: Response, onProgress: (share: number) => void): Promise<Blob> {
+  const total = Number(res.headers.get('content-length')) || 0;
+  const type = res.headers.get('content-type') ?? '';
+  if (!total || !res.body || typeof res.body.getReader !== 'function') return res.blob();
+  const reader = res.body.getReader();
+  const chunks: Uint8Array[] = [];
+  let received = 0;
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    chunks.push(value);
+    received += value.byteLength;
+    onProgress(Math.min(1, received / total));
+  }
+  return new Blob(chunks as BlobPart[], { type });
 }
 
 export function saveBlob(blob: Blob, name: string) {
@@ -97,11 +131,24 @@ export function saveBlob(blob: Blob, name: string) {
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
-export function Preparing({ label }: { label: string }) {
+/**
+ * The wait before a document shows. With `progress` (0 to 1) it says how much of the file has arrived: a reader on a
+ * slow link sees it move instead of a spinner that might be stuck.
+ */
+export function Preparing({ label, progress }: { label: string; progress?: number | null }) {
+  const pct = progress == null ? null : Math.round(progress * 100);
   return (
-    <p role="status" className="flex items-center gap-2 p-6 text-sm text-muted-foreground">
-      <Loader2 className="h-4 w-4 animate-spin" aria-hidden /> Préparation de l’aperçu {label}…
-    </p>
+    <div role="status" className="space-y-2 p-6 text-sm text-muted-foreground">
+      <p className="flex items-center gap-2">
+        <Loader2 className="h-4 w-4 animate-spin" aria-hidden />
+        {pct === null || pct >= 100 ? `Préparation de l’aperçu ${label}…` : `Récupération du fichier… ${pct} %`}
+      </p>
+      {pct !== null && pct < 100 && (
+        <div className="h-1.5 w-full max-w-xs overflow-hidden rounded-full bg-muted" aria-hidden>
+          <div className="h-full rounded-full bg-primary transition-[width]" style={{ width: `${pct}%` }} />
+        </div>
+      )}
+    </div>
   );
 }
 

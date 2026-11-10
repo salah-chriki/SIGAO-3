@@ -48,12 +48,36 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ docu
       requestHeaders['Authorization'] = `Bearer ${token}`;
     }
 
-    const upstream = await fetch(`${API_URL}/documents/${encodeURIComponent(documentId)}/download`, {
-      method: 'GET',
-      headers: requestHeaders,
-      cache: 'no-store',
-      signal: AbortSignal.timeout(30000), // 30 second timeout
-    });
+    // The in-page viewer asks for the bytes without Content-Disposition (see the API's DownloadDocument): the flag
+    // has to reach the API, or the viewer gets the "attachment" answer it was meant to avoid.
+    const preview = req.nextUrl.searchParams.get('preview') === 'true';
+
+    // 30 s for the API to start answering, not for the whole transfer: a 10 MB tender file over a slow regional
+    // link takes longer than that, and a timeout on the body would cut it short mid-stream. The reader closing the
+    // preview (or the tab) stops the upstream request too.
+    const controller = new AbortController();
+    const timer = setTimeout(
+      () => controller.abort(new DOMException('Download request timed out', 'TimeoutError')),
+      30000
+    );
+    const onClientAbort = () => controller.abort(req.signal.reason);
+    if (req.signal?.aborted) onClientAbort();
+    else req.signal?.addEventListener('abort', onClientAbort, { once: true });
+
+    let upstream: Response;
+    try {
+      upstream = await fetch(
+        `${API_URL}/documents/${encodeURIComponent(documentId)}/download${preview ? '?preview=true' : ''}`,
+        {
+          method: 'GET',
+          headers: requestHeaders,
+          cache: 'no-store',
+          signal: controller.signal,
+        }
+      );
+    } finally {
+      clearTimeout(timer);
+    }
 
     // Handle non-successful responses
     if (!upstream.ok) {
@@ -112,6 +136,7 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ docu
       'etag',
       'last-modified',
       'cache-control',
+      'content-security-policy',
     ];
 
     passThroughHeaders.forEach(headerName => {
@@ -125,10 +150,23 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ docu
     responseHeaders.set('x-content-type-options', 'nosniff');
     responseHeaders.set('x-download-options', 'noopen');
     responseHeaders.set('x-permitted-cross-domain-policies', 'none');
+    // This URL is in SIGAO's origin: opened directly in a tab, a stored file must not be able to run anything
+    // there, whatever the API version behind it sends
+    if (!responseHeaders.has('content-security-policy')) {
+      responseHeaders.set(
+        'content-security-policy',
+        "default-src 'none'; img-src 'self' data:; style-src 'unsafe-inline'; sandbox"
+      );
+    }
+    // Procurement documents: never kept by a shared cache or on a shared workstation's disk
+    if (!responseHeaders.has('cache-control')) responseHeaders.set('cache-control', 'private, no-store');
 
-    // If no content-disposition header, create one
-    if (!responseHeaders.has('content-disposition')) {
-      responseHeaders.set('content-disposition', `attachment; filename="document-${documentId}"`);
+    if (preview) {
+      // bytes for the in-page viewer only
+      responseHeaders.delete('content-disposition');
+    } else if (!responseHeaders.has('content-disposition')) {
+      // If no content-disposition header, create one
+      responseHeaders.set('content-disposition', `attachment; filename="document-${documentId.replace(/[^\w.-]/g, '_')}"`);
     }
 
     return new Response(upstream.body, {

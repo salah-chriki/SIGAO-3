@@ -19,7 +19,7 @@ export function NoActionPanel({ project, onOpenTab }: { project: Project; onOpen
   const closed = project.stage === PROJECT_STAGES.CLOSED;
   return (
     <Card>
-      <CardContent className="flex flex-col items-start gap-4 p-6 sm:flex-row">
+      <CardContent className="flex flex-col items-start gap-4 p-4 pt-4 sm:flex-row sm:p-6 sm:pt-6">
         <span className="rounded-full bg-muted p-3" aria-hidden="true">
           {closed ? (
             <CheckCircle2 className="h-6 w-6 text-success" />

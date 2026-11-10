@@ -1,164 +1,367 @@
 /**
- * @file LifecycleTracker — Visual stepper component for project lifecycle.
+ * @file LifecycleTracker — where a DAO stands in its workflow, stage by stage.
  *
- * Displays the progression of an "Appel d'Offres" project through its stages,
- * grouped into 4 phases. Supports two rendering modes:
- *   - `full`    → 4 horizontal cards, one per phase, each listing its sub-stages.
- *   - `compact` → Single-line summary (previous → current → next stage).
+ *   - `full`    → the "Détail des étapes du dossier" card of the DAO page: phases, then stages, each with when it was
+ *                 entered and left, how long it took, how many times it was entered (returns for corrections) and,
+ *                 when `onSelectStage` is given, a way to open the actions recorded at that stage in the history.
+ *   - `compact` → one line for the dashboard cards: previous → current → next stage.
  *
- * Special behaviour:
- *   When a project is declared "infructueux" (unsuccessful), stages that were
- *   never reached are shown with red ✗ icons instead of green ✓ icons.
- *
- * Used in:
- *   - `stage-progress.tsx` (full variant — the progress card on the DAO page)
- *   - `project-card.tsx`   (compact variant — dashboard card footer)
+ * The stage model (dates, durations, statuses, unsuccessful tenders) is lib/stage-journey, read from the history.
+ * The steps after contractualisation are listed only for a dossier that went there: the application workflow stops at
+ * contractualisation.
  */
 
 'use client';
 
+import React, { useMemo } from 'react';
+import {
+  CheckCircle,
+  ChevronRight,
+  Circle,
+  CircleDot,
+  History,
+  Info,
+  MinusCircle,
+  RotateCcw,
+  XCircle,
+  type LucideIcon,
+} from 'lucide-react';
+import { differenceInCalendarDays, format } from 'date-fns';
+import { fr } from 'date-fns/locale';
 import { cn } from '@/lib/utils';
 import type { ProjectStage, HistoryEvent } from '@/lib/types';
-import { CheckCircle, CircleDotDashed, Circle, ChevronRight, XCircle } from 'lucide-react';
-import React, { useEffect, useMemo, useRef } from 'react';
-import { format } from 'date-fns';
-import { fr } from 'date-fns/locale';
-import { STAGES, STAGE_DISPLAY_NAMES, PROJECT_STAGES, HISTORY_ACTIONS } from '@/lib/organization';
-import { PHASES } from '@/lib/lifecycle-phases';
+import { PROJECT_STAGES, STAGE_DISPLAY_NAMES } from '@/lib/organization';
+import {
+  buildStageJourney,
+  type JourneyPhase,
+  type JourneyStage,
+  type StageJourney,
+  type StageStatus,
+} from '@/lib/stage-journey';
 
-/**
- * Props for the LifecycleTracker component.
- * @property currentStage - The project's current stage (e.g. "AWARDING", "CLOSED").
- * @property history      - Array of history events, each containing an action, stage, and dates.
- * @property variant      - Rendering mode: 'full' (4-card stepper) or 'compact' (single-line).
- */
 interface LifecycleTrackerProps {
   currentStage: ProjectStage;
   history: HistoryEvent[];
   variant?: 'full' | 'compact';
+  /** Opens the actions recorded at a stage (the DAO page's history tab). Without it, stages are not clickable. */
+  onSelectStage?: (stage: ProjectStage) => void;
+  /** For tests: the day durations are counted to */
+  now?: Date;
 }
 
-export function LifecycleTracker({ currentStage, history, variant = 'full' }: LifecycleTrackerProps) {
-  const currentStageIndex = STAGES.indexOf(currentStage);
+const day = (date: Date) => format(date, 'd MMM yyyy', { locale: fr });
+// A stage entered and left the same day took less than a day, not zero
+const days = (n: number) => (n === 0 ? '< 1 j' : `${n} j`);
+/** French quotes, kept on one line with their text */
+const quoted = (text: string) => `« ${text} »`;
+const plural = (n: number, word: string) => `${n} ${word}${n > 1 ? 's' : ''}`;
 
-  /**
-   * Detect if the project was closed due to unsuccessful tender declaration.
-   * True only when: stage is CLOSED *and* history contains a TENDER_UNSUCCESSFUL event.
-   */
-  const isUnsuccessful = useMemo(() => {
-    return (
-      currentStage === PROJECT_STAGES.CLOSED &&
-      history.some(event => event.action === HISTORY_ACTIONS.TENDER_UNSUCCESSFUL)
+/** "3 janv. → 10 févr. 2026", without repeating the year when both dates share it */
+function range(start: Date, end: Date) {
+  if (day(start) === day(end)) return day(end);
+  const sameYear = start.getFullYear() === end.getFullYear();
+  return `${format(start, sameYear ? 'd MMM' : 'd MMM yyyy', { locale: fr })} → ${day(end)}`;
+}
+
+function stageName(stage: JourneyStage, journey: StageJourney) {
+  if (stage.stage === PROJECT_STAGES.CLOSED) return journey.unsuccessful ? 'Infructueux' : 'Clôturé';
+  return STAGE_DISPLAY_NAMES[stage.stage];
+}
+
+const STATUS: Record<StageStatus, { icon: LucideIcon; iconClass: string; text: string; sr: string }> = {
+  done: { icon: CheckCircle, iconClass: 'text-success', text: 'text-foreground', sr: 'terminée' },
+  current: { icon: CircleDot, iconClass: 'text-primary', text: 'font-semibold text-primary-text', sr: 'en cours' },
+  upcoming: { icon: Circle, iconClass: 'text-muted-foreground', text: 'text-muted-foreground', sr: 'à venir' },
+  stopped: {
+    icon: XCircle,
+    iconClass: 'text-destructive',
+    text: 'font-semibold text-destructive',
+    sr: 'arrêtée : appel d’offres infructueux',
+  },
+  not_reached: {
+    icon: MinusCircle,
+    iconClass: 'text-muted-foreground',
+    text: 'text-muted-foreground',
+    sr: 'non atteinte',
+  },
+};
+
+/** The line under a stage's name: its dates and duration, or why it has none */
+function stageMeta(stage: JourneyStage, journey: StageJourney): React.ReactNode {
+  const duration = stage.days !== undefined ? ` · ${days(stage.days)}` : '';
+  if (stage.stage === PROJECT_STAGES.CLOSED) {
+    if (!stage.enteredAt) return null;
+    return journey.unsuccessful ? `Déclaré le ${day(stage.enteredAt)}` : `Le ${day(stage.enteredAt)}`;
+  }
+  switch (stage.status) {
+    case 'current':
+      return stage.enteredAt ? `Depuis le ${day(stage.enteredAt)}${duration}` : 'Date d’entrée non enregistrée';
+    case 'done':
+    case 'stopped':
+      if (stage.enteredAt && stage.leftAt) return `${range(stage.enteredAt, stage.leftAt)}${duration}`;
+      if (stage.enteredAt) return `Depuis le ${day(stage.enteredAt)}`;
+      return 'Aucune date enregistrée';
+    case 'not_reached':
+      return 'Non atteinte';
+    default:
+      return null;
+  }
+}
+
+function StageRow({
+  stage,
+  journey,
+  onSelectStage,
+}: {
+  stage: JourneyStage;
+  journey: StageJourney;
+  onSelectStage?: (stage: ProjectStage) => void;
+}) {
+  // An unsuccessful closure is an outcome to notice, not a success
+  const failedClosure = journey.unsuccessful && stage.stage === PROJECT_STAGES.CLOSED;
+  const {
+    icon: Icon,
+    iconClass,
+    text,
+    sr,
+  } = failedClosure ? { ...STATUS.stopped, sr: 'appel d’offres déclaré infructueux' } : STATUS[stage.status];
+  const name = stageName(stage, journey);
+  const meta = stageMeta(stage, journey);
+  const returns = stage.visits.length - 1;
+  const clickable = !!onSelectStage && stage.eventCount > 0;
+
+  const body = (
+    <>
+      <Icon className={cn('mt-1 h-4 w-4 shrink-0', iconClass)} aria-hidden="true" />
+      <span className="min-w-0 flex-1">
+        <span className={cn('block break-words', text, stage.status === 'not_reached' && 'line-through')}>
+          {name}
+          <span className="sr-only">, {sr}</span>
+        </span>
+        {(meta || returns > 0) && (
+          <span className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground">
+            {meta && <span className="tabular-nums">{meta}</span>}
+            {returns > 0 && (
+              <span
+                className="inline-flex items-center gap-1 rounded-sm border border-warning-border bg-warning-subtle px-1 font-medium text-warning-text"
+                title={`Étape reprise ${returns > 1 ? `${returns} fois` : 'une fois'} après un retour pour corrections`}
+              >
+                <RotateCcw className="h-3 w-3" aria-hidden="true" />
+                {stage.visits.length} passages
+              </span>
+            )}
+          </span>
+        )}
+      </span>
+      {clickable && (
+        <span className="mt-1 inline-flex shrink-0 items-center gap-1 text-xs tabular-nums text-muted-foreground group-hover:text-primary-text">
+          <History className="h-4 w-4" aria-hidden="true" />
+          {stage.eventCount}
+          <span className="sr-only">{stage.eventCount > 1 ? ' actions' : ' action'} : voir dans l’historique</span>
+        </span>
+      )}
+    </>
+  );
+
+  return (
+    <li aria-current={stage.status === 'current' ? 'step' : undefined}>
+      {clickable ? (
+        <button
+          type="button"
+          onClick={() => onSelectStage!(stage.stage)}
+          title={`Voir ${plural(stage.eventCount, 'action')} de l’étape ${quoted(name)} dans l’historique`}
+          className="group -mx-2 flex w-[calc(100%+1rem)] items-start gap-2 rounded-md px-2 py-2 text-left text-sm hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        >
+          {body}
+        </button>
+      ) : (
+        <div className="flex items-start gap-2 py-2 text-sm">{body}</div>
+      )}
+    </li>
+  );
+}
+
+const PHASE_STYLE: Record<JourneyPhase['status'], string> = {
+  current: 'border-primary-border bg-primary-subtle',
+  stopped: 'border-destructive-border bg-destructive-subtle',
+  done: 'border-border bg-card',
+  upcoming: 'border-border bg-card',
+};
+
+function phaseDates(phase: JourneyPhase) {
+  if (!phase.start) return phase.status === 'upcoming' ? 'À venir' : 'Aucune date enregistrée';
+  if (phase.end) return range(phase.start, phase.end);
+  return `Depuis le ${day(phase.start)}`;
+}
+
+function PhaseCard({
+  phase,
+  index,
+  journey,
+  onSelectStage,
+}: {
+  phase: JourneyPhase;
+  index: number;
+  journey: StageJourney;
+  onSelectStage?: (stage: ProjectStage) => void;
+}) {
+  const headingId = `stage-phase-${index}`;
+  const marker =
+    journey.unsuccessful && phase.stages.every(s => s.stage === PROJECT_STAGES.CLOSED) ? (
+      <XCircle className="h-5 w-5 text-destructive" aria-hidden="true" />
+    ) : phase.status === 'done' ? (
+      <CheckCircle className="h-5 w-5 text-success" aria-hidden="true" />
+    ) : phase.status === 'stopped' ? (
+      <XCircle className="h-5 w-5 text-destructive" aria-hidden="true" />
+    ) : (
+      <span
+        className={cn(
+          'flex h-5 w-5 items-center justify-center rounded-full border text-xs font-semibold tabular-nums',
+          phase.status === 'current'
+            ? 'border-primary bg-primary text-primary-foreground'
+            : 'border-border text-muted-foreground'
+        )}
+        aria-hidden="true"
+      >
+        {index + 1}
+      </span>
     );
-  }, [currentStage, history]);
+  const phaseState =
+    phase.status === 'done'
+      ? 'terminée'
+      : phase.status === 'current'
+        ? 'en cours'
+        : phase.status === 'stopped'
+          ? 'arrêtée'
+          : 'à venir';
+  const total = phase.stages.length;
 
-  /**
-   * For unsuccessful projects, determine the last stage that was genuinely reached
-   * before the project was terminated.
-   *
-   * How it works:
-   *  1. Collect all stage values present in the history into a Set (O(1) lookup).
-   *  2. Walk through the ordered STAGES array.
-   *  3. For each stage that appears in the history (excluding CLOSED itself),
-   *     update lastIndex to that stage's position.
-   *  4. The final lastIndex is the highest stage the project actually progressed to.
-   *
-   * CLOSED is excluded because the TENDER_UNSUCCESSFUL event is recorded with
-   * stage: CLOSED — including it would set lastIndex to 10 (the max), making
-   * every stage appear as "completed" which defeats the purpose.
-   *
-   * Example: history has stages [ELABORATION, VALIDATION_CE, TENDERING, AWARDING, CLOSED]
-   *   → lastIndex = 5 (AWARDING)
-   *   → stages 0–5 show green ✓, stages 6–10 show red ✗
-   */
-  const lastReachedStageIndex = useMemo(() => {
-    if (!isUnsuccessful) return currentStageIndex;
-    const stagesWithHistory = new Set(history.map(e => e.stage).filter(Boolean));
-    let lastIndex = 0;
-    STAGES.forEach((stage, index) => {
-      if (stage !== PROJECT_STAGES.CLOSED && stagesWithHistory.has(stage)) {
-        lastIndex = index;
-      }
-    });
-    return lastIndex;
-  }, [isUnsuccessful, history, currentStageIndex]);
+  return (
+    <li
+      aria-labelledby={headingId}
+      data-active-phase={phase.status === 'current' ? 'true' : undefined}
+      className={cn('min-w-0 rounded-lg border p-3', PHASE_STYLE[phase.status])}
+    >
+      <div className="flex items-start gap-2">
+        <span className="mt-1 shrink-0">{marker}</span>
+        <div className="min-w-0 flex-1">
+          <h3
+            id={headingId}
+            className={cn(
+              'text-sm font-semibold leading-tight',
+              phase.status === 'current'
+                ? 'text-primary-text'
+                : phase.status === 'stopped'
+                  ? 'text-destructive'
+                  : phase.status === 'upcoming'
+                    ? 'text-muted-foreground'
+                    : 'text-foreground'
+            )}
+          >
+            {phase.title}
+            <span className="sr-only">, phase {phaseState}</span>
+          </h3>
+          <p className="mt-1 text-xs tabular-nums text-muted-foreground">{phaseDates(phase)}</p>
+        </div>
+        {total > 1 && (
+          <span className="shrink-0 text-xs tabular-nums text-muted-foreground">
+            {phase.doneCount}/{total}
+            <span className="sr-only"> étapes terminées</span>
+          </span>
+        )}
+      </div>
+      <ol className="mt-2 space-y-1">
+        {phase.stages.map(stage => (
+          <StageRow key={stage.stage} stage={stage} journey={journey} onSelectStage={onSelectStage} />
+        ))}
+      </ol>
+    </li>
+  );
+}
 
-  // Hooks stay above the compact variant's early return: moving them below made the number of hooks depend on
-  // `variant`, and React threw when it changed on a mounted instance.
-  // Builds a Map of stage → { start, end } dates from the history events.
-  // Used to display date ranges under each phase card.
-  const stageDates = useMemo(() => {
-    const dates = new Map<ProjectStage, { start?: Date; end?: Date }>();
-    history.forEach(event => {
-      if (event.stage) {
-        if (!dates.has(event.stage)) {
-          dates.set(event.stage, {});
-        }
-        const entry = dates.get(event.stage)!;
-        if (event.actionDate && !entry.start) {
-          entry.start = new Date(event.actionDate);
-        }
-        if (event.endDate) {
-          entry.end = new Date(event.endDate);
-        }
-      }
-    });
-    return dates;
-  }, [history]);
+/** The tracker's header line: where the dossier is overall, or how it ended */
+function summary(journey: StageJourney, now: Date): string {
+  const total = journey.stages.filter(s => s.stage !== PROJECT_STAGES.CLOSED).length;
+  const opened = journey.openedAt;
+  const age = (end: Date) => (opened ? ` après ${days(Math.max(0, differenceInCalendarDays(end, opened)))}` : '');
+  if (journey.unsuccessful) {
+    const stopped = journey.stages.find(s => s.status === 'stopped');
+    const at = stopped ? ` à l’étape ${quoted(STAGE_DISPLAY_NAMES[stopped.stage])}` : '';
+    return journey.closedAt
+      ? `Déclaré infructueux le ${day(journey.closedAt)}${at}${age(journey.closedAt)}`
+      : `Déclaré infructueux${at}`;
+  }
+  if (journey.closed) {
+    return journey.closedAt ? `Clôturé le ${day(journey.closedAt)}${age(journey.closedAt)}` : 'Dossier clôturé';
+  }
+  const parts = [
+    journey.current
+      ? `Étape ${journey.current.position} sur ${total}`
+      : `${journey.doneCount} étapes sur ${total} terminées`,
+  ];
+  if (opened) parts.push(`ouvert le ${day(opened)} (${days(Math.max(0, differenceInCalendarDays(now, opened)))})`);
+  return parts.join(' · ');
+}
 
-  // The full variant scrolls sideways on narrow screens: bring the current phase into view, without moving the page
-  const scrollerRef = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    const scroller = scrollerRef.current;
-    const active = scroller?.querySelector<HTMLElement>('[data-active-phase="true"]');
-    if (!scroller || !active) return;
-    scroller.scrollLeft = active.offsetLeft - 8; // the scroller is `relative`, so this offset is inside it
-  }, [currentStage, variant]);
+// Phases side by side once there is room; no sideways scrolling, which hid the later phases on small screens
+const GRID: Record<number, string> = {
+  1: '',
+  2: 'md:grid-cols-2',
+  3: 'md:grid-cols-3',
+  4: 'md:grid-cols-2 xl:grid-cols-4',
+};
+
+export function LifecycleTracker({
+  currentStage,
+  history,
+  variant = 'full',
+  onSelectStage,
+  now: nowProp,
+}: LifecycleTrackerProps) {
+  const now = useMemo(() => nowProp ?? new Date(), [nowProp]);
+  const journey = useMemo(() => buildStageJourney(currentStage, history, now), [currentStage, history, now]);
 
   // ─── COMPACT VARIANT ─────────────────────────────────────────────────
-  // Shows: [prev ✓] → [current ◎] → [next ○]
-  // For completed/unsuccessful projects, shows a single status badge.
   if (variant === 'compact') {
-    const prevStage = currentStageIndex > 0 ? STAGES[currentStageIndex - 1] : null;
-    const nextStage = currentStageIndex < STAGES.length - 1 ? STAGES[currentStageIndex + 1] : null;
-
-    const stageText = (stage: ProjectStage) => (stage === 'CLOSED' ? 'Terminé' : STAGE_DISPLAY_NAMES[stage]);
-    const isCompleted = currentStage === 'CLOSED';
-
-    if (isCompleted) {
+    if (journey.closed) {
       return (
         <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground w-full overflow-hidden">
-          {isUnsuccessful ? (
+          {journey.unsuccessful ? (
             <>
-              <XCircle className="h-4 w-4 text-destructive shrink-0" />
+              <XCircle className="h-4 w-4 text-destructive shrink-0" aria-hidden="true" />
               <span className="font-semibold text-destructive truncate">Infructueux</span>
             </>
           ) : (
             <>
-              <CheckCircle className="h-4 w-4 text-success shrink-0" />
-              <span className="font-semibold text-success truncate">{stageText(currentStage)}</span>
+              <CheckCircle className="h-4 w-4 text-success shrink-0" aria-hidden="true" />
+              <span className="font-semibold text-success truncate">Terminé</span>
             </>
           )}
         </div>
       );
     }
 
+    // Previous and next among the stages shown: past contractualisation, there is no "next" in the application
+    const index = journey.stages.findIndex(s => s.stage === currentStage);
+    const prevStage = index > 0 ? journey.stages[index - 1].stage : null;
+    const nextStage = index >= 0 && index < journey.stages.length - 1 ? journey.stages[index + 1].stage : null;
+
     return (
       <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground w-full">
         {prevStage && (
           <>
-            <CheckCircle className="h-3 w-3 text-success shrink-0" />
-            <span className="truncate">{stageText(prevStage)}</span>
+            <CheckCircle className="h-3 w-3 text-success shrink-0" aria-hidden="true" />
+            <span className="truncate">{STAGE_DISPLAY_NAMES[prevStage]}</span>
             <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />
           </>
         )}
-        <CircleDotDashed className="h-3 w-3 text-primary shrink-0" aria-hidden="true" />
-        <span className="font-semibold text-primary-text truncate">{stageText(currentStage)}</span>
+        <CircleDot className="h-3 w-3 text-primary shrink-0" aria-hidden="true" />
+        <span className="font-semibold text-primary-text truncate">{STAGE_DISPLAY_NAMES[currentStage]}</span>
         {nextStage && (
           <>
             <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />
-            <Circle className="h-3 w-3 shrink-0" />
-            <span className="truncate">{stageText(nextStage)}</span>
+            <Circle className="h-3 w-3 shrink-0" aria-hidden="true" />
+            <span className="truncate">{STAGE_DISPLAY_NAMES[nextStage]}</span>
           </>
         )}
       </div>
@@ -166,145 +369,60 @@ export function LifecycleTracker({ currentStage, history, variant = 'full' }: Li
   }
 
   // ─── FULL VARIANT ────────────────────────────────────────────────────
+  const reworked = journey.stages.filter(s => s.visits.length > 1).length;
+
   return (
-    <div
-      ref={scrollerRef}
-      role="region"
-      aria-label="Détail des étapes du dossier"
-      tabIndex={0}
-      className="scrollbar-themed relative flex items-stretch justify-between gap-2 overflow-x-auto p-1 -mx-1"
-    >
-      {PHASES.map((phase, phaseIndex) => {
-        const phaseStagesIndices = phase.stages.map(s => STAGES.indexOf(s));
-        const isPhaseActive = phaseStagesIndices.includes(currentStageIndex);
-        // ── Phase-level state ──
-        // isPhaseActive:    the current stage belongs to this phase
-        // isPhaseCompleted: all stages in this phase are behind the current (or reached) stage
-        // isPhaseSkipped:   (unsuccessful only) the entire phase was never reached
-        const isPhaseCompleted = isUnsuccessful
-          ? Math.max(...phaseStagesIndices) <= lastReachedStageIndex
-          : Math.max(...phaseStagesIndices) < currentStageIndex;
-        const isPhaseSkipped = isUnsuccessful && Math.min(...phaseStagesIndices) > lastReachedStageIndex;
+    <section aria-label="Détail des étapes du dossier" className="space-y-3">
+      <div className="flex flex-col gap-1 sm:flex-row sm:items-baseline sm:justify-between sm:gap-4">
+        <h2 className="text-base font-semibold">Étapes du dossier</h2>
+        <p
+          className={cn(
+            'text-sm tabular-nums',
+            journey.unsuccessful
+              ? 'font-medium text-destructive'
+              : journey.closed
+                ? 'font-medium text-success'
+                : 'text-muted-foreground'
+          )}
+        >
+          {summary(journey, now)}
+        </p>
+      </div>
 
-        const phaseDates = phase.stages
-          .map(stage => stageDates.get(stage)?.start)
-          .filter((date): date is Date => !!date);
+      <ol className={cn('grid gap-3', GRID[journey.phases.length] ?? 'md:grid-cols-2')}>
+        {journey.phases.map((phase, index) => (
+          <PhaseCard key={phase.title} phase={phase} index={index} journey={journey} onSelectStage={onSelectStage} />
+        ))}
+      </ol>
 
-        const phaseEndDates = phase.stages
-          .map(stage => stageDates.get(stage)?.end)
-          .filter((date): date is Date => !!date);
-
-        let dateRange = '';
-        if (phaseDates.length > 0) {
-          const startDate = new Date(Math.min(...phaseDates.map(d => d.getTime())));
-          dateRange = format(startDate, 'd MMM yyyy', { locale: fr });
-
-          if (isPhaseCompleted && phaseEndDates.length > 0) {
-            const endDate = new Date(Math.max(...phaseEndDates.map(d => d.getTime())));
-            if (startDate.getTime() !== endDate.getTime()) {
-              dateRange += ` - ${format(endDate, 'd MMM yyyy', { locale: fr })}`;
-            }
-          } else if (isPhaseActive) {
-            dateRange += ` - en cours`;
-          }
-        }
-
-        return (
-          <React.Fragment key={phase.title}>
-            <div
-              data-active-phase={isPhaseActive ? 'true' : undefined}
-              className={cn(
-                'flex-1 min-w-56 rounded-lg border px-3 py-3',
-                // One meaning per colour: the current phase is primary, a skipped one is danger, the rest stays neutral
-                isPhaseSkipped
-                  ? 'border-destructive-border bg-destructive-subtle'
-                  : isPhaseActive
-                    ? 'border-primary-border bg-primary-subtle'
-                    : 'border-border bg-card'
-              )}
-            >
-              <p
-                className={cn(
-                  'text-sm font-semibold leading-tight',
-                  isPhaseSkipped
-                    ? 'text-destructive'
-                    : isPhaseActive
-                      ? 'text-primary-text'
-                      : isPhaseCompleted
-                        ? 'text-foreground'
-                        : 'text-muted-foreground'
-                )}
-              >
-                {phase.title}
-              </p>
-              <p className="mt-1 text-xs text-muted-foreground">{dateRange || 'À venir'}</p>
-              <ul className="mt-2 space-y-1">
-                {phase.stages.map(stage => {
-                  const stageIndex = STAGES.indexOf(stage);
-                  // ── Stage-level state ──
-                  // isCompleted: this stage was passed (green ✓)
-                  // isActive:    this is the current in-progress stage (spinning ◎)
-                  // isSkipped:   (unsuccessful only) this stage was never reached (red ✗)
-                  const isCompleted = isUnsuccessful
-                    ? stageIndex <= lastReachedStageIndex && stage !== PROJECT_STAGES.CLOSED
-                    : stageIndex < currentStageIndex;
-                  const isActive = !isUnsuccessful && stage === currentStage;
-                  const isSkipped = isUnsuccessful && stageIndex > lastReachedStageIndex;
-                  const stageEndDate = stageDates.get(stage)?.end;
-                  const stageText =
-                    stage === 'CLOSED' ? (isUnsuccessful ? 'Infructueux' : 'Terminé') : STAGE_DISPLAY_NAMES[stage];
-
-                  const Icon = isSkipped ? XCircle : isActive ? CircleDotDashed : isCompleted ? CheckCircle : Circle;
-                  const iconColor = isSkipped
-                    ? 'text-destructive'
-                    : isActive
-                      ? 'text-primary'
-                      : isCompleted
-                        ? 'text-success'
-                        : 'text-muted-foreground';
-                  const textColor = isSkipped
-                    ? 'text-destructive'
-                    : isActive
-                      ? 'text-primary-text font-semibold'
-                      : !isCompleted
-                        ? 'text-muted-foreground'
-                        : '';
-
-                  const stateText = isSkipped
-                    ? 'non atteinte'
-                    : isActive
-                      ? 'en cours'
-                      : isCompleted
-                        ? 'terminée'
-                        : 'à venir';
-
-                  return (
-                    <li
-                      key={stage}
-                      aria-current={isActive ? 'step' : undefined}
-                      className="flex items-center justify-between gap-2 text-sm leading-5"
-                    >
-                      <div className={cn('flex min-w-0 items-center gap-2', textColor)}>
-                        <Icon className={cn('h-3.5 w-3.5 shrink-0', iconColor)} aria-hidden="true" />
-                        {stageText}
-                        <span className="sr-only">, {stateText}</span>
-                      </div>
-                      {stageEndDate && isCompleted && (
-                        <span className="shrink-0 whitespace-nowrap text-xs tabular-nums text-muted-foreground">
-                          {format(stageEndDate, 'd MMM yyyy', { locale: fr })}
-                        </span>
-                      )}
-                    </li>
-                  );
-                })}
-              </ul>
-            </div>
-            {phaseIndex < PHASES.length - 1 && (
-              <ChevronRight className="h-4 w-4 shrink-0 self-center text-muted-foreground" aria-hidden="true" />
-            )}
-          </React.Fragment>
-        );
-      })}
-    </div>
+      {(reworked > 0 || onSelectStage || (journey.endsAtContracting && !journey.closed)) && (
+        <ul className="space-y-1 text-xs text-muted-foreground">
+          {reworked > 0 && (
+            <li className="flex items-start gap-2">
+              <RotateCcw className="mt-1 h-4 w-4 shrink-0" aria-hidden="true" />
+              <span>
+                {reworked > 1 ? `${reworked} étapes ont été reprises` : 'Une étape a été reprise'} après un retour pour
+                corrections : les durées cumulent tous les passages.
+              </span>
+            </li>
+          )}
+          {onSelectStage && (
+            <li className="flex items-start gap-2">
+              <History className="mt-1 h-4 w-4 shrink-0" aria-hidden="true" />
+              <span>Sélectionnez une étape pour voir les actions enregistrées dans l’historique.</span>
+            </li>
+          )}
+          {journey.endsAtContracting && !journey.closed && (
+            <li className="flex items-start gap-2">
+              <Info className="mt-1 h-4 w-4 shrink-0" aria-hidden="true" />
+              <span>
+                Le circuit SIGAO s’arrête à la contractualisation : l’exécution et le paiement sont suivis hors de
+                l’application.
+              </span>
+            </li>
+          )}
+        </ul>
+      )}
+    </section>
   );
 }

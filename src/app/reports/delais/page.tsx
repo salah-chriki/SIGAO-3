@@ -552,7 +552,7 @@ function MilestoneDelayReportPage() {
                             <TableCell rowSpan={report.aoMilestones.length} className="align-top border-r">
                               <div className="flex items-center gap-2">
                                 <FileText className="h-3.5 w-3.5 text-primary" />
-                                <span className="font-medium text-sm">Appel d’Offres</span>
+                                <span className="font-medium text-sm">Appel d’offres</span>
                               </div>
                             </TableCell>
                           )}

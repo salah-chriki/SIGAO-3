@@ -146,7 +146,7 @@ describe('/daos', () => {
     await screen.findByRole('table');
     expect(names()).toHaveLength(20);
     expect(names()[0]).toBe('DAO 001');
-    expect(screen.getByRole('heading', { level: 1, name: /Supervision des appels d’offres/ })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 1, name: /Appels d’offres/ })).toBeInTheDocument();
     expect(screen.getByText('(120)')).toBeInTheDocument();
     expect(screen.getByText('Page 1 sur 6')).toBeInTheDocument();
     expect(backend.queries[0]).toMatchObject({
@@ -305,7 +305,8 @@ describe('/daos', () => {
     const user = userEvent.setup();
     render(<DaosPage />);
     await screen.findByRole('table');
-    await user.click(screen.getByRole('button', { name: /CSV/ }));
+    await user.click(screen.getByRole('button', { name: /Exporter/ }));
+    await user.click(await screen.findByRole('menuitem', { name: /CSV/ }));
     await waitFor(() => expect(exports.csv).toHaveBeenCalled());
     expect(exports.csv.mock.calls[0][0]).toHaveLength(120);
     expect(backend.queries.at(-1)).toMatchObject({ pageSize: '0', directionId: 'all' });
@@ -464,7 +465,9 @@ describe('who each dossier waits on (from the dashboards’ slim list)', () => {
     backend.board = [slim('p1', 'VALIDATION_SM', 10), slim('p2', 'VALIDATION_CE', 2)];
     render(<DaosPage />);
     await screen.findByRole('table');
-    const rowOf = (name: string) => screen.getByRole('link', { name }).closest('tr') as HTMLElement;
+    // the table's row (the same dossier is also a card, shown instead of the table on phones)
+    const rowOf = (name: string) =>
+      within(screen.getByRole('table')).getByRole('link', { name }).closest('tr') as HTMLElement;
     await waitFor(() => expect(within(rowOf('DAO 001')).getByText('Vous')).toBeInTheDocument());
     expect(within(rowOf('DAO 001')).getByText('depuis 10 j')).toBeInTheDocument();
     expect(within(rowOf('DAO 002')).getByText('CE')).toBeInTheDocument();

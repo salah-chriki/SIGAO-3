@@ -126,7 +126,7 @@ export function TaskInbox({
         header: 'Dossier',
         sortValue: t => t.reference ?? t.title,
         cell: t => (
-          <div className="min-w-56 max-w-xl space-y-1">
+          <div className="min-w-44 max-w-xl space-y-1">
             <TransitionLink
               href={taskHref(t)}
               className="inline-flex min-h-6 items-center font-medium text-primary underline-offset-4 hover:underline"
@@ -146,7 +146,7 @@ export function TaskInbox({
         header: 'Action à faire',
         sortValue: t => t.action,
         cell: t => (
-          <div className="min-w-48 space-y-1">
+          <div className="min-w-40 space-y-1">
             <div className="flex flex-wrap items-center gap-2">
               <span className="font-medium">{t.action}</span>
               {t.kind === 'correction' && <StatusBadge tone="danger">Retourné</StatusBadge>}
@@ -163,11 +163,16 @@ export function TaskInbox({
         {
           id: 'waitingFor',
           header: 'En attente de',
+          className: 'whitespace-nowrap',
           cell: t => (
-            <div className="min-w-32 space-y-1">
-              <p className="font-medium">{getRoleLabel(t.waitingFor)}</p>
-              <p className="text-muted-foreground">{getRoleFullName(t.waitingFor)}</p>
-            </div>
+            <p className="font-medium">
+              <abbr title={getRoleFullName(t.waitingFor)} className="no-underline">
+                {getRoleLabel(t.waitingFor)}
+              </abbr>
+              <span className="block font-normal text-muted-foreground max-2xl:sr-only">
+                {getRoleFullName(t.waitingFor)}
+              </span>
+            </p>
           ),
           sortValue: t => t.waitingFor,
         },
@@ -195,7 +200,9 @@ export function TaskInbox({
             )}
             {/* The age counts from the dossier's latest recorded action, so say which date that is */}
             {t.since && t.waitingDays > 0 && (
-              <p className="text-muted-foreground">dernière action le {format(t.since, 'dd/MM/yyyy')}</p>
+              <p className="text-muted-foreground" title="Date de la dernière action enregistrée sur le dossier">
+                depuis le {format(t.since, 'dd/MM/yyyy')}
+              </p>
             )}
           </div>
         ),

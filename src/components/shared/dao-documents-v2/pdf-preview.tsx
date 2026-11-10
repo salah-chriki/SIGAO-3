@@ -1,7 +1,7 @@
 'use client';
 
 import * as React from 'react';
-import { ExternalLink } from 'lucide-react';
+import { ExternalLink, RotateCw } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Preparing, ZoomControls, toPreviewError, useContentWidth, useZoomKeys, type PreviewError } from './preview-shared';
@@ -31,6 +31,10 @@ const MAX_CANVAS_PIXELS = 16_777_216;
 /** Fit never enlarges past this: a small page in a wide window stays readable instead of blurry-huge. */
 const MAX_FIT = 2;
 
+type Size = { w: number; h: number };
+/** A page's size once turned by the reader's rotation (a quarter turn swaps width and height). */
+const turned = (size: Size, rotation: number): Size => (rotation % 180 === 0 ? size : { w: size.h, h: size.w });
+
 /**
  * Draws the PDF in the page with pdf.js. An <iframe> on a blob: URL depended on the browser's own PDF plugin: blank
  * or a download on phones, tablets and some managed browsers, and its load event fired even then, recording a read
@@ -55,9 +59,12 @@ export function PdfPreview({
   const holders = React.useRef<(HTMLDivElement | null)[]>([]);
   const [pdfjs, setPdfjs] = React.useState<PdfJs | null>(null);
   const [pdf, setPdf] = React.useState<PdfDoc | null>(null);
-  const [firstBase, setFirstBase] = React.useState<{ w: number; h: number } | null>(null);
+  const [firstRaw, setFirstBase] = React.useState<Size | null>(null);
   // null = fit the width of the dialog
   const [zoom, setZoom] = React.useState<number | null>(null);
+  // the reader's own rotation, on top of the one the file declares: scans often come in sideways
+  const [rotation, setRotation] = React.useState(0);
+  const firstBase = firstRaw && turned(firstRaw, rotation);
   const [current, setCurrent] = React.useState(1);
   const [pageInput, setPageInput] = React.useState('1');
   const reported = React.useRef(false);
@@ -142,11 +149,15 @@ export function PdfPreview({
     anchor.current = current;
     setZoom(z);
   };
+  const rotate = () => {
+    anchor.current = current;
+    setRotation(r => (r + 90) % 360);
+  };
   React.useLayoutEffect(() => {
     if (anchor.current === null) return;
     holders.current[anchor.current - 1]?.scrollIntoView({ block: 'start' });
     anchor.current = null;
-  }, [effective]);
+  }, [effective, rotation]);
 
   const scrollerRef = React.useMemo(
     () => ({
@@ -157,6 +168,22 @@ export function PdfPreview({
     []
   );
   useZoomKeys(scrollerRef, effective, changeZoom, !!pdf);
+
+  // R turns the pages, like the zoom keys: only while the reading area (not a field) has the keyboard
+  const rotateRef = React.useRef(rotate);
+  rotateRef.current = rotate;
+  React.useEffect(() => {
+    const el = scrollerRef.current;
+    if (!el || !pdf) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.altKey || e.ctrlKey || e.metaKey || (e.key !== 'r' && e.key !== 'R')) return;
+      if ((e.target as HTMLElement)?.closest('input, textarea, select, [contenteditable="true"]')) return;
+      e.preventDefault();
+      rotateRef.current();
+    };
+    el.addEventListener('keydown', onKey);
+    return () => el.removeEventListener('keydown', onKey);
+  }, [scrollerRef, pdf]);
 
   const goTo = (value: string) => {
     if (!pdf) return;
@@ -210,6 +237,17 @@ export function PdfPreview({
             size="icon"
             variant="ghost"
             className="h-8 w-8"
+            onClick={rotate}
+            disabled={!pdf}
+            aria-label={`Faire pivoter les pages d’un quart de tour${rotation ? ` (actuellement ${rotation}°)` : ''}`}
+            title="Faire pivoter (R)"
+          >
+            <RotateCw />
+          </Button>
+          <Button
+            size="icon"
+            variant="ghost"
+            className="h-8 w-8"
             onClick={openInTab}
             aria-label="Ouvrir dans un nouvel onglet (lecteur PDF du navigateur)"
             title="Ouvrir dans un nouvel onglet"
@@ -233,6 +271,7 @@ export function PdfPreview({
               pageNumber={i + 1}
               fitWidth={fitWidth}
               zoom={zoom}
+              rotation={rotation}
               // until its own size is known, a page reserves the first page's
               guess={firstBase}
               onDrawn={i === 0 ? firstDrawn : undefined}
@@ -250,14 +289,15 @@ interface PdfPageProps {
   pageNumber: number;
   fitWidth: number;
   zoom: number | null;
-  guess: { w: number; h: number } | null;
+  rotation: number;
+  guess: Size | null;
   onDrawn?: () => void;
   onError: (e: unknown) => void;
 }
 
 /** One page: drawn when it comes near the viewport, released (canvas and text emptied) when it goes far away. */
 const PdfPage = React.forwardRef<HTMLDivElement, PdfPageProps>(function PdfPage(
-  { pdfjs, pdf, pageNumber, fitWidth, zoom, guess, onDrawn, onError },
+  { pdfjs, pdf, pageNumber, fitWidth, zoom, rotation, guess, onDrawn, onError },
   ref
 ) {
   const holder = React.useRef<HTMLDivElement | null>(null);
@@ -265,9 +305,13 @@ const PdfPage = React.forwardRef<HTMLDivElement, PdfPageProps>(function PdfPage(
   const text = React.useRef<HTMLDivElement>(null);
   const [near, setNear] = React.useState(pageNumber <= 2);
   // the page's size at scale 1, to reserve its space before it's drawn (no jumping while scrolling)
-  const [base, setBase] = React.useState<{ w: number; h: number } | null>(null);
+  const [raw, setBase] = React.useState<Size | null>(null);
+  const base = raw && turned(raw, rotation);
 
+  // Asked for only once the page comes near: a 400-page annex would otherwise load every page in the worker as soon
+  // as it opens. Until then the page reserves the first page's size (nearly always the same).
   React.useEffect(() => {
+    if (!near || raw) return;
     let cancelled = false;
     pdf.getPage(pageNumber).then(
       page => {
@@ -281,7 +325,7 @@ const PdfPage = React.forwardRef<HTMLDivElement, PdfPageProps>(function PdfPage(
       cancelled = true;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [pdf, pageNumber]);
+  }, [pdf, pageNumber, near, raw]);
 
   React.useEffect(() => {
     const el = holder.current;
@@ -305,10 +349,14 @@ const PdfPage = React.forwardRef<HTMLDivElement, PdfPageProps>(function PdfPage(
     const layer = text.current;
     if (!el || !base) return;
     if (!near) {
-      // free the bitmap: a drawn A4 page at 2× is ~15 MB
+      // free the bitmap: a drawn A4 page at 2× is ~15 MB; and the worker's parsed copy of the page
       el.width = 0;
       el.height = 0;
       if (layer) layer.replaceChildren();
+      pdf.getPage(pageNumber).then(
+        page => page.cleanup(),
+        () => undefined
+      );
       return;
     }
     let task: ReturnType<PdfPageProxy['render']> | null = null;
@@ -318,10 +366,11 @@ const PdfPage = React.forwardRef<HTMLDivElement, PdfPageProps>(function PdfPage(
       try {
         const page = await pdf.getPage(pageNumber);
         if (cancelled) return;
-        const cssViewport = page.getViewport({ scale });
+        const turn = (page.rotate + rotation) % 360;
+        const cssViewport = page.getViewport({ scale, rotation: turn });
         const ratio = window.devicePixelRatio || 1;
         const cap = Math.sqrt(MAX_CANVAS_PIXELS / (cssViewport.width * cssViewport.height));
-        const vp = page.getViewport({ scale: scale * Math.min(ratio, cap) });
+        const vp = page.getViewport({ scale: scale * Math.min(ratio, cap), rotation: turn });
         el.width = Math.floor(vp.width);
         el.height = Math.floor(vp.height);
         task = page.render({ canvasContext: el.getContext('2d')!, viewport: vp });
@@ -346,7 +395,7 @@ const PdfPage = React.forwardRef<HTMLDivElement, PdfPageProps>(function PdfPage(
       textLayer?.cancel();
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [near, base, scale, pdf, pageNumber]);
+  }, [near, !!base, scale, rotation, pdf, pageNumber]);
 
   const w = size ? Math.floor(size.w * scale) : fitWidth;
   const h = size ? Math.floor(size.h * scale) : Math.floor(fitWidth * 1.414);

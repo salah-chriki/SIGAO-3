@@ -1,5 +1,6 @@
 'use client';
 
+import { useDocumentTitle } from '@/hooks/use-document-title';
 import LoginForm from '@/components/layout/login-form';
 import { AuthCardSkeleton } from '@/components/ui/loading-skeletons';
 import { useAuthStore } from '@/stores/auth-store';
@@ -9,6 +10,7 @@ import { safeReturnPath } from '@/lib/return-path';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 
 export default function LoginPage() {
+  useDocumentTitle('Connexion');
   const { isAuthenticated } = useAuthStore();
   const searchParams = useSearchParams();
   const router = useRouter();

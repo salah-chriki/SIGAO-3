@@ -1,4 +1,7 @@
+'use client';
+
 import * as React from 'react';
+import { useDocumentTitle } from '@/hooks/use-document-title';
 import Link from 'next/link';
 import { ArrowLeft, ChevronRight } from 'lucide-react';
 import { cn } from '@/lib/utils';
@@ -12,6 +15,11 @@ export interface Breadcrumb {
 
 export interface PageHeaderProps {
   title: React.ReactNode;
+  /**
+   * The browser tab's name (« Appels d’offres · SIGAO »). Defaults to `title` when it is plain text; pass it when
+   * the title is an element, or `null` to leave the tab's name alone.
+   */
+  documentTitle?: string | null;
   description?: React.ReactNode;
   breadcrumbs?: Breadcrumb[];
   /** Back button left of the title: a link (href) or an action (onClick, e.g. router.back). */
@@ -34,6 +42,7 @@ export interface PageHeaderProps {
  */
 export function PageHeader({
   title,
+  documentTitle,
   description,
   breadcrumbs,
   back,
@@ -43,6 +52,8 @@ export function PageHeader({
   className,
 }: PageHeaderProps) {
   const backLabel = back?.label ?? 'Retour';
+  // Every tab used to be named « SIGAO »: with several dossiers open, or in the history, they couldn't be told apart
+  useDocumentTitle(documentTitle === undefined ? (typeof title === 'string' ? title : null) : documentTitle);
   return (
     <div className={cn('min-w-0 space-y-3', className)}>
       {breadcrumbs && breadcrumbs.length > 0 && (

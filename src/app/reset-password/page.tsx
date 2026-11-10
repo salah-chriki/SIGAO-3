@@ -1,5 +1,6 @@
 'use client';
 
+import { useDocumentTitle } from '@/hooks/use-document-title';
 import { useState, useEffect } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { ResetPasswordForm } from '@/components/auth/reset-password-form';
@@ -10,6 +11,7 @@ import type { ResetPasswordWithTokenRequest } from '@/models/password';
 import { useAuthStore } from '@/stores/auth-store';
 
 export default function ResetPasswordPage() {
+  useDocumentTitle('Réinitialiser le mot de passe');
   const router = useRouter();
   const searchParams = useSearchParams();
   const { logoutAction } = useAuthStore();

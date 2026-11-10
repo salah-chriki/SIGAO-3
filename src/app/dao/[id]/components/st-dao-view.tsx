@@ -23,6 +23,7 @@ import {
 } from 'lucide-react';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { useFormDraft } from '@/hooks/use-form-draft';
+import { useUnsavedChangesWarning } from '@/hooks/use-unsaved-changes-warning';
 import { DraftRestoreBanner, DraftSavedStatus } from '@/components/shared/form-draft-notice';
 import { reviveDate } from '@/lib/form-drafts';
 import { useState, useEffect, useMemo, useRef } from 'react';
@@ -202,6 +203,8 @@ export default function StDaoView({ project: initialProject, user }: StDaoViewPr
     projectMasterId: project.projectMasterId,
   });
   const [isDirty, setIsDirty] = useState(false);
+  // Closing or reloading the tab with unsaved field changes asks first
+  useUnsavedChangesWarning(isDirty);
 
   // Local draft of the elaboration form, per dossier, offered back if the page is reopened before saving
   const elaborationDraft = useFormDraft({
@@ -856,7 +859,7 @@ export default function StDaoView({ project: initialProject, user }: StDaoViewPr
             <Card>
               <CardHeader>
                 <CardTitle>Élaboration du DAO</CardTitle>
-                <CardDescription>Modifiez les détails du dossier d’Appel d’Offres.</CardDescription>
+                <CardDescription>Modifiez les détails du dossier d’appel d’offres.</CardDescription>
               </CardHeader>
               <CardContent className="space-y-6">
                 <DraftRestoreBanner draft={elaborationDraft} onRestore={restoreElaborationDraft} />

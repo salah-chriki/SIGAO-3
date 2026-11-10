@@ -144,6 +144,67 @@ describe('GET /api/documents/[documentId]/download', () => {
       )
     ).toMatchSnapshot();
   });
+
+  describe('preview (the in-page viewer)', () => {
+    const file = (headers: Record<string, string> = {}): Upstream => ({
+      status: 200,
+      body: 'BYTES',
+      headers: { 'content-type': 'application/pdf', ...headers },
+    });
+
+    it('forwards ?preview=true to the API and sends no Content-Disposition, even one the API added', async () => {
+      cookieJar.set('token', 'cookie-token');
+      upstream = file({ 'content-disposition': 'attachment; filename="cps.pdf"' });
+      const res = await download.GET(req('/api/documents/d1/download?preview=true'), {
+        params: Promise.resolve({ documentId: 'd1' }),
+      });
+      expect(forwarded[0].url).toBe('http://backend.test/api/documents/d1/download?preview=true');
+      expect(res.headers.has('content-disposition')).toBe(false);
+      expect(await res.text()).toBe('BYTES');
+    });
+
+    it('a plain download keeps the attachment and does not ask for the preview', async () => {
+      upstream = file();
+      const res = await download.GET(req('/api/documents/d1/download'), { params: Promise.resolve({ documentId: 'd1' }) });
+      expect(forwarded[0].url).toBe('http://backend.test/api/documents/d1/download');
+      expect(res.headers.get('content-disposition')).toBe('attachment; filename="document-d1"');
+    });
+
+    it('the synthesized file name cannot break out of its quotes', async () => {
+      upstream = file();
+      const res = await download.GET(req('/api/documents/x/download'), {
+        params: Promise.resolve({ documentId: 'a"; filename=evil.html' }),
+      });
+      expect(res.headers.get('content-disposition')).toBe('attachment; filename="document-a___filename_evil.html"');
+    });
+
+    it("passes the API's sandbox CSP and no-store through, and adds them when the API sent none", async () => {
+      upstream = file({ 'content-security-policy': "default-src 'none'; sandbox", 'cache-control': 'private, no-store' });
+      const passed = await download.GET(req('/api/documents/d1/download'), { params: Promise.resolve({ documentId: 'd1' }) });
+      expect(passed.headers.get('content-security-policy')).toBe("default-src 'none'; sandbox");
+      expect(passed.headers.get('cache-control')).toBe('private, no-store');
+
+      upstream = file();
+      const added = await download.GET(req('/api/documents/d1/download'), { params: Promise.resolve({ documentId: 'd1' }) });
+      expect(added.headers.get('content-security-policy')).toContain('sandbox');
+      expect(added.headers.get('cache-control')).toBe('private, no-store');
+    });
+
+    it('the reader closing the preview aborts the upstream request', async () => {
+      const client = new AbortController();
+      let seen: AbortSignal | undefined;
+      vi.mocked(fetch).mockImplementationOnce(async (_u, init) => {
+        seen = init?.signal ?? undefined;
+        return new Response('BYTES', { status: 200 });
+      });
+      await download.GET(new NextRequest(new URL('/api/documents/d1/download?preview=true', 'http://app.test'), { signal: client.signal }), {
+        params: Promise.resolve({ documentId: 'd1' }),
+      });
+      expect(seen?.aborted).toBe(false);
+      client.abort();
+      expect(seen?.aborted).toBe(true);
+    });
+  });
 });
 
 describe('GET /api/documents/dao/[daoId]', () => {

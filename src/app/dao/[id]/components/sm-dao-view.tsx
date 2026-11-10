@@ -436,7 +436,7 @@ export default function SmDaoView({ project, user }: SmDaoViewProps) {
       //   message: `Votre DAO "${project.name}" a été publié et est maintenant en phase d'attribution.`,
       // });
 
-      toast({ title: 'Appel d’Offres publié !', description: 'Le projet est maintenant visible publiquement.' });
+      toast({ title: 'Appel d’offres publié', description: 'Le projet est maintenant visible publiquement.' });
     });
   };
 
@@ -1161,10 +1161,13 @@ export default function SmDaoView({ project, user }: SmDaoViewProps) {
                 {isValidationSmStage && <DecisionSummary project={project} />}
                 {!isValidationSmStage && renderActions()}
               </CardContent>
+              {/* The decision sits in the task's own card, and sticks to the bottom of the screen (F02) so it never needs a scroll */}
+              {isValidationSmStage && (
+                <div className="sticky bottom-0 z-10 rounded-b-lg border-t bg-card p-4">
+                  {renderActions()}
+                </div>
+              )}
             </Card>
-            {isValidationSmStage && (
-              <div className="sticky bottom-0 z-10 mt-auto rounded-lg border bg-card p-4 shadow-lg">{renderActions()}</div>
-            )}
           </div>
           {isValidationSmStage && (
             <ConsultationChecklist

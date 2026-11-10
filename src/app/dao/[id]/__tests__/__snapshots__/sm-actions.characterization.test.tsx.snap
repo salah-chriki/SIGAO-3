@@ -3530,7 +3530,7 @@ exports[`PublicationActions > nothing done yet 1`] = `
     "initial": "Accord du Directeur Général requis
 Le document d’accord du Directeur Général doit être téléversé avant la publication de l’appel d’offres. Il peut être ajouté à n’importe quelle étape via l’onglet des documents.
 [button: Téléverser dans Documents]
-#### Publication de l’Appel d’Offres
+#### Publication de l’appel d’offres
 Prêt pour publication
 L’appel d’offres a été validé. Veuillez maintenant signer le dossier.
 [button: Signer l’appel d’offres]",
@@ -3637,7 +3637,7 @@ Saisissez la date ou choisissez-la dans le calendrier.
     "initial": "Accord du Directeur Général requis
 Le document d’accord du Directeur Général doit être téléversé avant la publication de l’appel d’offres. Il peut être ajouté à n’importe quelle étape via l’onglet des documents.
 [button: Téléverser dans Documents]
-#### Publication de l’Appel d’Offres
+#### Publication de l’appel d’offres
 Prêt pour publication
 L’appel d’offres a été validé. Veuillez maintenant signer le dossier.
 [button: Signer l’appel d’offres]",
@@ -3749,7 +3749,7 @@ exports[`PublicationActions > signed 1`] = `
     "initial": "Accord du Directeur Général requis
 Le document d’accord du Directeur Général doit être téléversé avant la publication de l’appel d’offres. Il peut être ajouté à n’importe quelle étape via l’onglet des documents.
 [button: Téléverser dans Documents]
-#### Publication de l’Appel d’Offres
+#### Publication de l’appel d’offres
 Prêt pour publication
 Appel d’offres signé. Vous pouvez maintenant publier l’appel d’offres.
 [button: Publier l’appel d’offres (disabled)]
@@ -3837,7 +3837,7 @@ La publication attend l’accord du DG (document « Accord du DG ») : ajoutez-l
     "initial": "Accord du Directeur Général requis
 Le document d’accord du Directeur Général doit être téléversé avant la publication de l’appel d’offres. Il peut être ajouté à n’importe quelle étape via l’onglet des documents.
 [button: Téléverser dans Documents]
-#### Publication de l’Appel d’Offres
+#### Publication de l’appel d’offres
 Prêt pour publication
 Appel d’offres signé. Vous pouvez maintenant publier l’appel d’offres.
 [button: Publier l’appel d’offres (disabled)]
@@ -3927,7 +3927,7 @@ La publication attend l’accord du DG (document « Accord du DG ») : ajoutez-l
 exports[`PublicationActions > signed and published 1`] = `
 {
   "asRendered": {
-    "initial": "#### Publication de l’Appel d’Offres
+    "initial": "#### Publication de l’appel d’offres
 Prêt pour publication
 Appel d’offres publié. Transmettez-le à la commission d’appel d’offres.
 [button: Transmettre à la commission]",
@@ -3955,7 +3955,7 @@ Saisissez la date ou choisissez-la dans le calendrier.
     },
   },
   "withFieldsFilled": {
-    "initial": "#### Publication de l’Appel d’Offres
+    "initial": "#### Publication de l’appel d’offres
 Prêt pour publication
 Appel d’offres publié. Transmettez-le à la commission d’appel d’offres.
 [button: Transmettre à la commission]",
@@ -3988,7 +3988,7 @@ Saisissez la date ou choisissez-la dans le calendrier.
 exports[`PublicationActions > signed, published, transmitted 1`] = `
 {
   "asRendered": {
-    "initial": "#### Publication de l’Appel d’Offres
+    "initial": "#### Publication de l’appel d’offres
 Prêt pour publication
 Appel d’offres publié. Transmettez-le à la commission d’appel d’offres.
 [button: Transmettre à la commission]",
@@ -4016,7 +4016,7 @@ Saisissez la date ou choisissez-la dans le calendrier.
     },
   },
   "withFieldsFilled": {
-    "initial": "#### Publication de l’Appel d’Offres
+    "initial": "#### Publication de l’appel d’offres
 Prêt pour publication
 Appel d’offres publié. Transmettez-le à la commission d’appel d’offres.
 [button: Transmettre à la commission]",
@@ -4051,7 +4051,7 @@ exports[`PublicationActions > with the DG approval document present 1`] = `
   "asRendered": {
     "initial": "Accord du Directeur Général présent
 Le document d’accord du Directeur Général est présent. La publication de l’appel d’offres est autorisée.
-#### Publication de l’Appel d’Offres
+#### Publication de l’appel d’offres
 Prêt pour publication
 L’appel d’offres a été validé. Veuillez maintenant signer le dossier.
 [button: Signer l’appel d’offres]",
@@ -4081,7 +4081,7 @@ Saisissez la date ou choisissez-la dans le calendrier.
   "withFieldsFilled": {
     "initial": "Accord du Directeur Général présent
 Le document d’accord du Directeur Général est présent. La publication de l’appel d’offres est autorisée.
-#### Publication de l’Appel d’Offres
+#### Publication de l’appel d’offres
 Prêt pour publication
 L’appel d’offres a été validé. Veuillez maintenant signer le dossier.
 [button: Signer l’appel d’offres]",

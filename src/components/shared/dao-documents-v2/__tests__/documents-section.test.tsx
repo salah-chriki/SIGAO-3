@@ -1,10 +1,12 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { cleanup, render, screen, waitFor, within } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { guessCategory, requiredToSubmit } from '@/lib/document-categories';
 import { getRequiredDocumentsForStage } from '@/lib/required-documents-config';
-import { formatSize, kindOf, canPreview } from '../file-kinds';
+import { fileProblem, formatSize, kindOf, canPreview } from '../file-kinds';
+import { describeEvent } from '../history-dialog';
 import { columnName, formatNumber, sanitizeRenderedDocument } from '../office-preview';
+import { fetchFile } from '../preview-shared';
 
 vi.mock('next/navigation', () => ({ useParams: () => ({ id: 'p1' }) }));
 const toast = vi.hoisted(() => vi.fn());
@@ -20,6 +22,8 @@ vi.mock('pdfjs-dist', () => {
     pending = [];
   };
   const page = {
+    rotate: 0,
+    cleanup: () => undefined,
     getViewport: ({ scale }: { scale: number }) => ({ width: 595 * scale, height: 842 * scale }),
     render: () => ({ promise: new Promise<void>(resolve => pending.push(resolve)), cancel: () => undefined }),
   };
@@ -58,6 +62,8 @@ let downloadStatus = 200;
 const patches: unknown[] = [];
 let reads: string[] = [];
 const posted: string[] = [];
+let events: unknown[] | null = null;
+let listRequests = 0;
 
 function mockApi() {
   vi.stubGlobal(
@@ -72,7 +78,12 @@ function mockApi() {
         reads.push(id);
         return new Response(JSON.stringify({ data: {} }), { status: 200 });
       }
-      if (url.startsWith('/api/documents/dao/')) return new Response(JSON.stringify({ data: documents }), { status: 200 });
+      if (url.startsWith('/api/documents/dao/')) {
+        listRequests += 1;
+        return new Response(JSON.stringify({ data: documents }), { status: 200 });
+      }
+      if (url.endsWith('/history'))
+        return events ? new Response(JSON.stringify({ data: events }), { status: 200 }) : new Response('{}', { status: 500 });
       if (init?.method === 'PATCH') {
         patches.push(JSON.parse(String(init.body)));
         return new Response('{}', { status: 200 });
@@ -93,6 +104,8 @@ beforeEach(() => {
   reads = [];
   posted.length = 0;
   patches.length = 0;
+  events = null;
+  listRequests = 0;
   failReads = false;
   downloadStatus = 200;
   pdfOpenError = null;
@@ -304,6 +317,168 @@ describe('DocumentsSection: finding and fixing the right file', () => {
   });
 });
 
+describe('DocumentsSection: sending files', () => {
+  /** XMLHttpRequest that answers each request with what `answer` returns, and records what was sent. */
+  function fakeXhr(answer: (method: string, url: string, form: FormData) => { status: number; body: unknown }) {
+    const sent: { method: string; url: string; name: string; category: string | null }[] = [];
+    class FakeXhr {
+      status = 0;
+      responseText = '';
+      upload = { onprogress: null };
+      onload: (() => void) | null = null;
+      withCredentials = false;
+      private method = '';
+      private url = '';
+      open(method: string, url: string) {
+        this.method = method;
+        this.url = url;
+      }
+      setRequestHeader() {}
+      send(form: FormData) {
+        const f = form.get('File') as File;
+        sent.push({ method: this.method, url: this.url, name: f.name, category: form.get('Category') as string | null });
+        const { status, body } = answer(this.method, this.url, form);
+        this.status = status;
+        this.responseText = JSON.stringify(body);
+        setTimeout(() => this.onload?.(), 0);
+      }
+    }
+    vi.stubGlobal('XMLHttpRequest', FakeXhr);
+    return sent;
+  }
+  const drop = (target: Element, files: File[]) => {
+    const dataTransfer = { types: ['Files'], files };
+    fireEvent.dragOver(target, { dataTransfer });
+    fireEvent.drop(target, { dataTransfer });
+  };
+  const pdf = (name: string, content = 'x') => new File([content], name, { type: 'application/pdf' });
+
+  it('says why a file cannot be sent, in French, before sending it', () => {
+    expect(fileProblem({ name: 'plans.zip', size: 10 })).toMatch(/Format non accepté/);
+    expect(fileProblem({ name: 'CPS.PDF', size: 0 })).toMatch(/vide/);
+    expect(fileProblem({ name: 'CPS.pdf', size: 11 * 1024 * 1024 })).toBe('Fichier trop volumineux : 11,0 Mo (maximum 10 Mo).');
+    expect(fileProblem({ name: 'CPS.docx', size: 10 })).toBeNull();
+  });
+
+  it('files what is dropped on a piece in that piece, whatever its name; a refused file is never sent', async () => {
+    documents = [doc('c1', 'CPS.pdf', 'Cps')];
+    const sent = fakeXhr((_m, _u, form) => {
+      const f = form.get('File') as File;
+      return { status: 201, body: { document: doc(`n-${f.name}`, f.name, String(form.get('Category'))) } };
+    });
+    const { container } = render(<DocumentsSection project={project('ELABORATION')} user={user('st', 'ST')} canEdit />);
+    await screen.findByText('1 sur 4 pièces requises · 1 document');
+
+    // on a piece that already has a file: no empty drop zone there, the row takes it
+    drop(container.querySelector('[data-piece="Cps"]')!, [pdf('Annexe technique.pdf'), new File(['z'], 'plans.zip')]);
+    const cps = container.querySelector('[data-piece="Cps"]') as HTMLElement;
+    // (the row of the file being sent gives way to the stored document's row: look again each time)
+    await waitFor(() => expect(within(cps).getByText('Annexe technique.pdf')).toBeInTheDocument());
+    expect(within(cps).getByText(/Échec : Format non accepté/)).toBeInTheDocument();
+    await waitFor(() => expect(sent).toEqual([{ method: 'POST', url: '/api/documents/upload', name: 'Annexe technique.pdf', category: 'Cps' }]));
+
+    // on the section, outside any piece: filed from the name
+    drop(screen.getByTestId('dao-documents-v2'), [pdf('RC_AO.pdf')]);
+    await waitFor(() => expect(sent[1]).toMatchObject({ name: 'RC_AO.pdf', category: 'Rc' }));
+    expect(await screen.findByText('2 sur 4 pièces requises · 3 documents')).toBeInTheDocument();
+  });
+
+  it('gives a reader nowhere to drop files', async () => {
+    documents = [doc('c1', 'CPS.pdf', 'Cps')];
+    const sent = fakeXhr(() => ({ status: 201, body: {} }));
+    const { container } = render(<DocumentsSection project={project('VALIDATION_CE')} user={user('st', 'ST')} canEdit={false} />);
+    await screen.findByText(/seul le CE/);
+    drop(container.querySelector('[data-piece="Cps"]')!, [pdf('x.pdf')]);
+    expect(sent).toEqual([]);
+    expect(screen.queryByText('x.pdf')).not.toBeInTheDocument();
+  });
+
+  it('replaces a file in place: the new version shows without reloading the list', async () => {
+    documents = [doc('c1', 'CPS.pdf', 'Cps'), doc('r1', 'RC.pdf', 'Rc')];
+    fakeXhr(() => ({
+      status: 200,
+      // as the API answers: the stored document, without its uploader
+      body: { document: doc('c1', 'CPS.docx', 'Cps', { fileVersion: 2, uploaderName: null, uploaderActive: null }) },
+    }));
+    const { container } = render(<DocumentsSection project={project('ELABORATION')} user={user('st', 'ST')} canEdit />);
+    await userEvent.click(await screen.findByRole('button', { name: 'Autres actions : CPS.pdf' }));
+    await userEvent.click(await screen.findByRole('menuitem', { name: /Remplacer le fichier/ }));
+    const input = container.querySelector('input[type=file]') as HTMLInputElement;
+    expect(input.multiple).toBe(false);
+    await userEvent.upload(input, new File(['v2'], 'CPS v2.docx'));
+
+    expect(await screen.findByText('CPS.docx')).toBeInTheDocument();
+    expect(screen.getByText('Version 2')).toBeInTheDocument();
+    expect(screen.getAllByText(/K\. Alaoui/)).toHaveLength(2); // the uploader is kept
+    expect(screen.queryByText('Chargement des documents')).not.toBeInTheDocument();
+    expect(listRequests).toBe(1);
+  });
+
+  it('shows the API’s refusal in French and never its technical English', async () => {
+    fakeXhr((_m, _u, form) =>
+      (form.get('File') as File).name === 'a.pdf'
+        ? { status: 400, body: { error: { code: 'INVALID_FILE_TYPE', message: 'Le format du fichier « a.pdf » n’est pas accepté.' } } }
+        : { status: 500, body: { error: { code: 'OPERATION_ERROR', message: 'Failed to create document' } } }
+    );
+    const { container } = render(<DocumentsSection project={project('ELABORATION')} user={user('st', 'ST')} canEdit />);
+    await screen.findByText('0 sur 4 pièces requises · 0 document');
+    drop(container.querySelector('[data-piece="Cps"]')!, [pdf('a.pdf'), pdf('b.pdf')]);
+    expect(await screen.findByText('Échec : Le format du fichier « a.pdf » n’est pas accepté.')).toBeInTheDocument();
+    expect(await screen.findByText('Échec : L’envoi a échoué.')).toBeInTheDocument();
+    expect(screen.queryByText(/Failed to create/)).not.toBeInTheDocument();
+  });
+});
+
+describe('document history', () => {
+  it('lists versions, changes and reads with who did them, latest first', async () => {
+    documents = [doc('c1', 'CPS final.pdf', 'Cps', { fileVersion: 2 })];
+    events = [
+      { kind: 'upload', at: '2026-10-20T09:00:00Z', userName: 'K. Alaoui', userRole: 'ST', fileVersion: 1, details: { size: 2048 } },
+      { kind: 'read', at: '2026-10-21T09:00:00Z', userName: 'F. Idrissi', userRole: 'SM', fileVersion: 1, details: { stage: 'VALIDATION_SM', method: 'preview' } },
+      { kind: 'replace', at: '2026-10-22T09:00:00Z', userName: 'K. Alaoui', userRole: 'ST', fileVersion: 2, details: { previousName: 'CPS.pdf', previousSize: 2048, previousVersion: 1 } },
+      { kind: 'update', at: '2026-10-23T09:00:00Z', userName: 'K. Alaoui', userRole: 'ST', details: { before: { Name: 'CPS.pdf', category: 'Cps' }, after: { Name: 'CPS final.pdf', category: null } } },
+    ];
+    render(<DocumentsSection project={project('VALIDATION_CE')} user={user('ce', 'CE')} canEdit={false} />);
+    await userEvent.click(await screen.findByRole('button', { name: 'Historique de CPS final.pdf' }));
+    const dialog = await screen.findByRole('dialog');
+    const lines = (await within(dialog).findAllByRole('listitem')).map(li => li.textContent);
+    expect(lines).toHaveLength(4);
+    expect(lines[0]).toContain('Renommé : « CPS.pdf » → « CPS final.pdf »');
+    expect(lines[1]).toContain('Fichier remplacé : version 2');
+    expect(lines[1]).toContain('Remplace « CPS.pdf » (2 Ko)');
+    expect(lines[2]).toContain('Lu (aperçu)');
+    expect(lines[2]).toContain('Version 1, remplacée depuis');
+    expect(lines[2]).toContain('F. Idrissi (SM)');
+    expect(lines[3]).toContain('Fichier déposé');
+    expect(within(dialog).getByText(/Version actuelle : 2/)).toBeInTheDocument();
+  });
+
+  it('names a move between pieces, and falls back to the document for a deposit recorded nowhere else', async () => {
+    expect(
+      describeEvent({ kind: 'update', at: '', details: { before: { Name: 'a.pdf', category: 'Autre' }, after: { Name: null, category: 'Cps' } } }, 1).title
+    ).toBe('Changé de pièce : Autres documents → Cahier des prescriptions spéciales (CPS)');
+
+    documents = [doc('c1', 'CPS.pdf', 'Cps', { createdAt: '2026-10-20T09:00:00Z' })];
+    events = [];
+    render(<DocumentsSection project={project('VALIDATION_CE')} user={user('ce', 'CE')} canEdit={false} />);
+    await userEvent.click(await screen.findByRole('button', { name: 'Historique de CPS.pdf' }));
+    const line = await within(await screen.findByRole('dialog')).findByRole('listitem');
+    expect(line.textContent).toContain('Fichier déposé');
+    expect(line.textContent).toContain('K. Alaoui');
+  });
+
+  it('offers a retry when the history cannot be loaded', async () => {
+    documents = [doc('c1', 'CPS.pdf', 'Cps')];
+    render(<DocumentsSection project={project('VALIDATION_CE')} user={user('ce', 'CE')} canEdit={false} />);
+    await userEvent.click(await screen.findByRole('button', { name: 'Historique de CPS.pdf' }));
+    const dialog = await screen.findByRole('dialog');
+    expect(await within(dialog).findByText('Impossible de charger l’historique.')).toBeInTheDocument();
+    events = [{ kind: 'upload', at: '2026-10-20T09:00:00Z', userName: 'K. Alaoui', userRole: 'ST', fileVersion: 1 }];
+    await userEvent.click(within(dialog).getByRole('button', { name: /Réessayer/ }));
+    expect(await within(dialog).findByText('Fichier déposé')).toBeInTheDocument();
+  });
+});
+
 describe('document preview', () => {
   const openRc = async (stage = 'VALIDATION_CE', role = 'CE') => {
     documents = [doc('r1', 'RC.pdf', 'Rc')];
@@ -344,6 +519,28 @@ describe('document preview', () => {
     expect(posted).toEqual([]);
   });
 
+  it('moves to the next piece without closing, and counts each piece it shows', async () => {
+    documents = [doc('r1', 'RC.pdf', 'Rc'), doc('c1', 'CPS.pdf', 'CPS')];
+    render(<DocumentsSection project={project('VALIDATION_CE')} user={user('ce', 'CE')} canEdit={false} />);
+    await userEvent.click(await screen.findByRole('button', { name: 'Lire RC.pdf' }));
+    const dialog = await screen.findByRole('dialog');
+    const nav = within(dialog).getByRole('navigation', { name: 'Documents' });
+    expect(nav).toHaveTextContent(/\d sur 2/);
+    const [first, second] = within(nav).getByText(/sur 2/).textContent!.startsWith('1') ? ['RC.pdf', 'CPS.pdf'] : ['CPS.pdf', 'RC.pdf'];
+    expect(within(dialog).getByRole('heading', { name: first })).toBeInTheDocument();
+    finishDrawing();
+    await waitFor(() => expect(posted).toHaveLength(1));
+    const step = within(nav).getByRole('button', { name: first === 'RC.pdf' ? 'Document suivant' : 'Document précédent' });
+    await userEvent.click(step);
+    const next = await screen.findByRole('dialog');
+    expect(within(next).getByRole('heading', { name: second })).toBeInTheDocument();
+    await waitFor(() =>
+      expect(vi.mocked(fetch).mock.calls.filter(([u]) => String(u).endsWith('/download?preview=true'))).toHaveLength(2)
+    );
+    finishDrawing();
+    await waitFor(() => expect(posted.sort()).toEqual(['c1', 'r1']));
+  });
+
   it('shows in the dialog when the read was not recorded, and retries it', async () => {
     failReads = true;
     const dialog = await openRc();
@@ -379,6 +576,38 @@ describe('preview rendering helpers', () => {
     expect(root.querySelector('#toc')!.getAttribute('href')).toBe('#_Toc1');
     expect(root.querySelector('iframe')).toBeNull();
     expect(root.querySelector('#ev')!.hasAttribute('onclick')).toBe(false);
+  });
+
+  it('lets a Word document load nothing from the network (a linked picture would tell its author who read it)', () => {
+    const root = document.createElement('div');
+    root.innerHTML = `
+      <img id="remote" src="https://tracker.example/p.gif">
+      <img id="embedded" src="blob:http://app/1">
+      <svg><image id="svgimg" href="https://tracker.example/q.png"></image></svg>
+      <span id="bg" style="color: red; background-image: url('https://tracker.example/b.png')">t</span>
+      <style>@import url(https://tracker.example/s.css); .a { background: url("https://x/y.png") } .b { background: url(blob:http://app/2) }</style>`;
+    sanitizeRenderedDocument(root);
+    expect(root.querySelector('#remote')!.hasAttribute('src')).toBe(false);
+    expect(root.querySelector('#embedded')!.getAttribute('src')).toBe('blob:http://app/1');
+    expect(root.querySelector('#svgimg')!.hasAttribute('href')).toBe(false);
+    expect(root.querySelector('#bg')!.getAttribute('style')).not.toContain('tracker');
+    expect(root.querySelector('#bg')!.getAttribute('style')).toContain('color: red');
+    const css = root.querySelector('style')!.textContent!;
+    expect(css).not.toContain('tracker');
+    expect(css).not.toContain('https://x');
+    expect(css).toContain('blob:http://app/2');
+  });
+
+  it('reports how much of the file has arrived, and ends at all of it', async () => {
+    const seen: number[] = [];
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => new Response('%PDF-1.7 abcdef', { status: 200, headers: { 'content-length': '15', 'content-type': 'application/pdf' } }))
+    );
+    const blob = await fetchFile({ id: 'd1' }, { preview: true, onProgress: p => seen.push(p) });
+    expect(blob.size).toBe(15);
+    expect(blob.type).toBe('application/pdf');
+    expect(seen.at(-1)).toBe(1);
   });
 
   it('formats spreadsheet numbers the way Excel shows them', () => {

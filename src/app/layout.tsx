@@ -16,7 +16,7 @@ export const viewport: Viewport = {
 };
 export const metadata: Metadata = {
   title: 'SIGAO',
-  description: "Système Informatique de Gestion d’Appels d’Offres",
+  description: "Système informatique de gestion des appels d’offres",
   keywords: "Tenders Manager, appels d’offres, gestion, tenders, procurement",
   authors: [{ name: 'Tenders Manager' }],
   viewport: 'width=device-width, initial-scale=1, maximum-scale=5',

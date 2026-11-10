@@ -48,3 +48,19 @@ export function formatDate(iso?: string): string {
     .toLocaleString('fr-FR', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' })
     .replace(',', '');
 }
+
+const ACCEPTED_EXTENSIONS = ['.pdf', '.doc', '.docx', '.xls', '.xlsx'];
+
+/**
+ * Why a file can't be sent, or null. Checked before sending (a dropped file skips the picker's filter, and a refusal
+ * after a 10 Mo transfer is a long wait for nothing); the API checks the same things (FileStorageService).
+ */
+export function fileProblem(file: { name: string; size: number }): string | null {
+  const name = file.name.toLowerCase();
+  if (!ACCEPTED_EXTENSIONS.some(ext => name.endsWith(ext)))
+    return 'Format non accepté. Envoyez un fichier PDF, Word (.doc, .docx) ou Excel (.xls, .xlsx).';
+  if (file.size === 0) return 'Le fichier est vide (0 octet).';
+  if (file.size > MAX_FILE_BYTES) return `Fichier trop volumineux : ${formatSize(file.size)} (maximum 10 Mo).`;
+  if (file.name.length > 255) return 'Le nom du fichier est trop long (255 caractères au plus).';
+  return null;
+}

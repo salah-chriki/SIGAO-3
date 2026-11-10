@@ -55,6 +55,7 @@ import type { EditableDaoDocumentsProps } from '../document-management/types';
 import { cn } from '@/lib/utils';
 import { useDaoDocuments, type DossierDocument, type PendingUpload } from './use-dao-documents';
 import { PreviewDialog, fetchFile, saveBlob } from './preview-dialog';
+import { HistoryDialog } from './history-dialog';
 import { ACCEPT, formatDate, isLegacy, kindOf } from './file-kinds';
 import { FileDropZone, FileRow, FileRowList } from '../file-upload';
 
@@ -94,7 +95,7 @@ export function DocumentsSection({
   const role: string = user?.role ?? '';
   const { toast } = useToast();
   const setDocsInStore = useDocumentStore(state => state.setDocuments);
-  const { documents, pending, load, reload, upload, retry, dismiss, replace, update, remove } = useDaoDocuments(
+  const { documents, pending, load, reload, upload, retry, dismiss, replace, update, remove, history } = useDaoDocuments(
     projectId,
     user?.fullName
   );
@@ -118,6 +119,9 @@ export function DocumentsSection({
   const [preview, setPreview] = React.useState<DossierDocument | null>(null);
   const [editing, setEditing] = React.useState<DossierDocument | null>(null);
   const [deleting, setDeleting] = React.useState<DossierDocument | null>(null);
+  const [historyOf, setHistoryOf] = React.useState<DossierDocument | null>(null);
+  /** Where the files being dragged would land: a piece, or the section (filed from their names). */
+  const [dropOn, setDropOn] = React.useState<DocumentCategory | 'section' | null>(null);
   const [replacing, setReplacing] = React.useState<Record<string, { progress: number; error?: string }>>({});
   const [downloading, setDownloading] = React.useState<Record<string, boolean>>({});
   const [announce, setAnnounce] = React.useState('');
@@ -142,7 +146,34 @@ export function DocumentsSection({
 
   const pick = (target: { category?: DocumentCategory; replace?: DossierDocument }) => {
     picking.current = target;
-    fileInput.current?.click();
+    if (!fileInput.current) return;
+    fileInput.current.multiple = !target.replace; // one file replaces one file
+    fileInput.current.click();
+  };
+
+  /** Drag-and-drop of files from the desktop, for whoever may add documents. Other drags are left alone. */
+  const dropHandlers = (target: DocumentCategory | 'section') => {
+    if (!editable || load !== 'ready') return {};
+    const carriesFiles = (e: React.DragEvent) => Array.from(e.dataTransfer.types).includes('Files');
+    return {
+      onDragOver: (e: React.DragEvent) => {
+        if (!carriesFiles(e)) return;
+        e.preventDefault();
+        e.stopPropagation(); // the piece under the pointer wins over the section around it
+        setDropOn(target);
+      },
+      onDragLeave: (e: React.DragEvent) => {
+        if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setDropOn(null);
+      },
+      onDrop: (e: React.DragEvent) => {
+        setDropOn(null);
+        // an empty piece's own drop zone (inside the row) has already taken the files
+        if (e.defaultPrevented || !carriesFiles(e)) return;
+        e.preventDefault();
+        e.stopPropagation();
+        void onFiles(Array.from(e.dataTransfer.files), target === 'section' ? {} : { category: target });
+      },
+    };
   };
 
   const onFiles = async (files: File[], target = picking.current) => {
@@ -202,6 +233,20 @@ export function DocumentsSection({
       return recorded;
     };
 
+  /** Previous / next in the order the rows are shown (required pieces, then the others), to read them in turn. */
+  const navigationFor = (doc: DossierDocument) => {
+    const order = [...required, ...others].flatMap(byPiece);
+    const i = order.findIndex(d => d.id === doc.id);
+    if (i < 0) return undefined;
+    const go = (j: number) => setPreview(order[j]);
+    return {
+      position: i + 1,
+      total: order.length,
+      onPrevious: i > 0 ? () => go(i - 1) : undefined,
+      onNext: i < order.length - 1 ? () => go(i + 1) : undefined,
+    };
+  };
+
   const fail = (message: string | null) =>
     message && toast({ variant: 'destructive', title: 'Action impossible', description: message });
 
@@ -209,8 +254,9 @@ export function DocumentsSection({
     // Sits inside the DAO card: a bordered group, not a second raised card
     <section
       aria-labelledby="dao-docs-title"
-      className="rounded-lg border bg-card p-3 sm:p-4"
+      className={cn('rounded-lg border bg-card p-3 sm:p-4', dropOn === 'section' && 'border-primary')}
       data-testid="dao-documents-v2"
+      {...dropHandlers('section')}
     >
       <input
         ref={fileInput}
@@ -289,6 +335,11 @@ export function DocumentsSection({
         )}
         {load === 'ready' && (
           <>
+            {dropOn === 'section' && (
+              <p className="mb-2 rounded-md bg-primary-subtle px-3 py-2 text-sm text-primary-text">
+                Déposez ici : chaque fichier sera classé d’après son nom. Pour choisir la pièce, déposez-le sur elle.
+              </p>
+            )}
             <h4 className="mb-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
               {reader ? 'À lire avant de valider' : 'Pièces requises'}
             </h4>
@@ -321,8 +372,11 @@ export function DocumentsSection({
             onRead={onPreviewRead(preview, { inDialog: true })}
             onCloseAutoFocus={e => {
               e.preventDefault();
-              returnFocus.current?.focus();
+              // back to the row of the document last read (it may not be the one the dialog was opened from)
+              const row = document.querySelector<HTMLElement>(`[data-preview-for="${CSS.escape(preview.id)}"]`);
+              (row ?? returnFocus.current)?.focus();
             }}
+            navigation={navigationFor(preview)}
           />
         )}
       </Dialog>
@@ -338,6 +392,19 @@ export function DocumentsSection({
               setAnnounce('Modifications enregistrées.');
               setEditing(null);
             }}
+            onCloseAutoFocus={e => {
+              e.preventDefault();
+              returnFocus.current?.focus();
+            }}
+          />
+        )}
+      </Dialog>
+
+      <Dialog open={!!historyOf} onOpenChange={o => !o && setHistoryOf(null)}>
+        {historyOf && (
+          <HistoryDialog
+            doc={historyOf}
+            load={history}
             onCloseAutoFocus={e => {
               e.preventDefault();
               returnFocus.current?.focus();
@@ -400,7 +467,11 @@ export function DocumentsSection({
     const dropZone = editable && docs.length === 0 && uploads.length === 0 && (piece.requiredToSubmit || expected);
     if (expected && editable) status = <StatusBadge tone="info">Attendu à cette étape</StatusBadge>;
     return (
-      <li className="px-3 py-2">
+      <li
+        className={cn('px-3 py-2', dropOn === piece.category && 'bg-primary-subtle ring-2 ring-inset ring-primary')}
+        data-piece={piece.backend}
+        {...dropHandlers(piece.category)}
+      >
         <div className="flex min-h-8 flex-wrap items-center justify-between gap-x-2 gap-y-1">
           <div className="flex min-w-0 items-center gap-2">
             <span className={cn('text-sm font-medium', !showLabel && 'sr-only')}>
@@ -408,6 +479,9 @@ export function DocumentsSection({
               {docs.length > 1 && <span className="ml-1 text-muted-foreground">({docs.length})</span>}
             </span>
             {status}
+            {dropOn === piece.category && (
+              <span className="text-sm font-medium text-primary-text">Déposer ici : {piece.label}</span>
+            )}
           </div>
           {editable && !dropZone && (
             <Button
@@ -481,12 +555,24 @@ export function DocumentsSection({
             ) : (
               doc.updatedAt && ` · ${formatDate(doc.updatedAt)}`
             )}
+            {' · '}
+            <button
+              type="button"
+              className="rounded-sm font-medium text-primary-text underline underline-offset-2 hover:no-underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              aria-label={`Historique de ${doc.name}`}
+              onClick={e => {
+                returnFocus.current = e.currentTarget;
+                setHistoryOf(doc);
+              }}
+            >
+              Historique
+            </button>
           </>
         }
         actions={
           <>
             {mustRead && !read ? (
-              <Button size="sm" className="h-8 px-3" onClick={open} aria-label={`Lire ${doc.name}`}>
+              <Button size="sm" className="h-8 px-3" onClick={open} aria-label={`Lire ${doc.name}`} data-preview-for={doc.id}>
                 <Eye /> Lire
               </Button>
             ) : (
@@ -496,6 +582,7 @@ export function DocumentsSection({
                 className="h-8 px-3"
                 onClick={open}
                 aria-label={`Aperçu : ${doc.name}`}
+                data-preview-for={doc.id}
               >
                 <Eye /> <span className="hidden sm:inline">Aperçu</span>
               </Button>

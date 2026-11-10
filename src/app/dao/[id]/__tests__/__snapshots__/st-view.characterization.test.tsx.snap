@@ -9,7 +9,7 @@ exports[`StDaoView: every button (crawler) > ELABORATION draft 1`] = `
 [tab: Historique 2 événements]
 ## Action
 ### Élaboration du DAO
-Modifiez les détails du dossier d’Appel d’Offres.
+Modifiez les détails du dossier d’appel d’offres.
 Titre de l’appel d’offres (obligatoire)
 [text: Titre de l’appel d’offres* (obligatoire) = "Nettoyage des chambres froides"]
 Projet associé (obligatoire)
@@ -124,7 +124,7 @@ Pièce manquante : Avis de l’appel d’offre.",
 [tab: Historique 2 événements]
 ## Action
 ### Élaboration du DAO
-Modifiez les détails du dossier d’Appel d’Offres.
+Modifiez les détails du dossier d’appel d’offres.
 Titre de l’appel d’offres (obligatoire)
 [text: Titre de l’appel d’offres* (obligatoire) = "Nettoyage des chambres froides"]
 Projet associé (obligatoire)
@@ -1346,7 +1346,7 @@ exports[`StDaoView: outline per stage > at ELABORATION 1`] = `
 [tab: Historique 2 événements]
 ## Action
 ### Élaboration du DAO
-Modifiez les détails du dossier d’Appel d’Offres.
+Modifiez les détails du dossier d’appel d’offres.
 Titre de l’appel d’offres (obligatoire)
 [text: Titre de l’appel d’offres* (obligatoire) = "Nettoyage des chambres froides"]
 Projet associé (obligatoire)
@@ -1510,7 +1510,7 @@ exports[`StDaoView: outline per stage > with SM revisions on the draft 1`] = `
 [tab: Historique 2 événements]
 ## Action
 ### Élaboration du DAO
-Modifiez les détails du dossier d’Appel d’Offres.
+Modifiez les détails du dossier d’appel d’offres.
 Corrections requises
 Commentaire :
 " Compléter le CPS "
@@ -1620,7 +1620,7 @@ exports[`StDaoView: the draft form > choosing another project master copies its 
 [tab: Historique 2 événements]
 ## Action
 ### Élaboration du DAO
-Modifiez les détails du dossier d’Appel d’Offres.
+Modifiez les détails du dossier d’appel d’offres.
 Titre de l’appel d’offres (obligatoire)
 [text: Titre de l’appel d’offres* (obligatoire) = "Nettoyage des chambres froides"]
 Projet associé (obligatoire)

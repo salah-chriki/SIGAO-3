@@ -1,15 +1,12 @@
 'use client';
 
-import { useParams, useRouter } from 'next/navigation';
+import { useParams } from 'next/navigation';
 import { useProjectMasterStore } from '@/stores/project-master-store';
 import { useProjectStore } from '@/stores/project-store';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { ArrowLeft, Building2, PlusCircle, Calendar, FileText, ListChecks, Shapes, Handshake, CheckSquare } from 'lucide-react';
-import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
-import { Badge } from '@/components/ui/badge';
+import { ArrowLeft, FileQuestion, Building2, PlusCircle, Calendar, FileText, ListChecks, Shapes, Handshake, CheckSquare } from 'lucide-react';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
-import type { Priority, ProjectStage } from '@/lib/types';
 import { useMemo } from 'react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { TransitionLink } from '@/components/shared/transition-link';
@@ -17,7 +14,6 @@ import { DaoDocumentList } from '@/components/shared/dao-document-list';
 import { AssociatedDaosTableSkeleton, LoadingRegion, ProjectCadreDetailSkeleton } from '@/components/ui/loading-skeletons';
 import { useDirectionStore } from '@/stores/direction-store';
 import { useDivisionStore } from '@/stores/division-store';
-import { STAGE_DISPLAY_NAMES } from '@/lib/organization';
 import { withAuth } from '@/hooks/withAuth';
 import { useAuthStore } from '@/stores/auth-store';
 import { formatDateTime } from '@/lib/formatDateTime';
@@ -26,12 +22,13 @@ import { formatAmount } from '@/lib/format-amount';
 import { PriorityBadge, StageBadge } from '@/components/ui/status-badge';
 import { PageHeader } from '@/components/ui/page-header';
 import { EmptyState } from '@/components/ui/empty-state';
+import { LoadError } from '@/components/shared/load-error';
+import { getRoleFullName } from '@/lib/role-labels';
 
 function ProjectCadreDetailPage() {
   const { loaded: projectsLoaded, failed: projectsFailed } = useProjectsDataset();
   const params = useParams();
   const id = params.id as string;
-  const router = useRouter();
   const { projectMasters, _hydrated: projectMastersLoaded, _loading: projectMastersLoading } = useProjectMasterStore();
   const { projects } = useProjectStore();
   const { user, allUsers } = useAuthStore();
@@ -56,30 +53,45 @@ function ProjectCadreDetailPage() {
 
   if (!projectMaster) {
     return (
-      <div className="space-y-4">
-        <h1 className="sr-only">Projet introuvable</h1>
-        <Alert variant="destructive">
-          <AlertTitle>Projet introuvable</AlertTitle>
-          <AlertDescription>Le projet « {id} » n’existe pas ou n’est pas accessible.</AlertDescription>
-        </Alert>
+      <div className="space-y-6">
+        <PageHeader
+          title="Projet introuvable"
+          breadcrumbs={[{ label: 'Projets', href: '/projects-cadres' }, { label: 'Introuvable' }]}
+        />
+        {/* The message used to quote the technical identifier from the address and offered no way back */}
+        <EmptyState
+          icon={FileQuestion}
+          title="Ce projet n’existe pas ou ne vous est pas accessible"
+          description="Il a peut-être été supprimé, ou le lien est incomplet."
+          action={
+            <Button asChild>
+              <TransitionLink href="/projects-cadres">
+                <ArrowLeft aria-hidden="true" />
+                Retour aux projets
+              </TransitionLink>
+            </Button>
+          }
+        />
       </div>
     );
   }
 
+  const canCreateDao = user.role === 'ST' || user.role === 'Admin';
   const directionName = directionMap.get(projectMaster.directionId) || projectMaster.directionId;
   const divisionName = divisionMap.get(projectMaster.divisionId) || projectMaster.divisionId;
 
   return (
     <div className="space-y-6">
       <PageHeader
-        back={{ onClick: () => router.back() }}
+        back={{ href: '/projects-cadres', label: 'Retour aux projets' }}
+        breadcrumbs={[{ label: 'Projets', href: '/projects-cadres' }, { label: projectMaster.identifier || 'Projet' }]}
         title={projectMaster.title}
         description={<span className="font-mono text-sm">{projectMaster.identifier}</span>}
         actions={
-          user.role === 'ST' || user.role === 'Admin' ? (
+          canCreateDao ? (
             <Button asChild>
               <TransitionLink href={`/dao/new?projet=${encodeURIComponent(projectMaster.id)}`}>
-                <PlusCircle className="mr-2 h-4 w-4" aria-hidden="true" />
+                <PlusCircle aria-hidden="true" />
                 Créer un DAO pour ce projet
               </TransitionLink>
             </Button>
@@ -89,13 +101,13 @@ function ProjectCadreDetailPage() {
 
       <Card>
         <CardHeader>
-          <CardTitle>Détails du projet-cadre</CardTitle>
+          <CardTitle>Détails du projet</CardTitle>
         </CardHeader>
         <CardContent className="space-y-6">
           <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-4 text-sm">
             <div className="space-y-1">
               <p className="font-medium text-muted-foreground flex items-center gap-2">
-                <Building2 className="h-4 w-4" /> Direction & Division
+                <Building2 className="h-4 w-4" aria-hidden="true" /> Direction et division
               </p>
               <p>
                 {directionName} &gt; {divisionName}
@@ -103,54 +115,73 @@ function ProjectCadreDetailPage() {
             </div>
             <div className="space-y-1">
               <p className="font-medium text-muted-foreground flex items-center gap-2">
-                <ListChecks className="h-4 w-4" /> Priorité
+                <ListChecks className="h-4 w-4" aria-hidden="true" /> Priorité
               </p>
               <PriorityBadge priority={projectMaster.priority} />
             </div>
             <div className="space-y-1">
               <p className="font-medium text-muted-foreground flex items-center gap-2">
-                <Calendar className="h-4 w-4" /> Date prévue pour le lancement
+                <Calendar className="h-4 w-4" aria-hidden="true" /> Date prévue pour le lancement
               </p>
               <p>{formatDateTime(projectMaster.expectedLaunchDate, 'd MMMM yyyy', false)}</p>
             </div>
             <div className="space-y-1">
               <p className="font-medium text-muted-foreground flex items-center gap-2">
-                <Shapes className="h-4 w-4" /> Nature des travaux
+                <Shapes className="h-4 w-4" aria-hidden="true" /> Nature des travaux
               </p>
               <p>{projectMaster.nature}</p>
             </div>
             <div className="space-y-1">
               <p className="font-medium text-muted-foreground flex items-center gap-2">
-                <Handshake className="h-4 w-4" /> Mode de passation
+                <Handshake className="h-4 w-4" aria-hidden="true" /> Mode de passation
               </p>
-              <p>{projectMaster.passationMode}</p>
+              <p>
+                {projectMaster.passationMode === 'AO'
+                  ? 'Appel d’offres (AO)'
+                  : projectMaster.passationMode === 'BC'
+                    ? 'Bon de commande (BC)'
+                    : projectMaster.passationMode}
+              </p>
             </div>
             <div className="space-y-1">
               <p className="font-medium text-muted-foreground flex items-center gap-2">
-                <CheckSquare className="h-4 w-4" /> Projet PPM
+                <CheckSquare className="h-4 w-4" aria-hidden="true" /> Inscrit au PPM
               </p>
               <p>{projectMaster.isPpm ? 'Oui' : 'Non'}</p>
             </div>
           </div>
-          <div>
-            <h4 className="font-medium text-muted-foreground">Description</h4>
-            <p className="text-sm mt-1">{projectMaster.description}</p>
-          </div>
+          {projectMaster.description?.trim() && (
+            <div>
+              <h3 className="text-sm font-medium text-muted-foreground">Description</h3>
+              <p className="mt-1 max-w-prose whitespace-pre-line text-sm">{projectMaster.description}</p>
+            </div>
+          )}
         </CardContent>
       </Card>
 
       <Card>
         <CardHeader>
-          <CardTitle>Appels d’Offres associés</CardTitle>
-          <CardDescription>Liste des appels d’offres lancés dans le cadre de ce projet.</CardDescription>
+          <CardTitle>
+            Appels d’offres associés
+            {projectsLoaded && !projectsFailed && (
+              <span className="font-normal text-muted-foreground"> ({associatedProjects.length})</span>
+            )}
+          </CardTitle>
+          <CardDescription>Les appels d’offres lancés dans le cadre de ce projet.</CardDescription>
         </CardHeader>
         <CardContent>
           {!projectsLoaded && !projectsFailed ? (
             <LoadingRegion label="Chargement des appels d’offres du projet">
               <AssociatedDaosTableSkeleton />
             </LoadingRegion>
+          ) : projectsFailed ? (
+            // A failed load used to read « Aucun DAO n’est encore associé », as if the project were empty
+            <LoadError
+              title="Les appels d’offres de ce projet n’ont pas pu être chargés"
+              onRetry={() => window.location.reload()}
+            />
           ) : associatedProjects.length > 0 ? (
-            <Table>
+            <Table containerClassName="rounded-md border" scrollLabel="Appels d’offres associés">
               <TableHeader>
                 <TableRow>
                   <TableHead>Référence</TableHead>
@@ -166,7 +197,7 @@ function ProjectCadreDetailPage() {
                   const initiator = userMap.get(p.initiatorId);
                   return (
                     <TableRow key={p.id}>
-                      <TableCell className="font-mono text-xs">{p.dao.reference || '—'}</TableCell>
+                      <TableCell className="whitespace-nowrap font-mono">{p.dao.reference || '—'}</TableCell>
                       <TableCell>
                         <TransitionLink href={`/dao/${p.id}`} className="font-medium hover:underline">
                           {p.name}
@@ -176,9 +207,7 @@ function ProjectCadreDetailPage() {
                         <div className="flex flex-col">
                           <span>{p.initiatorName}</span>
                           {initiator && (
-                            <Badge variant="outline" className="w-fit mt-1">
-                              {initiator.role}
-                            </Badge>
+                            <span className="text-xs text-muted-foreground">{getRoleFullName(initiator.role)}</span>
                           )}
                         </div>
                       </TableCell>
@@ -187,15 +216,17 @@ function ProjectCadreDetailPage() {
                           <Dialog>
                             <DialogTrigger asChild>
                               <Button variant="outline" size="sm" className="gap-2">
-                                <FileText className="h-4 w-4" />
-                                {p.dao.documents.length} fichier(s)
+                                <FileText aria-hidden="true" />
+                                {p.dao.documents.length} {p.dao.documents.length > 1 ? 'fichiers' : 'fichier'}
                               </Button>
                             </DialogTrigger>
                             <DialogContent>
                               <DialogHeader>
-                                <DialogTitle>Documents pour: {p.name}</DialogTitle>
+                                <DialogTitle>Documents de « {p.name} »</DialogTitle>
                               </DialogHeader>
-                              <DaoDocumentList />
+                              {/* This DAO's documents: without them the list looked up the page's id, which is
+                                  the project's, not a DAO's */}
+                              <DaoDocumentList documents={p.dao.documents} />
                             </DialogContent>
                           </Dialog>
                         ) : (
@@ -205,14 +236,21 @@ function ProjectCadreDetailPage() {
                       <TableCell>
                         <StageBadge stage={p.stage} />
                       </TableCell>
-                      <TableCell className="text-right">{formatAmount(p.dao.estimatedBudget ?? 0)}</TableCell>
+                      <TableCell className="whitespace-nowrap text-right tabular-nums">
+                        {formatAmount(p.dao.estimatedBudget ?? 0)}
+                      </TableCell>
                     </TableRow>
                   );
                 })}
               </TableBody>
             </Table>
           ) : (
-            <EmptyState title="Aucun DAO n’est encore associé à ce projet." />
+            <EmptyState
+              title="Aucun appel d’offres pour ce projet"
+              description={
+                canCreateDao ? 'Créez le premier avec le bouton « Créer un DAO pour ce projet ».' : undefined
+              }
+            />
           )}
         </CardContent>
       </Card>

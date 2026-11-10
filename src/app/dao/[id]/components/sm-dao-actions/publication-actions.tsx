@@ -92,7 +92,7 @@ export function PublicationActions({
         />
       )}
 
-      <h4 className="font-semibold">Publication de l’Appel d’Offres</h4>
+      <h4 className="font-semibold">Publication de l’appel d’offres</h4>
       <Alert>
         <Megaphone className="h-4 w-4" />
         <AlertTitle>Prêt pour publication</AlertTitle>

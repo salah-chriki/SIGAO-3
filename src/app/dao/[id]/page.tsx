@@ -3,6 +3,8 @@
 import { useProjectStore } from '@/stores/project-store';
 import { StageProgress } from '@/components/shared/stage-progress';
 import { DaoStatusStrip } from '@/app/dao/[id]/components/dao-status-strip';
+import { openHistoryAtStage } from '@/app/dao/[id]/components/dao-tabs';
+import { hasUserPermission } from '@/lib/user-permissions';
 import { DaoRouteSkeleton, DaoViewSkeleton } from '@/components/ui/loading-skeletons';
 import { DAO_PAGE_FRAME } from '@/lib/page-frames';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
@@ -12,6 +14,7 @@ import { useParams, useRouter } from 'next/navigation';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { PageHeader } from '@/components/ui/page-header';
+import { useDocumentTitle } from '@/hooks/use-document-title';
 import dynamic from 'next/dynamic';
 import Link from 'next/link';
 import { useEffect, type ReactNode } from 'react';
@@ -49,9 +52,21 @@ const TpDaoView = dynamic(() => import('@/app/dao/[id]/components/tp-dao-view'),
 });
 
 const DAO_LIST_PATH = '/daos';
+/** Roles that have the "Appels d’offres" list (app/daos/page.tsx); the others work from their dashboard. */
+const LIST_ROLES = ['Admin', 'ST', 'SM', 'Consultant'];
+
+/** Where "back" leads for this user: the list when they have it, otherwise their dashboard (CE, SB, SOR, TP). */
+function daoHome(role?: string) {
+  return role && LIST_ROLES.includes(role)
+    ? { href: DAO_LIST_PATH, label: 'Appels d’offres', backLabel: 'Retour aux appels d’offres' }
+    : { href: '/dashboard', label: 'Tableau de bord', backLabel: 'Retour au tableau de bord' };
+}
 
 /** The not-found, access-denied and failed states: a message, and a way back to the list */
 function PageAlert({ title, children }: { title: string; children: ReactNode }) {
+  // The list is closed to some roles (CE, SB…): the button used to send them to "Accès non autorisé"
+  const home = daoHome(useAuthStore(state => state.user?.role));
+  useDocumentTitle(title);
   return (
     <main className={PAGE_FRAME}>
       {/* The page still has its h1 (screen-reader landmark) when it only shows an error */}
@@ -62,9 +77,9 @@ function PageAlert({ title, children }: { title: string; children: ReactNode }) 
         <AlertDescription className="space-y-3">{children}</AlertDescription>
       </Alert>
       <Button asChild variant="outline">
-        <Link href={DAO_LIST_PATH}>
-          <ArrowLeft className="mr-2 h-4 w-4" />
-          Retour aux appels d’offres
+        <Link href={home.href}>
+          <ArrowLeft aria-hidden="true" />
+          {home.backLabel}
         </Link>
       </Button>
     </main>
@@ -133,8 +148,9 @@ function DaoDetailsContent({ project: displayProject, user }: { project: Project
   const goBack = () => {
     const cameFromApp = document.referrer.startsWith(`${window.location.origin}/`);
     if (cameFromApp && window.history.length > 1) router.back();
-    else router.push(DAO_LIST_PATH);
+    else router.push(home.href);
   };
+  const home = daoHome(user?.role);
 
   const handleDevGoBack = async () => {
     if (!displayProject) return;
@@ -208,6 +224,8 @@ function DaoDetailsContent({ project: displayProject, user }: { project: Project
             when it differs from the project name sit under it */}
         <PageHeader
           back={{ onClick: goBack }}
+          breadcrumbs={[{ label: home.label, href: home.href }, { label: displayProject.dao.reference || 'Dossier' }]}
+          documentTitle={[displayProject.dao.reference, displayProject.name].filter(Boolean).join(' – ')}
           title={displayProject.name}
           description={
             displayProject.dao.reference || subtitle ? (
@@ -241,7 +259,16 @@ function DaoDetailsContent({ project: displayProject, user }: { project: Project
       {displayProject.stage && (
         <Card>
           <CardContent className="p-4 md:p-6">
-            <StageProgress currentStage={displayProject.stage} history={displayProject.history ?? []} />
+            <StageProgress
+              currentStage={displayProject.stage}
+              history={displayProject.history ?? []}
+              // Same rule as the role views' history tab: without it, the stages are not links
+              onSelectStage={
+                user && (user.role === 'Admin' || hasUserPermission(user, 'AccessAOHistory'))
+                  ? openHistoryAtStage
+                  : undefined
+              }
+            />
           </CardContent>
         </Card>
       )}

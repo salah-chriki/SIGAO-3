@@ -128,7 +128,7 @@ export const HISTORY_ACTION_DISPLAY_NAMES: Record<keyof typeof HISTORY_ACTIONS, 
   [HISTORY_ACTIONS.DAO_ESTIMATION_VALIDATED_SB]:
     "Estimation de l’appel d’offres validée par le SB. Transmis au SM pour publication.",
   [HISTORY_ACTIONS.DAO_ESTIMATION_REJECTED_SB]: "Réserve du SB sur l’estimation. Transmis au SM pour décision.",
-  [HISTORY_ACTIONS.DAO_TRANSMITTED_COMMISSION]: "l’appel d’offres transmis à la commission d’Appel d’Offres",
+  [HISTORY_ACTIONS.DAO_TRANSMITTED_COMMISSION]: "l’appel d’offres transmis à la commission d’appel d’offres",
   [HISTORY_ACTIONS.DAO_SIGNED_SM]: "Signature de l’appel d’offres",
   [HISTORY_ACTIONS.TENDER_PUBLISHED]: 'Projet AO publié',
   [HISTORY_ACTIONS.BIDDING_CLOSED_OPENING_PLIS]: 'Ouverture des plis',

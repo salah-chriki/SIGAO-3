@@ -118,3 +118,17 @@ for (const kind of KINDS) {
     }
   });
 }
+
+test('the proxy serves the preview as bytes only, sandboxed and never cached', async ({ asRole }) => {
+  const { page } = await asRole('ADMIN');
+  await page.goto('/');
+  const doc = (await findDocs(page))[0];
+  test.skip(!doc, 'no document on this stack');
+  const preview = await page.request.get(`/api/documents/${doc!.id}/download?preview=true`);
+  expect(preview.status()).toBe(200);
+  expect(preview.headers()['content-disposition']).toBeUndefined();
+  expect(preview.headers()['content-security-policy']).toContain('sandbox');
+  expect(preview.headers()['cache-control']).toContain('no-store');
+  const download = await page.request.get(`/api/documents/${doc!.id}/download`);
+  expect(download.headers()['content-disposition']).toMatch(/^attachment/);
+});

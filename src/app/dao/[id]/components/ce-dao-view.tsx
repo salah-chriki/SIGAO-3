@@ -295,7 +295,7 @@ export default function CeDaoView({ project, user }: CeDaoViewProps) {
                   </p>
                 )}
               </CardContent>
-              <CardFooter className="sticky bottom-0 z-10 flex flex-row flex-wrap justify-end gap-4 rounded-b-lg border-t bg-card pt-6 shadow-lg">
+              <CardFooter className="sticky bottom-0 z-10 flex flex-col items-stretch gap-3 rounded-b-lg border-t bg-card pt-4 shadow-lg sm:flex-row sm:flex-wrap sm:justify-end sm:gap-4 sm:pt-6">
                 <ActionDialogWithDate
                   triggerButton={
                     <Button

@@ -48,6 +48,13 @@ import { useDivisionStore } from '@/stores/division-store';
 import { useUrlFilters, ANY } from '@/hooks/use-url-filters';
 import { FilterBar, NoResults, ResultCount } from '@/components/shared/list-filters';
 import { SearchableSelect } from '@/components/ui/searchable-select';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
 
 // Error display component
 interface AdminDaosErrorProps {
@@ -155,27 +162,35 @@ const DaoRow = memo(function DaoRow({
   return (
     <TableRow className="cursor-pointer" onClick={openRow}>
       <TableCell className="font-mono whitespace-nowrap">{p.dao.reference || '—'}</TableCell>
-      <TableCell className="min-w-48 font-medium">
-        <TransitionLink href={`/dao/${p.id}`} className="hover:underline">
+      {/* Long titles and project names are cut after two lines (full text on hover): one row used to take up to
+          seven lines, so a laptop screen showed two dossiers */}
+      <TableCell className="min-w-40 max-w-md font-medium">
+        <TransitionLink href={`/dao/${p.id}`} className="line-clamp-2 hover:underline" title={p.name}>
           {p.name}
         </TransitionLink>
       </TableCell>
-      <TableCell className="hidden min-w-40 text-muted-foreground xl:table-cell">
+      <TableCell className="hidden min-w-40 max-w-xs text-muted-foreground 2xl:table-cell">
         {p.projectMaster ? (
-          <TransitionLink href={`/projects-cadres/${p.projectMaster.id}`} className="hover:underline">
+          <TransitionLink
+            href={`/projects-cadres/${p.projectMaster.id}`}
+            className="line-clamp-2 hover:underline"
+            title={p.projectMaster.title}
+          >
             {p.projectMaster.title}
           </TransitionLink>
         ) : (
           '—'
         )}
       </TableCell>
-      <TableCell>
-        <div className="flex flex-col">
-          <span>{p.initiator.name}</span>
-          {p.initiator && (
-            <Badge variant="outline" className="w-fit mt-1" title={getRoleFullName(p.initiator.role as UserRole)}>
-              {p.initiator.role}
-            </Badge>
+      <TableCell className="max-w-36 2xl:max-w-52">
+        <div className="flex min-w-28 flex-col">
+          <span className="truncate" title={p.initiator.name}>
+            {p.initiator.name}
+          </span>
+          {p.initiator?.role && (
+            <span className="truncate text-xs text-muted-foreground">
+              {getRoleFullName(p.initiator.role as UserRole)}
+            </span>
           )}
         </div>
       </TableCell>
@@ -204,13 +219,57 @@ const DaoRow = memo(function DaoRow({
           '—'
         )}
       </TableCell>
-      <TableCell className="text-right font-semibold whitespace-nowrap">
+      <TableCell className="text-right font-semibold whitespace-nowrap tabular-nums">
         {formatAmount(p.dao.estimatedBudget)}
       </TableCell>
       <TableCell className="hidden whitespace-nowrap 2xl:table-cell">
         {p.createdAt ? formatDateTime(p.createdAt, 'dd/MM/yyyy') : '—'}
       </TableCell>
     </TableRow>
+  );
+});
+
+/**
+ * The same dossier as a card, for phones: a 12-column table there showed two columns inside a small scrolling box.
+ * The title is the link; the stage, who it waits on and the budget are what people scan the list for.
+ */
+const DaoCard = memo(function DaoCard({ p, waiting }: { p: ProjectSummary; waiting: Waiting }) {
+  return (
+    <li className="space-y-2 rounded-md border p-4 text-sm">
+      <div className="flex flex-wrap items-start justify-between gap-2">
+        <span className="font-mono text-muted-foreground">{p.dao.reference || 'Sans référence'}</span>
+        <StageBadge stage={p.stage} />
+      </div>
+      <TransitionLink
+        href={`/dao/${p.id}`}
+        className="block font-medium text-primary underline-offset-4 hover:underline"
+      >
+        {p.name}
+      </TransitionLink>
+      <dl className="grid grid-cols-2 gap-x-4 gap-y-2">
+        <div>
+          <dt className="text-xs text-muted-foreground">En attente de</dt>
+          <dd>
+            <WaitingCell waiting={waiting} />
+          </dd>
+        </div>
+        <div>
+          <dt className="text-xs text-muted-foreground">Budget (MAD)</dt>
+          <dd className="font-semibold tabular-nums">{formatAmount(p.dao.estimatedBudget)}</dd>
+        </div>
+        <div>
+          <dt className="text-xs text-muted-foreground">Direction / Division</dt>
+          <dd>
+            {p.directionAbbreviation} &gt; {p.divisionAbbreviation}
+          </dd>
+        </div>
+        <div>
+          <dt className="text-xs text-muted-foreground">Lancement prévu</dt>
+          <dd>{p.dao.expectedLaunchDate ? formatDateTime(p.dao.expectedLaunchDate, 'dd/MM/yyyy', false) : '—'}</dd>
+        </div>
+      </dl>
+      <p className="text-xs text-muted-foreground">Initié par {p.initiator.name}</p>
+    </li>
   );
 });
 
@@ -424,18 +483,23 @@ function ServerPagedDaosPage({ viewSwitch }: { viewSwitch?: ReactNode }) {
     setFilters(keepDivision ? { directionId: value } : { directionId: value, divisionId: ANY });
   };
 
+  // The export fetches every matching row, which takes a moment on a long list: the button shows it is working
+  // and can't be clicked twice
+  const [exporting, setExporting] = useState(false);
   const exportRows = async (format: 'csv' | 'excel') => {
+    if (exporting) return;
+    setExporting(true);
     try {
       const all = await getProjectsSummaryPage({ ...query, pageSize: 0 });
-      const data = formatProjectDataForExport(toProjectSummaries(all.items));
-      if (format === 'csv') exportToCSV(data, 'daos-direction');
-      else exportToExcel(data, 'daos-direction');
+      const rows = toProjectSummaries(all.items);
+      const data = formatProjectDataForExport(rows);
+      if (format === 'csv') exportToCSV(data, 'appels-offres');
+      else exportToExcel(data, 'appels-offres');
       toast({
         title: 'Export réussi',
-        description:
-          format === 'csv'
-            ? 'Les données ont été exportées au format CSV.'
-            : 'Les données ont été exportées au format Excel.',
+        description: `${rows.length} appel${rows.length > 1 ? 's' : ''} d’offres exporté${rows.length > 1 ? 's' : ''} au format ${
+          format === 'csv' ? 'CSV' : 'Excel'
+        }${isFiltered ? ', selon les filtres en cours' : ''}.`,
       });
     } catch {
       toast({
@@ -446,15 +510,18 @@ function ServerPagedDaosPage({ viewSwitch }: { viewSwitch?: ReactNode }) {
             ? 'Impossible d’exporter les données au format CSV.'
             : 'Impossible d’exporter les données au format Excel.',
       });
+    } finally {
+      setExporting(false);
     }
   };
 
   const isSt = user?.role === 'ST';
 
-  const pageTitle = isSt ? 'Appels d’offres' : 'Supervision des appels d’offres';
+  // The same name as the menu entry for every role, so the page is where the menu said it would be
+  const pageTitle = 'Appels d’offres';
   const pageDescription = isSt
     ? 'Les appels d’offres de vos directions et divisions, du plus récent au plus ancien.'
-    : 'Tous les appels d’offres. Utilisez les filtres pour affiner la liste.';
+    : 'Tous les appels d’offres, du plus récent au plus ancien. Utilisez les filtres pour affiner la liste.';
 
   if (!result && loading) {
     // With the "Liste" / "Par étape" switch, the real header stays on screen while the list loads, so moving between
@@ -494,29 +561,44 @@ function ServerPagedDaosPage({ viewSwitch }: { viewSwitch?: ReactNode }) {
         title={pageTitle}
         titleAddon={
           <>
-            {!isSt && <span className="text-2xl font-normal text-muted-foreground md:text-3xl">({total})</span>}
+            <span className="text-2xl font-normal text-muted-foreground md:text-3xl">({total})</span>
             {loading && <RefreshCw className="size-4 animate-spin text-muted-foreground" aria-hidden="true" />}
           </>
         }
         description={pageDescription}
-        back={isSt ? { onClick: () => router.back() } : undefined}
         actions={
-          isSt && user?.projectAccesses && user.projectAccesses.length > 0 ? (
-            <Button asChild>
-              <TransitionLink href="/dao/new">
-                <PlusCircle aria-hidden="true" />
-                Nouveau DAO
-              </TransitionLink>
-            </Button>
-          ) : (
-            viewSwitch
-          )
+          <>
+            {viewSwitch}
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button variant="outline" loading={exporting} disabled={total === 0}>
+                  {!exporting && <Download aria-hidden="true" />}
+                  Exporter
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end">
+                <DropdownMenuLabel className="font-normal text-muted-foreground">
+                  {isFiltered ? `Les ${total} résultats filtrés` : `Les ${total} appels d’offres`}
+                </DropdownMenuLabel>
+                <DropdownMenuItem onSelect={() => void exportRows('excel')}>Excel (.xlsx)</DropdownMenuItem>
+                <DropdownMenuItem onSelect={() => void exportRows('csv')}>CSV (.csv)</DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
+            {isSt && user?.projectAccesses && user.projectAccesses.length > 0 && (
+              <Button asChild>
+                <TransitionLink href="/dao/new">
+                  <PlusCircle aria-hidden="true" />
+                  Nouveau DAO
+                </TransitionLink>
+              </Button>
+            )}
+          </>
         }
       />
       <Card>
         <CardContent className="pt-4 sm:pt-6">
-          <FilterBar label="Filtrer les appels d’offres" activeCount={activeCount} onReset={resetFilters}>
-            <div className="grid gap-2 flex-1 md:min-w-56">
+          <FilterBar label="Filtrer les appels d’offres" activeCount={activeCount} onReset={resetFilters} collapseOnPhone>
+            <div className="grid gap-2 flex-1 md:min-w-48">
               <Label htmlFor="search-filter">Recherche</Label>
               <Input
                 id="search-filter"
@@ -651,36 +733,20 @@ function ServerPagedDaosPage({ viewSwitch }: { viewSwitch?: ReactNode }) {
               </>
             )}
             {moreActive === 0 && (
-              <div className="grid gap-2">
-                <span className="text-sm font-medium" aria-hidden="true">
-                  &nbsp;
-                </span>
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="sm"
-                  className="h-10"
-                  aria-expanded={showMore}
-                  onClick={() => setMoreOpen(open => !open)}
-                >
-                  <SlidersHorizontal aria-hidden="true" />
-                  {showMore ? 'Moins de filtres' : 'Plus de filtres'}
-                </Button>
-              </div>
+              // Bottom-aligned with the fields, without a blank label above it: when it wrapped onto its own row
+              // that spacer made the row twice as tall
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                className="h-10 self-start md:self-end"
+                aria-expanded={showMore}
+                onClick={() => setMoreOpen(open => !open)}
+              >
+                <SlidersHorizontal aria-hidden="true" />
+                {showMore ? 'Moins de filtres' : 'Plus de filtres'}
+              </Button>
             )}
-            <div className="grid gap-2">
-              <Label>Export</Label>
-              <div className="flex gap-2">
-                <Button variant="outline" size="sm" onClick={() => exportRows('csv')}>
-                  <Download className="h-4 w-4 mr-2" />
-                  CSV
-                </Button>
-                <Button variant="outline" size="sm" onClick={() => exportRows('excel')}>
-                  <Download className="h-4 w-4 mr-2" />
-                  Excel
-                </Button>
-              </div>
-            </div>
           </FilterBar>
           {error && result && (
             <div className="mb-4">
@@ -693,21 +759,27 @@ function ServerPagedDaosPage({ viewSwitch }: { viewSwitch?: ReactNode }) {
           {isFiltered && <ResultCount total={result?.total ?? null} loading={loading} />}
           {result && result.items.length > 0 ? (
             <>
+              <ul aria-label="Liste des appels d’offres" className="space-y-3 md:hidden" aria-busy={loading}>
+                {result.items.map((p: ProjectSummary) => (
+                  <DaoCard key={p.id} p={p} waiting={waitingFor(p.id)} />
+                ))}
+              </ul>
               <Table
                 fitScreen
-                containerClassName="table-fit-screen rounded-md border"
+                containerClassName="table-fit-screen hidden rounded-md border md:block"
                 scrollLabel="Liste des appels d’offres"
               >
                 <TableHeader className="sticky top-0 z-10 bg-card border-b">
                   <TableRow>
                     <TableHead>Référence</TableHead>
-                    <TableHead>Titre de l’appel d’offres</TableHead>
-                    <TableHead className="hidden xl:table-cell">Projet</TableHead>
+                    <TableHead>Titre</TableHead>
+                    {/* from 2xl: on a laptop it pushed the budget out of view (the project is a filter above) */}
+                    <TableHead className="hidden 2xl:table-cell">Projet</TableHead>
                     <TableHead>Initiateur</TableHead>
                     <TableHead>Direction / Division</TableHead>
-                    <TableHead>Étape actuelle</TableHead>
+                    <TableHead>Étape</TableHead>
                     <TableHead>En attente de</TableHead>
-                    <TableHead className="hidden min-w-32 lg:table-cell">Date prévue pour le lancement</TableHead>
+                    <TableHead className="hidden whitespace-nowrap lg:table-cell">Lancement prévu</TableHead>
                     <TableHead className="hidden 2xl:table-cell">Lots</TableHead>
                     <TableHead className="hidden 2xl:table-cell">Documents</TableHead>
                     <TableHead className="text-right">Budget (MAD)</TableHead>

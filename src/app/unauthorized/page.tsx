@@ -1,30 +1,40 @@
 'use client';
 
-import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { ShieldAlert, ArrowLeft } from 'lucide-react';
 import Link from 'next/link';
+import { ArrowLeft, ShieldAlert } from 'lucide-react';
+import { Button } from '@/components/ui/button';
+import { StatusPage } from '@/components/layout/status-page';
+import { useAuthStore } from '@/stores/auth-store';
+import { useDocumentTitle } from '@/hooks/use-document-title';
+import { getRoleFullName } from '@/lib/role-labels';
 
 export default function UnauthorizedPage() {
+  const user = useAuthStore(state => state.user);
+  useDocumentTitle('Accès non autorisé');
+  // FunctionalAdmin has no dashboard (it redirects to the users list)
+  const home =
+    user?.role === 'FunctionalAdmin'
+      ? { href: '/users', label: 'Retourner aux utilisateurs' }
+      : { href: '/dashboard', label: 'Retourner au tableau de bord' };
+
   return (
-    <main className="flex min-h-screen flex-col items-center justify-center bg-background p-4">
-      <Card className="w-full max-w-md text-center">
-        <CardHeader>
-          <div className="mx-auto bg-destructive-subtle p-3 rounded-full w-fit">
-            <ShieldAlert className="h-12 w-12 text-destructive" />
-          </div>
-          <h1 className="mt-4 text-2xl font-semibold tracking-tight">Accès non autorisé</h1>
-          <CardDescription>Vous n’avez pas les permissions nécessaires pour accéder à cette page.</CardDescription>
-        </CardHeader>
-        <CardContent className="space-y-4">
-          <Button asChild className="w-full">
-            <Link href="/dashboard" className="flex items-center justify-center gap-2">
-              <ArrowLeft className="h-4 w-4" />
-              Retourner au tableau de bord
-            </Link>
-          </Button>
-        </CardContent>
-      </Card>
-    </main>
+    <StatusPage
+      icon={ShieldAlert}
+      tone="danger"
+      title="Accès non autorisé"
+      description={
+        <>
+          Votre compte{user ? ` (${getRoleFullName(user.role)})` : ''} ne donne pas accès à cette page. Si vous pensez
+          en avoir besoin, demandez l’accès à votre administrateur.
+        </>
+      }
+    >
+      <Button asChild className="w-full">
+        <Link href={home.href}>
+          <ArrowLeft aria-hidden="true" />
+          {home.label}
+        </Link>
+      </Button>
+    </StatusPage>
   );
 }

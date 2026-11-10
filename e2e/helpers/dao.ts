@@ -115,5 +115,6 @@ export async function consultAllDocumentsViaUi(page: Page): Promise<void> {
     await dl.delete().catch(() => undefined);
   }
 
-  await page.getByRole('tab', { name: 'Action', exact: true }).click();
+  // "Action", or "Action (à vous d’agir)" once the reads make it the user's turn
+  await page.getByRole('tab', { name: /^Action/ }).click();
 }

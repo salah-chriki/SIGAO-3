@@ -28,7 +28,7 @@ import {
   getPermissionGrantsForRole,
   hasUserPermission,
 } from '@/lib/user-permissions';
-import { getRoleLabel } from '@/lib/role-labels';
+import { getRoleFullName, getRoleLabel } from '@/lib/role-labels';
 
 const userRoles: UserRole[] = ['FunctionalAdmin', 'Consultant', 'ST', 'SM', 'CE', 'SB', 'SOR', 'TP'];
 /** Radix Select can't hold an empty value: "no division" is this one. */
@@ -344,6 +344,10 @@ function UserManagementPage() {
   const header = (
     <PageHeader
       back={{ href: '/users', label: 'Retour aux utilisateurs' }}
+      breadcrumbs={[
+        { label: 'Utilisateurs', href: '/users' },
+        { label: isEditMode ? 'Modifier' : 'Nouvel utilisateur' },
+      ]}
       title={isEditMode ? 'Modifier un utilisateur' : 'Créer un utilisateur'}
       description={
         isEditMode
@@ -464,7 +468,10 @@ function UserManagementPage() {
                     <SelectContent>
                       {roleOptions.map(r => (
                         <SelectItem key={r} value={r} disabled={!assignableRoles.includes(r)}>
-                          {getRoleLabel(r)}
+                          {/* « ST » alone means nothing to a new administrator: the service's name with it */}
+                          {getRoleFullName(r) === getRoleLabel(r)
+                            ? getRoleLabel(r)
+                            : `${getRoleLabel(r)} – ${getRoleFullName(r)}`}
                         </SelectItem>
                       ))}
                     </SelectContent>

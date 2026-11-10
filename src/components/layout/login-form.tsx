@@ -12,7 +12,7 @@ import { Button } from '@/components/ui/button';
 import { LogIn, AlertCircle } from 'lucide-react';
 import { useState, useTransition } from 'react';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
-import { categorizeError } from '@/lib/error-handling';
+import { loginErrorMessage } from '@/lib/login-error';
 import Link from 'next/link';
 import { SplashSkeleton } from '@/components/ui/loading-skeletons';
 
@@ -74,7 +74,7 @@ export default function LoginForm({ from }: LoginFormProps) {
 
         // One message, in one place: the alert above the form (role=alert, read out by screen readers). No toast on
         // top of it — the same error used to appear three times (alert + two toasts).
-        setError(categorizeError(err).userMessage);
+        setError(loginErrorMessage(err));
       }
     });
   };
@@ -107,7 +107,7 @@ export default function LoginForm({ from }: LoginFormProps) {
           className="mx-auto object-contain"
           priority
         />
-        <CardDescription className="pt-3">Système informatique de gestion des appels d’Offres</CardDescription>
+        <CardDescription className="pt-3">Système informatique de gestion des appels d’offres</CardDescription>
       </CardHeader>
       <CardContent className="pt-3">
         <form onSubmit={handleLogin} className="space-y-6" noValidate>

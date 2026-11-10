@@ -507,7 +507,7 @@ function ProjectsCadresPage() {
       />
       <Card>
         <CardContent className="pt-4 sm:pt-6">
-          <FilterBar label="Filtrer les projets" activeCount={activeCount} onReset={resetFilters}>
+          <FilterBar label="Filtrer les projets" activeCount={activeCount} onReset={resetFilters} collapseOnPhone>
             <div className="grid gap-2 flex-1 md:min-w-56">
               <Label htmlFor="search-filter">Recherche</Label>
               <Input
@@ -581,10 +581,38 @@ function ProjectsCadresPage() {
             <ProjectsCadresTableSkeleton />
           ) : pageProjectMasters.length > 0 ? (
             <>
+              {/* Phones: one card per project instead of a nine-column table in a small scrolling box */}
+              <ul aria-label="Liste des projets" className="space-y-3 md:hidden" aria-busy={pageLoading}>
+                {pageProjectMasters.map((project: ProjectMaster) => (
+                  <li key={project.id} className="space-y-2 rounded-md border p-4 text-sm">
+                    <div className="flex flex-wrap items-start justify-between gap-2">
+                      <span className="break-all font-mono text-muted-foreground">{project.identifier}</span>
+                      <PriorityBadge priority={project.priority} />
+                    </div>
+                    <TransitionLink
+                      href={`/projects-cadres/${project.id}`}
+                      className="block font-medium text-primary underline-offset-4 hover:underline"
+                    >
+                      {project.title}
+                    </TransitionLink>
+                    <p className="text-muted-foreground">
+                      {directionMap.get(project.directionId) || project.directionId} &gt;{' '}
+                      {divisionMap.get(project.divisionId) || project.divisionId}
+                      {project.expectedLaunchDate &&
+                        ` · Lancement prévu le ${formatDateTime(project.expectedLaunchDate, 'dd/MM/yyyy', false)}`}
+                    </p>
+                    <p className="text-muted-foreground">
+                      {[project.nature, project.passationMode, project.isPpm ? 'Inscrit au PPM' : null]
+                        .filter(Boolean)
+                        .join(' · ')}
+                    </p>
+                  </li>
+                ))}
+              </ul>
               <Table
                 fitScreen
                 containerClassName={cn(
-                  'table-fit-screen rounded-md border',
+                  'table-fit-screen hidden rounded-md border md:block',
                   pageLoading && 'opacity-60 transition-opacity'
                 )}
                 scrollLabel="Liste des projets"
@@ -595,10 +623,10 @@ function ProjectsCadresPage() {
                     <TableHead>Titre</TableHead>
                     <TableHead>Direction / Division</TableHead>
                     <TableHead className="text-center">Priorité</TableHead>
-                    <TableHead className="text-center">Date prévue pour le lancement</TableHead>
+                    <TableHead className="whitespace-nowrap text-center">Lancement prévu</TableHead>
                     <TableHead className="hidden xl:table-cell">Nature des travaux</TableHead>
                     <TableHead className="hidden text-center xl:table-cell">Mode de passation</TableHead>
-                    <TableHead className="text-center">Projet PPM</TableHead>
+                    <TableHead className="whitespace-nowrap text-center">Inscrit au PPM</TableHead>
                     <TableHead className="hidden text-center 2xl:table-cell">Créé le</TableHead>
                   </TableRow>
                 </TableHeader>
@@ -609,7 +637,8 @@ function ProjectsCadresPage() {
                       <TableCell className="min-w-64 font-medium">
                         <TransitionLink
                           href={`/projects-cadres/${project.id}`}
-                          className="text-primary underline-offset-4 hover:underline"
+                          className="line-clamp-2 text-primary underline-offset-4 hover:underline"
+                          title={project.title}
                         >
                           {project.title}
                         </TransitionLink>

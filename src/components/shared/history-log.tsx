@@ -1,6 +1,7 @@
 'use client';
 
-import React, { useId, useMemo, useState } from 'react';
+import React, { useCallback, useId, useMemo, useState } from 'react';
+import { useSearchParams } from 'next/navigation';
 import { ArrowDownUp, History, Package, Search, X } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
@@ -8,7 +9,7 @@ import { Button } from '@/components/ui/button';
 import { StageBadge, StatusBadge } from '@/components/ui/status-badge';
 import { EmptyState } from '@/components/ui/empty-state';
 import type { HistoryEvent, ProjectStage, Market, UserRole } from '@/lib/types';
-import { HISTORY_ACTION_DISPLAY_NAMES, HISTORY_ACTIONS } from '@/lib/organization';
+import { HISTORY_ACTION_DISPLAY_NAMES, HISTORY_ACTIONS, STAGES, STAGE_DISPLAY_NAMES } from '@/lib/organization';
 import { formatDateTime } from '@/lib/formatDateTime';
 import { useAuthStore } from '@/stores/auth-store';
 import { hasUserPermission } from '@/lib/user-permissions';
@@ -20,6 +21,12 @@ import { marketLabel } from '@/lib/project-timeline';
 const PAGE = 30;
 
 const ALL = 'all';
+
+/**
+ * URL parameter narrowing the list to one stage (?etape=VALIDATION_SM), set by the stage tracker of the DAO page so a
+ * stage opens the actions recorded at it.
+ */
+export const HISTORY_STAGE_PARAM = 'etape';
 const AO = 'ao';
 
 /** The action's display name ("Jugement définitif"), with any free text the code carries kept after it */
@@ -67,6 +74,18 @@ export const HistoryLog = React.memo(function HistoryLog({
   const [newestFirst, setNewestFirst] = useState(true);
   const [shown, setShown] = useState(PAGE);
 
+  // The stage comes from the URL only, so a shared link or the tracker opens the same view
+  const params = useSearchParams();
+  const requested = params?.get(HISTORY_STAGE_PARAM);
+  const stage = requested && STAGES.includes(requested as ProjectStage) ? (requested as ProjectStage) : null;
+  const clearStage = useCallback(() => {
+    const url = new URL(window.location.href);
+    url.searchParams.delete(HISTORY_STAGE_PARAM);
+    // `null`, not history.state: Next skips its useSearchParams sync when given its own internal state
+    window.history.replaceState(null, '', url);
+    setShown(PAGE);
+  }, []);
+
   const marketNames = useMemo(() => {
     const names = new Map<string, string>();
     (markets ?? []).forEach((market, index) => market.id && names.set(market.id, marketLabel(market, index)));
@@ -92,6 +111,7 @@ export const HistoryLog = React.memo(function HistoryLog({
   const events = useMemo(() => {
     const words = searchWords(query);
     const filtered = history.filter(event => {
+      if (stage && event.stage !== stage) return false;
       if (scope === AO && event.marketId) return false;
       if (scope !== ALL && scope !== AO && event.marketId !== scope) return false;
       return matchesSearch(words, [
@@ -105,7 +125,7 @@ export const HistoryLog = React.memo(function HistoryLog({
       const diff = new Date(a.timestamp).getTime() - new Date(b.timestamp).getTime();
       return newestFirst ? -diff : diff;
     });
-  }, [history, scope, query, newestFirst, marketNames]);
+  }, [history, scope, query, newestFirst, marketNames, stage]);
 
   const days = useMemo(() => {
     const groups: { key: string; date: Date | string; events: HistoryEvent[] }[] = [];
@@ -122,7 +142,7 @@ export const HistoryLog = React.memo(function HistoryLog({
     return null;
   }
 
-  const filtering = query.trim() !== '' || scope !== ALL;
+  const filtering = query.trim() !== '' || scope !== ALL || !!stage;
 
   return (
     <Card>
@@ -196,6 +216,18 @@ export const HistoryLog = React.memo(function HistoryLog({
               </div>
             </div>
 
+            {stage && (
+              <div className="flex flex-wrap items-center gap-2 text-sm">
+                <span className="text-muted-foreground">Étape :</span>
+                <StageBadge stage={stage} />
+                <Button type="button" variant="ghost" size="sm" onClick={clearStage}>
+                  <X aria-hidden="true" />
+                  Toutes les étapes
+                  <span className="sr-only"> (retirer le filtre « {STAGE_DISPLAY_NAMES[stage]} »)</span>
+                </Button>
+              </div>
+            )}
+
             <p className="text-sm text-muted-foreground" role="status">
               {events.length} action{events.length > 1 ? 's' : ''}
               {filtering && ` sur ${history.length}`}
@@ -213,6 +245,7 @@ export const HistoryLog = React.memo(function HistoryLog({
                     onClick={() => {
                       setQuery('');
                       setScope(ALL);
+                      if (stage) clearStage();
                     }}
                   >
                     <X aria-hidden="true" />

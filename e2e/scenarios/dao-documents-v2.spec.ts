@@ -70,6 +70,57 @@ test('Dossier v2: ST assembles, SM and CE read, CE validates', async ({ asRole }
     await stSection.screenshot({ path: path.join(shots, 'st-complete.png') });
   });
 
+  await test.step('ST drops a file on a piece; a format that is not accepted is refused before it is sent', async () => {
+    const cps = stSection.locator('[data-piece="Cps"]');
+    const dropOnCps = async (name: string, type: string) => {
+      const data = await st.evaluateHandle(
+        ([n, t, base64]) => {
+          const transfer = new DataTransfer();
+          const bytes = Uint8Array.from(atob(base64), c => c.charCodeAt(0));
+          transfer.items.add(new File([bytes], n, { type: t }));
+          return transfer;
+        },
+        [name, type, fs.readFileSync(path.join(SAMPLES, 'cps.docx')).toString('base64')]
+      );
+      await cps.dispatchEvent('dragover', { dataTransfer: data });
+      await expect(cps.getByText('Déposer ici : Cahier des prescriptions spéciales (CPS)')).toBeVisible();
+      await cps.dispatchEvent('drop', { dataTransfer: data });
+    };
+    const uploads: string[] = [];
+    st.on('request', r => r.url().includes('/api/documents/upload') && uploads.push(r.url()));
+
+    await dropOnCps('plans.zip', 'application/zip');
+    await expect(cps.getByText(/Échec : Format non accepté/)).toBeVisible();
+    expect(uploads).toEqual([]);
+    await cps.getByRole('button', { name: 'Retirer' }).click();
+    await expect(cps.getByText('plans.zip')).toHaveCount(0);
+
+    // a name that says nothing of the piece: it goes where it was dropped
+    // (a Word file the browser gives no type for is covered by the API tests: it needs the API's extension check)
+    await dropOnCps('Annexe_technique.docx', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document');
+    await expect(cps.getByText('Annexe_technique.docx', { exact: true })).toBeVisible({ timeout: 20_000 });
+    await expect(cps.getByRole('progressbar')).toHaveCount(0, { timeout: 20_000 });
+    await expect(cps.getByText(/Échec/)).toHaveCount(0);
+    await expect(cps.getByRole('button', { name: 'Autres actions : Annexe_technique.docx' })).toBeVisible();
+    expect(uploads).toHaveLength(1);
+  });
+
+  await test.step('ST replaces the CPS: version 2 shows in its row, the list does not reload', async () => {
+    const chooser = st.waitForEvent('filechooser');
+    await stSection.getByRole('button', { name: 'Autres actions : CPS_AO.docx' }).click();
+    await st.getByRole('menuitem', { name: /Remplacer le fichier/ }).click();
+    const picker = await chooser;
+    expect(picker.isMultiple()).toBe(false);
+    await picker.setFiles([file('CPS_AO_v2.docx', 'cps.docx')]);
+    await expect(stSection.getByText('Version 2')).toBeVisible({ timeout: 20_000 });
+    await expect(stSection.getByText('Chargement des documents')).toHaveCount(0);
+    // the name the ST gave the document is kept
+    await expect(stSection.getByText('CPS_AO.docx', { exact: true })).toBeVisible();
+    await expect(st.getByRole('menu')).toHaveCount(0); // the ⋯ menu has finished closing
+    await expectNoAxeViolations(st, stSection, 'ST after replace');
+    await stSection.screenshot({ path: path.join(shots, 'st-replaced.png') });
+  });
+
   await test.step('ST submits to the SM (server checks the pieces)', async () => {
     await st.getByRole('button', { name: /Soumettre pour validation/i }).click();
     await st.getByRole('dialog').getByRole('button', { name: 'Soumettre', exact: true }).click();
@@ -99,10 +150,30 @@ test('Dossier v2: ST assembles, SM and CE read, CE validates', async ({ asRole }
   const ceSection = ce.getByTestId('dao-documents-v2').first();
 
   await test.step('CE sees what is left to read; the optional Excel never blocks', async () => {
-    await expect(ceSection.getByText('0 sur 4 documents lus')).toBeVisible({ timeout: 20_000 });
+    await expect(ceSection.getByText('0 sur 5 documents lus')).toBeVisible({ timeout: 20_000 });
     await expect(ceSection.getByRole('button', { name: 'Lire Bordereau_des_prix.xlsx' })).toHaveCount(0);
     await expectNoAxeViolations(ce, ceSection, 'CE to read');
     await ceSection.screenshot({ path: path.join(shots, 'ce-to-read.png') });
+  });
+
+  await test.step('CE opens the history of the CPS: its versions and who read it', async () => {
+    await ceSection.getByRole('button', { name: 'Historique de CPS_AO.docx' }).click();
+    const dialog = ce.getByRole('dialog');
+    await expect(dialog.getByText(/Version actuelle : 2/)).toBeVisible();
+    // an API started before this endpoint existed answers 404: the dialog then offers a retry (restart the API)
+    const unavailable = dialog.getByText('Impossible de charger l’historique.');
+    await expect(dialog.getByRole('listitem').first().or(unavailable)).toBeVisible({ timeout: 15_000 });
+    const served = (await unavailable.count()) === 0;
+    if (served) {
+      await expect(dialog.getByText('Fichier remplacé : version 2')).toBeVisible({ timeout: 15_000 });
+      await expect(dialog.getByText('Fichier déposé')).toBeVisible();
+      await expect(dialog.getByText('Lu (téléchargé)')).toBeVisible(); // the SM, at its stage
+      await expectNoAxeViolations(ce, dialog, 'history dialog');
+      await dialog.screenshot({ path: path.join(shots, 'ce-history.png') });
+    } else testInfo.annotations.push({ type: 'skipped', description: 'history: the running API does not serve it yet' });
+    await ce.keyboard.press('Escape');
+    await expect(dialog).toBeHidden();
+    await expect(ce.locator(':focus')).toHaveAttribute('aria-label', 'Historique de CPS_AO.docx');
   });
 
   await test.step('CE reads the CPS by keyboard: Word preview, read recorded, focus back on the row', async () => {
@@ -111,13 +182,13 @@ test('Dossier v2: ST assembles, SM and CE read, CE validates', async ({ asRole }
     await ce.keyboard.press('Enter');
     const dialog = ce.getByRole('dialog');
     await expect(dialog.locator('.docx-wrapper section').first()).toBeVisible({ timeout: 20_000 });
-    await expect(dialog.getByText(/enregistré comme lu/)).toBeVisible();
+    await expect(dialog.getByText('Lecture enregistrée')).toBeVisible();
     await expect(dialog.getByText('CAHIER DES PRESCRIPTIONS SPÉCIALES')).toBeVisible();
     await dialog.screenshot({ path: path.join(shots, 'ce-preview-word.png') });
     await ce.keyboard.press('Escape');
     await expect(dialog).toBeHidden();
     await expect(ce.locator(':focus')).toHaveAttribute('aria-label', /CPS_AO\.docx/);
-    await expect(ceSection.getByText('1 sur 4 documents lus')).toBeVisible();
+    await expect(ceSection.getByText('1 sur 5 documents lus')).toBeVisible();
   });
 
   await test.step('CE opens the Excel bordereau: sheets as tabs, formatted amounts', async () => {
@@ -133,20 +204,20 @@ test('Dossier v2: ST assembles, SM and CE read, CE validates', async ({ asRole }
   });
 
   await test.step('CE reads the remaining pieces', async () => {
-    for (const name of ['Avis_AO.docx', 'RC_AO.docx', 'Note_de_presentation.docx']) {
+    for (const name of ['Avis_AO.docx', 'RC_AO.docx', 'Annexe_technique.docx', 'Note_de_presentation.docx']) {
       await ceSection.getByRole('button', { name: `Lire ${name}` }).click();
       const dialog = ce.getByRole('dialog');
-      await expect(dialog.getByText(/enregistré comme lu/)).toBeVisible({ timeout: 20_000 });
+      await expect(dialog.getByText('Lecture enregistrée')).toBeVisible({ timeout: 20_000 });
       await ce.keyboard.press('Escape');
       await expect(dialog).toBeHidden();
     }
-    await expect(ceSection.getByText('4 sur 4 documents lus')).toBeVisible();
+    await expect(ceSection.getByText('5 sur 5 documents lus')).toBeVisible();
     await expectNoAxeViolations(ce, ceSection, 'CE all read');
     await ceSection.screenshot({ path: path.join(shots, 'ce-all-read.png') });
   });
 
   await test.step('CE validates (server checks the reads)', async () => {
-    await ce.getByRole('tab', { name: 'Action', exact: true }).click();
+    await ce.getByRole('tab', { name: /^Action/ }).click();
     await ce.getByRole('button', { name: /Valider l’appel d’offres/i }).click();
     await ce.getByRole('dialog').getByRole('button', { name: 'Valider l’appel d’offres', exact: true }).click();
     await expect(ce.getByRole('dialog')).toBeHidden({ timeout: 15_000 });

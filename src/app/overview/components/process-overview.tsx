@@ -16,7 +16,9 @@ import { Badge } from '@/components/ui/badge';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Label } from '@/components/ui/label';
 import { Button } from '@/components/ui/button';
-import { Download, ArrowUpDown, SlidersHorizontal } from 'lucide-react';
+import { ArrowDown, ArrowUp, ArrowUpDown, Download, SlidersHorizontal } from 'lucide-react';
+import { Switch } from '@/components/ui/switch';
+import { EmptyState } from '@/components/ui/empty-state';
 import { cn } from '@/lib/utils';
 import { useToast } from '@/hooks/use-toast';
 import { exportToCSV, exportToExcel } from '@/lib/export-utils';
@@ -59,6 +61,9 @@ export function ProcessOverview({ description, exportFileName }: ProcessOverview
 
   const [selectedDirection, setSelectedDirection] = useState('all');
   const [sortConfig, setSortConfig] = useState<SortConfig>({ key: 'direction', direction: 'asc' });
+  // Most divisions have no dossier at a given time: their rows of zeros (40 of 41 on the audit data) buried the
+  // ones that matter. Hidden by default; the switch brings them back, and the export always has every row.
+  const [onlyActive, setOnlyActive] = useState(true);
 
   useEffect(() => {
     if (!_summaryHydrated) {
@@ -168,6 +173,19 @@ export function ProcessOverview({ description, exportFileName }: ProcessOverview
     divisionMap,
   ]);
 
+  const visibleData = useMemo(
+    () =>
+      onlyActive
+        ? processedData
+            .map(group => ({ ...group, divisions: group.divisions.filter(d => d.totalProjects > 0) }))
+            .filter(group => group.divisions.length > 0)
+        : processedData,
+    [processedData, onlyActive]
+  );
+  const allDivisionCount = processedData.reduce((sum, group) => sum + group.divisions.length, 0);
+  const hiddenDivisionCount = allDivisionCount - visibleData.reduce((sum, group) => sum + group.divisions.length, 0);
+  const dossierCount = processedData.reduce((sum, group) => sum + group.totalProjects, 0);
+
   const exportData = useMemo(() => {
     const data: any[] = [];
 
@@ -238,21 +256,34 @@ export function ProcessOverview({ description, exportFileName }: ProcessOverview
     sortKey: string;
     children: React.ReactNode;
     className?: string;
-  }) => (
-    <TableHead className={cn('cursor-pointer whitespace-nowrap', className)} onClick={() => requestSort(sortKey)}>
-      <div className="flex items-center gap-2">
-        {children}
-        {sortConfig.key === sortKey && <ArrowUpDown className="h-4 w-4" />}
-      </div>
-    </TableHead>
-  );
+  }) => {
+    // A real button in the header (keyboard, screen readers) and the direction shown: the header cell itself used
+    // to be the click target, with the same icon whichever way the column was sorted
+    const sorted = sortConfig.key === sortKey;
+    const Icon = !sorted ? ArrowUpDown : sortConfig.direction === 'asc' ? ArrowUp : ArrowDown;
+    return (
+      <TableHead
+        aria-sort={sorted ? (sortConfig.direction === 'asc' ? 'ascending' : 'descending') : 'none'}
+        className={cn('whitespace-nowrap', className)}
+      >
+        <button
+          type="button"
+          onClick={() => requestSort(sortKey)}
+          className="-mx-2 inline-flex items-center gap-1 rounded-sm px-2 py-1 font-medium hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        >
+          {children}
+          <Icon className={cn('h-4 w-4', !sorted && 'text-muted-foreground')} aria-hidden="true" />
+        </button>
+      </TableHead>
+    );
+  };
 
   return (
     <div className="space-y-6">
       <PageHeader title="Suivi des processus" description={description} />
       <Card>
         <CardContent className="space-y-6 pt-4 sm:pt-6">
-          <div className="flex flex-col md:flex-row gap-4 justify-between items-center p-4 border rounded-lg bg-muted-subtle">
+          <div className="flex flex-col flex-wrap gap-4 rounded-lg border bg-muted-subtle p-4 md:flex-row md:items-center md:justify-between">
             <div className="flex w-full min-w-0 items-center gap-4 md:w-auto">
               <SlidersHorizontal className="size-5 shrink-0 text-muted-foreground" aria-hidden="true" />
               <div className="flex min-w-0 flex-1 items-center gap-2">
@@ -272,14 +303,18 @@ export function ProcessOverview({ description, exportFileName }: ProcessOverview
                 </Select>
               </div>
             </div>
-            <div className="flex gap-2">
+            <div className="flex min-h-10 items-center gap-3">
+              <Switch id="only-active-divisions" checked={onlyActive} onCheckedChange={setOnlyActive} />
+              <Label htmlFor="only-active-divisions">Masquer les divisions sans dossier</Label>
+            </div>
+            <div className="flex flex-wrap gap-2">
               <Button variant="outline" size="sm" onClick={handleExportCSV}>
-                <Download className="h-4 w-4 mr-2" />
-                Export CSV
+                <Download aria-hidden="true" />
+                Exporter en CSV
               </Button>
               <Button variant="outline" size="sm" onClick={handleExportExcel}>
-                <Download className="h-4 w-4 mr-2" />
-                Export Excel
+                <Download aria-hidden="true" />
+                Exporter en Excel
               </Button>
             </div>
           </div>
@@ -289,14 +324,36 @@ export function ProcessOverview({ description, exportFileName }: ProcessOverview
             <LoadError title="Le suivi des processus n’a pas pu être chargé" onRetry={() => fetchSummary()} />
           ) : !_summaryHydrated ? (
             <ProcessTableSkeleton />
+          ) : visibleData.length === 0 && onlyActive ? (
+            <EmptyState
+              title="Aucun dossier pour le moment"
+              description="Aucune division n’a d’appel d’offres en cours dans ce périmètre."
+              action={
+                allDivisionCount > 0 ? (
+                  <Button variant="outline" size="sm" onClick={() => setOnlyActive(false)}>
+                    Afficher toutes les divisions
+                  </Button>
+                ) : undefined
+              }
+            />
           ) : (
-          <div className="border rounded-lg">
-            <Table>
+          <div className="space-y-2">
+            <p className="text-sm text-muted-foreground" role="status">
+              {dossierCount} dossier{dossierCount > 1 ? 's' : ''}
+              {onlyActive && hiddenDivisionCount > 0 && (
+                <>
+                  {' · '}
+                  {hiddenDivisionCount} division{hiddenDivisionCount > 1 ? 's' : ''} sans dossier masquée
+                  {hiddenDivisionCount > 1 ? 's' : ''}
+                </>
+              )}
+            </p>
+            <Table containerClassName="rounded-lg border" scrollLabel="Dossiers par direction, division et étape">
               <TableHeader>
                 <TableRow>
                   <SortableHeader sortKey="direction">Direction</SortableHeader>
                   <TableHead>Division</TableHead>
-                  <SortableHeader sortKey="totalProjects">Projets</SortableHeader>
+                  <SortableHeader sortKey="totalProjects">Dossiers</SortableHeader>
                   {STAGES.map(stage => (
                     <SortableHeader key={stage} sortKey={stage}>
                       {STAGE_DISPLAY_NAMES[stage]}
@@ -305,8 +362,8 @@ export function ProcessOverview({ description, exportFileName }: ProcessOverview
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {processedData.length > 0 ? (
-                  processedData.map(group =>
+                {visibleData.length > 0 ? (
+                  visibleData.map(group =>
                     group.divisions.map((division, divisionIndex) => (
                       <TableRow key={`${group.name}-${division.name}`}>
                         {divisionIndex === 0 && (
@@ -315,7 +372,7 @@ export function ProcessOverview({ description, exportFileName }: ProcessOverview
                           </TableCell>
                         )}
                         <TableCell>{division.name}</TableCell>
-                        <TableCell className="font-medium text-center">{division.totalProjects}</TableCell>
+                        <TableCell className="text-center font-medium tabular-nums">{division.totalProjects}</TableCell>
                         {STAGES.map(stage => (
                           <TableCell key={stage} className="text-center">
                             {getCountBadge(division.stageCounts[stage] || 0)}

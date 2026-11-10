@@ -1,5 +1,6 @@
 'use client';
 
+import { useDocumentTitle } from '@/hooks/use-document-title';
 import { useState, useEffect } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { ResetPasswordForm } from '@/components/auth/reset-password-form';
@@ -10,6 +11,7 @@ import { passwordApiService } from '@/lib/password-api-service';
 import type { ChangePasswordRequest } from '@/models/password';
 
 export default function ChangePasswordPage() {
+  useDocumentTitle('Changer le mot de passe');
   const router = useRouter();
   const searchParams = useSearchParams();
   const { user, token, isAuthenticated, logoutAction } = useAuthStore();

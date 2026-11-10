@@ -5,7 +5,7 @@ import type { Document, DocumentCategory } from '@/lib/types';
 import { createAuthHeaders } from '@/lib/auth-utils';
 import { mapCategoryToBackend, mapCategoryToFrontend } from '@/lib/document-category-mapping';
 import { notifyConsultationsChanged } from '@/hooks/useDocumentConsultation';
-import { MAX_FILE_BYTES, formatSize } from './file-kinds';
+import { fileProblem } from './file-kinds';
 
 /** A stored document as the v2 API returns it. */
 export interface DossierDocument extends Document {
@@ -27,9 +27,35 @@ export interface PendingUpload {
   error?: string;
 }
 
+/** One line of a document's history (GET /documents/{id}/history). */
+export interface DocumentEvent {
+  kind: 'upload' | 'replace' | 'update' | 'read';
+  at: string;
+  userName?: string | null;
+  userRole?: string | null;
+  fileVersion?: number | null;
+  details?: Record<string, unknown> | null;
+}
+
 export type LoadState = 'loading' | 'ready' | 'error';
 
-/** The API's own words for a refusal, in French when it has them. */
+/** Files sent at once; the rest wait their turn (a 20-file drop must not open 20 connections). */
+const MAX_PARALLEL_UPLOADS = 3;
+/** Coming back to the tab refreshes the list when it is older than this. */
+const STALE_AFTER_MS = 30_000;
+
+/** Refusals whose message the API writes in French, for the user: shown as they are. */
+const SHOWN_AS_IS = new Set([
+  'STAGE_LOCKED',
+  'REASON_REQUIRED',
+  'INVALID_FILE_TYPE',
+  'FILE_TOO_LARGE',
+  'EMPTY_FILE',
+  'MISSING_FILENAME',
+  'INVALID_FILENAME_CHARACTERS',
+]);
+
+/** What to tell the user about a refusal: the API's own words when they are meant for them, else ours, in French. */
 async function errorMessage(res: Response | { status: number; body: string }, fallback: string): Promise<string> {
   const status = res.status;
   let text = '';
@@ -40,15 +66,18 @@ async function errorMessage(res: Response | { status: number; body: string }, fa
   }
   try {
     const json = JSON.parse(text);
+    const code = json?.error?.code;
     const message = json?.error?.message ?? json?.message;
-    if (json?.error?.code === 'STAGE_LOCKED' || json?.error?.code === 'REASON_REQUIRED') return message;
-    if (status === 403) return 'Vous ne pouvez pas modifier ce document.';
-    if (message) return message;
+    if (SHOWN_AS_IS.has(code) && message) return message;
+    if (code === 'DOCUMENT_IN_USE') return 'Ce document est utilisé ailleurs et ne peut pas être supprimé.';
   } catch {
     /* not JSON */
   }
+  if (status === 401) return 'Votre session a expiré. Reconnectez-vous, puis réessayez.';
   if (status === 403) return 'Vous ne pouvez pas modifier ce document.';
+  if (status === 404) return 'Ce document n’existe plus : il a été supprimé entre-temps.';
   if (status === 413) return 'Fichier trop volumineux (maximum 10 Mo).';
+  // other messages are the API's technical English: not shown
   return fallback;
 }
 
@@ -83,6 +112,9 @@ export function useDaoDocuments(projectId: string, currentUserName?: string) {
   const [pending, setPending] = useState<PendingUpload[]>([]);
   const [load, setLoad] = useState<LoadState>('loading');
   const mounted = useRef(true);
+  const loadedAt = useRef(0);
+  const queue = useRef<PendingUpload[]>([]);
+  const sending = useRef(0);
 
   useEffect(() => {
     mounted.current = true;
@@ -91,36 +123,57 @@ export function useDaoDocuments(projectId: string, currentUserName?: string) {
     };
   }, []);
 
-  const reload = useCallback(async () => {
-    if (!projectId) return;
-    setLoad('loading');
-    try {
-      const res = await fetch(`/api/documents/dao/${encodeURIComponent(projectId)}`, {
-        credentials: 'include',
-        headers: { 'content-type': 'application/json', ...createAuthHeaders() },
-        cache: 'no-store',
-      });
-      if (!res.ok) throw new Error(`HTTP ${res.status}`);
-      const json = await res.json();
-      const rows: Record<string, unknown>[] = Array.isArray(json) ? json : (json?.data ?? []);
-      if (!mounted.current) return;
-      setDocuments(rows.map(normalize));
-      setLoad('ready');
-    } catch {
-      if (mounted.current) setLoad('error');
-    }
-  }, [projectId]);
+  /**
+   * Loads the list. `silent` refreshes what is already shown: no skeleton, and a failure leaves the list as it is
+   * (the rows on screen are still true enough, and their actions answer for themselves).
+   */
+  const reload = useCallback(
+    async ({ silent = false }: { silent?: boolean } = {}) => {
+      if (!projectId) return;
+      if (!silent) setLoad('loading');
+      try {
+        const res = await fetch(`/api/documents/dao/${encodeURIComponent(projectId)}`, {
+          credentials: 'include',
+          headers: { 'content-type': 'application/json', ...createAuthHeaders() },
+          cache: 'no-store',
+        });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const json = await res.json();
+        const rows: Record<string, unknown>[] = Array.isArray(json) ? json : (json?.data ?? []);
+        if (!mounted.current) return;
+        loadedAt.current = Date.now();
+        setDocuments(rows.map(normalize));
+        setLoad('ready');
+      } catch {
+        if (mounted.current && !silent) setLoad('error');
+      }
+    },
+    [projectId]
+  );
 
   useEffect(() => {
     void reload();
   }, [reload]);
 
+  // Someone else may have added, replaced or removed a file while this tab was in the background
+  useEffect(() => {
+    const onVisible = () => {
+      if (document.visibilityState !== 'visible' || loadedAt.current === 0) return;
+      if (Date.now() - loadedAt.current < STALE_AFTER_MS || sending.current > 0) return;
+      void reload({ silent: true });
+      notifyConsultationsChanged(projectId);
+    };
+    document.addEventListener('visibilitychange', onVisible);
+    return () => document.removeEventListener('visibilitychange', onVisible);
+  }, [projectId, reload]);
+
   const uploadOne = useCallback(
     async (item: PendingUpload) => {
       const patchPending = (change: Partial<PendingUpload>) =>
         setPending(prev => prev.map(p => (p.key === item.key ? { ...p, ...change } : p)));
-      if (item.file.size > MAX_FILE_BYTES) {
-        patchPending({ error: `Fichier trop volumineux : ${formatSize(item.file.size)} (maximum 10 Mo).` });
+      const problem = fileProblem(item.file);
+      if (problem) {
+        patchPending({ error: problem });
         return;
       }
       patchPending({ error: undefined, progress: 0 });
@@ -148,6 +201,18 @@ export function useDaoDocuments(projectId: string, currentUserName?: string) {
     [projectId, currentUserName]
   );
 
+  /** Sends the queued files, MAX_PARALLEL_UPLOADS at a time, in the order they were added. */
+  const drain = useCallback(() => {
+    while (sending.current < MAX_PARALLEL_UPLOADS && queue.current.length > 0) {
+      const item = queue.current.shift()!;
+      sending.current += 1;
+      void uploadOne(item).finally(() => {
+        sending.current -= 1;
+        drain();
+      });
+    }
+  }, [uploadOne]);
+
   const upload = useCallback(
     (files: File[], categoryOf: (file: File) => DocumentCategory) => {
       const items = files.map((file, i) => ({
@@ -157,32 +222,69 @@ export function useDaoDocuments(projectId: string, currentUserName?: string) {
         progress: 0,
       }));
       setPending(prev => [...prev, ...items]);
-      items.forEach(item => void uploadOne(item));
+      queue.current.push(...items);
+      drain();
       return items;
     },
-    [uploadOne]
+    [drain]
   );
 
-  const retry = useCallback((item: PendingUpload) => void uploadOne(item), [uploadOne]);
-  const dismiss = useCallback((key: string) => setPending(prev => prev.filter(p => p.key !== key)), []);
+  const retry = useCallback(
+    (item: PendingUpload) => {
+      queue.current.push(item);
+      drain();
+    },
+    [drain]
+  );
+  const dismiss = useCallback((key: string) => {
+    queue.current = queue.current.filter(p => p.key !== key);
+    setPending(prev => prev.filter(p => p.key !== key));
+  }, []);
+
+  /** A change was refused because the document is gone: show the list as it now is. */
+  const refreshIfGone = useCallback(
+    (status: number) => {
+      if (status === 404) void reload({ silent: true });
+    },
+    [reload]
+  );
 
   /** Returns null on success, else the message to show. */
   const replace = useCallback(
     async (doc: DossierDocument, file: File, onProgress?: (p: number) => void): Promise<string | null> => {
-      if (file.size > MAX_FILE_BYTES) return `Fichier trop volumineux : ${formatSize(file.size)} (maximum 10 Mo).`;
+      const problem = fileProblem(file);
+      if (problem) return problem;
       const form = new FormData();
       form.append('File', file);
       try {
         const res = await send('PUT', `/api/documents/${encodeURIComponent(doc.id)}/replace-file`, form, p => onProgress?.(p));
-        if (res.status >= 300) return errorMessage(res, 'Le remplacement a échoué.');
-        await reload();
+        if (res.status >= 300) {
+          refreshIfGone(res.status);
+          return errorMessage(res, 'Le remplacement a échoué.');
+        }
+        // the answer is the document as stored (new name, size, version): the row changes in place, nothing reloads
+        let stored: Partial<DossierDocument> | null = null;
+        try {
+          const raw = JSON.parse(res.body)?.document;
+          if (raw?.id) stored = normalize(raw);
+        } catch {
+          /* no usable body: refetch below */
+        }
+        if (stored && mounted.current)
+          setDocuments(prev =>
+            prev.map(d =>
+              // the answer doesn't load the uploader, who hasn't changed
+              d.id === doc.id ? { ...d, ...stored, uploaderName: d.uploaderName, uploaderActive: d.uploaderActive } : d
+            )
+          );
+        else await reload({ silent: true });
         notifyConsultationsChanged(projectId); // the new version must be read again
         return null;
       } catch {
         return 'Connexion perdue pendant l’envoi.';
       }
     },
-    [projectId, reload]
+    [projectId, reload, refreshIfGone]
   );
 
   const update = useCallback(
@@ -198,7 +300,10 @@ export function useDaoDocuments(projectId: string, currentUserName?: string) {
             description: change.description,
           }),
         });
-        if (!res.ok) return errorMessage(res, 'La modification a échoué.');
+        if (!res.ok) {
+          refreshIfGone(res.status);
+          return errorMessage(res, 'La modification a échoué.');
+        }
         setDocuments(prev =>
           prev.map(d =>
             d.id === doc.id
@@ -211,24 +316,40 @@ export function useDaoDocuments(projectId: string, currentUserName?: string) {
         return 'Connexion perdue.';
       }
     },
+    [refreshIfGone]
+  );
+
+  const remove = useCallback(
+    async (doc: DossierDocument, reason?: string): Promise<string | null> => {
+      try {
+        const query = reason ? `?reason=${encodeURIComponent(reason)}` : '';
+        const res = await fetch(`/api/documents/${encodeURIComponent(doc.id)}${query}`, {
+          method: 'DELETE',
+          credentials: 'include',
+          headers: createAuthHeaders(),
+        });
+        // already deleted by someone else: the result the user wanted
+        if (!res.ok && res.status !== 404) return errorMessage(res, 'La suppression a échoué.');
+        setDocuments(prev => prev.filter(d => d.id !== doc.id));
+        return null;
+      } catch {
+        return 'Connexion perdue.';
+      }
+    },
     []
   );
 
-  const remove = useCallback(async (doc: DossierDocument, reason?: string): Promise<string | null> => {
-    try {
-      const query = reason ? `?reason=${encodeURIComponent(reason)}` : '';
-      const res = await fetch(`/api/documents/${encodeURIComponent(doc.id)}${query}`, {
-        method: 'DELETE',
-        credentials: 'include',
-        headers: createAuthHeaders(),
-      });
-      if (!res.ok) return errorMessage(res, 'La suppression a échoué.');
-      setDocuments(prev => prev.filter(d => d.id !== doc.id));
-      return null;
-    } catch {
-      return 'Connexion perdue.';
-    }
+  /** The document's events, oldest first. Throws when they can't be loaded. */
+  const history = useCallback(async (doc: DossierDocument): Promise<DocumentEvent[]> => {
+    const res = await fetch(`/api/documents/${encodeURIComponent(doc.id)}/history`, {
+      credentials: 'include',
+      headers: createAuthHeaders(),
+      cache: 'no-store',
+    });
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const json = await res.json();
+    return Array.isArray(json?.data) ? json.data : [];
   }, []);
 
-  return { documents, pending, load, reload, upload, retry, dismiss, replace, update, remove };
+  return { documents, pending, load, reload, upload, retry, dismiss, replace, update, remove, history };
 }

@@ -8,6 +8,7 @@ import { cn } from '@/lib/utils';
 import type { Project, User } from '@/lib/types';
 import { buildProjectSchedule, overdueCount } from '@/lib/project-timeline';
 import { currentOwners } from './dao-status-strip';
+import { HISTORY_STAGE_PARAM } from '@/components/shared/history-log';
 
 /**
  * The DAO page's tabs: one name per tab whatever the role, and a slug for the URL (?tab=dossier) so a notification
@@ -54,6 +55,30 @@ export function useDaoTab(tabs: readonly DaoTab[]) {
   return [tab, selectTab] as const;
 }
 
+/** The tab bar's id: where the page scrolls to when something outside the tabs opens one */
+export const DAO_TABS_ID = 'dao-tabs';
+
+/**
+ * Opens the history tab narrowed to a stage, from outside the tabs (the stage tracker above them): the URL changes
+ * like a tab switch (replaceState, followed by useSearchParams), then the tab bar scrolls into view and the history
+ * tab gets the focus, so keyboard and screen-reader users land where the result is.
+ */
+export function openHistoryAtStage(stage: string) {
+  const url = new URL(window.location.href);
+  url.searchParams.set('tab', DAO_TABS.history.slug);
+  url.searchParams.set(HISTORY_STAGE_PARAM, stage);
+  // `null`, not history.state: Next skips its useSearchParams sync when given its own internal state
+  window.history.replaceState(null, '', url);
+  // After React has switched the tab
+  window.setTimeout(() => {
+    const bar = document.getElementById(DAO_TABS_ID);
+    if (!bar) return;
+    const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    bar.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'start' });
+    bar.querySelector<HTMLElement>('[role="tab"][aria-selected="true"]')?.focus({ preventScroll: true });
+  }, 50);
+}
+
 // One row at every width: the labels are short enough, and a 2×2 grid on phones hid which tab was open
 const COLUMNS: Record<number, string> = { 2: 'grid-cols-2', 3: 'grid-cols-3', 4: 'grid-cols-4', 5: 'grid-cols-5' };
 
@@ -76,7 +101,7 @@ function useTabHints(project?: Project, user?: User) {
 export function DaoTabsList({ tabs, project, user }: { tabs: readonly DaoTab[]; project?: Project; user?: User }) {
   const hints = useTabHints(project, user);
   return (
-    <TabsList className={cn('grid h-auto w-full', COLUMNS[tabs.length] ?? 'grid-cols-2')}>
+    <TabsList id={DAO_TABS_ID} className={cn('grid h-auto w-full scroll-mt-4', COLUMNS[tabs.length] ?? 'grid-cols-2')}>
       {tabs.map(tab => {
         const { label, icon: Icon } = DAO_TABS[tab];
         return (

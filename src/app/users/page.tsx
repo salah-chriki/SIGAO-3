@@ -172,6 +172,27 @@ function UsersPage() {
     // The dialog clears deletingUser when it closes, after its closing animation has started
   };
 
+  // The confirmation before deleting an account, around its trigger (the table's icon or the phone card's button)
+  const deleteDialog = (u: User, trigger: React.ReactNode) => (
+    <AlertDialog onOpenChange={open => !open && setDeletingUser(null)}>
+      <AlertDialogTrigger asChild>{trigger}</AlertDialogTrigger>
+      <AlertDialogContent>
+        <AlertDialogHeader>
+          <AlertDialogTitle>Supprimer {deletingUser?.fullName ?? u.fullName} ?</AlertDialogTitle>
+          <AlertDialogDescription>
+            Son compte sera définitivement supprimé et il ne pourra plus se connecter. Cette action est irréversible.
+          </AlertDialogDescription>
+        </AlertDialogHeader>
+        <AlertDialogFooter>
+          <AlertDialogCancel>Annuler</AlertDialogCancel>
+          <AlertDialogAction variant="destructive" onClick={handleDeleteConfirm}>
+            Supprimer l’utilisateur
+          </AlertDialogAction>
+        </AlertDialogFooter>
+      </AlertDialogContent>
+    </AlertDialog>
+  );
+
   // Show loading skeleton while data is being fetched
   if (!hasHydrated) {
     return <UsersPageSkeleton canManage={canManageUsers} />;
@@ -204,7 +225,7 @@ function UsersPage() {
       />
       <Card>
         <CardContent className="pt-4 sm:pt-6">
-          <FilterBar label="Filtrer les utilisateurs" activeCount={activeCount} onReset={resetFilters}>
+          <FilterBar label="Filtrer les utilisateurs" activeCount={activeCount} onReset={resetFilters} collapseOnPhone>
             <div className="grid gap-2 flex-1 md:min-w-56">
               <Label htmlFor="search-filter">Recherche</Label>
               <Input
@@ -295,10 +316,64 @@ function UsersPage() {
             />
           ) : (
             <>
+              {/* Phones: one card per account instead of a five-column table in a small scrolling box */}
+              <ul
+                aria-label="Liste des utilisateurs"
+                className="space-y-3 md:hidden"
+                aria-busy={pageLoading}
+              >
+                {pageUsers.map(u => {
+                  const isSelf = user && u.id === user.id;
+                  return (
+                    <li key={u.id} className="space-y-2 rounded-md border p-4 text-sm">
+                      <div className="flex flex-wrap items-start justify-between gap-2">
+                        <span className="font-medium">{u.fullName}</span>
+                        <RoleBadge>{getRoleLabel(u.role)}</RoleBadge>
+                      </div>
+                      <AccountStatusBadge status={u.accountStatus} />
+                      <p className="break-all text-muted-foreground">{u.email}</p>
+                      {u.directionAbbreviation && (
+                        <p className="text-muted-foreground">
+                          {u.directionAbbreviation}
+                          {u.divisionAbbreviation && ` > ${u.divisionAbbreviation}`}
+                        </p>
+                      )}
+                      {isSelf ? (
+                        <Button variant="link" size="sm" className="h-auto px-0" asChild>
+                          <Link href="/profile">Votre compte : voir le profil</Link>
+                        </Button>
+                      ) : (
+                        canManageUsers && (
+                          <div className="flex flex-wrap gap-2">
+                            <Button variant="outline" size="sm" asChild>
+                              <Link href={`/users/manage?id=${u.id}`}>
+                                <Edit aria-hidden="true" />
+                                Modifier<span className="sr-only"> {u.fullName}</span>
+                              </Link>
+                            </Button>
+                            {deleteDialog(
+                              u,
+                              <Button
+                                variant="ghost"
+                                size="sm"
+                                className="text-destructive hover:text-destructive"
+                                onClick={() => setDeletingUser(u)}
+                              >
+                                <Trash2 aria-hidden="true" />
+                                Supprimer<span className="sr-only"> {u.fullName}</span>
+                              </Button>
+                            )}
+                          </div>
+                        )
+                      )}
+                    </li>
+                  );
+                })}
+              </ul>
               <Table
                 fitScreen
                 containerClassName={cn(
-                  'table-fit-screen rounded-md border',
+                  'table-fit-screen hidden rounded-md border md:block',
                   pageLoading && 'opacity-60 transition-opacity'
                 )}
                 scrollLabel="Liste des utilisateurs"
@@ -335,7 +410,7 @@ function UsersPage() {
                             </span>
                           )}
                         </TableCell>
-                        <TableCell>{u.email}</TableCell>
+                        <TableCell className="break-all">{u.email}</TableCell>
                         {!isSelf && canManageUsers && (
                           <TableCell className="text-right">
                             <div className="flex items-center justify-end gap-2">
@@ -345,35 +420,19 @@ function UsersPage() {
                                   <span className="sr-only">Modifier {u.fullName}</span>
                                 </Link>
                               </Button>
-                              <AlertDialog onOpenChange={open => !open && setDeletingUser(null)}>
-                                <AlertDialogTrigger asChild>
-                                  <Button
-                                    variant="ghost"
-                                    size="icon"
-                                    className="text-destructive hover:text-destructive"
-                                    onClick={() => setDeletingUser(u)}
-                                    title="Supprimer"
-                                  >
-                                    <Trash2 className="h-4 w-4" aria-hidden="true" />
-                                    <span className="sr-only">Supprimer {u.fullName}</span>
-                                  </Button>
-                                </AlertDialogTrigger>
-                                <AlertDialogContent>
-                                  <AlertDialogHeader>
-                                    <AlertDialogTitle>Supprimer {deletingUser?.fullName ?? 'cet utilisateur'} ?</AlertDialogTitle>
-                                    <AlertDialogDescription>
-                                      Son compte sera définitivement supprimé et il ne pourra plus se connecter. Cette
-                                      action est irréversible.
-                                    </AlertDialogDescription>
-                                  </AlertDialogHeader>
-                                  <AlertDialogFooter>
-                                    <AlertDialogCancel>Annuler</AlertDialogCancel>
-                                    <AlertDialogAction variant="destructive" onClick={handleDeleteConfirm}>
-                                      Supprimer l’utilisateur
-                                    </AlertDialogAction>
-                                  </AlertDialogFooter>
-                                </AlertDialogContent>
-                              </AlertDialog>
+                              {deleteDialog(
+                                u,
+                                <Button
+                                  variant="ghost"
+                                  size="icon"
+                                  className="text-destructive hover:text-destructive"
+                                  onClick={() => setDeletingUser(u)}
+                                  title="Supprimer"
+                                >
+                                  <Trash2 className="h-4 w-4" aria-hidden="true" />
+                                  <span className="sr-only">Supprimer {u.fullName}</span>
+                                </Button>
+                              )}
                             </div>
                           </TableCell>
                         )}

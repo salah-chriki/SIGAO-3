@@ -88,7 +88,9 @@ const names = () =>
     .getAllByRole('row')
     .slice(1)
     .map(r => within(r).getAllByRole('cell')[0].textContent);
-const realRows = () => screen.queryAllByText(/^Utilisateur \d\d$/).length;
+// rows of the table (each account is also a card, shown instead of the table on phones)
+const realRows = () =>
+  screen.queryAllByRole('table').reduce((n, t) => n + within(t).queryAllByText(/^Utilisateur \d\d$/).length, 0);
 const next = () => screen.getByRole('button', { name: 'Suivant' });
 
 async function renderPage() {
@@ -170,7 +172,8 @@ describe('/users paging', () => {
     backend.users = makeUsers(45).map((u, i) => ({ ...u, accountStatus: i === 2 ? 'locked' : 'active' }));
     await renderPage();
     const user = userEvent.setup();
-    expect(screen.getAllByText('Verrouillé')).toHaveLength(1);
+    // in the table (each account is also a card, shown instead of the table on phones)
+    expect(within(screen.getByRole('table')).getAllByText('Verrouillé')).toHaveLength(1);
     expect(screen.queryByText('Actif')).not.toBeInTheDocument();
     await user.click(screen.getByRole('combobox', { name: 'Statut du compte' }));
     await user.click(await screen.findByRole('option', { name: 'Verrouillé' }));
@@ -185,7 +188,8 @@ describe('/users paging', () => {
     await waitFor(() => expect(backend.pageQueries.at(-1)).toMatchObject({ role: 'ST', search: 'Utilisateur' }));
     expect(screen.getByLabelText('Recherche')).toHaveValue('Utilisateur');
 
-    await userEvent.setup().click(screen.getByRole('button', { name: /Réinitialiser/ }));
+    // the first is the filter bar's own; a second one sits next to « Filtres » on phones
+    await userEvent.setup().click(screen.getAllByRole('button', { name: /Réinitialiser/ })[0]);
     await waitFor(() => expect(window.location.search).toBe(''));
     await waitFor(() => expect(backend.pageQueries.at(-1)).not.toHaveProperty('role'));
     expect(screen.getByLabelText('Recherche')).toHaveValue('');
@@ -198,7 +202,7 @@ describe('/users paging', () => {
     expect(names()).toEqual(['Utilisateur 21']);
 
     const user = userEvent.setup();
-    await user.click(screen.getByRole('button', { name: 'Supprimer Utilisateur 21' }));
+    await user.click(within(screen.getByRole('table')).getByRole('button', { name: 'Supprimer Utilisateur 21' }));
     await user.click(
       within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Supprimer l’utilisateur' })
     );

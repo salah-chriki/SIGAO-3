@@ -12,9 +12,11 @@ import { AuthCardSkeleton } from '@/components/ui/loading-skeletons';
 import { KeyRound, ArrowLeft } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { useHasHydrated } from '@/hooks/use-has-hydrated';
+import { useDocumentTitle } from '@/hooks/use-document-title';
 
 function AdminPasswordResetPage() {
   const router = useRouter();
+  useDocumentTitle('Réinitialiser un mot de passe');
 
   const { showSuccess } = useErrorHandler();
   const { user, token, allUsers, fetchUsers } = useAuthStore();
@@ -74,8 +76,16 @@ function AdminPasswordResetPage() {
   const nonAdminUsers = allUsers.filter(u => u.role !== 'Admin');
 
   return (
-    <div className="flex min-h-screen flex-col items-center justify-center bg-background p-4">
-      <div className="w-full max-w-md">
+    // Inside the app's page frame: it used to add a full window height under the header, with the way back below
+    // the fold
+    <div className="mx-auto w-full max-w-md space-y-4">
+      <nav aria-label="Fil d’Ariane" className="text-sm text-muted-foreground">
+        <Button variant="link" className="h-auto px-0" onClick={() => router.push('/users')}>
+          <ArrowLeft aria-hidden="true" />
+          Retour aux utilisateurs
+        </Button>
+      </nav>
+      <div>
         <AdminPasswordResetForm
           onSubmit={handleSubmit}
           loading={loading}
@@ -88,12 +98,6 @@ function AdminPasswordResetPage() {
           users={nonAdminUsers}
           disabled={user?.role === 'Consultant'}
         />
-      </div>
-      <div className="mt-4">
-        <Button variant="outline" onClick={() => router.push('/users')} className="flex items-center gap-2">
-          <ArrowLeft className="h-4 w-4" />
-          Retour à la gestion des utilisateurs
-        </Button>
       </div>
     </div>
   );

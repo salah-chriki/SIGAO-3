@@ -1,5 +1,6 @@
 'use client';
 
+import { useDocumentTitle } from '@/hooks/use-document-title';
 import { useEffect } from 'react';
 import Image from 'next/image';
 import { useAuthStore } from '@/stores/auth-store';
@@ -7,6 +8,7 @@ import { Card, CardContent } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
 
 export default function SessionExpiredPage() {
+  useDocumentTitle('Session expirée');
   const { logoutAction } = useAuthStore();
 
   useEffect(() => {

@@ -76,6 +76,19 @@ export function ConsultationChecklist({
   const ready = !loadFailed && checkPhaseGating(documents, stage, getConsultedIds()).canAdvance;
   const requirement = gated ? 'Requis' : 'Recommandé';
 
+  /** Previous / next among the documents to consult that can be opened, in the list's order. */
+  const navigationFor = (doc: Document) => {
+    const order = rows.map(row => row.doc).filter(d => d.id);
+    const i = order.findIndex(d => d.id === doc.id);
+    if (i < 0) return undefined;
+    return {
+      position: i + 1,
+      total: order.length,
+      onPrevious: i > 0 ? () => setPreview(order[i - 1]) : undefined,
+      onNext: i < order.length - 1 ? () => setPreview(order[i + 1]) : undefined,
+    };
+  };
+
   const handleDownload = async (doc: Document, key: string) => {
     if (!doc.id && (!doc.url || doc.url === '#')) {
       toast({
@@ -155,6 +168,7 @@ export function ConsultationChecklist({
                       setPreview(doc);
                     }}
                     aria-label={`Aperçu : ${doc.name}`}
+                    data-preview-for={doc.id}
                   >
                     <Eye className="h-4 w-4" aria-hidden="true" />
                     <span className="hidden sm:inline">Aperçu</span>
@@ -213,8 +227,10 @@ export function ConsultationChecklist({
             }}
             onCloseAutoFocus={e => {
               e.preventDefault();
-              returnFocus.current?.focus();
+              const row = document.querySelector<HTMLElement>(`[data-preview-for="${CSS.escape(preview.id!)}"]`);
+              (row ?? returnFocus.current)?.focus();
             }}
+            navigation={navigationFor(preview)}
           />
         )}
       </Dialog>

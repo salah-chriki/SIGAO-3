@@ -1,5 +1,6 @@
 'use client';
 
+import { useDocumentTitle } from '@/hooks/use-document-title';
 import { useState } from 'react';
 import { clearDrafts } from '@/lib/form-drafts';
 import { useAuthStore } from '@/stores/auth-store';
@@ -7,6 +8,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { LogOut } from 'lucide-react';
 
 export default function LogoutPage() {
+  useDocumentTitle('Déconnexion');
   const { logoutAction } = useAuthStore();
   const [isLoggingOut, setIsLoggingOut] = useState(false);
 

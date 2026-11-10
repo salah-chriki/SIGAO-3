@@ -284,7 +284,7 @@ const HIDDEN_BELOW_2XL = 'hidden 2xl:table-cell';
 const DAO_COLUMNS: SkeletonColumn[] = [
   {}, // Référence
   {}, // Titre
-  { className: HIDDEN_BELOW_XL }, // Projet
+  { className: HIDDEN_BELOW_2XL }, // Projet
   {}, // Initiateur
   { twoLines: true }, // Direction / Division
   { badge: true }, // Étape actuelle
@@ -328,10 +328,9 @@ export function DaosPageSkeleton({
     <ListPageSkeleton
       label="Chargement des appels d’offres"
       filters={st ? 3 : 4}
-      showExport
+      showExport={false}
       columns={DAO_COLUMNS}
-      back={st}
-      actions={canCreate ? ['w-36'] : []}
+      actions={canCreate ? ['w-28', 'w-36'] : ['w-28']}
       header={header}
     />
   );
@@ -682,9 +681,13 @@ export function ProfilePageSkeleton() {
   return (
     <LoadingRegion
       label="Chargement de votre profil"
-      className="container flex min-h-[calc(100vh-200px)] items-center justify-center py-8"
+      className="space-y-6"
     >
-      <div className="flex w-full max-w-7xl flex-col gap-6 md:flex-row">
+      <div className="space-y-2">
+        <Skeleton className="h-8 w-40 md:h-9" />
+        <Skeleton className="h-5 w-96 max-w-full" />
+      </div>
+      <div className="flex w-full flex-col gap-6 md:flex-row md:items-start">
         <Card className="flex-shrink-0 md:w-1/3">
           <CardHeader className="flex flex-col items-center">
             <Skeleton className="mb-4 h-24 w-24 rounded-full" />
