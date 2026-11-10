@@ -119,6 +119,7 @@ export function DocumentsSection({
   const [editing, setEditing] = React.useState<DossierDocument | null>(null);
   const [deleting, setDeleting] = React.useState<DossierDocument | null>(null);
   const [replacing, setReplacing] = React.useState<Record<string, { progress: number; error?: string }>>({});
+  const [downloading, setDownloading] = React.useState<Record<string, boolean>>({});
   const [announce, setAnnounce] = React.useState('');
 
   const byPiece = (piece: DossierPiece) => documents.filter(d => d.category === piece.category);
@@ -160,7 +161,24 @@ export function DocumentsSection({
       if (!error) setAnnounce(`${doc.name} remplacé par ${files[0].name}.`); // the format, and so the name, may change
       return;
     }
-    upload(files, file => target.category ?? guessCategory(file.name));
+    const items = upload(files, file => target.category ?? guessCategory(file.name));
+    const sameName = items.filter(i =>
+      documents.some(d => d.category === i.category && d.name.toLowerCase() === i.file.name.toLowerCase())
+    );
+    if (sameName.length > 0)
+      toast({
+        title: 'Fichier déjà présent',
+        description: `${sameName.map(i => i.file.name).join(', ')} existe déjà dans cette pièce. Pour ne garder qu’une version, supprimez l’ancien ou utilisez « Remplacer le fichier » dans le menu ⋯ du document.`,
+      });
+    if (!target.category) {
+      // filed from the name: say where, so a wrong guess is seen and fixed right away
+      const where = items.map(i => `${i.file.name} → ${pieceOf(i.category).label}`).join(' ; ');
+      setAnnounce(`Classement : ${where}.`);
+      toast({
+        title: items.length > 1 ? `${items.length} fichiers classés` : 'Fichier classé',
+        description: `${where}. Pour corriger, menu ⋯ du document puis « Renommer ou changer de pièce ».`,
+      });
+    }
     if (files.some(f => isLegacy(kindOf(f.name))))
       toast({
         title: 'Ancien format',
@@ -171,8 +189,12 @@ export function DocumentsSection({
 
   const onPreviewRead = (doc: DossierDocument) => (how: 'viewed' | 'downloaded') => {
     if (reader && pieceOf(doc.category).mustRead && doc.uploadedBy !== user?.id && !isConsulted(doc.id)) {
-      void markAsConsulted(doc.id, how);
-      setAnnounce(`${doc.name} enregistré comme lu.`);
+      void Promise.resolve(markAsConsulted(doc.id, how)).then(recorded => {
+        if (recorded === false) {
+          setAnnounce(`La lecture de ${doc.name} n’a pas été enregistrée.`);
+          fail(`La lecture de « ${doc.name} » n’a pas été enregistrée. Rouvrez le document pour réessayer.`);
+        } else setAnnounce(`${doc.name} enregistré comme lu.`);
+      });
     }
   };
 
@@ -480,16 +502,20 @@ export function DocumentsSection({
               className="h-8 w-8"
               title="Télécharger"
               aria-label={`Télécharger ${doc.name}`}
+              disabled={downloading[doc.id]}
               onClick={async () => {
+                setDownloading(d => ({ ...d, [doc.id]: true }));
                 try {
                   saveBlob(await fetchFile(doc), doc.name);
                   onPreviewRead(doc)('downloaded'); // opened in Word or Excel: counts as read when it must
                 } catch {
                   fail('Le téléchargement a échoué.');
+                } finally {
+                  setDownloading(d => ({ ...d, [doc.id]: false }));
                 }
               }}
             >
-              <Download />
+              {downloading[doc.id] ? <Loader2 className="animate-spin" /> : <Download />}
             </Button>
             {manage && (
               <DropdownMenu>
@@ -584,6 +610,13 @@ function Summary({
   unread: number;
   total: number;
 }) {
+  if (reader && toRead === 0) {
+    return (
+      <p className="mt-1 text-sm leading-5 text-muted-foreground">
+        Aucun document requis à lire : les pièces présentes ont été déposées par vous ou manquent encore.
+      </p>
+    );
+  }
   if (reader) {
     return (
       <div className="mt-1 space-y-1 text-sm leading-5">

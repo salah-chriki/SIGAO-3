@@ -43,6 +43,7 @@ const doc = (id: string, name: string, category: string, extra: Record<string, u
 });
 
 let documents: unknown[] = [];
+let failReads = false;
 const patches: unknown[] = [];
 let reads: string[] = [];
 const posted: string[] = [];
@@ -54,6 +55,7 @@ function mockApi() {
       if (url.includes('/consultations?mine=current'))
         return new Response(JSON.stringify({ data: reads.map(documentId => ({ documentId })) }), { status: 200 });
       if (url.endsWith('/consultations') && init?.method === 'POST') {
+        if (failReads) return new Response('{}', { status: 500 });
         const id = url.split('/')[3];
         posted.push(id);
         reads.push(id);
@@ -79,6 +81,7 @@ beforeEach(() => {
   reads = [];
   posted.length = 0;
   patches.length = 0;
+  failReads = false;
   toast.mockClear();
   mockApi();
 });
@@ -242,5 +245,47 @@ describe('DocumentsSection: finding and fixing the right file', () => {
     render(<DocumentsSection project={project('CONTRACTING')} user={user('ce', 'CE')} canEdit={false} />);
     await screen.findByText(/seul le SM/);
     expect(screen.queryByText('Attendu à cette étape')).not.toBeInTheDocument();
+  });
+
+  it('says so when a read could not be recorded, instead of showing it as read', async () => {
+    failReads = true;
+    documents = [doc('n1', 'Note.doc', 'NoteDePresentation', { type: 'application/msword' })];
+    vi.stubGlobal('URL', Object.assign(URL, { createObjectURL: () => 'blob:x', revokeObjectURL: () => undefined }));
+    render(<DocumentsSection project={project('VALIDATION_SM')} user={user('sm', 'SM')} canEdit />);
+    await userEvent.click(await screen.findByRole('button', { name: 'Télécharger Note.doc' }));
+    await waitFor(() =>
+      expect(toast).toHaveBeenCalledWith(expect.objectContaining({ variant: 'destructive', description: expect.stringMatching(/pas été enregistrée/) }))
+    );
+    expect(await screen.findByText('0 sur 1 documents lus')).toBeInTheDocument();
+  });
+
+  it('tells the uploader where each file was filed, and flags a second copy of the same file', async () => {
+    documents = [doc('c1', 'CPS.pdf', 'Cps')];
+    class FakeXhr {
+      status = 201;
+      responseText = '';
+      upload = { onprogress: null };
+      onload: (() => void) | null = null;
+      withCredentials = false;
+      open() {}
+      setRequestHeader() {}
+      send(form: FormData) {
+        const f = form.get('File') as File;
+        this.responseText = JSON.stringify({ document: doc(`n-${f.name}`, f.name, String(form.get('Category'))) });
+        setTimeout(() => this.onload?.(), 0);
+      }
+    }
+    vi.stubGlobal('XMLHttpRequest', FakeXhr);
+    const { container } = render(<DocumentsSection project={project('ELABORATION')} user={user('st', 'ST')} canEdit />);
+    await screen.findByRole('button', { name: /Ajouter des documents/ });
+    const input = container.querySelector('input[type=file]') as HTMLInputElement;
+    await userEvent.click(screen.getByRole('button', { name: /Ajouter des documents/ }));
+    await userEvent.upload(input, [new File(['x'], 'CPS.pdf', { type: 'application/pdf' }), new File(['y'], 'Bordereau.xlsx')]);
+    await waitFor(() =>
+      expect(toast).toHaveBeenCalledWith(
+        expect.objectContaining({ description: expect.stringContaining('Bordereau.xlsx → Autres documents') })
+      )
+    );
+    expect(toast).toHaveBeenCalledWith(expect.objectContaining({ title: 'Fichier déjà présent' }));
   });
 });

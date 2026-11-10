@@ -88,9 +88,11 @@ function useServerDocumentConsultation(projectId: string, active: boolean) {
   }, [active, projectId, refresh]);
 
   const markAsConsulted = useCallback(
-    async (documentId: string, action: 'viewed' | 'downloaded' = 'viewed') => {
-      if (!active || !documentId) return;
+    /** Resolves to false when the server did not record the read (the "Lu" mark is then taken back). */
+    async (documentId: string, action: 'viewed' | 'downloaded' = 'viewed'): Promise<boolean> => {
+      if (!active || !documentId) return false;
       setIds(prev => new Set([...prev, documentId]));
+      let recorded = false;
       try {
         const res = await fetch(`/api/documents/${encodeURIComponent(documentId)}/consultations`, {
           method: 'POST',
@@ -99,10 +101,12 @@ function useServerDocumentConsultation(projectId: string, active: boolean) {
           body: JSON.stringify({ method: action === 'downloaded' ? 'download' : 'preview' }),
         });
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        recorded = true;
       } catch (error) {
         console.warn('Failed to record the read:', error);
       }
       notifyConsultationsChanged(projectId);
+      return recorded;
     },
     [active, projectId]
   );
