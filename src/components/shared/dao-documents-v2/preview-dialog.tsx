@@ -88,7 +88,9 @@ export function PreviewDialog({
         <DialogDescription>
           {KIND_LABEL[kind]} · {formatSize(doc.size)}
           {doc.uploaderName && ` · déposé par ${doc.uploaderName}`}
-          {doc.updatedAt && ` le ${formatDate(doc.updatedAt)}`}
+          {(doc.fileVersion ?? 1) > 1
+            ? ` · version ${doc.fileVersion}${doc.updatedAt ? `, remplacée le ${formatDate(doc.updatedAt)}` : ''}`
+            : doc.updatedAt && ` le ${formatDate(doc.updatedAt)}`}
           {readRequired && shown && ' · enregistré comme lu'}
         </DialogDescription>
       </DialogHeader>

@@ -1,12 +1,13 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { render, screen, waitFor, within } from '@testing-library/react';
+import { cleanup, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { guessCategory, requiredToSubmit } from '@/lib/document-categories';
 import { getRequiredDocumentsForStage } from '@/lib/required-documents-config';
 import { formatSize, kindOf, canPreview } from '../file-kinds';
 
 vi.mock('next/navigation', () => ({ useParams: () => ({ id: 'p1' }) }));
-vi.mock('@/hooks/use-toast', () => ({ useToast: () => ({ toast: vi.fn() }) }));
+const toast = vi.hoisted(() => vi.fn());
+vi.mock('@/hooks/use-toast', () => ({ useToast: () => ({ toast }) }));
 
 // pdf.js in jsdom (no canvas, no worker): a 2-page document whose drawing the test finishes by hand
 let finishDrawing: () => void = () => undefined;
@@ -24,7 +25,7 @@ vi.mock('pdfjs-dist', () => {
   };
 });
 
-import { DocumentsSection } from '../documents-section';
+import { DocumentsSection, splitName } from '../documents-section';
 
 const doc = (id: string, name: string, category: string, extra: Record<string, unknown> = {}) => ({
   id,
@@ -42,6 +43,7 @@ const doc = (id: string, name: string, category: string, extra: Record<string, u
 });
 
 let documents: unknown[] = [];
+const patches: unknown[] = [];
 let reads: string[] = [];
 const posted: string[] = [];
 
@@ -58,6 +60,10 @@ function mockApi() {
         return new Response(JSON.stringify({ data: {} }), { status: 200 });
       }
       if (url.startsWith('/api/documents/dao/')) return new Response(JSON.stringify({ data: documents }), { status: 200 });
+      if (init?.method === 'PATCH') {
+        patches.push(JSON.parse(String(init.body)));
+        return new Response('{}', { status: 200 });
+      }
       if (url.includes('/download')) return new Response(new Blob(['%PDF']), { status: 200 });
       return new Response('{}', { status: 404 });
     })
@@ -72,6 +78,8 @@ beforeEach(() => {
   documents = [];
   reads = [];
   posted.length = 0;
+  patches.length = 0;
+  toast.mockClear();
   mockApi();
 });
 afterEach(() => {
@@ -186,5 +194,53 @@ describe('DocumentsSection', () => {
     expect(await screen.findByRole('button', { name: 'Autres actions : RC.pdf' })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Autres actions : CPS.pdf' })).not.toBeInTheDocument();
     expect(screen.getByText('(compte désactivé)', { exact: false })).toBeInTheDocument();
+  });
+});
+
+describe('DocumentsSection: finding and fixing the right file', () => {
+  it('splits the extension off the name', () => {
+    expect(splitName('CPS final.docx')).toEqual({ base: 'CPS final', ext: '.docx' });
+    expect(splitName('CPS v1.2.pdf')).toEqual({ base: 'CPS v1.2', ext: '.pdf' });
+    expect(splitName('Sans extension')).toEqual({ base: 'Sans extension', ext: '' });
+  });
+
+  it('renames without touching the extension, and sends only what changed', async () => {
+    documents = [doc('c1', 'CPS.docx', 'Cps')];
+    render(<DocumentsSection project={project('ELABORATION')} user={user('st', 'ST')} canEdit />);
+    await userEvent.click(await screen.findByRole('button', { name: 'Autres actions : CPS.docx' }));
+    await userEvent.click(await screen.findByRole('menuitem', { name: /Renommer/ }));
+    const dialog = await screen.findByRole('dialog');
+    const input = within(dialog).getByLabelText('Nom du fichier');
+    expect(input).toHaveValue('CPS');
+    expect(within(dialog).getByText('.docx')).toBeInTheDocument();
+
+    await userEvent.clear(input);
+    await userEvent.type(input, 'CPS/final');
+    expect(within(dialog).getByText(/ne peut pas contenir/)).toBeInTheDocument();
+    expect(within(dialog).getByRole('button', { name: /Enregistrer/ })).toBeDisabled();
+
+    await userEvent.clear(input);
+    await userEvent.type(input, 'CPS final');
+    await userEvent.click(within(dialog).getByRole('button', { name: /Enregistrer/ }));
+    await waitFor(() => expect(patches).toEqual([{ name: 'CPS final.docx' }]));
+    expect(await screen.findByText('CPS final.docx')).toBeInTheDocument();
+  });
+
+  it('shows which version of a replaced file is current', async () => {
+    documents = [doc('c1', 'CPS.pdf', 'Cps', { fileVersion: 3 })];
+    render(<DocumentsSection project={project('VALIDATION_SM')} user={user('sm', 'SM')} canEdit />);
+    expect(await screen.findByText('Version 3')).toBeInTheDocument();
+    expect(screen.getByText('Nouvelle version du fichier : à lire.')).toBeInTheDocument();
+  });
+
+  it('gives the editor an empty slot for the piece their stage expects', async () => {
+    render(<DocumentsSection project={project('CONTRACTING')} user={user('sm', 'SM')} canEdit />);
+    expect(await screen.findByText('Attendu à cette étape')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Ajouter le marché/ })).toBeInTheDocument();
+    // not at another stage, and never to a reader
+    cleanup();
+    render(<DocumentsSection project={project('CONTRACTING')} user={user('ce', 'CE')} canEdit={false} />);
+    await screen.findByText(/seul le SM/);
+    expect(screen.queryByText('Attendu à cette étape')).not.toBeInTheDocument();
   });
 });

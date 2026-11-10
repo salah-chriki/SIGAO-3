@@ -20,6 +20,8 @@ export interface DossierPiece {
   requiredToSubmit: boolean;
   /** a validator must read it (current file version) before moving the DAO on */
   mustRead: boolean;
+  /** optional piece the stage's editor is expected to add: its empty slot is shown to them there, not hidden */
+  expectedAt?: ProjectStage[];
 }
 
 /** In dossier order. Every category is a slot; required ones come first in the UI. */
@@ -56,9 +58,9 @@ export const DOSSIER_PIECES: DossierPiece[] = [
     requiredToSubmit: true,
     mustRead: true,
   },
-  { category: 'Accord du DG', backend: 'AccordDg', label: 'Accord du DG', addLabel: "Ajouter l’accord", requiredToSubmit: false, mustRead: false },
-  { category: 'Marché', backend: 'Marche', label: 'Marché', addLabel: 'Ajouter le marché', requiredToSubmit: false, mustRead: false },
-  { category: 'OS', backend: 'Os', label: 'Ordre de service (OS)', addLabel: "Ajouter l’OS", requiredToSubmit: false, mustRead: false },
+  { category: 'Accord du DG', backend: 'AccordDg', label: 'Accord du DG', addLabel: "Ajouter l’accord", requiredToSubmit: false, mustRead: false, expectedAt: [PROJECT_STAGES.READY_FOR_PUBLICATION] },
+  { category: 'Marché', backend: 'Marche', label: 'Marché', addLabel: 'Ajouter le marché', requiredToSubmit: false, mustRead: false, expectedAt: [PROJECT_STAGES.CONTRACTING] },
+  { category: 'OS', backend: 'Os', label: 'Ordre de service (OS)', addLabel: "Ajouter l’OS", requiredToSubmit: false, mustRead: false, expectedAt: [PROJECT_STAGES.EXECUTION] },
   { category: 'Autre', backend: 'Autre', label: 'Autres documents', addLabel: 'Ajouter un document', requiredToSubmit: false, mustRead: false },
 ];
 

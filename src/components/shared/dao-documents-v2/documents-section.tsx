@@ -129,8 +129,12 @@ export function DocumentsSection({
   const unread = toRead.filter(d => !isConsulted(d.id));
   const others = DOSSIER_PIECES.filter(
     p =>
-      !p.requiredToSubmit && (byPiece(p).length > 0 || pendingFor(p).length > 0 || (editable && p.category === 'Autre'))
+      !p.requiredToSubmit &&
+      (byPiece(p).length > 0 || pendingFor(p).length > 0 || (editable && (p.category === 'Autre' || expectedNow(p))))
   );
+  function expectedNow(piece: DossierPiece) {
+    return piece.expectedAt?.includes(stage) ?? false;
+  }
 
   const canManage = (d: DossierDocument) =>
     editable && (d.uploadedBy === user?.id || role === 'Admin' || (role === 'SM' && d.uploaderActive === false));
@@ -153,7 +157,7 @@ export function DocumentsSection({
         else delete next[doc.id];
         return next;
       });
-      if (!error) setAnnounce(`${doc.name} remplacé.`);
+      if (!error) setAnnounce(`${doc.name} remplacé par ${files[0].name}.`); // the format, and so the name, may change
       return;
     }
     upload(files, file => target.category ?? guessCategory(file.name));
@@ -366,6 +370,9 @@ export function DocumentsSection({
           );
     }
     const showLabel = piece.category !== 'Autre';
+    const expected = !piece.requiredToSubmit && expectedNow(piece) && docs.length === 0;
+    const dropZone = editable && docs.length === 0 && uploads.length === 0 && (piece.requiredToSubmit || expected);
+    if (expected && editable) status = <StatusBadge tone="info">Attendu à cette étape</StatusBadge>;
     return (
       <li className="px-3 py-2">
         <div className="flex min-h-8 flex-wrap items-center justify-between gap-x-2 gap-y-1">
@@ -376,7 +383,7 @@ export function DocumentsSection({
             </span>
             {status}
           </div>
-          {editable && (docs.length > 0 || uploads.length > 0 || !piece.requiredToSubmit) && (
+          {editable && !dropZone && (
             <Button
               variant="ghost"
               size="sm"
@@ -391,7 +398,7 @@ export function DocumentsSection({
 
         {docs.length === 0 &&
           uploads.length === 0 &&
-          (editable && piece.requiredToSubmit ? (
+          (dropZone ? (
             <FileDropZone
               className="mt-2"
               label={piece.addLabel}
@@ -439,7 +446,15 @@ export function DocumentsSection({
           <>
             {doc.uploaderName && ` · ${doc.uploaderName}`}
             {doc.uploaderActive === false && <span className="font-medium text-warning-text"> (compte désactivé)</span>}
-            {doc.updatedAt && ` · ${formatDate(doc.updatedAt)}`}
+            {(doc.fileVersion ?? 1) > 1 ? (
+              <>
+                {' · '}
+                <span className="font-medium text-foreground">Version {doc.fileVersion}</span>
+                {doc.updatedAt && `, remplacée le ${formatDate(doc.updatedAt)}`}
+              </>
+            ) : (
+              doc.updatedAt && ` · ${formatDate(doc.updatedAt)}`
+            )}
           </>
         }
         actions={
@@ -602,6 +617,15 @@ function Summary({
   );
 }
 
+const INVALID_NAME = /[\\/:*?"<>|]/;
+
+/** "CPS final.docx" → base "CPS final", ext ".docx" (no extension: ext ""). */
+export function splitName(name: string): { base: string; ext: string } {
+  const dot = name.lastIndexOf('.');
+  if (dot <= 0 || dot === name.length - 1 || name.length - dot > 6) return { base: name, ext: '' };
+  return { base: name.slice(0, dot), ext: name.slice(dot) };
+}
+
 function EditDialog({
   doc,
   onCancel,
@@ -613,17 +637,32 @@ function EditDialog({
   onSave: (change: { name?: string; category?: DocumentCategory; description?: string }) => Promise<unknown>;
   onCloseAutoFocus: (e: Event) => void;
 }) {
-  const [name, setName] = React.useState(doc.name);
+  // the extension is not editable: it is what lets the file be previewed and opened after download
+  const { base, ext } = splitName(doc.name);
+  const [name, setName] = React.useState(base);
   const [category, setCategory] = React.useState<DocumentCategory>(doc.category);
   const [description, setDescription] = React.useState(doc.description ?? '');
   const [saving, setSaving] = React.useState(false);
+  const nameError = INVALID_NAME.test(name)
+    ? 'Le nom ne peut pas contenir les caractères \\ / : * ? " < > |'
+    : (name.trim() + ext).length > 255
+      ? 'Le nom est trop long (255 caractères au plus).'
+      : null;
   return (
     <DialogContent onCloseAutoFocus={onCloseAutoFocus}>
       <form
         onSubmit={async e => {
           e.preventDefault();
+          if (nameError) return;
+          const nextName = name.trim() ? name.trim() + ext : doc.name;
+          // only what changed: each save is an entry in the document's history
+          const change: { name?: string; category?: DocumentCategory; description?: string } = {};
+          if (nextName !== doc.name) change.name = nextName;
+          if (category !== doc.category) change.category = category;
+          if (description.trim() !== (doc.description ?? '')) change.description = description.trim();
+          if (Object.keys(change).length === 0) return onCancel();
           setSaving(true);
-          await onSave({ name: name.trim() || doc.name, category, description: description.trim() });
+          await onSave(change);
           setSaving(false);
         }}
         className="grid gap-4"
@@ -634,7 +673,21 @@ function EditDialog({
         </DialogHeader>
         <div className="grid gap-2">
           <Label htmlFor="doc-name">Nom du fichier</Label>
-          <Input id="doc-name" value={name} onChange={e => setName(e.target.value)} />
+          <div className="flex items-center gap-2">
+            <Input
+              id="doc-name"
+              value={name}
+              onChange={e => setName(e.target.value)}
+              aria-invalid={!!nameError}
+              aria-describedby={nameError ? 'doc-name-error' : undefined}
+            />
+            {ext && <span className="shrink-0 text-sm text-muted-foreground">{ext}</span>}
+          </div>
+          {nameError && (
+            <p id="doc-name-error" className="text-sm text-destructive">
+              {nameError}
+            </p>
+          )}
         </div>
         <div className="grid gap-2">
           <Label htmlFor="doc-piece">Pièce du dossier</Label>
@@ -664,7 +717,7 @@ function EditDialog({
           <Button type="button" variant="outline" onClick={onCancel}>
             Annuler
           </Button>
-          <Button type="submit" disabled={saving}>
+          <Button type="submit" disabled={saving || !!nameError}>
             {saving && <Loader2 className="animate-spin" />} Enregistrer
           </Button>
         </DialogFooter>
