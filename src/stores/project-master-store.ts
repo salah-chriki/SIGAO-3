@@ -1,7 +1,8 @@
 import { create } from 'zustand';
 import type { ProjectMaster } from '@/models/project-master';
 import { getProjectMasters } from '@/lib/data';
-import { fetchFromApi } from '@/lib/api';
+import { mutateApi } from '@/lib/api';
+import { unwrap } from '@/lib/api-error';
 
 interface ProjectMasterState {
   projectMasters: ProjectMaster[];
@@ -43,10 +44,7 @@ export const useProjectMasterStore = create<ProjectMasterState>((set, get) => ({
   },
   addProjectMaster: async newProjectMasterData => {
     try {
-      await fetchFromApi(`projectMasters`, {
-        method: 'POST',
-        body: JSON.stringify(newProjectMasterData),
-      });
+      unwrap(await mutateApi(`projectMasters`, { method: 'POST', body: JSON.stringify(newProjectMasterData) }));
       set({ _hydrated: false }); // Force re-fetch on next access
       await get().fetchProjectMasters();
     } catch (error) {
@@ -56,26 +54,29 @@ export const useProjectMasterStore = create<ProjectMasterState>((set, get) => ({
   },
   updateProjectMaster: async (id, updates) => {
     try {
-      await fetchFromApi(`projectMasters/${id}`, {
-        method: 'PATCH',
-        body: JSON.stringify({ ...updates, updatedAt: new Date() }),
-      });
+      unwrap(
+        await mutateApi(`projectMasters/${id}`, {
+          method: 'PATCH',
+          body: JSON.stringify({ ...updates, updatedAt: new Date() }),
+        })
+      );
       set({ _hydrated: false }); // Force re-fetch on next access
       await get().fetchProjectMasters();
     } catch (error) {
+      // re-thrown: the dialog said "Projet mis à jour" when the save had failed
       console.error(error);
+      throw error;
     }
   },
   deleteProjectMaster: async id => {
     try {
-      await fetchFromApi(`projectMasters/${id}`, {
-        method: 'DELETE',
-      });
+      unwrap(await mutateApi(`projectMasters/${id}`, { method: 'DELETE' }));
       set(state => ({
         projectMasters: state.projectMasters.filter(pm => pm.id !== id),
       }));
     } catch (error) {
       console.error(error);
+      throw error;
     }
   },
   reset: () => set(initialState),

@@ -6,6 +6,7 @@ import { useState, useMemo, useEffect } from 'react';
 import dynamic from 'next/dynamic';
 import { Tabs } from '@/components/ui/tabs';
 import { DaoTabPanel, DaoTabsList, useDaoTab, type DaoTab } from './dao-tabs';
+import { currentOwners } from './dao-status-strip';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import type { Project, User, ProjectStage, UserRole, Document } from '@/lib/types';
 import { useProjectStore } from '@/stores/project-store';
@@ -20,7 +21,6 @@ import { ProvisionalTimeline } from './provisional-timeline';
 import { useProjectMasterStore } from '@/stores/project-master-store';
 import { useAuthStore } from '@/stores/auth-store';
 import { useDocumentStore } from '@/stores/document-store';
-import { StageBadge } from '@/components/ui/status-badge';
 import { useDirectionStore } from '@/stores/direction-store';
 import { useDivisionStore } from '@/stores/division-store';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -111,6 +111,8 @@ export default function SmDaoView({ project, user }: SmDaoViewProps) {
   const canViewHistory = user.role === 'Admin' || hasUserPermission(user, 'AccessAOHistory');
   const tabs: DaoTab[] = canViewHistory ? ['actions', 'dao', 'timeline', 'history'] : ['actions', 'dao', 'timeline'];
   const [activeTab, setActiveTab] = useDaoTab(tabs);
+  // The SM's own pending task (the inbox rules), named in the Action card's title
+  const myTask = useMemo(() => currentOwners(project).find(owner => owner.role === user.role), [project, user.role]);
 
   // Document consultation and validation hooks (must be at top level)
   const { getConsultedIds } = useDocumentConsultation(project.id || '');
@@ -1111,7 +1113,7 @@ export default function SmDaoView({ project, user }: SmDaoViewProps) {
 
   return (
     <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
-      <DaoTabsList tabs={tabs} />
+      <DaoTabsList tabs={tabs} project={project} user={user} />
       <DaoTabPanel value="actions">
         {/* At validation the documents to consult sit beside the action they gate */}
         <div
@@ -1123,9 +1125,13 @@ export default function SmDaoView({ project, user }: SmDaoViewProps) {
           <div className={isValidationSmStage ? 'flex min-w-0 flex-col gap-4 lg:self-stretch' : undefined}>
             <Card>
               <CardHeader>
-                <CardTitle>Actions contextuelles</CardTitle>
+                <CardTitle>{myTask ? `À vous : ${myTask.action}` : 'Suivi du dossier'}</CardTitle>
                 <CardDescription>
-                  Effectuez des actions en fonction de l’étape actuelle du projet: <StageBadge stage={currentStage} />
+                  {isValidationSmStage
+                    ? 'Vérifiez ce que vous validez et consultez les pièces requises, puis décidez.'
+                    : myTask
+                      ? 'Ce qui reste à faire à cette étape, et les actions disponibles.'
+                      : 'Rien n’est attendu de vous pour le moment : voici où en est le dossier.'}
                 </CardDescription>
               </CardHeader>
               <CardContent className="space-y-4">
@@ -1157,7 +1163,7 @@ export default function SmDaoView({ project, user }: SmDaoViewProps) {
               </CardContent>
             </Card>
             {isValidationSmStage && (
-              <div className="sticky bottom-0 z-10 mt-auto rounded-lg border bg-muted p-4">{renderActions()}</div>
+              <div className="sticky bottom-0 z-10 mt-auto rounded-lg border bg-card p-4 shadow-lg">{renderActions()}</div>
             )}
           </div>
           {isValidationSmStage && (

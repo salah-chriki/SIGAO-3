@@ -1,20 +1,25 @@
 'use client';
 
-import { useCallback, useEffect, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { useSearchParams } from 'next/navigation';
+import { CalendarClock, ClipboardCheck, FolderOpen, History, Users, type LucideIcon } from 'lucide-react';
 import { TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { cn } from '@/lib/utils';
+import type { Project, User } from '@/lib/types';
+import { buildProjectSchedule, overdueCount } from '@/lib/project-timeline';
+import { currentOwners } from './dao-status-strip';
 
 /**
  * The DAO page's tabs: one name per tab whatever the role, and a slug for the URL (?tab=dossier) so a notification
  * or a shared link can open a given tab and a refresh keeps it.
  */
 export const DAO_TABS = {
-  actions: { label: 'Action', slug: 'action' },
-  dao: { label: 'Dossier', slug: 'dossier' },
-  timeline: { label: 'Échéancier', slug: 'echeancier' },
-  actors: { label: 'Acteurs', slug: 'acteurs' },
-  history: { label: 'Historique', slug: 'historique' },
-} as const;
+  actions: { label: 'Action', slug: 'action', icon: ClipboardCheck },
+  dao: { label: 'Dossier', slug: 'dossier', icon: FolderOpen },
+  timeline: { label: 'Échéancier', slug: 'echeancier', icon: CalendarClock },
+  actors: { label: 'Acteurs', slug: 'acteurs', icon: Users },
+  history: { label: 'Historique', slug: 'historique', icon: History },
+} as const satisfies Record<string, { label: string; slug: string; icon: LucideIcon }>;
 
 export type DaoTab = keyof typeof DAO_TABS;
 
@@ -49,16 +54,60 @@ export function useDaoTab(tabs: readonly DaoTab[]) {
   return [tab, selectTab] as const;
 }
 
-const MD_COLUMNS: Record<number, string> = { 3: 'md:grid-cols-3', 4: 'md:grid-cols-4' };
+// One row at every width: the labels are short enough, and a 2×2 grid on phones hid which tab was open
+const COLUMNS: Record<number, string> = { 2: 'grid-cols-2', 3: 'grid-cols-3', 4: 'grid-cols-4', 5: 'grid-cols-5' };
 
-export function DaoTabsList({ tabs }: { tabs: readonly DaoTab[] }) {
+/** What each tab shows next to its name: is it the user's turn, how many milestones are late, how many events */
+function useTabHints(project?: Project, user?: User) {
+  return useMemo(() => {
+    if (!project) return {};
+    const mine = !!user && currentOwners(project).some(owner => owner.role === user.role);
+    const late = overdueCount(buildProjectSchedule(project));
+    const events = project.history?.length ?? 0;
+    return { mine, late, events };
+  }, [project, user]);
+}
+
+/**
+ * The tab bar. With the project (and the user), each tab says what waits inside it without opening it: a dot on
+ * "Action" when it is the user's turn, the number of late milestones on "Échéancier", the number of events on
+ * "Historique". The hints are also spelled out for screen readers.
+ */
+export function DaoTabsList({ tabs, project, user }: { tabs: readonly DaoTab[]; project?: Project; user?: User }) {
+  const hints = useTabHints(project, user);
   return (
-    <TabsList className={`grid w-full grid-cols-2 ${MD_COLUMNS[tabs.length] ?? ''}`}>
-      {tabs.map(tab => (
-        <TabsTrigger key={tab} value={tab}>
-          {DAO_TABS[tab].label}
-        </TabsTrigger>
-      ))}
+    <TabsList className={cn('grid h-auto w-full', COLUMNS[tabs.length] ?? 'grid-cols-2')}>
+      {tabs.map(tab => {
+        const { label, icon: Icon } = DAO_TABS[tab];
+        return (
+          <TabsTrigger key={tab} value={tab} className="min-w-0 gap-2 px-1 text-xs sm:px-3 sm:text-sm">
+            <Icon className="hidden h-4 w-4 shrink-0 sm:block" aria-hidden="true" />
+            <span className="truncate">{label}</span>
+            {/* The spaces keep the accessible name readable: "Historique 20 événements" */}
+            {tab === 'actions' && hints.mine && (
+              <>
+                {' '}
+                <span className="h-2 w-2 shrink-0 rounded-full bg-primary" aria-hidden="true" />
+                <span className="sr-only">(à vous d’agir)</span>
+              </>
+            )}
+            {tab === 'timeline' && !!hints.late && ' '}
+            {tab === 'timeline' && !!hints.late && (
+              <span className="rounded-sm bg-destructive-subtle px-2 text-xs font-semibold text-destructive tabular-nums">
+                {hints.late}
+                <span className="sr-only"> {hints.late > 1 ? 'jalons en retard' : 'jalon en retard'}</span>
+              </span>
+            )}
+            {tab === 'history' && !!hints.events && ' '}
+            {tab === 'history' && !!hints.events && (
+              <span className="hidden rounded-sm bg-muted-subtle px-2 text-xs text-muted-foreground tabular-nums ring-1 ring-border sm:inline">
+                {hints.events}
+                <span className="sr-only"> événements</span>
+              </span>
+            )}
+          </TabsTrigger>
+        );
+      })}
     </TabsList>
   );
 }

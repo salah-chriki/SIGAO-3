@@ -214,20 +214,20 @@ describe('writes', () => {
   it('updateProject: a failed PATCH is logged and re-thrown, nothing is invalidated', async () => {
     useProjectStore.setState({ _hydrated: true });
     backend.failWith['projects/p1'] = GENERIC();
-    await expect(store().updateProject(project('p1') as never)).rejects.toThrow('A network error occurred');
+    await expect(store().updateProject(project('p1') as never)).rejects.toThrow('Impossible de joindre le serveur');
     expect(store()._hydrated).toBe(true);
   });
 
-  it('addProject: POST projects, returns what the API answered, re-reads the list; a failure returns undefined', async () => {
+  it('addProject: POST projects, returns what the API answered, re-reads the list', async () => {
     backend.responses['POST projects'] = { id: 'new' };
     backend.responses.projects = [project('new')];
     expect(await store().addProject(project('x') as never)).toEqual({ id: 'new' });
     expect(backend.calls.map(c => `${c.method} ${c.path}`)).toEqual(['POST projects', 'GET projects']);
   });
 
-  it('addProject: a failed POST is logged and gives undefined', async () => {
-    backend.failWith.projects = GENERIC(); // POST and GET share the path
-    expect(await store().addProject(project('y') as never)).toBeUndefined();
+  it('addProject: a refused POST is re-thrown with a French message the form can show', async () => {
+    backend.failWith.projects = withStatus(400, 'Project title is required'); // POST and GET share the path
+    await expect(store().addProject(project('y') as never)).rejects.toThrow('Le titre est obligatoire.');
     expect(backend.calls.map(c => `${c.method} ${c.path}`)).toEqual(['POST projects']);
   });
 });

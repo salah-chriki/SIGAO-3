@@ -90,3 +90,61 @@ export async function fetchFromApi<T>(path: string, options: RequestInit = {}): 
     throw new Error(NETWORK_ERROR);
   }
 }
+
+/** What a form's write to the API gave: the saved data, or the status and the server's own reason. */
+export type ApiResult<T> = { ok: true; data: T } | { ok: false; status: number; serverMessage: string };
+
+/** The reason in an API error body: a plain string, `{ message }`, or ASP.NET's `{ title, errors: {field: [..]} }`. */
+function serverReason(body: string): string {
+  const text = body.trim();
+  if (!text) return '';
+  try {
+    const json = JSON.parse(text);
+    if (typeof json === 'string') return json;
+    if (json && typeof json === 'object') {
+      const fieldErrors = json.errors && typeof json.errors === 'object' ? Object.values(json.errors).flat() : [];
+      const first = fieldErrors.find((m): m is string => typeof m === 'string');
+      return first ?? json.message ?? json.detail ?? json.title ?? '';
+    }
+  } catch {
+    /* not JSON: the text itself */
+  }
+  return text.slice(0, 500);
+}
+
+/**
+ * Same request as fetchFromApi, for form submissions: it answers with the outcome instead of throwing.
+ *
+ * fetchFromApi is a Server Action; what it throws reaches the browser without its message or its status in a
+ * production build (Next.js hides server errors), so a form could only say "an error occurred" — never "this
+ * e-mail is already used". The result crosses the boundary intact; lib/api-error.ts turns it into a French
+ * message on the client.
+ */
+export async function mutateApi<T>(path: string, options: RequestInit = {}): Promise<ApiResult<T>> {
+  const API_URL = getApiBaseUrl();
+  const token = (await cookies()).get('token')?.value;
+  if (token && isTokenExpired(token)) redirect('/session-expired');
+
+  const headers = new Headers(options.headers || {});
+  headers.set('Content-Type', 'application/json');
+  if (token) headers.set('Authorization', `Bearer ${token}`);
+
+  let response: Response;
+  try {
+    response = await fetch(`${API_URL}/${path}`, { ...options, headers });
+  } catch (error) {
+    console.error(`Network error writing to API:`, { path, error });
+    return { ok: false, status: 0, serverMessage: '' };
+  }
+
+  const text = await response.text().catch(() => '');
+  if (!response.ok) {
+    console.error(`API Error: ${response.status} ${response.statusText}`, { path, errorBody: text });
+    return { ok: false, status: response.status, serverMessage: serverReason(text) };
+  }
+  try {
+    return { ok: true, data: (text ? JSON.parse(text) : {}) as T };
+  } catch {
+    return { ok: true, data: {} as T };
+  }
+}

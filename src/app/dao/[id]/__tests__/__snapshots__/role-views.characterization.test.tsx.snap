@@ -4,7 +4,7 @@ exports[`Admin view > Actions tab at AWARDING 1`] = `
 "[tab: Dossier (selected)]
 [tab: Échéancier]
 [tab: Acteurs]
-[tab: Historique]
+[tab: Historique 2 événements]
 ## Dossier
 <DaoDetails canEditDocuments=false project=Project#p1@AWARDING user=User#admin1(Admin)>
   children:
@@ -17,7 +17,7 @@ exports[`Admin view > Actions tab at CLOSED 1`] = `
 "[tab: Dossier (selected)]
 [tab: Échéancier]
 [tab: Acteurs]
-[tab: Historique]
+[tab: Historique 2 événements]
 ## Dossier
 <DaoDetails canEditDocuments=false project=Project#p1@CLOSED user=User#admin1(Admin)>
   children:
@@ -29,7 +29,7 @@ exports[`Admin view > Actions tab at CONTRACTING 1`] = `
 "[tab: Dossier (selected)]
 [tab: Échéancier]
 [tab: Acteurs]
-[tab: Historique]
+[tab: Historique 2 événements]
 ## Dossier
 <DaoDetails canEditDocuments=false project=Project#p1@CONTRACTING user=User#admin1(Admin)>
   children:
@@ -42,7 +42,7 @@ exports[`Admin view > Actions tab at ELABORATION 1`] = `
 "[tab: Dossier (selected)]
 [tab: Échéancier]
 [tab: Acteurs]
-[tab: Historique]
+[tab: Historique 2 événements]
 ## Dossier
 <DaoDetails canEditDocuments=false project=Project#p1@ELABORATION user=User#admin1(Admin)>
   children:
@@ -55,7 +55,7 @@ exports[`Admin view > Actions tab at EXECUTION 1`] = `
 "[tab: Dossier (selected)]
 [tab: Échéancier]
 [tab: Acteurs]
-[tab: Historique]
+[tab: Historique 2 événements]
 ## Dossier
 <DaoDetails canEditDocuments=false project=Project#p1@EXECUTION user=User#admin1(Admin)>
   children:
@@ -68,7 +68,7 @@ exports[`Admin view > Actions tab at LIQUIDATION 1`] = `
 "[tab: Dossier (selected)]
 [tab: Échéancier]
 [tab: Acteurs]
-[tab: Historique]
+[tab: Historique 2 événements]
 ## Dossier
 <DaoDetails canEditDocuments=false project=Project#p1@LIQUIDATION user=User#admin1(Admin)>
   children:
@@ -81,7 +81,7 @@ exports[`Admin view > Actions tab at READY_FOR_PUBLICATION 1`] = `
 "[tab: Dossier (selected)]
 [tab: Échéancier]
 [tab: Acteurs]
-[tab: Historique]
+[tab: Historique 2 événements]
 ## Dossier
 <DaoDetails canEditDocuments=false project=Project#p1@READY_FOR_PUBLICATION user=User#admin1(Admin)>
   children:
@@ -94,7 +94,7 @@ exports[`Admin view > Actions tab at RECEPTION 1`] = `
 "[tab: Dossier (selected)]
 [tab: Échéancier]
 [tab: Acteurs]
-[tab: Historique]
+[tab: Historique 2 événements]
 ## Dossier
 <DaoDetails canEditDocuments=false project=Project#p1@RECEPTION user=User#admin1(Admin)>
   children:
@@ -107,7 +107,7 @@ exports[`Admin view > Actions tab at TENDERING 1`] = `
 "[tab: Dossier (selected)]
 [tab: Échéancier]
 [tab: Acteurs]
-[tab: Historique]
+[tab: Historique 2 événements]
 ## Dossier
 <DaoDetails canEditDocuments=false project=Project#p1@TENDERING user=User#admin1(Admin)>
   children:
@@ -120,7 +120,7 @@ exports[`Admin view > Actions tab at VALIDATION_CE 1`] = `
 "[tab: Dossier (selected)]
 [tab: Échéancier]
 [tab: Acteurs]
-[tab: Historique]
+[tab: Historique 2 événements]
 ## Dossier
 <DaoDetails canEditDocuments=false project=Project#p1@VALIDATION_CE user=User#admin1(Admin)>
   children:
@@ -133,7 +133,7 @@ exports[`Admin view > Actions tab at VALIDATION_ESTIMATION_SB 1`] = `
 "[tab: Dossier (selected)]
 [tab: Échéancier]
 [tab: Acteurs]
-[tab: Historique]
+[tab: Historique 2 événements]
 ## Dossier
 <DaoDetails canEditDocuments=false project=Project#p1@VALIDATION_ESTIMATION_SB user=User#admin1(Admin)>
   children:
@@ -146,7 +146,7 @@ exports[`Admin view > Actions tab at VALIDATION_SM 1`] = `
 "[tab: Dossier (selected)]
 [tab: Échéancier]
 [tab: Acteurs]
-[tab: Historique]
+[tab: Historique 2 événements]
 ## Dossier
 <DaoDetails canEditDocuments=false project=Project#p1@VALIDATION_SM user=User#admin1(Admin)>
   children:
@@ -159,7 +159,7 @@ exports[`Admin view > a CLOSED project 1`] = `
 "[tab: Dossier (selected)]
 [tab: Échéancier]
 [tab: Acteurs]
-[tab: Historique]
+[tab: Historique 2 événements]
 ## Dossier
 <DaoDetails canEditDocuments=false project=Project#p1@CLOSED user=User#admin1(Admin)>
   children:
@@ -183,7 +183,7 @@ exports[`Admin view > names the responsible actor per contracting market 1`] = `
 "[tab: Dossier (selected)]
 [tab: Échéancier]
 [tab: Acteurs]
-[tab: Historique]
+[tab: Historique 2 événements]
 ## Dossier
 <DaoDetails canEditDocuments=false project=Project#p1@CONTRACTING user=User#admin1(Admin)>
   children:
@@ -202,7 +202,7 @@ exports[`Admin view > the other tabs, and what they hand to the shared component
 Action en attente
 Le projet est en attente des actions de contractualisation.
 Responsable: SM",
-  "Historique": "## Historique
+  "Historique 2 événements": "## Historique
 <HistoryLog history=[#h1, #h2] markets=[#m-1, #m-2]>",
   "Échéancier": "## Échéancier
 <ProvisionalTimeline project=Project#p1@CONTRACTING>",
@@ -214,7 +214,7 @@ exports[`Admin view > without the AccessAOHistory permission there is no history
   "Dossier",
   "Échéancier",
   "Acteurs",
-  "Historique",
+  "Historique 2 événements",
 ]
 `;
 
@@ -317,97 +317,124 @@ exports[`CE view > Actions tab at AWARDING 1`] = `
 "[tab: Action (selected)]
 [tab: Dossier]
 [tab: Échéancier]
-[tab: Historique]
+[tab: Historique 2 événements]
 ## Action
-### Accès non requis
-Votre intervention n’est pas requise à ce stade du projet."
+### Rien à faire pour vous à cette étape
+En attente du Service des marchés : attribuer les lots .
+Vous serez notifié lorsque votre intervention sera nécessaire.
+[button: Consulter le dossier]
+[button: Voir l’échéancier]"
 `;
 
 exports[`CE view > Actions tab at CLOSED 1`] = `
 "[tab: Action (selected)]
 [tab: Dossier]
 [tab: Échéancier]
-[tab: Historique]
+[tab: Historique 2 événements]
 ## Action
-### Accès non requis
-Votre intervention n’est pas requise à ce stade du projet."
+### Dossier clôturé
+Plus aucune action n’est attendue sur ce dossier.
+[button: Consulter le dossier]
+[button: Voir l’échéancier]"
 `;
 
 exports[`CE view > Actions tab at CONTRACTING 1`] = `
 "[tab: Action (selected)]
 [tab: Dossier]
 [tab: Échéancier]
-[tab: Historique]
+[tab: Historique 2 événements]
 ## Action
-### Accès non requis
-Votre intervention n’est pas requise à ce stade du projet."
+### Rien à faire pour vous à cette étape
+En attente du Service technique : signer le(s) contrat(s) (signature technique) .
+En attente du Service des marchés : enregistrer la signature du titulaire .
+Vous serez notifié lorsque votre intervention sera nécessaire.
+[button: Consulter le dossier]
+[button: Voir l’échéancier]"
 `;
 
 exports[`CE view > Actions tab at ELABORATION 1`] = `
 "[tab: Action (selected)]
 [tab: Dossier]
 [tab: Échéancier]
-[tab: Historique]
+[tab: Historique 2 événements]
 ## Action
-### Accès non requis
-Votre intervention n’est pas requise à ce stade du projet."
+### Rien à faire pour vous à cette étape
+En attente du Service technique : compléter et soumettre le brouillon .
+Vous serez notifié lorsque votre intervention sera nécessaire.
+[button: Consulter le dossier]
+[button: Voir l’échéancier]"
 `;
 
 exports[`CE view > Actions tab at EXECUTION 1`] = `
 "[tab: Action (selected)]
 [tab: Dossier]
 [tab: Échéancier]
-[tab: Historique]
+[tab: Historique 2 événements]
 ## Action
-### Accès non requis
-Votre intervention n’est pas requise à ce stade du projet."
+### Rien à faire pour vous à cette étape
+Aucune action n’est en attente pour le moment.
+Vous serez notifié lorsque votre intervention sera nécessaire.
+[button: Consulter le dossier]
+[button: Voir l’échéancier]"
 `;
 
 exports[`CE view > Actions tab at LIQUIDATION 1`] = `
 "[tab: Action (selected)]
 [tab: Dossier]
 [tab: Échéancier]
-[tab: Historique]
+[tab: Historique 2 événements]
 ## Action
-### Accès non requis
-Votre intervention n’est pas requise à ce stade du projet."
+### Rien à faire pour vous à cette étape
+Aucune action n’est en attente pour le moment.
+Vous serez notifié lorsque votre intervention sera nécessaire.
+[button: Consulter le dossier]
+[button: Voir l’échéancier]"
 `;
 
 exports[`CE view > Actions tab at READY_FOR_PUBLICATION 1`] = `
 "[tab: Action (selected)]
 [tab: Dossier]
 [tab: Échéancier]
-[tab: Historique]
+[tab: Historique 2 événements]
 ## Action
-### Accès non requis
-Votre intervention n’est pas requise à ce stade du projet."
+### Rien à faire pour vous à cette étape
+En attente du Service des marchés : transmettre, signer et publier l’appel d’offres .
+Vous serez notifié lorsque votre intervention sera nécessaire.
+[button: Consulter le dossier]
+[button: Voir l’échéancier]"
 `;
 
 exports[`CE view > Actions tab at RECEPTION 1`] = `
 "[tab: Action (selected)]
 [tab: Dossier]
 [tab: Échéancier]
-[tab: Historique]
+[tab: Historique 2 événements]
 ## Action
-### Accès non requis
-Votre intervention n’est pas requise à ce stade du projet."
+### Rien à faire pour vous à cette étape
+Aucune action n’est en attente pour le moment.
+Vous serez notifié lorsque votre intervention sera nécessaire.
+[button: Consulter le dossier]
+[button: Voir l’échéancier]"
 `;
 
 exports[`CE view > Actions tab at TENDERING 1`] = `
 "[tab: Action (selected)]
 [tab: Dossier]
 [tab: Échéancier]
-[tab: Historique]
+[tab: Historique 2 événements]
 ## Action
-### Accès non requis
-Votre intervention n’est pas requise à ce stade du projet."
+### Rien à faire pour vous à cette étape
+En attente du Service des marchés : clôturer l’appel d’offres et passer à l’attribution .
+Vous serez notifié lorsque votre intervention sera nécessaire.
+[button: Consulter le dossier]
+[button: Voir l’échéancier]"
 `;
 
 exports[`CE view > Actions tab at VALIDATION_CE 1`] = `
-"[tab: Action (selected)]
+"[tab: Action (à vous d’agir) (selected)]
 [tab: Dossier]
 [tab: Échéancier]
-[tab: Historique]
+[tab: Historique 2 événements]
 ## Action
 ### Votre décision
 Validez l’appel d’offres ou demandez des révisions.
@@ -440,20 +467,26 @@ exports[`CE view > Actions tab at VALIDATION_ESTIMATION_SB 1`] = `
 "[tab: Action (selected)]
 [tab: Dossier]
 [tab: Échéancier]
-[tab: Historique]
+[tab: Historique 2 événements]
 ## Action
-### Accès non requis
-Votre intervention n’est pas requise à ce stade du projet."
+### Rien à faire pour vous à cette étape
+En attente du Service budget : valider l’estimation .
+Vous serez notifié lorsque votre intervention sera nécessaire.
+[button: Consulter le dossier]
+[button: Voir l’échéancier]"
 `;
 
 exports[`CE view > Actions tab at VALIDATION_SM 1`] = `
 "[tab: Action (selected)]
 [tab: Dossier]
 [tab: Échéancier]
-[tab: Historique]
+[tab: Historique 2 événements]
 ## Action
-### Accès non requis
-Votre intervention n’est pas requise à ce stade du projet."
+### Rien à faire pour vous à cette étape
+En attente du Service des marchés : valider le DAO .
+Vous serez notifié lorsque votre intervention sera nécessaire.
+[button: Consulter le dossier]
+[button: Voir l’échéancier]"
 `;
 
 exports[`CE view > is not affected by the viewer’s role field (CE view rendered for an ST user) 1`] = `
@@ -491,11 +524,15 @@ Consultez les documents restants pour continuer."
 exports[`CE view > the other tabs, and what they hand to the shared components 1`] = `
 {
   "Action": "## Action
-### Accès non requis
-Votre intervention n’est pas requise à ce stade du projet.",
+### Rien à faire pour vous à cette étape
+En attente du Service technique : signer le(s) contrat(s) (signature technique) .
+En attente du Service des marchés : enregistrer la signature du titulaire .
+Vous serez notifié lorsque votre intervention sera nécessaire.
+[button: Consulter le dossier]
+[button: Voir l’échéancier]",
   "Dossier": "## Dossier
 <DaoDetails canEditDocuments=false project=Project#p1@CONTRACTING user=User#ce1(CE)>",
-  "Historique": "## Historique
+  "Historique 2 événements": "## Historique
 <HistoryLog history=[#h1, #h2] markets=[#m-1, #m-2]>",
   "Échéancier": "## Échéancier
 <ProvisionalTimeline project=Project#p1@CONTRACTING>",
@@ -514,7 +551,7 @@ exports[`SB actions > a market signed by ST and not yet budget-approved shows th
 "[tab: Action (selected)]
 [tab: Dossier]
 [tab: Échéancier]
-[tab: Historique]
+[tab: Historique 2 événements]
 ## Action
 ### Marchés en attente d’Approbation
 1 marché(s) en attente de votre approbation budgétaire.
@@ -688,107 +725,137 @@ exports[`SB view > Actions tab at AWARDING 1`] = `
 "[tab: Action (selected)]
 [tab: Dossier]
 [tab: Échéancier]
-[tab: Historique]
+[tab: Historique 2 événements]
 ## Action
-### Accès non requis
-Votre intervention n’est pas requise à ce stade du projet."
+### Rien à faire pour vous à cette étape
+En attente du Service des marchés : attribuer les lots .
+Vous serez notifié lorsque votre intervention sera nécessaire.
+[button: Consulter le dossier]
+[button: Voir l’échéancier]"
 `;
 
 exports[`SB view > Actions tab at CLOSED 1`] = `
 "[tab: Action (selected)]
 [tab: Dossier]
 [tab: Échéancier]
-[tab: Historique]
+[tab: Historique 2 événements]
 ## Action
-### Accès non requis
-Votre intervention n’est pas requise à ce stade du projet."
+### Dossier clôturé
+Plus aucune action n’est attendue sur ce dossier.
+[button: Consulter le dossier]
+[button: Voir l’échéancier]"
 `;
 
 exports[`SB view > Actions tab at CONTRACTING 1`] = `
 "[tab: Action (selected)]
 [tab: Dossier]
 [tab: Échéancier]
-[tab: Historique]
+[tab: Historique 2 événements]
 ## Action
-### Accès non requis
-Votre intervention n’est pas requise à ce stade du projet."
+### Rien à faire pour vous à cette étape
+En attente du Service technique : signer le(s) contrat(s) (signature technique) .
+En attente du Service des marchés : enregistrer la signature du titulaire .
+Vous serez notifié lorsque votre intervention sera nécessaire.
+[button: Consulter le dossier]
+[button: Voir l’échéancier]"
 `;
 
 exports[`SB view > Actions tab at ELABORATION 1`] = `
 "[tab: Action (selected)]
 [tab: Dossier]
 [tab: Échéancier]
-[tab: Historique]
+[tab: Historique 2 événements]
 ## Action
-### Accès non requis
-Votre intervention n’est pas requise à ce stade du projet."
+### Rien à faire pour vous à cette étape
+En attente du Service technique : compléter et soumettre le brouillon .
+Vous serez notifié lorsque votre intervention sera nécessaire.
+[button: Consulter le dossier]
+[button: Voir l’échéancier]"
 `;
 
 exports[`SB view > Actions tab at EXECUTION 1`] = `
 "[tab: Action (selected)]
 [tab: Dossier]
 [tab: Échéancier]
-[tab: Historique]
+[tab: Historique 2 événements]
 ## Action
-### Accès non requis
-Votre intervention n’est pas requise à ce stade du projet."
+### Rien à faire pour vous à cette étape
+Aucune action n’est en attente pour le moment.
+Vous serez notifié lorsque votre intervention sera nécessaire.
+[button: Consulter le dossier]
+[button: Voir l’échéancier]"
 `;
 
 exports[`SB view > Actions tab at LIQUIDATION 1`] = `
 "[tab: Action (selected)]
 [tab: Dossier]
 [tab: Échéancier]
-[tab: Historique]
+[tab: Historique 2 événements]
 ## Action
-### Accès non requis
-Votre intervention n’est pas requise à ce stade du projet."
+### Rien à faire pour vous à cette étape
+Aucune action n’est en attente pour le moment.
+Vous serez notifié lorsque votre intervention sera nécessaire.
+[button: Consulter le dossier]
+[button: Voir l’échéancier]"
 `;
 
 exports[`SB view > Actions tab at READY_FOR_PUBLICATION 1`] = `
 "[tab: Action (selected)]
 [tab: Dossier]
 [tab: Échéancier]
-[tab: Historique]
+[tab: Historique 2 événements]
 ## Action
-### Accès non requis
-Votre intervention n’est pas requise à ce stade du projet."
+### Rien à faire pour vous à cette étape
+En attente du Service des marchés : transmettre, signer et publier l’appel d’offres .
+Vous serez notifié lorsque votre intervention sera nécessaire.
+[button: Consulter le dossier]
+[button: Voir l’échéancier]"
 `;
 
 exports[`SB view > Actions tab at RECEPTION 1`] = `
 "[tab: Action (selected)]
 [tab: Dossier]
 [tab: Échéancier]
-[tab: Historique]
+[tab: Historique 2 événements]
 ## Action
-### Accès non requis
-Votre intervention n’est pas requise à ce stade du projet."
+### Rien à faire pour vous à cette étape
+Aucune action n’est en attente pour le moment.
+Vous serez notifié lorsque votre intervention sera nécessaire.
+[button: Consulter le dossier]
+[button: Voir l’échéancier]"
 `;
 
 exports[`SB view > Actions tab at TENDERING 1`] = `
 "[tab: Action (selected)]
 [tab: Dossier]
 [tab: Échéancier]
-[tab: Historique]
+[tab: Historique 2 événements]
 ## Action
-### Accès non requis
-Votre intervention n’est pas requise à ce stade du projet."
+### Rien à faire pour vous à cette étape
+En attente du Service des marchés : clôturer l’appel d’offres et passer à l’attribution .
+Vous serez notifié lorsque votre intervention sera nécessaire.
+[button: Consulter le dossier]
+[button: Voir l’échéancier]"
 `;
 
 exports[`SB view > Actions tab at VALIDATION_CE 1`] = `
 "[tab: Action (selected)]
 [tab: Dossier]
 [tab: Échéancier]
-[tab: Historique]
+[tab: Historique 2 événements]
 ## Action
-### Accès non requis
-Votre intervention n’est pas requise à ce stade du projet."
+### Rien à faire pour vous à cette étape
+En attente du Contrôleur d’État : examiner et valider le DAO .
+Vous serez notifié lorsque votre intervention sera nécessaire.
+[button: Consulter le dossier]
+[button: Voir l’échéancier]"
 `;
 
 exports[`SB view > Actions tab at VALIDATION_ESTIMATION_SB 1`] = `
-"[tab: Action (selected)]
+"[tab: Action (à vous d’agir) (selected)]
 [tab: Dossier]
 [tab: Échéancier]
-[tab: Historique]
+[tab: Historique 2 événements]
 ## Action
 ### Validation de l’Estimation
 Validez l’estimation ou émettez une réserve. Dans les deux cas, l’appel d’offres est transmis au Service Marché, qui décide de la suite.
@@ -821,10 +888,13 @@ exports[`SB view > Actions tab at VALIDATION_SM 1`] = `
 "[tab: Action (selected)]
 [tab: Dossier]
 [tab: Échéancier]
-[tab: Historique]
+[tab: Historique 2 événements]
 ## Action
-### Accès non requis
-Votre intervention n’est pas requise à ce stade du projet."
+### Rien à faire pour vous à cette étape
+En attente du Service des marchés : valider le DAO .
+Vous serez notifié lorsque votre intervention sera nécessaire.
+[button: Consulter le dossier]
+[button: Voir l’échéancier]"
 `;
 
 exports[`SB view > is not affected by the viewer’s role field (SB view rendered for an ST user) 1`] = `
@@ -832,18 +902,25 @@ exports[`SB view > is not affected by the viewer’s role field (SB view rendere
 [tab: Dossier]
 [tab: Échéancier]
 ## Action
-### Accès non requis
-Votre intervention n’est pas requise à ce stade du projet."
+### Rien à faire pour vous à cette étape
+En attente du Contrôleur d’État : examiner et valider le DAO .
+Vous serez notifié lorsque votre intervention sera nécessaire.
+[button: Consulter le dossier]
+[button: Voir l’échéancier]"
 `;
 
 exports[`SB view > the other tabs, and what they hand to the shared components 1`] = `
 {
   "Action": "## Action
-### Accès non requis
-Votre intervention n’est pas requise à ce stade du projet.",
+### Rien à faire pour vous à cette étape
+En attente du Service technique : signer le(s) contrat(s) (signature technique) .
+En attente du Service des marchés : enregistrer la signature du titulaire .
+Vous serez notifié lorsque votre intervention sera nécessaire.
+[button: Consulter le dossier]
+[button: Voir l’échéancier]",
   "Dossier": "## Dossier
 <DaoDetails canEditDocuments=false project=Project#p1@CONTRACTING user=User#sb1(SB)>",
-  "Historique": "## Historique
+  "Historique 2 événements": "## Historique
 <HistoryLog history=[#h1, #h2] markets=[#m-1, #m-2]>",
   "Échéancier": "## Échéancier
 <ProvisionalTimeline project=Project#p1@CONTRACTING>",
@@ -896,10 +973,10 @@ exports[`SOR actions (payment "En examen SOR") > reject is disabled without a co
 `;
 
 exports[`SOR actions (payment "En examen SOR") > shows the payment file panel 1`] = `
-"[tab: Action (selected)]
+"[tab: Action (à vous d’agir) (selected)]
 [tab: Dossier]
 [tab: Échéancier]
-[tab: Historique]
+[tab: Historique 2 événements]
 ## Action
 ### Dossier de paiement
 Éléments clés pour la validation.
@@ -960,120 +1037,156 @@ exports[`SOR view > Actions tab at AWARDING 1`] = `
 "[tab: Action (selected)]
 [tab: Dossier]
 [tab: Échéancier]
-[tab: Historique]
+[tab: Historique 2 événements]
 ## Action
-### Accès non requis
-Votre intervention n’est pas requise à ce stade du projet."
+### Rien à faire pour vous à cette étape
+En attente du Service des marchés : attribuer les lots .
+Vous serez notifié lorsque votre intervention sera nécessaire.
+[button: Consulter le dossier]
+[button: Voir l’échéancier]"
 `;
 
 exports[`SOR view > Actions tab at CLOSED 1`] = `
 "[tab: Action (selected)]
 [tab: Dossier]
 [tab: Échéancier]
-[tab: Historique]
+[tab: Historique 2 événements]
 ## Action
-### Accès non requis
-Votre intervention n’est pas requise à ce stade du projet."
+### Dossier clôturé
+Plus aucune action n’est attendue sur ce dossier.
+[button: Consulter le dossier]
+[button: Voir l’échéancier]"
 `;
 
 exports[`SOR view > Actions tab at CONTRACTING 1`] = `
 "[tab: Action (selected)]
 [tab: Dossier]
 [tab: Échéancier]
-[tab: Historique]
+[tab: Historique 2 événements]
 ## Action
-### Accès non requis
-Votre intervention n’est pas requise à ce stade du projet."
+### Rien à faire pour vous à cette étape
+En attente du Service technique : signer le(s) contrat(s) (signature technique) .
+En attente du Service des marchés : enregistrer la signature du titulaire .
+Vous serez notifié lorsque votre intervention sera nécessaire.
+[button: Consulter le dossier]
+[button: Voir l’échéancier]"
 `;
 
 exports[`SOR view > Actions tab at ELABORATION 1`] = `
 "[tab: Action (selected)]
 [tab: Dossier]
 [tab: Échéancier]
-[tab: Historique]
+[tab: Historique 2 événements]
 ## Action
-### Accès non requis
-Votre intervention n’est pas requise à ce stade du projet."
+### Rien à faire pour vous à cette étape
+En attente du Service technique : compléter et soumettre le brouillon .
+Vous serez notifié lorsque votre intervention sera nécessaire.
+[button: Consulter le dossier]
+[button: Voir l’échéancier]"
 `;
 
 exports[`SOR view > Actions tab at EXECUTION 1`] = `
 "[tab: Action (selected)]
 [tab: Dossier]
 [tab: Échéancier]
-[tab: Historique]
+[tab: Historique 2 événements]
 ## Action
-### Accès non requis
-Votre intervention n’est pas requise à ce stade du projet."
+### Rien à faire pour vous à cette étape
+Aucune action n’est en attente pour le moment.
+Vous serez notifié lorsque votre intervention sera nécessaire.
+[button: Consulter le dossier]
+[button: Voir l’échéancier]"
 `;
 
 exports[`SOR view > Actions tab at LIQUIDATION 1`] = `
 "[tab: Action (selected)]
 [tab: Dossier]
 [tab: Échéancier]
-[tab: Historique]
+[tab: Historique 2 événements]
 ## Action
-### Accès non requis
-Votre intervention n’est pas requise à ce stade du projet."
+### Rien à faire pour vous à cette étape
+Aucune action n’est en attente pour le moment.
+Vous serez notifié lorsque votre intervention sera nécessaire.
+[button: Consulter le dossier]
+[button: Voir l’échéancier]"
 `;
 
 exports[`SOR view > Actions tab at READY_FOR_PUBLICATION 1`] = `
 "[tab: Action (selected)]
 [tab: Dossier]
 [tab: Échéancier]
-[tab: Historique]
+[tab: Historique 2 événements]
 ## Action
-### Accès non requis
-Votre intervention n’est pas requise à ce stade du projet."
+### Rien à faire pour vous à cette étape
+En attente du Service des marchés : transmettre, signer et publier l’appel d’offres .
+Vous serez notifié lorsque votre intervention sera nécessaire.
+[button: Consulter le dossier]
+[button: Voir l’échéancier]"
 `;
 
 exports[`SOR view > Actions tab at RECEPTION 1`] = `
 "[tab: Action (selected)]
 [tab: Dossier]
 [tab: Échéancier]
-[tab: Historique]
+[tab: Historique 2 événements]
 ## Action
-### Accès non requis
-Votre intervention n’est pas requise à ce stade du projet."
+### Rien à faire pour vous à cette étape
+Aucune action n’est en attente pour le moment.
+Vous serez notifié lorsque votre intervention sera nécessaire.
+[button: Consulter le dossier]
+[button: Voir l’échéancier]"
 `;
 
 exports[`SOR view > Actions tab at TENDERING 1`] = `
 "[tab: Action (selected)]
 [tab: Dossier]
 [tab: Échéancier]
-[tab: Historique]
+[tab: Historique 2 événements]
 ## Action
-### Accès non requis
-Votre intervention n’est pas requise à ce stade du projet."
+### Rien à faire pour vous à cette étape
+En attente du Service des marchés : clôturer l’appel d’offres et passer à l’attribution .
+Vous serez notifié lorsque votre intervention sera nécessaire.
+[button: Consulter le dossier]
+[button: Voir l’échéancier]"
 `;
 
 exports[`SOR view > Actions tab at VALIDATION_CE 1`] = `
 "[tab: Action (selected)]
 [tab: Dossier]
 [tab: Échéancier]
-[tab: Historique]
+[tab: Historique 2 événements]
 ## Action
-### Accès non requis
-Votre intervention n’est pas requise à ce stade du projet."
+### Rien à faire pour vous à cette étape
+En attente du Contrôleur d’État : examiner et valider le DAO .
+Vous serez notifié lorsque votre intervention sera nécessaire.
+[button: Consulter le dossier]
+[button: Voir l’échéancier]"
 `;
 
 exports[`SOR view > Actions tab at VALIDATION_ESTIMATION_SB 1`] = `
 "[tab: Action (selected)]
 [tab: Dossier]
 [tab: Échéancier]
-[tab: Historique]
+[tab: Historique 2 événements]
 ## Action
-### Accès non requis
-Votre intervention n’est pas requise à ce stade du projet."
+### Rien à faire pour vous à cette étape
+En attente du Service budget : valider l’estimation .
+Vous serez notifié lorsque votre intervention sera nécessaire.
+[button: Consulter le dossier]
+[button: Voir l’échéancier]"
 `;
 
 exports[`SOR view > Actions tab at VALIDATION_SM 1`] = `
 "[tab: Action (selected)]
 [tab: Dossier]
 [tab: Échéancier]
-[tab: Historique]
+[tab: Historique 2 événements]
 ## Action
-### Accès non requis
-Votre intervention n’est pas requise à ce stade du projet."
+### Rien à faire pour vous à cette étape
+En attente du Service des marchés : valider le DAO .
+Vous serez notifié lorsque votre intervention sera nécessaire.
+[button: Consulter le dossier]
+[button: Voir l’échéancier]"
 `;
 
 exports[`SOR view > is not affected by the viewer’s role field (SOR view rendered for an ST user) 1`] = `
@@ -1081,18 +1194,25 @@ exports[`SOR view > is not affected by the viewer’s role field (SOR view rende
 [tab: Dossier]
 [tab: Échéancier]
 ## Action
-### Accès non requis
-Votre intervention n’est pas requise à ce stade du projet."
+### Rien à faire pour vous à cette étape
+En attente du Contrôleur d’État : examiner et valider le DAO .
+Vous serez notifié lorsque votre intervention sera nécessaire.
+[button: Consulter le dossier]
+[button: Voir l’échéancier]"
 `;
 
 exports[`SOR view > the other tabs, and what they hand to the shared components 1`] = `
 {
   "Action": "## Action
-### Accès non requis
-Votre intervention n’est pas requise à ce stade du projet.",
+### Rien à faire pour vous à cette étape
+En attente du Service technique : signer le(s) contrat(s) (signature technique) .
+En attente du Service des marchés : enregistrer la signature du titulaire .
+Vous serez notifié lorsque votre intervention sera nécessaire.
+[button: Consulter le dossier]
+[button: Voir l’échéancier]",
   "Dossier": "## Dossier
 <DaoDetails canEditDocuments=false project=Project#p1@CONTRACTING user=User#sor1(SOR)>",
-  "Historique": "## Historique
+  "Historique 2 événements": "## Historique
 <HistoryLog history=[#h1, #h2] markets=[#m-1, #m-2]>",
   "Échéancier": "## Échéancier
 <ProvisionalTimeline project=Project#p1@CONTRACTING>",
@@ -1177,10 +1297,10 @@ exports[`TP actions (payment "En examen TP") > reject the payment with a comment
 `;
 
 exports[`TP actions (payment "En examen TP") > shows the payment approval panel 1`] = `
-"[tab: Action (selected)]
+"[tab: Action (à vous d’agir) (selected)]
 [tab: Dossier]
 [tab: Échéancier]
-[tab: Historique]
+[tab: Historique 2 événements]
 ## Action
 ### Dossier de paiement
 Détails du paiement à valider.
@@ -1208,120 +1328,156 @@ exports[`TP view > Actions tab at AWARDING 1`] = `
 "[tab: Action (selected)]
 [tab: Dossier]
 [tab: Échéancier]
-[tab: Historique]
+[tab: Historique 2 événements]
 ## Action
-### Accès non requis
-Votre intervention n’est pas requise à ce stade du projet."
+### Rien à faire pour vous à cette étape
+En attente du Service des marchés : attribuer les lots .
+Vous serez notifié lorsque votre intervention sera nécessaire.
+[button: Consulter le dossier]
+[button: Voir l’échéancier]"
 `;
 
 exports[`TP view > Actions tab at CLOSED 1`] = `
 "[tab: Action (selected)]
 [tab: Dossier]
 [tab: Échéancier]
-[tab: Historique]
+[tab: Historique 2 événements]
 ## Action
-### Accès non requis
-Votre intervention n’est pas requise à ce stade du projet."
+### Dossier clôturé
+Plus aucune action n’est attendue sur ce dossier.
+[button: Consulter le dossier]
+[button: Voir l’échéancier]"
 `;
 
 exports[`TP view > Actions tab at CONTRACTING 1`] = `
 "[tab: Action (selected)]
 [tab: Dossier]
 [tab: Échéancier]
-[tab: Historique]
+[tab: Historique 2 événements]
 ## Action
-### Accès non requis
-Votre intervention n’est pas requise à ce stade du projet."
+### Rien à faire pour vous à cette étape
+En attente du Service technique : signer le(s) contrat(s) (signature technique) .
+En attente du Service des marchés : enregistrer la signature du titulaire .
+Vous serez notifié lorsque votre intervention sera nécessaire.
+[button: Consulter le dossier]
+[button: Voir l’échéancier]"
 `;
 
 exports[`TP view > Actions tab at ELABORATION 1`] = `
 "[tab: Action (selected)]
 [tab: Dossier]
 [tab: Échéancier]
-[tab: Historique]
+[tab: Historique 2 événements]
 ## Action
-### Accès non requis
-Votre intervention n’est pas requise à ce stade du projet."
+### Rien à faire pour vous à cette étape
+En attente du Service technique : compléter et soumettre le brouillon .
+Vous serez notifié lorsque votre intervention sera nécessaire.
+[button: Consulter le dossier]
+[button: Voir l’échéancier]"
 `;
 
 exports[`TP view > Actions tab at EXECUTION 1`] = `
 "[tab: Action (selected)]
 [tab: Dossier]
 [tab: Échéancier]
-[tab: Historique]
+[tab: Historique 2 événements]
 ## Action
-### Accès non requis
-Votre intervention n’est pas requise à ce stade du projet."
+### Rien à faire pour vous à cette étape
+Aucune action n’est en attente pour le moment.
+Vous serez notifié lorsque votre intervention sera nécessaire.
+[button: Consulter le dossier]
+[button: Voir l’échéancier]"
 `;
 
 exports[`TP view > Actions tab at LIQUIDATION 1`] = `
 "[tab: Action (selected)]
 [tab: Dossier]
 [tab: Échéancier]
-[tab: Historique]
+[tab: Historique 2 événements]
 ## Action
-### Accès non requis
-Votre intervention n’est pas requise à ce stade du projet."
+### Rien à faire pour vous à cette étape
+Aucune action n’est en attente pour le moment.
+Vous serez notifié lorsque votre intervention sera nécessaire.
+[button: Consulter le dossier]
+[button: Voir l’échéancier]"
 `;
 
 exports[`TP view > Actions tab at READY_FOR_PUBLICATION 1`] = `
 "[tab: Action (selected)]
 [tab: Dossier]
 [tab: Échéancier]
-[tab: Historique]
+[tab: Historique 2 événements]
 ## Action
-### Accès non requis
-Votre intervention n’est pas requise à ce stade du projet."
+### Rien à faire pour vous à cette étape
+En attente du Service des marchés : transmettre, signer et publier l’appel d’offres .
+Vous serez notifié lorsque votre intervention sera nécessaire.
+[button: Consulter le dossier]
+[button: Voir l’échéancier]"
 `;
 
 exports[`TP view > Actions tab at RECEPTION 1`] = `
 "[tab: Action (selected)]
 [tab: Dossier]
 [tab: Échéancier]
-[tab: Historique]
+[tab: Historique 2 événements]
 ## Action
-### Accès non requis
-Votre intervention n’est pas requise à ce stade du projet."
+### Rien à faire pour vous à cette étape
+Aucune action n’est en attente pour le moment.
+Vous serez notifié lorsque votre intervention sera nécessaire.
+[button: Consulter le dossier]
+[button: Voir l’échéancier]"
 `;
 
 exports[`TP view > Actions tab at TENDERING 1`] = `
 "[tab: Action (selected)]
 [tab: Dossier]
 [tab: Échéancier]
-[tab: Historique]
+[tab: Historique 2 événements]
 ## Action
-### Accès non requis
-Votre intervention n’est pas requise à ce stade du projet."
+### Rien à faire pour vous à cette étape
+En attente du Service des marchés : clôturer l’appel d’offres et passer à l’attribution .
+Vous serez notifié lorsque votre intervention sera nécessaire.
+[button: Consulter le dossier]
+[button: Voir l’échéancier]"
 `;
 
 exports[`TP view > Actions tab at VALIDATION_CE 1`] = `
 "[tab: Action (selected)]
 [tab: Dossier]
 [tab: Échéancier]
-[tab: Historique]
+[tab: Historique 2 événements]
 ## Action
-### Accès non requis
-Votre intervention n’est pas requise à ce stade du projet."
+### Rien à faire pour vous à cette étape
+En attente du Contrôleur d’État : examiner et valider le DAO .
+Vous serez notifié lorsque votre intervention sera nécessaire.
+[button: Consulter le dossier]
+[button: Voir l’échéancier]"
 `;
 
 exports[`TP view > Actions tab at VALIDATION_ESTIMATION_SB 1`] = `
 "[tab: Action (selected)]
 [tab: Dossier]
 [tab: Échéancier]
-[tab: Historique]
+[tab: Historique 2 événements]
 ## Action
-### Accès non requis
-Votre intervention n’est pas requise à ce stade du projet."
+### Rien à faire pour vous à cette étape
+En attente du Service budget : valider l’estimation .
+Vous serez notifié lorsque votre intervention sera nécessaire.
+[button: Consulter le dossier]
+[button: Voir l’échéancier]"
 `;
 
 exports[`TP view > Actions tab at VALIDATION_SM 1`] = `
 "[tab: Action (selected)]
 [tab: Dossier]
 [tab: Échéancier]
-[tab: Historique]
+[tab: Historique 2 événements]
 ## Action
-### Accès non requis
-Votre intervention n’est pas requise à ce stade du projet."
+### Rien à faire pour vous à cette étape
+En attente du Service des marchés : valider le DAO .
+Vous serez notifié lorsque votre intervention sera nécessaire.
+[button: Consulter le dossier]
+[button: Voir l’échéancier]"
 `;
 
 exports[`TP view > is not affected by the viewer’s role field (TP view rendered for an ST user) 1`] = `
@@ -1329,18 +1485,25 @@ exports[`TP view > is not affected by the viewer’s role field (TP view rendere
 [tab: Dossier]
 [tab: Échéancier]
 ## Action
-### Accès non requis
-Votre intervention n’est pas requise à ce stade du projet."
+### Rien à faire pour vous à cette étape
+En attente du Contrôleur d’État : examiner et valider le DAO .
+Vous serez notifié lorsque votre intervention sera nécessaire.
+[button: Consulter le dossier]
+[button: Voir l’échéancier]"
 `;
 
 exports[`TP view > the other tabs, and what they hand to the shared components 1`] = `
 {
   "Action": "## Action
-### Accès non requis
-Votre intervention n’est pas requise à ce stade du projet.",
+### Rien à faire pour vous à cette étape
+En attente du Service technique : signer le(s) contrat(s) (signature technique) .
+En attente du Service des marchés : enregistrer la signature du titulaire .
+Vous serez notifié lorsque votre intervention sera nécessaire.
+[button: Consulter le dossier]
+[button: Voir l’échéancier]",
   "Dossier": "## Dossier
 <DaoDetails canEditDocuments=false project=Project#p1@CONTRACTING user=User#tp1(TP)>",
-  "Historique": "## Historique
+  "Historique 2 événements": "## Historique
 <HistoryLog history=[#h1, #h2] markets=[#m-1, #m-2]>",
   "Échéancier": "## Échéancier
 <ProvisionalTimeline project=Project#p1@CONTRACTING>",

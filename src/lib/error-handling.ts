@@ -3,6 +3,7 @@
  */
 
 import { ERROR_DICTIONARY } from '@/lib/error-dictionary';
+import { ApiError } from '@/lib/api-error';
 
 export interface ErrorDetails {
   code: string;
@@ -42,6 +43,16 @@ export const DEFAULT_RETRY_CONFIG: RetryConfig = {
  * Categorizes errors and provides user-friendly messages using the error dictionary
  */
 export function categorizeError(error: unknown): ErrorDetails {
+  // A refused write already carries its French message (lib/api-error.ts); the keyword rules below would
+  // misread it (a French "invalide", a name containing "admin"…)
+  if (error instanceof ApiError) {
+    return {
+      code: `API_${error.status}`,
+      message: error.serverMessage || error.message,
+      userMessage: error.message,
+      retryable: error.status === 0 || error.status >= 500,
+    };
+  }
   if (error instanceof Error) {
     const message = error.message.toLowerCase();
 

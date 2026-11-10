@@ -187,16 +187,20 @@ export function DocumentsSection({
       });
   };
 
-  const onPreviewRead = (doc: DossierDocument) => (how: 'viewed' | 'downloaded') => {
-    if (reader && pieceOf(doc.category).mustRead && doc.uploadedBy !== user?.id && !isConsulted(doc.id)) {
-      void Promise.resolve(markAsConsulted(doc.id, how)).then(recorded => {
-        if (recorded === false) {
-          setAnnounce(`La lecture de ${doc.name} n’a pas été enregistrée.`);
-          fail(`La lecture de « ${doc.name} » n’a pas été enregistrée. Rouvrez le document pour réessayer.`);
-        } else setAnnounce(`${doc.name} enregistré comme lu.`);
-      });
-    }
-  };
+  /** Records a required read; resolves to whether the server has it (undefined: nothing to record). */
+  const onPreviewRead =
+    (doc: DossierDocument, { inDialog = false } = {}) =>
+    async (how: 'viewed' | 'downloaded'): Promise<boolean | undefined> => {
+      if (!(reader && pieceOf(doc.category).mustRead && doc.uploadedBy !== user?.id) || isConsulted(doc.id)) return undefined;
+      const recorded = (await markAsConsulted(doc.id, how)) !== false;
+      if (!recorded) {
+        setAnnounce(`La lecture de ${doc.name} n’a pas été enregistrée.`);
+        // the dialog shows it with its own retry; a download from the row has only this toast to say so
+        if (!inDialog)
+          fail(`La lecture de « ${doc.name} » n’a pas été enregistrée. Téléchargez-le ou ouvrez-le à nouveau pour réessayer.`);
+      } else setAnnounce(`${doc.name} enregistré comme lu.`);
+      return recorded;
+    };
 
   const fail = (message: string | null) =>
     message && toast({ variant: 'destructive', title: 'Action impossible', description: message });
@@ -314,7 +318,7 @@ export function DocumentsSection({
           <PreviewDialog
             doc={preview}
             readRequired={reader && pieceOf(preview.category).mustRead && preview.uploadedBy !== user?.id}
-            onRead={onPreviewRead(preview)}
+            onRead={onPreviewRead(preview, { inDialog: true })}
             onCloseAutoFocus={e => {
               e.preventDefault();
               returnFocus.current?.focus();
@@ -507,7 +511,7 @@ export function DocumentsSection({
                 setDownloading(d => ({ ...d, [doc.id]: true }));
                 try {
                   saveBlob(await fetchFile(doc), doc.name);
-                  onPreviewRead(doc)('downloaded'); // opened in Word or Excel: counts as read when it must
+                  void onPreviewRead(doc)('downloaded'); // opened in Word or Excel: counts as read when it must
                 } catch {
                   fail('Le téléchargement a échoué.');
                 } finally {

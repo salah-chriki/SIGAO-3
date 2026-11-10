@@ -19,6 +19,7 @@ import { ActionDialogWithDate } from '@/components/shared/action-dialog-with-dat
 import { toApiDate } from '@/lib/formatDateTime';
 import { Tabs } from '@/components/ui/tabs';
 import { DaoTabPanel, DaoTabsList, useDaoTab, type DaoTab } from './dao-tabs';
+import { NoActionPanel } from './no-action-panel';
 import { HistoryLog } from '@/components/shared/history-log';
 import { DaoDetails } from './dao-details';
 import { ProvisionalTimeline } from './provisional-timeline';
@@ -103,8 +104,7 @@ export default function TpDaoView({ project, user }: TpDaoViewProps) {
 
   const handleRejectPayment = async (submissionDate: Date) => {
     if (!comments) {
-      const errorDetails = handleApiError(new Error('La raison du rejet est obligatoire.'), 'validation de formulaire');
-      toast({ variant: 'destructive', title: 'Erreur', description: errorDetails.userMessage });
+      toast({ variant: 'destructive', title: 'Erreur', description: 'La raison du rejet est obligatoire.' });
       return;
     }
     if (!project.payment) return;
@@ -146,18 +146,11 @@ export default function TpDaoView({ project, user }: TpDaoViewProps) {
 
   return (
     <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
-      <DaoTabsList tabs={tabs} />
+      <DaoTabsList tabs={tabs} project={project} user={user} />
 
       <DaoTabPanel value="actions">
         {!isPaymentStage ? (
-          <Card>
-            <CardHeader>
-              <CardTitle>Accès non requis</CardTitle>
-            </CardHeader>
-            <CardContent>
-              <p className="text-muted-foreground">Votre intervention n’est pas requise à ce stade du projet.</p>
-            </CardContent>
-          </Card>
+          <NoActionPanel project={project} onOpenTab={setActiveTab} />
         ) : (
           <div className="grid md:grid-cols-2 gap-6">
             <Card>

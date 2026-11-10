@@ -125,7 +125,7 @@ export default function AdminDaoView({ project, user }: AdminDaoViewProps) {
 
   return (
     <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
-      <DaoTabsList tabs={tabs} />
+      <DaoTabsList tabs={tabs} project={project} user={user} />
       <DaoTabPanel value="dao">
         <DaoDetails project={project} user={user} canEditDocuments={false}>
           <Alert variant="default" className="bg-primary-subtle border-primary-border mt-6">

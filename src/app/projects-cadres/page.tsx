@@ -10,7 +10,10 @@ import { useToast } from '@/hooks/use-toast';
 import { useErrorHandler } from '@/hooks/useErrorHandler';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { PlusCircle, CalendarIcon } from 'lucide-react';
+import { PlusCircle } from 'lucide-react';
+import { FormField } from '@/components/ui/form-field';
+import { DateField } from '@/components/ui/date-field';
+import { categorizeError } from '@/lib/error-handling';
 import {
   Dialog,
   DialogContent,
@@ -29,8 +32,6 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { PriorityBadge, YesNoBadge } from '@/components/ui/status-badge';
 import { PageHeader } from '@/components/ui/page-header';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
-import { Calendar } from '@/components/ui/calendar';
 import { cn } from '@/lib/utils';
 import { useRouter } from 'next/navigation';
 import { TransitionLink } from '@/components/shared/transition-link';
@@ -69,7 +70,7 @@ const passationModes: PassationMode[] = ['AO', 'BC'];
 
 function ProjectsCadresPage() {
   const { toast } = useToast();
-  const { handleApiError, showSuccess } = useErrorHandler();
+  const { showSuccess } = useErrorHandler();
   const router = useRouter();
   const { user: currentUser } = useAuthStore();
   const { projectMasters, addProjectMaster, updateProjectMaster, deleteProjectMaster } = useProjectMasterStore();
@@ -78,7 +79,7 @@ function ProjectsCadresPage() {
 
   // Dialog and form state
   const [isDialogOpen, setIsDialogOpen] = useState(false);
-  const [isDatePickerOpen, setIsDatePickerOpen] = useState(false);
+
   const [editingProject, setEditingProject] = useState<ProjectMaster | null>(null);
   const [deletingProject, setDeletingProject] = useState<ProjectMaster | null>(null);
 
@@ -204,13 +205,25 @@ function ProjectsCadresPage() {
     return `${directionAbbr}-${divisionAbbr}-${timestamp}`;
   };
 
+  // Errors of the dialog keyed by field id, shown after a first attempt (the Save button used to be greyed out
+  // without saying what was missing)
+  const [showErrors, setShowErrors] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const formErrors: Record<string, string> = {};
+  if (!title.trim()) formErrors['pm-title'] = 'Saisissez le titre du projet.';
+  else if (title.trim().length > 200) formErrors['pm-title'] = 'Le titre ne peut pas dépasser 200 caractères.';
+  if (!directionId) formErrors['pm-direction'] = 'Choisissez la direction.';
+  if (!divisionId) formErrors['pm-division'] = 'Choisissez la division.';
+  if (!expectedLaunchDate) formErrors['pm-launch-date'] = 'Saisissez la date prévue pour le lancement (jj/mm/aaaa).';
+  const visibleErrors = showErrors ? formErrors : {};
+
   const handleSave = async () => {
-    if (!title || !directionId || !divisionId || !expectedLaunchDate) {
-      const errorDetails = handleApiError(
-        new Error('Veuillez remplir tous les champs obligatoires.'),
-        'validation de formulaire'
-      );
-      toast({ variant: 'destructive', title: 'Erreur', description: errorDetails.userMessage });
+    // a double click used to create the project twice
+    if (saving) return;
+    if (Object.keys(formErrors).length > 0) {
+      setShowErrors(true);
+      const first = Object.keys(formErrors)[0];
+      requestAnimationFrame(() => document.getElementById(first)?.focus());
       return;
     }
 
@@ -218,13 +231,11 @@ function ProjectsCadresPage() {
     const directionAbbr = directionMap.get(directionId) || 'DIR';
     const divisionAbbr = divisionMap.get(divisionId) || 'DIV';
 
-    // Always generate a new identifier
-    const projectIdentifier = generateProjectIdentifier(directionAbbr, divisionAbbr);
-
     const projectData: Omit<ProjectMaster, 'id' | 'createdAt' | 'updatedAt'> = {
-      identifier: projectIdentifier,
-      title,
-      description,
+      // a new project gets its identifier here; an edited one keeps its own (the server never changes it)
+      identifier: editingProject?.identifier ?? generateProjectIdentifier(directionAbbr, divisionAbbr),
+      title: title.trim(),
+      description: description.trim(),
       directionId,
       divisionId,
       priority,
@@ -232,17 +243,18 @@ function ProjectsCadresPage() {
       nature,
       passationMode,
       isPpm,
-    };
+    } as Omit<ProjectMaster, 'id' | 'createdAt' | 'updatedAt'>;
 
+    setSaving(true);
     try {
       if (editingProject) {
         await updateProjectMaster(editingProject.id, projectData);
         reload();
-        showSuccess('Succès', 'Projet mis à jour.');
+        showSuccess('Projet mis à jour', `« ${projectData.title} » a été enregistré.`);
       } else {
         await addProjectMaster(projectData);
         reload();
-        showSuccess('Succès', 'Projet créé avec succès.');
+        showSuccess('Projet créé', `« ${projectData.title} » a été créé.`);
       }
       // Only on success: on an error the dialog stays open with what the user typed
       projectDraft.clear();
@@ -251,12 +263,13 @@ function ProjectsCadresPage() {
     } catch (error) {
       console.error('Failed to save project:', error);
       if (isRedirectError(error)) return;
-      const errorDetails = handleApiError(error, editingProject ? 'mise à jour projet' : 'création projet');
       toast({
         variant: 'destructive',
-        title: 'Erreur',
-        description: errorDetails.userMessage,
+        title: editingProject ? 'Mise à jour impossible' : 'Création impossible',
+        description: categorizeError(error).userMessage,
       });
+    } finally {
+      setSaving(false);
     }
   };
 
@@ -287,12 +300,7 @@ function ProjectsCadresPage() {
       showSuccess('Supprimé', 'Le projet a été supprimé.');
     } catch (error) {
       console.error('Error deleting project:', error);
-      const errorDetails = handleApiError(error, 'suppression projet');
-      toast({
-        variant: 'destructive',
-        title: 'Erreur',
-        description: errorDetails.userMessage,
-      });
+      toast({ variant: 'destructive', title: 'Suppression impossible', description: categorizeError(error).userMessage });
     } finally {
       setDeletingProject(null);
     }
@@ -330,171 +338,166 @@ function ProjectsCadresPage() {
               </DialogTrigger>
               <DialogContent className="sm:max-w-2xl">
                 <DialogHeader>
-                  <DialogTitle>{editingProject ? 'Modifier' : 'Créer'} un Projet</DialogTitle>
-                  <DialogDescription>Remplissez les détails ci-dessous.</DialogDescription>
+                  <DialogTitle>{editingProject ? 'Modifier un projet' : 'Créer un projet'}</DialogTitle>
+                  <DialogDescription>
+                    Remplissez les détails ci-dessous. Les champs marqués d’un * sont obligatoires.
+                  </DialogDescription>
                 </DialogHeader>
                 <DraftRestoreBanner draft={projectDraft} onRestore={restoreProjectDraft} />
-                <div className="grid gap-4 py-4">
-                  {/* Identifier is auto-generated and not editable */}
-                  {editingProject && (
-                    <div className="grid grid-cols-2 gap-4">
-                      <div className="space-y-2">
-                        <Label htmlFor="identifier">Identifiant</Label>
-                        <Input id="identifier" value={editingProject.identifier} readOnly />
-                        <p className="text-sm text-muted-foreground">
-                          L’identifiant est généré automatiquement et ne peut pas être modifié.
-                        </p>
-                      </div>
+                <form
+                  id="project-master-form"
+                  noValidate
+                  aria-busy={saving}
+                  onSubmit={e => {
+                    e.preventDefault();
+                    void handleSave();
+                  }}
+                >
+                  <fieldset disabled={saving} className="grid min-w-0 gap-4 py-4">
+                    {editingProject && (
+                      <FormField
+                        id="identifier"
+                        label="Identifiant"
+                        hint="Généré automatiquement, il ne peut pas être modifié."
+                        className="md:w-1/2"
+                      >
+                        <Input value={editingProject.identifier} readOnly />
+                      </FormField>
+                    )}
+                    <FormField id="pm-title" label="Titre" required error={visibleErrors['pm-title']}>
+                      <Input value={title} onChange={e => setTitle(e.target.value)} maxLength={200} />
+                    </FormField>
+                    <FormField id="pm-description" label="Description">
+                      <Textarea value={description} onChange={e => setDescription(e.target.value)} />
+                    </FormField>
+                    <div className="grid gap-4 md:grid-cols-2">
+                      <FormField id="pm-direction" label="Direction" required error={visibleErrors['pm-direction']}>
+                        {control => (
+                          <Select value={directionId} onValueChange={handleDirectionChange} disabled={saving}>
+                            <SelectTrigger {...control}>
+                              <SelectValue placeholder="Sélectionner une direction…" />
+                            </SelectTrigger>
+                            <SelectContent>
+                              {operationalDirections.map(d => (
+                                <SelectItem key={d.id} value={d.id}>
+                                  {d.abbreviation}
+                                </SelectItem>
+                              ))}
+                            </SelectContent>
+                          </Select>
+                        )}
+                      </FormField>
+                      <FormField
+                        id="pm-division"
+                        label="Division"
+                        hint={directionId ? undefined : 'Choisissez d’abord la direction.'}
+                        required
+                        error={visibleErrors['pm-division']}
+                      >
+                        {control => (
+                          <Select value={divisionId} onValueChange={setDivisionId} disabled={!directionId || saving}>
+                            <SelectTrigger {...control}>
+                              <SelectValue placeholder="Sélectionner une division…" />
+                            </SelectTrigger>
+                            <SelectContent>
+                              {availableDivisions.map(d => (
+                                <SelectItem key={d.id} value={d.id}>
+                                  {d.abbreviation}
+                                </SelectItem>
+                              ))}
+                            </SelectContent>
+                          </Select>
+                        )}
+                      </FormField>
                     </div>
-                  )}
-                  <div className="grid grid-cols-1">
-                    <div className="space-y-2">
-                      <Label htmlFor="title">Titre *</Label>
-                      <Input id="title" value={title} onChange={e => setTitle(e.target.value)} />
+                    <div className="grid gap-4 md:grid-cols-2">
+                      <FormField id="pm-priority" label="Priorité">
+                        {control => (
+                          <Select value={priority} onValueChange={v => setPriority(v as Priority)} disabled={saving}>
+                            <SelectTrigger {...control}>
+                              <SelectValue />
+                            </SelectTrigger>
+                            <SelectContent>
+                              {priorities.map(p => (
+                                <SelectItem key={p} value={p}>
+                                  {p}
+                                </SelectItem>
+                              ))}
+                            </SelectContent>
+                          </Select>
+                        )}
+                      </FormField>
+                      <FormField
+                        id="pm-launch-date"
+                        label="Date prévue pour le lancement"
+                        required
+                        error={visibleErrors['pm-launch-date']}
+                      >
+                        <DateField value={expectedLaunchDate} onChange={setExpectedLaunchDate} />
+                      </FormField>
                     </div>
-                  </div>
-                  <div className="space-y-2">
-                    <Label htmlFor="description">Description</Label>
-                    <Textarea id="description" value={description} onChange={e => setDescription(e.target.value)} />
-                  </div>
-                  <div className="grid grid-cols-2 gap-4">
-                    <div className="space-y-2">
-                      <Label htmlFor="direction">Direction *</Label>
-                      <Select value={directionId} onValueChange={handleDirectionChange}>
-                        <SelectTrigger>
-                          <SelectValue placeholder="Sélectionner…" />
-                        </SelectTrigger>
-                        <SelectContent>
-                          {operationalDirections.map(d => (
-                            <SelectItem key={d.id} value={d.id}>
-                              {d.abbreviation}
-                            </SelectItem>
-                          ))}
-                        </SelectContent>
-                      </Select>
-                    </div>
-                    <div className="space-y-2">
-                      <Label htmlFor="division">Division *</Label>
-                      <Select value={divisionId} onValueChange={setDivisionId} disabled={!directionId}>
-                        <SelectTrigger>
-                          <SelectValue placeholder="Sélectionner…" />
-                        </SelectTrigger>
-                        <SelectContent>
-                          {availableDivisions.map(d => (
-                            <SelectItem key={d.id} value={d.id}>
-                              {d.abbreviation}
-                            </SelectItem>
-                          ))}
-                        </SelectContent>
-                      </Select>
-                    </div>
-                  </div>
-                  <div className="grid grid-cols-2 gap-4">
-                    <div className="space-y-2">
-                      <Label htmlFor="priority">Priorité</Label>
-                      <Select value={priority} onValueChange={v => setPriority(v as Priority)}>
-                        <SelectTrigger>
-                          <SelectValue />
-                        </SelectTrigger>
-                        <SelectContent>
-                          {priorities.map(p => (
-                            <SelectItem key={p} value={p}>
-                              {p}
-                            </SelectItem>
-                          ))}
-                        </SelectContent>
-                      </Select>
-                    </div>
-                    <div className="space-y-2">
-                      <Label htmlFor="start-date">Date prévue pour le lancement *</Label>
-                      <Popover open={isDatePickerOpen} onOpenChange={setIsDatePickerOpen}>
-                        <PopoverTrigger asChild>
-                          <Button
-                            variant="outline"
-                            className={cn(
-                              'w-full justify-start text-left font-normal',
-                              !expectedLaunchDate && 'text-muted-foreground'
-                            )}
+                    <div className="grid gap-4 md:grid-cols-2">
+                      <FormField id="pm-nature" label="Nature des travaux">
+                        {control => (
+                          <Select value={nature} onValueChange={v => setNature(v as Nature)} disabled={saving}>
+                            <SelectTrigger {...control}>
+                              <SelectValue />
+                            </SelectTrigger>
+                            <SelectContent>
+                              {natures.map(p => (
+                                <SelectItem key={p} value={p}>
+                                  {p}
+                                </SelectItem>
+                              ))}
+                            </SelectContent>
+                          </Select>
+                        )}
+                      </FormField>
+                      <FormField id="pm-passation" label="Mode de passation">
+                        {control => (
+                          <Select
+                            value={passationMode}
+                            onValueChange={v => setPassationMode(v as PassationMode)}
+                            disabled={saving}
                           >
-                            <CalendarIcon className="mr-2 h-4 w-4" />
-                            {expectedLaunchDate ? (
-                              formatDateTime(expectedLaunchDate, 'd MMMM yyyy')
-                            ) : (
-                              <span>Choisir une date</span>
-                            )}
-                          </Button>
-                        </PopoverTrigger>
-                        <PopoverContent className="w-auto p-0">
-                          <Calendar
-                            mode="single"
-                            selected={expectedLaunchDate}
-                            onSelect={date => {
-                              if (date) {
-                                setExpectedLaunchDate(date);
-                              }
-                              setIsDatePickerOpen(false);
-                            }}
-                            initialFocus
-                          />
-                        </PopoverContent>
-                      </Popover>
+                            <SelectTrigger {...control}>
+                              <SelectValue />
+                            </SelectTrigger>
+                            <SelectContent>
+                              {passationModes.map(p => (
+                                <SelectItem key={p} value={p}>
+                                  {p === 'AO' ? 'AO – Appel d’offres' : 'BC – Bon de commande'}
+                                </SelectItem>
+                              ))}
+                            </SelectContent>
+                          </Select>
+                        )}
+                      </FormField>
                     </div>
-                  </div>
-                  <div className="grid grid-cols-2 gap-4">
-                    <div className="space-y-2">
-                      <Label htmlFor="nature">Nature des travaux</Label>
-                      <Select value={nature} onValueChange={v => setNature(v as Nature)}>
-                        <SelectTrigger>
-                          <SelectValue />
-                        </SelectTrigger>
-                        <SelectContent>
-                          {natures.map(p => (
-                            <SelectItem key={p} value={p}>
-                              {p}
-                            </SelectItem>
-                          ))}
-                        </SelectContent>
-                      </Select>
+                    <div className="flex min-h-11 items-center gap-3">
+                      <Switch id="ppm-switch" checked={isPpm} onCheckedChange={setIsPpm} />
+                      <Label htmlFor="ppm-switch">Projet inscrit au PPM (programme prévisionnel des marchés)</Label>
                     </div>
-                    <div className="space-y-2">
-                      <Label htmlFor="passationMode">Mode de passation</Label>
-                      <Select value={passationMode} onValueChange={v => setPassationMode(v as PassationMode)}>
-                        <SelectTrigger>
-                          <SelectValue />
-                        </SelectTrigger>
-                        <SelectContent>
-                          {passationModes.map(p => (
-                            <SelectItem key={p} value={p}>
-                              {p}
-                            </SelectItem>
-                          ))}
-                        </SelectContent>
-                      </Select>
-                    </div>
-                  </div>
-                  <div className="flex items-center space-x-2">
-                    <Switch id="ppm-switch" checked={isPpm} onCheckedChange={setIsPpm} />
-                    <Label htmlFor="ppm-switch">Projet PPM</Label>
-                  </div>
-                </div>
+                  </fieldset>
+                </form>
                 <DialogFooter className="items-center gap-2">
                   <div className="mr-auto">
                     <DraftSavedStatus savedAt={projectDraft.savedAt} />
                   </div>
-                  <DialogClose asChild>
-                    <Button
-                      variant="outline"
-                      onClick={() => {
-                        // Cancelling on purpose drops the draft; Escape or a click outside keeps it
-                        projectDraft.clear();
-                        setIsDialogOpen(false);
-                      }}
-                    >
-                      Annuler
-                    </Button>
-                  </DialogClose>
-                  <Button onClick={handleSave} disabled={!title || !directionId || !divisionId || !expectedLaunchDate}>
-                    Sauvegarder
+                  <Button
+                    variant="outline"
+                    disabled={saving}
+                    onClick={() => {
+                      // Cancelling on purpose drops the draft; Escape or a click outside keeps it
+                      projectDraft.clear();
+                      setIsDialogOpen(false);
+                      resetForm();
+                    }}
+                  >
+                    Annuler
+                  </Button>
+                  <Button type="submit" form="project-master-form" loading={saving}>
+                    {editingProject ? 'Enregistrer les modifications' : 'Créer le projet'}
                   </Button>
                 </DialogFooter>
               </DialogContent>

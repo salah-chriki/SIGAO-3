@@ -1,3 +1,4 @@
+import { withMutateApi } from '@/test/characterization/with-mutate-api';
 /**
  * The API as the /dao/[id] page sees it, in memory. Imports nothing from the app: `vi.mock('@/lib/api')` loads it,
  * and the stores import '@/lib/api' themselves.
@@ -81,5 +82,5 @@ export async function fakeApi(path: string, options: RequestInit = {}) {
 }
 
 export function apiMock() {
-  return { fetchFromApi: vi.fn(fakeApi) };
+  return withMutateApi({ fetchFromApi: vi.fn(fakeApi) });
 }

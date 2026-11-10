@@ -39,7 +39,8 @@ function Calendar({
         head_row: 'flex',
         head_cell: 'text-muted-foreground rounded-md w-9 font-normal text-sm',
         row: 'flex w-full mt-2',
-        cell: 'h-7 w-9',
+        // as tall as its day button (h-7 let the 36 px days overlap the next row)
+        cell: 'h-9 w-9 p-0',
         day: cn(buttonVariants({ variant: 'ghost' }), 'h-9 w-9 p-0 font-normal aria-selected:opacity-100'),
         day_today:
           'aria-selected:bg-primary aria-selected:text-primary-foreground [&:not([aria-selected])]:bg-primary-subtle [&:not([aria-selected])]:text-primary-text',
@@ -54,8 +55,10 @@ function Calendar({
         IconLeft: ({ className, ...props }) => <ChevronLeft className={cn('h-4 w-4', className)} {...props} />,
         IconRight: ({ className, ...props }) => <ChevronRight className={cn('h-4 w-4', className)} {...props} />,
       }}
+      // opens on the selected day's month unless the caller says otherwise (it used to override the caller's
+      // defaultMonth, and to pass a range or a list of days as if it were one date)
+      defaultMonth={props.defaultMonth ?? (props.selected instanceof Date ? props.selected : undefined)}
       {...props}
-      defaultMonth={props.selected as Date}
     />
   );
 }

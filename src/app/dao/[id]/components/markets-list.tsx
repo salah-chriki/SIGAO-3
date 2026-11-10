@@ -1,11 +1,9 @@
 'use client';
 
-import { useState } from 'react';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Badge } from '@/components/ui/badge';
 import type { Market } from '@/models/project';
-import { ChevronDown, ChevronUp } from 'lucide-react';
-import { Button } from '@/components/ui/button';
+import { DossierSection } from './dossier-section';
 import { formatDateTime } from '@/lib/formatDateTime';
 import { formatMAD, formatAmount } from '@/lib/format-amount';
 
@@ -20,13 +18,9 @@ interface MarketsListProps {
  * Shows market reference, lots, stage, and contract status in a table format
  */
 export function MarketsList({ markets, title, defaultCollapsed = false }: MarketsListProps) {
-  const [isCollapsed, setIsCollapsed] = useState(defaultCollapsed);
-
   if (!markets || markets.length === 0) {
     return null;
   }
-
-  const displayTitle = title || (markets.length === 1 ? 'Marché unique' : `${markets.length} Marchés`);
 
   // Calculate total based on awarded bid amounts
   const totalBudget = markets.reduce((sum, market) => {
@@ -84,87 +78,74 @@ export function MarketsList({ markets, title, defaultCollapsed = false }: Market
   };
 
   return (
-    <div className="space-y-3">
-      <div className="flex items-center justify-between">
-        <div className="flex items-center gap-2">
-          <h4 className="text-sm font-medium text-muted-foreground">Marchés ({displayTitle})</h4>
-          <Button
-            variant="ghost"
-            size="icon-sm"
-            onClick={() => setIsCollapsed(!isCollapsed)}
-            aria-expanded={!isCollapsed}
-            aria-label={isCollapsed ? 'Afficher la liste' : 'Masquer la liste'}
-          >
-            {isCollapsed ? <ChevronDown aria-hidden="true" /> : <ChevronUp aria-hidden="true" />}
-          </Button>
-        </div>
-      </div>
-
-      {!isCollapsed && (
+    <DossierSection
+      title={title ?? 'Marchés'}
+      meta={
         <>
-          <div className="rounded-lg border">
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Référence</TableHead>
-                  <TableHead>Lots associés</TableHead>
-                  <TableHead>Attributaire</TableHead>
-                  <TableHead>Stade</TableHead>
-                  <TableHead>Statut du contrat</TableHead>
-                  <TableHead>Date notification OS</TableHead>
-                  <TableHead>Date commencement travaux</TableHead>
-                  <TableHead className="text-right">Montant attribué (MAD)</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {markets.map((market, index) => {
-                  const awardedBidInfo = getAwardedBidInfo(market);
-                  return (
-                    <TableRow key={market.id || index}>
-                      <TableCell className="font-medium">{market.reference || '—'}</TableCell>
-                      <TableCell>
-                        <div className="flex flex-wrap gap-1">
-                          {market.lots.map(lot => (
-                            <Badge key={lot.id || lot.lotNumber} variant="outline" className="text-xs">
-                              Lot {lot.lotNumber}
-                            </Badge>
-                          ))}
-                        </div>
-                      </TableCell>
-                      <TableCell>{awardedBidInfo?.companyName || '—'}</TableCell>
-                      <TableCell>
-                        <Badge variant="secondary">{getStageLabel(market.stage)}</Badge>
-                      </TableCell>
-                      <TableCell>{getContractStatus(market)}</TableCell>
-                      <TableCell>
-                        {market.contract?.osNotificationDate
-                          ? formatDateTime(market.contract.osNotificationDate, 'd MMMM yyyy', false)
-                          : '—'}
-                      </TableCell>
-                      <TableCell>
-                        {market.contract?.osEffectiveDate
-                          ? formatDateTime(market.contract.osEffectiveDate, 'd MMMM yyyy', false)
-                          : '—'}
-                      </TableCell>
-                      <TableCell className="text-right font-semibold">
-                        {awardedBidInfo ? formatAmount(awardedBidInfo.amount) : '—'}
-                      </TableCell>
-                    </TableRow>
-                  );
-                })}
-              </TableBody>
-            </Table>
-          </div>
-          <div className="flex items-center justify-end">
-            <div className="flex items-center gap-4 bg-primary-subtle rounded-lg px-4 py-3">
-              <span className="text-sm font-medium text-muted-foreground">Montant total attribué:</span>
-              <span className="text-lg font-semibold text-primary-text">
-                {totalBudget > 0 ? `${formatMAD(totalBudget)}` : '—'}
-              </span>
-            </div>
-          </div>
+          {markets.length === 1 ? 'Marché unique' : `${markets.length} marchés`}
+          {totalBudget > 0 && (
+            <>
+              {' · attribué '}
+              <span className="font-medium text-foreground tabular-nums">{formatMAD(totalBudget)}</span>
+            </>
+          )}
         </>
-      )}
-    </div>
+      }
+      defaultOpen={!defaultCollapsed}
+    >
+      <div className="rounded-lg border">
+        <Table>
+          <TableHeader>
+            <TableRow>
+              <TableHead>Référence</TableHead>
+              <TableHead>Lots associés</TableHead>
+              <TableHead>Attributaire</TableHead>
+              <TableHead>Stade</TableHead>
+              <TableHead>Statut du contrat</TableHead>
+              <TableHead>Date notification OS</TableHead>
+              <TableHead>Date commencement travaux</TableHead>
+              <TableHead className="text-right">Montant attribué (MAD)</TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {markets.map((market, index) => {
+              const awardedBidInfo = getAwardedBidInfo(market);
+              return (
+                <TableRow key={market.id || index}>
+                  <TableCell className="font-medium">{market.reference || '—'}</TableCell>
+                  <TableCell>
+                    <div className="flex flex-wrap gap-1">
+                      {market.lots.map(lot => (
+                        <Badge key={lot.id || lot.lotNumber} variant="outline" className="text-xs">
+                          Lot {lot.lotNumber}
+                        </Badge>
+                      ))}
+                    </div>
+                  </TableCell>
+                  <TableCell>{awardedBidInfo?.companyName || '—'}</TableCell>
+                  <TableCell>
+                    <Badge variant="secondary">{getStageLabel(market.stage)}</Badge>
+                  </TableCell>
+                  <TableCell>{getContractStatus(market)}</TableCell>
+                  <TableCell>
+                    {market.contract?.osNotificationDate
+                      ? formatDateTime(market.contract.osNotificationDate, 'd MMMM yyyy', false)
+                      : '—'}
+                  </TableCell>
+                  <TableCell>
+                    {market.contract?.osEffectiveDate
+                      ? formatDateTime(market.contract.osEffectiveDate, 'd MMMM yyyy', false)
+                      : '—'}
+                  </TableCell>
+                  <TableCell className="text-right font-semibold">
+                    {awardedBidInfo ? formatAmount(awardedBidInfo.amount) : '—'}
+                  </TableCell>
+                </TableRow>
+              );
+            })}
+          </TableBody>
+        </Table>
+      </div>
+    </DossierSection>
   );
 }

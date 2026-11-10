@@ -5,7 +5,7 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { ResetPasswordForm } from '@/components/auth/reset-password-form';
 import { useAuthStore } from '@/stores/auth-store';
 import { useToast } from '@/hooks/use-toast';
-import { useErrorHandler } from '@/hooks/useErrorHandler';
+import { categorizeError } from '@/lib/error-handling';
 import { passwordApiService } from '@/lib/password-api-service';
 import type { ChangePasswordRequest } from '@/models/password';
 
@@ -17,7 +17,6 @@ export default function ChangePasswordPage() {
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState(false);
   const { toast } = useToast();
-  const { handleApiError, showErrorWithoutTitle } = useErrorHandler();
   // Redirect to login if not authenticated
   useEffect(() => {
     if (!token) {
@@ -61,12 +60,8 @@ export default function ChangePasswordPage() {
     } catch (err: any) {
       console.error('Change password error:', err);
 
-      // Use the error handling system to properly localize the error message
-      const errorDetails = handleApiError(err, 'changement de mot de passe');
-      setError(errorDetails.userMessage);
-
-      // Show only the error message without the "Erreur" title
-      showErrorWithoutTitle(errorDetails.userMessage);
+      // One message, in the alert above the fields (it was also shown in two toasts)
+      setError(categorizeError(err).userMessage);
     } finally {
       setLoading(false);
     }

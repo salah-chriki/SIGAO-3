@@ -3,8 +3,8 @@
 import { useState, useEffect } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { ResetPasswordForm } from '@/components/auth/reset-password-form';
-import { useToast } from '@/hooks/use-toast';
 import { useErrorHandler } from '@/hooks/useErrorHandler';
+import { categorizeError } from '@/lib/error-handling';
 import { passwordApiService } from '@/lib/password-api-service';
 import type { ResetPasswordWithTokenRequest } from '@/models/password';
 import { useAuthStore } from '@/stores/auth-store';
@@ -17,8 +17,7 @@ export default function ResetPasswordPage() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState(false);
-  const { toast } = useToast();
-  const { handleApiError, showSuccess } = useErrorHandler();
+  const { showSuccess } = useErrorHandler();
   // Redirect to login if no token is provided
   useEffect(() => {
     if (!token) {
@@ -65,15 +64,8 @@ export default function ResetPasswordPage() {
     } catch (err: any) {
       console.error('Password reset error:', err);
 
-      // Use the error handling system to properly localize the error message
-      const errorDetails = handleApiError(err, 'réinitialisation du mot de passe');
-      setError(errorDetails.userMessage);
-
-      toast({
-        variant: 'destructive',
-        title: 'Erreur',
-        description: errorDetails.userMessage,
-      });
+      // One message, in the alert above the fields (it was also shown in two toasts)
+      setError(categorizeError(err).userMessage);
     } finally {
       setLoading(false);
     }

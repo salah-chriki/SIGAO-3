@@ -5,10 +5,11 @@ import { safeReturnPath } from '@/lib/return-path';
 import Image from 'next/image';
 import { useAuthStore } from '@/stores/auth-store';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader } from '@/components/ui/card';
-import { Label } from '@/components/ui/label';
 import { Input } from '@/components/ui/input';
+import { FormField } from '@/components/ui/form-field';
+import { PasswordInput } from '@/components/ui/password-input';
 import { Button } from '@/components/ui/button';
-import { LogIn, AlertCircle, Eye, EyeOff } from 'lucide-react';
+import { LogIn, AlertCircle } from 'lucide-react';
 import { useState, useTransition } from 'react';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { categorizeError } from '@/lib/error-handling';
@@ -25,8 +26,8 @@ export default function LoginForm({ from }: LoginFormProps) {
   const { login, user } = useAuthStore();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
-  const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [fieldErrors, setFieldErrors] = useState<{ email?: string; password?: string }>({});
   const [isPending, startTransition] = useTransition();
   const [showDashboardSkeleton, setShowDashboardSkeleton] = useState(false);
   const [userRole, setUserRole] = useState<string | null>(null);
@@ -34,9 +35,20 @@ export default function LoginForm({ from }: LoginFormProps) {
   const handleLogin = (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
+    // a pasted e-mail often carries a space; the password is sent exactly as typed
+    const typedEmail = email.trim();
+    const missing = {
+      email: typedEmail ? undefined : 'Saisissez votre adresse email.',
+      password: password ? undefined : 'Saisissez votre mot de passe.',
+    };
+    setFieldErrors(missing);
+    if (missing.email || missing.password) {
+      document.getElementById(missing.email ? 'email' : 'password')?.focus();
+      return;
+    }
     startTransition(async () => {
       try {
-        const result = await login({ email, password });
+        const result = await login({ email: typedEmail, password });
 
         // Set the user role for skeleton display
         setUserRole(result.user.role);
@@ -98,60 +110,43 @@ export default function LoginForm({ from }: LoginFormProps) {
         <CardDescription className="pt-3">Système informatique de gestion des appels d’Offres</CardDescription>
       </CardHeader>
       <CardContent className="pt-3">
-        <form onSubmit={handleLogin} className="space-y-6">
+        <form onSubmit={handleLogin} className="space-y-6" noValidate>
           {error && (
-            <Alert variant="destructive" className="animate-in fade-in-50">
+            <Alert id="login-error" variant="destructive" className="animate-in fade-in-50">
               <AlertCircle className="h-4 w-4" />
               <AlertTitle>Échec de la connexion</AlertTitle>
               <AlertDescription>{error}</AlertDescription>
             </Alert>
           )}
-          <div className="space-y-2">
-            <Label htmlFor="email">Email</Label>
+          <FormField id="email" label="Email" error={fieldErrors.email}>
             <Input
-              id="email"
+              name="email"
               type="email"
+              inputMode="email"
+              autoComplete="username"
+              spellCheck={false}
               placeholder="utilisateur@onssa.gov.ma"
               value={email}
               onChange={e => setEmail(e.target.value)}
-              required
               disabled={isPending}
-              aria-describedby={error ? 'email-error' : undefined}
+              aria-describedby={error ? 'login-error' : undefined}
             />
-          </div>
-          <div className="space-y-2">
-            <Label htmlFor="password">Mot de passe</Label>
-            <div className="relative">
-              <Input
-                id="password"
-                type={showPassword ? 'text' : 'password'}
-                placeholder="********"
-                value={password}
-                onChange={e => setPassword(e.target.value)}
-                required
-                disabled={isPending}
-                className="pr-10"
-                aria-describedby={error ? 'password-error' : undefined}
-              />
-              <Button
-                type="button"
-                variant="ghost"
-                size="icon"
-                className="absolute inset-y-0 right-0 h-full px-3 text-muted-foreground hover:bg-transparent"
-                onClick={() => setShowPassword(!showPassword)}
-                disabled={isPending}
-                aria-label={showPassword ? 'Cacher le mot de passe' : 'Afficher le mot de passe'}
-              >
-                {showPassword ? <EyeOff className="text-foreground" /> : <Eye className="text-foreground" />}
-              </Button>
-            </div>
-          </div>
+          </FormField>
+          <FormField id="password" label="Mot de passe" error={fieldErrors.password}>
+            <PasswordInput
+              name="password"
+              autoComplete="current-password"
+              value={password}
+              onChange={e => setPassword(e.target.value)}
+              disabled={isPending}
+              aria-describedby={error ? 'login-error' : undefined}
+            />
+          </FormField>
           <Button
             type="submit"
             className="w-full"
             variant="default"
             loading={isPending}
-            disabled={isPending || !email || !password}
           >
             <LogIn className="mr-2 h-4 w-4" />
             Se connecter

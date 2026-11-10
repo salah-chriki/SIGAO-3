@@ -21,6 +21,7 @@ vi.mock('pdfjs-dist', () => {
   };
   return {
     GlobalWorkerOptions: {},
+    TextLayer: undefined,
     getDocument: () => ({ promise: Promise.resolve({ numPages: 1, getPage: async () => page, destroy: async () => undefined }) }),
   };
 });
@@ -107,7 +108,7 @@ describe('ConsultationChecklist', () => {
     render(<ConsultationChecklist projectId="p1" stage="VALIDATION_SM" documents={docs} />);
     await userEvent.click(screen.getByRole('button', { name: 'Aperçu : RC.pdf' }));
     const dialog = await screen.findByRole('dialog');
-    expect(await within(dialog).findByText(/L’aperçu n’a pas pu être affiché/)).toBeInTheDocument();
+    expect(await within(dialog).findByText('Le serveur n’a pas pu fournir le fichier.')).toBeInTheDocument();
     expect(within(dialog).getByRole('button', { name: /Télécharger/ })).toBeInTheDocument();
     expect(within(row('RC.pdf')).getByText('Non lu')).toBeInTheDocument();
   });

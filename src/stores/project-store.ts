@@ -13,7 +13,8 @@ import { mapCategoriesToBackend } from '@/lib/document-category-mapping';
 import type { DocumentCategory, User } from '@/lib/types';
 import { retryWithBackoff, categorizeError, DEFAULT_RETRY_CONFIG } from '@/lib/error-handling';
 import { prepareFormData } from '@/lib/form-data-utils';
-import { fetchFromApi } from '@/lib/api';
+import { mutateApi } from '@/lib/api';
+import { unwrap } from '@/lib/api-error';
 import { getProjectInScope } from '@/lib/project-detail';
 
 const API_URL = getApiBaseUrl();
@@ -268,10 +269,7 @@ export const useProjectStore = create<ProjectState>((set, get) => ({
   },
   updateProject: async project => {
     try {
-      await fetchFromApi(`projects/${project.id}`, {
-        method: 'PATCH',
-        body: JSON.stringify(project),
-      });
+      unwrap(await mutateApi(`projects/${project.id}`, { method: 'PATCH', body: JSON.stringify(project) }));
       // perf/adr/0002 step 3: re-read the saved project for the detail page; every other dataset, the full
       // list included, is re-fetched by the next page that reads it
       set({
@@ -288,10 +286,9 @@ export const useProjectStore = create<ProjectState>((set, get) => ({
   },
   addProject: async project => {
     try {
-      const savedProject = await fetchFromApi<Project>(`projects`, {
-        method: 'POST',
-        body: JSON.stringify(project),
-      });
+      const savedProject = unwrap(
+        await mutateApi<Project>(`projects`, { method: 'POST', body: JSON.stringify(project) })
+      );
       set({
         _hydrated: false,
         _summaryHydrated: false,
@@ -301,8 +298,9 @@ export const useProjectStore = create<ProjectState>((set, get) => ({
       await get().fetchProjects();
       return savedProject;
     } catch (error) {
+      // re-thrown with the server's reason: returning undefined made the page say only "la sauvegarde a échoué"
       console.error(error);
-      return undefined;
+      throw error;
     }
   },
   addProjectWithDocuments: async (project, files, categories) => {

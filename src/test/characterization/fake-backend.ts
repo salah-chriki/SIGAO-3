@@ -51,13 +51,22 @@ export async function fakeFetchFromApi(path: string, options: RequestInit = {}) 
   const method = (options.method ?? 'GET').toUpperCase();
   backend.calls.push({ via: 'fetchFromApi', method, path, body: parseBody(options.body) });
   if (backend.failWith[path]) throw backend.failWith[path];
-  if (backend.fail.has(path)) throw new Error('Request failed with status 500');
+  if (backend.fail.has(path)) throw Object.assign(new Error('Request failed with status 500'), { status: 500 });
   if (method !== 'GET') return backend.responses[`${method} ${path}`] ?? {};
   return structuredClone(backend.responses[path] ?? []);
 }
 
 export function apiMock() {
-  return { fetchFromApi: vi.fn(fakeFetchFromApi) };
+  // mutateApi answers with the outcome instead of throwing (lib/api.ts): same backend, failures as results
+  const fakeMutateApi = async (path: string, options: RequestInit = {}) => {
+    try {
+      return { ok: true as const, data: await fakeFetchFromApi(path, options) };
+    } catch (error) {
+      const status = (error as { status?: number }).status ?? 0;
+      return { ok: false as const, status, serverMessage: status ? (error as Error).message : '' };
+    }
+  };
+  return { fetchFromApi: vi.fn(fakeFetchFromApi), mutateApi: vi.fn(fakeMutateApi) };
 }
 
 /** A `fetch` that records and answers from `backend.responses` (by pathname), never touching the network. */

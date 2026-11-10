@@ -4,6 +4,7 @@ import userEvent from '@testing-library/user-event';
 import { guessCategory, requiredToSubmit } from '@/lib/document-categories';
 import { getRequiredDocumentsForStage } from '@/lib/required-documents-config';
 import { formatSize, kindOf, canPreview } from '../file-kinds';
+import { columnName, formatNumber, sanitizeRenderedDocument } from '../office-preview';
 
 vi.mock('next/navigation', () => ({ useParams: () => ({ id: 'p1' }) }));
 const toast = vi.hoisted(() => vi.fn());
@@ -12,18 +13,27 @@ vi.mock('@/hooks/use-toast', () => ({ useToast: () => ({ toast }) }));
 // pdf.js in jsdom (no canvas, no worker): a 2-page document whose drawing the test finishes by hand
 let finishDrawing: () => void = () => undefined;
 vi.mock('pdfjs-dist', () => {
-  const drawn = new Promise<void>(resolve => {
-    finishDrawing = resolve;
-  });
+  // each render waits for the test: no drawing finished by one test leaks into the next
+  let pending: (() => void)[] = [];
+  finishDrawing = () => {
+    pending.forEach(resolve => resolve());
+    pending = [];
+  };
   const page = {
     getViewport: ({ scale }: { scale: number }) => ({ width: 595 * scale, height: 842 * scale }),
-    render: () => ({ promise: drawn, cancel: () => undefined }),
+    render: () => ({ promise: new Promise<void>(resolve => pending.push(resolve)), cancel: () => undefined }),
   };
   return {
     GlobalWorkerOptions: {},
-    getDocument: () => ({ promise: Promise.resolve({ numPages: 2, getPage: async () => page, destroy: async () => undefined }) }),
+    TextLayer: undefined,
+    getDocument: () => ({
+      promise: pdfOpenError
+        ? Promise.reject(pdfOpenError)
+        : Promise.resolve({ numPages: 2, getPage: async () => page, destroy: async () => undefined }),
+    }),
   };
 });
+let pdfOpenError: Error | null = null;
 
 import { DocumentsSection, splitName } from '../documents-section';
 
@@ -44,6 +54,7 @@ const doc = (id: string, name: string, category: string, extra: Record<string, u
 
 let documents: unknown[] = [];
 let failReads = false;
+let downloadStatus = 200;
 const patches: unknown[] = [];
 let reads: string[] = [];
 const posted: string[] = [];
@@ -66,7 +77,8 @@ function mockApi() {
         patches.push(JSON.parse(String(init.body)));
         return new Response('{}', { status: 200 });
       }
-      if (url.includes('/download')) return new Response(new Blob(['%PDF']), { status: 200 });
+      if (url.includes('/download'))
+        return downloadStatus === 200 ? new Response(new Blob(['%PDF']), { status: 200 }) : new Response('{}', { status: downloadStatus });
       return new Response('{}', { status: 404 });
     })
   );
@@ -82,6 +94,8 @@ beforeEach(() => {
   posted.length = 0;
   patches.length = 0;
   failReads = false;
+  downloadStatus = 200;
+  pdfOpenError = null;
   toast.mockClear();
   mockApi();
 });
@@ -287,5 +301,95 @@ describe('DocumentsSection: finding and fixing the right file', () => {
       )
     );
     expect(toast).toHaveBeenCalledWith(expect.objectContaining({ title: 'Fichier déjà présent' }));
+  });
+});
+
+describe('document preview', () => {
+  const openRc = async (stage = 'VALIDATION_CE', role = 'CE') => {
+    documents = [doc('r1', 'RC.pdf', 'Rc')];
+    render(<DocumentsSection project={project(stage)} user={user(role.toLowerCase(), role)} canEdit={false} />);
+    await userEvent.click(await screen.findByRole('button', { name: 'Lire RC.pdf' }));
+    return screen.findByRole('dialog');
+  };
+
+  it('asks the API for the bytes without Content-Disposition', async () => {
+    await openRc();
+    await waitFor(() =>
+      expect(vi.mocked(fetch).mock.calls.some(([u]) => String(u) === '/api/documents/r1/download?preview=true')).toBe(true)
+    );
+  });
+
+  it('says why access failed, offers no pointless download, and records nothing', async () => {
+    downloadStatus = 403;
+    const dialog = await openRc();
+    expect(await within(dialog).findByText('Vous n’avez pas accès à ce document.')).toBeInTheDocument();
+    expect(within(dialog).queryByRole('button', { name: /Télécharger/ })).not.toBeInTheDocument();
+    expect(posted).toEqual([]);
+  });
+
+  it('offers a retry when the server failed, and recovers', async () => {
+    downloadStatus = 503;
+    const dialog = await openRc();
+    expect(await within(dialog).findByText('Le serveur n’a pas pu fournir le fichier.')).toBeInTheDocument();
+    downloadStatus = 200;
+    await userEvent.click(within(dialog).getByRole('button', { name: /Réessayer/ }));
+    expect(await within(dialog).findByRole('img', { name: 'Page 1 sur 2' })).toBeInTheDocument();
+  });
+
+  it('names a password-protected PDF instead of a generic failure', async () => {
+    pdfOpenError = Object.assign(new Error('No password given'), { name: 'PasswordException' });
+    const dialog = await openRc();
+    expect(await within(dialog).findByText('Ce PDF est protégé par un mot de passe.')).toBeInTheDocument();
+    expect(within(dialog).getByRole('button', { name: /Télécharger/ })).toBeInTheDocument();
+    expect(posted).toEqual([]);
+  });
+
+  it('shows in the dialog when the read was not recorded, and retries it', async () => {
+    failReads = true;
+    const dialog = await openRc();
+    expect(within(dialog).getByText(/Lecture requise/)).toBeInTheDocument();
+    finishDrawing();
+    expect(await within(dialog).findByText('La lecture n’a pas été enregistrée.')).toBeInTheDocument();
+    failReads = false;
+    await userEvent.click(within(dialog).getByRole('button', { name: /Réessayer/ }));
+    expect(await within(dialog).findByText('Lecture enregistrée')).toBeInTheDocument();
+    expect(posted).toEqual(['r1']);
+  });
+});
+
+describe('preview rendering helpers', () => {
+  it('drops anything in a Word document that could run or navigate away unsafely', () => {
+    const root = document.createElement('div');
+    root.innerHTML = `
+      <a id="js" href="javascript:alert(1)">x</a>
+      <a id="ext" href="https://www.onssa.gov.ma">site</a>
+      <a id="toc" href="#_Toc1">sommaire</a>
+      <a id="file" href="file:///c:/secret">f</a>
+      <iframe srcdoc="<script>alert(1)</script>"></iframe>
+      <span id="ev" onclick="alert(1)">t</span>
+      <span id="badlang" lang="null">a</span><span id="fr" lang="fr-FR">b</span><img id="pic" src="blob:x">`;
+    sanitizeRenderedDocument(root);
+    expect(root.querySelector('#badlang')!.hasAttribute('lang')).toBe(false);
+    expect(root.querySelector('#fr')!.getAttribute('lang')).toBe('fr-FR');
+    expect(root.querySelector('#pic')!.getAttribute('alt')).toBe('');
+    expect(root.querySelector('#js')!.hasAttribute('href')).toBe(false);
+    expect(root.querySelector('#file')!.hasAttribute('href')).toBe(false);
+    expect(root.querySelector('#ext')!.getAttribute('target')).toBe('_blank');
+    expect(root.querySelector('#ext')!.getAttribute('rel')).toBe('noopener noreferrer');
+    expect(root.querySelector('#toc')!.getAttribute('href')).toBe('#_Toc1');
+    expect(root.querySelector('iframe')).toBeNull();
+    expect(root.querySelector('#ev')!.hasAttribute('onclick')).toBe(false);
+  });
+
+  it('formats spreadsheet numbers the way Excel shows them', () => {
+    const nb = (s: string) => s.replace(/\s/g, ' '); // fr-FR groups with narrow no-break spaces
+    expect(nb(formatNumber(1234.5, 'General'))).toBe('1234,5'); // General keeps the decimals
+    expect(nb(formatNumber(1234567.891, '#,##0.00'))).toBe('1 234 567,89');
+    expect(nb(formatNumber(0.155, '0.0%'))).toBe('15,5 %');
+    expect(nb(formatNumber(1500, '#,##0.00 "DH";[Red]-#,##0.00 "DH"'))).toBe('1 500,00 DH');
+    expect(nb(formatNumber(42, '0'))).toBe('42');
+    expect(columnName(1)).toBe('A');
+    expect(columnName(27)).toBe('AA');
+    expect(columnName(52)).toBe('AZ');
   });
 });

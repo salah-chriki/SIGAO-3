@@ -104,6 +104,12 @@ function useServerDocumentConsultation(projectId: string, active: boolean) {
         recorded = true;
       } catch (error) {
         console.warn('Failed to record the read:', error);
+        // take the optimistic "read" back now, not when the refetch lands: a retry must not find it already read
+        setIds(prev => {
+          const next = new Set(prev);
+          next.delete(documentId);
+          return next;
+        });
       }
       notifyConsultationsChanged(projectId);
       return recorded;

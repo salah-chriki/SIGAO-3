@@ -62,7 +62,9 @@ async function fill(root: HTMLElement) {
     .queryAllByRole('textbox')
     .concat(within(root).queryAllByRole('spinbutton')) as HTMLInputElement[]) {
     if (el.disabled || el.readOnly || el.value) continue;
-    await userEvent.type(el, el.type === 'number' ? NUMBER : TEXT);
+    // amounts and counts are text fields with a numeric keyboard (so "1 250 000,50" is kept): numbers too
+    const numeric = el.type === 'number' || el.inputMode === 'decimal' || el.getAttribute('inputmode') === 'decimal';
+    await userEvent.type(el, numeric ? NUMBER : TEXT);
     if (!el.value) await userEvent.type(el, DIGITS); // fields that only accept digits (ICE)
   }
 }

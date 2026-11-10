@@ -2,19 +2,12 @@
 
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
+import { FormField } from '@/components/ui/form-field';
 import { Trash2 } from 'lucide-react';
-import { FieldError, fieldErrorId, invalidFieldClass } from '@/components/ui/field-error';
+import { lotName, type FormLot } from '@/lib/dao-form';
 
-// Form lot type - uses string for budget input
-export interface FormLot {
-  id?: string;
-  lotNumber: string;
-  title: string;
-  description: string;
-  estimatedBudget: string;
-}
+export type { FormLot };
 
 interface LotCardProps {
   lot: FormLot;
@@ -30,75 +23,62 @@ interface LotCardProps {
 export function LotCard({ lot, lotIndex, totalLots, showDelete, disabled, errors, onRemove, onChange }: LotCardProps) {
   const titleId = `lot-title-${lotIndex}`;
   const budgetId = `lot-budget-${lotIndex}`;
-  const titleError = errors?.[titleId];
-  const budgetError = errors?.[budgetId];
+  const name = lotName(lot, totalLots);
   return (
-    <div className="border rounded-lg p-4 bg-muted-subtle space-y-4">
-      <div className="flex items-center justify-between">
-        <span className="inline-flex items-center rounded-full bg-primary-subtle px-3 py-1 text-sm font-medium text-primary-text">
-          {totalLots === 1 ? 'Lot unique' : `Lot ${lot.lotNumber}`}
-        </span>
-        {showDelete && (
-          <Button
-            type="button"
-            variant="ghost"
-            size="icon"
-            onClick={() => onRemove(lotIndex)}
-            disabled={disabled}
-            className="h-8 w-8 text-muted-foreground hover:text-destructive"
-          >
-            <Trash2 className="h-4 w-4" />
-            <span className="sr-only">Supprimer le lot</span>
-          </Button>
-        )}
-      </div>
+    // one group per lot, named after it: "Lot 2, Titre du lot" rather than three "Titre du lot" in a row
+    <fieldset className="relative min-w-0 space-y-4 rounded-lg border bg-muted-subtle p-4" disabled={disabled}>
+      {/* first child of the fieldset (or it names nothing); floated so it sits inside the card, not on its border */}
+      <legend className="float-left inline-flex items-center rounded-full bg-primary-subtle px-3 py-1 text-sm font-medium text-primary-text">
+        {name}
+      </legend>
+      {showDelete && (
+        <Button
+          type="button"
+          variant="ghost"
+          size="icon"
+          onClick={() => onRemove(lotIndex)}
+          className="absolute right-3 top-3 h-8 w-8 text-muted-foreground hover:text-destructive"
+          aria-label={`Supprimer le ${name.toLowerCase()}`}
+        >
+          <Trash2 className="h-4 w-4" aria-hidden="true" />
+        </Button>
+      )}
 
-      <div className="grid md:grid-cols-2 gap-4">
-        <div className="space-y-2">
-          <Label htmlFor={titleId}>Titre du lot *</Label>
+      <div className="clear-both grid gap-4 pt-1 md:grid-cols-2">
+        <FormField id={titleId} label="Titre du lot" required error={errors?.[titleId]}>
           <Input
-            id={titleId}
             placeholder="ex. : Infrastructure réseau"
             value={lot.title}
             onChange={e => onChange(lotIndex, 'title', e.target.value)}
-            disabled={disabled}
-            aria-required="true"
-            aria-invalid={!!titleError}
-            aria-describedby={titleError ? fieldErrorId(titleId) : undefined}
-            className={invalidFieldClass}
+            maxLength={500}
           />
-          <FieldError fieldId={titleId} message={titleError} />
-        </div>
-        <div className="space-y-2">
-          <Label htmlFor={budgetId}>Montant estimé (MAD) *</Label>
+        </FormField>
+        <FormField
+          id={budgetId}
+          label="Montant estimé (MAD)"
+          hint="En chiffres, décimales après une virgule : 1 250 000,50"
+          required
+          error={errors?.[budgetId]}
+        >
+          {/* text, not type=number: a number field drops "1 250 000,50" (spaces, comma) and changes on scroll */}
           <Input
-            id={budgetId}
-            type="number"
-            placeholder="ex. : 500000"
+            inputMode="decimal"
+            autoComplete="off"
+            placeholder="ex. : 500 000"
             value={lot.estimatedBudget}
             onChange={e => onChange(lotIndex, 'estimatedBudget', e.target.value)}
-            disabled={disabled}
-            min={0}
-            aria-required="true"
-            aria-invalid={!!budgetError}
-            aria-describedby={budgetError ? fieldErrorId(budgetId) : undefined}
-            className={invalidFieldClass}
           />
-          <FieldError fieldId={budgetId} message={budgetError} />
-        </div>
+        </FormField>
       </div>
 
-      <div className="space-y-2">
-        <Label htmlFor={`lot-description-${lotIndex}`}>Description du lot</Label>
+      <FormField id={`lot-description-${lotIndex}`} label="Description du lot">
         <Textarea
-          id={`lot-description-${lotIndex}`}
           placeholder="Description détaillée du lot…"
           value={lot.description}
           onChange={e => onChange(lotIndex, 'description', e.target.value)}
-          disabled={disabled}
           rows={2}
         />
-      </div>
-    </div>
+      </FormField>
+    </fieldset>
   );
 }

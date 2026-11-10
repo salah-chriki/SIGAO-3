@@ -10,7 +10,8 @@ import { useProjectMasterStore } from './project-master-store';
 import { useNotificationStore } from './notification-store';
 import { useDirectionStore } from './direction-store';
 import { useDivisionStore } from './division-store';
-import { fetchFromApi } from '@/lib/api';
+import { fetchFromApi, mutateApi } from '@/lib/api';
+import { unwrap } from '@/lib/api-error';
 import { passwordApiService } from '@/lib/password-api-service';
 import { useLoadingStore } from './loading-store';
 import { isTokenExpired } from '../lib/auth-utils';
@@ -113,41 +114,22 @@ export const useAuthStore = create<AuthState>()(
         }
       },
 
+      // The writes throw an ApiError (French message) when the API refuses them. They used to log and return, so
+      // the user form said "Utilisateur créé" and left the page when the e-mail was already taken.
       addUser: async userData => {
-        try {
-          const response = await fetchFromApi('users', {
-            method: 'POST',
-            body: JSON.stringify(userData),
-          });
-          get().fetchUsers(); // Re-fetch users to update the store
-          return response as User;
-        } catch (error) {
-          console.error('Error adding user:', error);
-          return null;
-        }
+        const created = unwrap(await mutateApi<User>('users', { method: 'POST', body: JSON.stringify(userData) }));
+        get().fetchUsers(); // Re-fetch users to update the store
+        return created;
       },
 
       updateUser: async (id, userData) => {
-        try {
-          await fetchFromApi(`users/${id}`, {
-            method: 'PATCH',
-            body: JSON.stringify(userData),
-          });
-          get().fetchUsers(); // Re-fetch users to update the store
-        } catch (error) {
-          console.error('Error updating user:', error);
-        }
+        unwrap(await mutateApi(`users/${id}`, { method: 'PATCH', body: JSON.stringify(userData) }));
+        get().fetchUsers(); // Re-fetch users to update the store
       },
 
       deleteUser: async id => {
-        try {
-          await fetchFromApi(`users/${id}`, {
-            method: 'DELETE',
-          });
-          get().fetchUsers(); // Re-fetch users to update the store
-        } catch (error) {
-          console.error('Error deleting user:', error);
-        }
+        unwrap(await mutateApi(`users/${id}`, { method: 'DELETE' }));
+        get().fetchUsers(); // Re-fetch users to update the store
       },
 
       checkPasswordStatus: async () => {

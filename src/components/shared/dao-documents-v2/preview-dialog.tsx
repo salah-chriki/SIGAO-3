@@ -1,37 +1,89 @@
 'use client';
 
 import * as React from 'react';
-import { Download, ExternalLink, Loader2, ZoomIn, ZoomOut } from 'lucide-react';
+import { AlertCircle, CheckCircle2, Download, Loader2, Maximize2, Minimize2, RefreshCw } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
-import { createAuthHeaders } from '@/lib/auth-utils';
 import { cn } from '@/lib/utils';
 import type { DossierDocument } from './use-dao-documents';
-import { KIND_LABEL, canPreview, formatDate, formatSize, kindOf } from './file-kinds';
+import { KIND_LABEL, canPreview, formatDate, formatSize, kindOf, type FileKind } from './file-kinds';
+import { PreviewError, Preparing, fetchFile, isAbort, saveBlob, toPreviewError, type PreviewErrorKind } from './preview-shared';
+import { PdfPreview } from './pdf-preview';
+import { ExcelPreview, ImagePreview, WordPreview } from './office-preview';
 
-export async function fetchFile(doc: DossierDocument): Promise<Blob> {
-  const res = await fetch(`/api/documents/${encodeURIComponent(doc.id)}/download`, {
-    credentials: 'include',
-    headers: createAuthHeaders(),
-  });
-  if (!res.ok) throw new Error(`HTTP ${res.status}`);
-  return res.blob();
+export { fetchFile, saveBlob } from './preview-shared';
+
+/** What the reader should know, and can do, for each reason a preview failed. */
+function failureCopy(kind: PreviewErrorKind, label: string): { title: string; body: string; retry: boolean; download: boolean } {
+  switch (kind) {
+    case 'unauthorized':
+      return {
+        title: 'Votre session a expiré.',
+        body: 'Reconnectez-vous, puis rouvrez le document.',
+        retry: false,
+        download: false,
+      };
+    case 'forbidden':
+      return {
+        title: 'Vous n’avez pas accès à ce document.',
+        body: 'Il relève d’un DAO hors de votre périmètre. Si c’est une erreur, contactez l’administrateur.',
+        retry: false,
+        download: false,
+      };
+    case 'not-found':
+      return {
+        title: 'Le fichier est introuvable sur le serveur.',
+        body: 'Il a peut-être été supprimé ou remplacé entre-temps. Rechargez la page pour voir la liste à jour.',
+        retry: false,
+        download: false,
+      };
+    case 'network':
+      return {
+        title: 'Le fichier n’a pas pu être récupéré.',
+        body: 'La connexion a été interrompue. Vérifiez le réseau puis réessayez.',
+        retry: true,
+        download: false,
+      };
+    case 'server':
+      return {
+        title: 'Le serveur n’a pas pu fournir le fichier.',
+        body: 'Réessayez dans un instant. Si le problème persiste, téléchargez le fichier.',
+        retry: true,
+        download: true,
+      };
+    case 'password':
+      return {
+        title: 'Ce PDF est protégé par un mot de passe.',
+        body: 'L’aperçu ne peut pas l’ouvrir. Téléchargez-le et ouvrez-le avec le mot de passe communiqué par le déposant, ou demandez-lui une version sans mot de passe.',
+        retry: false,
+        download: true,
+      };
+    case 'damaged':
+      return {
+        title: `Ce fichier ne peut pas être lu comme un document ${label}.`,
+        body: 'Il est peut-être endommagé, incomplet ou d’un autre format que son extension. Téléchargez-le pour essayer de l’ouvrir, ou demandez au déposant de le déposer à nouveau.',
+        retry: false,
+        download: true,
+      };
+    default:
+      return {
+        title: 'L’aperçu n’a pas pu être affiché.',
+        body: 'Réessayez, ou téléchargez le fichier pour le lire.',
+        retry: true,
+        download: true,
+      };
+  }
 }
 
-export function saveBlob(blob: Blob, name: string) {
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = name;
-  document.body.appendChild(a);
-  a.click();
-  a.remove();
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
-}
+type ReadState = 'idle' | 'saving' | 'saved' | 'failed';
 
 /**
  * Shows a document in the page (PDF, image, Word, Excel; decision 8) and reports when its content is actually on
- * screen, which is what records the read. Old formats (.doc, .xls) can't be shown: downloading them is the read.
+ * screen, in a visible tab, which is what records the read: once per opening, never on failure. Old formats (.doc,
+ * .xls) can't be shown: downloading them is the read.
+ *
+ * `onRead` may return whether the server recorded the read (or a promise of it): the dialog then says "Lecture
+ * enregistrée", or that it wasn't, with a retry. Returning nothing means there was nothing to record.
  */
 export function PreviewDialog({
   doc,
@@ -42,486 +94,246 @@ export function PreviewDialog({
   doc: DossierDocument;
   /** the viewer must read this piece: say so when it's recorded */
   readRequired: boolean;
-  onRead: (how: 'viewed' | 'downloaded') => void;
+  onRead: (how: 'viewed' | 'downloaded') => boolean | void | Promise<boolean | void>;
   onCloseAutoFocus: (e: Event) => void;
 }) {
   const kind = kindOf(doc.name, doc.type);
+  const previewable = canPreview(kind);
   const [blob, setBlob] = React.useState<Blob | null>(null);
-  const [failed, setFailed] = React.useState(false);
+  const [error, setError] = React.useState<PreviewError | null>(null);
+  const [attempt, setAttempt] = React.useState(0);
   const [shown, setShown] = React.useState(false);
+  const [readState, setReadState] = React.useState<ReadState>('idle');
+  const [lastHow, setLastHow] = React.useState<'viewed' | 'downloaded'>('viewed');
   const [downloading, setDownloading] = React.useState(false);
+  const [downloadError, setDownloadError] = React.useState<string | null>(null);
+  const [full, setFull] = React.useState(false);
+
+  const onReadRef = React.useRef(onRead);
+  onReadRef.current = onRead;
+  const recorded = React.useRef(false);
 
   React.useEffect(() => {
-    let cancelled = false;
-    if (!canPreview(kind)) return;
-    fetchFile(doc)
-      .then(b => !cancelled && setBlob(b))
-      .catch(() => !cancelled && setFailed(true));
-    return () => {
-      cancelled = true;
-    };
-  }, [doc, kind]);
+    if (!previewable) return;
+    const controller = new AbortController();
+    setBlob(null);
+    setError(null);
+    fetchFile(doc, { preview: true, signal: controller.signal })
+      .then(setBlob)
+      .catch(e => {
+        if (isAbort(e)) return;
+        report(e);
+      });
+    return () => controller.abort();
+    // a new file version is a new file; anything else about the row doesn't change the bytes
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [doc.id, doc.fileVersion, previewable, attempt]);
 
+  function report(e: unknown) {
+    const err = toPreviewError(e);
+    // the reason never reaches the reader as a stack trace, but support can find it in the console
+    console.warn(`[aperçu] ${doc.name}: ${err.kind}`, err.cause ?? err.message);
+    setError(err);
+  }
+
+  const record = React.useCallback(async (how: 'viewed' | 'downloaded') => {
+    setLastHow(how);
+    setReadState('saving');
+    try {
+      const result = await onReadRef.current(how);
+      setReadState(result === false ? 'failed' : 'saved');
+    } catch {
+      setReadState('failed');
+    }
+  }, []);
+
+  /** The content is on screen: count it once, and only while the tab is actually visible. */
   const rendered = React.useCallback(() => {
     setShown(true);
-    onRead('viewed');
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+    if (recorded.current) return;
+    const go = () => {
+      if (recorded.current) return;
+      recorded.current = true;
+      void record('viewed');
+    };
+    if (typeof document === 'undefined' || document.visibilityState !== 'hidden') return go();
+    const onVisible = () => {
+      if (document.visibilityState === 'hidden') return;
+      document.removeEventListener('visibilitychange', onVisible);
+      go();
+    };
+    document.addEventListener('visibilitychange', onVisible);
+  }, [record]);
 
   const download = async () => {
     setDownloading(true);
+    setDownloadError(null);
     try {
       saveBlob(blob ?? (await fetchFile(doc)), doc.name);
-      onRead('downloaded');
       setShown(true);
-    } catch {
-      setFailed(true);
+      if (!recorded.current) {
+        recorded.current = true;
+        void record('downloaded');
+      }
+    } catch (e) {
+      const err = toPreviewError(e);
+      setDownloadError(failureCopy(err.kind, KIND_LABEL[kind]).title);
     } finally {
       setDownloading(false);
     }
   };
 
+  const failure = error ? failureCopy(error.kind, KIND_LABEL[kind]) : null;
+  const canDownload = !failure || failure.download;
+
   return (
-    <DialogContent className="flex max-h-[92vh] max-w-5xl flex-col" onCloseAutoFocus={onCloseAutoFocus}>
-      <DialogHeader>
-        <DialogTitle className="break-words pr-6 [overflow-wrap:anywhere]">{doc.name}</DialogTitle>
+    <DialogContent
+      className={cn(
+        'flex flex-col gap-3 p-4 sm:p-6',
+        full
+          ? 'h-dvh max-h-dvh w-screen max-w-none rounded-none border-0'
+          : 'h-[calc(100dvh-2rem)] max-w-5xl sm:h-[92dvh]'
+      )}
+      onCloseAutoFocus={onCloseAutoFocus}
+      // the reading area is where the keyboard goes first: arrows and Page Down scroll the document
+      onOpenAutoFocus={e => {
+        e.preventDefault();
+        (e.currentTarget as HTMLElement | null)?.querySelector<HTMLElement>('[data-preview-scroller]')?.focus();
+      }}
+    >
+      <Button
+        size="icon"
+        variant="ghost"
+        className="absolute right-12 top-3 hidden size-8 text-muted-foreground sm:inline-flex"
+        onClick={() => setFull(f => !f)}
+        aria-pressed={full}
+        aria-label={full ? 'Quitter le plein écran' : 'Plein écran'}
+        title={full ? 'Quitter le plein écran' : 'Plein écran'}
+      >
+        {full ? <Minimize2 /> : <Maximize2 />}
+      </Button>
+      <DialogHeader className="sm:pr-20">
+        <DialogTitle className="break-words text-base sm:text-lg [overflow-wrap:anywhere]">{doc.name}</DialogTitle>
         <DialogDescription>
-          {KIND_LABEL[kind]} · {formatSize(doc.size)}
-          {doc.uploaderName && ` · déposé par ${doc.uploaderName}`}
-          {(doc.fileVersion ?? 1) > 1
-            ? ` · version ${doc.fileVersion}${doc.updatedAt ? `, remplacée le ${formatDate(doc.updatedAt)}` : ''}`
-            : doc.updatedAt && ` le ${formatDate(doc.updatedAt)}`}
-          {readRequired && shown && ' · enregistré comme lu'}
+          {[
+            KIND_LABEL[kind],
+            formatSize(doc.size),
+            doc.uploaderName && `déposé par ${doc.uploaderName}`,
+            (doc.fileVersion ?? 1) > 1
+              ? `version ${doc.fileVersion}${doc.updatedAt ? `, remplacée le ${formatDate(doc.updatedAt)}` : ''}`
+              : doc.updatedAt && `le ${formatDate(doc.updatedAt)}`,
+          ]
+            .filter(Boolean)
+            .join(' · ')}
         </DialogDescription>
+        {readRequired && <ReadStatus state={readState} shown={shown} onRetry={() => void record(lastHow)} />}
       </DialogHeader>
       <div
         tabIndex={0}
         role="region"
         aria-label={`Contenu de ${doc.name}`}
-        className="min-h-0 flex-1 overflow-auto rounded-md border bg-muted-subtle focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        data-preview-scroller
+        className={cn(
+          'min-h-0 flex-1 rounded-md border bg-muted-subtle focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
+          // the spreadsheet scrolls inside its own grid, so its headers stay in view
+          kind === 'excel' && blob && !error ? 'overflow-hidden' : 'overflow-auto'
+        )}
       >
-        {failed && (
-          <p className="p-6 text-sm text-destructive">L’aperçu n’a pas pu être affiché. Téléchargez le fichier pour le lire.</p>
+        {failure && (
+          <div role="alert" className="flex items-start gap-3 p-6 text-sm">
+            <AlertCircle className="mt-1 h-5 w-5 shrink-0 text-destructive" aria-hidden />
+            <div className="space-y-1">
+              <p className="font-medium text-destructive">{failure.title}</p>
+              <p className="text-muted-foreground">{failure.body}</p>
+              {failure.retry && (
+                <Button size="sm" variant="outline" className="mt-2" onClick={() => setAttempt(a => a + 1)}>
+                  <RefreshCw /> Réessayer
+                </Button>
+              )}
+            </div>
+          </div>
         )}
-        {!failed && canPreview(kind) && !blob && <Preparing label={KIND_LABEL[kind]} />}
-        {!failed && blob && kind === 'pdf' && (
-          <PdfPreview blob={blob} title={doc.name} onRendered={rendered} onError={() => setFailed(true)} />
-        )}
-        {!failed && blob && kind === 'image' && <ImagePreview blob={blob} alt={doc.name} onRendered={rendered} />}
-        {!failed && blob && kind === 'word' && <WordPreview blob={blob} onRendered={rendered} onError={() => setFailed(true)} />}
-        {!failed && blob && kind === 'excel' && <ExcelPreview blob={blob} onRendered={rendered} onError={() => setFailed(true)} />}
-        {!canPreview(kind) && (
+        {!failure && previewable && !blob && <Preparing label={KIND_LABEL[kind]} />}
+        {!failure && blob && <Viewer kind={kind} blob={blob} name={doc.name} onRendered={rendered} onError={report} />}
+        {!previewable && (
           <div className="p-6 text-sm">
             <p className="font-medium">Aperçu impossible pour le format {KIND_LABEL[kind]}.</p>
             <p className="mt-1 text-muted-foreground">
-              Téléchargez le fichier pour l’ouvrir dans Word ou Excel
-              {readRequired && ' : le téléchargement l’enregistre comme lu'}. Pour éviter ce cas, demandez un .docx, un .xlsx ou
-              un PDF.
+              Téléchargez le fichier pour l’ouvrir dans {kind === 'legacy-excel' ? 'Excel' : kind === 'legacy-word' ? 'Word' : 'l’application adaptée'}
+              {readRequired && ' : le téléchargement l’enregistre comme lu'}.
+              {(kind === 'legacy-word' || kind === 'legacy-excel') && ' Pour éviter ce cas, demandez un .docx, un .xlsx ou un PDF.'}
             </p>
           </div>
         )}
       </div>
-      <DialogFooter>
-        <Button variant={canPreview(kind) && !failed ? 'outline' : 'default'} onClick={download} disabled={downloading}>
-          {downloading ? <Loader2 className="animate-spin" /> : <Download />} Télécharger
-        </Button>
+      <DialogFooter className="items-center gap-2 sm:gap-3">
+        {downloadError && (
+          <p role="alert" className="text-sm text-destructive sm:mr-auto">
+            Téléchargement impossible : {downloadError}
+          </p>
+        )}
+        {canDownload && (
+          <Button variant={previewable && !failure ? 'outline' : 'default'} onClick={download} disabled={downloading}>
+            {downloading ? <Loader2 className="animate-spin" /> : <Download />} Télécharger
+          </Button>
+        )}
       </DialogFooter>
     </DialogContent>
   );
 }
 
-function Preparing({ label }: { label: string }) {
-  return (
-    <p role="status" className="flex items-center gap-2 p-6 text-sm text-muted-foreground">
-      <Loader2 className="h-4 w-4 animate-spin" aria-hidden /> Préparation de l’aperçu {label}…
-    </p>
-  );
-}
-
-function useObjectUrl(blob: Blob) {
-  const [url, setUrl] = React.useState<string>();
-  React.useEffect(() => {
-    const u = URL.createObjectURL(blob);
-    setUrl(u);
-    return () => URL.revokeObjectURL(u);
-  }, [blob]);
-  return url;
-}
-
-type PdfDoc = import('pdfjs-dist').PDFDocumentProxy;
-
-/**
- * pdf.js, loaded on first use, with its worker so parsing runs off the main thread. The worker is served from
- * public/ (scripts/copy-pdf-worker.mjs copies it from the installed package): Turbopack doesn't bundle it.
- */
-async function loadPdfJs() {
-  const pdfjs = await import('pdfjs-dist');
-  pdfjs.GlobalWorkerOptions.workerSrc = '/pdf.worker.min.mjs';
-  return pdfjs;
-}
-
-const ZOOMS = [0.5, 0.75, 1, 1.25, 1.5, 2, 3];
-
-/**
- * Draws the PDF in the page with pdf.js. An <iframe> on a blob: URL depended on the browser's own PDF plugin: blank
- * or a download on phones, tablets and some managed browsers, and its load event fired even then, recording a read
- * of a document nobody saw. Here the read is recorded once the first page is actually drawn.
- */
-function PdfPreview({
+function Viewer({
+  kind,
   blob,
-  title,
+  name,
   onRendered,
   onError,
 }: {
+  kind: FileKind;
   blob: Blob;
-  title: string;
-  onRendered: () => void;
-  onError: () => void;
-}) {
-  const box = React.useRef<HTMLDivElement>(null);
-  const [pdf, setPdf] = React.useState<PdfDoc | null>(null);
-  const [width, setWidth] = React.useState(0);
-  // null = fit the width of the dialog
-  const [zoom, setZoom] = React.useState<number | null>(null);
-  const reported = React.useRef(false);
-
-  React.useEffect(() => {
-    let cancelled = false;
-    let doc: PdfDoc | null = null;
-    (async () => {
-      try {
-        const pdfjs = await loadPdfJs();
-        const bytes = typeof blob.arrayBuffer === 'function' ? await blob.arrayBuffer() : await new Response(blob).arrayBuffer();
-        doc = await pdfjs.getDocument({ data: new Uint8Array(bytes), isEvalSupported: false }).promise;
-        if (cancelled) return void doc.destroy();
-        setPdf(doc);
-      } catch {
-        if (!cancelled) onError();
-      }
-    })();
-    return () => {
-      cancelled = true;
-      void doc?.destroy();
-    };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [blob]);
-
-  // the available width, so "fit" follows the dialog when the window is resized. Measured once directly too: a
-  // background tab gets no ResizeObserver callbacks, and the pages would never be drawn.
-  React.useLayoutEffect(() => {
-    const el = box.current;
-    if (!el) return;
-    const style = getComputedStyle(el);
-    setWidth(Math.floor(el.clientWidth - (parseFloat(style.paddingLeft) || 0) - (parseFloat(style.paddingRight) || 0)));
-    if (typeof ResizeObserver === 'undefined') return;
-    const observer = new ResizeObserver(([entry]) => setWidth(Math.floor(entry.contentRect.width)));
-    observer.observe(el);
-    return () => observer.disconnect();
-  }, []);
-
-  const firstDrawn = React.useCallback(() => {
-    if (reported.current) return;
-    reported.current = true;
-    onRendered();
-  }, [onRendered]);
-
-  const step = (dir: 1 | -1) => {
-    const current = zoom ?? 1;
-    const next = dir > 0 ? ZOOMS.find(z => z > current + 0.01) : [...ZOOMS].reverse().find(z => z < current - 0.01);
-    if (next) setZoom(next);
-  };
-
-  const openInTab = () => {
-    const url = URL.createObjectURL(new Blob([blob], { type: 'application/pdf' }));
-    window.open(url, '_blank', 'noopener');
-    setTimeout(() => URL.revokeObjectURL(url), 60_000);
-  };
-
-  return (
-    <div className="flex min-h-full flex-col">
-      <div className="sticky top-0 z-10 flex flex-wrap items-center gap-1 border-b bg-card px-2 py-1 text-xs text-muted-foreground">
-        <span className="px-1">{pdf ? `${pdf.numPages} page${pdf.numPages > 1 ? 's' : ''}` : 'PDF'}</span>
-        <div className="ml-auto flex items-center gap-1" role="group" aria-label="Zoom">
-          <Button size="icon" variant="ghost" className="h-7 w-7" onClick={() => step(-1)} disabled={!pdf || (zoom ?? 1) <= ZOOMS[0]} aria-label="Réduire" title="Réduire">
-            <ZoomOut />
-          </Button>
-          <span className="w-12 text-center tabular-nums" aria-live="polite">
-            {zoom === null ? 'Ajusté' : `${Math.round(zoom * 100)} %`}
-          </span>
-          <Button size="icon" variant="ghost" className="h-7 w-7" onClick={() => step(1)} disabled={!pdf || (zoom ?? 1) >= ZOOMS[ZOOMS.length - 1]} aria-label="Agrandir" title="Agrandir">
-            <ZoomIn />
-          </Button>
-          <Button size="sm" variant="ghost" className="h-7 px-2 text-xs" onClick={() => setZoom(null)} disabled={!pdf || zoom === null}>
-            Ajuster
-          </Button>
-          <Button size="icon" variant="ghost" className="h-7 w-7" onClick={openInTab} aria-label="Ouvrir dans un nouvel onglet" title="Ouvrir dans un nouvel onglet">
-            <ExternalLink />
-          </Button>
-        </div>
-      </div>
-      <div ref={box} className="flex-1 space-y-3 p-2 sm:p-3" aria-label={title}>
-        {!pdf && <Preparing label="PDF" />}
-        {pdf &&
-          Array.from({ length: pdf.numPages }, (_, i) => (
-            <PdfPage
-              key={i}
-              pdf={pdf}
-              pageNumber={i + 1}
-              // no measurable width (no layout yet): an A4 page at a readable size rather than nothing
-              fitWidth={width > 0 ? width : 800}
-              zoom={zoom}
-              onDrawn={i === 0 ? firstDrawn : undefined}
-              onError={onError}
-            />
-          ))}
-      </div>
-    </div>
-  );
-}
-
-/** One page, drawn when it comes near the viewport, so a 200-page tender file doesn't draw everything at once. */
-function PdfPage({
-  pdf,
-  pageNumber,
-  fitWidth,
-  zoom,
-  onDrawn,
-  onError,
-}: {
-  pdf: PdfDoc;
-  pageNumber: number;
-  fitWidth: number;
-  zoom: number | null;
-  onDrawn?: () => void;
-  onError: () => void;
-}) {
-  const holder = React.useRef<HTMLDivElement>(null);
-  const canvas = React.useRef<HTMLCanvasElement>(null);
-  const [visible, setVisible] = React.useState(pageNumber <= 2);
-  // the page's size at scale 1, to reserve its space before it's drawn (no jumping while scrolling)
-  const [base, setBase] = React.useState<{ w: number; h: number } | null>(null);
-
-  React.useEffect(() => {
-    let cancelled = false;
-    pdf.getPage(pageNumber).then(
-      page => {
-        if (cancelled) return;
-        const vp = page.getViewport({ scale: 1 });
-        setBase({ w: vp.width, h: vp.height });
-      },
-      () => !cancelled && onError()
-    );
-    return () => {
-      cancelled = true;
-    };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [pdf, pageNumber]);
-
-  React.useEffect(() => {
-    if (visible || !holder.current) return;
-    if (typeof IntersectionObserver === 'undefined') return void setVisible(true);
-    const observer = new IntersectionObserver(([entry]) => entry.isIntersecting && setVisible(true), { rootMargin: '600px 0px' });
-    observer.observe(holder.current);
-    return () => observer.disconnect();
-  }, [visible]);
-
-  const scale = base ? (zoom ?? Math.min(fitWidth / base.w, 2)) : 1;
-
-  React.useEffect(() => {
-    if (!visible || !base || !canvas.current) return;
-    let task: ReturnType<import('pdfjs-dist').PDFPageProxy['render']> | null = null;
-    let cancelled = false;
-    (async () => {
-      try {
-        const page = await pdf.getPage(pageNumber);
-        if (cancelled || !canvas.current) return;
-        const ratio = window.devicePixelRatio || 1;
-        const vp = page.getViewport({ scale: scale * ratio });
-        const el = canvas.current;
-        el.width = Math.floor(vp.width);
-        el.height = Math.floor(vp.height);
-        task = page.render({ canvasContext: el.getContext('2d')!, viewport: vp });
-        await task.promise;
-        if (!cancelled) onDrawn?.();
-      } catch (e) {
-        // a re-render (zoom, resize) cancels the previous one: not an error
-        if (!cancelled && (e as { name?: string })?.name !== 'RenderingCancelledException') onError();
-      }
-    })();
-    return () => {
-      cancelled = true;
-      task?.cancel();
-    };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [visible, base, scale, pdf, pageNumber]);
-
-  const w = base ? Math.floor(base.w * scale) : fitWidth;
-  const h = base ? Math.floor(base.h * scale) : Math.floor(fitWidth * 1.414);
-  return (
-    // design-token-ignore: a rendered PDF page is white paper whatever the theme
-    <div ref={holder} className="mx-auto bg-white shadow-sm ring-1 ring-black/5" style={{ width: w, height: h }}>
-      <canvas ref={canvas} role="img" aria-label={`Page ${pageNumber} sur ${pdf.numPages}`} style={{ width: w, height: h }} className="block" />
-    </div>
-  );
-}
-
-function ImagePreview({ blob, alt, onRendered }: { blob: Blob; alt: string; onRendered: () => void }) {
-  const url = useObjectUrl(blob);
-  // eslint-disable-next-line @next/next/no-img-element
-  return url ? <img src={url} alt={alt} className="mx-auto max-h-[70vh]" onLoad={onRendered} /> : null;
-}
-
-function WordPreview({ blob, onRendered, onError }: { blob: Blob; onRendered: () => void; onError: () => void }) {
-  const box = React.useRef<HTMLDivElement>(null);
-  const [ready, setReady] = React.useState(false);
-  React.useEffect(() => {
-    let cancelled = false;
-    (async () => {
-      try {
-        const { renderAsync } = await import('docx-preview');
-        if (cancelled || !box.current) return;
-        box.current.innerHTML = '';
-        await renderAsync(blob, box.current, undefined, { inWrapper: true, ignoreLastRenderedPageBreak: true });
-        if (cancelled || !box.current) return;
-        // fit the page to narrow screens
-        const page = box.current.querySelector<HTMLElement>('section.docx');
-        const avail = box.current.clientWidth - 16;
-        if (page && page.offsetWidth > avail)
-          (box.current.style as CSSStyleDeclaration & { zoom: string }).zoom = String(avail / page.offsetWidth);
-        setReady(true);
-        onRendered();
-      } catch {
-        if (!cancelled) onError();
-      }
-    })();
-    return () => {
-      cancelled = true;
-    };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [blob]);
-  return (
-    <div>
-      {!ready && <Preparing label="Word" />}
-      <div
-        ref={box}
-        className="[&_.docx-wrapper]:!items-start [&_.docx-wrapper]:!bg-transparent [&_.docx-wrapper]:!p-2 [&_section.docx]:!mb-4 [&_section.docx]:shadow-sm"
-      />
-    </div>
-  );
-}
-
-interface SheetCell {
-  text: string;
-  numeric: boolean;
-  bold: boolean;
-  span: number;
-}
-interface SheetData {
   name: string;
-  rows: SheetCell[][];
+  onRendered: () => void;
+  onError: (e: PreviewError) => void;
+}) {
+  switch (kind) {
+    case 'pdf':
+      return <PdfPreview blob={blob} title={name} onRendered={onRendered} onError={onError} />;
+    case 'image':
+      return <ImagePreview blob={blob} alt={name} onRendered={onRendered} onError={onError} />;
+    case 'word':
+      return <WordPreview blob={blob} onRendered={onRendered} onError={onError} />;
+    case 'excel':
+      return <ExcelPreview blob={blob} onRendered={onRendered} onError={onError} />;
+    default:
+      return null;
+  }
 }
 
-/** exceljs' cell.text ignores number formats: apply decimals and thousands, in French notation. */
-function formatNumber(value: number, numFmt?: string): string {
-  const fmt = numFmt ?? '';
-  const decimals = (fmt.split('.')[1]?.match(/0/g) ?? []).length;
-  return value.toLocaleString('fr-FR', {
-    minimumFractionDigits: decimals,
-    maximumFractionDigits: fmt ? decimals : 10,
-    useGrouping: fmt.includes(',') || !fmt,
-  });
-}
-
-function ExcelPreview({ blob, onRendered, onError }: { blob: Blob; onRendered: () => void; onError: () => void }) {
-  const [sheets, setSheets] = React.useState<SheetData[] | null>(null);
-  const [active, setActive] = React.useState(0);
-  React.useEffect(() => {
-    let cancelled = false;
-    (async () => {
-      try {
-        const ExcelJS = (await import('exceljs')).default;
-        const wb = new ExcelJS.Workbook();
-        await wb.xlsx.load(await blob.arrayBuffer());
-        const data: SheetData[] = wb.worksheets.map(ws => {
-          const rows: SheetCell[][] = [];
-          const cols = Math.min(ws.columnCount, 40);
-          ws.eachRow({ includeEmpty: true }, (row, n) => {
-            if (n > 500) return;
-            const cells: SheetCell[] = [];
-            for (let c = 1; c <= cols; c++) {
-              const cell = row.getCell(c);
-              if (cell.isMerged && cell.master !== cell) continue;
-              let span = 1;
-              while (c + span <= cols && row.getCell(c + span).isMerged && row.getCell(c + span).master === cell) span++;
-              const v = cell.value as unknown;
-              const num =
-                typeof v === 'number'
-                  ? v
-                  : typeof v === 'object' && v !== null && 'result' in v && typeof (v as { result: unknown }).result === 'number'
-                    ? ((v as { result: number }).result as number)
-                    : null;
-              cells.push({ text: num !== null ? formatNumber(num, cell.numFmt) : cell.text, numeric: num !== null, bold: !!cell.font?.bold, span });
-            }
-            rows.push(cells);
-          });
-          return { name: ws.name, rows };
-        });
-        if (cancelled) return;
-        setSheets(data);
-        onRendered();
-      } catch {
-        if (!cancelled) onError();
-      }
-    })();
-    return () => {
-      cancelled = true;
-    };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [blob]);
-
-  if (!sheets) return <Preparing label="Excel" />;
-  const sheet = sheets[active];
+/** Where the required read stands: on its way to the server, recorded, or not recorded (with a retry). */
+function ReadStatus({ state, shown, onRetry }: { state: ReadState; shown: boolean; onRetry: () => void }) {
   return (
-    <div className="bg-card">
-      <div role="tablist" aria-label="Feuilles du classeur" className="sticky top-0 z-10 flex gap-1 overflow-x-auto border-b bg-card p-1">
-        {sheets.map((s, i) => (
-          <button
-            key={s.name}
-            role="tab"
-            aria-selected={i === active}
-            onClick={() => setActive(i)}
-            className={cn('whitespace-nowrap rounded px-3 py-2 text-sm', i === active ? 'bg-info-subtle font-medium text-info-text' : 'hover:bg-muted')}
-          >
-            {s.name}
-          </button>
-        ))}
-        <span className="ml-auto self-center whitespace-nowrap px-2 text-xs text-muted-foreground">
-          {sheets.length} feuille{sheets.length > 1 ? 's' : ''}
+    <p aria-live="polite" className="flex min-h-6 flex-wrap items-center gap-x-2 text-sm">
+      {state === 'idle' && !shown && <span className="text-muted-foreground">Lecture requise : elle est enregistrée dès que le document s’affiche.</span>}
+      {state === 'saving' && (
+        <span className="flex items-center gap-2 text-muted-foreground">
+          <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden /> Enregistrement de la lecture…
         </span>
-      </div>
-      {sheet && (
-        <table className="w-max min-w-full border-collapse text-sm">
-          <caption className="sr-only">{sheet.name}</caption>
-          <tbody>
-            {sheet.rows.map((r, i) => (
-              <tr key={i} className="border-b">
-                <th scope="row" className="w-10 bg-muted px-2 text-right text-xs font-normal text-muted-foreground">
-                  {i + 1}
-                </th>
-                {r.map((c, j) => (
-                  <td
-                    key={j}
-                    colSpan={c.span > 1 ? c.span : undefined}
-                    className={cn('whitespace-nowrap border-l px-2 py-1', c.numeric && 'text-right tabular-nums', c.bold && 'font-semibold')}
-                  >
-                    {c.text}
-                  </td>
-                ))}
-              </tr>
-            ))}
-          </tbody>
-        </table>
       )}
-    </div>
+      {state === 'saved' && (
+        <span className="flex items-center gap-2 font-medium text-success">
+          <CheckCircle2 className="h-4 w-4" aria-hidden /> Lecture enregistrée
+        </span>
+      )}
+      {state === 'failed' && (
+        <>
+          <span className="flex items-center gap-2 font-medium text-destructive">
+            <AlertCircle className="h-4 w-4" aria-hidden /> La lecture n’a pas été enregistrée.
+          </span>
+          <Button size="sm" variant="outline" className="h-7 px-2" onClick={onRetry}>
+            <RefreshCw /> Réessayer
+          </Button>
+        </>
+      )}
+    </p>
   );
 }

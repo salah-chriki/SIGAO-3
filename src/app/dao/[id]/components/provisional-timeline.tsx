@@ -1,145 +1,192 @@
 'use client';
 
-import type { Project, Market } from '@/lib/types';
+import type { Project } from '@/lib/types';
 import { useMemo } from 'react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { CalendarClock, FileText, Package } from 'lucide-react';
+import { AlertTriangle, CalendarClock, CheckCircle2, Circle, MinusCircle, Package } from 'lucide-react';
 import { formatDateTime } from '@/lib/formatDateTime';
-import { getProjectLaunchDateInfo } from '@/lib/launch-date';
-import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
-import { TimelineTable, type TimelineItem } from '@/components/shared/timeline-table';
-import { calculateTimelineDates } from '@/lib/timeline-logic';
-import {
-  AO_MILESTONE_ACTION_MAP,
-  MARKET_MILESTONE_ACTION_MAP,
-  findEventDateForAo,
-  findEventDateForMarket,
-  processTimelineSteps,
-  getMarketBudget,
-} from '@/lib/milestone-utils';
 import { EmptyState } from '@/components/ui/empty-state';
+import { StatusBadge, type StatusTone } from '@/components/ui/status-badge';
+import { cn } from '@/lib/utils';
+import {
+  SLIGHT_DELAY_DAYS,
+  allMilestones,
+  buildProjectSchedule,
+  type MilestoneStatus,
+  type ScheduleMilestone,
+} from '@/lib/project-timeline';
 
 interface ProvisionalTimelineProps {
   project: Project;
 }
 
-export function ProvisionalTimeline({ project }: ProvisionalTimelineProps) {
-  // Filter out closed markets
-  const markets = (project.markets || []).filter(m => m.stage !== 'CLOSED');
+const DATE = 'd MMMM yyyy';
+const days = (n: number) => `${n} j`;
 
-  const { launchDate, fromCeValidation } = useMemo(
-    () => getProjectLaunchDateInfo(project),
-    [project.history, project.dao.expectedLaunchDate]
-  );
-
-  // Calculate total budget for AO-level calculations
-  const totalBudget = project.dao.lots.reduce((sum, lot) => sum + (lot.estimatedBudget || 0), 0);
-
-  // Build AO-level timeline (first two steps)
-  const { items: aoItems, finalDelay: aoDelay } = useMemo(() => {
-    if (!launchDate) return { items: null, finalDelay: 0 };
-
-    const dates = calculateTimelineDates(launchDate, totalBudget, 0);
-
-    const initialSteps: TimelineItem[] = [
-      {
-        label: "Date d’ouverture",
-        plannedDate: dates.dateOuverture,
-        actualDate: findEventDateForAo(project.history, AO_MILESTONE_ACTION_MAP["Date d’ouverture"]),
-      },
-      {
-        label: "Date d’achèvement",
-        plannedDate: dates.dateAchevement,
-        actualDate: findEventDateForAo(project.history, AO_MILESTONE_ACTION_MAP["Date d’achèvement"]),
-      },
-    ];
-
-    return processTimelineSteps(initialSteps, 0);
-  }, [project, totalBudget, launchDate]);
-
-  // Build timeline for each market (remaining steps)
-  const marketTimelines = useMemo(() => {
-    if (!aoItems) return []; // Don't process markets if AO timeline isn't ready
-
-    return markets.map(market => {
-      const marketId = market.id || '';
-
-      if (!launchDate) return { market, timeline: null };
-
-      // Calculate budget for this specific market (awarded bid if available, else estimation)
-      const marketBudget = getMarketBudget(market.lots);
-
-      const dates = calculateTimelineDates(launchDate, totalBudget, marketBudget);
-
-      const initialSteps: TimelineItem[] = [
-        {
-          label: "Date d’approbation",
-          plannedDate: dates.dateApprobation,
-          actualDate: findEventDateForMarket(
-            project.history,
-            MARKET_MILESTONE_ACTION_MAP["Date d’approbation"],
-            marketId
-          ),
-        },
-        {
-          label: 'Date de visa',
-          plannedDate: dates.dateVisa,
-          actualDate: findEventDateForMarket(project.history, MARKET_MILESTONE_ACTION_MAP['Date de visa'], marketId),
-        },
-        {
-          label: "Date de notification d’approbation",
-          plannedDate: dates.dateNotification,
-          actualDate: findEventDateForMarket(
-            project.history,
-            MARKET_MILESTONE_ACTION_MAP["Date de notification d’approbation"],
-            marketId
-          ),
-        },
-        {
-          label: "Date d’enregistrement du marché",
-          plannedDate: dates.dateEnregistrement,
-          actualDate: findEventDateForMarket(
-            project.history,
-            MARKET_MILESTONE_ACTION_MAP["Date d’enregistrement du marché"],
-            marketId
-          ),
-        },
-        {
-          label: 'Date de commencement des travaux',
-          plannedDate: dates.dateCommencement,
-          actualDate: findEventDateForMarket(
-            project.history,
-            MARKET_MILESTONE_ACTION_MAP['Date de commencement des travaux'],
-            marketId
-          ),
-        },
-      ];
-
-      // Pass the final delay from the AO phase as the initial delay for the market phase
-      const { items: processedMarketSteps } = processTimelineSteps(initialSteps, aoDelay);
-
-      return { market, timeline: processedMarketSteps };
-    });
-  }, [project, markets, totalBudget, aoItems, aoDelay, launchDate]);
-
-  // Helper to get market reference
-  const getMarketReference = (market: Market, index: number) => {
-    if (market.reference) {
-      return market.reference;
-    }
-    return `Marché ${index + 1} (référence non renseignée)`;
+/** The milestone's status as one badge: tone + icon + words (colour is never the only cue) */
+function statusOf(milestone: ScheduleMilestone): { tone: StatusTone; text: string } {
+  const n = Math.abs(milestone.days ?? 0);
+  const map: Record<MilestoneStatus, () => { tone: StatusTone; text: string }> = {
+    not_required: () => ({ tone: 'neutral', text: 'Non requis' }),
+    done_on_time: () => ({ tone: 'success', text: 'À temps' }),
+    done_early: () => ({ tone: 'success', text: `${days(n)} d’avance` }),
+    done_late: () => ({ tone: n > SLIGHT_DELAY_DAYS ? 'danger' : 'warning', text: `${days(n)} de retard` }),
+    overdue: () => ({ tone: 'danger', text: `En retard de ${days(n)}` }),
+    upcoming: () => ({ tone: 'neutral', text: n === 0 ? 'Prévu aujourd’hui' : `Dans ${days(n)}` }),
   };
+  return map[milestone.status]();
+}
 
-  // No launch date available
-  if (!aoItems) {
+function MilestoneMarker({ status }: { status: MilestoneStatus }) {
+  const common = 'h-5 w-5 shrink-0';
+  if (status === 'not_required')
+    return <MinusCircle className={cn(common, 'text-muted-foreground')} aria-hidden="true" />;
+  if (status === 'overdue') return <AlertTriangle className={cn(common, 'text-destructive')} aria-hidden="true" />;
+  if (status === 'upcoming') return <Circle className={cn(common, 'text-muted-foreground')} aria-hidden="true" />;
+  return <CheckCircle2 className={cn(common, 'text-success')} aria-hidden="true" />;
+}
+
+const ROW =
+  'grid gap-x-4 gap-y-1 md:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)_minmax(0,1fr)_minmax(9rem,auto)] md:items-center';
+
+/**
+ * One list per section (the AO, then each market). On wide screens it reads as a table (column headers above); on a
+ * phone each milestone stacks, with "Prévu" / "Réel" spelled out, so nothing scrolls sideways.
+ */
+function MilestoneList({ milestones, label }: { milestones: ScheduleMilestone[]; label: string }) {
+  return (
+    <div className="rounded-lg border">
+      <div
+        className={cn(ROW, 'hidden border-b bg-muted px-4 py-2 text-xs font-semibold text-muted-foreground md:grid')}
+        aria-hidden="true"
+      >
+        <span className="pl-8">Jalon</span>
+        <span>Prévu</span>
+        <span>Réel</span>
+        <span className="text-right">Délai</span>
+      </div>
+      <ol aria-label={label} className="divide-y">
+        {milestones.map(milestone => {
+          const status = statusOf(milestone);
+          const shifted =
+            milestone.plannedDate &&
+            milestone.originalDate &&
+            formatDateTime(milestone.plannedDate, 'yyyy-MM-dd') !==
+              formatDateTime(milestone.originalDate, 'yyyy-MM-dd');
+          return (
+            <li key={milestone.label} className={cn(ROW, 'px-4 py-3 text-sm')}>
+              <div className="flex min-w-0 items-center gap-3">
+                <MilestoneMarker status={milestone.status} />
+                <span className="min-w-0 font-medium">{milestone.label}</span>
+                {/* On a phone the status sits on the label's line */}
+                <StatusBadge tone={status.tone} className="ml-auto md:hidden">
+                  {status.text}
+                </StatusBadge>
+              </div>
+              <div className="pl-8 md:pl-0">
+                <span className="text-muted-foreground md:sr-only">Prévu : </span>
+                {milestone.plannedDate ? (
+                  <>
+                    <span className="tabular-nums">{formatDateTime(milestone.plannedDate, DATE)}</span>
+                    {shifted && milestone.originalDate && (
+                      <span className="block text-xs text-muted-foreground">
+                        Initialement le {formatDateTime(milestone.originalDate, DATE)}
+                      </span>
+                    )}
+                  </>
+                ) : (
+                  <span className="text-muted-foreground">—</span>
+                )}
+              </div>
+              <div className="pl-8 md:pl-0">
+                <span className="text-muted-foreground md:sr-only">Réel : </span>
+                {milestone.actualDate ? (
+                  <span className="tabular-nums">{formatDateTime(milestone.actualDate, DATE)}</span>
+                ) : (
+                  <span className="text-muted-foreground">
+                    {milestone.status === 'not_required' ? '—' : 'Pas encore'}
+                  </span>
+                )}
+              </div>
+              <div className="hidden justify-end md:flex">
+                <StatusBadge tone={status.tone}>{status.text}</StatusBadge>
+              </div>
+            </li>
+          );
+        })}
+      </ol>
+    </div>
+  );
+}
+
+/** The figures that answer "are we on schedule?" before reading any row */
+function ScheduleSummary({ milestones }: { milestones: ScheduleMilestone[] }) {
+  const required = milestones.filter(m => m.status !== 'not_required');
+  const reached = required.filter(m => m.actualDate).length;
+  const overdue = required.filter(m => m.status === 'overdue').length;
+  const late = required.filter(m => m.status === 'done_late').length;
+  const next = required
+    .filter(m => !m.actualDate && m.plannedDate)
+    .sort((a, b) => a.plannedDate!.getTime() - b.plannedDate!.getTime())[0];
+
+  const tile = 'rounded-lg border bg-card p-3';
+  return (
+    <dl className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+      <div className={tile}>
+        <dt className="text-xs text-muted-foreground">Jalons atteints</dt>
+        <dd className="mt-1 text-lg font-semibold tabular-nums">
+          {reached} <span className="text-sm font-normal text-muted-foreground">sur {required.length}</span>
+        </dd>
+      </div>
+      <div className={cn(tile, overdue > 0 && 'border-destructive-border bg-destructive-subtle')}>
+        <dt className="text-xs text-muted-foreground">En retard</dt>
+        <dd className={cn('mt-1 text-lg font-semibold tabular-nums', overdue > 0 && 'text-destructive')}>
+          {overdue}
+          {late > 0 && (
+            <span className="ml-2 text-sm font-normal text-muted-foreground">
+              + {late} atteint{late > 1 ? 's' : ''} en retard
+            </span>
+          )}
+        </dd>
+      </div>
+      <div className={cn(tile, 'col-span-2 sm:col-span-1')}>
+        <dt className="text-xs text-muted-foreground">Prochain jalon</dt>
+        <dd className="mt-1 text-sm">
+          {next ? (
+            <>
+              <span className="font-semibold">{next.label}</span>
+              <span className="block text-muted-foreground">
+                {formatDateTime(next.plannedDate!, DATE)} · {statusOf(next).text.toLowerCase()}
+              </span>
+            </>
+          ) : (
+            <span className="text-muted-foreground">Tous les jalons prévus sont atteints</span>
+          )}
+        </dd>
+      </div>
+    </dl>
+  );
+}
+
+export function ProvisionalTimeline({ project }: ProvisionalTimelineProps) {
+  const schedule = useMemo(() => buildProjectSchedule(project), [project]);
+  const { launchDate, fromCeValidation, ao, markets } = schedule;
+
+  if (!ao) {
     return (
       <Card>
         <CardHeader>
-          <CardTitle>Échéancier prévisionnel</CardTitle>
-          <CardDescription>Suivi des dates clés estimées pour l’appel d’offres et les marchés.</CardDescription>
+          <CardTitle>Échéancier prévisionnel et réel</CardTitle>
+          <CardDescription>
+            Dates clés prévues de l’appel d’offres et des marchés, comparées aux dates réelles.
+          </CardDescription>
         </CardHeader>
         <CardContent>
-          <EmptyState title="Aucune date de lancement prévue." description="L’échéancier sera disponible après la définition de la date de lancement." icon={CalendarClock} />
+          <EmptyState
+            title="Aucune date de lancement prévue"
+            description="L’échéancier se calcule à partir de la date de lancement : renseignez-la dans le dossier."
+            icon={CalendarClock}
+          />
         </CardContent>
       </Card>
     );
@@ -147,81 +194,62 @@ export function ProvisionalTimeline({ project }: ProvisionalTimelineProps) {
 
   return (
     <Card>
-      <CardHeader>
-        <div className="flex items-center justify-between">
-          <div>
-            <CardTitle>Échéancier prévisionnel vs. Réel</CardTitle>
-            <CardDescription>
-              Comparaison des dates clés estimées et des dates réelles pour l’appel d’offres et les marchés.
-            </CardDescription>
-          </div>
-          <div className="text-right">
-            <p className="text-xs text-muted-foreground">
-              {fromCeValidation ? 'Date de validation CE' : 'Date de lancement prévue'}
-            </p>
-            <p className="text-sm font-medium">{launchDate ? formatDateTime(launchDate, 'd MMMM yyyy') : '—'}</p>
-          </div>
+      <CardHeader className="flex flex-col gap-3 space-y-0 sm:flex-row sm:items-start sm:justify-between">
+        <div className="space-y-2">
+          <CardTitle>Échéancier prévisionnel et réel</CardTitle>
+          <CardDescription>
+            Dates prévues selon les délais réglementaires, comparées aux dates enregistrées. Un jalon atteint en avance
+            ou en retard décale les suivants.
+          </CardDescription>
         </div>
+        <p className="shrink-0 rounded-md border bg-muted-subtle px-3 py-2 text-sm sm:text-right">
+          <span className="block text-xs text-muted-foreground">
+            {fromCeValidation ? 'Point de départ : validation CE' : 'Point de départ : lancement prévu'}
+          </span>
+          <span className="font-medium">{launchDate ? formatDateTime(launchDate, DATE) : '—'}</span>
+        </p>
       </CardHeader>
-      <CardContent className="space-y-4">
-        <Accordion
-          type="multiple"
-          defaultValue={['ao', ...markets.filter(m => m.id).map(m => m.id!)]}
-          className="space-y-3"
-        >
-          {/* AO-level timeline with nested markets */}
-          <AccordionItem value="ao" className="border rounded-lg px-4">
-            <AccordionTrigger className="hover:no-underline py-3">
-              <div className="flex items-center gap-2">
-                <FileText className="h-4 w-4 text-primary" />
-                <span className="font-semibold text-sm text-primary">Appel d’Offres</span>
-              </div>
-            </AccordionTrigger>
-            <AccordionContent className="space-y-4">
-              {/* AO milestones table */}
-              <div className="border rounded-lg shadow-sm">
-                <TimelineTable items={aoItems} />
-              </div>
+      <CardContent className="space-y-6">
+        <ScheduleSummary milestones={allMilestones(schedule)} />
 
-              {/* Market-level timelines nested inside AO */}
-              {markets.length > 0 ? (
-                <Accordion
-                  type="multiple"
-                  defaultValue={markets.filter(m => m.id).map(m => m.id!)}
-                  className="space-y-3"
-                >
-                  {marketTimelines.map(({ market, timeline }, index) => (
-                    <AccordionItem
-                      key={market.id || index}
-                      value={market.id || `market-${index}`}
-                      className="border rounded-lg px-4 bg-muted-subtle"
-                    >
-                      <AccordionTrigger className="hover:no-underline py-3">
-                        <div className="flex items-center gap-2">
-                          <Package className="h-4 w-4 text-primary" />
-                          <span className="font-semibold text-sm text-primary">
-                            {getMarketReference(market, index)}
-                          </span>
-                        </div>
-                      </AccordionTrigger>
-                      <AccordionContent>
-                        {timeline ? (
-                          <div className="border rounded-lg shadow-sm mb-2 bg-background">
-                            <TimelineTable items={timeline} />
-                          </div>
-                        ) : (
-                          <EmptyState title="L’échéancier sera disponible après le démarrage du processus de contractualisation." icon={CalendarClock} className="py-8" />
-                        )}
-                      </AccordionContent>
-                    </AccordionItem>
-                  ))}
-                </Accordion>
-              ) : (
-                <EmptyState title="Les marchés seront affichés après l’attribution des lots." icon={Package} className="py-8" />
-              )}
-            </AccordionContent>
-          </AccordionItem>
-        </Accordion>
+        <section aria-labelledby="schedule-ao" className="space-y-3">
+          <h3 id="schedule-ao" className="text-base font-semibold">
+            Appel d’offres
+          </h3>
+          <MilestoneList milestones={ao} label="Jalons de l’appel d’offres" />
+        </section>
+
+        {markets.length > 0 ? (
+          markets.map(({ market, label, milestones }) => {
+            const holders = Array.from(
+              new Set(
+                (market.lots ?? [])
+                  .map(lot => lot.bids?.find(bid => bid.id === lot.awardedBidId)?.companyName)
+                  .filter(Boolean)
+              )
+            ).join(', ');
+            const headingId = `schedule-market-${market.id ?? label}`;
+            return (
+              <section key={market.id ?? label} aria-labelledby={headingId} className="space-y-3">
+                <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+                  <h3 id={headingId} className="flex items-center gap-2 text-base font-semibold">
+                    <Package className="h-4 w-4 text-primary" aria-hidden="true" />
+                    Marché {label}
+                  </h3>
+                  {holders && <span className="text-sm text-muted-foreground">{holders}</span>}
+                </div>
+                <MilestoneList milestones={milestones} label={`Jalons du marché ${label}`} />
+              </section>
+            );
+          })
+        ) : (
+          <EmptyState
+            compact
+            title="Pas encore de marché"
+            description="Les jalons de chaque marché (approbation, visa, notification…) s’afficheront après l’attribution des lots."
+            icon={Package}
+          />
+        )}
       </CardContent>
     </Card>
   );

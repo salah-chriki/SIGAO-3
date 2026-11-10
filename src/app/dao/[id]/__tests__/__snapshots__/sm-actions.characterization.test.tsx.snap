@@ -61,30 +61,31 @@ Saisissez la date ou choisissez-la dans le calendrier.
 
 exports[`ContractingActions, market 1 at each contract step (market 2 untouched) > a budget rejected by SB 1`] = `
 {
-  "initial": "Suivi de la contractualisation
-M-001/2026
+  "initial": "### Suivi de la contractualisation
+Marché M-001/2026
 Alpha 1
-Signature du titulaire (SM)
-Signature Technique (ST)
-Approbation marché (SM)
-Engagement Budgétaire (SB)
-Rejeté
-Notification au prestataire (SM)
-Remise du marché (SM)
-Dépôt caution définitive (SM)
-Ordre de Service (SM)
+2 étape s sur 8
+Signature du titulaire (SM) : fait
+Signature Technique (ST) : fait
+Approbation marché (SM) À faire
+Engagement Budgétaire (SB) Rejeté
+Notification au prestataire (SM) : à venir
+Remise du marché (SM) : à venir
+Dépôt caution définitive (SM) : à venir
+Ordre de Service (SM) : à venir
 [button: Approuver le Marché]
-M-002/2026
+Marché M-002/2026
 Beta 2
-Signature du titulaire (SM)
-Signature Technique (ST)
-Approbation marché (SM)
-Engagement Budgétaire (SB)
-Notification au prestataire (SM)
-Remise du marché (SM)
-Dépôt caution définitive (SM)
-Ordre de Service (SM)
-[button: Signer par le Titulaire]",
+0 étape sur 8
+Signature du titulaire (SM) À faire
+Signature Technique (ST) : à venir
+Approbation marché (SM) : à venir
+Engagement Budgétaire (SB) : à venir
+Notification au prestataire (SM) : à venir
+Remise du marché (SM) : à venir
+Dépôt caution définitive (SM) : à venir
+Ordre de Service (SM) : à venir
+[button: Signer par le titulaire]",
   "steps": {
     "Approuver le Marché": {
       "calls": {
@@ -107,26 +108,27 @@ Saisissez la date ou choisissez-la dans le calendrier.
       "sent": [],
       "toasts": [],
     },
-    "Signer par le Titulaire": {
+    "Signer par le titulaire": {
       "calls": {
         "handleHolderSignature": [
           [
-            "Date(2026-04-15T10:00:00.000Z)",
+            "Date(2026-04-14T23:00:00.000Z)",
             "m-2",
             "Texte de test",
           ],
         ],
       },
-      "confirm": "Confirmer la Signature",
+      "confirm": "Confirmer la signature",
       "dialog": "## Signature du titulaire M-002/2026
-Vous êtes sur le point de valider la signature du titulaire et d’assigner la référence de marché.
-Référence du marché *
-[text: Référence du marché * = "Texte de test"]
-La référence du marché est obligatoire et unique.
-Date de l’action
-[button: 15 avril 2026]
+Vous êtes sur le point de valider la signature du titulaire et d’assigner la référence du marché.
+Référence du marché (obligatoire)
+Obligatoire et unique.
+[text: Référence du marché* (obligatoire) = "Texte de test"]
+Date de l’action (obligatoire)
+Saisissez la date ou choisissez-la dans le calendrier.
+[date: Date de l’action* (obligatoire) = "2026-04-15"]
 [button: Annuler]
-[button: Confirmer la Signature]
+[button: Confirmer la signature]
 [button: Fermer]",
       "sent": [],
       "toasts": [],
@@ -137,50 +139,53 @@ Date de l’action
 
 exports[`ContractingActions, market 1 at each contract step (market 2 untouched) > every step done 1`] = `
 {
-  "initial": "Suivi de la contractualisation
-M-001/2026
+  "initial": "### Suivi de la contractualisation
+Marché M-001/2026
 Alpha 1
-Signature du titulaire (SM)
-Signature Technique (ST)
-Approbation marché (SM)
-Engagement Budgétaire (SB)
-Notification au prestataire (SM)
-Remise du marché (SM)
-Dépôt caution définitive (SM)
-Ordre de Service (SM)
+7 étape s sur 8
+Signature du titulaire (SM) : fait
+Signature Technique (ST) : fait
+Approbation marché (SM) : fait
+Engagement Budgétaire (SB) : fait
+Notification au prestataire (SM) : fait
+Remise du marché (SM) : fait
+Dépôt caution définitive (SM) : fait
+Ordre de Service (SM) À faire
 [button: Émettre Ordre Service]
-M-002/2026
+Marché M-002/2026
 Beta 2
-Signature du titulaire (SM)
-Signature Technique (ST)
-Approbation marché (SM)
-Engagement Budgétaire (SB)
-Notification au prestataire (SM)
-Remise du marché (SM)
-Dépôt caution définitive (SM)
-Ordre de Service (SM)
-[button: Signer par le Titulaire]",
+0 étape sur 8
+Signature du titulaire (SM) À faire
+Signature Technique (ST) : à venir
+Approbation marché (SM) : à venir
+Engagement Budgétaire (SB) : à venir
+Notification au prestataire (SM) : à venir
+Remise du marché (SM) : à venir
+Dépôt caution définitive (SM) : à venir
+Ordre de Service (SM) : à venir
+[button: Signer par le titulaire]",
   "steps": {
-    "Signer par le Titulaire": {
+    "Signer par le titulaire": {
       "calls": {
         "handleHolderSignature": [
           [
-            "Date(2026-04-15T10:00:00.000Z)",
+            "Date(2026-04-14T23:00:00.000Z)",
             "m-2",
             "Texte de test",
           ],
         ],
       },
-      "confirm": "Confirmer la Signature",
+      "confirm": "Confirmer la signature",
       "dialog": "## Signature du titulaire M-002/2026
-Vous êtes sur le point de valider la signature du titulaire et d’assigner la référence de marché.
-Référence du marché *
-[text: Référence du marché * = "Texte de test"]
-La référence du marché est obligatoire et unique.
-Date de l’action
-[button: 15 avril 2026]
+Vous êtes sur le point de valider la signature du titulaire et d’assigner la référence du marché.
+Référence du marché (obligatoire)
+Obligatoire et unique.
+[text: Référence du marché* (obligatoire) = "Texte de test"]
+Date de l’action (obligatoire)
+Saisissez la date ou choisissez-la dans le calendrier.
+[date: Date de l’action* (obligatoire) = "2026-04-15"]
 [button: Annuler]
-[button: Confirmer la Signature]
+[button: Confirmer la signature]
 [button: Fermer]",
       "sent": [],
       "toasts": [],
@@ -213,101 +218,107 @@ Date de commencement des travaux (effet de service)
 `;
 
 exports[`ContractingActions, market 1 at each contract step (market 2 untouched) > isLoading disables the actions 1`] = `
-"Suivi de la contractualisation
-M-001/2026
+"### Suivi de la contractualisation
+Marché M-001/2026
 Alpha 1
-Signature du titulaire (SM)
-Signature Technique (ST)
-Approbation marché (SM)
-Engagement Budgétaire (SB)
-Notification au prestataire (SM)
-Remise du marché (SM)
-Dépôt caution définitive (SM)
-Ordre de Service (SM)
-[button: Signer par le Titulaire (disabled)]
-M-002/2026
+0 étape sur 8
+Signature du titulaire (SM) À faire
+Signature Technique (ST) : à venir
+Approbation marché (SM) : à venir
+Engagement Budgétaire (SB) : à venir
+Notification au prestataire (SM) : à venir
+Remise du marché (SM) : à venir
+Dépôt caution définitive (SM) : à venir
+Ordre de Service (SM) : à venir
+[button: Signer par le titulaire (disabled)]
+Marché M-002/2026
 Beta 2
-Signature du titulaire (SM)
-Signature Technique (ST)
-Approbation marché (SM)
-Engagement Budgétaire (SB)
-Notification au prestataire (SM)
-Remise du marché (SM)
-Dépôt caution définitive (SM)
-Ordre de Service (SM)
-[button: Signer par le Titulaire (disabled)]"
+0 étape sur 8
+Signature du titulaire (SM) À faire
+Signature Technique (ST) : à venir
+Approbation marché (SM) : à venir
+Engagement Budgétaire (SB) : à venir
+Notification au prestataire (SM) : à venir
+Remise du marché (SM) : à venir
+Dépôt caution définitive (SM) : à venir
+Ordre de Service (SM) : à venir
+[button: Signer par le titulaire (disabled)]"
 `;
 
 exports[`ContractingActions, market 1 at each contract step (market 2 untouched) > nothing signed 1`] = `
 {
-  "initial": "Suivi de la contractualisation
-M-001/2026
+  "initial": "### Suivi de la contractualisation
+Marché M-001/2026
 Alpha 1
-Signature du titulaire (SM)
-Signature Technique (ST)
-Approbation marché (SM)
-Engagement Budgétaire (SB)
-Notification au prestataire (SM)
-Remise du marché (SM)
-Dépôt caution définitive (SM)
-Ordre de Service (SM)
-[button: Signer par le Titulaire]
-M-002/2026
+0 étape sur 8
+Signature du titulaire (SM) À faire
+Signature Technique (ST) : à venir
+Approbation marché (SM) : à venir
+Engagement Budgétaire (SB) : à venir
+Notification au prestataire (SM) : à venir
+Remise du marché (SM) : à venir
+Dépôt caution définitive (SM) : à venir
+Ordre de Service (SM) : à venir
+[button: Signer par le titulaire]
+Marché M-002/2026
 Beta 2
-Signature du titulaire (SM)
-Signature Technique (ST)
-Approbation marché (SM)
-Engagement Budgétaire (SB)
-Notification au prestataire (SM)
-Remise du marché (SM)
-Dépôt caution définitive (SM)
-Ordre de Service (SM)
-[button: Signer par le Titulaire]",
+0 étape sur 8
+Signature du titulaire (SM) À faire
+Signature Technique (ST) : à venir
+Approbation marché (SM) : à venir
+Engagement Budgétaire (SB) : à venir
+Notification au prestataire (SM) : à venir
+Remise du marché (SM) : à venir
+Dépôt caution définitive (SM) : à venir
+Ordre de Service (SM) : à venir
+[button: Signer par le titulaire]",
   "steps": {
-    "Signer par le Titulaire": {
+    "Signer par le titulaire": {
       "calls": {
         "handleHolderSignature": [
           [
-            "Date(2026-04-15T10:00:00.000Z)",
+            "Date(2026-04-14T23:00:00.000Z)",
             "m-1",
             "Texte de test",
           ],
         ],
       },
-      "confirm": "Confirmer la Signature",
+      "confirm": "Confirmer la signature",
       "dialog": "## Signature du titulaire M-001/2026
-Vous êtes sur le point de valider la signature du titulaire et d’assigner la référence de marché.
-Référence du marché *
-[text: Référence du marché * = "Texte de test"]
-La référence du marché est obligatoire et unique.
-Date de l’action
-[button: 15 avril 2026]
+Vous êtes sur le point de valider la signature du titulaire et d’assigner la référence du marché.
+Référence du marché (obligatoire)
+Obligatoire et unique.
+[text: Référence du marché* (obligatoire) = "Texte de test"]
+Date de l’action (obligatoire)
+Saisissez la date ou choisissez-la dans le calendrier.
+[date: Date de l’action* (obligatoire) = "2026-04-15"]
 [button: Annuler]
-[button: Confirmer la Signature]
+[button: Confirmer la signature]
 [button: Fermer]",
       "sent": [],
       "toasts": [],
     },
-    "Signer par le Titulaire #2": {
+    "Signer par le titulaire #2": {
       "calls": {
         "handleHolderSignature": [
           [
-            "Date(2026-04-15T10:00:00.000Z)",
+            "Date(2026-04-14T23:00:00.000Z)",
             "m-2",
             "Texte de test",
           ],
         ],
       },
-      "confirm": "Confirmer la Signature",
+      "confirm": "Confirmer la signature",
       "dialog": "## Signature du titulaire M-002/2026
-Vous êtes sur le point de valider la signature du titulaire et d’assigner la référence de marché.
-Référence du marché *
-[text: Référence du marché * = "Texte de test"]
-La référence du marché est obligatoire et unique.
-Date de l’action
-[button: 15 avril 2026]
+Vous êtes sur le point de valider la signature du titulaire et d’assigner la référence du marché.
+Référence du marché (obligatoire)
+Obligatoire et unique.
+[text: Référence du marché* (obligatoire) = "Texte de test"]
+Date de l’action (obligatoire)
+Saisissez la date ou choisissez-la dans le calendrier.
+[date: Date de l’action* (obligatoire) = "2026-04-15"]
 [button: Annuler]
-[button: Confirmer la Signature]
+[button: Confirmer la signature]
 [button: Fermer]",
       "sent": [],
       "toasts": [],
@@ -318,29 +329,31 @@ Date de l’action
 
 exports[`ContractingActions, market 1 at each contract step (market 2 untouched) > up to approvalNotified 1`] = `
 {
-  "initial": "Suivi de la contractualisation
-M-001/2026
+  "initial": "### Suivi de la contractualisation
+Marché M-001/2026
 Alpha 1
-Signature du titulaire (SM)
-Signature Technique (ST)
-Approbation marché (SM)
-Engagement Budgétaire (SB)
-Notification au prestataire (SM)
-Remise du marché (SM)
-Dépôt caution définitive (SM)
-Ordre de Service (SM)
+5 étape s sur 8
+Signature du titulaire (SM) : fait
+Signature Technique (ST) : fait
+Approbation marché (SM) : fait
+Engagement Budgétaire (SB) : fait
+Notification au prestataire (SM) : fait
+Remise du marché (SM) À faire
+Dépôt caution définitive (SM) : à venir
+Ordre de Service (SM) : à venir
 [button: Confirmer Remise Marché]
-M-002/2026
+Marché M-002/2026
 Beta 2
-Signature du titulaire (SM)
-Signature Technique (ST)
-Approbation marché (SM)
-Engagement Budgétaire (SB)
-Notification au prestataire (SM)
-Remise du marché (SM)
-Dépôt caution définitive (SM)
-Ordre de Service (SM)
-[button: Signer par le Titulaire]",
+0 étape sur 8
+Signature du titulaire (SM) À faire
+Signature Technique (ST) : à venir
+Approbation marché (SM) : à venir
+Engagement Budgétaire (SB) : à venir
+Notification au prestataire (SM) : à venir
+Remise du marché (SM) : à venir
+Dépôt caution définitive (SM) : à venir
+Ordre de Service (SM) : à venir
+[button: Signer par le titulaire]",
   "steps": {
     "Confirmer Remise Marché": {
       "calls": {
@@ -363,26 +376,27 @@ Saisissez la date ou choisissez-la dans le calendrier.
       "sent": [],
       "toasts": [],
     },
-    "Signer par le Titulaire": {
+    "Signer par le titulaire": {
       "calls": {
         "handleHolderSignature": [
           [
-            "Date(2026-04-15T10:00:00.000Z)",
+            "Date(2026-04-14T23:00:00.000Z)",
             "m-2",
             "Texte de test",
           ],
         ],
       },
-      "confirm": "Confirmer la Signature",
+      "confirm": "Confirmer la signature",
       "dialog": "## Signature du titulaire M-002/2026
-Vous êtes sur le point de valider la signature du titulaire et d’assigner la référence de marché.
-Référence du marché *
-[text: Référence du marché * = "Texte de test"]
-La référence du marché est obligatoire et unique.
-Date de l’action
-[button: 15 avril 2026]
+Vous êtes sur le point de valider la signature du titulaire et d’assigner la référence du marché.
+Référence du marché (obligatoire)
+Obligatoire et unique.
+[text: Référence du marché* (obligatoire) = "Texte de test"]
+Date de l’action (obligatoire)
+Saisissez la date ou choisissez-la dans le calendrier.
+[date: Date de l’action* (obligatoire) = "2026-04-15"]
 [button: Annuler]
-[button: Confirmer la Signature]
+[button: Confirmer la signature]
 [button: Fermer]",
       "sent": [],
       "toasts": [],
@@ -393,30 +407,32 @@ Date de l’action
 
 exports[`ContractingActions, market 1 at each contract step (market 2 untouched) > up to budgetApproved 1`] = `
 {
-  "initial": "Suivi de la contractualisation
-M-001/2026
+  "initial": "### Suivi de la contractualisation
+Marché M-001/2026
 Alpha 1
-Signature du titulaire (SM)
-Signature Technique (ST)
-Approbation marché (SM)
-Engagement Budgétaire (SB)
-Notification au prestataire (SM)
-Remise du marché (SM)
-Dépôt caution définitive (SM)
-Ordre de Service (SM)
+3 étape s sur 8
+Signature du titulaire (SM) : fait
+Signature Technique (ST) : fait
+Approbation marché (SM) À faire
+Engagement Budgétaire (SB) : fait
+Notification au prestataire (SM) : à venir
+Remise du marché (SM) : à venir
+Dépôt caution définitive (SM) : à venir
+Ordre de Service (SM) : à venir
 [button: Approuver le Marché]
 [button: Notifier l’Approbation]
-M-002/2026
+Marché M-002/2026
 Beta 2
-Signature du titulaire (SM)
-Signature Technique (ST)
-Approbation marché (SM)
-Engagement Budgétaire (SB)
-Notification au prestataire (SM)
-Remise du marché (SM)
-Dépôt caution définitive (SM)
-Ordre de Service (SM)
-[button: Signer par le Titulaire]",
+0 étape sur 8
+Signature du titulaire (SM) À faire
+Signature Technique (ST) : à venir
+Approbation marché (SM) : à venir
+Engagement Budgétaire (SB) : à venir
+Notification au prestataire (SM) : à venir
+Remise du marché (SM) : à venir
+Dépôt caution définitive (SM) : à venir
+Ordre de Service (SM) : à venir
+[button: Signer par le titulaire]",
   "steps": {
     "Approuver le Marché": {
       "calls": {
@@ -460,26 +476,27 @@ Saisissez la date ou choisissez-la dans le calendrier.
       "sent": [],
       "toasts": [],
     },
-    "Signer par le Titulaire": {
+    "Signer par le titulaire": {
       "calls": {
         "handleHolderSignature": [
           [
-            "Date(2026-04-15T10:00:00.000Z)",
+            "Date(2026-04-14T23:00:00.000Z)",
             "m-2",
             "Texte de test",
           ],
         ],
       },
-      "confirm": "Confirmer la Signature",
+      "confirm": "Confirmer la signature",
       "dialog": "## Signature du titulaire M-002/2026
-Vous êtes sur le point de valider la signature du titulaire et d’assigner la référence de marché.
-Référence du marché *
-[text: Référence du marché * = "Texte de test"]
-La référence du marché est obligatoire et unique.
-Date de l’action
-[button: 15 avril 2026]
+Vous êtes sur le point de valider la signature du titulaire et d’assigner la référence du marché.
+Référence du marché (obligatoire)
+Obligatoire et unique.
+[text: Référence du marché* (obligatoire) = "Texte de test"]
+Date de l’action (obligatoire)
+Saisissez la date ou choisissez-la dans le calendrier.
+[date: Date de l’action* (obligatoire) = "2026-04-15"]
 [button: Annuler]
-[button: Confirmer la Signature]
+[button: Confirmer la signature]
 [button: Fermer]",
       "sent": [],
       "toasts": [],
@@ -490,29 +507,31 @@ Date de l’action
 
 exports[`ContractingActions, market 1 at each contract step (market 2 untouched) > up to marketApproved 1`] = `
 {
-  "initial": "Suivi de la contractualisation
-M-001/2026
+  "initial": "### Suivi de la contractualisation
+Marché M-001/2026
 Alpha 1
-Signature du titulaire (SM)
-Signature Technique (ST)
-Approbation marché (SM)
-Engagement Budgétaire (SB)
-Notification au prestataire (SM)
-Remise du marché (SM)
-Dépôt caution définitive (SM)
-Ordre de Service (SM)
+4 étape s sur 8
+Signature du titulaire (SM) : fait
+Signature Technique (ST) : fait
+Approbation marché (SM) : fait
+Engagement Budgétaire (SB) : fait
+Notification au prestataire (SM) À faire
+Remise du marché (SM) : à venir
+Dépôt caution définitive (SM) : à venir
+Ordre de Service (SM) : à venir
 [button: Notifier l’Approbation]
-M-002/2026
+Marché M-002/2026
 Beta 2
-Signature du titulaire (SM)
-Signature Technique (ST)
-Approbation marché (SM)
-Engagement Budgétaire (SB)
-Notification au prestataire (SM)
-Remise du marché (SM)
-Dépôt caution définitive (SM)
-Ordre de Service (SM)
-[button: Signer par le Titulaire]",
+0 étape sur 8
+Signature du titulaire (SM) À faire
+Signature Technique (ST) : à venir
+Approbation marché (SM) : à venir
+Engagement Budgétaire (SB) : à venir
+Notification au prestataire (SM) : à venir
+Remise du marché (SM) : à venir
+Dépôt caution définitive (SM) : à venir
+Ordre de Service (SM) : à venir
+[button: Signer par le titulaire]",
   "steps": {
     "Notifier l’Approbation": {
       "calls": {
@@ -535,26 +554,27 @@ Saisissez la date ou choisissez-la dans le calendrier.
       "sent": [],
       "toasts": [],
     },
-    "Signer par le Titulaire": {
+    "Signer par le titulaire": {
       "calls": {
         "handleHolderSignature": [
           [
-            "Date(2026-04-15T10:00:00.000Z)",
+            "Date(2026-04-14T23:00:00.000Z)",
             "m-2",
             "Texte de test",
           ],
         ],
       },
-      "confirm": "Confirmer la Signature",
+      "confirm": "Confirmer la signature",
       "dialog": "## Signature du titulaire M-002/2026
-Vous êtes sur le point de valider la signature du titulaire et d’assigner la référence de marché.
-Référence du marché *
-[text: Référence du marché * = "Texte de test"]
-La référence du marché est obligatoire et unique.
-Date de l’action
-[button: 15 avril 2026]
+Vous êtes sur le point de valider la signature du titulaire et d’assigner la référence du marché.
+Référence du marché (obligatoire)
+Obligatoire et unique.
+[text: Référence du marché* (obligatoire) = "Texte de test"]
+Date de l’action (obligatoire)
+Saisissez la date ou choisissez-la dans le calendrier.
+[date: Date de l’action* (obligatoire) = "2026-04-15"]
 [button: Annuler]
-[button: Confirmer la Signature]
+[button: Confirmer la signature]
 [button: Fermer]",
       "sent": [],
       "toasts": [],
@@ -565,29 +585,31 @@ Date de l’action
 
 exports[`ContractingActions, market 1 at each contract step (market 2 untouched) > up to marketVisa 1`] = `
 {
-  "initial": "Suivi de la contractualisation
-M-001/2026
+  "initial": "### Suivi de la contractualisation
+Marché M-001/2026
 Alpha 1
-Signature du titulaire (SM)
-Signature Technique (ST)
-Approbation marché (SM)
-Engagement Budgétaire (SB)
-Notification au prestataire (SM)
-Remise du marché (SM)
-Dépôt caution définitive (SM)
-Ordre de Service (SM)
+4 étape s sur 8
+Signature du titulaire (SM) : fait
+Signature Technique (ST) : fait
+Approbation marché (SM) : fait
+Engagement Budgétaire (SB) : fait
+Notification au prestataire (SM) À faire
+Remise du marché (SM) : à venir
+Dépôt caution définitive (SM) : à venir
+Ordre de Service (SM) : à venir
 [button: Notifier l’Approbation]
-M-002/2026
+Marché M-002/2026
 Beta 2
-Signature du titulaire (SM)
-Signature Technique (ST)
-Approbation marché (SM)
-Engagement Budgétaire (SB)
-Notification au prestataire (SM)
-Remise du marché (SM)
-Dépôt caution définitive (SM)
-Ordre de Service (SM)
-[button: Signer par le Titulaire]",
+0 étape sur 8
+Signature du titulaire (SM) À faire
+Signature Technique (ST) : à venir
+Approbation marché (SM) : à venir
+Engagement Budgétaire (SB) : à venir
+Notification au prestataire (SM) : à venir
+Remise du marché (SM) : à venir
+Dépôt caution définitive (SM) : à venir
+Ordre de Service (SM) : à venir
+[button: Signer par le titulaire]",
   "steps": {
     "Notifier l’Approbation": {
       "calls": {
@@ -610,26 +632,27 @@ Saisissez la date ou choisissez-la dans le calendrier.
       "sent": [],
       "toasts": [],
     },
-    "Signer par le Titulaire": {
+    "Signer par le titulaire": {
       "calls": {
         "handleHolderSignature": [
           [
-            "Date(2026-04-15T10:00:00.000Z)",
+            "Date(2026-04-14T23:00:00.000Z)",
             "m-2",
             "Texte de test",
           ],
         ],
       },
-      "confirm": "Confirmer la Signature",
+      "confirm": "Confirmer la signature",
       "dialog": "## Signature du titulaire M-002/2026
-Vous êtes sur le point de valider la signature du titulaire et d’assigner la référence de marché.
-Référence du marché *
-[text: Référence du marché * = "Texte de test"]
-La référence du marché est obligatoire et unique.
-Date de l’action
-[button: 15 avril 2026]
+Vous êtes sur le point de valider la signature du titulaire et d’assigner la référence du marché.
+Référence du marché (obligatoire)
+Obligatoire et unique.
+[text: Référence du marché* (obligatoire) = "Texte de test"]
+Date de l’action (obligatoire)
+Saisissez la date ou choisissez-la dans le calendrier.
+[date: Date de l’action* (obligatoire) = "2026-04-15"]
 [button: Annuler]
-[button: Confirmer la Signature]
+[button: Confirmer la signature]
 [button: Fermer]",
       "sent": [],
       "toasts": [],
@@ -640,29 +663,31 @@ Date de l’action
 
 exports[`ContractingActions, market 1 at each contract step (market 2 untouched) > up to prestataireSigned 1`] = `
 {
-  "initial": "Suivi de la contractualisation
-M-001/2026
+  "initial": "### Suivi de la contractualisation
+Marché M-001/2026
 Alpha 1
-Signature du titulaire (SM)
-Signature Technique (ST)
-Approbation marché (SM)
-Engagement Budgétaire (SB)
-Notification au prestataire (SM)
-Remise du marché (SM)
-Dépôt caution définitive (SM)
-Ordre de Service (SM)
+6 étape s sur 8
+Signature du titulaire (SM) : fait
+Signature Technique (ST) : fait
+Approbation marché (SM) : fait
+Engagement Budgétaire (SB) : fait
+Notification au prestataire (SM) : fait
+Remise du marché (SM) : fait
+Dépôt caution définitive (SM) À faire
+Ordre de Service (SM) : à venir
 [button: Confirmer Dépôt Caution]
-M-002/2026
+Marché M-002/2026
 Beta 2
-Signature du titulaire (SM)
-Signature Technique (ST)
-Approbation marché (SM)
-Engagement Budgétaire (SB)
-Notification au prestataire (SM)
-Remise du marché (SM)
-Dépôt caution définitive (SM)
-Ordre de Service (SM)
-[button: Signer par le Titulaire]",
+0 étape sur 8
+Signature du titulaire (SM) À faire
+Signature Technique (ST) : à venir
+Approbation marché (SM) : à venir
+Engagement Budgétaire (SB) : à venir
+Notification au prestataire (SM) : à venir
+Remise du marché (SM) : à venir
+Dépôt caution définitive (SM) : à venir
+Ordre de Service (SM) : à venir
+[button: Signer par le titulaire]",
   "steps": {
     "Confirmer Dépôt Caution": {
       "calls": {
@@ -685,26 +710,27 @@ Saisissez la date ou choisissez-la dans le calendrier.
       "sent": [],
       "toasts": [],
     },
-    "Signer par le Titulaire": {
+    "Signer par le titulaire": {
       "calls": {
         "handleHolderSignature": [
           [
-            "Date(2026-04-15T10:00:00.000Z)",
+            "Date(2026-04-14T23:00:00.000Z)",
             "m-2",
             "Texte de test",
           ],
         ],
       },
-      "confirm": "Confirmer la Signature",
+      "confirm": "Confirmer la signature",
       "dialog": "## Signature du titulaire M-002/2026
-Vous êtes sur le point de valider la signature du titulaire et d’assigner la référence de marché.
-Référence du marché *
-[text: Référence du marché * = "Texte de test"]
-La référence du marché est obligatoire et unique.
-Date de l’action
-[button: 15 avril 2026]
+Vous êtes sur le point de valider la signature du titulaire et d’assigner la référence du marché.
+Référence du marché (obligatoire)
+Obligatoire et unique.
+[text: Référence du marché* (obligatoire) = "Texte de test"]
+Date de l’action (obligatoire)
+Saisissez la date ou choisissez-la dans le calendrier.
+[date: Date de l’action* (obligatoire) = "2026-04-15"]
 [button: Annuler]
-[button: Confirmer la Signature]
+[button: Confirmer la signature]
 [button: Fermer]",
       "sent": [],
       "toasts": [],
@@ -715,49 +741,52 @@ Date de l’action
 
 exports[`ContractingActions, market 1 at each contract step (market 2 untouched) > up to signedByHolder 1`] = `
 {
-  "initial": "Suivi de la contractualisation
-M-001/2026
+  "initial": "### Suivi de la contractualisation
+Marché M-001/2026
 Alpha 1
-Signature du titulaire (SM)
-Signature Technique (ST)
-Approbation marché (SM)
-Engagement Budgétaire (SB)
-Notification au prestataire (SM)
-Remise du marché (SM)
-Dépôt caution définitive (SM)
-Ordre de Service (SM)
-M-002/2026
+1 étape sur 8
+Signature du titulaire (SM) : fait
+Signature Technique (ST) À faire
+Approbation marché (SM) : à venir
+Engagement Budgétaire (SB) : à venir
+Notification au prestataire (SM) : à venir
+Remise du marché (SM) : à venir
+Dépôt caution définitive (SM) : à venir
+Ordre de Service (SM) : à venir
+Marché M-002/2026
 Beta 2
-Signature du titulaire (SM)
-Signature Technique (ST)
-Approbation marché (SM)
-Engagement Budgétaire (SB)
-Notification au prestataire (SM)
-Remise du marché (SM)
-Dépôt caution définitive (SM)
-Ordre de Service (SM)
-[button: Signer par le Titulaire]",
+0 étape sur 8
+Signature du titulaire (SM) À faire
+Signature Technique (ST) : à venir
+Approbation marché (SM) : à venir
+Engagement Budgétaire (SB) : à venir
+Notification au prestataire (SM) : à venir
+Remise du marché (SM) : à venir
+Dépôt caution définitive (SM) : à venir
+Ordre de Service (SM) : à venir
+[button: Signer par le titulaire]",
   "steps": {
-    "Signer par le Titulaire": {
+    "Signer par le titulaire": {
       "calls": {
         "handleHolderSignature": [
           [
-            "Date(2026-04-15T10:00:00.000Z)",
+            "Date(2026-04-14T23:00:00.000Z)",
             "m-2",
             "Texte de test",
           ],
         ],
       },
-      "confirm": "Confirmer la Signature",
+      "confirm": "Confirmer la signature",
       "dialog": "## Signature du titulaire M-002/2026
-Vous êtes sur le point de valider la signature du titulaire et d’assigner la référence de marché.
-Référence du marché *
-[text: Référence du marché * = "Texte de test"]
-La référence du marché est obligatoire et unique.
-Date de l’action
-[button: 15 avril 2026]
+Vous êtes sur le point de valider la signature du titulaire et d’assigner la référence du marché.
+Référence du marché (obligatoire)
+Obligatoire et unique.
+[text: Référence du marché* (obligatoire) = "Texte de test"]
+Date de l’action (obligatoire)
+Saisissez la date ou choisissez-la dans le calendrier.
+[date: Date de l’action* (obligatoire) = "2026-04-15"]
 [button: Annuler]
-[button: Confirmer la Signature]
+[button: Confirmer la signature]
 [button: Fermer]",
       "sent": [],
       "toasts": [],
@@ -768,29 +797,31 @@ Date de l’action
 
 exports[`ContractingActions, market 1 at each contract step (market 2 untouched) > up to signedByST 1`] = `
 {
-  "initial": "Suivi de la contractualisation
-M-001/2026
+  "initial": "### Suivi de la contractualisation
+Marché M-001/2026
 Alpha 1
-Signature du titulaire (SM)
-Signature Technique (ST)
-Approbation marché (SM)
-Engagement Budgétaire (SB)
-Notification au prestataire (SM)
-Remise du marché (SM)
-Dépôt caution définitive (SM)
-Ordre de Service (SM)
+2 étape s sur 8
+Signature du titulaire (SM) : fait
+Signature Technique (ST) : fait
+Approbation marché (SM) À faire
+Engagement Budgétaire (SB) : à venir
+Notification au prestataire (SM) : à venir
+Remise du marché (SM) : à venir
+Dépôt caution définitive (SM) : à venir
+Ordre de Service (SM) : à venir
 [button: Approuver le Marché]
-M-002/2026
+Marché M-002/2026
 Beta 2
-Signature du titulaire (SM)
-Signature Technique (ST)
-Approbation marché (SM)
-Engagement Budgétaire (SB)
-Notification au prestataire (SM)
-Remise du marché (SM)
-Dépôt caution définitive (SM)
-Ordre de Service (SM)
-[button: Signer par le Titulaire]",
+0 étape sur 8
+Signature du titulaire (SM) À faire
+Signature Technique (ST) : à venir
+Approbation marché (SM) : à venir
+Engagement Budgétaire (SB) : à venir
+Notification au prestataire (SM) : à venir
+Remise du marché (SM) : à venir
+Dépôt caution définitive (SM) : à venir
+Ordre de Service (SM) : à venir
+[button: Signer par le titulaire]",
   "steps": {
     "Approuver le Marché": {
       "calls": {
@@ -813,26 +844,27 @@ Saisissez la date ou choisissez-la dans le calendrier.
       "sent": [],
       "toasts": [],
     },
-    "Signer par le Titulaire": {
+    "Signer par le titulaire": {
       "calls": {
         "handleHolderSignature": [
           [
-            "Date(2026-04-15T10:00:00.000Z)",
+            "Date(2026-04-14T23:00:00.000Z)",
             "m-2",
             "Texte de test",
           ],
         ],
       },
-      "confirm": "Confirmer la Signature",
+      "confirm": "Confirmer la signature",
       "dialog": "## Signature du titulaire M-002/2026
-Vous êtes sur le point de valider la signature du titulaire et d’assigner la référence de marché.
-Référence du marché *
-[text: Référence du marché * = "Texte de test"]
-La référence du marché est obligatoire et unique.
-Date de l’action
-[button: 15 avril 2026]
+Vous êtes sur le point de valider la signature du titulaire et d’assigner la référence du marché.
+Référence du marché (obligatoire)
+Obligatoire et unique.
+[text: Référence du marché* (obligatoire) = "Texte de test"]
+Date de l’action (obligatoire)
+Saisissez la date ou choisissez-la dans le calendrier.
+[date: Date de l’action* (obligatoire) = "2026-04-15"]
 [button: Annuler]
-[button: Confirmer la Signature]
+[button: Confirmer la signature]
 [button: Fermer]",
       "sent": [],
       "toasts": [],
@@ -1165,20 +1197,22 @@ Soumissionnaires existants
 [button: Beta 1ICE: ICE-1-B]
 [button: Alpha 2ICE: ICE-2-A]
 [button: Beta 2ICE: ICE-2-B]
-Nom de l’entreprise *
-[text: Nom de l’entreprise * = "Texte de test"]
-Identifiant commun de l’Entreprise (ICE) *
-[text: Identifiant commun de l’Entreprise (ICE) * = "001234567000089"]
-Montant de l’offre (MAD) *
-[number: Montant de l’offre (MAD) * = "1000"]
-1 000,00 MAD · -99 % par rapport à l’estimation du lot (100 000,00 MAD)
-Délai d’Exécution *
-[number: Délai d’Exécution * = "1000"]
+Nom de l’entreprise (obligatoire)
+[text: Nom de l’entreprise* (obligatoire) = "Texte de test"]
+Identifiant commun de l’entreprise (ICE) (obligatoire)
+15 chiffres.
+[text: Identifiant commun de l’entreprise (ICE)* (obligatoire) = "001234567000089"]
+Montant de l’offre (MAD) (obligatoire)
+[text: Montant de l’offre (MAD)* (obligatoire) = "1000"]
+Délai d’exécution (obligatoire)
+[text: ex. : 6 = "0012"]
 [button: Mois]
-Date d’attribution *
-[button: 15 avril 2026]
-Observations (optionnel)
-[textarea: Observations (optionnel) = "Texte de test"]
+1 000,00 MAD · -99 % par rapport à l’estimation du lot (100 000,00 MAD)
+Date d’attribution (obligatoire)
+Entre le 03/02/2026 et aujourd’hui.
+[date: Date d’attribution* (obligatoire) = "2026-04-15"]
+Observations (facultatif)
+[textarea: Observations (facultatif) = "Texte de test"]
 [button: Annuler]
 [button: Enregistrer l’attributaire]
 [button: Fermer]",
@@ -1196,7 +1230,7 @@ Observations (optionnel)
               ],
               "dao.lots.1.bids.2.executionTimeframe": [
                 "<absent>",
-                "1000 Mois",
+                "12 Mois",
               ],
               "dao.lots.1.bids.2.observations": [
                 "<absent>",
@@ -1234,20 +1268,22 @@ Observations (optionnel)
 Corrigez ce qui a été mal saisi. La correction est enregistrée dans l’historique.
 Lot
 Chambres froides A
-Nom de l’entreprise *
-[text: Nom de l’entreprise * = "Alpha 1"]
-Identifiant commun de l’Entreprise (ICE) *
-[text: Identifiant commun de l’Entreprise (ICE) * = "ICE-1-A"]
-Montant de l’offre (MAD) *
-[number: Montant de l’offre (MAD) * = "180000"]
-180 000,00 MAD · -10 % par rapport à l’estimation du lot (200 000,00 MAD)
-Délai d’Exécution *
-[number: Délai d’Exécution * = "90"]
+Nom de l’entreprise (obligatoire)
+[text: Nom de l’entreprise* (obligatoire) = "Alpha 1"]
+Identifiant commun de l’entreprise (ICE) (obligatoire)
+15 chiffres.
+[text: Identifiant commun de l’entreprise (ICE)* (obligatoire) = "ICE-1-A"]
+Montant de l’offre (MAD) (obligatoire)
+[text: Montant de l’offre (MAD)* (obligatoire) = "180000"]
+Délai d’exécution (obligatoire)
+[text: ex. : 6 = "90"]
 [button: Jours]
-Date d’attribution *
-[button: 1 mars 2026]
-Observations (optionnel)
-[textarea: Observations (optionnel) = "Texte de test"]
+180 000,00 MAD · -10 % par rapport à l’estimation du lot (200 000,00 MAD)
+Date d’attribution (obligatoire)
+Aujourd’hui au plus tard.
+[date: Date d’attribution* (obligatoire) = "2026-03-01"]
+Observations (facultatif)
+[textarea: Observations (facultatif) = "Texte de test"]
 [button: Annuler]
 [button: Enregistrer la correction]
 [button: Fermer]",
@@ -1278,13 +1314,14 @@ Observations (optionnel)
       },
       "Infructueux": {
         "calls": {},
-        "confirm": "Confirmer",
+        "confirm": "Marquer infructueux",
         "dialog": "## Marquer le lot comme infructueux ?
-Le lot n° 2 ( Chambres froides B ) sera marqué comme infructueux. Cette action créera un marché clôturé pour ce lot.
-Date de l’action
-[button: 15 avril 2026]
+Le lot n°2 (Chambres froides B) sera marqué comme infructueux. Cette action créera un marché clôturé pour ce lot.
+Date de l’action (obligatoire)
+Saisissez la date ou choisissez-la dans le calendrier.
+[date: Date de l’action* (obligatoire) = "2026-04-15"]
 [button: Annuler]
-[button: Confirmer]
+[button: Marquer infructueux]
 [button: Fermer]",
         "sent": [
           {
@@ -1488,20 +1525,22 @@ Soumissionnaires existants
 [button: Beta 1ICE: ICE-1-B]
 [button: Alpha 2ICE: ICE-2-A]
 [button: Beta 2ICE: ICE-2-B]
-Nom de l’entreprise *
-[text: Nom de l’entreprise * = "Texte de test"]
-Identifiant commun de l’Entreprise (ICE) *
-[text: Identifiant commun de l’Entreprise (ICE) * = "001234567000089"]
-Montant de l’offre (MAD) *
-[number: Montant de l’offre (MAD) * = "1000"]
-1 000,00 MAD · -99 % par rapport à l’estimation du lot (100 000,00 MAD)
-Délai d’Exécution *
-[number: Délai d’Exécution * = "1000"]
+Nom de l’entreprise (obligatoire)
+[text: Nom de l’entreprise* (obligatoire) = "Texte de test"]
+Identifiant commun de l’entreprise (ICE) (obligatoire)
+15 chiffres.
+[text: Identifiant commun de l’entreprise (ICE)* (obligatoire) = "001234567000089"]
+Montant de l’offre (MAD) (obligatoire)
+[text: Montant de l’offre (MAD)* (obligatoire) = "1000"]
+Délai d’exécution (obligatoire)
+[text: ex. : 6 = "0012"]
 [button: Mois]
-Date d’attribution *
-[button: 15 avril 2026]
-Observations (optionnel)
-[textarea: Observations (optionnel) = "Texte de test"]
+1 000,00 MAD · -99 % par rapport à l’estimation du lot (100 000,00 MAD)
+Date d’attribution (obligatoire)
+Entre le 03/02/2026 et aujourd’hui.
+[date: Date d’attribution* (obligatoire) = "2026-04-15"]
+Observations (facultatif)
+[textarea: Observations (facultatif) = "Texte de test"]
 [button: Annuler]
 [button: Enregistrer l’attributaire]
 [button: Fermer]",
@@ -1519,7 +1558,7 @@ Observations (optionnel)
               ],
               "dao.lots.1.bids.2.executionTimeframe": [
                 "<absent>",
-                "1000 Mois",
+                "12 Mois",
               ],
               "dao.lots.1.bids.2.observations": [
                 "<absent>",
@@ -1557,20 +1596,22 @@ Observations (optionnel)
 Corrigez ce qui a été mal saisi. La correction est enregistrée dans l’historique.
 Lot
 Chambres froides A
-Nom de l’entreprise *
-[text: Nom de l’entreprise * = "Alpha 1"]
-Identifiant commun de l’Entreprise (ICE) *
-[text: Identifiant commun de l’Entreprise (ICE) * = "ICE-1-A"]
-Montant de l’offre (MAD) *
-[number: Montant de l’offre (MAD) * = "180000"]
-180 000,00 MAD · -10 % par rapport à l’estimation du lot (200 000,00 MAD)
-Délai d’Exécution *
-[number: Délai d’Exécution * = "90"]
+Nom de l’entreprise (obligatoire)
+[text: Nom de l’entreprise* (obligatoire) = "Alpha 1"]
+Identifiant commun de l’entreprise (ICE) (obligatoire)
+15 chiffres.
+[text: Identifiant commun de l’entreprise (ICE)* (obligatoire) = "ICE-1-A"]
+Montant de l’offre (MAD) (obligatoire)
+[text: Montant de l’offre (MAD)* (obligatoire) = "180000"]
+Délai d’exécution (obligatoire)
+[text: ex. : 6 = "90"]
 [button: Jours]
-Date d’attribution *
-[button: 1 mars 2026]
-Observations (optionnel)
-[textarea: Observations (optionnel) = "Texte de test"]
+180 000,00 MAD · -10 % par rapport à l’estimation du lot (200 000,00 MAD)
+Date d’attribution (obligatoire)
+Aujourd’hui au plus tard.
+[date: Date d’attribution* (obligatoire) = "2026-03-01"]
+Observations (facultatif)
+[textarea: Observations (facultatif) = "Texte de test"]
 [button: Annuler]
 [button: Enregistrer la correction]
 [button: Fermer]",
@@ -1601,13 +1642,14 @@ Observations (optionnel)
       },
       "Infructueux": {
         "calls": {},
-        "confirm": "Confirmer",
+        "confirm": "Marquer infructueux",
         "dialog": "## Marquer le lot comme infructueux ?
-Le lot n° 2 ( Chambres froides B ) sera marqué comme infructueux. Cette action créera un marché clôturé pour ce lot.
-Date de l’action
-[button: 15 avril 2026]
+Le lot n°2 (Chambres froides B) sera marqué comme infructueux. Cette action créera un marché clôturé pour ce lot.
+Date de l’action (obligatoire)
+Saisissez la date ou choisissez-la dans le calendrier.
+[date: Date de l’action* (obligatoire) = "2026-04-15"]
 [button: Annuler]
-[button: Confirmer]
+[button: Marquer infructueux]
 [button: Fermer]",
         "sent": [
           {
@@ -1814,20 +1856,22 @@ Chambres froides A
 Soumissionnaires existants
 [button: Alpha 1ICE: ICE-1-A]
 [button: Beta 1ICE: ICE-1-B]
-Nom de l’entreprise *
-[text: Nom de l’entreprise * = "Texte de test"]
-Identifiant commun de l’Entreprise (ICE) *
-[text: Identifiant commun de l’Entreprise (ICE) * = "001234567000089"]
-Montant de l’offre (MAD) *
-[number: Montant de l’offre (MAD) * = "1000"]
-1 000,00 MAD · -100 % par rapport à l’estimation du lot (200 000,00 MAD)
-Délai d’Exécution *
-[number: Délai d’Exécution * = "1000"]
+Nom de l’entreprise (obligatoire)
+[text: Nom de l’entreprise* (obligatoire) = "Texte de test"]
+Identifiant commun de l’entreprise (ICE) (obligatoire)
+15 chiffres.
+[text: Identifiant commun de l’entreprise (ICE)* (obligatoire) = "001234567000089"]
+Montant de l’offre (MAD) (obligatoire)
+[text: Montant de l’offre (MAD)* (obligatoire) = "1000"]
+Délai d’exécution (obligatoire)
+[text: ex. : 6 = "0012"]
 [button: Mois]
-Date d’attribution *
-[button: 15 avril 2026]
-Observations (optionnel)
-[textarea: Observations (optionnel) = "Texte de test"]
+1 000,00 MAD · -100 % par rapport à l’estimation du lot (200 000,00 MAD)
+Date d’attribution (obligatoire)
+Entre le 03/02/2026 et aujourd’hui.
+[date: Date d’attribution* (obligatoire) = "2026-04-15"]
+Observations (facultatif)
+[textarea: Observations (facultatif) = "Texte de test"]
 [button: Annuler]
 [button: Enregistrer l’attributaire]
 [button: Fermer]",
@@ -1845,7 +1889,7 @@ Observations (optionnel)
               ],
               "dao.lots.0.bids.2.executionTimeframe": [
                 "<absent>",
-                "1000 Mois",
+                "12 Mois",
               ],
               "dao.lots.0.bids.2.observations": [
                 "<absent>",
@@ -1886,20 +1930,22 @@ Chambres froides B
 Soumissionnaires existants
 [button: Alpha 1ICE: ICE-1-A]
 [button: Beta 1ICE: ICE-1-B]
-Nom de l’entreprise *
-[text: Nom de l’entreprise * = "Texte de test"]
-Identifiant commun de l’Entreprise (ICE) *
-[text: Identifiant commun de l’Entreprise (ICE) * = "001234567000089"]
-Montant de l’offre (MAD) *
-[number: Montant de l’offre (MAD) * = "1000"]
-1 000,00 MAD · -99 % par rapport à l’estimation du lot (100 000,00 MAD)
-Délai d’Exécution *
-[number: Délai d’Exécution * = "1000"]
+Nom de l’entreprise (obligatoire)
+[text: Nom de l’entreprise* (obligatoire) = "Texte de test"]
+Identifiant commun de l’entreprise (ICE) (obligatoire)
+15 chiffres.
+[text: Identifiant commun de l’entreprise (ICE)* (obligatoire) = "001234567000089"]
+Montant de l’offre (MAD) (obligatoire)
+[text: Montant de l’offre (MAD)* (obligatoire) = "1000"]
+Délai d’exécution (obligatoire)
+[text: ex. : 6 = "0012"]
 [button: Mois]
-Date d’attribution *
-[button: 15 avril 2026]
-Observations (optionnel)
-[textarea: Observations (optionnel) = "Texte de test"]
+1 000,00 MAD · -99 % par rapport à l’estimation du lot (100 000,00 MAD)
+Date d’attribution (obligatoire)
+Entre le 03/02/2026 et aujourd’hui.
+[date: Date d’attribution* (obligatoire) = "2026-04-15"]
+Observations (facultatif)
+[textarea: Observations (facultatif) = "Texte de test"]
 [button: Annuler]
 [button: Enregistrer l’attributaire]
 [button: Fermer]",
@@ -1921,7 +1967,7 @@ Observations (optionnel)
               ],
               "dao.lots.1.bids.0.executionTimeframe": [
                 "<absent>",
-                "1000 Mois",
+                "12 Mois",
               ],
               "dao.lots.1.bids.0.observations": [
                 "<absent>",
@@ -1954,13 +2000,14 @@ Observations (optionnel)
       },
       "Infructueux": {
         "calls": {},
-        "confirm": "Confirmer",
+        "confirm": "Marquer infructueux",
         "dialog": "## Marquer le lot comme infructueux ?
-Le lot n° 1 ( Chambres froides A ) sera marqué comme infructueux. Cette action créera un marché clôturé pour ce lot.
-Date de l’action
-[button: 15 avril 2026]
+Le lot n°1 (Chambres froides A) sera marqué comme infructueux. Cette action créera un marché clôturé pour ce lot.
+Date de l’action (obligatoire)
+Saisissez la date ou choisissez-la dans le calendrier.
+[date: Date de l’action* (obligatoire) = "2026-04-15"]
 [button: Annuler]
-[button: Confirmer]
+[button: Marquer infructueux]
 [button: Fermer]",
         "sent": [
           {
@@ -2069,13 +2116,14 @@ Date de l’action
       },
       "Infructueux #2": {
         "calls": {},
-        "confirm": "Confirmer",
+        "confirm": "Marquer infructueux",
         "dialog": "## Marquer le lot comme infructueux ?
-Le lot n° 2 ( Chambres froides B ) sera marqué comme infructueux. Cette action créera un marché clôturé pour ce lot.
-Date de l’action
-[button: 15 avril 2026]
+Le lot n°2 (Chambres froides B) sera marqué comme infructueux. Cette action créera un marché clôturé pour ce lot.
+Date de l’action (obligatoire)
+Saisissez la date ou choisissez-la dans le calendrier.
+[date: Date de l’action* (obligatoire) = "2026-04-15"]
 [button: Annuler]
-[button: Confirmer]
+[button: Marquer infructueux]
 [button: Fermer]",
         "sent": [
           {
@@ -2204,20 +2252,22 @@ Chambres froides A
 Soumissionnaires existants
 [button: Alpha 1ICE: ICE-1-A]
 [button: Beta 1ICE: ICE-1-B]
-Nom de l’entreprise *
-[text: Nom de l’entreprise * = "Texte de test"]
-Identifiant commun de l’Entreprise (ICE) *
-[text: Identifiant commun de l’Entreprise (ICE) * = "001234567000089"]
-Montant de l’offre (MAD) *
-[number: Montant de l’offre (MAD) * = "1000"]
-1 000,00 MAD · -100 % par rapport à l’estimation du lot (200 000,00 MAD)
-Délai d’Exécution *
-[number: Délai d’Exécution * = "1000"]
+Nom de l’entreprise (obligatoire)
+[text: Nom de l’entreprise* (obligatoire) = "Texte de test"]
+Identifiant commun de l’entreprise (ICE) (obligatoire)
+15 chiffres.
+[text: Identifiant commun de l’entreprise (ICE)* (obligatoire) = "001234567000089"]
+Montant de l’offre (MAD) (obligatoire)
+[text: Montant de l’offre (MAD)* (obligatoire) = "1000"]
+Délai d’exécution (obligatoire)
+[text: ex. : 6 = "0012"]
 [button: Mois]
-Date d’attribution *
-[button: 15 avril 2026]
-Observations (optionnel)
-[textarea: Observations (optionnel) = "Texte de test"]
+1 000,00 MAD · -100 % par rapport à l’estimation du lot (200 000,00 MAD)
+Date d’attribution (obligatoire)
+Entre le 03/02/2026 et aujourd’hui.
+[date: Date d’attribution* (obligatoire) = "2026-04-15"]
+Observations (facultatif)
+[textarea: Observations (facultatif) = "Texte de test"]
 [button: Annuler]
 [button: Enregistrer l’attributaire]
 [button: Fermer]",
@@ -2235,7 +2285,7 @@ Observations (optionnel)
               ],
               "dao.lots.0.bids.2.executionTimeframe": [
                 "<absent>",
-                "1000 Mois",
+                "12 Mois",
               ],
               "dao.lots.0.bids.2.observations": [
                 "<absent>",
@@ -2276,20 +2326,22 @@ Chambres froides B
 Soumissionnaires existants
 [button: Alpha 1ICE: ICE-1-A]
 [button: Beta 1ICE: ICE-1-B]
-Nom de l’entreprise *
-[text: Nom de l’entreprise * = "Texte de test"]
-Identifiant commun de l’Entreprise (ICE) *
-[text: Identifiant commun de l’Entreprise (ICE) * = "001234567000089"]
-Montant de l’offre (MAD) *
-[number: Montant de l’offre (MAD) * = "1000"]
-1 000,00 MAD · -99 % par rapport à l’estimation du lot (100 000,00 MAD)
-Délai d’Exécution *
-[number: Délai d’Exécution * = "1000"]
+Nom de l’entreprise (obligatoire)
+[text: Nom de l’entreprise* (obligatoire) = "Texte de test"]
+Identifiant commun de l’entreprise (ICE) (obligatoire)
+15 chiffres.
+[text: Identifiant commun de l’entreprise (ICE)* (obligatoire) = "001234567000089"]
+Montant de l’offre (MAD) (obligatoire)
+[text: Montant de l’offre (MAD)* (obligatoire) = "1000"]
+Délai d’exécution (obligatoire)
+[text: ex. : 6 = "0012"]
 [button: Mois]
-Date d’attribution *
-[button: 15 avril 2026]
-Observations (optionnel)
-[textarea: Observations (optionnel) = "Texte de test"]
+1 000,00 MAD · -99 % par rapport à l’estimation du lot (100 000,00 MAD)
+Date d’attribution (obligatoire)
+Entre le 03/02/2026 et aujourd’hui.
+[date: Date d’attribution* (obligatoire) = "2026-04-15"]
+Observations (facultatif)
+[textarea: Observations (facultatif) = "Texte de test"]
 [button: Annuler]
 [button: Enregistrer l’attributaire]
 [button: Fermer]",
@@ -2311,7 +2363,7 @@ Observations (optionnel)
               ],
               "dao.lots.1.bids.0.executionTimeframe": [
                 "<absent>",
-                "1000 Mois",
+                "12 Mois",
               ],
               "dao.lots.1.bids.0.observations": [
                 "<absent>",
@@ -2344,13 +2396,14 @@ Observations (optionnel)
       },
       "Infructueux": {
         "calls": {},
-        "confirm": "Confirmer",
+        "confirm": "Marquer infructueux",
         "dialog": "## Marquer le lot comme infructueux ?
-Le lot n° 1 ( Chambres froides A ) sera marqué comme infructueux. Cette action créera un marché clôturé pour ce lot.
-Date de l’action
-[button: 15 avril 2026]
+Le lot n°1 (Chambres froides A) sera marqué comme infructueux. Cette action créera un marché clôturé pour ce lot.
+Date de l’action (obligatoire)
+Saisissez la date ou choisissez-la dans le calendrier.
+[date: Date de l’action* (obligatoire) = "2026-04-15"]
 [button: Annuler]
-[button: Confirmer]
+[button: Marquer infructueux]
 [button: Fermer]",
         "sent": [
           {
@@ -2459,13 +2512,14 @@ Date de l’action
       },
       "Infructueux #2": {
         "calls": {},
-        "confirm": "Confirmer",
+        "confirm": "Marquer infructueux",
         "dialog": "## Marquer le lot comme infructueux ?
-Le lot n° 2 ( Chambres froides B ) sera marqué comme infructueux. Cette action créera un marché clôturé pour ce lot.
-Date de l’action
-[button: 15 avril 2026]
+Le lot n°2 (Chambres froides B) sera marqué comme infructueux. Cette action créera un marché clôturé pour ce lot.
+Date de l’action (obligatoire)
+Saisissez la date ou choisissez-la dans le calendrier.
+[date: Date de l’action* (obligatoire) = "2026-04-15"]
 [button: Annuler]
-[button: Confirmer]
+[button: Marquer infructueux]
 [button: Fermer]",
         "sent": [
           {
@@ -2601,20 +2655,22 @@ Soumissionnaires existants
 [button: Beta 1ICE: ICE-1-B]
 [button: Alpha 2ICE: ICE-2-A]
 [button: Beta 2ICE: ICE-2-B]
-Nom de l’entreprise *
-[text: Nom de l’entreprise * = "Texte de test"]
-Identifiant commun de l’Entreprise (ICE) *
-[text: Identifiant commun de l’Entreprise (ICE) * = "001234567000089"]
-Montant de l’offre (MAD) *
-[number: Montant de l’offre (MAD) * = "1000"]
-1 000,00 MAD · -100 % par rapport à l’estimation du lot (200 000,00 MAD)
-Délai d’Exécution *
-[number: Délai d’Exécution * = "1000"]
+Nom de l’entreprise (obligatoire)
+[text: Nom de l’entreprise* (obligatoire) = "Texte de test"]
+Identifiant commun de l’entreprise (ICE) (obligatoire)
+15 chiffres.
+[text: Identifiant commun de l’entreprise (ICE)* (obligatoire) = "001234567000089"]
+Montant de l’offre (MAD) (obligatoire)
+[text: Montant de l’offre (MAD)* (obligatoire) = "1000"]
+Délai d’exécution (obligatoire)
+[text: ex. : 6 = "0012"]
 [button: Mois]
-Date d’attribution *
-[button: 15 avril 2026]
-Observations (optionnel)
-[textarea: Observations (optionnel) = "Texte de test"]
+1 000,00 MAD · -100 % par rapport à l’estimation du lot (200 000,00 MAD)
+Date d’attribution (obligatoire)
+Entre le 03/02/2026 et aujourd’hui.
+[date: Date d’attribution* (obligatoire) = "2026-04-15"]
+Observations (facultatif)
+[textarea: Observations (facultatif) = "Texte de test"]
 [button: Annuler]
 [button: Enregistrer l’attributaire]
 [button: Fermer]",
@@ -2632,7 +2688,7 @@ Observations (optionnel)
               ],
               "dao.lots.0.bids.2.executionTimeframe": [
                 "<absent>",
-                "1000 Mois",
+                "12 Mois",
               ],
               "dao.lots.0.bids.2.observations": [
                 "<absent>",
@@ -2675,20 +2731,22 @@ Soumissionnaires existants
 [button: Beta 1ICE: ICE-1-B]
 [button: Alpha 2ICE: ICE-2-A]
 [button: Beta 2ICE: ICE-2-B]
-Nom de l’entreprise *
-[text: Nom de l’entreprise * = "Texte de test"]
-Identifiant commun de l’Entreprise (ICE) *
-[text: Identifiant commun de l’Entreprise (ICE) * = "001234567000089"]
-Montant de l’offre (MAD) *
-[number: Montant de l’offre (MAD) * = "1000"]
-1 000,00 MAD · -99 % par rapport à l’estimation du lot (100 000,00 MAD)
-Délai d’Exécution *
-[number: Délai d’Exécution * = "1000"]
+Nom de l’entreprise (obligatoire)
+[text: Nom de l’entreprise* (obligatoire) = "Texte de test"]
+Identifiant commun de l’entreprise (ICE) (obligatoire)
+15 chiffres.
+[text: Identifiant commun de l’entreprise (ICE)* (obligatoire) = "001234567000089"]
+Montant de l’offre (MAD) (obligatoire)
+[text: Montant de l’offre (MAD)* (obligatoire) = "1000"]
+Délai d’exécution (obligatoire)
+[text: ex. : 6 = "0012"]
 [button: Mois]
-Date d’attribution *
-[button: 15 avril 2026]
-Observations (optionnel)
-[textarea: Observations (optionnel) = "Texte de test"]
+1 000,00 MAD · -99 % par rapport à l’estimation du lot (100 000,00 MAD)
+Date d’attribution (obligatoire)
+Entre le 03/02/2026 et aujourd’hui.
+[date: Date d’attribution* (obligatoire) = "2026-04-15"]
+Observations (facultatif)
+[textarea: Observations (facultatif) = "Texte de test"]
 [button: Annuler]
 [button: Enregistrer l’attributaire]
 [button: Fermer]",
@@ -2706,7 +2764,7 @@ Observations (optionnel)
               ],
               "dao.lots.1.bids.2.executionTimeframe": [
                 "<absent>",
-                "1000 Mois",
+                "12 Mois",
               ],
               "dao.lots.1.bids.2.observations": [
                 "<absent>",
@@ -2739,13 +2797,14 @@ Observations (optionnel)
       },
       "Infructueux": {
         "calls": {},
-        "confirm": "Confirmer",
+        "confirm": "Marquer infructueux",
         "dialog": "## Marquer le lot comme infructueux ?
-Le lot n° 1 ( Chambres froides A ) sera marqué comme infructueux. Cette action créera un marché clôturé pour ce lot.
-Date de l’action
-[button: 15 avril 2026]
+Le lot n°1 (Chambres froides A) sera marqué comme infructueux. Cette action créera un marché clôturé pour ce lot.
+Date de l’action (obligatoire)
+Saisissez la date ou choisissez-la dans le calendrier.
+[date: Date de l’action* (obligatoire) = "2026-04-15"]
 [button: Annuler]
-[button: Confirmer]
+[button: Marquer infructueux]
 [button: Fermer]",
         "sent": [
           {
@@ -2854,13 +2913,14 @@ Date de l’action
       },
       "Infructueux #2": {
         "calls": {},
-        "confirm": "Confirmer",
+        "confirm": "Marquer infructueux",
         "dialog": "## Marquer le lot comme infructueux ?
-Le lot n° 2 ( Chambres froides B ) sera marqué comme infructueux. Cette action créera un marché clôturé pour ce lot.
-Date de l’action
-[button: 15 avril 2026]
+Le lot n°2 (Chambres froides B) sera marqué comme infructueux. Cette action créera un marché clôturé pour ce lot.
+Date de l’action (obligatoire)
+Saisissez la date ou choisissez-la dans le calendrier.
+[date: Date de l’action* (obligatoire) = "2026-04-15"]
 [button: Annuler]
-[button: Confirmer]
+[button: Marquer infructueux]
 [button: Fermer]",
         "sent": [
           {
@@ -3043,20 +3103,22 @@ Soumissionnaires existants
 [button: Beta 1ICE: ICE-1-B]
 [button: Alpha 2ICE: ICE-2-A]
 [button: Beta 2ICE: ICE-2-B]
-Nom de l’entreprise *
-[text: Nom de l’entreprise * = "Texte de test"]
-Identifiant commun de l’Entreprise (ICE) *
-[text: Identifiant commun de l’Entreprise (ICE) * = "001234567000089"]
-Montant de l’offre (MAD) *
-[number: Montant de l’offre (MAD) * = "1000"]
-1 000,00 MAD · -100 % par rapport à l’estimation du lot (200 000,00 MAD)
-Délai d’Exécution *
-[number: Délai d’Exécution * = "1000"]
+Nom de l’entreprise (obligatoire)
+[text: Nom de l’entreprise* (obligatoire) = "Texte de test"]
+Identifiant commun de l’entreprise (ICE) (obligatoire)
+15 chiffres.
+[text: Identifiant commun de l’entreprise (ICE)* (obligatoire) = "001234567000089"]
+Montant de l’offre (MAD) (obligatoire)
+[text: Montant de l’offre (MAD)* (obligatoire) = "1000"]
+Délai d’exécution (obligatoire)
+[text: ex. : 6 = "0012"]
 [button: Mois]
-Date d’attribution *
-[button: 15 avril 2026]
-Observations (optionnel)
-[textarea: Observations (optionnel) = "Texte de test"]
+1 000,00 MAD · -100 % par rapport à l’estimation du lot (200 000,00 MAD)
+Date d’attribution (obligatoire)
+Entre le 03/02/2026 et aujourd’hui.
+[date: Date d’attribution* (obligatoire) = "2026-04-15"]
+Observations (facultatif)
+[textarea: Observations (facultatif) = "Texte de test"]
 [button: Annuler]
 [button: Enregistrer l’attributaire]
 [button: Fermer]",
@@ -3074,7 +3136,7 @@ Observations (optionnel)
               ],
               "dao.lots.0.bids.2.executionTimeframe": [
                 "<absent>",
-                "1000 Mois",
+                "12 Mois",
               ],
               "dao.lots.0.bids.2.observations": [
                 "<absent>",
@@ -3117,20 +3179,22 @@ Soumissionnaires existants
 [button: Beta 1ICE: ICE-1-B]
 [button: Alpha 2ICE: ICE-2-A]
 [button: Beta 2ICE: ICE-2-B]
-Nom de l’entreprise *
-[text: Nom de l’entreprise * = "Texte de test"]
-Identifiant commun de l’Entreprise (ICE) *
-[text: Identifiant commun de l’Entreprise (ICE) * = "001234567000089"]
-Montant de l’offre (MAD) *
-[number: Montant de l’offre (MAD) * = "1000"]
-1 000,00 MAD · -99 % par rapport à l’estimation du lot (100 000,00 MAD)
-Délai d’Exécution *
-[number: Délai d’Exécution * = "1000"]
+Nom de l’entreprise (obligatoire)
+[text: Nom de l’entreprise* (obligatoire) = "Texte de test"]
+Identifiant commun de l’entreprise (ICE) (obligatoire)
+15 chiffres.
+[text: Identifiant commun de l’entreprise (ICE)* (obligatoire) = "001234567000089"]
+Montant de l’offre (MAD) (obligatoire)
+[text: Montant de l’offre (MAD)* (obligatoire) = "1000"]
+Délai d’exécution (obligatoire)
+[text: ex. : 6 = "0012"]
 [button: Mois]
-Date d’attribution *
-[button: 15 avril 2026]
-Observations (optionnel)
-[textarea: Observations (optionnel) = "Texte de test"]
+1 000,00 MAD · -99 % par rapport à l’estimation du lot (100 000,00 MAD)
+Date d’attribution (obligatoire)
+Entre le 03/02/2026 et aujourd’hui.
+[date: Date d’attribution* (obligatoire) = "2026-04-15"]
+Observations (facultatif)
+[textarea: Observations (facultatif) = "Texte de test"]
 [button: Annuler]
 [button: Enregistrer l’attributaire]
 [button: Fermer]",
@@ -3148,7 +3212,7 @@ Observations (optionnel)
               ],
               "dao.lots.1.bids.2.executionTimeframe": [
                 "<absent>",
-                "1000 Mois",
+                "12 Mois",
               ],
               "dao.lots.1.bids.2.observations": [
                 "<absent>",
@@ -3181,13 +3245,14 @@ Observations (optionnel)
       },
       "Infructueux": {
         "calls": {},
-        "confirm": "Confirmer",
+        "confirm": "Marquer infructueux",
         "dialog": "## Marquer le lot comme infructueux ?
-Le lot n° 1 ( Chambres froides A ) sera marqué comme infructueux. Cette action créera un marché clôturé pour ce lot.
-Date de l’action
-[button: 15 avril 2026]
+Le lot n°1 (Chambres froides A) sera marqué comme infructueux. Cette action créera un marché clôturé pour ce lot.
+Date de l’action (obligatoire)
+Saisissez la date ou choisissez-la dans le calendrier.
+[date: Date de l’action* (obligatoire) = "2026-04-15"]
 [button: Annuler]
-[button: Confirmer]
+[button: Marquer infructueux]
 [button: Fermer]",
         "sent": [
           {
@@ -3296,13 +3361,14 @@ Date de l’action
       },
       "Infructueux #2": {
         "calls": {},
-        "confirm": "Confirmer",
+        "confirm": "Marquer infructueux",
         "dialog": "## Marquer le lot comme infructueux ?
-Le lot n° 2 ( Chambres froides B ) sera marqué comme infructueux. Cette action créera un marché clôturé pour ce lot.
-Date de l’action
-[button: 15 avril 2026]
+Le lot n°2 (Chambres froides B) sera marqué comme infructueux. Cette action créera un marché clôturé pour ce lot.
+Date de l’action (obligatoire)
+Saisissez la date ou choisissez-la dans le calendrier.
+[date: Date de l’action* (obligatoire) = "2026-04-15"]
 [button: Annuler]
-[button: Confirmer]
+[button: Marquer infructueux]
 [button: Fermer]",
         "sent": [
           {
@@ -3526,6 +3592,7 @@ Saisissez la date ou choisissez-la dans le calendrier.
                 "shiftKey": false,
                 "target": <button
                   class="inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-md text-sm font-medium transition-colors ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 active:brightness-95 [&:disabled:not([aria-busy=true])]:cursor-not-allowed [&:disabled:not([aria-busy=true])]:border-border [&:disabled:not([aria-busy=true])]:bg-muted [&:disabled:not([aria-busy=true])]:text-muted-foreground [&:disabled:not([aria-busy=true])]:brightness-100 aria-busy:cursor-progress [&>svg]:pointer-events-none [&>svg]:size-4 [&>svg]:shrink-0 border border-input bg-card text-foreground hover:bg-muted h-8 px-3"
+                  type="button"
                 >
                   <svg
                     class="lucide lucide-upload mr-2 h-4 w-4"
@@ -3632,6 +3699,7 @@ Saisissez la date ou choisissez-la dans le calendrier.
                 "shiftKey": false,
                 "target": <button
                   class="inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-md text-sm font-medium transition-colors ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 active:brightness-95 [&:disabled:not([aria-busy=true])]:cursor-not-allowed [&:disabled:not([aria-busy=true])]:border-border [&:disabled:not([aria-busy=true])]:bg-muted [&:disabled:not([aria-busy=true])]:text-muted-foreground [&:disabled:not([aria-busy=true])]:brightness-100 aria-busy:cursor-progress [&>svg]:pointer-events-none [&>svg]:size-4 [&>svg]:shrink-0 border border-input bg-card text-foreground hover:bg-muted h-8 px-3"
+                  type="button"
                 >
                   <svg
                     class="lucide lucide-upload mr-2 h-4 w-4"
@@ -3724,6 +3792,7 @@ La publication attend l’accord du DG (document « Accord du DG ») : ajoutez-l
                 "shiftKey": false,
                 "target": <button
                   class="inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-md text-sm font-medium transition-colors ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 active:brightness-95 [&:disabled:not([aria-busy=true])]:cursor-not-allowed [&:disabled:not([aria-busy=true])]:border-border [&:disabled:not([aria-busy=true])]:bg-muted [&:disabled:not([aria-busy=true])]:text-muted-foreground [&:disabled:not([aria-busy=true])]:brightness-100 aria-busy:cursor-progress [&>svg]:pointer-events-none [&>svg]:size-4 [&>svg]:shrink-0 border border-input bg-card text-foreground hover:bg-muted h-8 px-3"
+                  type="button"
                 >
                   <svg
                     class="lucide lucide-upload mr-2 h-4 w-4"
@@ -3811,6 +3880,7 @@ La publication attend l’accord du DG (document « Accord du DG ») : ajoutez-l
                 "shiftKey": false,
                 "target": <button
                   class="inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-md text-sm font-medium transition-colors ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 active:brightness-95 [&:disabled:not([aria-busy=true])]:cursor-not-allowed [&:disabled:not([aria-busy=true])]:border-border [&:disabled:not([aria-busy=true])]:bg-muted [&:disabled:not([aria-busy=true])]:text-muted-foreground [&:disabled:not([aria-busy=true])]:brightness-100 aria-busy:cursor-progress [&>svg]:pointer-events-none [&>svg]:size-4 [&>svg]:shrink-0 border border-input bg-card text-foreground hover:bg-muted h-8 px-3"
+                  type="button"
                 >
                   <svg
                     class="lucide lucide-upload mr-2 h-4 w-4"

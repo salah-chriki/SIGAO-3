@@ -17,6 +17,7 @@ import { ActionDialogWithDate } from '@/components/shared/action-dialog-with-dat
 import { toApiDate } from '@/lib/formatDateTime';
 import { Tabs } from '@/components/ui/tabs';
 import { DaoTabPanel, DaoTabsList, useDaoTab, type DaoTab } from './dao-tabs';
+import { NoActionPanel } from './no-action-panel';
 import { HistoryLog } from '@/components/shared/history-log';
 import { DaoDetails } from './dao-details';
 import { ProvisionalTimeline } from './provisional-timeline';
@@ -265,18 +266,11 @@ export default function CeDaoView({ project, user }: CeDaoViewProps) {
 
   return (
     <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
-      <DaoTabsList tabs={tabs} />
+      <DaoTabsList tabs={tabs} project={project} user={user} />
 
       <DaoTabPanel value="actions">
         {!isValidationStage ? (
-          <Card>
-            <CardHeader>
-              <CardTitle>Accès non requis</CardTitle>
-            </CardHeader>
-            <CardContent>
-              <p className="text-muted-foreground">Votre intervention n’est pas requise à ce stade du projet.</p>
-            </CardContent>
-          </Card>
+          <NoActionPanel project={project} onOpenTab={setActiveTab} />
         ) : (
           // The documents to consult sit beside the decision they gate
           <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(32rem,42rem)]">
@@ -301,7 +295,7 @@ export default function CeDaoView({ project, user }: CeDaoViewProps) {
                   </p>
                 )}
               </CardContent>
-              <CardFooter className="sticky bottom-0 z-10 flex flex-row flex-wrap justify-end gap-4 rounded-b-lg bg-muted pt-6 border-t">
+              <CardFooter className="sticky bottom-0 z-10 flex flex-row flex-wrap justify-end gap-4 rounded-b-lg border-t bg-card pt-6 shadow-lg">
                 <ActionDialogWithDate
                   triggerButton={
                     <Button

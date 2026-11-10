@@ -3,48 +3,52 @@
 exports[`StDaoView: every button (crawler) > ELABORATION draft 1`] = `
 {
   "asRendered": {
-    "initial": "[tab: Action (selected)]
+    "initial": "[tab: Action (à vous d’agir) (selected)]
 [tab: Dossier]
 [tab: Échéancier]
-[tab: Historique]
+[tab: Historique 2 événements]
 ## Action
 ### Élaboration du DAO
 Modifiez les détails du dossier d’Appel d’Offres.
-Titre de l’appel d’offres *
-[text: Titre de l’appel d’offres * = "Nettoyage des chambres froides"]
-Projet associé *
+Titre de l’appel d’offres (obligatoire)
+[text: Titre de l’appel d’offres* (obligatoire) = "Nettoyage des chambres froides"]
+Projet associé (obligatoire)
 [button: Programme froid 2026]
 Direction
+Reprise du projet associé.
 [text: Direction = "DA"]
 Division
+Reprise du projet associé.
 [text: Division = "DivA"]
-Lots *
+Lots (obligatoire)
 Lot 1
-[button: Supprimer le lot]
-Titre du lot *
-[text: Titre du lot * = "Chambres froides A"]
-Montant estimé (MAD) *
-[number: Montant estimé (MAD) * = "200000"]
+[button: Supprimer le lot 1]
+Titre du lot (obligatoire)
+[text: Titre du lot* (obligatoire) = "Chambres froides A"]
+Montant estimé (MAD) (obligatoire)
+En chiffres, décimales après une virgule : 1 250 000,50
+[text: Montant estimé (MAD)* (obligatoire) = "200000"]
 Description du lot
 [textarea: Description du lot = "Bloc A"]
 Lot 2
-[button: Supprimer le lot]
-Titre du lot *
-[text: Titre du lot * = "Chambres froides B"]
-Montant estimé (MAD) *
-[number: Montant estimé (MAD) * = "100000"]
+[button: Supprimer le lot 2]
+Titre du lot (obligatoire)
+[text: Titre du lot* (obligatoire) = "Chambres froides B"]
+Montant estimé (MAD) (obligatoire)
+En chiffres, décimales après une virgule : 1 250 000,50
+[text: Montant estimé (MAD)* (obligatoire) = "100000"]
 Description du lot
 [textarea: Description du lot = "Bloc B"]
 [button: Ajouter un lot]
-Montant total estimé: 300 000,00 MAD
+Montant total estimé : 300 000,00 MAD
 Priorité
 [button: Moyenne]
-Date prévue pour le lancement *
-[button: 1 avril 2026]
+Date prévue pour le lancement (obligatoire)
+[date: Date prévue pour le lancement* (obligatoire) = "2026-04-01"]
 Nature des travaux
 [button: Travaux]
 Mode de passation
-[button: AO]
+[button: AO – Appel d’offres]
 Description détaillée
 [textarea: Description détaillée = "Nettoyage et désinfection"]
 <EditableDaoDocuments canEdit=true project=Project#p1@ELABORATION title="Documents du DAO" user=User#st1(ST) callbacks=onDocumentsChange>
@@ -101,12 +105,12 @@ Pièce manquante : Avis de l’appel d’offre.",
           "[default] Succès — Brouillon enregistré avec succès.",
         ],
       },
-      "Supprimer le lot": {
+      "Supprimer le lot 1": {
         "calls": {},
         "sent": [],
         "toasts": [],
       },
-      "Supprimer le lot #2": {
+      "Supprimer le lot 2": {
         "calls": {},
         "sent": [],
         "toasts": [],
@@ -114,48 +118,52 @@ Pièce manquante : Avis de l’appel d’offre.",
     },
   },
   "withFieldsFilled": {
-    "initial": "[tab: Action (selected)]
+    "initial": "[tab: Action (à vous d’agir) (selected)]
 [tab: Dossier]
 [tab: Échéancier]
-[tab: Historique]
+[tab: Historique 2 événements]
 ## Action
 ### Élaboration du DAO
 Modifiez les détails du dossier d’Appel d’Offres.
-Titre de l’appel d’offres *
-[text: Titre de l’appel d’offres * = "Nettoyage des chambres froides"]
-Projet associé *
+Titre de l’appel d’offres (obligatoire)
+[text: Titre de l’appel d’offres* (obligatoire) = "Nettoyage des chambres froides"]
+Projet associé (obligatoire)
 [button: Programme froid 2026]
 Direction
+Reprise du projet associé.
 [text: Direction = "DA"]
 Division
+Reprise du projet associé.
 [text: Division = "DivA"]
-Lots *
+Lots (obligatoire)
 Lot 1
-[button: Supprimer le lot]
-Titre du lot *
-[text: Titre du lot * = "Chambres froides A"]
-Montant estimé (MAD) *
-[number: Montant estimé (MAD) * = "200000"]
+[button: Supprimer le lot 1]
+Titre du lot (obligatoire)
+[text: Titre du lot* (obligatoire) = "Chambres froides A"]
+Montant estimé (MAD) (obligatoire)
+En chiffres, décimales après une virgule : 1 250 000,50
+[text: Montant estimé (MAD)* (obligatoire) = "200000"]
 Description du lot
 [textarea: Description du lot = "Bloc A"]
 Lot 2
-[button: Supprimer le lot]
-Titre du lot *
-[text: Titre du lot * = "Chambres froides B"]
-Montant estimé (MAD) *
-[number: Montant estimé (MAD) * = "100000"]
+[button: Supprimer le lot 2]
+Titre du lot (obligatoire)
+[text: Titre du lot* (obligatoire) = "Chambres froides B"]
+Montant estimé (MAD) (obligatoire)
+En chiffres, décimales après une virgule : 1 250 000,50
+[text: Montant estimé (MAD)* (obligatoire) = "100000"]
 Description du lot
 [textarea: Description du lot = "Bloc B"]
 [button: Ajouter un lot]
-Montant total estimé: 300 000,00 MAD
+Montant total estimé : 300 000,00 MAD
 Priorité
 [button: Moyenne]
-Date prévue pour le lancement *
-[button: 1 avril 2026]
+Date prévue pour le lancement (obligatoire)
+[date: Date prévue pour le lancement* (obligatoire) = "2026-04-01"]
 Nature des travaux
 [button: Travaux]
 Mode de passation
-[button: AO]
+[button: AO – Appel d’offres]
 Description détaillée
 [textarea: Description détaillée = "Nettoyage et désinfection"]
 <EditableDaoDocuments canEdit=true project=Project#p1@ELABORATION title="Documents du DAO" user=User#st1(ST) callbacks=onDocumentsChange>
@@ -212,12 +220,12 @@ Pièce manquante : Avis de l’appel d’offre.",
           "[default] Succès — Brouillon enregistré avec succès.",
         ],
       },
-      "Supprimer le lot": {
+      "Supprimer le lot 1": {
         "calls": {},
         "sent": [],
         "toasts": [],
       },
-      "Supprimer le lot #2": {
+      "Supprimer le lot 2": {
         "calls": {},
         "sent": [],
         "toasts": [],
@@ -233,7 +241,7 @@ exports[`StDaoView: every button (crawler) > EXECUTION running 1`] = `
     "initial": "[tab: Action (selected)]
 [tab: Dossier]
 [tab: Échéancier]
-[tab: Historique]
+[tab: Historique 2 événements]
 ## Action
 ### Suivi de l’Exécution et du paiement
 Actions relatives à la phase d’exécution et de paiement du projet.
@@ -381,7 +389,7 @@ Une demande sera envoyée au Service Marché pour émettre un ordre d’arrêt.
     "initial": "[tab: Action (selected)]
 [tab: Dossier]
 [tab: Échéancier]
-[tab: Historique]
+[tab: Historique 2 événements]
 ## Action
 ### Suivi de l’Exécution et du paiement
 Actions relatives à la phase d’exécution et de paiement du projet.
@@ -534,7 +542,7 @@ exports[`StDaoView: every button (crawler) > EXECUTION waiting for reception 1`]
     "initial": "[tab: Action (selected)]
 [tab: Dossier]
 [tab: Échéancier]
-[tab: Historique]
+[tab: Historique 2 événements]
 ## Action
 ### Suivi de l’Exécution et du paiement
 Actions relatives à la phase d’exécution et de paiement du projet.
@@ -678,7 +686,7 @@ Une demande sera envoyée au Service Marché pour émettre un ordre d’arrêt.
     "initial": "[tab: Action (selected)]
 [tab: Dossier]
 [tab: Échéancier]
-[tab: Historique]
+[tab: Historique 2 événements]
 ## Action
 ### Suivi de l’Exécution et du paiement
 Actions relatives à la phase d’exécution et de paiement du projet.
@@ -827,7 +835,7 @@ exports[`StDaoView: every button (crawler) > LIQUIDATION invoice to certify 1`] 
     "initial": "[tab: Action (selected)]
 [tab: Dossier]
 [tab: Échéancier]
-[tab: Historique]
+[tab: Historique 2 événements]
 ## Action
 ### Suivi de l’Exécution et du paiement
 Actions relatives à la phase d’exécution et de paiement du projet.
@@ -886,7 +894,7 @@ Vous confirmez que les prestations facturées ont été réalisées conformémen
     "initial": "[tab: Action (selected)]
 [tab: Dossier]
 [tab: Échéancier]
-[tab: Historique]
+[tab: Historique 2 événements]
 ## Action
 ### Suivi de l’Exécution et du paiement
 Actions relatives à la phase d’exécution et de paiement du projet.
@@ -950,7 +958,7 @@ exports[`StDaoView: every button (crawler) > RECEPTION with reserves 1`] = `
     "initial": "[tab: Action (selected)]
 [tab: Dossier]
 [tab: Échéancier]
-[tab: Historique]
+[tab: Historique 2 événements]
 ## Action
 ### Suivi de l’Exécution et du paiement
 Actions relatives à la phase d’exécution et de paiement du projet.
@@ -985,7 +993,7 @@ Non validé (constatation des manquements)
     "initial": "[tab: Action (selected)]
 [tab: Dossier]
 [tab: Échéancier]
-[tab: Historique]
+[tab: Historique 2 événements]
 ## Action
 ### Suivi de l’Exécution et du paiement
 Actions relatives à la phase d’exécution et de paiement du projet.
@@ -1022,10 +1030,10 @@ Non validé (constatation des manquements)
 exports[`StDaoView: every button (crawler) > a market waiting for the ST signature 1`] = `
 {
   "asRendered": {
-    "initial": "[tab: Action (selected)]
+    "initial": "[tab: Action (à vous d’agir) (selected)]
 [tab: Dossier]
 [tab: Échéancier]
-[tab: Historique]
+[tab: Historique 2 événements]
 ## Action
 ### Signature des Marchés
 1 marché(s) en attente de votre signature technique.
@@ -1095,10 +1103,10 @@ Saisissez la date ou choisissez-la dans le calendrier.
     },
   },
   "withFieldsFilled": {
-    "initial": "[tab: Action (selected)]
+    "initial": "[tab: Action (à vous d’agir) (selected)]
 [tab: Dossier]
 [tab: Échéancier]
-[tab: Historique]
+[tab: Historique 2 événements]
 ## Action
 ### Signature des Marchés
 1 marché(s) en attente de votre signature technique.
@@ -1176,7 +1184,7 @@ exports[`StDaoView: every button (crawler) > payment rejected by SOR 1`] = `
     "initial": "[tab: Action (selected)]
 [tab: Dossier]
 [tab: Échéancier]
-[tab: Historique]
+[tab: Historique 2 événements]
 ## Action
 ### Suivi de l’Exécution et du paiement
 Actions relatives à la phase d’exécution et de paiement du projet.
@@ -1233,7 +1241,7 @@ Remarques SOR: Facture manquante
     "initial": "[tab: Action (selected)]
 [tab: Dossier]
 [tab: Échéancier]
-[tab: Historique]
+[tab: Historique 2 événements]
 ## Action
 ### Suivi de l’Exécution et du paiement
 Actions relatives à la phase d’exécution et de paiement du projet.
@@ -1293,17 +1301,20 @@ exports[`StDaoView: outline per stage > at AWARDING 1`] = `
 "[tab: Action (selected)]
 [tab: Dossier]
 [tab: Échéancier]
-[tab: Historique]
+[tab: Historique 2 événements]
 ## Action
-Aucune action requise
-Votre intervention n’est pas requise à ce stade du projet."
+### Rien à faire pour vous à cette étape
+En attente du Service des marchés : attribuer les lots .
+Vous serez notifié lorsque votre intervention sera nécessaire.
+[button: Consulter le dossier]
+[button: Voir l’échéancier]"
 `;
 
 exports[`StDaoView: outline per stage > at CLOSED 1`] = `
 "[tab: Action (selected)]
 [tab: Dossier]
 [tab: Échéancier]
-[tab: Historique]
+[tab: Historique 2 événements]
 ## Action
 ### Suivi de l’Exécution et du paiement
 Actions relatives à la phase d’exécution et de paiement du projet.
@@ -1315,58 +1326,66 @@ Ce projet est terminé et archivé."
 `;
 
 exports[`StDaoView: outline per stage > at CONTRACTING 1`] = `
-"[tab: Action (selected)]
+"[tab: Action (à vous d’agir) (selected)]
 [tab: Dossier]
 [tab: Échéancier]
-[tab: Historique]
+[tab: Historique 2 événements]
 ## Action
-Aucune action requise
-Votre intervention n’est pas requise à ce stade du projet."
+### Rien à faire pour vous à cette étape
+En attente du Service technique : signer le(s) contrat(s) (signature technique) .
+En attente du Service des marchés : enregistrer la signature du titulaire .
+Vous serez notifié lorsque votre intervention sera nécessaire.
+[button: Consulter le dossier]
+[button: Voir l’échéancier]"
 `;
 
 exports[`StDaoView: outline per stage > at ELABORATION 1`] = `
-"[tab: Action (selected)]
+"[tab: Action (à vous d’agir) (selected)]
 [tab: Dossier]
 [tab: Échéancier]
-[tab: Historique]
+[tab: Historique 2 événements]
 ## Action
 ### Élaboration du DAO
 Modifiez les détails du dossier d’Appel d’Offres.
-Titre de l’appel d’offres *
-[text: Titre de l’appel d’offres * = "Nettoyage des chambres froides"]
-Projet associé *
+Titre de l’appel d’offres (obligatoire)
+[text: Titre de l’appel d’offres* (obligatoire) = "Nettoyage des chambres froides"]
+Projet associé (obligatoire)
 [button: Programme froid 2026]
 Direction
+Reprise du projet associé.
 [text: Direction = "DA"]
 Division
+Reprise du projet associé.
 [text: Division = "DivA"]
-Lots *
+Lots (obligatoire)
 Lot 1
-[button: Supprimer le lot]
-Titre du lot *
-[text: Titre du lot * = "Chambres froides A"]
-Montant estimé (MAD) *
-[number: Montant estimé (MAD) * = "200000"]
+[button: Supprimer le lot 1]
+Titre du lot (obligatoire)
+[text: Titre du lot* (obligatoire) = "Chambres froides A"]
+Montant estimé (MAD) (obligatoire)
+En chiffres, décimales après une virgule : 1 250 000,50
+[text: Montant estimé (MAD)* (obligatoire) = "200000"]
 Description du lot
 [textarea: Description du lot = "Bloc A"]
 Lot 2
-[button: Supprimer le lot]
-Titre du lot *
-[text: Titre du lot * = "Chambres froides B"]
-Montant estimé (MAD) *
-[number: Montant estimé (MAD) * = "100000"]
+[button: Supprimer le lot 2]
+Titre du lot (obligatoire)
+[text: Titre du lot* (obligatoire) = "Chambres froides B"]
+Montant estimé (MAD) (obligatoire)
+En chiffres, décimales après une virgule : 1 250 000,50
+[text: Montant estimé (MAD)* (obligatoire) = "100000"]
 Description du lot
 [textarea: Description du lot = "Bloc B"]
 [button: Ajouter un lot]
-Montant total estimé: 300 000,00 MAD
+Montant total estimé : 300 000,00 MAD
 Priorité
 [button: Moyenne]
-Date prévue pour le lancement *
-[button: 1 avril 2026]
+Date prévue pour le lancement (obligatoire)
+[date: Date prévue pour le lancement* (obligatoire) = "2026-04-01"]
 Nature des travaux
 [button: Travaux]
 Mode de passation
-[button: AO]
+[button: AO – Appel d’offres]
 Description détaillée
 [textarea: Description détaillée = "Nettoyage et désinfection"]
 <EditableDaoDocuments canEdit=true project=Project#p1@ELABORATION title="Documents du DAO" user=User#st1(ST) callbacks=onDocumentsChange>
@@ -1380,7 +1399,7 @@ exports[`StDaoView: outline per stage > at EXECUTION 1`] = `
 "[tab: Action (selected)]
 [tab: Dossier]
 [tab: Échéancier]
-[tab: Historique]
+[tab: Historique 2 événements]
 ## Action
 ### Suivi de l’Exécution et du paiement
 Actions relatives à la phase d’exécution et de paiement du projet.
@@ -1396,7 +1415,7 @@ exports[`StDaoView: outline per stage > at LIQUIDATION 1`] = `
 "[tab: Action (selected)]
 [tab: Dossier]
 [tab: Échéancier]
-[tab: Historique]
+[tab: Historique 2 événements]
 ## Action
 ### Suivi de l’Exécution et du paiement
 Actions relatives à la phase d’exécution et de paiement du projet.
@@ -1409,17 +1428,20 @@ exports[`StDaoView: outline per stage > at READY_FOR_PUBLICATION 1`] = `
 "[tab: Action (selected)]
 [tab: Dossier]
 [tab: Échéancier]
-[tab: Historique]
+[tab: Historique 2 événements]
 ## Action
-Aucune action requise
-Votre intervention n’est pas requise à ce stade du projet."
+### Rien à faire pour vous à cette étape
+En attente du Service des marchés : transmettre, signer et publier l’appel d’offres .
+Vous serez notifié lorsque votre intervention sera nécessaire.
+[button: Consulter le dossier]
+[button: Voir l’échéancier]"
 `;
 
 exports[`StDaoView: outline per stage > at RECEPTION 1`] = `
 "[tab: Action (selected)]
 [tab: Dossier]
 [tab: Échéancier]
-[tab: Historique]
+[tab: Historique 2 événements]
 ## Action
 ### Suivi de l’Exécution et du paiement
 Actions relatives à la phase d’exécution et de paiement du projet.
@@ -1433,47 +1455,59 @@ exports[`StDaoView: outline per stage > at TENDERING 1`] = `
 "[tab: Action (selected)]
 [tab: Dossier]
 [tab: Échéancier]
-[tab: Historique]
+[tab: Historique 2 événements]
 ## Action
-Aucune action requise
-Votre intervention n’est pas requise à ce stade du projet."
+### Rien à faire pour vous à cette étape
+En attente du Service des marchés : clôturer l’appel d’offres et passer à l’attribution .
+Vous serez notifié lorsque votre intervention sera nécessaire.
+[button: Consulter le dossier]
+[button: Voir l’échéancier]"
 `;
 
 exports[`StDaoView: outline per stage > at VALIDATION_CE 1`] = `
 "[tab: Action (selected)]
 [tab: Dossier]
 [tab: Échéancier]
-[tab: Historique]
+[tab: Historique 2 événements]
 ## Action
-Aucune action requise
-Votre intervention n’est pas requise à ce stade du projet."
+### Rien à faire pour vous à cette étape
+En attente du Contrôleur d’État : examiner et valider le DAO .
+Vous serez notifié lorsque votre intervention sera nécessaire.
+[button: Consulter le dossier]
+[button: Voir l’échéancier]"
 `;
 
 exports[`StDaoView: outline per stage > at VALIDATION_ESTIMATION_SB 1`] = `
 "[tab: Action (selected)]
 [tab: Dossier]
 [tab: Échéancier]
-[tab: Historique]
+[tab: Historique 2 événements]
 ## Action
-Aucune action requise
-Votre intervention n’est pas requise à ce stade du projet."
+### Rien à faire pour vous à cette étape
+En attente du Service budget : valider l’estimation .
+Vous serez notifié lorsque votre intervention sera nécessaire.
+[button: Consulter le dossier]
+[button: Voir l’échéancier]"
 `;
 
 exports[`StDaoView: outline per stage > at VALIDATION_SM 1`] = `
 "[tab: Action (selected)]
 [tab: Dossier]
 [tab: Échéancier]
-[tab: Historique]
+[tab: Historique 2 événements]
 ## Action
-Aucune action requise
-Votre intervention n’est pas requise à ce stade du projet."
+### Rien à faire pour vous à cette étape
+En attente du Service des marchés : valider le DAO .
+Vous serez notifié lorsque votre intervention sera nécessaire.
+[button: Consulter le dossier]
+[button: Voir l’échéancier]"
 `;
 
 exports[`StDaoView: outline per stage > with SM revisions on the draft 1`] = `
-"[tab: Action (selected)]
+"[tab: Action (à vous d’agir) (selected)]
 [tab: Dossier]
 [tab: Échéancier]
-[tab: Historique]
+[tab: Historique 2 événements]
 ## Action
 ### Élaboration du DAO
 Modifiez les détails du dossier d’Appel d’Offres.
@@ -1481,41 +1515,45 @@ Corrections requises
 Commentaire :
 " Compléter le CPS "
 Veuillez apporter les corrections nécessaires avant de soumettre à nouveau pour validation.
-Titre de l’appel d’offres *
-[text: Titre de l’appel d’offres * = "Nettoyage des chambres froides"]
-Projet associé *
+Titre de l’appel d’offres (obligatoire)
+[text: Titre de l’appel d’offres* (obligatoire) = "Nettoyage des chambres froides"]
+Projet associé (obligatoire)
 [button: Programme froid 2026]
 Direction
+Reprise du projet associé.
 [text: Direction = "DA"]
 Division
+Reprise du projet associé.
 [text: Division = "DivA"]
-Lots *
+Lots (obligatoire)
 Lot 1
-[button: Supprimer le lot]
-Titre du lot *
-[text: Titre du lot * = "Chambres froides A"]
-Montant estimé (MAD) *
-[number: Montant estimé (MAD) * = "200000"]
+[button: Supprimer le lot 1]
+Titre du lot (obligatoire)
+[text: Titre du lot* (obligatoire) = "Chambres froides A"]
+Montant estimé (MAD) (obligatoire)
+En chiffres, décimales après une virgule : 1 250 000,50
+[text: Montant estimé (MAD)* (obligatoire) = "200000"]
 Description du lot
 [textarea: Description du lot = "Bloc A"]
 Lot 2
-[button: Supprimer le lot]
-Titre du lot *
-[text: Titre du lot * = "Chambres froides B"]
-Montant estimé (MAD) *
-[number: Montant estimé (MAD) * = "100000"]
+[button: Supprimer le lot 2]
+Titre du lot (obligatoire)
+[text: Titre du lot* (obligatoire) = "Chambres froides B"]
+Montant estimé (MAD) (obligatoire)
+En chiffres, décimales après une virgule : 1 250 000,50
+[text: Montant estimé (MAD)* (obligatoire) = "100000"]
 Description du lot
 [textarea: Description du lot = "Bloc B"]
 [button: Ajouter un lot]
-Montant total estimé: 300 000,00 MAD
+Montant total estimé : 300 000,00 MAD
 Priorité
 [button: Moyenne]
-Date prévue pour le lancement *
-[button: 1 avril 2026]
+Date prévue pour le lancement (obligatoire)
+[date: Date prévue pour le lancement* (obligatoire) = "2026-04-01"]
 Nature des travaux
 [button: Travaux]
 Mode de passation
-[button: AO]
+[button: AO – Appel d’offres]
 Description détaillée
 [textarea: Description détaillée = "Nettoyage et désinfection"]
 <EditableDaoDocuments canEdit=true project=Project#p1@ELABORATION title="Documents du DAO" user=User#st1(ST) callbacks=onDocumentsChange>
@@ -1576,44 +1614,48 @@ exports[`StDaoView: the draft form > Save is disabled until something changes, t
 
 exports[`StDaoView: the draft form > choosing another project master copies its priority, nature, mode and launch date 1`] = `
 {
-  "changed": "[tab: Action (selected)]
+  "changed": "[tab: Action (à vous d’agir) (selected)]
 [tab: Dossier]
 [tab: Échéancier]
-[tab: Historique]
+[tab: Historique 2 événements]
 ## Action
 ### Élaboration du DAO
 Modifiez les détails du dossier d’Appel d’Offres.
-Titre de l’appel d’offres *
-[text: Titre de l’appel d’offres * = "Nettoyage des chambres froides"]
-Projet associé *
+Titre de l’appel d’offres (obligatoire)
+[text: Titre de l’appel d’offres* (obligatoire) = "Nettoyage des chambres froides"]
+Projet associé (obligatoire)
 [button: Programme eau 2026]
 Direction
+Reprise du projet associé.
 [text: Direction = "DA"]
 Division
+Reprise du projet associé.
 [text: Division = "DivA"]
-Lots *
+Lots (obligatoire)
 Lot 1
-[button: Supprimer le lot]
-Titre du lot *
-[text: Titre du lot * = "Chambres froides A"]
-Montant estimé (MAD) *
-[number: Montant estimé (MAD) * = "200000"]
+[button: Supprimer le lot 1]
+Titre du lot (obligatoire)
+[text: Titre du lot* (obligatoire) = "Chambres froides A"]
+Montant estimé (MAD) (obligatoire)
+En chiffres, décimales après une virgule : 1 250 000,50
+[text: Montant estimé (MAD)* (obligatoire) = "200000"]
 Description du lot
 [textarea: Description du lot = "Bloc A"]
 Lot 2
-[button: Supprimer le lot]
-Titre du lot *
-[text: Titre du lot * = "Chambres froides B"]
-Montant estimé (MAD) *
-[number: Montant estimé (MAD) * = "100000"]
+[button: Supprimer le lot 2]
+Titre du lot (obligatoire)
+[text: Titre du lot* (obligatoire) = "Chambres froides B"]
+Montant estimé (MAD) (obligatoire)
+En chiffres, décimales après une virgule : 1 250 000,50
+[text: Montant estimé (MAD)* (obligatoire) = "100000"]
 Description du lot
 [textarea: Description du lot = "Bloc B"]
 [button: Ajouter un lot]
-Montant total estimé: 300 000,00 MAD
+Montant total estimé : 300 000,00 MAD
 Priorité
 [button: Élevée]
-Date prévue pour le lancement *
-[button: 1 septembre 2026]
+Date prévue pour le lancement (obligatoire)
+[date: Date prévue pour le lancement* (obligatoire) = "2026-09-01"]
 Nature des travaux
 [button: Fournitures]
 Mode de passation

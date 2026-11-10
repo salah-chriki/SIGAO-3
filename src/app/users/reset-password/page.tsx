@@ -4,7 +4,7 @@ import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { AdminPasswordResetForm } from '@/components/admin/admin-password-reset-form';
 import { useAuthStore } from '@/stores/auth-store';
-import { useToast } from '@/hooks/use-toast';
+import { categorizeError } from '@/lib/error-handling';
 import { useErrorHandler } from '@/hooks/useErrorHandler';
 import { passwordApiService } from '@/lib/password-api-service';
 import { withAuth } from '@/hooks/withAuth';
@@ -15,8 +15,8 @@ import { useHasHydrated } from '@/hooks/use-has-hydrated';
 
 function AdminPasswordResetPage() {
   const router = useRouter();
-  const { toast } = useToast();
-  const { handleApiError, showSuccess } = useErrorHandler();
+
+  const { showSuccess } = useErrorHandler();
   const { user, token, allUsers, fetchUsers } = useAuthStore();
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -63,14 +63,8 @@ function AdminPasswordResetPage() {
       showSuccess('Succès', 'Le mot de passe a été réinitialisé avec succès.');
     } catch (err: any) {
       console.error('Admin password reset error:', err);
-      const errorDetails = handleApiError(err, 'réinitialisation de mot de passe');
-      setError(errorDetails.userMessage);
-
-      toast({
-        variant: 'destructive',
-        title: 'Erreur',
-        description: errorDetails.userMessage,
-      });
+      // One message, in the alert above the fields (it was also shown in two toasts)
+      setError(categorizeError(err).userMessage);
     } finally {
       setLoading(false);
     }
@@ -87,6 +81,10 @@ function AdminPasswordResetPage() {
           loading={loading}
           error={error}
           success={success}
+          onReset={() => {
+            setSuccess(false);
+            setError(null);
+          }}
           users={nonAdminUsers}
           disabled={user?.role === 'Consultant'}
         />

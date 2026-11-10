@@ -69,6 +69,9 @@ const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
         className={cn(buttonVariants({ variant, size, className }))}
         ref={ref}
         {...props}
+        // A plain button by default: an HTML button without a type submits its form, so the "Retirer" of a file
+        // or a "+ Ajouter un lot" inside a form used to send it. Submit buttons say type="submit".
+        type={asChild ? props.type : (props.type ?? 'button')}
         // loading also blocks clicks; it keeps the variant's colour (the disabled style skips aria-busy)
         disabled={loading || disabled}
         aria-busy={loading || undefined}

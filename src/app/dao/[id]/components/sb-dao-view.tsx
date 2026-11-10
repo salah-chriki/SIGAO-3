@@ -18,6 +18,7 @@ import { HISTORY_ACTIONS, PROJECT_STAGES } from '@/lib/organization';
 import { toApiDate } from '@/lib/formatDateTime';
 import { Tabs } from '@/components/ui/tabs';
 import { DaoTabPanel, DaoTabsList, useDaoTab, type DaoTab } from './dao-tabs';
+import { NoActionPanel } from './no-action-panel';
 import { HistoryLog } from '@/components/shared/history-log';
 import { DaoDetails } from './dao-details';
 import { ConsultationChecklist } from './consultation-checklist';
@@ -334,7 +335,7 @@ export default function SbDaoView({ project, user }: SbDaoViewProps) {
 
   return (
     <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
-      <DaoTabsList tabs={tabs} />
+      <DaoTabsList tabs={tabs} project={project} user={user} />
 
       <DaoTabPanel value="actions">
         {isEstimationStage ? (
@@ -417,14 +418,7 @@ export default function SbDaoView({ project, user }: SbDaoViewProps) {
             />
           </div>
         ) : !isApprovalStage ? (
-          <Card>
-            <CardHeader>
-              <CardTitle>Accès non requis</CardTitle>
-            </CardHeader>
-            <CardContent>
-              <p className="text-muted-foreground">Votre intervention n’est pas requise à ce stade du projet.</p>
-            </CardContent>
-          </Card>
+          <NoActionPanel project={project} onOpenTab={setActiveTab} />
         ) : (
           <Card>
             <CardHeader>

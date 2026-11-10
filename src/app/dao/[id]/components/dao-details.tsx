@@ -1,6 +1,5 @@
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { Badge } from '@/components/ui/badge';
-import { PriorityBadge } from '@/components/ui/status-badge';
+import { PriorityBadge, YesNoBadge } from '@/components/ui/status-badge';
 import { Button } from '@/components/ui/button';
 import {
   Dialog,
@@ -10,7 +9,7 @@ import {
   DialogTitle,
   DialogTrigger,
 } from '@/components/ui/dialog';
-import { Project, User } from '@/lib/types';
+import type { Project, ProjectMaster, User } from '@/lib/types';
 import { useProjectMasterStore } from '@/stores/project-master-store';
 import { useDirectionStore } from '@/stores/direction-store';
 import { useDivisionStore } from '@/stores/division-store';
@@ -41,135 +40,87 @@ export function DaoDetails({ project, user, canEditDocuments = false, children, 
   const projectDirectionName = projectDirection?.abbreviation || project.directionId;
   const projectDivisionName = projectDivision?.abbreviation || project.divisionId;
 
+  const launchDate = project.dao.expectedLaunchDate
+    ? formatDateTime(project.dao.expectedLaunchDate, 'd MMMM yyyy', false)
+    : null;
+  const notSet = <span className="font-normal text-muted-foreground">Non renseigné</span>;
+
+  // The facts a reader looks for first, in the order they decide on them: how much, when, how, how urgent
+  const keyFacts: { label: string; value: React.ReactNode }[] = [
+    { label: 'Budget estimé', value: <span className="tabular-nums">{formatMAD(project.dao.estimatedBudget)}</span> },
+    { label: 'Lancement prévu', value: launchDate ?? notSet },
+    { label: 'Mode de passation', value: project.dao.passationMode || notSet },
+    { label: 'Nature des travaux', value: project.dao.nature || notSet },
+    { label: 'Priorité', value: project.dao.priority ? <PriorityBadge priority={project.dao.priority} /> : notSet },
+  ];
+
   return (
     <Card>
       <CardHeader>
-        <CardTitle>{project.name}</CardTitle>
-        <CardDescription>Récapitulatif des informations de l’appel d’offres.</CardDescription>
+        <CardTitle>Informations du dossier</CardTitle>
+        <CardDescription>
+          Ce qui a été arrêté pour cet appel d’offres : budget, calendrier, lots, marchés et pièces.
+        </CardDescription>
       </CardHeader>
-      <CardContent className="space-y-6">
-        <div className="grid md:grid-cols-2 gap-4 text-sm">
-          <div className="space-y-1">
-            <p className="font-medium text-muted-foreground">Projet associé</p>
-            {projectMaster ? (
-              <Dialog>
-                <DialogTrigger asChild>
-                  <Button
-                    variant="link"
-                    className="h-auto min-h-6 min-w-0 max-w-full justify-start p-0 text-left text-sm font-normal"
-                    title={projectMaster.title}
-                  >
-                    <span className="truncate block">{projectMaster.title}</span>
-                  </Button>
-                </DialogTrigger>
-                <DialogContent className="sm:max-w-xl">
-                  <DialogHeader>
-                    <DialogTitle>{projectMaster.title}</DialogTitle>
-                    <DialogDescription>Détails du projet : {projectMaster.identifier}</DialogDescription>
-                  </DialogHeader>
-                  <div className="grid gap-4 py-4 text-sm">
-                    <div className="space-y-1">
-                      <p className="font-medium text-muted-foreground">Description</p>
-                      <p className="text-muted-foreground">{projectMaster.description}</p>
-                    </div>
-                    <div className="grid grid-cols-2 gap-4">
-                      <div className="space-y-1">
-                        <p className="font-medium text-muted-foreground">Direction</p>
-                        <p>{projectDirectionName}</p>
-                      </div>
-                      <div className="space-y-1">
-                        <p className="font-medium text-muted-foreground">Division</p>
-                        <p>{projectDivisionName}</p>
-                      </div>
-                    </div>
-                    <div className="grid grid-cols-2 gap-4">
-                      <div className="space-y-1">
-                        <p className="font-medium text-muted-foreground">Priorité</p>
-                        <p>
-                          <PriorityBadge priority={projectMaster.priority} />
-                        </p>
-                      </div>
-                      <div className="space-y-1">
-                        <p className="font-medium text-muted-foreground">Date prévue pour le lancement</p>
-                        <p>{formatDateTime(projectMaster.expectedLaunchDate, 'd MMMM yyyy', false)}</p>
-                      </div>
-                    </div>
-                    <div className="grid grid-cols-2 gap-4">
-                      <div className="space-y-1">
-                        <p className="font-medium text-muted-foreground">Nature des travaux</p>
-                        <p>{projectMaster.nature || 'Non défini'}</p>
-                      </div>
-                      <div className="space-y-1">
-                        <p className="font-medium text-muted-foreground">Mode de passation</p>
-                        <p>{projectMaster.passationMode || 'Non défini'}</p>
-                      </div>
-                    </div>
-                    <div className="grid grid-cols-2 gap-4">
-                      <div className="space-y-1">
-                        <p className="font-medium text-muted-foreground">Projet PPM</p>
-                        <p>
-                          <Badge
-                            className={
-                              projectMaster.isPpm
-                                ? 'bg-success-subtle text-success border-success-border'
-                                : 'bg-muted text-muted-foreground border-border'
-                            }
-                          >
-                            {projectMaster.isPpm ? 'Oui' : 'Non'}
-                          </Badge>
-                        </p>
-                      </div>
-                    </div>
-                  </div>
-                </DialogContent>
-              </Dialog>
-            ) : (
-              <p>N/A</p>
-            )}
-          </div>
-          <div className="space-y-1">
-            <p className="font-medium text-muted-foreground">Direction & Division</p>
-            <p>
-              {projectDirectionName} &gt; {projectDivisionName}
-            </p>
-          </div>
-          <div className="space-y-1">
-            <p className="font-medium text-muted-foreground">Budget estimé</p>
-            <p className="font-semibold">{formatMAD(project.dao.estimatedBudget)}</p>
-          </div>
-          {project.dao.expectedLaunchDate && (
-            <div className="space-y-1">
-              <p className="font-medium text-muted-foreground">Date de lancement prévue</p>
-              <p className="font-semibold">{formatDateTime(project.dao.expectedLaunchDate, 'd MMMM yyyy', false)}</p>
+      <CardContent className="space-y-8">
+        <dl className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-5">
+          {keyFacts.map(fact => (
+            <div key={fact.label} className="min-w-0 rounded-lg border bg-muted-subtle p-3">
+              <dt className="text-xs text-muted-foreground">{fact.label}</dt>
+              <dd className="mt-1 break-words text-sm font-semibold">{fact.value}</dd>
             </div>
-          )}
-          {project.dao.priority && (
-            <div className="space-y-1">
-              <p className="font-medium text-muted-foreground">Priorité</p>
-              <p className="font-semibold">
-                <PriorityBadge priority={project.dao.priority} />
-              </p>
-            </div>
-          )}
-          {project.dao.nature && (
-            <div className="space-y-1">
-              <p className="font-medium text-muted-foreground">Nature des travaux</p>
-              <p className="font-semibold">{project.dao.nature}</p>
-            </div>
-          )}
-          {project.dao.passationMode && (
-            <div className="space-y-1">
-              <p className="font-medium text-muted-foreground">Mode de passation</p>
-              <p className="font-semibold">{project.dao.passationMode}</p>
-            </div>
-          )}
-          <div>
-            <h4 className="text-sm font-medium text-muted-foreground">Description</h4>
-            <p className="text-sm">{project.dao.description}</p>
-          </div>
-        </div>
+          ))}
+        </dl>
 
-        {/* Lots Section */}
+        <dl className="grid gap-x-6 gap-y-4 text-sm md:grid-cols-2">
+          <div className="min-w-0 space-y-1">
+            <dt className="text-muted-foreground">Direction › Division</dt>
+            <dd>
+              <span title={projectDirection?.name}>{projectDirectionName}</span>
+              <span className="mx-1 text-muted-foreground" aria-hidden="true">
+                ›
+              </span>
+              <span className="sr-only">, division </span>
+              <span title={projectDivision?.name}>{projectDivisionName}</span>
+            </dd>
+          </div>
+          <div className="min-w-0 space-y-1">
+            <dt className="text-muted-foreground">Projet associé</dt>
+            <dd className="min-w-0">
+              {projectMaster ? (
+                <Dialog>
+                  <DialogTrigger asChild>
+                    <Button
+                      variant="link"
+                      className="h-auto min-h-6 min-w-0 max-w-full justify-start p-0 text-left text-sm font-normal"
+                      title={projectMaster.title}
+                    >
+                      <span className="block truncate">{projectMaster.title}</span>
+                    </Button>
+                  </DialogTrigger>
+                  <ProjectMasterDialog
+                    projectMaster={projectMaster}
+                    directionName={projectDirectionName}
+                    divisionName={projectDivisionName}
+                  />
+                </Dialog>
+              ) : (
+                <span className="text-muted-foreground">Aucun</span>
+              )}
+            </dd>
+          </div>
+          <div className="min-w-0 space-y-1 md:col-span-2">
+            <dt className="text-muted-foreground">Description</dt>
+            <dd className="max-w-prose whitespace-pre-line break-words">
+              {project.dao.description?.trim() ? (
+                project.dao.description
+              ) : (
+                <span className="text-muted-foreground">Aucune description</span>
+              )}
+            </dd>
+          </div>
+        </dl>
+
         <LotsList
           lots={project.dao.lots}
           defaultCollapsed={
@@ -181,7 +132,6 @@ export function DaoDetails({ project, user, canEditDocuments = false, children, 
           }
         />
 
-        {/* Markets Section */}
         {project.markets && project.markets.length > 0 && <MarketsList markets={project.markets} />}
 
         <EditableDaoDocuments
@@ -195,5 +145,46 @@ export function DaoDetails({ project, user, canEditDocuments = false, children, 
         {children}
       </CardContent>
     </Card>
+  );
+}
+
+function ProjectMasterDialog({
+  projectMaster,
+  directionName,
+  divisionName,
+}: {
+  projectMaster: ProjectMaster;
+  directionName: string;
+  divisionName: string;
+}) {
+  const rows: [string, React.ReactNode][] = [
+    ['Direction', directionName],
+    ['Division', divisionName],
+    ['Priorité', <PriorityBadge key="p" priority={projectMaster.priority} />],
+    ['Date prévue pour le lancement', formatDateTime(projectMaster.expectedLaunchDate, 'd MMMM yyyy', false) || '—'],
+    ['Nature des travaux', projectMaster.nature || 'Non renseignée'],
+    ['Mode de passation', projectMaster.passationMode || 'Non renseigné'],
+    ['Projet PPM', <YesNoBadge key="ppm" value={!!projectMaster.isPpm} />],
+  ];
+  return (
+    <DialogContent className="sm:max-w-xl">
+      <DialogHeader>
+        <DialogTitle>{projectMaster.title}</DialogTitle>
+        <DialogDescription>Projet {projectMaster.identifier}</DialogDescription>
+      </DialogHeader>
+      <div className="space-y-4 text-sm">
+        {projectMaster.description && (
+          <p className="whitespace-pre-line text-muted-foreground">{projectMaster.description}</p>
+        )}
+        <dl className="grid grid-cols-2 gap-4">
+          {rows.map(([label, value]) => (
+            <div key={label} className="space-y-1">
+              <dt className="text-muted-foreground">{label}</dt>
+              <dd>{value}</dd>
+            </div>
+          ))}
+        </dl>
+      </div>
+    </DialogContent>
   );
 }

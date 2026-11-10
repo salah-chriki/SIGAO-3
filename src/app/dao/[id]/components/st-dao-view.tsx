@@ -2,7 +2,6 @@
 
 import type { Project, User, Document, ProjectStage, Priority, Nature, PassationMode } from '@/lib/types';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
-import { EmptyState } from '@/components/ui/empty-state';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import { Label } from '@/components/ui/label';
@@ -26,7 +25,7 @@ import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { useFormDraft } from '@/hooks/use-form-draft';
 import { DraftRestoreBanner, DraftSavedStatus } from '@/components/shared/form-draft-notice';
 import { reviveDate } from '@/lib/form-drafts';
-import { useState, useEffect, useMemo } from 'react';
+import { useState, useEffect, useMemo, useRef } from 'react';
 import { useToast } from '@/hooks/use-toast';
 import { useErrorHandler } from '@/hooks/useErrorHandler';
 import { useProjectStore } from '@/stores/project-store';
@@ -63,13 +62,15 @@ import { useDirectionStore } from '@/stores/direction-store';
 import { useDivisionStore } from '@/stores/division-store';
 import { Tabs } from '@/components/ui/tabs';
 import { DaoTabPanel, DaoTabsList, useDaoTab, type DaoTab } from './dao-tabs';
+import { NoActionPanel } from './no-action-panel';
 import { DaoDetails } from './dao-details';
 import { HistoryLog } from '@/components/shared/history-log';
 import { ProvisionalTimeline } from './provisional-timeline';
 import { PROJECT_STAGES, HISTORY_ACTIONS, isClosedUnsuccessful } from '@/lib/organization';
 import { formatDateTime, toApiDate, parseApiDate } from '@/lib/formatDateTime';
-import { LotSection, areLotsValid } from '@/app/dao/new/components/lot-section';
-import type { FormLot } from '@/app/dao/new/components/lot-card';
+import { DaoFormFields } from '@/app/dao/new/components/dao-form-fields';
+import { amountToFormText, getDaoFormErrors, toModelLots, type FormLot } from '@/lib/dao-form';
+import { ErrorSummary, focusErrorSummary } from '@/components/ui/error-summary';
 import { hasUserPermission } from '@/lib/user-permissions';
 import { useDocumentConsultation } from '@/hooks/useDocumentConsultation';
 // import { useDocumentValidation } from '@/hooks/useDocumentValidation'; // Disabled — validation feature turned off
@@ -122,7 +123,7 @@ export default function StDaoView({ project: initialProject, user }: StDaoViewPr
 
   const revisions = project.dao.revisions?.filter(r => r.from === 'SM') || [];
   const [isLoading, setIsLoading] = useState(false);
-  const [title, setTitle] = useState(project.name);
+  const [title, setTitle] = useState(project.name ?? '');
   const [description, setDescription] = useState(project.dao.description);
   const [budget, setBudget] = useState(String(project.dao.estimatedBudget));
   const [launchDate, setLaunchDate] = useState<Date | undefined>(
@@ -143,11 +144,19 @@ export default function StDaoView({ project: initialProject, user }: StDaoViewPr
         lotNumber: lot.lotNumber,
         title: lot.title,
         description: lot.description || '',
-        estimatedBudget: String(lot.estimatedBudget || 0),
+        // written the French way ("1250000,5"), as the user types it; parseAmount reads it back
+        estimatedBudget: amountToFormText(lot.estimatedBudget || 0),
       }));
     }
     // Default: single lot with current budget
-    return [{ lotNumber: '1', title: '', description: '', estimatedBudget: String(project.dao.estimatedBudget || '') }];
+    return [
+      {
+        lotNumber: '1',
+        title: '',
+        description: '',
+        estimatedBudget: project.dao.estimatedBudget ? amountToFormText(project.dao.estimatedBudget) : '',
+      },
+    ];
   };
   const [lots, setLots] = useState<FormLot[]>(initializeLots);
   const [projectMasterId, setProjectMasterId] = useState<string | undefined>(project.projectMasterId);
@@ -183,7 +192,8 @@ export default function StDaoView({ project: initialProject, user }: StDaoViewPr
     title: project.name,
     description: project.dao.description,
     budget: String(project.dao.estimatedBudget),
-    launchDate: project.dao.expectedLaunchDate ? new Date(project.dao.expectedLaunchDate) : undefined,
+    // the same reading as the launchDate state, or the form looked modified as soon as it opened
+    launchDate: parseApiDate(project.dao.expectedLaunchDate) ?? undefined,
     priority: project.dao.priority || 'Moyenne',
     nature: project.dao.nature || 'Services',
     passationMode: project.dao.passationMode || 'AO',
@@ -291,24 +301,32 @@ export default function StDaoView({ project: initialProject, user }: StDaoViewPr
     [projectMasters]
   );
 
+  // Errors of the elaboration form: the same rules as "Créer un DAO" (and as the API), shown after a failed save
+  const elaborationValues = { title, description, lots, projectMasterId, launchDate, priority, nature, passationMode };
+  const elaborationErrors = getDaoFormErrors(elaborationValues);
+  const [showElaborationErrors, setShowElaborationErrors] = useState(false);
+  const visibleElaborationErrors = showElaborationErrors ? elaborationErrors : {};
+  const elaborationSummaryRef = useRef<HTMLDivElement>(null);
+  const checkElaboration = () => {
+    if (Object.keys(elaborationErrors).length === 0) return true;
+    setShowElaborationErrors(true);
+    focusErrorSummary(elaborationSummaryRef);
+    return false;
+  };
+
   const handleSaveDraft = async () => {
+    // a draft is saved to the server too: an empty title or a lot without amount used to be stored as is
+    if (!checkElaboration()) return;
     setIsLoading(true);
     try {
-      // Convert FormLots to model Lots
-      const modelLots = lots.map(lot => ({
-        id: lot.id,
-        lotNumber: lot.lotNumber,
-        title: lot.title,
-        description: lot.description,
-        estimatedBudget: parseFloat(lot.estimatedBudget) || 0,
-      }));
+      const modelLots = toModelLots(lots);
 
       const updatedProjectData: Project = {
         ...project,
         dao: {
           ...project.dao,
-          title: title || '',
-          description,
+          title: title.trim(),
+          description: description.trim(),
           priority,
           nature,
           passationMode,
@@ -353,23 +371,8 @@ export default function StDaoView({ project: initialProject, user }: StDaoViewPr
   };
 
   const handleSubmitForValidation = async (submissionDate: Date): Promise<boolean> => {
-    // Validate lots
-    if (!areLotsValid(lots)) {
-      const errorDetails = handleApiError(
-        new Error('Veuillez remplir correctement tous les lots (titre et budget requis).'),
-        'validation de formulaire'
-      );
-      toast({ variant: 'destructive', title: 'Erreur', description: errorDetails.userMessage });
-      return false;
-    }
-    if (!title || !launchDate) {
-      const errorDetails = handleApiError(
-        new Error('Veuillez remplir tous les champs obligatoires (*).'),
-        'validation de formulaire'
-      );
-      toast({ variant: 'destructive', title: 'Erreur', description: errorDetails.userMessage });
-      return false;
-    }
+    // The fields are checked on the page, with the error summary (it used to be two toasts per error)
+    if (!checkElaboration()) return false;
 
     // Check document requirements and consultation
     // Validation map disabled — validation feature turned off
@@ -385,16 +388,8 @@ export default function StDaoView({ project: initialProject, user }: StDaoViewPr
 
     setIsLoading(true);
     try {
-      setIsDirty(false);
-
-      // Convert FormLots to model Lots
-      const modelLots = lots.map(lot => ({
-        id: lot.id,
-        lotNumber: lot.lotNumber,
-        title: lot.title,
-        description: lot.description,
-        estimatedBudget: parseFloat(lot.estimatedBudget) || 0,
-      }));
+      // (not marked clean here: if the submission fails the changes are still unsaved)
+      const modelLots = toModelLots(lots);
 
       // Mark the latest untreated revision as treated (sorted by date)
       const updatedRevisions = [...(project.dao.revisions || [])];
@@ -415,9 +410,9 @@ export default function StDaoView({ project: initialProject, user }: StDaoViewPr
         ...project,
         dao: {
           ...project.dao,
-          title: title,
+          title: title.trim(),
           stage: PROJECT_STAGES.VALIDATION_SM,
-          description,
+          description: description.trim(),
           priority,
           nature,
           passationMode,
@@ -828,16 +823,12 @@ export default function StDaoView({ project: initialProject, user }: StDaoViewPr
   const pmDirectionAbbr = selectedProjectMaster ? directionAbbrMap.get(selectedProjectMaster.directionId) : '';
   const pmDivisionAbbr = selectedProjectMaster ? divisionAbbrMap.get(selectedProjectMaster.divisionId) : '';
 
-  // Why "Soumettre" is disabled, from the same checks the submission runs, shown under the button
-  const missingFields = [!title && 'le titre', !launchDate && 'la date prévue pour le lancement'].filter(Boolean);
-  const submitBlockedReason = !areLotsValid(lots)
-    ? 'Complétez chaque lot (titre et budget) pour soumettre.'
-    : missingFields.length > 0
-      ? `Renseignez ${missingFields.join(' et ')} pour soumettre.`
-      : gateBlockedReason(
-          // computed on every render, so guard against a documents value that isn't a list yet
-          checkPhaseGating(Array.isArray(documents) ? documents : [], PROJECT_STAGES.ELABORATION, getConsultedIds(), undefined, user.id)
-        );
+  // Why "Soumettre" is disabled: only the documents still to read or add. A field to fix no longer disables the
+  // button: clicking it shows the error summary and leads to the field (a disabled button explained nothing).
+  const submitBlockedReason = gateBlockedReason(
+    // computed on every render, so guard against a documents value that isn't a list yet
+    checkPhaseGating(Array.isArray(documents) ? documents : [], PROJECT_STAGES.ELABORATION, getConsultedIds(), undefined, user.id)
+  );
 
   const handleMemberChange = (index: number, field: 'firstName' | 'lastName', value: string) => {
     const newMembers = [...commissionMembers];
@@ -858,7 +849,7 @@ export default function StDaoView({ project: initialProject, user }: StDaoViewPr
 
   return (
     <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
-      <DaoTabsList tabs={tabs} />
+      <DaoTabsList tabs={tabs} project={project} user={user} />
       <DaoTabPanel value="actions">
         <div className="space-y-6">
           {isElaboration && (
@@ -888,136 +879,23 @@ export default function StDaoView({ project: initialProject, user }: StDaoViewPr
                   </Alert>
                 )}
 
-                <div className="grid md:grid-cols-2 gap-6">
-                  <div className="space-y-2">
-                    <Label htmlFor="project-title">Titre de l’appel d’offres *</Label>
-                    <Input
-                      id="project-title"
-                      value={title}
-                      onChange={e => setTitle(e.target.value)}
-                      required
-                      disabled={isLoading}
-                      className="truncate"
-                    />
-                  </div>
-                  <div className="space-y-2">
-                    <Label htmlFor="edit-project-master">Projet associé *</Label>
-                    <SearchableSelect
-                      id="edit-project-master"
-                      value={projectMasterId}
-                      onChange={handleProjectMasterChange}
-                      options={projectMasterOptions}
-                      placeholder="Sélectionner un projet parent"
-                      searchPlaceholder="Rechercher un projet…"
-                      disabled={isLoading}
-                    />
-                  </div>
-                </div>
-
-                <div className="grid md:grid-cols-2 gap-6">
-                  <div className="space-y-2">
-                    <Label htmlFor="edit-direction">Direction</Label>
-                    <Input id="edit-direction" value={directionAbbr} readOnly />
-                  </div>
-                  <div className="space-y-2">
-                    <Label htmlFor="edit-division">Division</Label>
-                    <Input id="edit-division" value={divisionAbbr} readOnly />
-                  </div>
-                </div>
-
-                {/* Lots Section - replaces single budget input */}
-                <LotSection lots={lots} onLotsChange={setLots} disabled={isLoading} />
-
-                <div className="grid md:grid-cols-2 gap-6">
-                  <div className="space-y-2">
-                    <Label htmlFor="edit-priority">Priorité</Label>
-                    <Select value={priority} onValueChange={v => setPriority(v as Priority)} disabled={isLoading}>
-                      <SelectTrigger id="edit-priority">
-                        <SelectValue placeholder="Priorité" />
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="Faible">Faible</SelectItem>
-                        <SelectItem value="Moyenne">Moyenne</SelectItem>
-                        <SelectItem value="Élevée">Élevée</SelectItem>
-                      </SelectContent>
-                    </Select>
-                  </div>
-                  <div className="space-y-2">
-                    <Label htmlFor="edit-launch-date">Date prévue pour le lancement *</Label>
-                    <Popover open={isLaunchDatePickerOpen} onOpenChange={setIsLaunchDatePickerOpen}>
-                      <PopoverTrigger asChild>
-                        <Button
-                          id="edit-launch-date"
-                          variant="outline"
-                          className={cn(
-                            'w-full justify-start text-left font-normal',
-                            !launchDate && 'text-muted-foreground'
-                          )}
-                          disabled={isLoading}
-                        >
-                          <CalendarIcon className="mr-2 h-4 w-4" />
-                          {launchDate ? formatDateTime(launchDate, 'd MMMM yyyy') : <span>Choisir une date</span>}
-                        </Button>
-                      </PopoverTrigger>
-                      <PopoverContent className="w-auto p-0">
-                        <Calendar
-                          mode="single"
-                          selected={launchDate}
-                          onSelect={d => {
-                            if (d) {
-                              setLaunchDate(d);
-                            }
-                            setIsLaunchDatePickerOpen(false);
-                          }}
-                          initialFocus
-                        />
-                      </PopoverContent>
-                    </Popover>
-                  </div>
-                </div>
-
-                <div className="grid md:grid-cols-2 gap-6">
-                  <div className="space-y-2">
-                    <Label htmlFor="edit-nature">Nature des travaux</Label>
-                    <Select value={nature} onValueChange={v => setNature(v as Nature)} disabled={isLoading}>
-                      <SelectTrigger id="edit-nature">
-                        <SelectValue placeholder="Nature" />
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="Services">Services</SelectItem>
-                        <SelectItem value="Travaux">Travaux</SelectItem>
-                        <SelectItem value="Fournitures">Fournitures</SelectItem>
-                      </SelectContent>
-                    </Select>
-                  </div>
-                  <div className="space-y-2">
-                    <Label htmlFor="edit-passation">Mode de passation</Label>
-                    <Select
-                      value={passationMode}
-                      onValueChange={v => setPassationMode(v as PassationMode)}
-                      disabled={isLoading}
-                    >
-                      <SelectTrigger id="edit-passation">
-                        <SelectValue placeholder="Mode" />
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="AO">AO</SelectItem>
-                        <SelectItem value="BC">BC</SelectItem>
-                      </SelectContent>
-                    </Select>
-                  </div>
-                </div>
-
-                <div className="space-y-2">
-                  <Label htmlFor="description">Description détaillée</Label>
-                  <Textarea
-                    id="description"
-                    placeholder="Une brève description du projet et de ses objectifs."
-                    value={description}
-                    onChange={e => setDescription(e.target.value)}
-                    disabled={isLoading}
-                  />
-                </div>
+                <ErrorSummary ref={elaborationSummaryRef} errors={visibleElaborationErrors} />
+                <DaoFormFields
+                  values={elaborationValues}
+                  setTitle={setTitle}
+                  setDescription={setDescription}
+                  setLots={setLots}
+                  setLaunchDate={setLaunchDate}
+                  setPriority={setPriority}
+                  setNature={setNature}
+                  setPassationMode={setPassationMode}
+                  onProjectMasterChange={handleProjectMasterChange}
+                  projectMasterOptions={projectMasterOptions}
+                  directionAbbr={directionAbbr}
+                  divisionAbbr={divisionAbbr}
+                  errors={visibleElaborationErrors}
+                  disabled={isLoading}
+                />
 
                 <EditableDaoDocuments
                   project={project}
@@ -1050,8 +928,12 @@ export default function StDaoView({ project: initialProject, user }: StDaoViewPr
                       <Button
                         disabled={!!submitBlockedReason || isLoading}
                         aria-describedby={submitBlockedReason ? 'st-submit-blocked' : undefined}
+                        // fields to fix: show them instead of opening the confirmation
+                        onClick={event => {
+                          if (!checkElaboration()) event.preventDefault();
+                        }}
                       >
-                        <Send className="mr-2 h-4 w-4" />
+                        <Send className="mr-2 h-4 w-4" aria-hidden="true" />
                         Soumettre pour validation
                       </Button>
                     }
@@ -1554,16 +1436,7 @@ export default function StDaoView({ project: initialProject, user }: StDaoViewPr
           )}
 
           {!isElaboration && !isContracting && !isExecutionPhase && (
-            <Card>
-              <CardContent className="pt-6">
-                <EmptyState
-                  compact
-                  title="Aucune action requise"
-                  description="Votre intervention n’est pas requise à ce stade du projet."
-                  icon={Check}
-                />
-              </CardContent>
-            </Card>
+            <NoActionPanel project={project} onOpenTab={setActiveTab} />
           )}
         </div>
       </DaoTabPanel>

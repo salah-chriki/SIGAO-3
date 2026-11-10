@@ -27,20 +27,20 @@ exports[`SmDaoView: documents and permissions > a project without documents: the
 
 exports[`SmDaoView: documents and permissions > without the AccessAOHistory permission there is no history tab 1`] = `
 [
-  "Action",
+  "Action (à vous d’agir)",
   "Dossier",
   "Échéancier",
 ]
 `;
 
 exports[`SmDaoView: the panel per stage > an untreated CE revision shows the corrections alert 1`] = `
-"[tab: Action (selected)]
+"[tab: Action (à vous d’agir) (selected)]
 [tab: Dossier]
 [tab: Échéancier]
-[tab: Historique]
+[tab: Historique 2 événements]
 ## Action
-### Actions contextuelles
-Effectuez des actions en fonction de l’étape actuelle du projet: Validation SM
+### À vous : Valider le DAO
+Vérifiez ce que vous validez et consultez les pièces requises, puis décidez.
 Validation CE : Corrections demandées
 Remarques du Contrôleur d’État :
 " Revoir le RC "
@@ -71,13 +71,13 @@ Consultez les documents restants pour continuer."
 `;
 
 exports[`SmDaoView: the panel per stage > at AWARDING 1`] = `
-"[tab: Action (selected)]
+"[tab: Action (à vous d’agir) (selected)]
 [tab: Dossier]
 [tab: Échéancier]
-[tab: Historique]
+[tab: Historique 2 événements]
 ## Action
-### Actions contextuelles
-Effectuez des actions en fonction de l’étape actuelle du projet: Attribution
+### À vous : Attribuer les lots
+Ce qui reste à faire à cette étape, et les actions disponibles.
 <NewAwardActions project=Project#p1@AWARDING>"
 `;
 
@@ -85,22 +85,22 @@ exports[`SmDaoView: the panel per stage > at CLOSED 1`] = `
 "[tab: Action (selected)]
 [tab: Dossier]
 [tab: Échéancier]
-[tab: Historique]
+[tab: Historique 2 événements]
 ## Action
-### Actions contextuelles
-Effectuez des actions en fonction de l’étape actuelle du projet: Clôturé
+### Suivi du dossier
+Rien n’est attendu de vous pour le moment : voici où en est le dossier.
 Action en attente
 Ce projet est terminé et archivé."
 `;
 
 exports[`SmDaoView: the panel per stage > at CONTRACTING 1`] = `
-"[tab: Action (selected)]
+"[tab: Action (à vous d’agir) (selected)]
 [tab: Dossier]
 [tab: Échéancier]
-[tab: Historique]
+[tab: Historique 2 événements]
 ## Action
-### Actions contextuelles
-Effectuez des actions en fonction de l’étape actuelle du projet: Contractualisation
+### À vous : Enregistrer la signature du titulaire
+Ce qui reste à faire à cette étape, et les actions disponibles.
 <ContractingActions isLoading=false project=Project#p1@CONTRACTING callbacks=handleApproveMarket,handleConfirmFinalGuarantee,handleConfirmMarketHandover,handleHolderSignature,handleNotifyApproval,handleStartExecution,handleVisaMarket>
   [ContractingActions.handleApproveMarket]
   [ContractingActions.handleConfirmFinalGuarantee]
@@ -115,10 +115,10 @@ exports[`SmDaoView: the panel per stage > at ELABORATION 1`] = `
 "[tab: Action (selected)]
 [tab: Dossier]
 [tab: Échéancier]
-[tab: Historique]
+[tab: Historique 2 événements]
 ## Action
-### Actions contextuelles
-Effectuez des actions en fonction de l’étape actuelle du projet: Élaboration
+### Suivi du dossier
+Rien n’est attendu de vous pour le moment : voici où en est le dossier.
 Action en attente
 Le projet est en cours d’élaboration ou de révision par le Service Technique.
 Responsable : Service technique"
@@ -128,10 +128,10 @@ exports[`SmDaoView: the panel per stage > at EXECUTION 1`] = `
 "[tab: Action (selected)]
 [tab: Dossier]
 [tab: Échéancier]
-[tab: Historique]
+[tab: Historique 2 événements]
 ## Action
-### Actions contextuelles
-Effectuez des actions en fonction de l’étape actuelle du projet: Exécution
+### Suivi du dossier
+Rien n’est attendu de vous pour le moment : voici où en est le dossier.
 <ExecutionActions comments="" project=Project#p1@EXECUTION callbacks=handleMiseEnDemeure,handleResumeOrder,handleStopOrder,setComments>
   [ExecutionActions.handleMiseEnDemeure]
   [ExecutionActions.handleResumeOrder]
@@ -143,23 +143,23 @@ exports[`SmDaoView: the panel per stage > at LIQUIDATION 1`] = `
 "[tab: Action (selected)]
 [tab: Dossier]
 [tab: Échéancier]
-[tab: Historique]
+[tab: Historique 2 événements]
 ## Action
-### Actions contextuelles
-Effectuez des actions en fonction de l’étape actuelle du projet: Liquidation
+### Suivi du dossier
+Rien n’est attendu de vous pour le moment : voici où en est le dossier.
 <LiquidationActions project=Project#p1@LIQUIDATION callbacks=handleInitiatePayment,handleResubmitToSor>
   [LiquidationActions.handleInitiatePayment]
   [LiquidationActions.handleResubmitToSor]"
 `;
 
 exports[`SmDaoView: the panel per stage > at READY_FOR_PUBLICATION 1`] = `
-"[tab: Action (selected)]
+"[tab: Action (à vous d’agir) (selected)]
 [tab: Dossier]
 [tab: Échéancier]
-[tab: Historique]
+[tab: Historique 2 événements]
 ## Action
-### Actions contextuelles
-Effectuez des actions en fonction de l’étape actuelle du projet: Prêt pour publication
+### À vous : Transmettre, signer et publier l’appel d’offres
+Ce qui reste à faire à cette étape, et les actions disponibles.
 <PublicationActions documents=[#doc-1, #doc-2] project=Project#p1@READY_FOR_PUBLICATION callbacks=handlePublishTender,handleSignDao,handleTransmitToCommission,onDocumentAdded,onGoToDocuments>
   [PublicationActions.handlePublishTender]
   [PublicationActions.handleSignDao]
@@ -172,10 +172,10 @@ exports[`SmDaoView: the panel per stage > at RECEPTION 1`] = `
 "[tab: Action (selected)]
 [tab: Dossier]
 [tab: Échéancier]
-[tab: Historique]
+[tab: Historique 2 événements]
 ## Action
-### Actions contextuelles
-Effectuez des actions en fonction de l’étape actuelle du projet: Réception
+### Suivi du dossier
+Rien n’est attendu de vous pour le moment : voici où en est le dossier.
 <ExecutionActions comments="" project=Project#p1@RECEPTION callbacks=handleMiseEnDemeure,handleResumeOrder,handleStopOrder,setComments>
   [ExecutionActions.handleMiseEnDemeure]
   [ExecutionActions.handleResumeOrder]
@@ -184,13 +184,13 @@ Effectuez des actions en fonction de l’étape actuelle du projet: Réception
 `;
 
 exports[`SmDaoView: the panel per stage > at TENDERING 1`] = `
-"[tab: Action (selected)]
+"[tab: Action (à vous d’agir) (selected)]
 [tab: Dossier]
 [tab: Échéancier]
-[tab: Historique]
+[tab: Historique 2 événements]
 ## Action
-### Actions contextuelles
-Effectuez des actions en fonction de l’étape actuelle du projet: Appel d’offres
+### À vous : Clôturer l’appel d’offres et passer à l’attribution
+Ce qui reste à faire à cette étape, et les actions disponibles.
 <BiddingActions project=Project#p1@TENDERING user=User#sm1(SM) callbacks=handleEndBidding>
   [BiddingActions.handleEndBidding]"
 `;
@@ -199,10 +199,10 @@ exports[`SmDaoView: the panel per stage > at VALIDATION_CE 1`] = `
 "[tab: Action (selected)]
 [tab: Dossier]
 [tab: Échéancier]
-[tab: Historique]
+[tab: Historique 2 événements]
 ## Action
-### Actions contextuelles
-Effectuez des actions en fonction de l’étape actuelle du projet: Validation CE
+### Suivi du dossier
+Rien n’est attendu de vous pour le moment : voici où en est le dossier.
 Action en attente
 Le projet est en attente d’évaluation par le Contrôleur d’État.
 Responsable : Contrôleur d’État"
@@ -212,22 +212,22 @@ exports[`SmDaoView: the panel per stage > at VALIDATION_ESTIMATION_SB 1`] = `
 "[tab: Action (selected)]
 [tab: Dossier]
 [tab: Échéancier]
-[tab: Historique]
+[tab: Historique 2 événements]
 ## Action
-### Actions contextuelles
-Effectuez des actions en fonction de l’étape actuelle du projet: Validation estimation SB
+### Suivi du dossier
+Rien n’est attendu de vous pour le moment : voici où en est le dossier.
 Action en attente
 Aucune action n’est requise de votre part pour le moment."
 `;
 
 exports[`SmDaoView: the panel per stage > at VALIDATION_SM 1`] = `
-"[tab: Action (selected)]
+"[tab: Action (à vous d’agir) (selected)]
 [tab: Dossier]
 [tab: Échéancier]
-[tab: Historique]
+[tab: Historique 2 événements]
 ## Action
-### Actions contextuelles
-Effectuez des actions en fonction de l’étape actuelle du projet: Validation SM
+### À vous : Valider le DAO
+Vérifiez ce que vous validez et consultez les pièces requises, puis décidez.
 ### Ce que vous validez
 Estimation totale 300 000,00 MAD ( 2 lots)
 Lot 1 : Chambres froides A 200 000,00 MAD
@@ -257,9 +257,9 @@ exports[`SmDaoView: the panel per stage > onGoToDocuments switches to the detail
 
 exports[`SmDaoView: the panel per stage > the other tabs 1`] = `
 {
-  "Action": "## Action
-### Actions contextuelles
-Effectuez des actions en fonction de l’étape actuelle du projet: Contractualisation
+  "Action (à vous d’agir)": "## Action
+### À vous : Enregistrer la signature du titulaire
+Ce qui reste à faire à cette étape, et les actions disponibles.
 <ContractingActions isLoading=false project=Project#p1@CONTRACTING callbacks=handleApproveMarket,handleConfirmFinalGuarantee,handleConfirmMarketHandover,handleHolderSignature,handleNotifyApproval,handleStartExecution,handleVisaMarket>
   [ContractingActions.handleApproveMarket]
   [ContractingActions.handleConfirmFinalGuarantee]
@@ -272,7 +272,7 @@ Effectuez des actions en fonction de l’étape actuelle du projet: Contractuali
 <DaoDetails canEditDocuments=true project=Project#p1@CONTRACTING user=User#sm1(SM) callbacks=onDocumentsChange>
   [DaoDetails.onDocumentsChange]
 <DocumentChecklist className="mt-6" currentStage="CONTRACTING" documents=[#doc-1, #doc-2] projectId="p1">",
-  "Historique": "## Historique
+  "Historique 2 événements": "## Historique
 <HistoryLog history=[#h1, #h2] markets=[#m-1, #m-2]>",
   "Échéancier": "## Échéancier
 <ProvisionalTimeline project=Project#p1@CONTRACTING>",

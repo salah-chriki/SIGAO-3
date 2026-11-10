@@ -15,7 +15,7 @@ import type {
 import { cn } from '@/lib/utils';
 import { useToast } from '@/hooks/use-toast';
 import { useErrorHandler } from '@/hooks/useErrorHandler';
-import { validateFiles, formatMultipleErrors, type ErrorDetails } from '@/lib/error-handling';
+import { categorizeError, validateFiles, formatMultipleErrors, type ErrorDetails } from '@/lib/error-handling';
 import { useCurrentUser } from '@/lib/document-ownership-context';
 import { FileDropZone, FileRow, FileRowList } from '@/components/shared/file-upload';
 
@@ -164,10 +164,7 @@ export const DocumentUploader = React.forwardRef<DocumentUploaderRef, DocumentUp
         ];
 
         setErrors(authError);
-        const errorDetails = handleApiError(
-          new Error('Vous devez être connecté pour téléverser des documents.'),
-          'authentification'
-        );
+        const errorDetails = categorizeError(new Error('Vous devez être connecté pour téléverser des documents.'));
         toast({
           variant: 'destructive',
           title: 'Authentification requise',
@@ -302,9 +299,9 @@ export const DocumentUploader = React.forwardRef<DocumentUploaderRef, DocumentUp
           failedFiles: Array.from(files).map(f => f.name),
         }));
 
-        const processingError = handleApiError(
-          new Error('Une erreur est survenue lors du traitement des fichiers.'),
-          'traitement de fichiers'
+        // one toast (handleApiError would have shown a second one with the same text)
+        const processingError = categorizeError(
+          new Error('Une erreur est survenue lors du traitement des fichiers.')
         );
         toast({
           variant: 'destructive',

@@ -4,6 +4,7 @@ import * as React from 'react';
 import { Check, ChevronDown, Search } from 'lucide-react';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { cn } from '@/lib/utils';
+import { fieldBase } from './field-styles';
 
 export interface SearchableOption {
   value: string;
@@ -114,7 +115,10 @@ export function SearchableSelect({
           aria-haspopup="listbox"
           disabled={disabled}
           className={cn(
-            'flex h-10 w-full items-center justify-between gap-2 rounded-md border border-input bg-background px-3 py-2 text-left text-sm ring-offset-background focus:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50',
+            // the same field as Input and the Select trigger (it used another background, no hover, and faded out
+            // when disabled where the others keep the value readable)
+            fieldBase,
+            'flex h-10 items-center justify-between gap-2 py-2 text-left',
             className
           )}
           {...aria}
@@ -122,7 +126,7 @@ export function SearchableSelect({
           <span className={cn('min-w-0 truncate', !selected && 'text-muted-foreground')}>
             {selected?.label ?? placeholder}
           </span>
-          <ChevronDown className="h-4 w-4 shrink-0 opacity-50" aria-hidden="true" />
+          <ChevronDown className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
         </button>
       </PopoverTrigger>
       <PopoverContent className="w-[--radix-popover-trigger-width] min-w-64 p-0" align="start">
@@ -140,7 +144,13 @@ export function SearchableSelect({
             className="h-10 w-full bg-transparent text-sm outline-none placeholder:text-muted-foreground"
           />
         </div>
-        <ul ref={listRef} id={listId} role="listbox" className="max-h-72 overflow-y-auto p-1">
+        <ul
+          ref={listRef}
+          id={listId}
+          role="listbox"
+          aria-label={searchPlaceholder.replace(/…$/, '')}
+          className="max-h-72 overflow-y-auto p-1"
+        >
           {shown.map((option, index) => (
             <li
               key={option.value}

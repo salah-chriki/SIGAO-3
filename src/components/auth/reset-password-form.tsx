@@ -2,14 +2,13 @@
 
 import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
-import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
-import { Label } from '@/components/ui/label';
-import { Input } from '@/components/ui/input';
+import { Card, CardContent, CardDescription, CardFooter, CardHeader } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
-import { AlertCircle, KeyRound, Eye, EyeOff } from 'lucide-react';
+import { AlertCircle, KeyRound } from 'lucide-react';
 import { PasswordStrengthIndicator } from './password-strength-indicator';
-import { useToast } from '@/hooks/use-toast';
+import { FormField } from '@/components/ui/form-field';
+import { PasswordInput, PASSWORD_MIN_LENGTH, newPasswordErrors } from '@/components/ui/password-input';
 
 interface ResetPasswordFormProps {
   onSubmit: (data: { currentPassword?: string; newPassword: string; token?: string }) => Promise<void>;
@@ -19,6 +18,8 @@ interface ResetPasswordFormProps {
   token?: string;
   mode?: 'reset' | 'change';
 }
+
+type FieldErrors = { currentPassword?: string; password?: string; confirmPassword?: string };
 
 export function ResetPasswordForm({
   onSubmit,
@@ -31,82 +32,47 @@ export function ResetPasswordForm({
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [currentPassword, setCurrentPassword] = useState('');
-  const [showPassword, setShowPassword] = useState(false);
-  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
-  const [showCurrentPassword, setShowCurrentPassword] = useState(false);
+  const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
   const router = useRouter();
-  const { toast } = useToast();
 
+  // Errors on the fields themselves (they used to be toasts that vanished after a few seconds)
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-
-    // Validate password strength
-    if (password.length < 8) {
-      toast({
-        variant: 'destructive',
-        title: 'Erreur',
-        description: 'Le mot de passe doit contenir au moins 8 caractères',
-      });
+    const pw = newPasswordErrors(password, confirmPassword);
+    const next: FieldErrors = {
+      currentPassword: mode === 'change' && !currentPassword ? 'Saisissez votre mot de passe actuel.' : undefined,
+      password:
+        pw.password ??
+        (mode === 'change' && currentPassword && password === currentPassword
+          ? 'Le nouveau mot de passe doit être différent de l’actuel.'
+          : undefined),
+      confirmPassword: pw.confirmation,
+    };
+    setFieldErrors(next);
+    const first = (['currentPassword', 'password', 'confirmPassword'] as const).find(k => next[k]);
+    if (first) {
+      document.getElementById(first)?.focus();
       return;
     }
 
-    // Check for password confirmation match
-    if (password !== confirmPassword) {
-      toast({
-        variant: 'destructive',
-        title: 'Erreur',
-        description: 'Les mots de passe ne correspondent pas',
-      });
-      return;
-    }
-
-    // Mode-specific validation
     if (mode === 'reset') {
-      // Additional validation to ensure we have a valid token for reset mode
-      if (!token || typeof token !== 'string') {
-        toast({
-          variant: 'destructive',
-          title: 'Erreur',
-          description: 'Le lien de réinitialisation est invalide ou a expiré',
-        });
-        return;
-      }
+      if (!token) return; // the page sends a link without token back to sign-in
       await onSubmit({ newPassword: password, token });
-    } else if (mode === 'change') {
-      // Validate current password is provided for change mode
-      if (!currentPassword) {
-        toast({
-          variant: 'destructive',
-          title: 'Erreur',
-          description: 'Le mot de passe actuel est requis',
-        });
-        return;
-      }
+    } else {
       await onSubmit({ currentPassword, newPassword: password });
     }
   };
 
   const handleBackToLogin = () => {
     // Check if the user came from the profile page by checking URL parameters
-    const urlParams = new URLSearchParams(window.location.search);
-    const fromProfile = urlParams.get('from') === 'profile';
-
-    if (fromProfile) {
-      // If coming from profile page, return to profile
-      router.push('/profile');
-    } else {
-      // Otherwise, go to login page
-      router.push('/login');
-    }
+    const fromProfile = new URLSearchParams(window.location.search).get('from') === 'profile';
+    router.push(fromProfile ? '/profile' : '/login');
   };
 
   // For reset mode, automatically redirect to login after success
   useEffect(() => {
     if (success && mode === 'reset') {
-      const timer = setTimeout(() => {
-        router.push('/login');
-      }, 2000);
-
+      const timer = setTimeout(() => router.push('/login'), 2000);
       return () => clearTimeout(timer);
     }
   }, [success, mode, router]);
@@ -119,28 +85,18 @@ export function ResetPasswordForm({
           <h1 className="mt-4 text-2xl font-semibold tracking-tight">Mot de passe mis à jour</h1>
           <CardDescription>
             {mode === 'change'
-              ? 'Votre mot de passe expiré a été mis à jour avec succès.'
-              : 'Votre mot de passe a été mis à jour avec succès.'}
+              ? 'Votre mot de passe a été mis à jour avec succès.'
+              : 'Votre mot de passe a été réinitialisé avec succès.'}
           </CardDescription>
         </CardHeader>
         <CardContent>
-          <Alert className="border-primary-border">
+          <Alert role="status" className="border-primary-border">
             <AlertTitle>Succès</AlertTitle>
             <AlertDescription>
-              {mode === 'change'
-                ? 'Vous serez redirigé vers la page de connexion pour vous connecter avec votre nouveau mot de passe.'
-                : 'Vous serez redirigé vers la page de connexion dans quelques secondes.'}
+              Vous allez être redirigé vers la page de connexion pour vous connecter avec votre nouveau mot de passe.
             </AlertDescription>
           </Alert>
         </CardContent>
-        <CardFooter className="flex flex-col gap-2">
-          {/* Only show the button for change mode, not for reset mode */}
-          {mode === 'change' && (
-            <Button onClick={handleBackToLogin} className="w-full">
-              Continuer
-            </Button>
-          )}
-        </CardFooter>
       </Card>
     );
   }
@@ -149,114 +105,69 @@ export function ResetPasswordForm({
     <Card className="shadow-sm">
       <CardHeader className="text-center">
         <KeyRound className="mx-auto size-10 text-primary" aria-hidden="true" />
-        <h1 className="mt-4 text-2xl font-semibold tracking-tight">{mode === 'change' ? 'Changer le mot de passe' : 'Réinitialiser le mot de passe'}</h1>
+        <h1 className="mt-4 text-2xl font-semibold tracking-tight">
+          {mode === 'change' ? 'Changer le mot de passe' : 'Réinitialiser le mot de passe'}
+        </h1>
         <CardDescription>
           {mode === 'change'
-            ? 'Votre mot de passe a expiré. Veuillez le mettre à jour pour continuer.'
+            ? 'Saisissez votre mot de passe actuel puis le nouveau.'
             : 'Veuillez entrer un nouveau mot de passe pour votre compte.'}
         </CardDescription>
       </CardHeader>
       <CardContent className="pt-6">
-        <form onSubmit={handleSubmit} className="space-y-6">
+        <form onSubmit={handleSubmit} className="space-y-6" noValidate>
           {error && (
-            <Alert variant="destructive">
-              <AlertCircle className="h-4 w-4" />
-              <AlertTitle>Erreur</AlertTitle>
+            <Alert id="password-form-error" variant="destructive">
+              <AlertCircle className="h-4 w-4" aria-hidden="true" />
+              <AlertTitle>Le mot de passe n’a pas été modifié</AlertTitle>
               <AlertDescription>{error}</AlertDescription>
             </Alert>
           )}
 
+          {/* lets a password manager attach the new password to the right account */}
+          <input type="text" name="username" autoComplete="username" hidden readOnly aria-hidden="true" />
+
           {mode === 'change' && (
-            <div className="space-y-2">
-              <Label htmlFor="currentPassword">Mot de passe actuel</Label>
-              <div className="relative">
-                <Input
-                  id="currentPassword"
-                  type={showCurrentPassword ? 'text' : 'password'}
-                  value={currentPassword}
-                  onChange={e => setCurrentPassword(e.target.value)}
-                  required
-                  disabled={loading}
-                  className="pr-10"
-                />
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="icon"
-                  className="absolute inset-y-0 right-0 h-full px-3 text-muted-foreground hover:bg-transparent"
-                  onClick={() => setShowCurrentPassword(!showCurrentPassword)}
-                  disabled={loading}
-                  aria-label={showCurrentPassword ? 'Cacher le mot de passe' : 'Afficher le mot de passe'}
-                >
-                  {showCurrentPassword ? <EyeOff className="text-foreground" /> : <Eye className="text-foreground" />}
-                </Button>
-              </div>
-            </div>
+            <FormField id="currentPassword" label="Mot de passe actuel" required error={fieldErrors.currentPassword}>
+              <PasswordInput
+                name="current-password"
+                autoComplete="current-password"
+                value={currentPassword}
+                onChange={e => setCurrentPassword(e.target.value)}
+                disabled={loading}
+              />
+            </FormField>
           )}
 
-          <div className="space-y-2">
-            <Label htmlFor="password">Nouveau mot de passe</Label>
-            <div className="relative">
-              <Input
-                id="password"
-                type={showPassword ? 'text' : 'password'}
-                value={password}
-                onChange={e => setPassword(e.target.value)}
-                required
-                disabled={loading}
-                className="pr-10"
-                minLength={8}
-              />
-              <Button
-                type="button"
-                variant="ghost"
-                size="icon"
-                className="absolute inset-y-0 right-0 h-full px-3 text-muted-foreground hover:bg-transparent"
-                onClick={() => setShowPassword(!showPassword)}
-                disabled={loading}
-                aria-label={showPassword ? 'Cacher le mot de passe' : 'Afficher le mot de passe'}
-              >
-                {showPassword ? <EyeOff className="text-foreground" /> : <Eye className="text-foreground" />}
-              </Button>
-            </div>
-            <p className="text-sm text-muted-foreground">Le mot de passe doit contenir au moins 8 caractères.</p>
-          </div>
+          <FormField
+            id="password"
+            label="Nouveau mot de passe"
+            hint={`Au moins ${PASSWORD_MIN_LENGTH} caractères.`}
+            required
+            error={fieldErrors.password}
+          >
+            <PasswordInput
+              name="new-password"
+              autoComplete="new-password"
+              value={password}
+              onChange={e => setPassword(e.target.value)}
+              disabled={loading}
+            />
+          </FormField>
 
           <PasswordStrengthIndicator password={password} />
 
-          <div className="space-y-2">
-            <Label htmlFor="confirmPassword">Confirmer le mot de passe</Label>
-            <div className="relative">
-              <Input
-                id="confirmPassword"
-                type={showConfirmPassword ? 'text' : 'password'}
-                value={confirmPassword}
-                onChange={e => setConfirmPassword(e.target.value)}
-                required
-                disabled={loading}
-                className="pr-10"
-                minLength={8}
-              />
-              <Button
-                type="button"
-                variant="ghost"
-                size="icon"
-                className="absolute inset-y-0 right-0 h-full px-3 text-muted-foreground hover:bg-transparent"
-                onClick={() => setShowConfirmPassword(!showConfirmPassword)}
-                disabled={loading}
-                aria-label={showConfirmPassword ? 'Cacher le mot de passe' : 'Afficher le mot de passe'}
-              >
-                {showConfirmPassword ? <EyeOff className="text-foreground" /> : <Eye className="text-foreground" />}
-              </Button>
-            </div>
-          </div>
+          <FormField id="confirmPassword" label="Confirmer le mot de passe" required error={fieldErrors.confirmPassword}>
+            <PasswordInput
+              name="confirm-password"
+              autoComplete="new-password"
+              value={confirmPassword}
+              onChange={e => setConfirmPassword(e.target.value)}
+              disabled={loading}
+            />
+          </FormField>
 
-          <Button
-            type="submit"
-            className="w-full"
-            loading={loading}
-            disabled={loading || !password || !confirmPassword || (mode === 'change' && !currentPassword)}
-          >
+          <Button type="submit" className="w-full" loading={loading}>
             Mettre à jour le mot de passe
           </Button>
         </form>

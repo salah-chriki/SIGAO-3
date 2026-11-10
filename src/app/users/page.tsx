@@ -6,6 +6,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useAuthStore } from '@/stores/auth-store';
 import { useToast } from '@/hooks/use-toast';
+import { categorizeError } from '@/lib/error-handling';
 import { useErrorHandler } from '@/hooks/useErrorHandler';
 import type { User } from '@/lib/types';
 import { Card, CardContent } from '@/components/ui/card';
@@ -159,7 +160,7 @@ function UsersPage() {
       return true;
     } catch (error) {
       console.error('Error deleting user:', error);
-      const errorDetails = handleApiError(error, 'suppression utilisateur');
+      const errorDetails = categorizeError(error); // one toast, with the API's reason
       toast({
         variant: 'destructive',
         title: 'Suppression impossible',

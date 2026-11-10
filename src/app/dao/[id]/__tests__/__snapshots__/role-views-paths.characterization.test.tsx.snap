@@ -221,10 +221,10 @@ exports[`revisions are marked treated by the action > SB validate estimation 1`]
 `;
 
 exports[`revisions are marked treated by the action > a CE revision still untreated is shown to SM, ST; for CE/SB the views have no such alert 1`] = `
-"[tab: Action (selected)]
+"[tab: Action (à vous d’agir) (selected)]
 [tab: Dossier]
 [tab: Échéancier]
-[tab: Historique]
+[tab: Historique 2 événements]
 ## Action
 ### Votre décision
 Validez l’appel d’offres ou demandez des révisions.

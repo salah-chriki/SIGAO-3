@@ -53,9 +53,18 @@ export function FormField({ label, hint, error, required, id, className, childre
   if (typeof children === 'function') {
     control = children(controlProps);
   } else {
-    const child = children as React.ReactElement<{ className?: string; 'aria-describedby'?: string }>;
+    const child = children as React.ReactElement<{
+      className?: string;
+      'aria-describedby'?: string;
+      'aria-invalid'?: boolean | 'true' | 'false';
+      'aria-required'?: boolean;
+    }>;
+    const childInvalid = child.props['aria-invalid'];
     control = React.cloneElement(child, {
       ...controlProps,
+      // a control can also be invalid for a reason of its own (a reference already taken): keep it
+      'aria-invalid': controlProps['aria-invalid'] || childInvalid === true || childInvalid === 'true',
+      'aria-required': required || undefined,
       className: cn(invalidFieldClass, child.props.className),
       'aria-describedby':
         [child.props['aria-describedby'], controlProps['aria-describedby']].filter(Boolean).join(' ') || undefined,
@@ -66,14 +75,7 @@ export function FormField({ label, hint, error, required, id, className, childre
     <div className={cn('space-y-2', className)}>
       <Label htmlFor={fieldId}>
         {label}
-        {required && (
-          <>
-            <span aria-hidden="true" className="ml-0.5 text-destructive">
-              *
-            </span>
-            <span className="sr-only"> (obligatoire)</span>
-          </>
-        )}
+        {required && <RequiredMark />}
       </Label>
       {hint && (
         <p id={hintId} className="text-sm text-muted-foreground">
@@ -83,5 +85,63 @@ export function FormField({ label, hint, error, required, id, className, childre
       {control}
       <FieldError fieldId={fieldId} message={error} />
     </div>
+  );
+}
+
+/** The red "*" of a required field, read as "(obligatoire)" by screen readers (a bare "*" is read "étoile"). */
+export function RequiredMark() {
+  return (
+    <>
+      <span aria-hidden="true" className="ml-0.5 text-destructive">
+        *
+      </span>
+      <span className="sr-only"> (obligatoire)</span>
+    </>
+  );
+}
+
+/**
+ * A group of related controls (checkboxes, radios, a lot's fields) under one visible caption: a real
+ * fieldset/legend, so screen readers announce the group with each control (a <Label> with no control is not).
+ */
+export function FormFieldset({
+  legend,
+  hint,
+  error,
+  required,
+  id,
+  className,
+  children,
+}: {
+  legend: React.ReactNode;
+  hint?: React.ReactNode;
+  error?: string;
+  required?: boolean;
+  id?: string;
+  className?: string;
+  children: React.ReactNode;
+}) {
+  const generatedId = React.useId();
+  const groupId = id ?? `group-${generatedId.replace(/:/g, '')}`;
+  const describedBy = [hint ? `${groupId}-hint` : null, error ? fieldErrorId(groupId) : null].filter(Boolean).join(' ');
+  return (
+    <fieldset
+      id={groupId}
+      tabIndex={error ? -1 : undefined}
+      aria-describedby={describedBy || undefined}
+      className={cn('min-w-0 space-y-2 focus:outline-none', className)}
+    >
+      <legend className="text-sm font-medium">
+        {legend}
+        {required && <RequiredMark />}
+      </legend>
+      {hint && (
+        <p id={`${groupId}-hint`} className="text-sm text-muted-foreground">
+          {hint}
+        </p>
+      )}
+      {children}
+      <FieldError fieldId={groupId} message={error} />
+    </fieldset>
   );
 }

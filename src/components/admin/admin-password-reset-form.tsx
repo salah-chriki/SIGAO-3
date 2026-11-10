@@ -1,63 +1,55 @@
 'use client';
 
 import { useState } from 'react';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Card, CardContent, CardDescription, CardHeader } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
-import { useToast } from '@/hooks/use-toast';
-import { useErrorHandler } from '@/hooks/useErrorHandler';
-import type { ResetPasswordRequest, AdminResetFormProps } from '@/models/password';
+import { FormField } from '@/components/ui/form-field';
+import { PasswordInput, PASSWORD_MIN_LENGTH, newPasswordErrors } from '@/components/ui/password-input';
+import { SearchableSelect } from '@/components/ui/searchable-select';
+import type { AdminResetFormProps } from '@/models/password';
 import { AlertCircle, CheckCircle, KeyRound } from 'lucide-react';
 
-export function AdminPasswordResetForm({ onSubmit, loading, error, success, users, disabled }: AdminResetFormProps) {
-  const { toast } = useToast();
-  const { handleApiError, showSuccess, showErrorWithoutTitle } = useErrorHandler();
+type FieldErrors = { user?: string; newPassword?: string; confirmPassword?: string };
+
+export function AdminPasswordResetForm({
+  onSubmit,
+  onReset,
+  loading,
+  error,
+  success,
+  users,
+  disabled,
+}: AdminResetFormProps & {
+  /** Back to an empty form for another user (it used to call onSubmit with no data: a request to the API). */
+  onReset?: () => void;
+}) {
   const [selectedUserId, setSelectedUserId] = useState<string>('');
   const [newPassword, setNewPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
-  const [showPassword, setShowPassword] = useState(false);
-  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
+  const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
 
+  // Errors on the fields (they were toasts); the API's own refusal comes back in `error`, shown above
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-
-    // Validation
-    if (!selectedUserId) {
-      showErrorWithoutTitle('Veuillez sélectionner un utilisateur');
+    const pw = newPasswordErrors(newPassword, confirmPassword);
+    const next: FieldErrors = {
+      user: selectedUserId ? undefined : 'Choisissez l’utilisateur.',
+      newPassword: pw.password,
+      confirmPassword: pw.confirmation,
+    };
+    setFieldErrors(next);
+    const first = (['user', 'newPassword', 'confirmPassword'] as const).find(k => next[k]);
+    if (first) {
+      document.getElementById(first)?.focus();
       return;
     }
-
-    if (!newPassword) {
-      showErrorWithoutTitle('Le nouveau mot de passe est requis');
-      return;
-    }
-
-    if (newPassword.length < 8) {
-      showErrorWithoutTitle('Le mot de passe doit contenir au moins 8 caractères');
-      return;
-    }
-
-    if (newPassword !== confirmPassword) {
-      showErrorWithoutTitle('Les mots de passe ne correspondent pas');
-      return;
-    }
-
-    try {
-      const requestData: ResetPasswordRequest = {
-        userId: selectedUserId,
-        newPassword,
-      };
-
-      await onSubmit(requestData);
-    } catch (err) {
-      handleApiError(err, 'réinitialisation du mot de passe');
-    }
+    await onSubmit({ userId: selectedUserId, newPassword });
   };
 
   const selectedUser = users.find(u => u.id === selectedUserId);
+  // the list can be long: searchable, by name or e-mail
+  const userOptions = users.map(u => ({ value: u.id, label: `${u.fullName} (${u.email})` }));
 
   if (success) {
     return (
@@ -68,10 +60,11 @@ export function AdminPasswordResetForm({ onSubmit, loading, error, success, user
           <CardDescription>Le mot de passe de l’utilisateur a été réinitialisé avec succès.</CardDescription>
         </CardHeader>
         <CardContent>
-          <Alert className="border-primary-border">
+          <Alert role="status" className="border-primary-border">
             <AlertTitle>Succès</AlertTitle>
             <AlertDescription>
-              Le mot de passe de {selectedUser?.fullName || "l’utilisateur"} a été mis à jour.
+              Le mot de passe de {selectedUser?.fullName || 'l’utilisateur'} a été mis à jour. Communiquez-le-lui
+              par un canal sûr.
             </AlertDescription>
           </Alert>
           <div className="mt-6 flex justify-center">
@@ -80,8 +73,8 @@ export function AdminPasswordResetForm({ onSubmit, loading, error, success, user
                 setSelectedUserId('');
                 setNewPassword('');
                 setConfirmPassword('');
-                // Reset success state by calling onSubmit with empty data
-                onSubmit({} as ResetPasswordRequest);
+                setFieldErrors({});
+                onReset?.();
               }}
             >
               Réinitialiser un autre utilisateur
@@ -97,102 +90,60 @@ export function AdminPasswordResetForm({ onSubmit, loading, error, success, user
       <CardHeader className="text-center">
         <KeyRound className="mx-auto size-10 text-primary" aria-hidden="true" />
         <h1 className="mt-4 text-2xl font-semibold tracking-tight">Réinitialiser un mot de passe</h1>
-        <CardDescription>Réinitialisez le mot de passe d’un utilisateur en tant qu’administrateur</CardDescription>
+        <CardDescription>Réinitialisez le mot de passe d’un utilisateur en tant qu’administrateur.</CardDescription>
       </CardHeader>
       <CardContent className="pt-6">
-        <form onSubmit={handleSubmit} className="space-y-6">
+        <form onSubmit={handleSubmit} className="space-y-6" noValidate>
           {error && (
             <Alert variant="destructive">
-              <AlertCircle className="h-4 w-4" />
-              <AlertTitle>Erreur</AlertTitle>
+              <AlertCircle className="h-4 w-4" aria-hidden="true" />
+              <AlertTitle>Le mot de passe n’a pas été réinitialisé</AlertTitle>
               <AlertDescription>{error}</AlertDescription>
             </Alert>
           )}
 
-          <div className="space-y-2">
-            <Label htmlFor="user">Utilisateur *</Label>
-            <Select value={selectedUserId} onValueChange={setSelectedUserId} disabled={loading || disabled}>
-              <SelectTrigger id="user">
-                <SelectValue placeholder="Sélectionner un utilisateur" />
-              </SelectTrigger>
-              <SelectContent>
-                {users
-                  .filter(u => u.role !== 'Admin') // Don't show other admins for security
-                  .map(user => (
-                    <SelectItem key={user.id} value={user.id}>
-                      {user.fullName} ({user.email})
-                    </SelectItem>
-                  ))}
-              </SelectContent>
-            </Select>
-          </div>
-
-          <div className="space-y-2">
-            <Label htmlFor="newPassword">Nouveau mot de passe *</Label>
-            <div className="relative">
-              <Input
-                id="newPassword"
-                type={showPassword ? 'text' : 'password'}
-                value={newPassword}
-                onChange={e => setNewPassword(e.target.value)}
-                required
+          <FormField id="user" label="Utilisateur" required error={fieldErrors.user}>
+            {control => (
+              <SearchableSelect
+                {...control}
+                value={selectedUserId || undefined}
+                onChange={setSelectedUserId}
+                options={userOptions}
+                placeholder="Sélectionner un utilisateur…"
+                searchPlaceholder="Rechercher un utilisateur…"
                 disabled={loading || disabled}
-                className="pr-10"
-                minLength={8}
               />
-              <Button
-                type="button"
-                variant="ghost"
-                size="icon"
-                className="absolute inset-y-0 right-0 h-full px-3 text-muted-foreground hover:bg-transparent"
-                onClick={() => setShowPassword(!showPassword)}
-                disabled={loading || disabled}
-                aria-label={showPassword ? 'Cacher le mot de passe' : 'Afficher le mot de passe'}
-              >
-                {showPassword ? <KeyRound className="text-foreground" /> : <KeyRound className="text-foreground" />}
-              </Button>
-            </div>
-            <p className="text-sm text-muted-foreground">Le mot de passe doit contenir au moins 8 caractères.</p>
-          </div>
+            )}
+          </FormField>
 
-          <div className="space-y-2">
-            <Label htmlFor="confirmPassword">Confirmer le mot de passe *</Label>
-            <div className="relative">
-              <Input
-                id="confirmPassword"
-                type={showConfirmPassword ? 'text' : 'password'}
-                value={confirmPassword}
-                onChange={e => setConfirmPassword(e.target.value)}
-                required
-                disabled={loading || disabled}
-                className="pr-10"
-                minLength={8}
-              />
-              <Button
-                type="button"
-                variant="ghost"
-                size="icon"
-                className="absolute inset-y-0 right-0 h-full px-3 text-muted-foreground hover:bg-transparent"
-                onClick={() => setShowConfirmPassword(!showConfirmPassword)}
-                disabled={loading || disabled}
-                aria-label={showConfirmPassword ? 'Cacher le mot de passe' : 'Afficher le mot de passe'}
-              >
-                {showConfirmPassword ? (
-                  <KeyRound className="text-foreground" />
-                ) : (
-                  <KeyRound className="text-foreground" />
-                )}
-              </Button>
-            </div>
-          </div>
+          <FormField
+            id="newPassword"
+            label="Nouveau mot de passe"
+            hint={`Au moins ${PASSWORD_MIN_LENGTH} caractères.`}
+            required
+            error={fieldErrors.newPassword}
+          >
+            <PasswordInput
+              name="new-password"
+              autoComplete="new-password"
+              value={newPassword}
+              onChange={e => setNewPassword(e.target.value)}
+              disabled={loading || disabled}
+            />
+          </FormField>
+
+          <FormField id="confirmPassword" label="Confirmer le mot de passe" required error={fieldErrors.confirmPassword}>
+            <PasswordInput
+              name="confirm-password"
+              autoComplete="new-password"
+              value={confirmPassword}
+              onChange={e => setConfirmPassword(e.target.value)}
+              disabled={loading || disabled}
+            />
+          </FormField>
 
           {!disabled && (
-            <Button
-              type="submit"
-              className="w-full"
-              loading={loading}
-              disabled={loading || !selectedUserId || !newPassword || !confirmPassword}
-            >
+            <Button type="submit" className="w-full" loading={loading}>
               Réinitialiser le mot de passe
             </Button>
           )}

@@ -21,7 +21,8 @@ const backend = vi.hoisted(() => ({
   pageQueries: [] as Record<string, string>[],
 }));
 
-vi.mock('@/lib/api', () => ({
+vi.mock('@/lib/api', async () =>
+  (await import('@/test/characterization/with-mutate-api')).withMutateApi({
   fetchFromApi: vi.fn(async (path: string, options: RequestInit = {}) => {
     const [p, qs] = path.split('?');
     if (p === 'users/page') {
@@ -44,7 +45,8 @@ vi.mock('@/lib/api', () => ({
     }
     throw new Error(`Resource not found: ${path} (404)`);
   }),
-}));
+  })
+);
 vi.mock('@/hooks/withAuth', () => ({ withAuth: (Component: unknown) => Component }));
 vi.mock('next/navigation', async () => ({
   useRouter: (await import('@/test/url-search-params')).useRouter,

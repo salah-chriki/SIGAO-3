@@ -436,7 +436,7 @@ exports[`validate or reject the reception > shown when a commission exists and t
 "[tab: Action (selected)]
 [tab: Dossier]
 [tab: Échéancier]
-[tab: Historique]
+[tab: Historique 2 événements]
 ## Action
 ### Suivi de l’Exécution et du paiement
 Actions relatives à la phase d’exécution et de paiement du projet.

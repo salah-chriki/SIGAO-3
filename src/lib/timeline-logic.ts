@@ -57,7 +57,7 @@ export function calculateTimelineDates(launchDate: Date, totalBudget: number, ma
 /**
  * Calculates the delay badge info for a jalon
  */
-export function getDelayInfo(plannedDate: Date | null, actualDate: Date | null) {
+export function getDelayInfo(plannedDate: Date | null, actualDate: Date | null, today: Date = new Date()) {
   if (plannedDate === null) return { type: 'non_requis' as const, delay: null };
 
   if (actualDate) {
@@ -65,7 +65,6 @@ export function getDelayInfo(plannedDate: Date | null, actualDate: Date | null) 
     return { type: 'completed' as const, delay };
   }
 
-  const today = new Date();
   const diff = differenceInCalendarDays(plannedDate, today);
 
   if (diff < 0) {

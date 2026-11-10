@@ -1,0 +1,242 @@
+'use client';
+
+import * as React from 'react';
+import { Loader2, ZoomIn, ZoomOut } from 'lucide-react';
+import { Button } from '@/components/ui/button';
+import { createAuthHeaders } from '@/lib/auth-utils';
+import type { DossierDocument } from './use-dao-documents';
+
+/** Why a preview could not be shown: each one tells the reader something different to do. */
+export type PreviewErrorKind =
+  | 'unauthorized' // 401: the session ended
+  | 'forbidden' // 403: no access to this DAO's documents
+  | 'not-found' // 404: deleted, replaced, or the file is missing on the server
+  | 'network' // the connection dropped
+  | 'server' // 5xx
+  | 'password' // a PDF that needs a password to open
+  | 'damaged' // not a valid file of its format (or one the viewer can't parse)
+  | 'render'; // anything else while drawing
+
+export class PreviewError extends Error {
+  constructor(
+    readonly kind: PreviewErrorKind,
+    message?: string,
+    readonly cause?: unknown
+  ) {
+    super(message ?? kind);
+    this.name = 'PreviewError';
+  }
+}
+
+export const isAbort = (e: unknown) => (e as { name?: string })?.name === 'AbortError';
+
+/** Turns whatever a viewer library threw into a reason the reader can act on. */
+export function toPreviewError(e: unknown, fallback: PreviewErrorKind = 'render'): PreviewError {
+  if (e instanceof PreviewError) return e;
+  const name = (e as { name?: string })?.name ?? '';
+  const message = String((e as { message?: string })?.message ?? '');
+  if (name === 'PasswordException') return new PreviewError('password', message, e);
+  if (
+    name === 'InvalidPDFException' ||
+    name === 'FormatError' ||
+    // JSZip, under docx-preview and exceljs: the file isn't a valid .docx / .xlsx
+    /central directory|zip file|is this a zip|corrupted|end of data|invalid signature/i.test(message)
+  )
+    return new PreviewError('damaged', message, e);
+  return new PreviewError(fallback, message, e);
+}
+
+/**
+ * Fetches a document's bytes. `preview` asks the API for the bytes without Content-Disposition: some browsers turn an
+ * "attachment" answer to fetch() into an empty download. Failures carry the reason (session, access, missing file…).
+ */
+export async function fetchFile(
+  doc: Pick<DossierDocument, 'id'>,
+  { preview = false, signal }: { preview?: boolean; signal?: AbortSignal } = {}
+): Promise<Blob> {
+  let res: Response;
+  try {
+    res = await fetch(`/api/documents/${encodeURIComponent(doc.id)}/download${preview ? '?preview=true' : ''}`, {
+      credentials: 'include',
+      headers: createAuthHeaders(),
+      cache: 'no-store',
+      signal,
+    });
+  } catch (e) {
+    if (isAbort(e)) throw e;
+    throw new PreviewError('network', String((e as Error)?.message ?? e), e);
+  }
+  if (!res.ok) {
+    const kind: PreviewErrorKind =
+      res.status === 401
+        ? 'unauthorized'
+        : res.status === 403
+          ? 'forbidden'
+          : res.status === 404 || res.status === 410
+            ? 'not-found'
+            : 'server';
+    throw new PreviewError(kind, `HTTP ${res.status}`);
+  }
+  // a 204 (seen when some engines turn an "attachment" answer into a download) carries no file
+  if (res.status === 204) throw new PreviewError('server', 'HTTP 204, no body');
+  const blob = await res.blob();
+  // a stored file of 0 bytes: nothing any viewer could show
+  if (blob.size === 0) throw new PreviewError('damaged', 'empty file');
+  return blob;
+}
+
+export function saveBlob(blob: Blob, name: string) {
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = name;
+  a.rel = 'noopener';
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+export function Preparing({ label }: { label: string }) {
+  return (
+    <p role="status" className="flex items-center gap-2 p-6 text-sm text-muted-foreground">
+      <Loader2 className="h-4 w-4 animate-spin" aria-hidden /> Préparation de l’aperçu {label}…
+    </p>
+  );
+}
+
+export const ZOOMS = [0.5, 0.75, 1, 1.25, 1.5, 2, 3];
+
+/** The zoom level after `current`, one step in `dir`, or null at either end. */
+export function nextZoom(current: number, dir: 1 | -1): number | null {
+  const next = dir > 0 ? ZOOMS.find(z => z > current + 0.01) : [...ZOOMS].reverse().find(z => z < current - 0.01);
+  return next ?? null;
+}
+
+/**
+ * Zoom out / level / zoom in / fit, the same in every viewer. `zoom` null means "fit to the width"; `effective` is
+ * the scale actually shown then, so stepping from "fit" goes to the next level up or down from what is on screen.
+ */
+export function ZoomControls({
+  zoom,
+  effective,
+  onZoom,
+  disabled,
+}: {
+  zoom: number | null;
+  effective: number;
+  onZoom: (z: number | null) => void;
+  disabled?: boolean;
+}) {
+  const out = nextZoom(effective, -1);
+  const into = nextZoom(effective, 1);
+  return (
+    <div className="flex items-center gap-1" role="group" aria-label="Zoom">
+      <Button
+        size="icon"
+        variant="ghost"
+        className="h-8 w-8"
+        onClick={() => out && onZoom(out)}
+        disabled={disabled || !out}
+        aria-label="Réduire (touche −)"
+        title="Réduire (−)"
+      >
+        <ZoomOut />
+      </Button>
+      <span className="w-14 text-center text-xs tabular-nums" aria-live="polite">
+        {Math.round(effective * 100)} %
+        <span className="sr-only">{zoom === null ? ', ajusté à la largeur' : ''}</span>
+      </span>
+      <Button
+        size="icon"
+        variant="ghost"
+        className="h-8 w-8"
+        onClick={() => into && onZoom(into)}
+        disabled={disabled || !into}
+        aria-label="Agrandir (touche +)"
+        title="Agrandir (+)"
+      >
+        <ZoomIn />
+      </Button>
+      <Button
+        size="sm"
+        variant="ghost"
+        className="h-8 px-2 text-xs"
+        onClick={() => onZoom(null)}
+        disabled={disabled || zoom === null}
+        title="Ajuster à la largeur (0)"
+      >
+        Ajuster
+      </Button>
+    </div>
+  );
+}
+
+/**
+ * Keyboard (+ − 0) and Ctrl/⌘ + wheel zoom on a scrolling area, so the browser's own page zoom isn't triggered
+ * while reading.
+ */
+export function useZoomKeys(
+  target: React.RefObject<HTMLElement | null>,
+  effective: number,
+  setZoom: (z: number | null) => void,
+  enabled = true
+) {
+  const state = React.useRef({ effective, setZoom });
+  state.current = { effective, setZoom };
+  React.useEffect(() => {
+    const el = target.current;
+    if (!el || !enabled) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.altKey || e.ctrlKey || e.metaKey) return;
+      if ((e.target as HTMLElement)?.closest('input, textarea, select, [contenteditable="true"]')) return;
+      const { effective: cur, setZoom: set } = state.current;
+      if (e.key === '+' || e.key === '=') {
+        const z = nextZoom(cur, 1);
+        if (z) set(z);
+      } else if (e.key === '-' || e.key === '_') {
+        const z = nextZoom(cur, -1);
+        if (z) set(z);
+      } else if (e.key === '0') set(null);
+      else return;
+      e.preventDefault();
+    };
+    let last = 0;
+    const onWheel = (e: WheelEvent) => {
+      if (!e.ctrlKey && !e.metaKey) return;
+      e.preventDefault();
+      const now = Date.now();
+      if (now - last < 120) return; // one step per wheel notch, not per pixel of a trackpad pinch
+      last = now;
+      const { effective: cur, setZoom: set } = state.current;
+      const z = nextZoom(cur, e.deltaY < 0 ? 1 : -1);
+      if (z) set(z);
+    };
+    el.addEventListener('keydown', onKey);
+    el.addEventListener('wheel', onWheel, { passive: false });
+    return () => {
+      el.removeEventListener('keydown', onKey);
+      el.removeEventListener('wheel', onWheel);
+    };
+  }, [target, enabled]);
+}
+
+/** The width an element offers its content (padding excluded), kept up to date while the dialog is resized. */
+export function useContentWidth(ref: React.RefObject<HTMLElement | null>) {
+  const [width, setWidth] = React.useState(0);
+  React.useLayoutEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const measure = () => {
+      const style = getComputedStyle(el);
+      setWidth(Math.floor(el.clientWidth - (parseFloat(style.paddingLeft) || 0) - (parseFloat(style.paddingRight) || 0)));
+    };
+    // measured once directly too: a background tab gets no ResizeObserver callbacks
+    measure();
+    if (typeof ResizeObserver === 'undefined') return;
+    const observer = new ResizeObserver(measure);
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [ref]);
+  return width;
+}

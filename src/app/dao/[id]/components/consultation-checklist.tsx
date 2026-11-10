@@ -206,8 +206,10 @@ export function ConsultationChecklist({
           <PreviewDialog
             doc={preview as DossierDocument}
             readRequired
-            onRead={how => {
-              if (!isConsulted(documentKey(preview))) markAsConsulted(documentKey(preview), how);
+            onRead={async how => {
+              if (isConsulted(documentKey(preview))) return undefined;
+              // the dialog says whether the server recorded it, with its own retry
+              return (await markAsConsulted(documentKey(preview), how)) !== false;
             }}
             onCloseAutoFocus={e => {
               e.preventDefault();

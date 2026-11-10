@@ -2,13 +2,12 @@
 
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
-import { Label } from '@/components/ui/label';
+import { Card, CardContent, CardDescription, CardFooter, CardHeader } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
+import { FormField } from '@/components/ui/form-field';
 import { Button } from '@/components/ui/button';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { AlertCircle, Mail } from 'lucide-react';
-import { useToast } from '@/hooks/use-toast';
 
 interface ForgotPasswordFormProps {
   onSubmit: (email: string) => Promise<void>;
@@ -19,12 +18,20 @@ interface ForgotPasswordFormProps {
 
 export function ForgotPasswordForm({ onSubmit, loading, error, success }: ForgotPasswordFormProps) {
   const [email, setEmail] = useState('');
+  const [fieldError, setFieldError] = useState<string>();
   const router = useRouter();
-  const { toast } = useToast();
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    await onSubmit(email);
+    const typed = email.trim();
+    const problem = !typed
+      ? 'Saisissez votre adresse email.'
+      : !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(typed)
+        ? 'Saisissez une adresse email valide, par exemple prenom.nom@onssa.gov.ma.'
+        : undefined;
+    setFieldError(problem);
+    if (problem) return document.getElementById('email')?.focus();
+    await onSubmit(typed);
   };
 
   const handleBackToLogin = () => {
@@ -79,30 +86,31 @@ export function ForgotPasswordForm({ onSubmit, loading, error, success }: Forgot
         </CardDescription>
       </CardHeader>
       <CardContent className="pt-6">
-        <form onSubmit={handleSubmit} className="space-y-6">
+        <form onSubmit={handleSubmit} className="space-y-6" noValidate>
           {error && (
-            <Alert variant="destructive">
+            <Alert id="forgot-error" variant="destructive">
               <AlertCircle className="h-4 w-4" />
               <AlertTitle>Erreur</AlertTitle>
               <AlertDescription>{error}</AlertDescription>
             </Alert>
           )}
 
-          <div className="space-y-2">
-            <Label htmlFor="email">Adresse email</Label>
+          <FormField id="email" label="Adresse email" error={fieldError}>
             <Input
-              id="email"
+              name="email"
               type="email"
+              inputMode="email"
+              autoComplete="email"
+              spellCheck={false}
               placeholder="utilisateur@onssa.gov.ma"
               value={email}
               onChange={e => setEmail(e.target.value)}
-              required
               disabled={loading}
-              aria-describedby={error ? 'email-error' : undefined}
+              aria-describedby={error ? 'forgot-error' : undefined}
             />
-          </div>
+          </FormField>
 
-          <Button type="submit" className="w-full" loading={loading} disabled={loading || !email}>
+          <Button type="submit" className="w-full" loading={loading}>
             Envoyer le lien de réinitialisation
           </Button>
         </form>

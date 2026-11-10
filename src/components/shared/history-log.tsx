@@ -1,38 +1,56 @@
 'use client';
 
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import React, { useId, useMemo, useState } from 'react';
+import { ArrowDownUp, History, Package, Search, X } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
-import type { HistoryEvent, ProjectStage, UserRole, Market } from '@/lib/types';
-import { Badge, badgeVariants } from '@/components/ui/badge';
-import { StageBadge } from '@/components/ui/status-badge';
-import { cn } from '@/lib/utils';
-import React, { useMemo } from 'react';
-import type { VariantProps } from 'class-variance-authority';
-import {
-  STAGE_DISPLAY_NAMES,
-  HISTORY_ACTION_DISPLAY_NAMES,
-  HISTORY_ACTIONS,
-} from '@/lib/organization';
+import { Input } from '@/components/ui/input';
+import { Button } from '@/components/ui/button';
+import { StageBadge, StatusBadge } from '@/components/ui/status-badge';
+import { EmptyState } from '@/components/ui/empty-state';
+import type { HistoryEvent, ProjectStage, Market, UserRole } from '@/lib/types';
+import { HISTORY_ACTION_DISPLAY_NAMES, HISTORY_ACTIONS } from '@/lib/organization';
 import { formatDateTime } from '@/lib/formatDateTime';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
-import { FileText, Package } from 'lucide-react';
 import { useAuthStore } from '@/stores/auth-store';
 import { hasUserPermission } from '@/lib/user-permissions';
-import { EmptyState } from '@/components/ui/empty-state';
+import { getRoleFullName } from '@/lib/role-labels';
+import { matchesSearch, searchWords } from '@/lib/search-text';
+import { marketLabel } from '@/lib/project-timeline';
 
-const roleVariantMap: Record<UserRole, VariantProps<typeof badgeVariants>['variant']> = {
-  Admin: 'destructive',
-  FunctionalAdmin: 'outline',
-  Consultant: 'outline',
-  ST: 'default',
-  SM: 'success',
-  CE: 'warning',
-  SB: 'warning',
-  SOR: 'secondary',
-  TP: 'secondary',
-};
+/** How many events are drawn before "Afficher plus" */
+const PAGE = 30;
 
+const ALL = 'all';
+const AO = 'ao';
+
+/** The action's display name ("Jugement définitif"), with any free text the code carries kept after it */
+function actionLabel(action: string) {
+  const [first, ...rest] = action.split(' ');
+  const display = HISTORY_ACTION_DISPLAY_NAMES[first as keyof typeof HISTORY_ACTIONS] || first;
+  const text = rest.length > 0 ? `${display} ${rest.join(' ')}` : display;
+  return text.charAt(0).toUpperCase() + text.slice(1);
+}
+
+/** The day of a record time (a UTC instant) or of an action date (a calendar day, no time zone) */
+const dayKey = (value: Date | string, isUTC = true) => formatDateTime(value, 'yyyy-MM-dd', isUTC);
+
+/** The user's name as recorded, with the role spelled out only when the name does not already say it */
+function who(event: HistoryEvent) {
+  const name = event.userName || 'Utilisateur inconnu';
+  if (!event.role || name.includes('(')) return name;
+  return `${name} (${getRoleFullName(event.role as UserRole)})`;
+}
+
+interface Scope {
+  value: string;
+  label: string;
+  count: number;
+}
+
+/**
+ * The dossier's audit trail as a timeline grouped by day: what was done, by whom, at which stage, and the comment
+ * left with it. One list for the AO and its markets (a market's events carry its reference), narrowed with the scope
+ * buttons and the search box; nothing scrolls inside the card.
+ */
 export const HistoryLog = React.memo(function HistoryLog({
   history,
   markets,
@@ -42,153 +60,230 @@ export const HistoryLog = React.memo(function HistoryLog({
 }) {
   const { user } = useAuthStore();
   const canAccessHistory = hasUserPermission(user, 'AccessAOHistory');
+  const searchId = useId();
 
-  const getActionDisplay = (action: string) => {
-    const [first, ...rest] = action.split(' ');
-    const displayFirst = HISTORY_ACTION_DISPLAY_NAMES[first as keyof typeof HISTORY_ACTIONS] || first;
-    return rest.length > 0 ? `${displayFirst} ${rest.join(' ')}` : displayFirst;
-  };
+  const [scope, setScope] = useState<string>(ALL);
+  const [query, setQuery] = useState('');
+  const [newestFirst, setNewestFirst] = useState(true);
+  const [shown, setShown] = useState(PAGE);
 
-  // Separate project history from market history
-  const { projectHistory, marketHistory } = useMemo(() => {
-    const projectHistory = history.filter(h => !h.marketId);
-    const marketHistory = history.filter(h => !!h.marketId);
-    return { projectHistory, marketHistory };
-  }, [history]);
+  const marketNames = useMemo(() => {
+    const names = new Map<string, string>();
+    (markets ?? []).forEach((market, index) => market.id && names.set(market.id, marketLabel(market, index)));
+    return names;
+  }, [markets]);
 
-  // Group market history by marketId
-  const marketHistoryGrouped = useMemo(() => {
-    const grouped = new Map<string, HistoryEvent[]>();
-    marketHistory.forEach(event => {
-      const marketId = event.marketId!;
-      if (!grouped.has(marketId)) {
-        grouped.set(marketId, []);
-      }
-      grouped.get(marketId)!.push(event);
+  const scopes = useMemo<Scope[]>(() => {
+    const marketIds = Array.from(new Set(history.filter(h => h.marketId).map(h => h.marketId!)));
+    const list: Scope[] = [
+      { value: ALL, label: 'Tout', count: history.length },
+      { value: AO, label: 'Appel d’offres', count: history.filter(h => !h.marketId).length },
+    ];
+    marketIds.forEach((id, index) =>
+      list.push({
+        value: id,
+        label: `Marché ${marketNames.get(id) ?? `n° ${index + 1}`}`,
+        count: history.filter(h => h.marketId === id).length,
+      })
+    );
+    return list;
+  }, [history, marketNames]);
+
+  const events = useMemo(() => {
+    const words = searchWords(query);
+    const filtered = history.filter(event => {
+      if (scope === AO && event.marketId) return false;
+      if (scope !== ALL && scope !== AO && event.marketId !== scope) return false;
+      return matchesSearch(words, [
+        actionLabel(event.action),
+        event.details,
+        who(event),
+        event.marketId ? marketNames.get(event.marketId) : undefined,
+      ]);
     });
-    return grouped;
-  }, [marketHistory]);
+    return filtered.sort((a, b) => {
+      const diff = new Date(a.timestamp).getTime() - new Date(b.timestamp).getTime();
+      return newestFirst ? -diff : diff;
+    });
+  }, [history, scope, query, newestFirst, marketNames]);
 
-  // Helper to get market reference by id with index fallback
-  const getMarketReference = (marketId: string, index: number) => {
-    const market = markets?.find(m => m.id === marketId);
-    if (market?.reference) {
-      return market.reference;
-    }
-    return `Marché ${index + 1} (référence non renseignée)`;
-  };
-
-  const renderHistoryTable = (events: HistoryEvent[]) => (
-    <Table containerClassName="max-h-96 rounded-lg border shadow-sm" scrollLabel="Historique du dossier">
-      <TableHeader className="sticky top-0 z-10 bg-muted">
-        <TableRow className="hover:bg-transparent">
-          <TableHead className="font-semibold">Date d’enregistrement</TableHead>
-          <TableHead className="font-semibold">Date de l’action</TableHead>
-          <TableHead className="font-semibold">Étape</TableHead>
-          <TableHead className="font-semibold">Utilisateur</TableHead>
-          <TableHead className="font-semibold">Rôle</TableHead>
-          <TableHead className="min-w-64 font-semibold">Action & détails</TableHead>
-        </TableRow>
-      </TableHeader>
-      <TableBody>
-        {events.map((event, idx) => (
-          <TableRow
-            key={event.id}
-            className={cn(idx % 2 === 0 ? 'bg-background' : 'bg-muted-subtle', 'hover:bg-muted-subtle transition-colors')}
-          >
-            <TableCell className="whitespace-nowrap text-sm">
-              {formatDateTime(event.timestamp, 'd MMMM yyyy HH:mm')}
-            </TableCell>
-            <TableCell className="whitespace-nowrap text-sm">
-              {event.actionDate ? (
-                formatDateTime(event.actionDate, 'd MMMM yyyy', false)
-              ) : (
-                <span className="text-muted-foreground">—</span>
-              )}
-            </TableCell>
-            <TableCell>
-              {event.stage && (
-                <StageBadge stage={event.stage as ProjectStage} />
-              )}
-            </TableCell>
-            <TableCell className="text-sm font-medium">{event.userName}</TableCell>
-            <TableCell>
-              <Badge variant={roleVariantMap[event.role as UserRole] || 'secondary'} className="text-xs">
-                {event.role}
-              </Badge>
-            </TableCell>
-            <TableCell>
-              <div className="font-medium text-sm">{getActionDisplay(event.action)}</div>
-              {event.details && (
-                <blockquote className="mt-2 pl-2 border-l-2 border-primary-border italic text-muted-foreground text-xs">
-                  {event.details}
-                </blockquote>
-              )}
-            </TableCell>
-          </TableRow>
-        ))}
-      </TableBody>
-    </Table>
-  );
+  const days = useMemo(() => {
+    const groups: { key: string; date: Date | string; events: HistoryEvent[] }[] = [];
+    events.slice(0, shown).forEach(event => {
+      const key = dayKey(event.timestamp);
+      const last = groups[groups.length - 1];
+      if (last?.key === key) last.events.push(event);
+      else groups.push({ key, date: event.timestamp, events: [event] });
+    });
+    return groups;
+  }, [events, shown]);
 
   if (!canAccessHistory) {
     return null;
   }
 
+  const filtering = query.trim() !== '' || scope !== ALL;
+
   return (
     <Card>
       <CardHeader>
-        <CardTitle>Historique des actions</CardTitle>
+        <CardTitle>Historique du dossier</CardTitle>
         <CardDescription>
-          Un journal d’audit détaillé de toutes les actions et changements de statut pour ce projet.
+          Chaque action enregistrée sur l’appel d’offres et ses marchés : qui l’a faite, à quelle étape, et le
+          commentaire laissé.
         </CardDescription>
       </CardHeader>
-      <CardContent>
-        <Tabs defaultValue="project" className="w-full">
-          <TabsList className="mb-4 w-full grid grid-cols-2">
-            <TabsTrigger value="project" className="gap-2">
-              <FileText className="h-4 w-4" />
-              Appel d’offre
-            </TabsTrigger>
-            <TabsTrigger value="markets" className="gap-2">
-              <Package className="h-4 w-4" />
-              Marchés
-            </TabsTrigger>
-          </TabsList>
+      <CardContent className="space-y-4">
+        {history.length === 0 ? (
+          <EmptyState title="Aucune action enregistrée" icon={History} />
+        ) : (
+          <>
+            <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+              {scopes.length > 2 && (
+                <div role="group" aria-label="Afficher les actions de" className="flex flex-wrap gap-2">
+                  {scopes.map(item => (
+                    <Button
+                      key={item.value}
+                      type="button"
+                      size="sm"
+                      variant={scope === item.value ? 'default' : 'outline'}
+                      aria-pressed={scope === item.value}
+                      onClick={() => {
+                        setScope(item.value);
+                        setShown(PAGE);
+                      }}
+                    >
+                      {item.value !== ALL && item.value !== AO && <Package aria-hidden="true" />}
+                      {item.label}
+                      <span className="tabular-nums opacity-80">{item.count}</span>
+                    </Button>
+                  ))}
+                </div>
+              )}
+              <div className="flex gap-2 lg:ml-auto">
+                <div className="relative min-w-0 flex-1 lg:w-80 lg:flex-none">
+                  <label htmlFor={searchId} className="sr-only">
+                    Rechercher dans l’historique
+                  </label>
+                  <Search
+                    className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground"
+                    aria-hidden="true"
+                  />
+                  <Input
+                    id={searchId}
+                    type="search"
+                    value={query}
+                    onChange={e => {
+                      setQuery(e.target.value);
+                      setShown(PAGE);
+                    }}
+                    placeholder="Action, personne, commentaire…"
+                    className="pl-9"
+                  />
+                </div>
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={() => setNewestFirst(v => !v)}
+                  aria-label={
+                    newestFirst ? 'Trier du plus ancien au plus récent' : 'Trier du plus récent au plus ancien'
+                  }
+                  title={newestFirst ? 'Plus récents d’abord' : 'Plus anciens d’abord'}
+                >
+                  <ArrowDownUp aria-hidden="true" />
+                  <span className="hidden sm:inline">{newestFirst ? 'Plus récents' : 'Plus anciens'}</span>
+                </Button>
+              </div>
+            </div>
 
-          <TabsContent value="project">
-            {projectHistory.length > 0 ? (
-              renderHistoryTable(projectHistory)
+            <p className="text-sm text-muted-foreground" role="status">
+              {events.length} action{events.length > 1 ? 's' : ''}
+              {filtering && ` sur ${history.length}`}
+            </p>
+
+            {events.length === 0 ? (
+              <EmptyState
+                title="Aucune action ne correspond"
+                description="Modifiez la recherche ou affichez toutes les actions."
+                icon={Search}
+                action={
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => {
+                      setQuery('');
+                      setScope(ALL);
+                    }}
+                  >
+                    <X aria-hidden="true" />
+                    Effacer les filtres
+                  </Button>
+                }
+              />
             ) : (
-              <EmptyState title="Aucun historique de projet." icon={FileText} />
-            )}
-          </TabsContent>
-
-          <TabsContent value="markets">
-            {marketHistoryGrouped.size > 0 ? (
-              <Accordion type="multiple" defaultValue={Array.from(marketHistoryGrouped.keys())} className="space-y-3">
-                {Array.from(marketHistoryGrouped.entries()).map(([marketId, events], index) => (
-                  <AccordionItem key={marketId} value={marketId} className="border rounded-lg px-4">
-                    <AccordionTrigger className="hover:no-underline py-3">
-                      <div className="flex items-center gap-2">
-                        <Package className="h-4 w-4 text-primary" />
-                        <span className="font-semibold text-sm text-primary">
-                          {getMarketReference(marketId, index)}
-                        </span>
-                        <Badge variant="secondary" className="ml-2 text-xs">
-                          {events.length}
-                        </Badge>
-                      </div>
-                    </AccordionTrigger>
-                    <AccordionContent>{renderHistoryTable(events)}</AccordionContent>
-                  </AccordionItem>
+              <div className="space-y-6">
+                {days.map(day => (
+                  <section key={day.key} aria-label={formatDateTime(day.date, 'EEEE d MMMM yyyy')}>
+                    <h3 className="sticky top-0 z-10 -mx-1 mb-2 bg-card px-1 py-1 text-sm font-semibold first-letter:uppercase">
+                      {formatDateTime(day.date, 'EEEE d MMMM yyyy')}
+                    </h3>
+                    <ol className="relative space-y-0 border-l pl-6 ml-2">
+                      {day.events.map((event, index) => {
+                        const backdated =
+                          event.actionDate && dayKey(event.actionDate, false) !== dayKey(event.timestamp);
+                        const market = event.marketId ? marketNames.get(event.marketId) : undefined;
+                        return (
+                          <li key={event.id ?? `${day.key}-${index}`} className="relative pb-4 last:pb-0">
+                            <span
+                              className="absolute -left-8 top-1 h-4 w-4 rounded-full border-2 border-card bg-primary ring-1 ring-primary-border"
+                              aria-hidden="true"
+                            />
+                            <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                              <time
+                                dateTime={formatDateTime(event.timestamp, "yyyy-MM-dd'T'HH:mm")}
+                                className="text-sm tabular-nums text-muted-foreground"
+                              >
+                                {formatDateTime(event.timestamp, 'HH:mm')}
+                              </time>
+                              <span className="font-medium">{actionLabel(event.action)}</span>
+                            </div>
+                            <div className="mt-1 flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
+                              <span>{who(event)}</span>
+                              {event.stage && <StageBadge stage={event.stage as ProjectStage} className="text-xs" />}
+                              {market && scope === ALL && (
+                                <StatusBadge tone="neutral" icon={Package} className="text-xs">
+                                  {market}
+                                </StatusBadge>
+                              )}
+                            </div>
+                            {backdated && (
+                              <p className="mt-1 text-sm">
+                                <span className="text-muted-foreground">Date de l’action : </span>
+                                {formatDateTime(event.actionDate!, 'd MMMM yyyy', false)}
+                              </p>
+                            )}
+                            {event.details && (
+                              <blockquote className="mt-2 max-w-prose whitespace-pre-line break-words rounded-md border-l-2 border-primary-border bg-muted-subtle px-3 py-2 text-sm">
+                                {event.details}
+                              </blockquote>
+                            )}
+                          </li>
+                        );
+                      })}
+                    </ol>
+                  </section>
                 ))}
-              </Accordion>
-            ) : (
-              <EmptyState title="Aucun historique de marché." icon={Package} />
+                {events.length > shown && (
+                  <div className="flex justify-center">
+                    <Button variant="outline" onClick={() => setShown(n => n + PAGE)}>
+                      Afficher plus ({events.length - shown} restante{events.length - shown > 1 ? 's' : ''})
+                    </Button>
+                  </div>
+                )}
+              </div>
             )}
-          </TabsContent>
-        </Tabs>
+          </>
+        )}
       </CardContent>
     </Card>
   );
