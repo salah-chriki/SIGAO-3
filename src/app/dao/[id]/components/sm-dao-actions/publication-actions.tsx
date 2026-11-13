@@ -1,14 +1,14 @@
 'use client';
 
 import { Button } from '@/components/ui/button';
-import { Send, FileSignature, Megaphone, CheckCircle2, AlertTriangle } from 'lucide-react';
+import { Send, FileSignature, Megaphone, AlertTriangle, AlertCircle } from 'lucide-react';
 import { ActionDialogWithDate } from '@/components/shared/action-dialog-with-date';
-import { cn } from '@/lib/utils';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import type { Project, Document } from '@/lib/types';
-import { useState, useMemo } from 'react';
+import { useMemo } from 'react';
 import { hasDgApprovalDocument } from './dg-approval';
 import { DgApprovalCard } from './dg-approval-card';
+import { DossierCheck, StepSequence } from '../action-panel';
 
 interface PublicationActionsProps {
   project: Project;
@@ -35,7 +35,6 @@ export function PublicationActions({
   handleSignDao,
   handlePublishTender,
 }: PublicationActionsProps) {
-  const [justificationError, setJustificationError] = useState<string>();
 
   // DG approval is satisfied as soon as an "Accord du DG" document is present on the DAO.
   const hasDgApproval = useMemo(() => hasDgApprovalDocument(documents), [documents]);
@@ -62,25 +61,32 @@ export function PublicationActions({
 
   return (
     <div className="space-y-4">
+      <StepSequence
+        label="Étapes de la publication"
+        steps={[
+          { label: "Signer l’appel d’offres", done: !!project.dao.daoSigned },
+          {
+            label: "Publier l’appel d’offres",
+            done: !!project.dao.isPublished,
+            hint: hasDgApproval ? "Accord du DG joint" : "Requiert l’accord du DG",
+          },
+          { label: "Transmettre à la commission", done: false, hint: "Ouvre la période de soumission" },
+        ]}
+      />
 
       {sbEstimationVerdict && (
-        <Alert
-          variant={sbEstimationVerdict.approved ? 'default' : 'destructive'}
-          className={cn('border-l-4', sbEstimationVerdict.approved ? 'border-l-success' : 'border-l-warning')}
-        >
-          {sbEstimationVerdict.approved ? <CheckCircle2 className="h-4 w-4" /> : <AlertTriangle className="h-4 w-4" />}
-          <AlertTitle>
-            {sbEstimationVerdict.approved
-              ? 'Estimation validée par le Service Budget'
-              : "Réserve du Service Budget sur l’estimation"}
-          </AlertTitle>
-          <AlertDescription>
-            {sbEstimationVerdict.approved
-              ? "Le SB a validé l’estimation de l’appel d’offres."
-              : "Le SB a émis une réserve sur l’estimation. Examinez ses remarques avant de publier."}
-            {sbEstimationVerdict.comment && <p className="mt-2 italic">"{sbEstimationVerdict.comment}"</p>}
-          </AlertDescription>
-        </Alert>
+        <DossierCheck
+          title="Estimation du Service Budget"
+          status={sbEstimationVerdict.approved ? 'Validée' : 'Réserve'}
+          tone={sbEstimationVerdict.approved ? 'success' : 'warning'}
+          attention={!sbEstimationVerdict.approved}
+          description={
+            sbEstimationVerdict.approved
+              ? "Le Service Budget a validé l’estimation de l’appel d’offres."
+              : "Le Service Budget a émis une réserve. Lisez ses remarques : publier malgré la réserve demandera une justification."
+          }
+          quote={sbEstimationVerdict.comment}
+        />
       )}
 
       {!project.dao.isPublished && (
@@ -92,18 +98,6 @@ export function PublicationActions({
         />
       )}
 
-      <h4 className="font-semibold">Publication de l’appel d’offres</h4>
-      <Alert>
-        <Megaphone className="h-4 w-4" />
-        <AlertTitle>Prêt pour publication</AlertTitle>
-        <AlertDescription>
-          {!project.dao.daoSigned
-            ? "L’appel d’offres a été validé. Veuillez maintenant signer le dossier."
-            : !project.dao.isPublished
-              ? "Appel d’offres signé. Vous pouvez maintenant publier l’appel d’offres."
-              : "Appel d’offres publié. Transmettez-le à la commission d’appel d’offres."}
-        </AlertDescription>
-      </Alert>
 
       {!project.dao.daoSigned && (
         <ActionDialogWithDate
@@ -117,7 +111,7 @@ export function PublicationActions({
           description="Votre signature sera enregistrée sur le dossier d’appel d’offres."
           onConfirm={date => handleSignDao(date)}
           lastActionDate={lastActionDate}
-          confirmButtonText="Signer"
+          confirmButtonText="Signer l’appel d’offres"
         />
       )}
 
@@ -136,29 +130,21 @@ export function PublicationActions({
               sbReserveOpen
                 ? {
                     label: 'Justification de la publication malgré la réserve',
-                    hint: `Obligatoire, ${OVERRIDE_JUSTIFICATION_MIN} caractères minimum.`,
+                    hint: 'Elle est enregistrée avec la décision et transmise au SB.',
+                    minLength: OVERRIDE_JUSTIFICATION_MIN,
                     placeholder: 'Pourquoi la publication est-elle maintenue ?',
                     required: true,
                   }
                 : undefined
             }
             draftId={sbReserveOpen ? `sm-publish-override:${project.id}` : undefined}
-            onConfirm={(date, justification) => {
-              if (sbReserveOpen && justification.length < OVERRIDE_JUSTIFICATION_MIN) {
-                setJustificationError(
-                  `La justification doit compter au moins ${OVERRIDE_JUSTIFICATION_MIN} caractères (${justification.length} actuellement).`
-                );
-                return false;
-              }
-              setJustificationError(undefined);
-              return handlePublishTender(date, sbReserveOpen ? justification : undefined);
-            }}
+            onConfirm={(date, justification) => handlePublishTender(date, sbReserveOpen ? justification : undefined)}
             lastActionDate={lastActionDate}
             confirmButtonVariant="success"
-            confirmButtonText={sbReserveOpen ? 'Publier malgré la réserve' : 'Publier'}
+            confirmButtonText={sbReserveOpen ? 'Publier malgré la réserve' : 'Publier l’appel d’offres'}
           >
             {sbReserveOpen && (
-              <Alert variant="destructive" className="border-l-4 border-l-warning">
+              <Alert variant="warning" className="border-l-4 border-l-warning">
                 <AlertTriangle className="h-4 w-4" />
                 <AlertTitle>Le SB a émis une réserve sur l’estimation</AlertTitle>
                 <AlertDescription>
@@ -173,15 +159,11 @@ export function PublicationActions({
                 </AlertDescription>
               </Alert>
             )}
-            {justificationError && (
-              <p role="alert" className="text-sm font-medium text-destructive">
-                {justificationError}
-              </p>
-            )}
           </ActionDialogWithDate>
           {!hasDgApproval && (
-            <p id="publish-blocked" className="text-sm text-muted-foreground">
-              La publication attend l’accord du DG (document « Accord du DG ») : ajoutez-le ci-dessus.
+            <p id="publish-blocked" className="flex items-start gap-2 text-sm font-medium text-warning-text">
+              <AlertCircle className="mt-1 h-4 w-4 shrink-0" aria-hidden="true" />
+              La publication attend l’accord du DG : joignez-le ci-dessus.
             </p>
           )}
         </div>
@@ -199,7 +181,7 @@ export function PublicationActions({
           description="La transmission de l’appel d’offres à la commission sera enregistrée ; le dossier passe à l’étape « Appel d’offres »."
           onConfirm={date => handleTransmitToCommission(date)}
           lastActionDate={lastActionDate}
-          confirmButtonText="Transmettre"
+          confirmButtonText="Transmettre à la commission"
         />
       )}
     </div>

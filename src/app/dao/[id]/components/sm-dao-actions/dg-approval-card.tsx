@@ -1,11 +1,14 @@
 'use client';
 
+import { useState } from 'react';
 import { Button } from '@/components/ui/button';
-import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
-import { ShieldCheck, CheckCircle2, Upload } from 'lucide-react';
+import { FolderOpen, RefreshCw } from 'lucide-react';
 import type { Document } from '@/lib/types';
-import { StandaloneDocumentUploader } from '@/components/shared/standalone-document-uploader';
-import { DG_APPROVAL_CATEGORY, hasDgApprovalDocument } from './dg-approval';
+import { validateFile } from '@/lib/error-handling';
+import { uploadDocumentToDao } from '@/lib/standalone-document-upload-api';
+import { FileDropZone, FileRow, FileRowList } from '@/components/shared/file-upload';
+import { DG_APPROVAL_CATEGORY, isDgApprovalDocument } from './dg-approval';
+import { DossierCheck } from '../action-panel';
 
 interface DgApprovalCardProps {
   /** The DAO documents (document-store-aware list from the parent view). */
@@ -18,52 +21,112 @@ interface DgApprovalCardProps {
   onDocumentAdded?: (document: Document) => void;
 }
 
+const TITLE = 'Accord du Directeur Général';
+
 /**
- * Shows whether the DG agreement document is present and, when missing, lets the user upload it right here, beside
- * the publish action it unlocks (files default to the "Accord du DG" category). The Documents tab stays available
- * for everything else.
+ * Whether the DG agreement document is there and, when missing, its upload right here, beside the publish action it
+ * unlocks. One file, sent as soon as it is picked or dropped, filed as "Accord du DG": the same drop zone and file row
+ * as the dossier's slots. The Documents tab stays available for everything else.
  */
 export function DgApprovalCard({ documents, onGoToDocuments, daoId, onDocumentAdded }: DgApprovalCardProps) {
-  const isPresent = hasDgApprovalDocument(documents);
+  const agreement = documents.find(isDgApprovalDocument);
 
-  if (isPresent) {
+  if (agreement) {
     return (
-      <Alert className="border-l-4 border-l-success">
-        <CheckCircle2 className="h-4 w-4 text-success" />
-        <AlertTitle>Accord du Directeur Général présent</AlertTitle>
-        <AlertDescription>
-          Le document d’accord du Directeur Général est présent. La publication de l’appel d’offres est autorisée.
-        </AlertDescription>
-      </Alert>
+      <DossierCheck title={TITLE} status="Joint" tone="success" description="La publication est possible.">
+        <FileRowList aria-label="Accord du DG joint">
+          <FileRow name={agreement.name} size={agreement.size} mime={agreement.type} />
+        </FileRowList>
+      </DossierCheck>
+    );
+  }
+
+  const canUploadHere = !!daoId && !!onDocumentAdded;
+  return (
+    <DossierCheck
+      title={TITLE}
+      status="Requis"
+      tone="warning"
+      attention
+      description={
+        canUploadHere
+          ? 'Joignez le document signé par le DG : la publication en dépend.'
+          : 'Joignez le document signé par le DG depuis les documents du dossier : la publication en dépend.'
+      }
+    >
+      {canUploadHere ? (
+        <DgApprovalUpload daoId={daoId} onDocumentAdded={onDocumentAdded} />
+      ) : (
+        <Button variant="outline" size="sm" className="bg-card" onClick={onGoToDocuments}>
+          <FolderOpen aria-hidden="true" />
+          Téléverser dans Documents
+        </Button>
+      )}
+    </DossierCheck>
+  );
+}
+
+/** `retry`: the upload failed (network, server); a file refused by validation is only removed */
+type Sending = { file: File; progress: number; error?: string; retry?: boolean };
+
+function DgApprovalUpload({ daoId, onDocumentAdded }: { daoId: string; onDocumentAdded: (document: Document) => void }) {
+  const [sending, setSending] = useState<Sending | null>(null);
+
+  async function send(file: File) {
+    const invalid = validateFile(file);
+    if (invalid) {
+      setSending({ file, progress: 0, error: invalid.userMessage });
+      return;
+    }
+    setSending({ file, progress: 0 });
+    try {
+      const { document } = await uploadDocumentToDao(
+        { file, name: file.name, category: DG_APPROVAL_CATEGORY, daoId },
+        (loaded, total) => setSending(s => s && { ...s, progress: Math.round((loaded / total) * 100) })
+      );
+      // Filed under the frontend category, so the card flips to "Joint" before the list is re-fetched
+      onDocumentAdded({ ...document, category: DG_APPROVAL_CATEGORY });
+      setSending(null);
+    } catch (error) {
+      setSending({ file, progress: 0, error: error instanceof Error ? error.message : 'erreur inconnue', retry: true });
+    }
+  }
+
+  if (!sending) {
+    return (
+      <FileDropZone
+        className="bg-card"
+        multiple={false}
+        label="Joindre l’accord du DG"
+        onFiles={files => void send(files[0])}
+      />
     );
   }
 
   return (
-    <Alert variant="destructive" className="border-l-4 border-l-warning">
-      <ShieldCheck className="h-4 w-4" />
-      <AlertTitle>Accord du Directeur Général requis</AlertTitle>
-      <AlertDescription className="space-y-3">
-        <p>
-          Le document d’accord du Directeur Général doit être téléversé avant la publication de l’appel d’offres.
-          {daoId && onDocumentAdded
-            ? ' Déposez-le ci-dessous : il sera classé dans la catégorie « Accord du DG ».'
-            : " Il peut être ajouté à n’importe quelle étape via l’onglet des documents."}
-        </p>
-        {daoId && onDocumentAdded ? (
-          <div className="rounded-md bg-background p-3 text-foreground">
-            <StandaloneDocumentUploader
-              daoId={daoId}
-              defaultCategory={DG_APPROVAL_CATEGORY}
-              onDocumentAdded={onDocumentAdded}
-            />
-          </div>
-        ) : (
-          <Button variant="outline" size="sm" onClick={onGoToDocuments}>
-            <Upload className="mr-2 h-4 w-4" />
-            Téléverser dans Documents
-          </Button>
-        )}
-      </AlertDescription>
-    </Alert>
+    <FileRowList aria-label="Accord du DG en cours d’envoi" aria-live="polite">
+      <FileRow
+        className={sending.error ? undefined : 'bg-card'}
+        name={sending.file.name}
+        size={sending.file.size}
+        mime={sending.file.type}
+        progress={sending.error ? undefined : sending.progress}
+        error={sending.error && `Échec : ${sending.error}`}
+        actions={
+          sending.error && (
+            <>
+              {sending.retry && (
+                <Button size="sm" variant="outline" className="h-8 px-3" onClick={() => void send(sending.file)}>
+                  <RefreshCw /> Réessayer
+                </Button>
+              )}
+              <Button size="sm" variant="ghost" className="h-8 px-3" onClick={() => setSending(null)}>
+                {sending.retry ? 'Retirer' : 'Choisir un autre fichier'}
+              </Button>
+            </>
+          )
+        }
+      />
+    </FileRowList>
   );
 }

@@ -19,8 +19,11 @@ interface ActionDialogWithDateProps {
   lastActionDate: Date;
   /** Kept for callers; the dialog shows its own spinner while `onConfirm` runs. */
   isLoading?: boolean;
-  confirmButtonText?: string;
+  /** Repeats the action ("Approuver le marché"), never "Confirmer" alone. */
+  confirmButtonText: string;
   confirmButtonVariant?: ButtonProps['variant'];
+  /** Told when the dialog opens or closes (to reset an error the caller shows in `children`). */
+  onOpenChange?: (open: boolean) => void;
   /** A comment field in the dialog (`required` for returns, reservations and rejections). */
   comment?: DecisionDialogProps['comment'];
   /** Keeps the comment as a local draft under this id until the decision is recorded. */
@@ -39,13 +42,18 @@ export function ActionDialogWithDate({
   description,
   onConfirm,
   lastActionDate,
-  confirmButtonText = 'Confirmer',
+  confirmButtonText,
   confirmButtonVariant = 'default',
   comment,
   draftId,
   children,
+  onOpenChange,
 }: ActionDialogWithDateProps) {
-  const [open, setOpen] = React.useState(false);
+  const [open, setOpenState] = React.useState(false);
+  const setOpen = (next: boolean) => {
+    setOpenState(next);
+    onOpenChange?.(next);
+  };
   const today = new Date();
   const min = lastActionDate < today ? startOfDay(lastActionDate) : startOfDay(today);
 
@@ -65,7 +73,9 @@ export function ActionDialogWithDate({
         title={title}
         description={description}
         confirmLabel={confirmButtonText}
-        tone={confirmButtonVariant === 'destructive' ? 'destructive' : 'default'}
+        tone={
+          confirmButtonVariant === 'destructive' || confirmButtonVariant === 'success' ? confirmButtonVariant : 'default'
+        }
         comment={comment}
         draftId={draftId}
         date={{ min, max: today }}

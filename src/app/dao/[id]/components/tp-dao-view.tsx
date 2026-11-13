@@ -150,7 +150,7 @@ export default function TpDaoView({ project, user }: TpDaoViewProps) {
 
       <DaoTabPanel value="actions">
         {!isPaymentStage ? (
-          <NoActionPanel project={project} onOpenTab={setActiveTab} />
+          <NoActionPanel project={project} user={user} onOpenTab={setActiveTab} />
         ) : (
           <div className="grid md:grid-cols-2 gap-6">
             <Card>
@@ -256,10 +256,10 @@ export default function TpDaoView({ project, user }: TpDaoViewProps) {
                     triggerButton={
                       <Button className="flex-1 h-11 font-semibold shadow-sm" variant="success" loading={isLoading}>
                         <Check className="mr-2 h-5 w-5" />
-                        Valider et Signer
+                        Valider et payer
                       </Button>
                     }
-                    title="Confirmer le paiement ?"
+                    title="Valider le paiement ?"
                     description="Cette action est finale. Le paiement sera effectué et le projet sera considéré comme payé. Les fonds seront transférés au prestataire."
                     onConfirm={handleApprovePayment}
                     lastActionDate={lastActionDate}
@@ -275,16 +275,16 @@ export default function TpDaoView({ project, user }: TpDaoViewProps) {
                         loading={isLoading}
                       >
                         <X className="mr-2 h-5 w-5" />
-                        Rejeter le Dossier
+                        Rejeter le dossier
                       </Button>
                     }
-                    title="Confirmer le rejet ?"
+                    title="Rejeter le dossier de paiement ?"
                     description="Le dossier de paiement sera retourné avec vos commentaires. Le processus de paiement sera interrompu jusqu’à ce que les corrections soient apportées."
                     onConfirm={handleRejectPayment}
                     lastActionDate={lastActionDate}
                     isLoading={isLoading}
                     confirmButtonVariant="destructive"
-                    confirmButtonText="Confirmer le rejet"
+                    confirmButtonText="Rejeter le dossier"
                   />
                 </CardFooter>
               </Card>

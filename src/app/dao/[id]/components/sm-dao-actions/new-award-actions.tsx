@@ -517,13 +517,7 @@ export function NewAwardActions({ project }: NewAwardActionsProps) {
 
   return (
     <div className="space-y-4">
-      <div className="space-y-1">
-        <h3 className="text-lg font-semibold">Attribuer le marché par lot</h3>
-        <p className="text-sm text-muted-foreground">
-          Attribuez chaque lot au soumissionnaire retenu avant de passer à la contractualisation.
-        </p>
-      </div>
-
+      {/* The task and how to do it are the Action panel's title and instruction */}
       <Card>
         <CardHeader className="pb-0">
           <CardTitle className="text-base">Lots et offres retenues</CardTitle>
@@ -638,9 +632,9 @@ export function NewAwardActions({ project }: NewAwardActionsProps) {
             (() => {
               const awardedBid = selectedLot?.bids?.find(bid => bid.id === selectedLot.awardedBidId);
               return awardedBid ? (
-                <div className="py-4 space-y-4">
-                  <div className="space-y-2">
-                    <Label className="text-sm font-medium text-muted-foreground">Lot</Label>
+                <div className="space-y-4">
+                  <div className="space-y-1">
+                    <p className="text-sm font-medium text-muted-foreground">Lot</p>
                     <p className="font-medium">{selectedLot?.title}</p>
                     {selectedLot?.description && (
                       <p className="text-sm text-muted-foreground">{selectedLot.description}</p>
@@ -650,16 +644,16 @@ export function NewAwardActions({ project }: NewAwardActionsProps) {
                   <Separator />
 
                   <div className="bg-primary-subtle p-4 rounded-lg space-y-3">
-                    <div className="flex items-center justify-between">
-                      <span className="font-semibold text-lg">{awardedBid.companyName}</span>
-                      <Badge variant="outline" className="ml-2">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <span className="min-w-0 break-words font-semibold text-lg">{awardedBid.companyName}</span>
+                      <Badge variant="outline">
                         <Trophy className="mr-1 h-3 w-3" />
                         Attributaire
                       </Badge>
                     </div>
-                    <div className="grid grid-cols-2 gap-3 text-sm">
+                    <div className="grid gap-3 text-sm sm:grid-cols-2">
                       <div>
-                        <p className="text-muted-foreground">Identifiant commun de l’Entreprise (ICE)</p>
+                        <p className="text-muted-foreground">Identifiant commun de l’entreprise (ICE)</p>
                         <p className="font-medium">{awardedBid.taxId}</p>
                       </div>
                       <div>
@@ -688,16 +682,16 @@ export function NewAwardActions({ project }: NewAwardActionsProps) {
                   </div>
                 </div>
               ) : (
-                <div className="py-4">
+                <div>
                   <p className="text-muted-foreground">Aucun attributaire trouvé pour ce lot.</p>
                 </div>
               );
             })()
           ) : (
             // Add Mode - Show form
-            <div className="py-1 space-y-3">
-              <div>
-                <Label className="text-sm font-medium text-muted-foreground">Lot</Label>
+            <div className="space-y-4">
+              <div className="space-y-1">
+                <p className="text-sm font-medium text-muted-foreground">Lot</p>
                 <p className="font-medium">{selectedLot?.title}</p>
               </div>
 
@@ -867,21 +861,22 @@ export function NewAwardActions({ project }: NewAwardActionsProps) {
             </div>
           )}
 
-          <DialogFooter className="flex-col sm:flex-row gap-2">
+          {/* Sticky: the form is long, the buttons stay in reach while it scrolls */}
+          <DialogFooter className="sticky -bottom-6 -mx-6 -mb-6 bg-card px-6 pb-6 pt-2">
             {isViewMode ? (
               <DialogClose asChild>
                 <Button variant="outline">Fermer</Button>
               </DialogClose>
             ) : (
-              <div className="flex gap-2 w-full justify-end">
+              <>
                 <Button variant="outline" disabled={isSubmitting} onClick={() => handleAwardDialogOpen(false)}>
                   Annuler
                 </Button>
                 <Button onClick={handleSubmitAwardedBid} loading={isSubmitting}>
-                  {!isSubmitting && <Trophy className="mr-2 h-4 w-4" aria-hidden="true" />}
-                  {isSubmitting ? 'Enregistrement…' : editingBid ? 'Enregistrer la correction' : 'Enregistrer l’attributaire'}
+                  {!isSubmitting && <Trophy aria-hidden="true" />}
+                  {editingBid ? 'Enregistrer la correction' : 'Enregistrer l’attributaire'}
                 </Button>
-              </div>
+              </>
             )}
           </DialogFooter>
         </DialogContent>

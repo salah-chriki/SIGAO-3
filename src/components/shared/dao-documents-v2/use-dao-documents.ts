@@ -5,6 +5,7 @@ import type { Document, DocumentCategory } from '@/lib/types';
 import { createAuthHeaders } from '@/lib/auth-utils';
 import { mapCategoryToBackend, mapCategoryToFrontend } from '@/lib/document-category-mapping';
 import { notifyConsultationsChanged } from '@/hooks/useDocumentConsultation';
+import { invalidateAlerts } from '@/stores/alert-store';
 import { fileProblem } from './file-kinds';
 
 /** A stored document as the v2 API returns it. */
@@ -188,6 +189,7 @@ export function useDaoDocuments(projectId: string, currentUserName?: string) {
           patchPending({ error: await errorMessage(res, 'L’envoi a échoué.') });
           return;
         }
+        invalidateAlerts(); // a missing piece may have arrived
         const json = JSON.parse(res.body);
         // the upload response doesn't load the uploader: it's the current user
         const stored = { ...normalize(json?.document ?? json?.data ?? {}), uploaderName: currentUserName, uploaderActive: true };
@@ -279,6 +281,7 @@ export function useDaoDocuments(projectId: string, currentUserName?: string) {
           );
         else await reload({ silent: true });
         notifyConsultationsChanged(projectId); // the new version must be read again
+        invalidateAlerts();
         return null;
       } catch {
         return 'Connexion perdue pendant l’envoi.';
@@ -304,6 +307,7 @@ export function useDaoDocuments(projectId: string, currentUserName?: string) {
           refreshIfGone(res.status);
           return errorMessage(res, 'La modification a échoué.');
         }
+        if (change.category) invalidateAlerts(); // a piece may now count as the CPS, the RC…
         setDocuments(prev =>
           prev.map(d =>
             d.id === doc.id
@@ -331,6 +335,7 @@ export function useDaoDocuments(projectId: string, currentUserName?: string) {
         // already deleted by someone else: the result the user wanted
         if (!res.ok && res.status !== 404) return errorMessage(res, 'La suppression a échoué.');
         setDocuments(prev => prev.filter(d => d.id !== doc.id));
+        invalidateAlerts();
         return null;
       } catch {
         return 'Connexion perdue.';

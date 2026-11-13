@@ -130,7 +130,7 @@ const ACTIONS: [string, View, User['role'], () => Project, string, string][] = [
       projectAt('LIQUIDATION', {
         payment: { status: 'En examen TP', paymentFileUrl: '#', paymentOrderUrl: '#' },
       } as Partial<Project>),
-    'Valider et Signer',
+    'Valider et payer',
     'Valider et payer',
   ],
 ];

@@ -319,9 +319,10 @@ exports[`CE view > Actions tab at AWARDING 1`] = `
 [tab: Échéancier]
 [tab: Historique 2 événements]
 ## Action
+Aucune action pour vous
 ### Rien à faire pour vous à cette étape
-En attente du Service des marchés : attribuer les lots .
-Vous serez notifié lorsque votre intervention sera nécessaire.
+En ce moment Service des marchés : attribuer les lots .
+Votre prochaine intervention Aucune autre intervention n’est prévue pour vous sur ce dossier.
 [button: Consulter le dossier]
 [button: Voir l’échéancier]"
 `;
@@ -332,6 +333,7 @@ exports[`CE view > Actions tab at CLOSED 1`] = `
 [tab: Échéancier]
 [tab: Historique 2 événements]
 ## Action
+Clôturé
 ### Dossier clôturé
 Plus aucune action n’est attendue sur ce dossier.
 [button: Consulter le dossier]
@@ -344,10 +346,10 @@ exports[`CE view > Actions tab at CONTRACTING 1`] = `
 [tab: Échéancier]
 [tab: Historique 2 événements]
 ## Action
+Aucune action pour vous
 ### Rien à faire pour vous à cette étape
-En attente du Service technique : signer le(s) contrat(s) (signature technique) .
-En attente du Service des marchés : enregistrer la signature du titulaire .
-Vous serez notifié lorsque votre intervention sera nécessaire.
+En ce moment Service technique : signer le(s) contrat(s) (signature technique) . Service des marchés : enregistrer la signature du titulaire .
+Votre prochaine intervention Aucune autre intervention n’est prévue pour vous sur ce dossier.
 [button: Consulter le dossier]
 [button: Voir l’échéancier]"
 `;
@@ -358,9 +360,10 @@ exports[`CE view > Actions tab at ELABORATION 1`] = `
 [tab: Échéancier]
 [tab: Historique 2 événements]
 ## Action
+Aucune action pour vous
 ### Rien à faire pour vous à cette étape
-En attente du Service technique : compléter et soumettre le brouillon .
-Vous serez notifié lorsque votre intervention sera nécessaire.
+En ce moment Service technique : compléter et soumettre le brouillon .
+Votre prochaine intervention À l’étape « Validation CE » : examiner et valider le DAO . Vous serez notifié quand ce sera à vous.
 [button: Consulter le dossier]
 [button: Voir l’échéancier]"
 `;
@@ -371,9 +374,10 @@ exports[`CE view > Actions tab at EXECUTION 1`] = `
 [tab: Échéancier]
 [tab: Historique 2 événements]
 ## Action
+Aucune action pour vous
 ### Rien à faire pour vous à cette étape
-Aucune action n’est en attente pour le moment.
-Vous serez notifié lorsque votre intervention sera nécessaire.
+En ce moment Aucune action n’est en attente pour le moment.
+Votre prochaine intervention Aucune autre intervention n’est prévue pour vous sur ce dossier.
 [button: Consulter le dossier]
 [button: Voir l’échéancier]"
 `;
@@ -384,9 +388,10 @@ exports[`CE view > Actions tab at LIQUIDATION 1`] = `
 [tab: Échéancier]
 [tab: Historique 2 événements]
 ## Action
+Aucune action pour vous
 ### Rien à faire pour vous à cette étape
-Aucune action n’est en attente pour le moment.
-Vous serez notifié lorsque votre intervention sera nécessaire.
+En ce moment Aucune action n’est en attente pour le moment.
+Votre prochaine intervention Aucune autre intervention n’est prévue pour vous sur ce dossier.
 [button: Consulter le dossier]
 [button: Voir l’échéancier]"
 `;
@@ -397,9 +402,10 @@ exports[`CE view > Actions tab at READY_FOR_PUBLICATION 1`] = `
 [tab: Échéancier]
 [tab: Historique 2 événements]
 ## Action
+Aucune action pour vous
 ### Rien à faire pour vous à cette étape
-En attente du Service des marchés : transmettre, signer et publier l’appel d’offres .
-Vous serez notifié lorsque votre intervention sera nécessaire.
+En ce moment Service des marchés : signer, publier et transmettre l’appel d’offres .
+Votre prochaine intervention Aucune autre intervention n’est prévue pour vous sur ce dossier.
 [button: Consulter le dossier]
 [button: Voir l’échéancier]"
 `;
@@ -410,9 +416,10 @@ exports[`CE view > Actions tab at RECEPTION 1`] = `
 [tab: Échéancier]
 [tab: Historique 2 événements]
 ## Action
+Aucune action pour vous
 ### Rien à faire pour vous à cette étape
-Aucune action n’est en attente pour le moment.
-Vous serez notifié lorsque votre intervention sera nécessaire.
+En ce moment Aucune action n’est en attente pour le moment.
+Votre prochaine intervention Aucune autre intervention n’est prévue pour vous sur ce dossier.
 [button: Consulter le dossier]
 [button: Voir l’échéancier]"
 `;
@@ -423,9 +430,10 @@ exports[`CE view > Actions tab at TENDERING 1`] = `
 [tab: Échéancier]
 [tab: Historique 2 événements]
 ## Action
+Aucune action pour vous
 ### Rien à faire pour vous à cette étape
-En attente du Service des marchés : clôturer l’appel d’offres et passer à l’attribution .
-Vous serez notifié lorsque votre intervention sera nécessaire.
+En ce moment Service des marchés : clôturer l’appel d’offres et passer à l’attribution .
+Votre prochaine intervention Aucune autre intervention n’est prévue pour vous sur ce dossier.
 [button: Consulter le dossier]
 [button: Voir l’échéancier]"
 `;
@@ -436,8 +444,10 @@ exports[`CE view > Actions tab at VALIDATION_CE 1`] = `
 [tab: Échéancier]
 [tab: Historique 2 événements]
 ## Action
-### Votre décision
-Validez l’appel d’offres ou demandez des révisions.
+À vous d’agir
+[button: Documents du dossier]
+### Examiner et valider le DAO
+Consultez les pièces requises, vérifiez le dossier, puis validez-le ou demandez des révisions.
 ### Ce que vous validez
 Estimation totale 300 000,00 MAD ( 2 lots)
 Lot 1 : Chambres froides A 200 000,00 MAD
@@ -446,9 +456,12 @@ Référence 12/2026
 Nature Travaux
 Mode de passation Appel d’offres ouvert
 Lancement prévu 01/04/2026
+#### Et ensuite ?
+Si vous validez , le dossier passe au Service Budget, qui valide l’estimation avant la publication.
+Si vous demandez des révisions , le dossier retourne au Service Marché avec vos remarques ; il vous sera soumis à nouveau.
 Consultez encore 2 documents pour pouvoir décider.
-[button: Valider l’appel d’offres (disabled)]
 [button: Demander des révisions (disabled)]
+[button: Valider l’appel d’offres (disabled)]
 ### Documents à consulter
 0 sur 2 consulté. Requis avant de valider ou de retourner le DAO.
 CPS.pdf
@@ -469,9 +482,10 @@ exports[`CE view > Actions tab at VALIDATION_ESTIMATION_SB 1`] = `
 [tab: Échéancier]
 [tab: Historique 2 événements]
 ## Action
+Aucune action pour vous
 ### Rien à faire pour vous à cette étape
-En attente du Service budget : valider l’estimation .
-Vous serez notifié lorsque votre intervention sera nécessaire.
+En ce moment Service budget : valider l’estimation .
+Votre prochaine intervention Aucune autre intervention n’est prévue pour vous sur ce dossier.
 [button: Consulter le dossier]
 [button: Voir l’échéancier]"
 `;
@@ -482,9 +496,10 @@ exports[`CE view > Actions tab at VALIDATION_SM 1`] = `
 [tab: Échéancier]
 [tab: Historique 2 événements]
 ## Action
+Aucune action pour vous
 ### Rien à faire pour vous à cette étape
-En attente du Service des marchés : valider le DAO .
-Vous serez notifié lorsque votre intervention sera nécessaire.
+En ce moment Service des marchés : valider le DAO .
+Votre prochaine intervention À l’étape « Validation CE » : examiner et valider le DAO . Vous serez notifié quand ce sera à vous.
 [button: Consulter le dossier]
 [button: Voir l’échéancier]"
 `;
@@ -494,8 +509,10 @@ exports[`CE view > is not affected by the viewer’s role field (CE view rendere
 [tab: Dossier]
 [tab: Échéancier]
 ## Action
-### Votre décision
-Validez l’appel d’offres ou demandez des révisions.
+À vous d’agir
+[button: Documents du dossier]
+### Examiner et valider le DAO
+Consultez les pièces requises, vérifiez le dossier, puis validez-le ou demandez des révisions.
 ### Ce que vous validez
 Estimation totale 300 000,00 MAD ( 2 lots)
 Lot 1 : Chambres froides A 200 000,00 MAD
@@ -504,9 +521,12 @@ Référence 12/2026
 Nature Travaux
 Mode de passation Appel d’offres ouvert
 Lancement prévu 01/04/2026
+#### Et ensuite ?
+Si vous validez , le dossier passe au Service Budget, qui valide l’estimation avant la publication.
+Si vous demandez des révisions , le dossier retourne au Service Marché avec vos remarques ; il vous sera soumis à nouveau.
 Consultez encore 2 documents pour pouvoir décider.
-[button: Valider l’appel d’offres (disabled)]
 [button: Demander des révisions (disabled)]
+[button: Valider l’appel d’offres (disabled)]
 ### Documents à consulter
 0 sur 2 consulté. Requis avant de valider ou de retourner le DAO.
 CPS.pdf
@@ -524,10 +544,10 @@ Consultez les documents restants pour continuer."
 exports[`CE view > the other tabs, and what they hand to the shared components 1`] = `
 {
   "Action": "## Action
+Aucune action pour vous
 ### Rien à faire pour vous à cette étape
-En attente du Service technique : signer le(s) contrat(s) (signature technique) .
-En attente du Service des marchés : enregistrer la signature du titulaire .
-Vous serez notifié lorsque votre intervention sera nécessaire.
+En ce moment Service technique : signer le(s) contrat(s) (signature technique) . Service des marchés : enregistrer la signature du titulaire .
+Votre prochaine intervention Aucune autre intervention n’est prévue pour vous sur ce dossier.
 [button: Consulter le dossier]
 [button: Voir l’échéancier]",
   "Dossier": "## Dossier
@@ -547,22 +567,25 @@ exports[`CE view > without the AccessAOHistory permission there is no history ta
 ]
 `;
 
-exports[`SB actions > a market signed by ST and not yet budget-approved shows the approval panel 1`] = `
-"[tab: Action (selected)]
+exports[`SB actions > a market signed and approved, not yet budget-approved, shows the approval panel 1`] = `
+"[tab: Action (à vous d’agir) (selected)]
 [tab: Dossier]
 [tab: Échéancier]
 [tab: Historique 2 événements]
 ## Action
-### Marchés en attente d’Approbation
-1 marché(s) en attente de votre approbation budgétaire.
-#### Gestion des documents
-Vous pouvez consulter ou ajouter des documents avant l’approbation.
-[button: Gérer les documents]
+À vous d’agir
+[button: Documents du dossier]
+### Approuver l’engagement budgétaire
+Chaque marché ci-dessous est signé et approuvé : engagez son budget ou rejetez-le avec un motif.
 M-001/2026
 Chambres froides A
-Attributaire(s): Alpha 1
+Attributaire(s) : Alpha 1
+Montant attribué : 180 000,00 MAD
+[button: Rejeter]
 [button: Approuver]
-[button: Rejeter]"
+#### Et ensuite ?
+Si vous approuvez , le Service Marché poursuit la contractualisation du marché (visa si requis, notification au titulaire, ordre de service).
+Si vous rejetez , le motif est transmis au Service Marché, qui doit reprendre le marché."
 `;
 
 exports[`SB actions > approve a market budget 1`] = `
@@ -727,9 +750,10 @@ exports[`SB view > Actions tab at AWARDING 1`] = `
 [tab: Échéancier]
 [tab: Historique 2 événements]
 ## Action
+Aucune action pour vous
 ### Rien à faire pour vous à cette étape
-En attente du Service des marchés : attribuer les lots .
-Vous serez notifié lorsque votre intervention sera nécessaire.
+En ce moment Service des marchés : attribuer les lots .
+Votre prochaine intervention À l’étape « Contractualisation » : approuver l’engagement budgétaire des marchés . Vous serez notifié quand ce sera à vous.
 [button: Consulter le dossier]
 [button: Voir l’échéancier]"
 `;
@@ -740,6 +764,7 @@ exports[`SB view > Actions tab at CLOSED 1`] = `
 [tab: Échéancier]
 [tab: Historique 2 événements]
 ## Action
+Clôturé
 ### Dossier clôturé
 Plus aucune action n’est attendue sur ce dossier.
 [button: Consulter le dossier]
@@ -752,10 +777,10 @@ exports[`SB view > Actions tab at CONTRACTING 1`] = `
 [tab: Échéancier]
 [tab: Historique 2 événements]
 ## Action
+Aucune action pour vous
 ### Rien à faire pour vous à cette étape
-En attente du Service technique : signer le(s) contrat(s) (signature technique) .
-En attente du Service des marchés : enregistrer la signature du titulaire .
-Vous serez notifié lorsque votre intervention sera nécessaire.
+En ce moment Service technique : signer le(s) contrat(s) (signature technique) . Service des marchés : enregistrer la signature du titulaire .
+Votre prochaine intervention Plus tard à cette étape : approuver l’engagement budgétaire des marchés . Vous serez notifié quand ce sera à vous.
 [button: Consulter le dossier]
 [button: Voir l’échéancier]"
 `;
@@ -766,9 +791,10 @@ exports[`SB view > Actions tab at ELABORATION 1`] = `
 [tab: Échéancier]
 [tab: Historique 2 événements]
 ## Action
+Aucune action pour vous
 ### Rien à faire pour vous à cette étape
-En attente du Service technique : compléter et soumettre le brouillon .
-Vous serez notifié lorsque votre intervention sera nécessaire.
+En ce moment Service technique : compléter et soumettre le brouillon .
+Votre prochaine intervention À l’étape « Validation estimation SB » : valider l’estimation . Vous serez notifié quand ce sera à vous.
 [button: Consulter le dossier]
 [button: Voir l’échéancier]"
 `;
@@ -779,9 +805,10 @@ exports[`SB view > Actions tab at EXECUTION 1`] = `
 [tab: Échéancier]
 [tab: Historique 2 événements]
 ## Action
+Aucune action pour vous
 ### Rien à faire pour vous à cette étape
-Aucune action n’est en attente pour le moment.
-Vous serez notifié lorsque votre intervention sera nécessaire.
+En ce moment Aucune action n’est en attente pour le moment.
+Votre prochaine intervention Aucune autre intervention n’est prévue pour vous sur ce dossier.
 [button: Consulter le dossier]
 [button: Voir l’échéancier]"
 `;
@@ -792,9 +819,10 @@ exports[`SB view > Actions tab at LIQUIDATION 1`] = `
 [tab: Échéancier]
 [tab: Historique 2 événements]
 ## Action
+Aucune action pour vous
 ### Rien à faire pour vous à cette étape
-Aucune action n’est en attente pour le moment.
-Vous serez notifié lorsque votre intervention sera nécessaire.
+En ce moment Aucune action n’est en attente pour le moment.
+Votre prochaine intervention Aucune autre intervention n’est prévue pour vous sur ce dossier.
 [button: Consulter le dossier]
 [button: Voir l’échéancier]"
 `;
@@ -805,9 +833,10 @@ exports[`SB view > Actions tab at READY_FOR_PUBLICATION 1`] = `
 [tab: Échéancier]
 [tab: Historique 2 événements]
 ## Action
+Aucune action pour vous
 ### Rien à faire pour vous à cette étape
-En attente du Service des marchés : transmettre, signer et publier l’appel d’offres .
-Vous serez notifié lorsque votre intervention sera nécessaire.
+En ce moment Service des marchés : signer, publier et transmettre l’appel d’offres .
+Votre prochaine intervention À l’étape « Contractualisation » : approuver l’engagement budgétaire des marchés . Vous serez notifié quand ce sera à vous.
 [button: Consulter le dossier]
 [button: Voir l’échéancier]"
 `;
@@ -818,9 +847,10 @@ exports[`SB view > Actions tab at RECEPTION 1`] = `
 [tab: Échéancier]
 [tab: Historique 2 événements]
 ## Action
+Aucune action pour vous
 ### Rien à faire pour vous à cette étape
-Aucune action n’est en attente pour le moment.
-Vous serez notifié lorsque votre intervention sera nécessaire.
+En ce moment Aucune action n’est en attente pour le moment.
+Votre prochaine intervention Aucune autre intervention n’est prévue pour vous sur ce dossier.
 [button: Consulter le dossier]
 [button: Voir l’échéancier]"
 `;
@@ -831,9 +861,10 @@ exports[`SB view > Actions tab at TENDERING 1`] = `
 [tab: Échéancier]
 [tab: Historique 2 événements]
 ## Action
+Aucune action pour vous
 ### Rien à faire pour vous à cette étape
-En attente du Service des marchés : clôturer l’appel d’offres et passer à l’attribution .
-Vous serez notifié lorsque votre intervention sera nécessaire.
+En ce moment Service des marchés : clôturer l’appel d’offres et passer à l’attribution .
+Votre prochaine intervention À l’étape « Contractualisation » : approuver l’engagement budgétaire des marchés . Vous serez notifié quand ce sera à vous.
 [button: Consulter le dossier]
 [button: Voir l’échéancier]"
 `;
@@ -844,9 +875,10 @@ exports[`SB view > Actions tab at VALIDATION_CE 1`] = `
 [tab: Échéancier]
 [tab: Historique 2 événements]
 ## Action
+Aucune action pour vous
 ### Rien à faire pour vous à cette étape
-En attente du Contrôleur d’État : examiner et valider le DAO .
-Vous serez notifié lorsque votre intervention sera nécessaire.
+En ce moment Contrôleur d’État : examiner et valider le DAO .
+Votre prochaine intervention À l’étape « Validation estimation SB » : valider l’estimation . Vous serez notifié quand ce sera à vous.
 [button: Consulter le dossier]
 [button: Voir l’échéancier]"
 `;
@@ -857,8 +889,10 @@ exports[`SB view > Actions tab at VALIDATION_ESTIMATION_SB 1`] = `
 [tab: Échéancier]
 [tab: Historique 2 événements]
 ## Action
-### Validation de l’Estimation
-Validez l’estimation ou émettez une réserve. Dans les deux cas, l’appel d’offres est transmis au Service Marché, qui décide de la suite.
+À vous d’agir
+[button: Documents du dossier]
+### Valider l’estimation
+Vérifiez l’estimation, lot par lot, au regard des pièces du dossier, puis validez-la ou émettez une réserve.
 ### L’estimation à valider
 Estimation totale 300 000,00 MAD ( 2 lots)
 Lot 1 : Chambres froides A 200 000,00 MAD
@@ -867,9 +901,12 @@ Référence 12/2026
 Nature Travaux
 Mode de passation Appel d’offres ouvert
 Lancement prévu 01/04/2026
+#### Et ensuite ?
+Si vous validez , le dossier passe au Service Marché, qui le signe et le publie.
+Si vous émettez une réserve , le dossier passe aussi au Service Marché, qui décide de publier ou non ; s’il publie malgré tout, il doit le justifier et vous en êtes informé.
 Consultez encore 2 documents pour pouvoir décider.
-[button: Valider l’estimation (disabled)]
 [button: Émettre une réserve (disabled)]
+[button: Valider l’estimation (disabled)]
 ### Documents à consulter
 0 sur 2 consulté. Requis avant de valider l’estimation ou d’émettre une réserve.
 CPS.pdf
@@ -890,9 +927,10 @@ exports[`SB view > Actions tab at VALIDATION_SM 1`] = `
 [tab: Échéancier]
 [tab: Historique 2 événements]
 ## Action
+Aucune action pour vous
 ### Rien à faire pour vous à cette étape
-En attente du Service des marchés : valider le DAO .
-Vous serez notifié lorsque votre intervention sera nécessaire.
+En ce moment Service des marchés : valider le DAO .
+Votre prochaine intervention À l’étape « Validation estimation SB » : valider l’estimation . Vous serez notifié quand ce sera à vous.
 [button: Consulter le dossier]
 [button: Voir l’échéancier]"
 `;
@@ -902,9 +940,10 @@ exports[`SB view > is not affected by the viewer’s role field (SB view rendere
 [tab: Dossier]
 [tab: Échéancier]
 ## Action
+Aucune action pour vous
 ### Rien à faire pour vous à cette étape
-En attente du Contrôleur d’État : examiner et valider le DAO .
-Vous serez notifié lorsque votre intervention sera nécessaire.
+En ce moment Contrôleur d’État : examiner et valider le DAO .
+Votre prochaine intervention À l’étape « Contractualisation » : signer le(s) marché(s) (signature technique) . Vous serez notifié quand ce sera à vous.
 [button: Consulter le dossier]
 [button: Voir l’échéancier]"
 `;
@@ -912,10 +951,10 @@ Vous serez notifié lorsque votre intervention sera nécessaire.
 exports[`SB view > the other tabs, and what they hand to the shared components 1`] = `
 {
   "Action": "## Action
+Aucune action pour vous
 ### Rien à faire pour vous à cette étape
-En attente du Service technique : signer le(s) contrat(s) (signature technique) .
-En attente du Service des marchés : enregistrer la signature du titulaire .
-Vous serez notifié lorsque votre intervention sera nécessaire.
+En ce moment Service technique : signer le(s) contrat(s) (signature technique) . Service des marchés : enregistrer la signature du titulaire .
+Votre prochaine intervention Plus tard à cette étape : approuver l’engagement budgétaire des marchés . Vous serez notifié quand ce sera à vous.
 [button: Consulter le dossier]
 [button: Voir l’échéancier]",
   "Dossier": "## Dossier
@@ -994,7 +1033,7 @@ Commentaires / remarques (en cas de rejet) Obligatoire pour le rejet
 [textarea: Commentaires / remarques (en cas de rejet)Obligatoire pour le rejet = ""]
 Saisissez un commentaire pour rejeter le dossier
 [button: Valider et transmettre]
-[button: Rejeter le Dossier (disabled)]"
+[button: Rejeter le dossier (disabled)]"
 `;
 
 exports[`SOR actions (payment "En examen SOR") > validate and transmit to TP 1`] = `
@@ -1039,9 +1078,10 @@ exports[`SOR view > Actions tab at AWARDING 1`] = `
 [tab: Échéancier]
 [tab: Historique 2 événements]
 ## Action
+Aucune action pour vous
 ### Rien à faire pour vous à cette étape
-En attente du Service des marchés : attribuer les lots .
-Vous serez notifié lorsque votre intervention sera nécessaire.
+En ce moment Service des marchés : attribuer les lots .
+Votre prochaine intervention Aucune autre intervention n’est prévue pour vous sur ce dossier.
 [button: Consulter le dossier]
 [button: Voir l’échéancier]"
 `;
@@ -1052,6 +1092,7 @@ exports[`SOR view > Actions tab at CLOSED 1`] = `
 [tab: Échéancier]
 [tab: Historique 2 événements]
 ## Action
+Clôturé
 ### Dossier clôturé
 Plus aucune action n’est attendue sur ce dossier.
 [button: Consulter le dossier]
@@ -1064,10 +1105,10 @@ exports[`SOR view > Actions tab at CONTRACTING 1`] = `
 [tab: Échéancier]
 [tab: Historique 2 événements]
 ## Action
+Aucune action pour vous
 ### Rien à faire pour vous à cette étape
-En attente du Service technique : signer le(s) contrat(s) (signature technique) .
-En attente du Service des marchés : enregistrer la signature du titulaire .
-Vous serez notifié lorsque votre intervention sera nécessaire.
+En ce moment Service technique : signer le(s) contrat(s) (signature technique) . Service des marchés : enregistrer la signature du titulaire .
+Votre prochaine intervention Aucune autre intervention n’est prévue pour vous sur ce dossier.
 [button: Consulter le dossier]
 [button: Voir l’échéancier]"
 `;
@@ -1078,9 +1119,10 @@ exports[`SOR view > Actions tab at ELABORATION 1`] = `
 [tab: Échéancier]
 [tab: Historique 2 événements]
 ## Action
+Aucune action pour vous
 ### Rien à faire pour vous à cette étape
-En attente du Service technique : compléter et soumettre le brouillon .
-Vous serez notifié lorsque votre intervention sera nécessaire.
+En ce moment Service technique : compléter et soumettre le brouillon .
+Votre prochaine intervention Aucune autre intervention n’est prévue pour vous sur ce dossier.
 [button: Consulter le dossier]
 [button: Voir l’échéancier]"
 `;
@@ -1091,9 +1133,10 @@ exports[`SOR view > Actions tab at EXECUTION 1`] = `
 [tab: Échéancier]
 [tab: Historique 2 événements]
 ## Action
+Aucune action pour vous
 ### Rien à faire pour vous à cette étape
-Aucune action n’est en attente pour le moment.
-Vous serez notifié lorsque votre intervention sera nécessaire.
+En ce moment Aucune action n’est en attente pour le moment.
+Votre prochaine intervention Aucune autre intervention n’est prévue pour vous sur ce dossier.
 [button: Consulter le dossier]
 [button: Voir l’échéancier]"
 `;
@@ -1104,9 +1147,10 @@ exports[`SOR view > Actions tab at LIQUIDATION 1`] = `
 [tab: Échéancier]
 [tab: Historique 2 événements]
 ## Action
+Aucune action pour vous
 ### Rien à faire pour vous à cette étape
-Aucune action n’est en attente pour le moment.
-Vous serez notifié lorsque votre intervention sera nécessaire.
+En ce moment Aucune action n’est en attente pour le moment.
+Votre prochaine intervention Aucune autre intervention n’est prévue pour vous sur ce dossier.
 [button: Consulter le dossier]
 [button: Voir l’échéancier]"
 `;
@@ -1117,9 +1161,10 @@ exports[`SOR view > Actions tab at READY_FOR_PUBLICATION 1`] = `
 [tab: Échéancier]
 [tab: Historique 2 événements]
 ## Action
+Aucune action pour vous
 ### Rien à faire pour vous à cette étape
-En attente du Service des marchés : transmettre, signer et publier l’appel d’offres .
-Vous serez notifié lorsque votre intervention sera nécessaire.
+En ce moment Service des marchés : signer, publier et transmettre l’appel d’offres .
+Votre prochaine intervention Aucune autre intervention n’est prévue pour vous sur ce dossier.
 [button: Consulter le dossier]
 [button: Voir l’échéancier]"
 `;
@@ -1130,9 +1175,10 @@ exports[`SOR view > Actions tab at RECEPTION 1`] = `
 [tab: Échéancier]
 [tab: Historique 2 événements]
 ## Action
+Aucune action pour vous
 ### Rien à faire pour vous à cette étape
-Aucune action n’est en attente pour le moment.
-Vous serez notifié lorsque votre intervention sera nécessaire.
+En ce moment Aucune action n’est en attente pour le moment.
+Votre prochaine intervention Aucune autre intervention n’est prévue pour vous sur ce dossier.
 [button: Consulter le dossier]
 [button: Voir l’échéancier]"
 `;
@@ -1143,9 +1189,10 @@ exports[`SOR view > Actions tab at TENDERING 1`] = `
 [tab: Échéancier]
 [tab: Historique 2 événements]
 ## Action
+Aucune action pour vous
 ### Rien à faire pour vous à cette étape
-En attente du Service des marchés : clôturer l’appel d’offres et passer à l’attribution .
-Vous serez notifié lorsque votre intervention sera nécessaire.
+En ce moment Service des marchés : clôturer l’appel d’offres et passer à l’attribution .
+Votre prochaine intervention Aucune autre intervention n’est prévue pour vous sur ce dossier.
 [button: Consulter le dossier]
 [button: Voir l’échéancier]"
 `;
@@ -1156,9 +1203,10 @@ exports[`SOR view > Actions tab at VALIDATION_CE 1`] = `
 [tab: Échéancier]
 [tab: Historique 2 événements]
 ## Action
+Aucune action pour vous
 ### Rien à faire pour vous à cette étape
-En attente du Contrôleur d’État : examiner et valider le DAO .
-Vous serez notifié lorsque votre intervention sera nécessaire.
+En ce moment Contrôleur d’État : examiner et valider le DAO .
+Votre prochaine intervention Aucune autre intervention n’est prévue pour vous sur ce dossier.
 [button: Consulter le dossier]
 [button: Voir l’échéancier]"
 `;
@@ -1169,9 +1217,10 @@ exports[`SOR view > Actions tab at VALIDATION_ESTIMATION_SB 1`] = `
 [tab: Échéancier]
 [tab: Historique 2 événements]
 ## Action
+Aucune action pour vous
 ### Rien à faire pour vous à cette étape
-En attente du Service budget : valider l’estimation .
-Vous serez notifié lorsque votre intervention sera nécessaire.
+En ce moment Service budget : valider l’estimation .
+Votre prochaine intervention Aucune autre intervention n’est prévue pour vous sur ce dossier.
 [button: Consulter le dossier]
 [button: Voir l’échéancier]"
 `;
@@ -1182,9 +1231,10 @@ exports[`SOR view > Actions tab at VALIDATION_SM 1`] = `
 [tab: Échéancier]
 [tab: Historique 2 événements]
 ## Action
+Aucune action pour vous
 ### Rien à faire pour vous à cette étape
-En attente du Service des marchés : valider le DAO .
-Vous serez notifié lorsque votre intervention sera nécessaire.
+En ce moment Service des marchés : valider le DAO .
+Votre prochaine intervention Aucune autre intervention n’est prévue pour vous sur ce dossier.
 [button: Consulter le dossier]
 [button: Voir l’échéancier]"
 `;
@@ -1194,9 +1244,10 @@ exports[`SOR view > is not affected by the viewer’s role field (SOR view rende
 [tab: Dossier]
 [tab: Échéancier]
 ## Action
+Aucune action pour vous
 ### Rien à faire pour vous à cette étape
-En attente du Contrôleur d’État : examiner et valider le DAO .
-Vous serez notifié lorsque votre intervention sera nécessaire.
+En ce moment Contrôleur d’État : examiner et valider le DAO .
+Votre prochaine intervention À l’étape « Contractualisation » : signer le(s) marché(s) (signature technique) . Vous serez notifié quand ce sera à vous.
 [button: Consulter le dossier]
 [button: Voir l’échéancier]"
 `;
@@ -1204,10 +1255,10 @@ Vous serez notifié lorsque votre intervention sera nécessaire.
 exports[`SOR view > the other tabs, and what they hand to the shared components 1`] = `
 {
   "Action": "## Action
+Aucune action pour vous
 ### Rien à faire pour vous à cette étape
-En attente du Service technique : signer le(s) contrat(s) (signature technique) .
-En attente du Service des marchés : enregistrer la signature du titulaire .
-Vous serez notifié lorsque votre intervention sera nécessaire.
+En ce moment Service technique : signer le(s) contrat(s) (signature technique) . Service des marchés : enregistrer la signature du titulaire .
+Votre prochaine intervention Aucune autre intervention n’est prévue pour vous sur ce dossier.
 [button: Consulter le dossier]
 [button: Voir l’échéancier]",
   "Dossier": "## Dossier
@@ -1320,8 +1371,8 @@ Approuvez le paiement ou rejetez le dossier.
 Raison du rejet (si applicable) Obligatoire pour le rejet
 [textarea: Raison du rejet (si applicable)Obligatoire pour le rejet = ""]
 Saisissez un commentaire pour rejeter le dossier
-[button: Valider et Signer]
-[button: Rejeter le Dossier (disabled)]"
+[button: Valider et payer]
+[button: Rejeter le dossier (disabled)]"
 `;
 
 exports[`TP view > Actions tab at AWARDING 1`] = `
@@ -1330,9 +1381,10 @@ exports[`TP view > Actions tab at AWARDING 1`] = `
 [tab: Échéancier]
 [tab: Historique 2 événements]
 ## Action
+Aucune action pour vous
 ### Rien à faire pour vous à cette étape
-En attente du Service des marchés : attribuer les lots .
-Vous serez notifié lorsque votre intervention sera nécessaire.
+En ce moment Service des marchés : attribuer les lots .
+Votre prochaine intervention Aucune autre intervention n’est prévue pour vous sur ce dossier.
 [button: Consulter le dossier]
 [button: Voir l’échéancier]"
 `;
@@ -1343,6 +1395,7 @@ exports[`TP view > Actions tab at CLOSED 1`] = `
 [tab: Échéancier]
 [tab: Historique 2 événements]
 ## Action
+Clôturé
 ### Dossier clôturé
 Plus aucune action n’est attendue sur ce dossier.
 [button: Consulter le dossier]
@@ -1355,10 +1408,10 @@ exports[`TP view > Actions tab at CONTRACTING 1`] = `
 [tab: Échéancier]
 [tab: Historique 2 événements]
 ## Action
+Aucune action pour vous
 ### Rien à faire pour vous à cette étape
-En attente du Service technique : signer le(s) contrat(s) (signature technique) .
-En attente du Service des marchés : enregistrer la signature du titulaire .
-Vous serez notifié lorsque votre intervention sera nécessaire.
+En ce moment Service technique : signer le(s) contrat(s) (signature technique) . Service des marchés : enregistrer la signature du titulaire .
+Votre prochaine intervention Aucune autre intervention n’est prévue pour vous sur ce dossier.
 [button: Consulter le dossier]
 [button: Voir l’échéancier]"
 `;
@@ -1369,9 +1422,10 @@ exports[`TP view > Actions tab at ELABORATION 1`] = `
 [tab: Échéancier]
 [tab: Historique 2 événements]
 ## Action
+Aucune action pour vous
 ### Rien à faire pour vous à cette étape
-En attente du Service technique : compléter et soumettre le brouillon .
-Vous serez notifié lorsque votre intervention sera nécessaire.
+En ce moment Service technique : compléter et soumettre le brouillon .
+Votre prochaine intervention Aucune autre intervention n’est prévue pour vous sur ce dossier.
 [button: Consulter le dossier]
 [button: Voir l’échéancier]"
 `;
@@ -1382,9 +1436,10 @@ exports[`TP view > Actions tab at EXECUTION 1`] = `
 [tab: Échéancier]
 [tab: Historique 2 événements]
 ## Action
+Aucune action pour vous
 ### Rien à faire pour vous à cette étape
-Aucune action n’est en attente pour le moment.
-Vous serez notifié lorsque votre intervention sera nécessaire.
+En ce moment Aucune action n’est en attente pour le moment.
+Votre prochaine intervention Aucune autre intervention n’est prévue pour vous sur ce dossier.
 [button: Consulter le dossier]
 [button: Voir l’échéancier]"
 `;
@@ -1395,9 +1450,10 @@ exports[`TP view > Actions tab at LIQUIDATION 1`] = `
 [tab: Échéancier]
 [tab: Historique 2 événements]
 ## Action
+Aucune action pour vous
 ### Rien à faire pour vous à cette étape
-Aucune action n’est en attente pour le moment.
-Vous serez notifié lorsque votre intervention sera nécessaire.
+En ce moment Aucune action n’est en attente pour le moment.
+Votre prochaine intervention Aucune autre intervention n’est prévue pour vous sur ce dossier.
 [button: Consulter le dossier]
 [button: Voir l’échéancier]"
 `;
@@ -1408,9 +1464,10 @@ exports[`TP view > Actions tab at READY_FOR_PUBLICATION 1`] = `
 [tab: Échéancier]
 [tab: Historique 2 événements]
 ## Action
+Aucune action pour vous
 ### Rien à faire pour vous à cette étape
-En attente du Service des marchés : transmettre, signer et publier l’appel d’offres .
-Vous serez notifié lorsque votre intervention sera nécessaire.
+En ce moment Service des marchés : signer, publier et transmettre l’appel d’offres .
+Votre prochaine intervention Aucune autre intervention n’est prévue pour vous sur ce dossier.
 [button: Consulter le dossier]
 [button: Voir l’échéancier]"
 `;
@@ -1421,9 +1478,10 @@ exports[`TP view > Actions tab at RECEPTION 1`] = `
 [tab: Échéancier]
 [tab: Historique 2 événements]
 ## Action
+Aucune action pour vous
 ### Rien à faire pour vous à cette étape
-Aucune action n’est en attente pour le moment.
-Vous serez notifié lorsque votre intervention sera nécessaire.
+En ce moment Aucune action n’est en attente pour le moment.
+Votre prochaine intervention Aucune autre intervention n’est prévue pour vous sur ce dossier.
 [button: Consulter le dossier]
 [button: Voir l’échéancier]"
 `;
@@ -1434,9 +1492,10 @@ exports[`TP view > Actions tab at TENDERING 1`] = `
 [tab: Échéancier]
 [tab: Historique 2 événements]
 ## Action
+Aucune action pour vous
 ### Rien à faire pour vous à cette étape
-En attente du Service des marchés : clôturer l’appel d’offres et passer à l’attribution .
-Vous serez notifié lorsque votre intervention sera nécessaire.
+En ce moment Service des marchés : clôturer l’appel d’offres et passer à l’attribution .
+Votre prochaine intervention Aucune autre intervention n’est prévue pour vous sur ce dossier.
 [button: Consulter le dossier]
 [button: Voir l’échéancier]"
 `;
@@ -1447,9 +1506,10 @@ exports[`TP view > Actions tab at VALIDATION_CE 1`] = `
 [tab: Échéancier]
 [tab: Historique 2 événements]
 ## Action
+Aucune action pour vous
 ### Rien à faire pour vous à cette étape
-En attente du Contrôleur d’État : examiner et valider le DAO .
-Vous serez notifié lorsque votre intervention sera nécessaire.
+En ce moment Contrôleur d’État : examiner et valider le DAO .
+Votre prochaine intervention Aucune autre intervention n’est prévue pour vous sur ce dossier.
 [button: Consulter le dossier]
 [button: Voir l’échéancier]"
 `;
@@ -1460,9 +1520,10 @@ exports[`TP view > Actions tab at VALIDATION_ESTIMATION_SB 1`] = `
 [tab: Échéancier]
 [tab: Historique 2 événements]
 ## Action
+Aucune action pour vous
 ### Rien à faire pour vous à cette étape
-En attente du Service budget : valider l’estimation .
-Vous serez notifié lorsque votre intervention sera nécessaire.
+En ce moment Service budget : valider l’estimation .
+Votre prochaine intervention Aucune autre intervention n’est prévue pour vous sur ce dossier.
 [button: Consulter le dossier]
 [button: Voir l’échéancier]"
 `;
@@ -1473,9 +1534,10 @@ exports[`TP view > Actions tab at VALIDATION_SM 1`] = `
 [tab: Échéancier]
 [tab: Historique 2 événements]
 ## Action
+Aucune action pour vous
 ### Rien à faire pour vous à cette étape
-En attente du Service des marchés : valider le DAO .
-Vous serez notifié lorsque votre intervention sera nécessaire.
+En ce moment Service des marchés : valider le DAO .
+Votre prochaine intervention Aucune autre intervention n’est prévue pour vous sur ce dossier.
 [button: Consulter le dossier]
 [button: Voir l’échéancier]"
 `;
@@ -1485,9 +1547,10 @@ exports[`TP view > is not affected by the viewer’s role field (TP view rendere
 [tab: Dossier]
 [tab: Échéancier]
 ## Action
+Aucune action pour vous
 ### Rien à faire pour vous à cette étape
-En attente du Contrôleur d’État : examiner et valider le DAO .
-Vous serez notifié lorsque votre intervention sera nécessaire.
+En ce moment Contrôleur d’État : examiner et valider le DAO .
+Votre prochaine intervention À l’étape « Contractualisation » : signer le(s) marché(s) (signature technique) . Vous serez notifié quand ce sera à vous.
 [button: Consulter le dossier]
 [button: Voir l’échéancier]"
 `;
@@ -1495,10 +1558,10 @@ Vous serez notifié lorsque votre intervention sera nécessaire.
 exports[`TP view > the other tabs, and what they hand to the shared components 1`] = `
 {
   "Action": "## Action
+Aucune action pour vous
 ### Rien à faire pour vous à cette étape
-En attente du Service technique : signer le(s) contrat(s) (signature technique) .
-En attente du Service des marchés : enregistrer la signature du titulaire .
-Vous serez notifié lorsque votre intervention sera nécessaire.
+En ce moment Service technique : signer le(s) contrat(s) (signature technique) . Service des marchés : enregistrer la signature du titulaire .
+Votre prochaine intervention Aucune autre intervention n’est prévue pour vous sur ce dossier.
 [button: Consulter le dossier]
 [button: Voir l’échéancier]",
   "Dossier": "## Dossier

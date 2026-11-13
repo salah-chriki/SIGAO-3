@@ -222,28 +222,39 @@ describe('SB actions', () => {
     expect(await sent(p, 2)).toMatchSnapshot();
   });
 
-  const signedBySt = () => {
+  // The SB's turn on a market (lib/task-inbox awaitsSbBudget): signed by the holder and the ST, approved by the SM
+  const signedBySt = (approvedBySm = true) => {
     const p = projectAt('CONTRACTING');
-    p.markets = p.markets!.map((m, i) => ({ ...m, contract: { ...m.contract!, signedByST: i === 0 } }));
+    p.markets = p.markets!.map((m, i) => ({
+      ...m,
+      contract: { ...m.contract!, signedByHolder: i === 0, signedByST: i === 0, marketApproved: i === 0 && approvedBySm },
+    }));
     return p;
   };
 
-  it('a market signed by ST and not yet budget-approved shows the approval panel', () => {
+  it('a market signed and approved, not yet budget-approved, shows the approval panel', () => {
     show(SbDaoView as View, signedBySt(), sb);
     expect(outline()).toMatchSnapshot();
+  });
+
+  it('a market signed by ST but not yet approved by the SM: nothing for the SB yet, as the inbox says', () => {
+    show(SbDaoView as View, signedBySt(false), sb);
+    expect(screen.queryByRole('button', { name: 'Approuver' })).toBeNull();
+    expect(screen.getByText('Rien à faire pour vous à cette étape')).toBeTruthy();
+    expect(screen.getByText(/Plus tard à cette étape : approuver l’engagement budgétaire des marchés\./)).toBeTruthy();
   });
 
   it('approve a market budget', async () => {
     const p = signedBySt();
     show(SbDaoView as View, p, sb);
-    await confirmAction('Approuver', 'Confirmer');
+    await confirmAction('Approuver', 'Approuver le marché');
     expect(await sent(p, 2)).toMatchSnapshot();
   });
 
   it('reject a market budget (needs a comment)', async () => {
     const p = signedBySt();
     show(SbDaoView as View, p, sb);
-    await confirmAction('Rejeter', 'Confirmer le rejet', 'Crédits insuffisants');
+    await confirmAction('Rejeter', 'Rejeter le marché', 'Crédits insuffisants');
     expect(await sent(p, 2)).toMatchSnapshot();
   });
 });
@@ -268,9 +279,9 @@ describe('SOR actions (payment "En examen SOR")', () => {
   it('reject is disabled without a comment; with one it returns to SM', async () => {
     const p = atReview();
     show(SorDaoView as View, p, sor);
-    expect((screen.getByRole('button', { name: /Rejeter le Dossier/ }) as HTMLButtonElement).disabled).toBe(true);
+    expect((screen.getByRole('button', { name: /Rejeter le dossier/ }) as HTMLButtonElement).disabled).toBe(true);
     await userEvent.type(screen.getByRole('textbox'), 'Facture manquante');
-    await confirmAction(/Rejeter le Dossier/, 'Confirmer le rejet');
+    await confirmAction(/Rejeter le dossier/, 'Rejeter le dossier');
     expect(await sent(p, 2)).toMatchSnapshot();
   });
 });
@@ -290,7 +301,7 @@ describe('TP actions (payment "En examen TP")', () => {
   it('approve the payment', async () => {
     const p = atReview();
     show(TpDaoView as View, p, tp);
-    await confirmAction('Valider et Signer', 'Valider et payer');
+    await confirmAction('Valider et payer', 'Valider et payer');
     expect(await sent(p, 2)).toMatchSnapshot();
   });
 
@@ -298,7 +309,7 @@ describe('TP actions (payment "En examen TP")', () => {
     const p = atReview();
     show(TpDaoView as View, p, tp);
     await userEvent.type(screen.getByRole('textbox'), 'Montant erroné');
-    await confirmAction('Rejeter le Dossier', 'Confirmer le rejet');
+    await confirmAction('Rejeter le dossier', 'Rejeter le dossier');
     expect(await sent(p, 2)).toMatchSnapshot();
   });
 });

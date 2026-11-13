@@ -1,9 +1,7 @@
 'use client';
 
 import { Button } from '@/components/ui/button';
-import { CE_FULL_NAME } from '@/lib/organization';
-import { startOfDay } from 'date-fns';
-import { actionDateDisabled } from '@/lib/action-date';
+import { actionDateFloor } from '@/lib/action-date';
 import { useReferenceCheck, referenceCheckMessage } from '@/hooks/use-reference-check';
 import {
   Check,
@@ -12,20 +10,22 @@ import {
   ShieldCheck,
   CheckCheck,
   FileSignature,
-  AlertTriangle,
-  CalendarIcon,
   CheckCircle2,
+  ChevronDown,
   Circle,
+  UserCheck,
   XCircle,
 } from 'lucide-react';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
+import { Amount } from '@/components/ui/amount';
+import { StatusBadge } from '@/components/ui/status-badge';
 import { cn } from '@/lib/utils';
 import type { Project } from '@/lib/types';
 import { PROJECT_STAGES, HISTORY_ACTIONS } from '@/lib/organization';
-import { useMemo, useState } from 'react';
+import { getRoleFullName } from '@/lib/role-labels';
+import { VISA_THRESHOLD } from '@/lib/task-inbox';
+import { useId, useMemo, useRef, useState } from 'react';
 import { ActionDialogWithDate } from '@/components/shared/action-dialog-with-date';
-import { format } from 'date-fns';
-import { fr } from 'date-fns/locale';
 import { formatDateTime } from '@/lib/formatDateTime';
 import {
   Dialog,
@@ -35,169 +35,255 @@ import {
   DialogHeader,
   DialogTitle,
   DialogTrigger,
-  DialogClose,
 } from '@/components/ui/dialog';
-import { Label } from '@/components/ui/label';
-import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
-import { Calendar } from '@/components/ui/calendar';
 import { Input } from '@/components/ui/input';
 import { FormField } from '@/components/ui/form-field';
+import { DateField, dateFieldError } from '@/components/ui/date-field';
+import { dateRangeHint } from '@/components/ui/decision-dialog';
+
 interface ContractingActionsProps {
   project: Project;
   /** Resolves to false when the signature was not recorded (the dialog then stays open). */
   handleHolderSignature: (actionDate: Date, marketId: string, reference?: string) => unknown;
-  handleApproveMarket: (actionDate: Date, marketId: string) => void;
-  handleVisaMarket: (actionDate: Date, marketId: string) => void;
-  handleNotifyApproval: (actionDate: Date, marketId: string) => void;
-  handleConfirmMarketHandover: (actionDate: Date, marketId: string) => void;
-  handleConfirmFinalGuarantee: (actionDate: Date, marketId: string) => void;
-  handleStartExecution: (osNotificationDate: Date, osEffectiveDate: Date, marketId: string) => void;
+  handleApproveMarket: (actionDate: Date, marketId: string) => unknown;
+  handleVisaMarket: (actionDate: Date, marketId: string) => unknown;
+  handleNotifyApproval: (actionDate: Date, marketId: string) => unknown;
+  handleConfirmMarketHandover: (actionDate: Date, marketId: string) => unknown;
+  handleConfirmFinalGuarantee: (actionDate: Date, marketId: string) => unknown;
+  handleStartExecution: (osNotificationDate: Date, osEffectiveDate: Date, marketId: string) => unknown;
   isLoading: boolean;
 }
 
-// Internal component for OS action with two date pickers
+// The service order needs two dates, so it has its own dialog, built like DecisionDialog: typed dates with their
+// allowed range, errors on the field, and it stays open (keeping the dates) until the order is saved.
 interface OsActionDialogProps {
   marketReference: string;
   marketId: string;
-  handleStartExecution: (osNotificationDate: Date, osEffectiveDate: Date, marketId: string) => void;
+  /** Resolves to false when the order was not recorded: the dialog then stays open. */
+  handleStartExecution: (osNotificationDate: Date, osEffectiveDate: Date, marketId: string) => unknown;
   lastActionDate: Date;
   isLoading: boolean;
 }
 
-function OsActionDialog({
-  marketReference,
-  marketId,
-  handleStartExecution,
-  lastActionDate,
-  isLoading,
-}: OsActionDialogProps) {
+function OsActionDialog({ marketReference, marketId, handleStartExecution, lastActionDate, isLoading }: OsActionDialogProps) {
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [osNotificationDate, setOsNotificationDate] = useState<Date | undefined>();
   const [osEffectiveDate, setOsEffectiveDate] = useState<Date | undefined>();
-  const [isNotificationDatePickerOpen, setIsNotificationDatePickerOpen] = useState(false);
-  const [isEffectiveDatePickerOpen, setIsEffectiveDatePickerOpen] = useState(false);
+  const [errors, setErrors] = useState<{ notification?: string; effective?: string }>({});
+  const [submitting, setSubmitting] = useState(false);
+  const notificationRef = useRef<HTMLInputElement>(null);
+  const effectiveRef = useRef<HTMLInputElement>(null);
+  const today = new Date();
+  const notificationMin = actionDateFloor(lastActionDate);
 
   const handleDialogOpen = (open: boolean) => {
+    if (submitting) return; // not while the order is being saved
     if (open) {
-      const today = new Date();
-      const defaultDate = today;
-      setOsNotificationDate(defaultDate);
-      setOsEffectiveDate(defaultDate);
+      setOsNotificationDate(new Date());
+      setOsEffectiveDate(new Date());
+      setErrors({});
     }
     setIsDialogOpen(open);
   };
 
-  const handleConfirm = () => {
-    if (osNotificationDate && osEffectiveDate) {
-      handleStartExecution(osNotificationDate, osEffectiveDate, marketId);
-      setIsDialogOpen(false);
+  const handleConfirm = async () => {
+    if (submitting) return;
+    const next = {
+      notification: dateFieldError(osNotificationDate, { min: notificationMin, max: today, label: 'la date de notification' }),
+      effective: dateFieldError(osEffectiveDate, { min: osNotificationDate, label: 'la date de commencement' }),
+    };
+    if (!next.effective && osNotificationDate && osEffectiveDate && osEffectiveDate < osNotificationDate)
+      next.effective = 'Le commencement ne peut pas précéder la notification de l’ordre de service.';
+    setErrors(next);
+    if (next.notification) return notificationRef.current?.focus();
+    if (next.effective) return effectiveRef.current?.focus();
+    setSubmitting(true);
+    try {
+      const recorded = await handleStartExecution(osNotificationDate!, osEffectiveDate!, marketId);
+      if (recorded !== false) setIsDialogOpen(false);
+    } catch {
+      // the error was already shown; keep the dialog and its dates for a retry
+    } finally {
+      setSubmitting(false);
     }
   };
 
   return (
     <Dialog open={isDialogOpen} onOpenChange={handleDialogOpen}>
       <DialogTrigger asChild>
-        <Button size="sm" variant="success" loading={isLoading}>
-          <CheckCheck className="mr-1 h-3 w-3" />
-          Émettre Ordre Service
+        <Button size="sm" variant="success" disabled={isLoading}>
+          <CheckCheck aria-hidden="true" />
+          Émettre l’ordre de service
         </Button>
       </DialogTrigger>
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>Démarrer exécution {marketReference} ?</DialogTitle>
+          <DialogTitle>Émettre l’ordre de service du marché {marketReference} ?</DialogTitle>
           <DialogDescription>
-            Un ordre de service sera émis pour ce marché. Veuillez renseigner les dates.
+            L’ordre de service lance l’exécution du marché. Indiquez sa date de notification et la date de
+            commencement des prestations.
           </DialogDescription>
         </DialogHeader>
-        <div className="space-y-4 py-4">
-          <div className="space-y-2">
-            <Label>Date de notification OS</Label>
-            <Popover open={isNotificationDatePickerOpen} onOpenChange={setIsNotificationDatePickerOpen}>
-              <PopoverTrigger asChild>
-                <Button
-                  variant={'outline'}
-                  className={cn(
-                    'w-full justify-start text-left font-normal',
-                    !osNotificationDate && 'text-muted-foreground'
-                  )}
-                  disabled={isLoading}
-                >
-                  <CalendarIcon className="mr-2 h-4 w-4" />
-                  {osNotificationDate ? (
-                    format(osNotificationDate, 'd MMMM yyyy', { locale: fr })
-                  ) : (
-                    <span>Choisir une date</span>
-                  )}
-                </Button>
-              </PopoverTrigger>
-              <PopoverContent className="w-auto p-0">
-                <Calendar
-                  disabled={actionDateDisabled(lastActionDate)}
-                  mode="single"
-                  selected={osNotificationDate}
-                  onSelect={d => {
-                    if (d) setOsNotificationDate(d);
-                    setIsNotificationDatePickerOpen(false);
-                  }}
-                  initialFocus
-                />
-              </PopoverContent>
-            </Popover>
-          </div>
-          <div className="space-y-2">
-            <Label>Date de commencement des travaux (effet de service)</Label>
-            <Popover open={isEffectiveDatePickerOpen} onOpenChange={setIsEffectiveDatePickerOpen}>
-              <PopoverTrigger asChild>
-                <Button
-                  variant={'outline'}
-                  className={cn(
-                    'w-full justify-start text-left font-normal',
-                    !osEffectiveDate && 'text-muted-foreground'
-                  )}
-                  disabled={isLoading}
-                >
-                  <CalendarIcon className="mr-2 h-4 w-4" />
-                  {osEffectiveDate ? (
-                    format(osEffectiveDate, 'd MMMM yyyy', { locale: fr })
-                  ) : (
-                    <span>Choisir une date</span>
-                  )}
-                </Button>
-              </PopoverTrigger>
-              <PopoverContent className="w-auto p-0">
-                <Calendar
-                  disabled={(d: Date) => !!osNotificationDate && d < startOfDay(osNotificationDate)}
-                  mode="single"
-                  selected={osEffectiveDate}
-                  onSelect={d => {
-                    if (d) setOsEffectiveDate(d);
-                    setIsEffectiveDatePickerOpen(false);
-                  }}
-                  initialFocus
-                />
-              </PopoverContent>
-            </Popover>
-          </div>
-        </div>
-        <DialogFooter>
-          <DialogClose asChild>
-            <Button variant="outline" disabled={isLoading}>
+        <form
+          noValidate
+          className="space-y-4"
+          aria-busy={submitting || undefined}
+          onSubmit={e => {
+            e.preventDefault();
+            void handleConfirm();
+          }}
+        >
+          <FormField
+            id={`os-notification-${marketId}`}
+            label="Date de notification de l’ordre de service"
+            hint={dateRangeHint(notificationMin, today)}
+            required
+            error={errors.notification}
+          >
+            <DateField
+              ref={notificationRef}
+              value={osNotificationDate}
+              min={notificationMin}
+              max={today}
+              onChange={d => {
+                setOsNotificationDate(d);
+                setErrors(prev => ({ ...prev, notification: undefined }));
+              }}
+              readOnly={submitting}
+              className="sm:max-w-56"
+            />
+          </FormField>
+          <FormField
+            id={`os-effective-${marketId}`}
+            label="Date de commencement des prestations"
+            hint="Le jour de la notification ou plus tard."
+            required
+            error={errors.effective}
+          >
+            <DateField
+              ref={effectiveRef}
+              value={osEffectiveDate}
+              min={osNotificationDate}
+              onChange={d => {
+                setOsEffectiveDate(d);
+                setErrors(prev => ({ ...prev, effective: undefined }));
+              }}
+              readOnly={submitting}
+              className="sm:max-w-56"
+            />
+          </FormField>
+          <DialogFooter className="sticky -bottom-6 -mx-6 -mb-6 bg-card px-6 pb-6 pt-2">
+            <Button type="button" variant="outline" disabled={submitting} onClick={() => handleDialogOpen(false)}>
               Annuler
             </Button>
-          </DialogClose>
-          <Button
-            onClick={handleConfirm}
-            variant="success"
-            loading={isLoading}
-            disabled={!osNotificationDate || !osEffectiveDate || isLoading}
-          >
-            Confirmer
-          </Button>
-        </DialogFooter>
+            <Button type="submit" variant="success" loading={submitting}>
+              Émettre l’ordre de service
+            </Button>
+          </DialogFooter>
+        </form>
       </DialogContent>
     </Dialog>
   );
 }
+
+
+type ContractStep = {
+  /** "Signature du titulaire" */
+  name: string;
+  /** Who does it */
+  role: 'SM' | 'ST' | 'SB';
+  completed: boolean;
+  rejected?: boolean;
+  date?: Date | string;
+};
+
+const stepLabel = (step: ContractStep) => `${step.name} (${step.role})`;
+
+// The contract's steps in order: done ones with their date, the first open one marked "À faire" so the eye goes
+// straight to it, a rejected one in red with the word "Rejeté" (colour is never the only cue)
+function ContractStepsList({ steps }: { steps: ContractStep[] }) {
+  const next = steps.findIndex(step => !step.completed);
+  return (
+    <ol className="divide-y rounded-md border text-sm">
+      {steps.map((step, index) => (
+        <li
+          key={step.name}
+          className={cn(
+            'flex flex-wrap items-center gap-x-3 gap-y-1 px-3 py-2',
+            index === next && !step.rejected && 'bg-primary-subtle',
+            step.rejected && 'bg-destructive-subtle'
+          )}
+        >
+          {step.completed ? (
+            <CheckCircle2 className="h-4 w-4 shrink-0 text-success" aria-hidden="true" />
+          ) : step.rejected ? (
+            <XCircle className="h-4 w-4 shrink-0 text-destructive" aria-hidden="true" />
+          ) : (
+            <Circle className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+          )}
+          <span
+            className={cn(
+              'min-w-0 flex-1',
+              step.completed ? 'text-foreground' : 'text-muted-foreground',
+              index === next && 'font-medium text-foreground'
+            )}
+          >
+            {stepLabel(step)}
+            {(step.completed || index !== next) && !step.rejected && (
+              <span className="sr-only">{step.completed ? ' : fait' : ' : à venir'}</span>
+            )}
+          </span>
+          {step.rejected && <span className="text-xs font-semibold text-destructive">Rejeté</span>}
+          {step.completed && step.date && (
+            <span className="text-xs text-muted-foreground tabular-nums">
+              {formatDateTime(step.date, 'd MMMM yyyy')}
+            </span>
+          )}
+          {index === next && !step.rejected && (
+            <span className="text-xs font-semibold text-primary-text">À faire</span>
+          )}
+        </li>
+      ))}
+    </ol>
+  );
+}
+
+/** One segment per step: the whole contract at a glance, without opening the list. The count beside it says the same in words. */
+function StepsMeter({ steps }: { steps: ContractStep[] }) {
+  const next = steps.findIndex(step => !step.completed);
+  const done = steps.filter(step => step.completed).length;
+  return (
+    <div className="flex items-center gap-3">
+      <div className="flex min-w-0 flex-1 gap-1" aria-hidden="true">
+        {steps.map((step, index) => (
+          <span
+            key={step.name}
+            title={stepLabel(step)}
+            className={cn(
+              'h-1.5 min-w-0 flex-1 rounded-full',
+              step.completed
+                ? 'bg-success'
+                : step.rejected
+                  ? 'bg-destructive'
+                  : index === next
+                    ? 'bg-primary'
+                    : 'bg-muted-foreground/25'
+            )}
+          />
+        ))}
+      </div>
+      <p className="shrink-0 text-sm text-muted-foreground tabular-nums">
+        {`${done} étape${done > 1 ? 's' : ''} sur ${steps.length}`}
+      </p>
+    </div>
+  );
+}
+
+/** Whose turn it is on a market: the signed-in SM's, another service's, or nobody's (every step done). */
+type MarketTurn = 'mine' | 'waiting' | 'done';
+const TURN_ORDER: Record<MarketTurn, number> = { mine: 0, waiting: 1, done: 2 };
+
+const lotName = (lotNumber: string) => (/^lot/i.test(lotNumber.trim()) ? lotNumber.trim() : `Lot ${lotNumber}`);
 
 export function ContractingActions({
   project,
@@ -210,6 +296,7 @@ export function ContractingActions({
   handleStartExecution,
   isLoading,
 }: ContractingActionsProps) {
+  const sectionId = useId();
   // State for holder signature dialog
   const [holderSignatureMarketId, setHolderSignatureMarketId] = useState<string | null>(null);
   const [holderSignatureReference, setHolderSignatureReference] = useState('');
@@ -248,6 +335,11 @@ export function ContractingActions({
     () => project.markets?.filter(m => m.stage !== PROJECT_STAGES.CLOSED) || [],
     [project.markets]
   );
+  const severalMarkets = activeMarkets.length > 1;
+
+  // With several markets each card folds its step list (the meter and the next step stay visible); the user's
+  // choice per market wins over that default.
+  const [stepsOpen, setStepsOpen] = useState<Record<string, boolean>>({});
 
   const lastActionDate = useMemo(() => {
     if (project.history.length === 0) return new Date();
@@ -257,26 +349,6 @@ export function ContractingActions({
     return dates[0];
   }, [project.history]);
 
-  // Find the most recent CE comment from history
-  const recentCeComment = useMemo(() => {
-    // Look for the most recent CE validation with details
-    const ceEvents = project.history
-      .filter(h => h.action.includes('DAO_VALIDATED_CE') && h.details)
-      .sort((a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime());
-
-    return ceEvents.length > 0 ? ceEvents[0] : null;
-  }, [project.history]);
-
-  // Calculate if visa is required based on awarded bid amounts (>= 1,000,000)
-  const getVisaRequired = (market: (typeof activeMarkets)[0]): boolean => {
-    const marketLots = market.lots || [];
-    const totalAwarded = marketLots.reduce((sum, lot) => {
-      const bid = lot.bids?.find(b => b.id === lot.awardedBidId);
-      return sum + (typeof bid?.amount === 'number' ? bid.amount : 0);
-    }, 0);
-    return totalAwarded >= 1000000;
-  };
-
   const getActionDate = (action: string, marketId?: string) => {
     const event = project.history
       .filter(h => h.action === action && (!marketId || h.marketId === marketId))
@@ -284,113 +356,184 @@ export function ContractingActions({
     return event?.actionDate || event?.timestamp;
   };
 
-  // The contract's steps in order: done ones with their date, the first open one marked "À faire" so the eye goes
-  // straight to it, a rejected one in red with the word "Rejeté" (colour is never the only cue)
-  const ContractStepsList = ({
-    steps,
-  }: {
-    steps: { label: string; completed: boolean; rejected?: boolean; date?: Date | string }[];
-  }) => {
-    const next = steps.findIndex(step => !step.completed);
-    return (
-      <ol className="divide-y rounded-md border text-sm">
-        {steps.map((step, index) => (
-          <li
-            key={step.label}
-            className={cn(
-              'flex flex-wrap items-center gap-x-3 gap-y-1 px-3 py-2',
-              index === next && !step.rejected && 'bg-primary-subtle',
-              step.rejected && 'bg-destructive-subtle'
-            )}
-          >
-            {step.completed ? (
-              <CheckCircle2 className="h-4 w-4 shrink-0 text-success" aria-hidden="true" />
-            ) : step.rejected ? (
-              <XCircle className="h-4 w-4 shrink-0 text-destructive" aria-hidden="true" />
-            ) : (
-              <Circle className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />
-            )}
-            <span
-              className={cn(
-                'min-w-0 flex-1',
-                step.completed ? 'text-foreground' : 'text-muted-foreground',
-                index === next && 'font-medium text-foreground'
-              )}
-            >
-              {step.label}
-              {(step.completed || index !== next) && !step.rejected && (
-                <span className="sr-only">{step.completed ? ' : fait' : ' : à venir'}</span>
-              )}
-            </span>
-            {step.rejected && <span className="text-xs font-semibold text-destructive">Rejeté</span>}
-            {step.completed && step.date && (
-              <span className="text-xs text-muted-foreground tabular-nums">
-                {formatDateTime(step.date, 'd MMMM yyyy')}
-              </span>
-            )}
-            {index === next && !step.rejected && (
-              <span className="text-xs font-semibold text-primary-text">À faire</span>
-            )}
-          </li>
-        ))}
-      </ol>
-    );
-  };
-
-  const contractSteps = [
+  const contractSteps: ContractStep[] = [
     {
-      label: 'Signature Technique (ST)',
+      name: 'Signature Technique',
+      role: 'ST',
       completed: !!project.contract?.signedByST,
       date: getActionDate(HISTORY_ACTIONS.CONTRACT_SIGNED_ST),
     },
     {
-      label: 'Engagement Budgétaire (SB)',
+      name: 'Engagement Budgétaire',
+      role: 'SB',
       completed: !!project.contract?.budgetApproved,
       rejected: project.contract?.budgetApproved === false,
       date: getActionDate(HISTORY_ACTIONS.BUDGET_APPROVED) || getActionDate('Engagement budgétaire approuvé'),
     },
     {
-      label: 'Approbation marché (SM)',
+      name: 'Approbation marché',
+      role: 'SM',
       completed: !!project.contract?.marketApproved,
       date: getActionDate(HISTORY_ACTIONS.MARKET_APPROVED_SM),
     },
     {
-      label: 'Notification au prestataire (SM)',
+      name: 'Notification au prestataire',
+      role: 'SM',
       completed: !!project.contract?.approvalNotified,
       date: getActionDate(HISTORY_ACTIONS.APPROVAL_NOTIFIED_PROVIDER),
     },
     {
-      label: 'Remise du marché (SM)',
+      name: 'Remise du marché',
+      role: 'SM',
       completed: !!project.contract?.prestataireSigned,
       date: getActionDate(HISTORY_ACTIONS.MARKET_HANDOVER_CONFIRMED),
     },
     {
-      label: 'Dépôt caution définitive (SM)',
+      name: 'Dépôt caution définitive',
+      role: 'SM',
       completed: !!project.contract?.finalGuaranteeUrl,
       date: getActionDate(HISTORY_ACTIONS.FINAL_GUARANTEE_CONFIRMED),
     },
     {
-      label: 'Ordre de Service (SM)',
+      name: 'Ordre de Service',
+      role: 'SM',
       completed: !!project.contract?.serviceOrderUrl,
       date: getActionDate(HISTORY_ACTIONS.SERVICE_ORDER_ISSUED),
     },
-  ].filter(Boolean) as { label: string; completed: boolean; rejected?: boolean; date?: Date | string }[];
+  ];
+
+  // Everything a market's card shows, worked out once so the summary above the cards and the cards agree
+  const marketViews = activeMarkets.map((market, index) => {
+    const marketLots = market.lots || [];
+    const awardedBids = marketLots.map(lot => lot.bids?.find(b => b.id === lot.awardedBidId));
+    const awardedCompanies = Array.from(new Set(awardedBids.map(bid => bid?.companyName || 'N/A'))).join(', ');
+    const awardedTotal = awardedBids.reduce((sum, bid) => sum + (typeof bid?.amount === 'number' ? bid.amount : 0), 0);
+    // From 1 000 000 MAD awarded the SM must put a visa on the market
+    const visaRequired = awardedTotal >= VISA_THRESHOLD;
+    const marketId = market.id || market.reference || '';
+    const contract = market.contract;
+
+    const steps: ContractStep[] = [
+      {
+        name: 'Signature du titulaire',
+        role: 'SM',
+        completed: !!contract?.signedByHolder,
+        date: getActionDate(HISTORY_ACTIONS.MARKET_SIGNED_HOLDER, market.id),
+      },
+      {
+        name: 'Signature Technique',
+        role: 'ST',
+        completed: !!contract?.signedByST,
+        date: getActionDate(HISTORY_ACTIONS.CONTRACT_SIGNED_ST, market.id),
+      },
+      {
+        name: 'Approbation marché',
+        role: 'SM',
+        completed: !!contract?.marketApproved,
+        date: getActionDate(HISTORY_ACTIONS.MARKET_APPROVED_SM, market.id),
+      },
+      {
+        name: 'Engagement Budgétaire',
+        role: 'SB',
+        completed: !!contract?.budgetApproved,
+        rejected: contract?.budgetApproved === false && !!contract?.budgetRejectionReason,
+        date:
+          getActionDate(HISTORY_ACTIONS.BUDGET_APPROVED, market.id) ||
+          getActionDate('Engagement budgétaire approuvé', market.id),
+      },
+      ...(visaRequired
+        ? [
+            {
+              name: 'Visa marché',
+              role: 'SM' as const,
+              completed: !!contract?.marketVisa,
+              date: getActionDate(HISTORY_ACTIONS.MARKET_VISA_SM, market.id),
+            },
+          ]
+        : []),
+      {
+        name: 'Notification au prestataire',
+        role: 'SM',
+        completed: !!contract?.approvalNotified,
+        date: getActionDate(HISTORY_ACTIONS.APPROVAL_NOTIFIED_PROVIDER, market.id),
+      },
+      {
+        name: 'Remise du marché',
+        role: 'SM',
+        completed: !!contract?.prestataireSigned,
+        date: getActionDate(HISTORY_ACTIONS.MARKET_HANDOVER_CONFIRMED, market.id),
+      },
+      {
+        name: 'Dépôt caution définitive',
+        role: 'SM',
+        completed: !!contract?.finalGuaranteeUrl,
+        date: getActionDate(HISTORY_ACTIONS.FINAL_GUARANTEE_CONFIRMED, market.id),
+      },
+      {
+        name: 'Ordre de Service',
+        role: 'SM',
+        completed: !!contract?.serviceOrderUrl,
+        date: getActionDate(HISTORY_ACTIONS.SERVICE_ORDER_ISSUED, market.id),
+      },
+    ];
+
+    // Which action is next for this market
+    const needsHolderSignature = !contract?.signedByHolder;
+    const needsApproval = !!(contract?.signedByHolder && contract?.signedByST && !contract?.marketApproved);
+    const needsVisa = !!(visaRequired && contract?.budgetApproved && !contract?.marketVisa);
+    const needsNotification =
+      !contract?.approvalNotified &&
+      !!((visaRequired && contract?.marketVisa) || (!visaRequired && contract?.budgetApproved));
+    const needsHandover = !!(contract?.approvalNotified && !contract?.prestataireSigned);
+    const needsGuarantee = !!(contract?.prestataireSigned && !contract?.finalGuaranteeUrl);
+    const needsServiceOrder = !!(contract?.finalGuaranteeUrl && !contract?.serviceOrderUrl);
+    const hasAction =
+      needsHolderSignature ||
+      needsApproval ||
+      needsVisa ||
+      needsNotification ||
+      needsHandover ||
+      needsGuarantee ||
+      needsServiceOrder;
+
+    const nextStep = steps.find(step => !step.completed);
+    const turn: MarketTurn = hasAction ? 'mine' : nextStep ? 'waiting' : 'done';
+    const lastDone = [...steps].reverse().find(step => step.completed);
+
+    return {
+      market,
+      index,
+      marketId,
+      // A market has no reference until the holder's signature is recorded: its position names it meanwhile
+      name: market.reference ? `Marché ${market.reference}` : `Marché ${index + 1}`,
+      awardedCompanies,
+      awardedTotal,
+      lotsText: marketLots.map(lot => lotName(lot.lotNumber ?? '')).join(', '),
+      steps,
+      nextStep,
+      lastDone,
+      turn,
+      budgetRejection:
+        contract?.budgetApproved === false && contract?.budgetRejectionReason
+          ? contract.budgetRejectionReason
+          : undefined,
+      needsHolderSignature,
+      needsApproval,
+      needsVisa,
+      needsNotification,
+      needsHandover,
+      needsGuarantee,
+      needsServiceOrder,
+    };
+  });
+
+  // The markets waiting for the SM come first, then those waiting for another service, then the finished ones
+  const orderedViews = [...marketViews].sort((a, b) => TURN_ORDER[a.turn] - TURN_ORDER[b.turn] || a.index - b.index);
+  const count = (turn: MarketTurn) => marketViews.filter(view => view.turn === turn).length;
+  const plural = (n: number, one: string, many: string) => `${n} ${n > 1 ? many : one}`;
 
   return (
     <div className="space-y-4">
-      {/* {recentCeComment && (
-        <Alert variant="default" className="border-l-4 border-l-info">
-          <AlertTitle>Commentaire du {CE_FULL_NAME}</AlertTitle>
-          <AlertDescription>
-            <p className="font-medium">{recentCeComment.userName} ({recentCeComment.role})</p>
-            <p className="mt-2 italic">"{recentCeComment.details}"</p>
-            <p className="text-xs mt-2 text-muted-foreground">
-              Posté le {formatDateTime(recentCeComment.timestamp, 'd MMMM yyyy')}
-            </p>
-          </AlertDescription>
-        </Alert>
-      )} */}
-
       {/* Display SB revision comments if budget was rejected */}
       {project.contract?.budgetApproved === false &&
         project.dao.revisions &&
@@ -417,267 +560,286 @@ export function ContractingActions({
           return null;
         })()}
 
-      {/* <h4 className="font-semibold">Workflow de contractualisation</h4> */}
-      <section aria-labelledby="contracting-followup" className="space-y-3">
-        <h3 id="contracting-followup" className="text-base font-semibold">
-          Suivi de la contractualisation
-        </h3>
-        <div>
-          {activeMarkets.length > 0 ? (
-            <div className="space-y-4">
-              {activeMarkets.map(market => {
-                const marketLots = market.lots || [];
-                const awardedCompanies = Array.from(
-                  new Set(
-                    marketLots.map(lot => {
-                      const bid = lot.bids?.find(b => b.id === lot.awardedBidId);
-                      return bid?.companyName || 'N/A';
-                    })
-                  )
-                ).join(', ');
-
-                const marketId = market.id || market.reference || '';
-
-                const marketSteps = [
-                  {
-                    label: 'Signature du titulaire (SM)',
-                    completed: !!market.contract?.signedByHolder,
-                    date: getActionDate(HISTORY_ACTIONS.MARKET_SIGNED_HOLDER, market.id),
-                  },
-                  {
-                    label: 'Signature Technique (ST)',
-                    completed: !!market.contract?.signedByST,
-                    date: getActionDate(HISTORY_ACTIONS.CONTRACT_SIGNED_ST, market.id),
-                  },
-                  {
-                    label: 'Approbation marché (SM)',
-                    completed: !!market.contract?.marketApproved,
-                    date: getActionDate(HISTORY_ACTIONS.MARKET_APPROVED_SM, market.id),
-                  },
-                  {
-                    label: 'Engagement Budgétaire (SB)',
-                    completed: !!market.contract?.budgetApproved,
-                    rejected: market.contract?.budgetApproved === false && !!market.contract?.budgetRejectionReason,
-                    date:
-                      getActionDate(HISTORY_ACTIONS.BUDGET_APPROVED, market.id) ||
-                      getActionDate('Engagement budgétaire approuvé', market.id),
-                  },
-                  getVisaRequired(market)
-                    ? {
-                        label: 'Visa marché (SM)',
-                        completed: !!market.contract?.marketVisa,
-                        date: getActionDate(HISTORY_ACTIONS.MARKET_VISA_SM, market.id),
-                      }
-                    : null,
-                  {
-                    label: 'Notification au prestataire (SM)',
-                    completed: !!market.contract?.approvalNotified,
-                    date: getActionDate(HISTORY_ACTIONS.APPROVAL_NOTIFIED_PROVIDER, market.id),
-                  },
-                  {
-                    label: 'Remise du marché (SM)',
-                    completed: !!market.contract?.prestataireSigned,
-                    date: getActionDate(HISTORY_ACTIONS.MARKET_HANDOVER_CONFIRMED, market.id),
-                  },
-                  {
-                    label: 'Dépôt caution définitive (SM)',
-                    completed: !!market.contract?.finalGuaranteeUrl,
-                    date: getActionDate(HISTORY_ACTIONS.FINAL_GUARANTEE_CONFIRMED, market.id),
-                  },
-                  {
-                    label: 'Ordre de Service (SM)',
-                    completed: !!market.contract?.serviceOrderUrl,
-                    date: getActionDate(HISTORY_ACTIONS.SERVICE_ORDER_ISSUED, market.id),
-                  },
-                ].filter(Boolean) as {
-                  label: string;
-                  completed: boolean;
-                  rejected?: boolean;
-                  date?: Date | string;
-                }[];
-
-                // Determine which action is next for this market
-                const contract = market.contract;
-                const needsHolderSignature = !contract?.signedByHolder;
-                const needsApproval = contract?.signedByHolder && contract?.signedByST && !contract?.marketApproved;
-                const visaRequired = getVisaRequired(market);
-                const needsBudgetApproval = contract?.marketApproved && !contract?.budgetApproved;
-                const needsVisa = visaRequired && contract?.budgetApproved && !contract?.marketVisa;
-                const needsNotification =
-                  !contract?.approvalNotified &&
-                  ((visaRequired && contract?.marketVisa) || (!visaRequired && contract?.budgetApproved));
-                const needsHandover = contract?.approvalNotified && !contract?.prestataireSigned;
-                const needsGuarantee = contract?.prestataireSigned && !contract?.finalGuaranteeUrl;
-                const needsServiceOrder = contract?.finalGuaranteeUrl && !contract?.serviceOrderUrl;
-                const hasAction =
-                  needsHolderSignature ||
-                  needsApproval ||
-                  needsVisa ||
-                  needsNotification ||
-                  needsHandover ||
-                  needsGuarantee ||
-                  needsServiceOrder;
-
-                return (
-                  <div key={market.id || market.reference} className="space-y-3 rounded-lg border p-4">
-                    <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-                      <div className="min-w-0">
-                        <p className="font-semibold">Marché {market.reference}</p>
-                        <p className="text-sm text-muted-foreground">{awardedCompanies}</p>
-                      </div>
-                      <p className="text-sm text-muted-foreground tabular-nums">
-                        {marketSteps.filter(step => step.completed).length} étape
-                        {marketSteps.filter(step => step.completed).length > 1 ? 's' : ''} sur {marketSteps.length}
-                      </p>
-                    </div>
-                    <ContractStepsList steps={marketSteps} />
-                    {hasAction && (
-                      <div className="flex flex-wrap gap-2 border-t pt-3">
-                        {needsHolderSignature && (
-                          // The decision dialog every action uses: typed date, the reference checked on the field,
-                          // and the dialog stays open (with the reference) until the signature is saved. It used to
-                          // close on click, before the save, and lose the reference when the server refused it.
-                          <ActionDialogWithDate
-                            triggerButton={
-                              <Button
-                                size="sm"
-                                loading={isLoading}
-                                onClick={() => {
-                                  setHolderSignatureMarketId(marketId);
-                                  setHolderSignatureReference('');
-                                  setReferenceError(undefined);
-                                }}
-                              >
-                                <FileSignature className="mr-1 h-3 w-3" aria-hidden="true" />
-                                Signer par le titulaire
-                              </Button>
-                            }
-                            title={`Signature du titulaire ${market.reference ?? ''}`.trim()}
-                            description="Vous êtes sur le point de valider la signature du titulaire et d’assigner la référence du marché."
-                            confirmButtonText="Confirmer la signature"
-                            lastActionDate={lastActionDate}
-                            onConfirm={date => confirmHolderSignature(date, marketId)}
-                          >
-                            <FormField
-                              id="market-reference"
-                              label="Référence du marché"
-                              hint={marketReferenceMessage ?? 'Obligatoire et unique.'}
-                              required
-                              error={referenceError}
-                            >
-                              <Input
-                                placeholder="Ex. : 12/2025"
-                                value={holderSignatureReference}
-                                onChange={e => {
-                                  setHolderSignatureReference(e.target.value);
-                                  setReferenceError(undefined);
-                                }}
-                                maxLength={450}
-                                aria-invalid={marketReferenceCheck.status === 'taken'}
-                              />
-                            </FormField>
-                          </ActionDialogWithDate>
-                        )}
-
-                        {needsApproval && (
-                          <ActionDialogWithDate
-                            triggerButton={
-                              <Button size="sm" loading={isLoading}>
-                                <Check className="mr-1 h-3 w-3" />
-                                Approuver le Marché
-                              </Button>
-                            }
-                            title={`Approuver ${market.reference} ?`}
-                            description="Vous êtes sur le point d’approuver ce marché."
-                            onConfirm={date => handleApproveMarket(date, marketId)}
-                            lastActionDate={lastActionDate}
-                            isLoading={isLoading}
-                          />
-                        )}
-
-                        {needsVisa && (
-                          <ActionDialogWithDate
-                            triggerButton={
-                              <Button size="sm" loading={isLoading}>
-                                <CheckSquare className="mr-1 h-3 w-3" />
-                                Viser le Marché
-                              </Button>
-                            }
-                            title={`Viser ${market.reference} ?`}
-                            description="Vous êtes sur le point d’appliquer un visa."
-                            onConfirm={date => handleVisaMarket(date, marketId)}
-                            lastActionDate={lastActionDate}
-                            isLoading={isLoading}
-                          />
-                        )}
-
-                        {needsNotification && (
-                          <ActionDialogWithDate
-                            triggerButton={
-                              <Button size="sm" loading={isLoading}>
-                                <Send className="mr-1 h-3 w-3" />
-                                Notifier l’Approbation
-                              </Button>
-                            }
-                            title={`Notifier ${market.reference} ?`}
-                            description="Une notification sera envoyée au titulaire."
-                            onConfirm={date => handleNotifyApproval(date, marketId)}
-                            lastActionDate={lastActionDate}
-                            isLoading={isLoading}
-                          />
-                        )}
-
-                        {needsHandover && (
-                          <ActionDialogWithDate
-                            triggerButton={
-                              <Button size="sm" loading={isLoading}>
-                                <FileSignature className="mr-1 h-3 w-3" />
-                                Confirmer Remise Marché
-                              </Button>
-                            }
-                            title={`Confirmer remise ${market.reference} ?`}
-                            description="Vous confirmez que le marché a été remis au prestataire."
-                            onConfirm={date => handleConfirmMarketHandover(date, marketId)}
-                            lastActionDate={lastActionDate}
-                            isLoading={isLoading}
-                          />
-                        )}
-
-                        {needsGuarantee && (
-                          <ActionDialogWithDate
-                            triggerButton={
-                              <Button size="sm" loading={isLoading}>
-                                <ShieldCheck className="mr-1 h-3 w-3" />
-                                Confirmer Dépôt Caution
-                              </Button>
-                            }
-                            title={`Confirmer caution ${market.reference} ?`}
-                            description="Vous confirmez le dépôt de la caution définitive."
-                            onConfirm={date => handleConfirmFinalGuarantee(date, marketId)}
-                            lastActionDate={lastActionDate}
-                            isLoading={isLoading}
-                          />
-                        )}
-
-                        {needsServiceOrder && (
-                          <OsActionDialog
-                            marketReference={market.reference || ''}
-                            marketId={marketId}
-                            handleStartExecution={handleStartExecution}
-                            lastActionDate={lastActionDate}
-                            isLoading={isLoading}
-                          />
-                        )}
-                      </div>
-                    )}
-                  </div>
-                );
-              })}
-            </div>
-          ) : (
-            <ContractStepsList steps={contractSteps} />
+      <section aria-labelledby={`${sectionId}-title`} className="space-y-3">
+        <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+          <h3 id={`${sectionId}-title`} className="text-base font-semibold">
+            Suivi de la contractualisation
+          </h3>
+          {/* Several markets: say first how many wait for the SM, before any card is read */}
+          {severalMarkets && (
+            <ul className="flex flex-wrap items-center gap-2" aria-label={`${activeMarkets.length} marchés`}>
+              {count('mine') > 0 && (
+                <li>
+                  <StatusBadge tone="info" icon={UserCheck}>
+                    {plural(count('mine'), 'marché à traiter', 'marchés à traiter')}
+                  </StatusBadge>
+                </li>
+              )}
+              {count('waiting') > 0 && (
+                <li>
+                  <StatusBadge tone="pending">
+                    {`${count('waiting')} en attente d’un autre service`}
+                  </StatusBadge>
+                </li>
+              )}
+              {count('done') > 0 && (
+                <li>
+                  <StatusBadge tone="success">{plural(count('done'), 'terminé', 'terminés')}</StatusBadge>
+                </li>
+              )}
+            </ul>
           )}
         </div>
+        {activeMarkets.length > 0 ? (
+          <ul className="space-y-3">
+            {orderedViews.map(view => {
+              const { market, marketId, steps, nextStep, turn } = view;
+              const key = market.id || market.reference || String(view.index);
+              const open = stepsOpen[key] ?? !severalMarkets;
+              const stepsId = `${sectionId}-steps-${view.index}`;
+              const triggerIcon = { 'aria-hidden': true } as const;
+
+              return (
+                <li key={key} className="rounded-lg border">
+                  <div className="space-y-3 p-4">
+                    <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-2">
+                      <div className="min-w-0">
+                        <h4 className="font-semibold">{view.name}</h4>
+                        <p className="text-sm text-muted-foreground">
+                          {view.awardedCompanies}
+                          {view.lotsText && <> · {view.lotsText}</>}
+                          {view.awardedTotal > 0 && (
+                            <>
+                              {' · '}
+                              <Amount value={view.awardedTotal} />
+                            </>
+                          )}
+                        </p>
+                      </div>
+                      {turn === 'mine' ? (
+                        <StatusBadge tone="info" icon={UserCheck}>
+                          À vous
+                        </StatusBadge>
+                      ) : turn === 'waiting' && nextStep ? (
+                        <StatusBadge tone="pending">
+                          En attente : {getRoleFullName(nextStep.role)}
+                        </StatusBadge>
+                      ) : (
+                        <StatusBadge tone="success">Terminé</StatusBadge>
+                      )}
+                    </div>
+
+                    <StepsMeter steps={steps} />
+
+                    {view.budgetRejection && (
+                      <p className="rounded-md border border-destructive-border bg-destructive-subtle px-3 py-2 text-sm text-destructive">
+                        <span className="font-semibold">Engagement budgétaire rejeté par le Service budget : </span>
+                        {view.budgetRejection}
+                      </p>
+                    )}
+
+                    {/* The next step and its button on one line: what to do on this market, without reading the list */}
+                    <div
+                      className={cn(
+                        'flex flex-wrap items-center justify-between gap-x-4 gap-y-2 rounded-md px-3 py-2',
+                        turn === 'mine' ? 'bg-primary-subtle' : 'bg-muted'
+                      )}
+                    >
+                      <div className="min-w-0 text-sm">
+                        {nextStep ? (
+                          <>
+                            <p>
+                              <span className="text-muted-foreground">Prochaine étape : </span>
+                              <span className="font-medium">{nextStep.name}</span>
+                            </p>
+                            <p className="text-xs text-muted-foreground">
+                              {turn === 'waiting'
+                                ? `À faire par le ${getRoleFullName(nextStep.role)} : rien n’est attendu de vous sur ce marché pour l’instant.`
+                                : view.lastDone
+                                  ? `Dernière étape faite : ${view.lastDone.name}${
+                                      view.lastDone.date
+                                        ? `, le ${formatDateTime(view.lastDone.date, 'd MMMM yyyy')}`
+                                        : ''
+                                    }`
+                                  : 'Première étape du marché.'}
+                            </p>
+                          </>
+                        ) : (
+                          <p>Toutes les étapes de la contractualisation sont faites.</p>
+                        )}
+                      </div>
+
+                      {turn === 'mine' && (
+                        <div className="flex flex-wrap gap-2">
+                          {view.needsHolderSignature && (
+                            // The decision dialog every action uses: typed date, the reference checked on the field,
+                            // and the dialog stays open (with the reference) until the signature is saved. It used to
+                            // close on click, before the save, and lose the reference when the server refused it.
+                            <ActionDialogWithDate
+                              triggerButton={
+                                <Button
+                                  size="sm"
+                                  disabled={isLoading}
+                                  onClick={() => {
+                                    setHolderSignatureMarketId(marketId);
+                                    setHolderSignatureReference('');
+                                    setReferenceError(undefined);
+                                  }}
+                                >
+                                  <FileSignature {...triggerIcon} />
+                                  Enregistrer la signature du titulaire
+                                </Button>
+                              }
+                              title="Enregistrer la signature du titulaire ?"
+                              description={`La signature du titulaire (${view.awardedCompanies}) sera enregistrée et la référence ci-dessous attribuée au marché.`}
+                              confirmButtonText="Enregistrer la signature"
+                              lastActionDate={lastActionDate}
+                              onConfirm={date => confirmHolderSignature(date, marketId)}
+                            >
+                              <FormField
+                                id="market-reference"
+                                label="Référence du marché"
+                                hint={marketReferenceMessage ?? 'Obligatoire et unique.'}
+                                required
+                                error={referenceError}
+                              >
+                                <Input
+                                  placeholder="Ex. : 12/2025"
+                                  value={holderSignatureReference}
+                                  onChange={e => {
+                                    setHolderSignatureReference(e.target.value);
+                                    setReferenceError(undefined);
+                                  }}
+                                  maxLength={450}
+                                  aria-invalid={marketReferenceCheck.status === 'taken'}
+                                />
+                              </FormField>
+                            </ActionDialogWithDate>
+                          )}
+
+                          {view.needsApproval && (
+                            <ActionDialogWithDate
+                              triggerButton={
+                                <Button size="sm" disabled={isLoading}>
+                                  <Check {...triggerIcon} />
+                                  Approuver le marché
+                                </Button>
+                              }
+                              title={`Approuver le marché ${market.reference ?? ''} ?`}
+                              description="Le marché, signé par le titulaire et le Service Technique, sera approuvé puis soumis à l’approbation budgétaire."
+                              onConfirm={date => handleApproveMarket(date, marketId)}
+                              lastActionDate={lastActionDate}
+                              confirmButtonText="Approuver le marché"
+                            />
+                          )}
+
+                          {view.needsVisa && (
+                            <ActionDialogWithDate
+                              triggerButton={
+                                <Button size="sm" disabled={isLoading}>
+                                  <CheckSquare {...triggerIcon} />
+                                  Viser le marché
+                                </Button>
+                              }
+                              title={`Viser le marché ${market.reference ?? ''} ?`}
+                              description="Le visa du marché sera enregistré ; l’approbation pourra ensuite être notifiée au titulaire."
+                              onConfirm={date => handleVisaMarket(date, marketId)}
+                              lastActionDate={lastActionDate}
+                              confirmButtonText="Viser le marché"
+                            />
+                          )}
+
+                          {view.needsNotification && (
+                            <ActionDialogWithDate
+                              triggerButton={
+                                <Button size="sm" disabled={isLoading}>
+                                  <Send {...triggerIcon} />
+                                  Notifier l’approbation
+                                </Button>
+                              }
+                              title={`Notifier l’approbation du marché ${market.reference ?? ''} ?`}
+                              description="La notification de l’approbation au titulaire sera enregistrée à cette date."
+                              onConfirm={date => handleNotifyApproval(date, marketId)}
+                              lastActionDate={lastActionDate}
+                              confirmButtonText="Notifier l’approbation"
+                            />
+                          )}
+
+                          {view.needsHandover && (
+                            <ActionDialogWithDate
+                              triggerButton={
+                                <Button size="sm" disabled={isLoading}>
+                                  <FileSignature {...triggerIcon} />
+                                  Confirmer la remise du marché
+                                </Button>
+                              }
+                              title={`Confirmer la remise du marché ${market.reference ?? ''} ?`}
+                              description="Vous confirmez que le marché a été remis au prestataire, qui l’a signé."
+                              onConfirm={date => handleConfirmMarketHandover(date, marketId)}
+                              lastActionDate={lastActionDate}
+                              confirmButtonText="Confirmer la remise"
+                            />
+                          )}
+
+                          {view.needsGuarantee && (
+                            <ActionDialogWithDate
+                              triggerButton={
+                                <Button size="sm" disabled={isLoading}>
+                                  <ShieldCheck {...triggerIcon} />
+                                  Confirmer le dépôt de la caution
+                                </Button>
+                              }
+                              title={`Confirmer le dépôt de la caution définitive du marché ${market.reference ?? ''} ?`}
+                              description="Le dépôt de la caution définitive par le titulaire sera enregistré à cette date."
+                              onConfirm={date => handleConfirmFinalGuarantee(date, marketId)}
+                              lastActionDate={lastActionDate}
+                              confirmButtonText="Confirmer le dépôt"
+                            />
+                          )}
+
+                          {view.needsServiceOrder && (
+                            <OsActionDialog
+                              marketReference={market.reference || ''}
+                              marketId={marketId}
+                              handleStartExecution={handleStartExecution}
+                              lastActionDate={lastActionDate}
+                              isLoading={isLoading}
+                            />
+                          )}
+                        </div>
+                      )}
+                    </div>
+                  </div>
+
+                  {/* The full step list, folded when there are several markets so the page stays short */}
+                  <div className="border-t">
+                    <button
+                      type="button"
+                      className="flex w-full items-center gap-2 rounded-b-lg px-4 py-2 text-left text-sm text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
+                      aria-expanded={open}
+                      aria-controls={stepsId}
+                      onClick={() => setStepsOpen(prev => ({ ...prev, [key]: !open }))}
+                    >
+                      <ChevronDown
+                        className={cn('h-4 w-4 shrink-0 transition-transform', !open && '-rotate-90')}
+                        aria-hidden="true"
+                      />
+                      <span>
+                        Détail des {steps.length} étapes
+                        <span className="sr-only"> : {view.name}</span>
+                      </span>
+                    </button>
+                    <div id={stepsId} hidden={!open} className="px-4 pb-4 pt-1">
+                      <ContractStepsList steps={steps} />
+                    </div>
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
+        ) : (
+          <ContractStepsList steps={contractSteps} />
+        )}
       </section>
     </div>
   );

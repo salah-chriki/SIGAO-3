@@ -94,7 +94,7 @@ describe('getTasksForUser', () => {
         'Attribuer les lots',
         'Clôturer l’appel d’offres et passer à l’attribution',
         'Enregistrer la signature du titulaire',
-        'Transmettre, signer et publier l’appel d’offres',
+        'Signer, publier et transmettre l’appel d’offres',
         'Valider le DAO',
       ].sort()
     );

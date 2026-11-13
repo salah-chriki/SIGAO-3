@@ -87,7 +87,9 @@ describe('/dao/[id] (the project from /projects/{id}/full)', () => {
     await waitFor(() => expect(screen.getByTestId('view').textContent).toBe('SM view: p1 VALIDATION_CE'));
     expect(screen.getByTestId('tracker').textContent).toBe('VALIDATION_CE');
     expect(backend.patches).toEqual([{ id: 'p1', stage: 'VALIDATION_CE' }]);
-    expect(backend.gets).toEqual(['projects/p1/full', 'projects/p1/full']);
+    // the saved project is re-read, and the alert centre re-reads the moved dossier's alerts
+    expect(backend.gets.filter(path => path !== 'alerts')).toEqual(['projects/p1/full', 'projects/p1/full']);
+    expect(backend.gets).toContain('alerts');
     // every other dataset is re-fetched by the next page that reads it
     expect(useProjectStore.getState()).toMatchObject({
       _hydrated: false,

@@ -449,7 +449,7 @@ function NewDaoPage() {
           <Dialog open={isSubmitDialogOpen} onOpenChange={open => !isFormDisabled && setIsSubmitDialogOpen(open)}>
             <DialogContent>
               <DialogHeader>
-                <DialogTitle>Confirmer la soumission ?</DialogTitle>
+                <DialogTitle>Créer le DAO et le soumettre ?</DialogTitle>
                 <DialogDescription>
                   Le DAO sera créé et immédiatement transmis au Service Marché pour validation.
                 </DialogDescription>
@@ -465,7 +465,7 @@ function NewDaoPage() {
                 <FormField
                   id="submission-date"
                   label="Date de soumission"
-                  hint="Saisissez la date ou choisissez-la dans le calendrier. Elle ne peut pas être dans le futur."
+                  hint="Aujourd’hui au plus tard."
                   required
                   error={actionDateError}
                 >
@@ -479,7 +479,7 @@ function NewDaoPage() {
                     disabled={isFormDisabled}
                   />
                 </FormField>
-                <DialogFooter className="gap-2 sm:gap-0">
+                <DialogFooter>
                   <Button
                     type="button"
                     variant="outline"
@@ -489,7 +489,7 @@ function NewDaoPage() {
                     Annuler
                   </Button>
                   <Button type="submit" loading={isFormDisabled}>
-                    {isUploading ? 'Téléversement…' : 'Confirmer et soumettre'}
+                    {isUploading ? 'Téléversement…' : 'Créer et soumettre'}
                   </Button>
                 </DialogFooter>
               </form>

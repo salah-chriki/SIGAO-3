@@ -82,8 +82,8 @@ const OS_EFFECTIVE = new Date('2026-04-20T00:00:00.000');
 async function show(project: Project) {
   resetStores(sm, [project]);
   render(<SmDaoView project={project} user={sm} />);
-  // action panels are next/dynamic imports: wait for the stub (or the fallback alert) to replace the skeleton
-  await waitFor(() => expect(document.querySelector('[data-stub$="Actions"], [role="alert"]')).not.toBeNull());
+  // action panels are next/dynamic imports: wait for the stub (or the "nothing to do" panel) to replace the skeleton
+  await waitFor(() => expect(document.querySelector('[data-stub$="Actions"], #no-action-heading')).not.toBeNull());
 }
 
 async function settle() {

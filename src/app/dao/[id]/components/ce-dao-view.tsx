@@ -1,9 +1,8 @@
 'use client';
 
 import type { Project, User, Document } from '@/lib/types';
-import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { Check, X, MessageSquare, AlertCircle } from 'lucide-react';
+import { Check, X } from 'lucide-react';
 import { useEffect, useState, useMemo } from 'react';
 import { useToast } from '@/hooks/use-toast';
 import { useErrorHandler } from '@/hooks/useErrorHandler';
@@ -18,6 +17,7 @@ import { toApiDate } from '@/lib/formatDateTime';
 import { Tabs } from '@/components/ui/tabs';
 import { DaoTabPanel, DaoTabsList, useDaoTab, type DaoTab } from './dao-tabs';
 import { NoActionPanel } from './no-action-panel';
+import { ActionPanel } from './action-panel';
 import { HistoryLog } from '@/components/shared/history-log';
 import { DaoDetails } from './dao-details';
 import { ProvisionalTimeline } from './provisional-timeline';
@@ -270,65 +270,44 @@ export default function CeDaoView({ project, user }: CeDaoViewProps) {
 
       <DaoTabPanel value="actions">
         {!isValidationStage ? (
-          <NoActionPanel project={project} onOpenTab={setActiveTab} />
+          <NoActionPanel project={project} user={user} onOpenTab={setActiveTab} />
         ) : (
           // The documents to consult sit beside the decision they gate
-          <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(32rem,42rem)]">
-            <Card className="overflow-hidden shadow-lg bg-card backdrop-blur-sm">
-              <CardHeader className="pb-4">
-                <div className="flex items-center gap-3">
-                  <div className="p-2 bg-primary-subtle rounded-lg">
-                    <MessageSquare className="h-5 w-5 text-primary" />
-                  </div>
-                  <div className="space-y-1">
-                    <CardTitle className="text-xl font-semibold">Votre décision</CardTitle>
-                    <CardDescription>Validez l’appel d’offres ou demandez des révisions.</CardDescription>
-                  </div>
-                </div>
-              </CardHeader>
-              <CardContent className="space-y-4">
-                <DecisionSummary project={project} />
-                {blockedReason && (
-                  <p id="ce-decision-blocked" role="status" className="flex items-center gap-2 text-sm font-medium text-warning-text">
-                    <AlertCircle className="h-4 w-4 shrink-0" aria-hidden="true" />
-                    {blockedReason}
-                  </p>
-                )}
-              </CardContent>
-              <CardFooter className="sticky bottom-0 z-10 flex flex-col items-stretch gap-3 rounded-b-lg border-t bg-card pt-4 shadow-lg sm:flex-row sm:flex-wrap sm:justify-end sm:gap-4 sm:pt-6">
+          <ActionPanel
+            title="Examiner et valider le DAO"
+            instruction="Consultez les pièces requises, vérifiez le dossier, puis validez-le ou demandez des révisions."
+            onOpenDocuments={() => setActiveTab('dao')}
+            outcomes={[
+              {
+                when: 'Si vous validez',
+                then: 'le dossier passe au Service Budget, qui valide l’estimation avant la publication.',
+              },
+              {
+                when: 'Si vous demandez des révisions',
+                then: 'le dossier retourne au Service Marché avec vos remarques ; il vous sera soumis à nouveau.',
+              },
+            ]}
+            blockedReason={blockedReason}
+            blockedId="ce-decision-blocked"
+            stickyActions
+            aside={
+              <ConsultationChecklist
+                projectId={project.id || ''}
+                stage={PROJECT_STAGES.VALIDATION_CE}
+                documents={documents || []}
+                loadFailed={documentsLoadFailed}
+              />
+            }
+            actions={
+              <>
                 <ActionDialogWithDate
                   triggerButton={
                     <Button
-                      className="h-11 font-semibold shadow-sm"
-                      variant="success"
+                      variant="outline"
                       disabled={!!blockedReason}
                       aria-describedby={blockedReason ? 'ce-decision-blocked' : undefined}
                     >
-                      <Check className="mr-2 h-5 w-5" />
-                      Valider l’appel d’offres
-                    </Button>
-                  }
-                  title="Valider l’appel d’offres ?"
-                  description="L’appel d’offres sera validé et transmis au Service Budget pour la validation de l’estimation. Cette action est irréversible."
-                  comment={{
-                    label: 'Observations (facultatif)',
-                    hint: 'Jointes à votre validation et visibles dans l’historique.',
-                  }}
-                  draftId={`ce-validate:${project.id}`}
-                  onConfirm={handleValidate}
-                  lastActionDate={lastActionDate}
-                  confirmButtonText="Valider l’appel d’offres"
-                />
-
-                <ActionDialogWithDate
-                  triggerButton={
-                    <Button
-                      variant="destructive"
-                      className="h-11 font-semibold shadow-sm"
-                      disabled={!!blockedReason}
-                      aria-describedby={blockedReason ? 'ce-decision-blocked' : undefined}
-                    >
-                      <X className="mr-2 h-5 w-5" />
+                      <X aria-hidden="true" />
                       Demander des révisions
                     </Button>
                   }
@@ -345,15 +324,32 @@ export default function CeDaoView({ project, user }: CeDaoViewProps) {
                   confirmButtonVariant="destructive"
                   confirmButtonText="Demander des révisions"
                 />
-              </CardFooter>
-            </Card>
-            <ConsultationChecklist
-              projectId={project.id || ''}
-              stage={PROJECT_STAGES.VALIDATION_CE}
-              documents={documents || []}
-              loadFailed={documentsLoadFailed}
-            />
-          </div>
+                <ActionDialogWithDate
+                  triggerButton={
+                    <Button
+                      disabled={!!blockedReason}
+                      aria-describedby={blockedReason ? 'ce-decision-blocked' : undefined}
+                    >
+                      <Check aria-hidden="true" />
+                      Valider l’appel d’offres
+                    </Button>
+                  }
+                  title="Valider l’appel d’offres ?"
+                  description="L’appel d’offres sera validé et transmis au Service Budget pour la validation de l’estimation. Cette action est irréversible."
+                  comment={{
+                    label: 'Observations (facultatif)',
+                    hint: 'Jointes à votre validation et visibles dans l’historique.',
+                  }}
+                  draftId={`ce-validate:${project.id}`}
+                  onConfirm={handleValidate}
+                  lastActionDate={lastActionDate}
+                  confirmButtonText="Valider l’appel d’offres"
+                />
+              </>
+            }
+          >
+            <DecisionSummary project={project} />
+          </ActionPanel>
         )}
       </DaoTabPanel>
 

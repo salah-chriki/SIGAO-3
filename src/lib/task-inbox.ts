@@ -75,6 +75,21 @@ function contractingMarkets(project: Project) {
   return (project.markets ?? []).filter(m => m.stage === PROJECT_STAGES.CONTRACTING);
 }
 
+/**
+ * Whose turn it is on one contracting market: the ST signs (in parallel with the holder's signature, which the SM
+ * records), the SM approves, then the SB engages the budget. The inbox, the tab's "à vous" dot and the role views'
+ * Action panels all read these, so they never disagree. Mirrored by SIGAO-API Utilities/DaoFollowUp.cs.
+ */
+export const awaitsStSignature = (market: Market) =>
+  market.stage === PROJECT_STAGES.CONTRACTING && !market.contract?.signedByST;
+
+export const awaitsSbBudget = (market: Market) =>
+  market.stage === PROJECT_STAGES.CONTRACTING &&
+  !!market.contract?.signedByHolder &&
+  !!market.contract?.signedByST &&
+  !!market.contract?.marketApproved &&
+  !market.contract?.budgetApproved;
+
 /** From this awarded amount (MAD) the SM must put a visa on the market (contracting-actions.tsx). */
 export const VISA_THRESHOLD = 1_000_000;
 
@@ -142,7 +157,7 @@ export function rulesFor(project: Project): Rule[] {
       ]);
       rules.push({
         role: 'SM',
-        action: 'Transmettre, signer et publier l’appel d’offres',
+        action: 'Signer, publier et transmettre l’appel d’offres',
         note: sbVerdict === HISTORY_ACTIONS.DAO_ESTIMATION_REJECTED_SB ? 'Réserve du SB sur l’estimation' : undefined,
       });
       break;
@@ -159,18 +174,11 @@ export function rulesFor(project: Project): Rule[] {
     case PROJECT_STAGES.CONTRACTING: {
       const markets = contractingMarkets(project);
       // Legacy single-contract projects (project.contract) and per-market contracts
-      if (markets.some(m => !m.contract?.signedByST) || (project.contract && !project.contract.signedByST)) {
+      // Legacy single contract: no holder signature recorded on it, the ST signs as before
+      if (markets.some(awaitsStSignature) || (project.contract && !project.contract.signedByST)) {
         rules.push({ role: 'ST', action: 'Signer le(s) contrat(s) (signature technique)' });
       }
-      if (
-        markets.some(
-          m =>
-            m.contract?.signedByHolder &&
-            m.contract?.signedByST &&
-            m.contract?.marketApproved &&
-            !m.contract?.budgetApproved
-        )
-      ) {
+      if (markets.some(awaitsSbBudget)) {
         rules.push({ role: 'SB', action: 'Approuver l’engagement budgétaire' });
       }
       const smSteps = markets.map(smContractingStep).filter((step): step is string => !!step);

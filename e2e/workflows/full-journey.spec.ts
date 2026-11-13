@@ -256,7 +256,7 @@ test('Full DAO journey: ST draft → SM/CE/SB handoffs → Ordre de Service', as
       smPage.getByText(/Suivi de la contractualisation/i),
     ).toBeVisible({ timeout: 15_000 });
     await expect(
-      smPage.getByRole('button', { name: /Signer par le Titulaire/i }).first(),
+      smPage.getByRole('button', { name: /Enregistrer la signature du titulaire/i }).first(),
     ).toBeVisible({ timeout: 20_000 });
   });
 
@@ -277,7 +277,7 @@ test('Full DAO journey: ST draft → SM/CE/SB handoffs → Ordre de Service', as
 
   await test.step('SM signs the market on behalf of the holder', async () => {
     await smPage
-      .getByRole('button', { name: /Signer par le Titulaire/i })
+      .getByRole('button', { name: /Enregistrer la signature du titulaire/i })
       .first()
       .click();
 
@@ -294,7 +294,7 @@ test('Full DAO journey: ST draft → SM/CE/SB handoffs → Ordre de Service', as
     await confirm.click();
 
     await expect(
-      smPage.getByRole('button', { name: /Signer par le Titulaire/i }),
+      smPage.getByRole('button', { name: /Enregistrer la signature du titulaire/i }),
     ).toBeHidden({ timeout: 20_000 });
   });
 

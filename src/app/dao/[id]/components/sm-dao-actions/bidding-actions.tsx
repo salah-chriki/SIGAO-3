@@ -23,13 +23,12 @@ export function BiddingActions({ project, handleEndBidding }: BiddingActionsProp
   }, [project.history]);
 
   return (
-    <div className="space-y-4">
-      <h4 className="font-semibold">Gestion de l’appel d’offres</h4>
-      <div className="flex flex-wrap items-start gap-4">
-        <ActionDialogWithDate
+    <>
+      {/* The task and its consequence are the Action panel's title and "Et ensuite ?" */}
+      <ActionDialogWithDate
           triggerButton={
             <Button>
-              <FileClock className="mr-2 h-4 w-4" />
+              <FileClock aria-hidden="true" />
               Clôturer et passer à l’attribution
             </Button>
           }
@@ -37,10 +36,8 @@ export function BiddingActions({ project, handleEndBidding }: BiddingActionsProp
           description="La période de soumission prend fin : plus aucune offre ne pourra être reçue. Le dossier passe à l’étape « Attribution »."
           onConfirm={date => handleEndBidding(date)}
           lastActionDate={lastActionDate}
-          confirmButtonText="Clôturer"
+          confirmButtonText="Clôturer l’appel d’offres"
         />
-      </div>
-      <p className="text-sm text-muted-foreground">Mettez fin à la période de soumission pour évaluer les offres.</p>
-    </div>
+    </>
   );
 }

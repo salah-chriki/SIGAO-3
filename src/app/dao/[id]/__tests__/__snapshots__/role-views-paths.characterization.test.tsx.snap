@@ -226,8 +226,10 @@ exports[`revisions are marked treated by the action > a CE revision still untrea
 [tab: Échéancier]
 [tab: Historique 2 événements]
 ## Action
-### Votre décision
-Validez l’appel d’offres ou demandez des révisions.
+À vous d’agir
+[button: Documents du dossier]
+### Examiner et valider le DAO
+Consultez les pièces requises, vérifiez le dossier, puis validez-le ou demandez des révisions.
 ### Ce que vous validez
 Estimation totale 300 000,00 MAD ( 2 lots)
 Lot 1 : Chambres froides A 200 000,00 MAD
@@ -236,9 +238,12 @@ Référence 12/2026
 Nature Travaux
 Mode de passation Appel d’offres ouvert
 Lancement prévu 01/04/2026
+#### Et ensuite ?
+Si vous validez , le dossier passe au Service Budget, qui valide l’estimation avant la publication.
+Si vous demandez des révisions , le dossier retourne au Service Marché avec vos remarques ; il vous sera soumis à nouveau.
 Consultez encore 2 documents pour pouvoir décider.
-[button: Valider l’appel d’offres (disabled)]
 [button: Demander des révisions (disabled)]
+[button: Valider l’appel d’offres (disabled)]
 ### Documents à consulter
 0 sur 2 consulté. Requis avant de valider ou de retourner le DAO.
 CPS.pdf

@@ -8,6 +8,7 @@ import { getApiBaseUrl } from '@/lib/api-config';
 import { useProjectStore } from './project-store';
 import { useProjectMasterStore } from './project-master-store';
 import { useNotificationStore } from './notification-store';
+import { useAlertStore } from './alert-store';
 import { useDirectionStore } from './direction-store';
 import { useDivisionStore } from './division-store';
 import { fetchFromApi, mutateApi } from '@/lib/api';
@@ -88,6 +89,7 @@ function clearClientSession() {
   useProjectStore.getState().reset();
   useProjectMasterStore.getState().reset();
   useNotificationStore.getState().reset();
+  useAlertStore.getState().reset();
   useDirectionStore.getState().reset();
   useDivisionStore.getState().reset();
   useAuthStore.getState().reset();

@@ -8,6 +8,7 @@ import { useAuthStore } from '@/stores/auth-store';
 import type { Document } from '@/lib/types';
 import { isFlagOn } from '@/lib/feature-flags';
 import { createAuthHeaders } from '@/lib/auth-utils';
+import { invalidateAlerts } from '@/stores/alert-store';
 
 interface ConsultationRecord {
   documentId: string;
@@ -102,6 +103,7 @@ function useServerDocumentConsultation(projectId: string, active: boolean) {
         });
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
         recorded = true;
+        invalidateAlerts(); // one piece fewer to read before validating
       } catch (error) {
         console.warn('Failed to record the read:', error);
         // take the optimistic "read" back now, not when the refetch lands: a retry must not find it already read

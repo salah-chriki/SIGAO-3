@@ -3,9 +3,7 @@
 exports[`BiddingActions > tendering 1`] = `
 {
   "asRendered": {
-    "initial": "#### Gestion de l’appel d’offres
-[button: Clôturer et passer à l’attribution]
-Mettez fin à la période de soumission pour évaluer les offres.",
+    "initial": "[button: Clôturer et passer à l’attribution]",
     "steps": {
       "Clôturer et passer à l’attribution": {
         "calls": {
@@ -15,14 +13,14 @@ Mettez fin à la période de soumission pour évaluer les offres.",
             ],
           ],
         },
-        "confirm": "Clôturer",
+        "confirm": "Clôturer l’appel d’offres",
         "dialog": "## Clôturer l’appel d’offres ?
 La période de soumission prend fin : plus aucune offre ne pourra être reçue. Le dossier passe à l’étape « Attribution ».
 Date de l’action (obligatoire)
-Saisissez la date ou choisissez-la dans le calendrier.
+Entre le 03/02/2026 et aujourd’hui.
 [date: Date de l’action* (obligatoire) = "2026-04-15"]
 [button: Annuler]
-[button: Clôturer]
+[button: Clôturer l’appel d’offres]
 [button: Fermer]",
         "sent": [],
         "toasts": [],
@@ -30,9 +28,7 @@ Saisissez la date ou choisissez-la dans le calendrier.
     },
   },
   "withFieldsFilled": {
-    "initial": "#### Gestion de l’appel d’offres
-[button: Clôturer et passer à l’attribution]
-Mettez fin à la période de soumission pour évaluer les offres.",
+    "initial": "[button: Clôturer et passer à l’attribution]",
     "steps": {
       "Clôturer et passer à l’attribution": {
         "calls": {
@@ -42,14 +38,14 @@ Mettez fin à la période de soumission pour évaluer les offres.",
             ],
           ],
         },
-        "confirm": "Clôturer",
+        "confirm": "Clôturer l’appel d’offres",
         "dialog": "## Clôturer l’appel d’offres ?
 La période de soumission prend fin : plus aucune offre ne pourra être reçue. Le dossier passe à l’étape « Attribution ».
 Date de l’action (obligatoire)
-Saisissez la date ou choisissez-la dans le calendrier.
+Entre le 03/02/2026 et aujourd’hui.
 [date: Date de l’action* (obligatoire) = "2026-04-15"]
 [button: Annuler]
-[button: Clôturer]
+[button: Clôturer l’appel d’offres]
 [button: Fermer]",
         "sent": [],
         "toasts": [],
@@ -62,32 +58,26 @@ Saisissez la date ou choisissez-la dans le calendrier.
 exports[`ContractingActions, market 1 at each contract step (market 2 untouched) > a budget rejected by SB 1`] = `
 {
   "initial": "### Suivi de la contractualisation
-Marché M-001/2026
-Alpha 1
-2 étape s sur 8
-Signature du titulaire (SM) : fait
-Signature Technique (ST) : fait
-Approbation marché (SM) À faire
-Engagement Budgétaire (SB) Rejeté
-Notification au prestataire (SM) : à venir
-Remise du marché (SM) : à venir
-Dépôt caution définitive (SM) : à venir
-Ordre de Service (SM) : à venir
-[button: Approuver le Marché]
-Marché M-002/2026
-Beta 2
+2 marchés à traiter
+#### Marché M-001/2026
+Alpha 1 · Lot 1 · 180 000,00 MAD
+À vous
+2 étapes sur 8
+Engagement budgétaire rejeté par le Service budget : Crédits insuffisants
+Prochaine étape : Approbation marché
+Dernière étape faite : Signature Technique
+[button: Approuver le marché]
+[button: Détail des 8 étapes : Marché M-001/2026]
+#### Marché M-002/2026
+Beta 2 · Lot 2 · 95 000,00 MAD
+À vous
 0 étape sur 8
-Signature du titulaire (SM) À faire
-Signature Technique (ST) : à venir
-Approbation marché (SM) : à venir
-Engagement Budgétaire (SB) : à venir
-Notification au prestataire (SM) : à venir
-Remise du marché (SM) : à venir
-Dépôt caution définitive (SM) : à venir
-Ordre de Service (SM) : à venir
-[button: Signer par le titulaire]",
+Prochaine étape : Signature du titulaire
+Première étape du marché.
+[button: Enregistrer la signature du titulaire]
+[button: Détail des 8 étapes : Marché M-002/2026]",
   "steps": {
-    "Approuver le Marché": {
+    "Approuver le marché": {
       "calls": {
         "handleApproveMarket": [
           [
@@ -96,19 +86,29 @@ Ordre de Service (SM) : à venir
           ],
         ],
       },
-      "confirm": "Confirmer",
-      "dialog": "## Approuver M-001/2026 ?
-Vous êtes sur le point d’approuver ce marché.
+      "confirm": "Approuver le marché",
+      "dialog": "## Approuver le marché M-001/2026 ?
+Le marché, signé par le titulaire et le Service Technique, sera approuvé puis soumis à l’approbation budgétaire.
 Date de l’action (obligatoire)
-Saisissez la date ou choisissez-la dans le calendrier.
+Entre le 03/02/2026 et aujourd’hui.
 [date: Date de l’action* (obligatoire) = "2026-04-15"]
 [button: Annuler]
-[button: Confirmer]
+[button: Approuver le marché]
 [button: Fermer]",
       "sent": [],
       "toasts": [],
     },
-    "Signer par le titulaire": {
+    "Détail des 8 étapes : Marché M-001/2026": {
+      "calls": {},
+      "sent": [],
+      "toasts": [],
+    },
+    "Détail des 8 étapes : Marché M-002/2026": {
+      "calls": {},
+      "sent": [],
+      "toasts": [],
+    },
+    "Enregistrer la signature du titulaire": {
       "calls": {
         "handleHolderSignature": [
           [
@@ -118,17 +118,17 @@ Saisissez la date ou choisissez-la dans le calendrier.
           ],
         ],
       },
-      "confirm": "Confirmer la signature",
-      "dialog": "## Signature du titulaire M-002/2026
-Vous êtes sur le point de valider la signature du titulaire et d’assigner la référence du marché.
+      "confirm": "Enregistrer la signature",
+      "dialog": "## Enregistrer la signature du titulaire ?
+La signature du titulaire (Beta 2) sera enregistrée et la référence ci-dessous attribuée au marché.
 Référence du marché (obligatoire)
 Obligatoire et unique.
 [text: Référence du marché* (obligatoire) = "Texte de test"]
 Date de l’action (obligatoire)
-Saisissez la date ou choisissez-la dans le calendrier.
+Entre le 03/02/2026 et aujourd’hui.
 [date: Date de l’action* (obligatoire) = "2026-04-15"]
 [button: Annuler]
-[button: Confirmer la signature]
+[button: Enregistrer la signature]
 [button: Fermer]",
       "sent": [],
       "toasts": [],
@@ -140,32 +140,35 @@ Saisissez la date ou choisissez-la dans le calendrier.
 exports[`ContractingActions, market 1 at each contract step (market 2 untouched) > every step done 1`] = `
 {
   "initial": "### Suivi de la contractualisation
-Marché M-001/2026
-Alpha 1
-7 étape s sur 8
-Signature du titulaire (SM) : fait
-Signature Technique (ST) : fait
-Approbation marché (SM) : fait
-Engagement Budgétaire (SB) : fait
-Notification au prestataire (SM) : fait
-Remise du marché (SM) : fait
-Dépôt caution définitive (SM) : fait
-Ordre de Service (SM) À faire
-[button: Émettre Ordre Service]
-Marché M-002/2026
-Beta 2
+2 marchés à traiter
+#### Marché M-001/2026
+Alpha 1 · Lot 1 · 180 000,00 MAD
+À vous
+7 étapes sur 8
+Prochaine étape : Ordre de Service
+Dernière étape faite : Dépôt caution définitive
+[button: Émettre l’ordre de service]
+[button: Détail des 8 étapes : Marché M-001/2026]
+#### Marché M-002/2026
+Beta 2 · Lot 2 · 95 000,00 MAD
+À vous
 0 étape sur 8
-Signature du titulaire (SM) À faire
-Signature Technique (ST) : à venir
-Approbation marché (SM) : à venir
-Engagement Budgétaire (SB) : à venir
-Notification au prestataire (SM) : à venir
-Remise du marché (SM) : à venir
-Dépôt caution définitive (SM) : à venir
-Ordre de Service (SM) : à venir
-[button: Signer par le titulaire]",
+Prochaine étape : Signature du titulaire
+Première étape du marché.
+[button: Enregistrer la signature du titulaire]
+[button: Détail des 8 étapes : Marché M-002/2026]",
   "steps": {
-    "Signer par le titulaire": {
+    "Détail des 8 étapes : Marché M-001/2026": {
+      "calls": {},
+      "sent": [],
+      "toasts": [],
+    },
+    "Détail des 8 étapes : Marché M-002/2026": {
+      "calls": {},
+      "sent": [],
+      "toasts": [],
+    },
+    "Enregistrer la signature du titulaire": {
       "calls": {
         "handleHolderSignature": [
           [
@@ -175,22 +178,22 @@ Ordre de Service (SM) : à venir
           ],
         ],
       },
-      "confirm": "Confirmer la signature",
-      "dialog": "## Signature du titulaire M-002/2026
-Vous êtes sur le point de valider la signature du titulaire et d’assigner la référence du marché.
+      "confirm": "Enregistrer la signature",
+      "dialog": "## Enregistrer la signature du titulaire ?
+La signature du titulaire (Beta 2) sera enregistrée et la référence ci-dessous attribuée au marché.
 Référence du marché (obligatoire)
 Obligatoire et unique.
 [text: Référence du marché* (obligatoire) = "Texte de test"]
 Date de l’action (obligatoire)
-Saisissez la date ou choisissez-la dans le calendrier.
+Entre le 03/02/2026 et aujourd’hui.
 [date: Date de l’action* (obligatoire) = "2026-04-15"]
 [button: Annuler]
-[button: Confirmer la signature]
+[button: Enregistrer la signature]
 [button: Fermer]",
       "sent": [],
       "toasts": [],
     },
-    "Émettre Ordre Service": {
+    "Émettre l’ordre de service": {
       "calls": {
         "handleStartExecution": [
           [
@@ -200,15 +203,17 @@ Saisissez la date ou choisissez-la dans le calendrier.
           ],
         ],
       },
-      "confirm": "Confirmer",
-      "dialog": "## Démarrer exécution M-001/2026 ?
-Un ordre de service sera émis pour ce marché. Veuillez renseigner les dates.
-Date de notification OS
-[button: 15 avril 2026]
-Date de commencement des travaux (effet de service)
-[button: 15 avril 2026]
+      "confirm": "Émettre l’ordre de service",
+      "dialog": "## Émettre l’ordre de service du marché M-001/2026 ?
+L’ordre de service lance l’exécution du marché. Indiquez sa date de notification et la date de commencement des prestations.
+Date de notification de l’ordre de service (obligatoire)
+Entre le 03/02/2026 et aujourd’hui.
+[date: Date de notification de l’ordre de service* (obligatoire) = "2026-04-15"]
+Date de commencement des prestations (obligatoire)
+Le jour de la notification ou plus tard.
+[date: Date de commencement des prestations* (obligatoire) = "2026-04-15"]
 [button: Annuler]
-[button: Confirmer]
+[button: Émettre l’ordre de service]
 [button: Fermer]",
       "sent": [],
       "toasts": [],
@@ -219,61 +224,57 @@ Date de commencement des travaux (effet de service)
 
 exports[`ContractingActions, market 1 at each contract step (market 2 untouched) > isLoading disables the actions 1`] = `
 "### Suivi de la contractualisation
-Marché M-001/2026
-Alpha 1
+2 marchés à traiter
+#### Marché M-001/2026
+Alpha 1 · Lot 1 · 180 000,00 MAD
+À vous
 0 étape sur 8
-Signature du titulaire (SM) À faire
-Signature Technique (ST) : à venir
-Approbation marché (SM) : à venir
-Engagement Budgétaire (SB) : à venir
-Notification au prestataire (SM) : à venir
-Remise du marché (SM) : à venir
-Dépôt caution définitive (SM) : à venir
-Ordre de Service (SM) : à venir
-[button: Signer par le titulaire (disabled)]
-Marché M-002/2026
-Beta 2
+Prochaine étape : Signature du titulaire
+Première étape du marché.
+[button: Enregistrer la signature du titulaire (disabled)]
+[button: Détail des 8 étapes : Marché M-001/2026]
+#### Marché M-002/2026
+Beta 2 · Lot 2 · 95 000,00 MAD
+À vous
 0 étape sur 8
-Signature du titulaire (SM) À faire
-Signature Technique (ST) : à venir
-Approbation marché (SM) : à venir
-Engagement Budgétaire (SB) : à venir
-Notification au prestataire (SM) : à venir
-Remise du marché (SM) : à venir
-Dépôt caution définitive (SM) : à venir
-Ordre de Service (SM) : à venir
-[button: Signer par le titulaire (disabled)]"
+Prochaine étape : Signature du titulaire
+Première étape du marché.
+[button: Enregistrer la signature du titulaire (disabled)]
+[button: Détail des 8 étapes : Marché M-002/2026]"
 `;
 
 exports[`ContractingActions, market 1 at each contract step (market 2 untouched) > nothing signed 1`] = `
 {
   "initial": "### Suivi de la contractualisation
-Marché M-001/2026
-Alpha 1
+2 marchés à traiter
+#### Marché M-001/2026
+Alpha 1 · Lot 1 · 180 000,00 MAD
+À vous
 0 étape sur 8
-Signature du titulaire (SM) À faire
-Signature Technique (ST) : à venir
-Approbation marché (SM) : à venir
-Engagement Budgétaire (SB) : à venir
-Notification au prestataire (SM) : à venir
-Remise du marché (SM) : à venir
-Dépôt caution définitive (SM) : à venir
-Ordre de Service (SM) : à venir
-[button: Signer par le titulaire]
-Marché M-002/2026
-Beta 2
+Prochaine étape : Signature du titulaire
+Première étape du marché.
+[button: Enregistrer la signature du titulaire]
+[button: Détail des 8 étapes : Marché M-001/2026]
+#### Marché M-002/2026
+Beta 2 · Lot 2 · 95 000,00 MAD
+À vous
 0 étape sur 8
-Signature du titulaire (SM) À faire
-Signature Technique (ST) : à venir
-Approbation marché (SM) : à venir
-Engagement Budgétaire (SB) : à venir
-Notification au prestataire (SM) : à venir
-Remise du marché (SM) : à venir
-Dépôt caution définitive (SM) : à venir
-Ordre de Service (SM) : à venir
-[button: Signer par le titulaire]",
+Prochaine étape : Signature du titulaire
+Première étape du marché.
+[button: Enregistrer la signature du titulaire]
+[button: Détail des 8 étapes : Marché M-002/2026]",
   "steps": {
-    "Signer par le titulaire": {
+    "Détail des 8 étapes : Marché M-001/2026": {
+      "calls": {},
+      "sent": [],
+      "toasts": [],
+    },
+    "Détail des 8 étapes : Marché M-002/2026": {
+      "calls": {},
+      "sent": [],
+      "toasts": [],
+    },
+    "Enregistrer la signature du titulaire": {
       "calls": {
         "handleHolderSignature": [
           [
@@ -283,22 +284,22 @@ Ordre de Service (SM) : à venir
           ],
         ],
       },
-      "confirm": "Confirmer la signature",
-      "dialog": "## Signature du titulaire M-001/2026
-Vous êtes sur le point de valider la signature du titulaire et d’assigner la référence du marché.
+      "confirm": "Enregistrer la signature",
+      "dialog": "## Enregistrer la signature du titulaire ?
+La signature du titulaire (Alpha 1) sera enregistrée et la référence ci-dessous attribuée au marché.
 Référence du marché (obligatoire)
 Obligatoire et unique.
 [text: Référence du marché* (obligatoire) = "Texte de test"]
 Date de l’action (obligatoire)
-Saisissez la date ou choisissez-la dans le calendrier.
+Entre le 03/02/2026 et aujourd’hui.
 [date: Date de l’action* (obligatoire) = "2026-04-15"]
 [button: Annuler]
-[button: Confirmer la signature]
+[button: Enregistrer la signature]
 [button: Fermer]",
       "sent": [],
       "toasts": [],
     },
-    "Signer par le titulaire #2": {
+    "Enregistrer la signature du titulaire #2": {
       "calls": {
         "handleHolderSignature": [
           [
@@ -308,17 +309,17 @@ Saisissez la date ou choisissez-la dans le calendrier.
           ],
         ],
       },
-      "confirm": "Confirmer la signature",
-      "dialog": "## Signature du titulaire M-002/2026
-Vous êtes sur le point de valider la signature du titulaire et d’assigner la référence du marché.
+      "confirm": "Enregistrer la signature",
+      "dialog": "## Enregistrer la signature du titulaire ?
+La signature du titulaire (Beta 2) sera enregistrée et la référence ci-dessous attribuée au marché.
 Référence du marché (obligatoire)
 Obligatoire et unique.
 [text: Référence du marché* (obligatoire) = "Texte de test"]
 Date de l’action (obligatoire)
-Saisissez la date ou choisissez-la dans le calendrier.
+Entre le 03/02/2026 et aujourd’hui.
 [date: Date de l’action* (obligatoire) = "2026-04-15"]
 [button: Annuler]
-[button: Confirmer la signature]
+[button: Enregistrer la signature]
 [button: Fermer]",
       "sent": [],
       "toasts": [],
@@ -330,32 +331,25 @@ Saisissez la date ou choisissez-la dans le calendrier.
 exports[`ContractingActions, market 1 at each contract step (market 2 untouched) > up to approvalNotified 1`] = `
 {
   "initial": "### Suivi de la contractualisation
-Marché M-001/2026
-Alpha 1
-5 étape s sur 8
-Signature du titulaire (SM) : fait
-Signature Technique (ST) : fait
-Approbation marché (SM) : fait
-Engagement Budgétaire (SB) : fait
-Notification au prestataire (SM) : fait
-Remise du marché (SM) À faire
-Dépôt caution définitive (SM) : à venir
-Ordre de Service (SM) : à venir
-[button: Confirmer Remise Marché]
-Marché M-002/2026
-Beta 2
+2 marchés à traiter
+#### Marché M-001/2026
+Alpha 1 · Lot 1 · 180 000,00 MAD
+À vous
+5 étapes sur 8
+Prochaine étape : Remise du marché
+Dernière étape faite : Notification au prestataire
+[button: Confirmer la remise du marché]
+[button: Détail des 8 étapes : Marché M-001/2026]
+#### Marché M-002/2026
+Beta 2 · Lot 2 · 95 000,00 MAD
+À vous
 0 étape sur 8
-Signature du titulaire (SM) À faire
-Signature Technique (ST) : à venir
-Approbation marché (SM) : à venir
-Engagement Budgétaire (SB) : à venir
-Notification au prestataire (SM) : à venir
-Remise du marché (SM) : à venir
-Dépôt caution définitive (SM) : à venir
-Ordre de Service (SM) : à venir
-[button: Signer par le titulaire]",
+Prochaine étape : Signature du titulaire
+Première étape du marché.
+[button: Enregistrer la signature du titulaire]
+[button: Détail des 8 étapes : Marché M-002/2026]",
   "steps": {
-    "Confirmer Remise Marché": {
+    "Confirmer la remise du marché": {
       "calls": {
         "handleConfirmMarketHandover": [
           [
@@ -364,19 +358,29 @@ Ordre de Service (SM) : à venir
           ],
         ],
       },
-      "confirm": "Confirmer",
-      "dialog": "## Confirmer remise M-001/2026 ?
-Vous confirmez que le marché a été remis au prestataire.
+      "confirm": "Confirmer la remise",
+      "dialog": "## Confirmer la remise du marché M-001/2026 ?
+Vous confirmez que le marché a été remis au prestataire, qui l’a signé.
 Date de l’action (obligatoire)
-Saisissez la date ou choisissez-la dans le calendrier.
+Entre le 03/02/2026 et aujourd’hui.
 [date: Date de l’action* (obligatoire) = "2026-04-15"]
 [button: Annuler]
-[button: Confirmer]
+[button: Confirmer la remise]
 [button: Fermer]",
       "sent": [],
       "toasts": [],
     },
-    "Signer par le titulaire": {
+    "Détail des 8 étapes : Marché M-001/2026": {
+      "calls": {},
+      "sent": [],
+      "toasts": [],
+    },
+    "Détail des 8 étapes : Marché M-002/2026": {
+      "calls": {},
+      "sent": [],
+      "toasts": [],
+    },
+    "Enregistrer la signature du titulaire": {
       "calls": {
         "handleHolderSignature": [
           [
@@ -386,17 +390,17 @@ Saisissez la date ou choisissez-la dans le calendrier.
           ],
         ],
       },
-      "confirm": "Confirmer la signature",
-      "dialog": "## Signature du titulaire M-002/2026
-Vous êtes sur le point de valider la signature du titulaire et d’assigner la référence du marché.
+      "confirm": "Enregistrer la signature",
+      "dialog": "## Enregistrer la signature du titulaire ?
+La signature du titulaire (Beta 2) sera enregistrée et la référence ci-dessous attribuée au marché.
 Référence du marché (obligatoire)
 Obligatoire et unique.
 [text: Référence du marché* (obligatoire) = "Texte de test"]
 Date de l’action (obligatoire)
-Saisissez la date ou choisissez-la dans le calendrier.
+Entre le 03/02/2026 et aujourd’hui.
 [date: Date de l’action* (obligatoire) = "2026-04-15"]
 [button: Annuler]
-[button: Confirmer la signature]
+[button: Enregistrer la signature]
 [button: Fermer]",
       "sent": [],
       "toasts": [],
@@ -408,33 +412,26 @@ Saisissez la date ou choisissez-la dans le calendrier.
 exports[`ContractingActions, market 1 at each contract step (market 2 untouched) > up to budgetApproved 1`] = `
 {
   "initial": "### Suivi de la contractualisation
-Marché M-001/2026
-Alpha 1
-3 étape s sur 8
-Signature du titulaire (SM) : fait
-Signature Technique (ST) : fait
-Approbation marché (SM) À faire
-Engagement Budgétaire (SB) : fait
-Notification au prestataire (SM) : à venir
-Remise du marché (SM) : à venir
-Dépôt caution définitive (SM) : à venir
-Ordre de Service (SM) : à venir
-[button: Approuver le Marché]
-[button: Notifier l’Approbation]
-Marché M-002/2026
-Beta 2
+2 marchés à traiter
+#### Marché M-001/2026
+Alpha 1 · Lot 1 · 180 000,00 MAD
+À vous
+3 étapes sur 8
+Prochaine étape : Approbation marché
+Dernière étape faite : Engagement Budgétaire
+[button: Approuver le marché]
+[button: Notifier l’approbation]
+[button: Détail des 8 étapes : Marché M-001/2026]
+#### Marché M-002/2026
+Beta 2 · Lot 2 · 95 000,00 MAD
+À vous
 0 étape sur 8
-Signature du titulaire (SM) À faire
-Signature Technique (ST) : à venir
-Approbation marché (SM) : à venir
-Engagement Budgétaire (SB) : à venir
-Notification au prestataire (SM) : à venir
-Remise du marché (SM) : à venir
-Dépôt caution définitive (SM) : à venir
-Ordre de Service (SM) : à venir
-[button: Signer par le titulaire]",
+Prochaine étape : Signature du titulaire
+Première étape du marché.
+[button: Enregistrer la signature du titulaire]
+[button: Détail des 8 étapes : Marché M-002/2026]",
   "steps": {
-    "Approuver le Marché": {
+    "Approuver le marché": {
       "calls": {
         "handleApproveMarket": [
           [
@@ -443,40 +440,29 @@ Ordre de Service (SM) : à venir
           ],
         ],
       },
-      "confirm": "Confirmer",
-      "dialog": "## Approuver M-001/2026 ?
-Vous êtes sur le point d’approuver ce marché.
+      "confirm": "Approuver le marché",
+      "dialog": "## Approuver le marché M-001/2026 ?
+Le marché, signé par le titulaire et le Service Technique, sera approuvé puis soumis à l’approbation budgétaire.
 Date de l’action (obligatoire)
-Saisissez la date ou choisissez-la dans le calendrier.
+Entre le 03/02/2026 et aujourd’hui.
 [date: Date de l’action* (obligatoire) = "2026-04-15"]
 [button: Annuler]
-[button: Confirmer]
+[button: Approuver le marché]
 [button: Fermer]",
       "sent": [],
       "toasts": [],
     },
-    "Notifier l’Approbation": {
-      "calls": {
-        "handleNotifyApproval": [
-          [
-            "Date(2026-04-14T23:00:00.000Z)",
-            "m-1",
-          ],
-        ],
-      },
-      "confirm": "Confirmer",
-      "dialog": "## Notifier M-001/2026 ?
-Une notification sera envoyée au titulaire.
-Date de l’action (obligatoire)
-Saisissez la date ou choisissez-la dans le calendrier.
-[date: Date de l’action* (obligatoire) = "2026-04-15"]
-[button: Annuler]
-[button: Confirmer]
-[button: Fermer]",
+    "Détail des 8 étapes : Marché M-001/2026": {
+      "calls": {},
       "sent": [],
       "toasts": [],
     },
-    "Signer par le titulaire": {
+    "Détail des 8 étapes : Marché M-002/2026": {
+      "calls": {},
+      "sent": [],
+      "toasts": [],
+    },
+    "Enregistrer la signature du titulaire": {
       "calls": {
         "handleHolderSignature": [
           [
@@ -486,17 +472,38 @@ Saisissez la date ou choisissez-la dans le calendrier.
           ],
         ],
       },
-      "confirm": "Confirmer la signature",
-      "dialog": "## Signature du titulaire M-002/2026
-Vous êtes sur le point de valider la signature du titulaire et d’assigner la référence du marché.
+      "confirm": "Enregistrer la signature",
+      "dialog": "## Enregistrer la signature du titulaire ?
+La signature du titulaire (Beta 2) sera enregistrée et la référence ci-dessous attribuée au marché.
 Référence du marché (obligatoire)
 Obligatoire et unique.
 [text: Référence du marché* (obligatoire) = "Texte de test"]
 Date de l’action (obligatoire)
-Saisissez la date ou choisissez-la dans le calendrier.
+Entre le 03/02/2026 et aujourd’hui.
 [date: Date de l’action* (obligatoire) = "2026-04-15"]
 [button: Annuler]
-[button: Confirmer la signature]
+[button: Enregistrer la signature]
+[button: Fermer]",
+      "sent": [],
+      "toasts": [],
+    },
+    "Notifier l’approbation": {
+      "calls": {
+        "handleNotifyApproval": [
+          [
+            "Date(2026-04-14T23:00:00.000Z)",
+            "m-1",
+          ],
+        ],
+      },
+      "confirm": "Notifier l’approbation",
+      "dialog": "## Notifier l’approbation du marché M-001/2026 ?
+La notification de l’approbation au titulaire sera enregistrée à cette date.
+Date de l’action (obligatoire)
+Entre le 03/02/2026 et aujourd’hui.
+[date: Date de l’action* (obligatoire) = "2026-04-15"]
+[button: Annuler]
+[button: Notifier l’approbation]
 [button: Fermer]",
       "sent": [],
       "toasts": [],
@@ -508,53 +515,35 @@ Saisissez la date ou choisissez-la dans le calendrier.
 exports[`ContractingActions, market 1 at each contract step (market 2 untouched) > up to marketApproved 1`] = `
 {
   "initial": "### Suivi de la contractualisation
-Marché M-001/2026
-Alpha 1
-4 étape s sur 8
-Signature du titulaire (SM) : fait
-Signature Technique (ST) : fait
-Approbation marché (SM) : fait
-Engagement Budgétaire (SB) : fait
-Notification au prestataire (SM) À faire
-Remise du marché (SM) : à venir
-Dépôt caution définitive (SM) : à venir
-Ordre de Service (SM) : à venir
-[button: Notifier l’Approbation]
-Marché M-002/2026
-Beta 2
+2 marchés à traiter
+#### Marché M-001/2026
+Alpha 1 · Lot 1 · 180 000,00 MAD
+À vous
+4 étapes sur 8
+Prochaine étape : Notification au prestataire
+Dernière étape faite : Engagement Budgétaire
+[button: Notifier l’approbation]
+[button: Détail des 8 étapes : Marché M-001/2026]
+#### Marché M-002/2026
+Beta 2 · Lot 2 · 95 000,00 MAD
+À vous
 0 étape sur 8
-Signature du titulaire (SM) À faire
-Signature Technique (ST) : à venir
-Approbation marché (SM) : à venir
-Engagement Budgétaire (SB) : à venir
-Notification au prestataire (SM) : à venir
-Remise du marché (SM) : à venir
-Dépôt caution définitive (SM) : à venir
-Ordre de Service (SM) : à venir
-[button: Signer par le titulaire]",
+Prochaine étape : Signature du titulaire
+Première étape du marché.
+[button: Enregistrer la signature du titulaire]
+[button: Détail des 8 étapes : Marché M-002/2026]",
   "steps": {
-    "Notifier l’Approbation": {
-      "calls": {
-        "handleNotifyApproval": [
-          [
-            "Date(2026-04-14T23:00:00.000Z)",
-            "m-1",
-          ],
-        ],
-      },
-      "confirm": "Confirmer",
-      "dialog": "## Notifier M-001/2026 ?
-Une notification sera envoyée au titulaire.
-Date de l’action (obligatoire)
-Saisissez la date ou choisissez-la dans le calendrier.
-[date: Date de l’action* (obligatoire) = "2026-04-15"]
-[button: Annuler]
-[button: Confirmer]
-[button: Fermer]",
+    "Détail des 8 étapes : Marché M-001/2026": {
+      "calls": {},
       "sent": [],
       "toasts": [],
     },
-    "Signer par le titulaire": {
+    "Détail des 8 étapes : Marché M-002/2026": {
+      "calls": {},
+      "sent": [],
+      "toasts": [],
+    },
+    "Enregistrer la signature du titulaire": {
       "calls": {
         "handleHolderSignature": [
           [
@@ -564,17 +553,38 @@ Saisissez la date ou choisissez-la dans le calendrier.
           ],
         ],
       },
-      "confirm": "Confirmer la signature",
-      "dialog": "## Signature du titulaire M-002/2026
-Vous êtes sur le point de valider la signature du titulaire et d’assigner la référence du marché.
+      "confirm": "Enregistrer la signature",
+      "dialog": "## Enregistrer la signature du titulaire ?
+La signature du titulaire (Beta 2) sera enregistrée et la référence ci-dessous attribuée au marché.
 Référence du marché (obligatoire)
 Obligatoire et unique.
 [text: Référence du marché* (obligatoire) = "Texte de test"]
 Date de l’action (obligatoire)
-Saisissez la date ou choisissez-la dans le calendrier.
+Entre le 03/02/2026 et aujourd’hui.
 [date: Date de l’action* (obligatoire) = "2026-04-15"]
 [button: Annuler]
-[button: Confirmer la signature]
+[button: Enregistrer la signature]
+[button: Fermer]",
+      "sent": [],
+      "toasts": [],
+    },
+    "Notifier l’approbation": {
+      "calls": {
+        "handleNotifyApproval": [
+          [
+            "Date(2026-04-14T23:00:00.000Z)",
+            "m-1",
+          ],
+        ],
+      },
+      "confirm": "Notifier l’approbation",
+      "dialog": "## Notifier l’approbation du marché M-001/2026 ?
+La notification de l’approbation au titulaire sera enregistrée à cette date.
+Date de l’action (obligatoire)
+Entre le 03/02/2026 et aujourd’hui.
+[date: Date de l’action* (obligatoire) = "2026-04-15"]
+[button: Annuler]
+[button: Notifier l’approbation]
 [button: Fermer]",
       "sent": [],
       "toasts": [],
@@ -586,53 +596,35 @@ Saisissez la date ou choisissez-la dans le calendrier.
 exports[`ContractingActions, market 1 at each contract step (market 2 untouched) > up to marketVisa 1`] = `
 {
   "initial": "### Suivi de la contractualisation
-Marché M-001/2026
-Alpha 1
-4 étape s sur 8
-Signature du titulaire (SM) : fait
-Signature Technique (ST) : fait
-Approbation marché (SM) : fait
-Engagement Budgétaire (SB) : fait
-Notification au prestataire (SM) À faire
-Remise du marché (SM) : à venir
-Dépôt caution définitive (SM) : à venir
-Ordre de Service (SM) : à venir
-[button: Notifier l’Approbation]
-Marché M-002/2026
-Beta 2
+2 marchés à traiter
+#### Marché M-001/2026
+Alpha 1 · Lot 1 · 180 000,00 MAD
+À vous
+4 étapes sur 8
+Prochaine étape : Notification au prestataire
+Dernière étape faite : Engagement Budgétaire
+[button: Notifier l’approbation]
+[button: Détail des 8 étapes : Marché M-001/2026]
+#### Marché M-002/2026
+Beta 2 · Lot 2 · 95 000,00 MAD
+À vous
 0 étape sur 8
-Signature du titulaire (SM) À faire
-Signature Technique (ST) : à venir
-Approbation marché (SM) : à venir
-Engagement Budgétaire (SB) : à venir
-Notification au prestataire (SM) : à venir
-Remise du marché (SM) : à venir
-Dépôt caution définitive (SM) : à venir
-Ordre de Service (SM) : à venir
-[button: Signer par le titulaire]",
+Prochaine étape : Signature du titulaire
+Première étape du marché.
+[button: Enregistrer la signature du titulaire]
+[button: Détail des 8 étapes : Marché M-002/2026]",
   "steps": {
-    "Notifier l’Approbation": {
-      "calls": {
-        "handleNotifyApproval": [
-          [
-            "Date(2026-04-14T23:00:00.000Z)",
-            "m-1",
-          ],
-        ],
-      },
-      "confirm": "Confirmer",
-      "dialog": "## Notifier M-001/2026 ?
-Une notification sera envoyée au titulaire.
-Date de l’action (obligatoire)
-Saisissez la date ou choisissez-la dans le calendrier.
-[date: Date de l’action* (obligatoire) = "2026-04-15"]
-[button: Annuler]
-[button: Confirmer]
-[button: Fermer]",
+    "Détail des 8 étapes : Marché M-001/2026": {
+      "calls": {},
       "sent": [],
       "toasts": [],
     },
-    "Signer par le titulaire": {
+    "Détail des 8 étapes : Marché M-002/2026": {
+      "calls": {},
+      "sent": [],
+      "toasts": [],
+    },
+    "Enregistrer la signature du titulaire": {
       "calls": {
         "handleHolderSignature": [
           [
@@ -642,17 +634,38 @@ Saisissez la date ou choisissez-la dans le calendrier.
           ],
         ],
       },
-      "confirm": "Confirmer la signature",
-      "dialog": "## Signature du titulaire M-002/2026
-Vous êtes sur le point de valider la signature du titulaire et d’assigner la référence du marché.
+      "confirm": "Enregistrer la signature",
+      "dialog": "## Enregistrer la signature du titulaire ?
+La signature du titulaire (Beta 2) sera enregistrée et la référence ci-dessous attribuée au marché.
 Référence du marché (obligatoire)
 Obligatoire et unique.
 [text: Référence du marché* (obligatoire) = "Texte de test"]
 Date de l’action (obligatoire)
-Saisissez la date ou choisissez-la dans le calendrier.
+Entre le 03/02/2026 et aujourd’hui.
 [date: Date de l’action* (obligatoire) = "2026-04-15"]
 [button: Annuler]
-[button: Confirmer la signature]
+[button: Enregistrer la signature]
+[button: Fermer]",
+      "sent": [],
+      "toasts": [],
+    },
+    "Notifier l’approbation": {
+      "calls": {
+        "handleNotifyApproval": [
+          [
+            "Date(2026-04-14T23:00:00.000Z)",
+            "m-1",
+          ],
+        ],
+      },
+      "confirm": "Notifier l’approbation",
+      "dialog": "## Notifier l’approbation du marché M-001/2026 ?
+La notification de l’approbation au titulaire sera enregistrée à cette date.
+Date de l’action (obligatoire)
+Entre le 03/02/2026 et aujourd’hui.
+[date: Date de l’action* (obligatoire) = "2026-04-15"]
+[button: Annuler]
+[button: Notifier l’approbation]
 [button: Fermer]",
       "sent": [],
       "toasts": [],
@@ -664,32 +677,25 @@ Saisissez la date ou choisissez-la dans le calendrier.
 exports[`ContractingActions, market 1 at each contract step (market 2 untouched) > up to prestataireSigned 1`] = `
 {
   "initial": "### Suivi de la contractualisation
-Marché M-001/2026
-Alpha 1
-6 étape s sur 8
-Signature du titulaire (SM) : fait
-Signature Technique (ST) : fait
-Approbation marché (SM) : fait
-Engagement Budgétaire (SB) : fait
-Notification au prestataire (SM) : fait
-Remise du marché (SM) : fait
-Dépôt caution définitive (SM) À faire
-Ordre de Service (SM) : à venir
-[button: Confirmer Dépôt Caution]
-Marché M-002/2026
-Beta 2
+2 marchés à traiter
+#### Marché M-001/2026
+Alpha 1 · Lot 1 · 180 000,00 MAD
+À vous
+6 étapes sur 8
+Prochaine étape : Dépôt caution définitive
+Dernière étape faite : Remise du marché
+[button: Confirmer le dépôt de la caution]
+[button: Détail des 8 étapes : Marché M-001/2026]
+#### Marché M-002/2026
+Beta 2 · Lot 2 · 95 000,00 MAD
+À vous
 0 étape sur 8
-Signature du titulaire (SM) À faire
-Signature Technique (ST) : à venir
-Approbation marché (SM) : à venir
-Engagement Budgétaire (SB) : à venir
-Notification au prestataire (SM) : à venir
-Remise du marché (SM) : à venir
-Dépôt caution définitive (SM) : à venir
-Ordre de Service (SM) : à venir
-[button: Signer par le titulaire]",
+Prochaine étape : Signature du titulaire
+Première étape du marché.
+[button: Enregistrer la signature du titulaire]
+[button: Détail des 8 étapes : Marché M-002/2026]",
   "steps": {
-    "Confirmer Dépôt Caution": {
+    "Confirmer le dépôt de la caution": {
       "calls": {
         "handleConfirmFinalGuarantee": [
           [
@@ -698,19 +704,29 @@ Ordre de Service (SM) : à venir
           ],
         ],
       },
-      "confirm": "Confirmer",
-      "dialog": "## Confirmer caution M-001/2026 ?
-Vous confirmez le dépôt de la caution définitive.
+      "confirm": "Confirmer le dépôt",
+      "dialog": "## Confirmer le dépôt de la caution définitive du marché M-001/2026 ?
+Le dépôt de la caution définitive par le titulaire sera enregistré à cette date.
 Date de l’action (obligatoire)
-Saisissez la date ou choisissez-la dans le calendrier.
+Entre le 03/02/2026 et aujourd’hui.
 [date: Date de l’action* (obligatoire) = "2026-04-15"]
 [button: Annuler]
-[button: Confirmer]
+[button: Confirmer le dépôt]
 [button: Fermer]",
       "sent": [],
       "toasts": [],
     },
-    "Signer par le titulaire": {
+    "Détail des 8 étapes : Marché M-001/2026": {
+      "calls": {},
+      "sent": [],
+      "toasts": [],
+    },
+    "Détail des 8 étapes : Marché M-002/2026": {
+      "calls": {},
+      "sent": [],
+      "toasts": [],
+    },
+    "Enregistrer la signature du titulaire": {
       "calls": {
         "handleHolderSignature": [
           [
@@ -720,17 +736,17 @@ Saisissez la date ou choisissez-la dans le calendrier.
           ],
         ],
       },
-      "confirm": "Confirmer la signature",
-      "dialog": "## Signature du titulaire M-002/2026
-Vous êtes sur le point de valider la signature du titulaire et d’assigner la référence du marché.
+      "confirm": "Enregistrer la signature",
+      "dialog": "## Enregistrer la signature du titulaire ?
+La signature du titulaire (Beta 2) sera enregistrée et la référence ci-dessous attribuée au marché.
 Référence du marché (obligatoire)
 Obligatoire et unique.
 [text: Référence du marché* (obligatoire) = "Texte de test"]
 Date de l’action (obligatoire)
-Saisissez la date ou choisissez-la dans le calendrier.
+Entre le 03/02/2026 et aujourd’hui.
 [date: Date de l’action* (obligatoire) = "2026-04-15"]
 [button: Annuler]
-[button: Confirmer la signature]
+[button: Enregistrer la signature]
 [button: Fermer]",
       "sent": [],
       "toasts": [],
@@ -742,31 +758,35 @@ Saisissez la date ou choisissez-la dans le calendrier.
 exports[`ContractingActions, market 1 at each contract step (market 2 untouched) > up to signedByHolder 1`] = `
 {
   "initial": "### Suivi de la contractualisation
-Marché M-001/2026
-Alpha 1
-1 étape sur 8
-Signature du titulaire (SM) : fait
-Signature Technique (ST) À faire
-Approbation marché (SM) : à venir
-Engagement Budgétaire (SB) : à venir
-Notification au prestataire (SM) : à venir
-Remise du marché (SM) : à venir
-Dépôt caution définitive (SM) : à venir
-Ordre de Service (SM) : à venir
-Marché M-002/2026
-Beta 2
+1 marché à traiter
+1 en attente d’un autre service
+#### Marché M-002/2026
+Beta 2 · Lot 2 · 95 000,00 MAD
+À vous
 0 étape sur 8
-Signature du titulaire (SM) À faire
-Signature Technique (ST) : à venir
-Approbation marché (SM) : à venir
-Engagement Budgétaire (SB) : à venir
-Notification au prestataire (SM) : à venir
-Remise du marché (SM) : à venir
-Dépôt caution définitive (SM) : à venir
-Ordre de Service (SM) : à venir
-[button: Signer par le titulaire]",
+Prochaine étape : Signature du titulaire
+Première étape du marché.
+[button: Enregistrer la signature du titulaire]
+[button: Détail des 8 étapes : Marché M-002/2026]
+#### Marché M-001/2026
+Alpha 1 · Lot 1 · 180 000,00 MAD
+En attente : Service technique
+1 étape sur 8
+Prochaine étape : Signature Technique
+À faire par le Service technique : rien n’est attendu de vous sur ce marché pour l’instant.
+[button: Détail des 8 étapes : Marché M-001/2026]",
   "steps": {
-    "Signer par le titulaire": {
+    "Détail des 8 étapes : Marché M-001/2026": {
+      "calls": {},
+      "sent": [],
+      "toasts": [],
+    },
+    "Détail des 8 étapes : Marché M-002/2026": {
+      "calls": {},
+      "sent": [],
+      "toasts": [],
+    },
+    "Enregistrer la signature du titulaire": {
       "calls": {
         "handleHolderSignature": [
           [
@@ -776,17 +796,17 @@ Ordre de Service (SM) : à venir
           ],
         ],
       },
-      "confirm": "Confirmer la signature",
-      "dialog": "## Signature du titulaire M-002/2026
-Vous êtes sur le point de valider la signature du titulaire et d’assigner la référence du marché.
+      "confirm": "Enregistrer la signature",
+      "dialog": "## Enregistrer la signature du titulaire ?
+La signature du titulaire (Beta 2) sera enregistrée et la référence ci-dessous attribuée au marché.
 Référence du marché (obligatoire)
 Obligatoire et unique.
 [text: Référence du marché* (obligatoire) = "Texte de test"]
 Date de l’action (obligatoire)
-Saisissez la date ou choisissez-la dans le calendrier.
+Entre le 03/02/2026 et aujourd’hui.
 [date: Date de l’action* (obligatoire) = "2026-04-15"]
 [button: Annuler]
-[button: Confirmer la signature]
+[button: Enregistrer la signature]
 [button: Fermer]",
       "sent": [],
       "toasts": [],
@@ -798,32 +818,25 @@ Saisissez la date ou choisissez-la dans le calendrier.
 exports[`ContractingActions, market 1 at each contract step (market 2 untouched) > up to signedByST 1`] = `
 {
   "initial": "### Suivi de la contractualisation
-Marché M-001/2026
-Alpha 1
-2 étape s sur 8
-Signature du titulaire (SM) : fait
-Signature Technique (ST) : fait
-Approbation marché (SM) À faire
-Engagement Budgétaire (SB) : à venir
-Notification au prestataire (SM) : à venir
-Remise du marché (SM) : à venir
-Dépôt caution définitive (SM) : à venir
-Ordre de Service (SM) : à venir
-[button: Approuver le Marché]
-Marché M-002/2026
-Beta 2
+2 marchés à traiter
+#### Marché M-001/2026
+Alpha 1 · Lot 1 · 180 000,00 MAD
+À vous
+2 étapes sur 8
+Prochaine étape : Approbation marché
+Dernière étape faite : Signature Technique
+[button: Approuver le marché]
+[button: Détail des 8 étapes : Marché M-001/2026]
+#### Marché M-002/2026
+Beta 2 · Lot 2 · 95 000,00 MAD
+À vous
 0 étape sur 8
-Signature du titulaire (SM) À faire
-Signature Technique (ST) : à venir
-Approbation marché (SM) : à venir
-Engagement Budgétaire (SB) : à venir
-Notification au prestataire (SM) : à venir
-Remise du marché (SM) : à venir
-Dépôt caution définitive (SM) : à venir
-Ordre de Service (SM) : à venir
-[button: Signer par le titulaire]",
+Prochaine étape : Signature du titulaire
+Première étape du marché.
+[button: Enregistrer la signature du titulaire]
+[button: Détail des 8 étapes : Marché M-002/2026]",
   "steps": {
-    "Approuver le Marché": {
+    "Approuver le marché": {
       "calls": {
         "handleApproveMarket": [
           [
@@ -832,19 +845,29 @@ Ordre de Service (SM) : à venir
           ],
         ],
       },
-      "confirm": "Confirmer",
-      "dialog": "## Approuver M-001/2026 ?
-Vous êtes sur le point d’approuver ce marché.
+      "confirm": "Approuver le marché",
+      "dialog": "## Approuver le marché M-001/2026 ?
+Le marché, signé par le titulaire et le Service Technique, sera approuvé puis soumis à l’approbation budgétaire.
 Date de l’action (obligatoire)
-Saisissez la date ou choisissez-la dans le calendrier.
+Entre le 03/02/2026 et aujourd’hui.
 [date: Date de l’action* (obligatoire) = "2026-04-15"]
 [button: Annuler]
-[button: Confirmer]
+[button: Approuver le marché]
 [button: Fermer]",
       "sent": [],
       "toasts": [],
     },
-    "Signer par le titulaire": {
+    "Détail des 8 étapes : Marché M-001/2026": {
+      "calls": {},
+      "sent": [],
+      "toasts": [],
+    },
+    "Détail des 8 étapes : Marché M-002/2026": {
+      "calls": {},
+      "sent": [],
+      "toasts": [],
+    },
+    "Enregistrer la signature du titulaire": {
       "calls": {
         "handleHolderSignature": [
           [
@@ -854,17 +877,17 @@ Saisissez la date ou choisissez-la dans le calendrier.
           ],
         ],
       },
-      "confirm": "Confirmer la signature",
-      "dialog": "## Signature du titulaire M-002/2026
-Vous êtes sur le point de valider la signature du titulaire et d’assigner la référence du marché.
+      "confirm": "Enregistrer la signature",
+      "dialog": "## Enregistrer la signature du titulaire ?
+La signature du titulaire (Beta 2) sera enregistrée et la référence ci-dessous attribuée au marché.
 Référence du marché (obligatoire)
 Obligatoire et unique.
 [text: Référence du marché* (obligatoire) = "Texte de test"]
 Date de l’action (obligatoire)
-Saisissez la date ou choisissez-la dans le calendrier.
+Entre le 03/02/2026 et aujourd’hui.
 [date: Date de l’action* (obligatoire) = "2026-04-15"]
 [button: Annuler]
-[button: Confirmer la signature]
+[button: Enregistrer la signature]
 [button: Fermer]",
       "sent": [],
       "toasts": [],
@@ -1168,9 +1191,7 @@ exports[`LiquidationActions > under SOR review 1`] = `
 exports[`NewAwardActions (writes through the project store itself) > lot 1 awarded 1`] = `
 {
   "asRendered": {
-    "initial": "### Attribuer le marché par lot
-Attribuez chaque lot au soumissionnaire retenu avant de passer à la contractualisation.
-### Lots et offres retenues
+    "initial": "### Lots et offres retenues
 Lot Titre Budget estimé Description Statut Action
 1 Chambres froides A 200 000,00 MAD
 Bloc A
@@ -1318,7 +1339,7 @@ Observations (facultatif)
         "dialog": "## Marquer le lot comme infructueux ?
 Le lot n°2 (Chambres froides B) sera marqué comme infructueux. Cette action créera un marché clôturé pour ce lot.
 Date de l’action (obligatoire)
-Saisissez la date ou choisissez-la dans le calendrier.
+Entre le 03/02/2026 et aujourd’hui.
 [date: Date de l’action* (obligatoire) = "2026-04-15"]
 [button: Annuler]
 [button: Marquer infructueux]
@@ -1434,7 +1455,7 @@ Saisissez la date ou choisissez-la dans le calendrier.
         "dialog": "## Déclarer l’appel d’offres infructueux ?
 Le dossier sera clôturé sans attribution et le Service Technique en sera informé. Cette action est irréversible.
 Date de l’action (obligatoire)
-Saisissez la date ou choisissez-la dans le calendrier.
+Entre le 03/02/2026 et aujourd’hui.
 [date: Date de l’action* (obligatoire) = "2026-04-15"]
 [button: Annuler]
 [button: Déclarer infructueux]
@@ -1480,7 +1501,7 @@ Lot
 Chambres froides A
 Bloc A
 Alpha 1 Attributaire
-Identifiant commun de l’Entreprise (ICE)
+Identifiant commun de l’entreprise (ICE)
 ICE-1-A
 Montant de l’offre
 180 000,00 MAD
@@ -1496,9 +1517,7 @@ Date de soumission
     },
   },
   "withFieldsFilled": {
-    "initial": "### Attribuer le marché par lot
-Attribuez chaque lot au soumissionnaire retenu avant de passer à la contractualisation.
-### Lots et offres retenues
+    "initial": "### Lots et offres retenues
 Lot Titre Budget estimé Description Statut Action
 1 Chambres froides A 200 000,00 MAD
 Bloc A
@@ -1646,7 +1665,7 @@ Observations (facultatif)
         "dialog": "## Marquer le lot comme infructueux ?
 Le lot n°2 (Chambres froides B) sera marqué comme infructueux. Cette action créera un marché clôturé pour ce lot.
 Date de l’action (obligatoire)
-Saisissez la date ou choisissez-la dans le calendrier.
+Entre le 03/02/2026 et aujourd’hui.
 [date: Date de l’action* (obligatoire) = "2026-04-15"]
 [button: Annuler]
 [button: Marquer infructueux]
@@ -1762,7 +1781,7 @@ Saisissez la date ou choisissez-la dans le calendrier.
         "dialog": "## Déclarer l’appel d’offres infructueux ?
 Le dossier sera clôturé sans attribution et le Service Technique en sera informé. Cette action est irréversible.
 Date de l’action (obligatoire)
-Saisissez la date ou choisissez-la dans le calendrier.
+Entre le 03/02/2026 et aujourd’hui.
 [date: Date de l’action* (obligatoire) = "2026-04-15"]
 [button: Annuler]
 [button: Déclarer infructueux]
@@ -1808,7 +1827,7 @@ Lot
 Chambres froides A
 Bloc A
 Alpha 1 Attributaire
-Identifiant commun de l’Entreprise (ICE)
+Identifiant commun de l’entreprise (ICE)
 ICE-1-A
 Montant de l’offre
 180 000,00 MAD
@@ -1829,9 +1848,7 @@ Date de soumission
 exports[`NewAwardActions (writes through the project store itself) > lot 2 has no bids 1`] = `
 {
   "asRendered": {
-    "initial": "### Attribuer le marché par lot
-Attribuez chaque lot au soumissionnaire retenu avant de passer à la contractualisation.
-### Lots et offres retenues
+    "initial": "### Lots et offres retenues
 Lot Titre Budget estimé Description Statut Action
 1 Chambres froides A 200 000,00 MAD
 Bloc A
@@ -2004,7 +2021,7 @@ Observations (facultatif)
         "dialog": "## Marquer le lot comme infructueux ?
 Le lot n°1 (Chambres froides A) sera marqué comme infructueux. Cette action créera un marché clôturé pour ce lot.
 Date de l’action (obligatoire)
-Saisissez la date ou choisissez-la dans le calendrier.
+Entre le 03/02/2026 et aujourd’hui.
 [date: Date de l’action* (obligatoire) = "2026-04-15"]
 [button: Annuler]
 [button: Marquer infructueux]
@@ -2120,7 +2137,7 @@ Saisissez la date ou choisissez-la dans le calendrier.
         "dialog": "## Marquer le lot comme infructueux ?
 Le lot n°2 (Chambres froides B) sera marqué comme infructueux. Cette action créera un marché clôturé pour ce lot.
 Date de l’action (obligatoire)
-Saisissez la date ou choisissez-la dans le calendrier.
+Entre le 03/02/2026 et aujourd’hui.
 [date: Date de l’action* (obligatoire) = "2026-04-15"]
 [button: Annuler]
 [button: Marquer infructueux]
@@ -2184,7 +2201,7 @@ Saisissez la date ou choisissez-la dans le calendrier.
         "dialog": "## Déclarer l’appel d’offres infructueux ?
 Le dossier sera clôturé sans attribution et le Service Technique en sera informé. Cette action est irréversible.
 Date de l’action (obligatoire)
-Saisissez la date ou choisissez-la dans le calendrier.
+Entre le 03/02/2026 et aujourd’hui.
 [date: Date de l’action* (obligatoire) = "2026-04-15"]
 [button: Annuler]
 [button: Déclarer infructueux]
@@ -2225,9 +2242,7 @@ Saisissez la date ou choisissez-la dans le calendrier.
     },
   },
   "withFieldsFilled": {
-    "initial": "### Attribuer le marché par lot
-Attribuez chaque lot au soumissionnaire retenu avant de passer à la contractualisation.
-### Lots et offres retenues
+    "initial": "### Lots et offres retenues
 Lot Titre Budget estimé Description Statut Action
 1 Chambres froides A 200 000,00 MAD
 Bloc A
@@ -2400,7 +2415,7 @@ Observations (facultatif)
         "dialog": "## Marquer le lot comme infructueux ?
 Le lot n°1 (Chambres froides A) sera marqué comme infructueux. Cette action créera un marché clôturé pour ce lot.
 Date de l’action (obligatoire)
-Saisissez la date ou choisissez-la dans le calendrier.
+Entre le 03/02/2026 et aujourd’hui.
 [date: Date de l’action* (obligatoire) = "2026-04-15"]
 [button: Annuler]
 [button: Marquer infructueux]
@@ -2516,7 +2531,7 @@ Saisissez la date ou choisissez-la dans le calendrier.
         "dialog": "## Marquer le lot comme infructueux ?
 Le lot n°2 (Chambres froides B) sera marqué comme infructueux. Cette action créera un marché clôturé pour ce lot.
 Date de l’action (obligatoire)
-Saisissez la date ou choisissez-la dans le calendrier.
+Entre le 03/02/2026 et aujourd’hui.
 [date: Date de l’action* (obligatoire) = "2026-04-15"]
 [button: Annuler]
 [button: Marquer infructueux]
@@ -2580,7 +2595,7 @@ Saisissez la date ou choisissez-la dans le calendrier.
         "dialog": "## Déclarer l’appel d’offres infructueux ?
 Le dossier sera clôturé sans attribution et le Service Technique en sera informé. Cette action est irréversible.
 Date de l’action (obligatoire)
-Saisissez la date ou choisissez-la dans le calendrier.
+Entre le 03/02/2026 et aujourd’hui.
 [date: Date de l’action* (obligatoire) = "2026-04-15"]
 [button: Annuler]
 [button: Déclarer infructueux]
@@ -2626,9 +2641,7 @@ Saisissez la date ou choisissez-la dans le calendrier.
 exports[`NewAwardActions (writes through the project store itself) > no award yet 1`] = `
 {
   "asRendered": {
-    "initial": "### Attribuer le marché par lot
-Attribuez chaque lot au soumissionnaire retenu avant de passer à la contractualisation.
-### Lots et offres retenues
+    "initial": "### Lots et offres retenues
 Lot Titre Budget estimé Description Statut Action
 1 Chambres froides A 200 000,00 MAD
 Bloc A
@@ -2801,7 +2814,7 @@ Observations (facultatif)
         "dialog": "## Marquer le lot comme infructueux ?
 Le lot n°1 (Chambres froides A) sera marqué comme infructueux. Cette action créera un marché clôturé pour ce lot.
 Date de l’action (obligatoire)
-Saisissez la date ou choisissez-la dans le calendrier.
+Entre le 03/02/2026 et aujourd’hui.
 [date: Date de l’action* (obligatoire) = "2026-04-15"]
 [button: Annuler]
 [button: Marquer infructueux]
@@ -2917,7 +2930,7 @@ Saisissez la date ou choisissez-la dans le calendrier.
         "dialog": "## Marquer le lot comme infructueux ?
 Le lot n°2 (Chambres froides B) sera marqué comme infructueux. Cette action créera un marché clôturé pour ce lot.
 Date de l’action (obligatoire)
-Saisissez la date ou choisissez-la dans le calendrier.
+Entre le 03/02/2026 et aujourd’hui.
 [date: Date de l’action* (obligatoire) = "2026-04-15"]
 [button: Annuler]
 [button: Marquer infructueux]
@@ -3033,7 +3046,7 @@ Saisissez la date ou choisissez-la dans le calendrier.
         "dialog": "## Déclarer l’appel d’offres infructueux ?
 Le dossier sera clôturé sans attribution et le Service Technique en sera informé. Cette action est irréversible.
 Date de l’action (obligatoire)
-Saisissez la date ou choisissez-la dans le calendrier.
+Entre le 03/02/2026 et aujourd’hui.
 [date: Date de l’action* (obligatoire) = "2026-04-15"]
 [button: Annuler]
 [button: Déclarer infructueux]
@@ -3074,9 +3087,7 @@ Saisissez la date ou choisissez-la dans le calendrier.
     },
   },
   "withFieldsFilled": {
-    "initial": "### Attribuer le marché par lot
-Attribuez chaque lot au soumissionnaire retenu avant de passer à la contractualisation.
-### Lots et offres retenues
+    "initial": "### Lots et offres retenues
 Lot Titre Budget estimé Description Statut Action
 1 Chambres froides A 200 000,00 MAD
 Bloc A
@@ -3249,7 +3260,7 @@ Observations (facultatif)
         "dialog": "## Marquer le lot comme infructueux ?
 Le lot n°1 (Chambres froides A) sera marqué comme infructueux. Cette action créera un marché clôturé pour ce lot.
 Date de l’action (obligatoire)
-Saisissez la date ou choisissez-la dans le calendrier.
+Entre le 03/02/2026 et aujourd’hui.
 [date: Date de l’action* (obligatoire) = "2026-04-15"]
 [button: Annuler]
 [button: Marquer infructueux]
@@ -3365,7 +3376,7 @@ Saisissez la date ou choisissez-la dans le calendrier.
         "dialog": "## Marquer le lot comme infructueux ?
 Le lot n°2 (Chambres froides B) sera marqué comme infructueux. Cette action créera un marché clôturé pour ce lot.
 Date de l’action (obligatoire)
-Saisissez la date ou choisissez-la dans le calendrier.
+Entre le 03/02/2026 et aujourd’hui.
 [date: Date de l’action* (obligatoire) = "2026-04-15"]
 [button: Annuler]
 [button: Marquer infructueux]
@@ -3481,7 +3492,7 @@ Saisissez la date ou choisissez-la dans le calendrier.
         "dialog": "## Déclarer l’appel d’offres infructueux ?
 Le dossier sera clôturé sans attribution et le Service Technique en sera informé. Cette action est irréversible.
 Date de l’action (obligatoire)
-Saisissez la date ou choisissez-la dans le calendrier.
+Entre le 03/02/2026 et aujourd’hui.
 [date: Date de l’action* (obligatoire) = "2026-04-15"]
 [button: Annuler]
 [button: Déclarer infructueux]
@@ -3527,12 +3538,13 @@ Saisissez la date ou choisissez-la dans le calendrier.
 exports[`PublicationActions > nothing done yet 1`] = `
 {
   "asRendered": {
-    "initial": "Accord du Directeur Général requis
-Le document d’accord du Directeur Général doit être téléversé avant la publication de l’appel d’offres. Il peut être ajouté à n’importe quelle étape via l’onglet des documents.
+    "initial": "Signer l’appel d’offres (étape en cours)
+Publier l’appel d’offres (à venir) Requiert l’accord du DG
+Transmettre à la commission (à venir) Ouvre la période de soumission
+Accord du Directeur Général
+Requis
+À joindre avant la publication, depuis les documents du dossier.
 [button: Téléverser dans Documents]
-#### Publication de l’appel d’offres
-Prêt pour publication
-L’appel d’offres a été validé. Veuillez maintenant signer le dossier.
 [button: Signer l’appel d’offres]",
     "steps": {
       "Signer l’appel d’offres": {
@@ -3543,14 +3555,14 @@ L’appel d’offres a été validé. Veuillez maintenant signer le dossier.
             ],
           ],
         },
-        "confirm": "Signer",
+        "confirm": "Signer l’appel d’offres",
         "dialog": "## Signer l’appel d’offres ?
 Votre signature sera enregistrée sur le dossier d’appel d’offres.
 Date de l’action (obligatoire)
-Saisissez la date ou choisissez-la dans le calendrier.
+Entre le 03/02/2026 et aujourd’hui.
 [date: Date de l’action* (obligatoire) = "2026-04-15"]
 [button: Annuler]
-[button: Signer]
+[button: Signer l’appel d’offres]
 [button: Fermer]",
         "sent": [],
         "toasts": [],
@@ -3595,7 +3607,8 @@ Saisissez la date ou choisissez-la dans le calendrier.
                   type="button"
                 >
                   <svg
-                    class="lucide lucide-upload mr-2 h-4 w-4"
+                    aria-hidden="true"
+                    class="lucide lucide-folder-open"
                     fill="none"
                     height="24"
                     stroke="currentColor"
@@ -3607,16 +3620,7 @@ Saisissez la date ou choisissez-la dans le calendrier.
                     xmlns="http://www.w3.org/2000/svg"
                   >
                     <path
-                      d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"
-                    />
-                    <polyline
-                      points="17 8 12 3 7 8"
-                    />
-                    <line
-                      x1="12"
-                      x2="12"
-                      y1="3"
-                      y2="15"
+                      d="m6 14 1.5-2.9A2 2 0 0 1 9.24 10H20a2 2 0 0 1 1.94 2.5l-1.54 6a2 2 0 0 1-1.95 1.5H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h3.9a2 2 0 0 1 1.69.9l.81 1.2a2 2 0 0 0 1.67.9H18a2 2 0 0 1 2 2v2"
                     />
                   </svg>
                   Téléverser dans Documents
@@ -3634,12 +3638,13 @@ Saisissez la date ou choisissez-la dans le calendrier.
     },
   },
   "withFieldsFilled": {
-    "initial": "Accord du Directeur Général requis
-Le document d’accord du Directeur Général doit être téléversé avant la publication de l’appel d’offres. Il peut être ajouté à n’importe quelle étape via l’onglet des documents.
+    "initial": "Signer l’appel d’offres (étape en cours)
+Publier l’appel d’offres (à venir) Requiert l’accord du DG
+Transmettre à la commission (à venir) Ouvre la période de soumission
+Accord du Directeur Général
+Requis
+À joindre avant la publication, depuis les documents du dossier.
 [button: Téléverser dans Documents]
-#### Publication de l’appel d’offres
-Prêt pour publication
-L’appel d’offres a été validé. Veuillez maintenant signer le dossier.
 [button: Signer l’appel d’offres]",
     "steps": {
       "Signer l’appel d’offres": {
@@ -3650,14 +3655,14 @@ L’appel d’offres a été validé. Veuillez maintenant signer le dossier.
             ],
           ],
         },
-        "confirm": "Signer",
+        "confirm": "Signer l’appel d’offres",
         "dialog": "## Signer l’appel d’offres ?
 Votre signature sera enregistrée sur le dossier d’appel d’offres.
 Date de l’action (obligatoire)
-Saisissez la date ou choisissez-la dans le calendrier.
+Entre le 03/02/2026 et aujourd’hui.
 [date: Date de l’action* (obligatoire) = "2026-04-15"]
 [button: Annuler]
-[button: Signer]
+[button: Signer l’appel d’offres]
 [button: Fermer]",
         "sent": [],
         "toasts": [],
@@ -3702,7 +3707,8 @@ Saisissez la date ou choisissez-la dans le calendrier.
                   type="button"
                 >
                   <svg
-                    class="lucide lucide-upload mr-2 h-4 w-4"
+                    aria-hidden="true"
+                    class="lucide lucide-folder-open"
                     fill="none"
                     height="24"
                     stroke="currentColor"
@@ -3714,16 +3720,7 @@ Saisissez la date ou choisissez-la dans le calendrier.
                     xmlns="http://www.w3.org/2000/svg"
                   >
                     <path
-                      d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"
-                    />
-                    <polyline
-                      points="17 8 12 3 7 8"
-                    />
-                    <line
-                      x1="12"
-                      x2="12"
-                      y1="3"
-                      y2="15"
+                      d="m6 14 1.5-2.9A2 2 0 0 1 9.24 10H20a2 2 0 0 1 1.94 2.5l-1.54 6a2 2 0 0 1-1.95 1.5H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h3.9a2 2 0 0 1 1.69.9l.81 1.2a2 2 0 0 0 1.67.9H18a2 2 0 0 1 2 2v2"
                     />
                   </svg>
                   Téléverser dans Documents
@@ -3746,14 +3743,15 @@ Saisissez la date ou choisissez-la dans le calendrier.
 exports[`PublicationActions > signed 1`] = `
 {
   "asRendered": {
-    "initial": "Accord du Directeur Général requis
-Le document d’accord du Directeur Général doit être téléversé avant la publication de l’appel d’offres. Il peut être ajouté à n’importe quelle étape via l’onglet des documents.
+    "initial": "Signer l’appel d’offres (fait)
+Publier l’appel d’offres (étape en cours) Requiert l’accord du DG
+Transmettre à la commission (à venir) Ouvre la période de soumission
+Accord du Directeur Général
+Requis
+À joindre avant la publication, depuis les documents du dossier.
 [button: Téléverser dans Documents]
-#### Publication de l’appel d’offres
-Prêt pour publication
-Appel d’offres signé. Vous pouvez maintenant publier l’appel d’offres.
 [button: Publier l’appel d’offres (disabled)]
-La publication attend l’accord du DG (document « Accord du DG ») : ajoutez-le ci-dessus.",
+La publication attend l’accord du DG : joignez-le ci-dessus.",
     "steps": {
       "Téléverser dans Documents": {
         "calls": {
@@ -3795,7 +3793,8 @@ La publication attend l’accord du DG (document « Accord du DG ») : ajoutez-l
                   type="button"
                 >
                   <svg
-                    class="lucide lucide-upload mr-2 h-4 w-4"
+                    aria-hidden="true"
+                    class="lucide lucide-folder-open"
                     fill="none"
                     height="24"
                     stroke="currentColor"
@@ -3807,16 +3806,7 @@ La publication attend l’accord du DG (document « Accord du DG ») : ajoutez-l
                     xmlns="http://www.w3.org/2000/svg"
                   >
                     <path
-                      d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"
-                    />
-                    <polyline
-                      points="17 8 12 3 7 8"
-                    />
-                    <line
-                      x1="12"
-                      x2="12"
-                      y1="3"
-                      y2="15"
+                      d="m6 14 1.5-2.9A2 2 0 0 1 9.24 10H20a2 2 0 0 1 1.94 2.5l-1.54 6a2 2 0 0 1-1.95 1.5H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h3.9a2 2 0 0 1 1.69.9l.81 1.2a2 2 0 0 0 1.67.9H18a2 2 0 0 1 2 2v2"
                     />
                   </svg>
                   Téléverser dans Documents
@@ -3834,14 +3824,15 @@ La publication attend l’accord du DG (document « Accord du DG ») : ajoutez-l
     },
   },
   "withFieldsFilled": {
-    "initial": "Accord du Directeur Général requis
-Le document d’accord du Directeur Général doit être téléversé avant la publication de l’appel d’offres. Il peut être ajouté à n’importe quelle étape via l’onglet des documents.
+    "initial": "Signer l’appel d’offres (fait)
+Publier l’appel d’offres (étape en cours) Requiert l’accord du DG
+Transmettre à la commission (à venir) Ouvre la période de soumission
+Accord du Directeur Général
+Requis
+À joindre avant la publication, depuis les documents du dossier.
 [button: Téléverser dans Documents]
-#### Publication de l’appel d’offres
-Prêt pour publication
-Appel d’offres signé. Vous pouvez maintenant publier l’appel d’offres.
 [button: Publier l’appel d’offres (disabled)]
-La publication attend l’accord du DG (document « Accord du DG ») : ajoutez-le ci-dessus.",
+La publication attend l’accord du DG : joignez-le ci-dessus.",
     "steps": {
       "Téléverser dans Documents": {
         "calls": {
@@ -3883,7 +3874,8 @@ La publication attend l’accord du DG (document « Accord du DG ») : ajoutez-l
                   type="button"
                 >
                   <svg
-                    class="lucide lucide-upload mr-2 h-4 w-4"
+                    aria-hidden="true"
+                    class="lucide lucide-folder-open"
                     fill="none"
                     height="24"
                     stroke="currentColor"
@@ -3895,16 +3887,7 @@ La publication attend l’accord du DG (document « Accord du DG ») : ajoutez-l
                     xmlns="http://www.w3.org/2000/svg"
                   >
                     <path
-                      d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"
-                    />
-                    <polyline
-                      points="17 8 12 3 7 8"
-                    />
-                    <line
-                      x1="12"
-                      x2="12"
-                      y1="3"
-                      y2="15"
+                      d="m6 14 1.5-2.9A2 2 0 0 1 9.24 10H20a2 2 0 0 1 1.94 2.5l-1.54 6a2 2 0 0 1-1.95 1.5H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h3.9a2 2 0 0 1 1.69.9l.81 1.2a2 2 0 0 0 1.67.9H18a2 2 0 0 1 2 2v2"
                     />
                   </svg>
                   Téléverser dans Documents
@@ -3927,9 +3910,9 @@ La publication attend l’accord du DG (document « Accord du DG ») : ajoutez-l
 exports[`PublicationActions > signed and published 1`] = `
 {
   "asRendered": {
-    "initial": "#### Publication de l’appel d’offres
-Prêt pour publication
-Appel d’offres publié. Transmettez-le à la commission d’appel d’offres.
+    "initial": "Signer l’appel d’offres (fait)
+Publier l’appel d’offres (fait) Requiert l’accord du DG
+Transmettre à la commission (étape en cours) Ouvre la période de soumission
 [button: Transmettre à la commission]",
     "steps": {
       "Transmettre à la commission": {
@@ -3940,14 +3923,14 @@ Appel d’offres publié. Transmettez-le à la commission d’appel d’offres.
             ],
           ],
         },
-        "confirm": "Transmettre",
+        "confirm": "Transmettre à la commission",
         "dialog": "## Transmettre à la commission ?
 La transmission de l’appel d’offres à la commission sera enregistrée ; le dossier passe à l’étape « Appel d’offres ».
 Date de l’action (obligatoire)
-Saisissez la date ou choisissez-la dans le calendrier.
+Entre le 03/02/2026 et aujourd’hui.
 [date: Date de l’action* (obligatoire) = "2026-04-15"]
 [button: Annuler]
-[button: Transmettre]
+[button: Transmettre à la commission]
 [button: Fermer]",
         "sent": [],
         "toasts": [],
@@ -3955,9 +3938,9 @@ Saisissez la date ou choisissez-la dans le calendrier.
     },
   },
   "withFieldsFilled": {
-    "initial": "#### Publication de l’appel d’offres
-Prêt pour publication
-Appel d’offres publié. Transmettez-le à la commission d’appel d’offres.
+    "initial": "Signer l’appel d’offres (fait)
+Publier l’appel d’offres (fait) Requiert l’accord du DG
+Transmettre à la commission (étape en cours) Ouvre la période de soumission
 [button: Transmettre à la commission]",
     "steps": {
       "Transmettre à la commission": {
@@ -3968,14 +3951,14 @@ Appel d’offres publié. Transmettez-le à la commission d’appel d’offres.
             ],
           ],
         },
-        "confirm": "Transmettre",
+        "confirm": "Transmettre à la commission",
         "dialog": "## Transmettre à la commission ?
 La transmission de l’appel d’offres à la commission sera enregistrée ; le dossier passe à l’étape « Appel d’offres ».
 Date de l’action (obligatoire)
-Saisissez la date ou choisissez-la dans le calendrier.
+Entre le 03/02/2026 et aujourd’hui.
 [date: Date de l’action* (obligatoire) = "2026-04-15"]
 [button: Annuler]
-[button: Transmettre]
+[button: Transmettre à la commission]
 [button: Fermer]",
         "sent": [],
         "toasts": [],
@@ -3988,9 +3971,9 @@ Saisissez la date ou choisissez-la dans le calendrier.
 exports[`PublicationActions > signed, published, transmitted 1`] = `
 {
   "asRendered": {
-    "initial": "#### Publication de l’appel d’offres
-Prêt pour publication
-Appel d’offres publié. Transmettez-le à la commission d’appel d’offres.
+    "initial": "Signer l’appel d’offres (fait)
+Publier l’appel d’offres (fait) Requiert l’accord du DG
+Transmettre à la commission (étape en cours) Ouvre la période de soumission
 [button: Transmettre à la commission]",
     "steps": {
       "Transmettre à la commission": {
@@ -4001,14 +3984,14 @@ Appel d’offres publié. Transmettez-le à la commission d’appel d’offres.
             ],
           ],
         },
-        "confirm": "Transmettre",
+        "confirm": "Transmettre à la commission",
         "dialog": "## Transmettre à la commission ?
 La transmission de l’appel d’offres à la commission sera enregistrée ; le dossier passe à l’étape « Appel d’offres ».
 Date de l’action (obligatoire)
-Saisissez la date ou choisissez-la dans le calendrier.
+Entre le 03/02/2026 et aujourd’hui.
 [date: Date de l’action* (obligatoire) = "2026-04-15"]
 [button: Annuler]
-[button: Transmettre]
+[button: Transmettre à la commission]
 [button: Fermer]",
         "sent": [],
         "toasts": [],
@@ -4016,9 +3999,9 @@ Saisissez la date ou choisissez-la dans le calendrier.
     },
   },
   "withFieldsFilled": {
-    "initial": "#### Publication de l’appel d’offres
-Prêt pour publication
-Appel d’offres publié. Transmettez-le à la commission d’appel d’offres.
+    "initial": "Signer l’appel d’offres (fait)
+Publier l’appel d’offres (fait) Requiert l’accord du DG
+Transmettre à la commission (étape en cours) Ouvre la période de soumission
 [button: Transmettre à la commission]",
     "steps": {
       "Transmettre à la commission": {
@@ -4029,14 +4012,14 @@ Appel d’offres publié. Transmettez-le à la commission d’appel d’offres.
             ],
           ],
         },
-        "confirm": "Transmettre",
+        "confirm": "Transmettre à la commission",
         "dialog": "## Transmettre à la commission ?
 La transmission de l’appel d’offres à la commission sera enregistrée ; le dossier passe à l’étape « Appel d’offres ».
 Date de l’action (obligatoire)
-Saisissez la date ou choisissez-la dans le calendrier.
+Entre le 03/02/2026 et aujourd’hui.
 [date: Date de l’action* (obligatoire) = "2026-04-15"]
 [button: Annuler]
-[button: Transmettre]
+[button: Transmettre à la commission]
 [button: Fermer]",
         "sent": [],
         "toasts": [],
@@ -4049,11 +4032,12 @@ Saisissez la date ou choisissez-la dans le calendrier.
 exports[`PublicationActions > with the DG approval document present 1`] = `
 {
   "asRendered": {
-    "initial": "Accord du Directeur Général présent
-Le document d’accord du Directeur Général est présent. La publication de l’appel d’offres est autorisée.
-#### Publication de l’appel d’offres
-Prêt pour publication
-L’appel d’offres a été validé. Veuillez maintenant signer le dossier.
+    "initial": "Signer l’appel d’offres (étape en cours)
+Publier l’appel d’offres (à venir) Accord du DG joint
+Transmettre à la commission (à venir) Ouvre la période de soumission
+Accord du Directeur Général
+Joint
+Le document est joint au dossier : la publication est possible.
 [button: Signer l’appel d’offres]",
     "steps": {
       "Signer l’appel d’offres": {
@@ -4064,14 +4048,14 @@ L’appel d’offres a été validé. Veuillez maintenant signer le dossier.
             ],
           ],
         },
-        "confirm": "Signer",
+        "confirm": "Signer l’appel d’offres",
         "dialog": "## Signer l’appel d’offres ?
 Votre signature sera enregistrée sur le dossier d’appel d’offres.
 Date de l’action (obligatoire)
-Saisissez la date ou choisissez-la dans le calendrier.
+Entre le 03/02/2026 et aujourd’hui.
 [date: Date de l’action* (obligatoire) = "2026-04-15"]
 [button: Annuler]
-[button: Signer]
+[button: Signer l’appel d’offres]
 [button: Fermer]",
         "sent": [],
         "toasts": [],
@@ -4079,11 +4063,12 @@ Saisissez la date ou choisissez-la dans le calendrier.
     },
   },
   "withFieldsFilled": {
-    "initial": "Accord du Directeur Général présent
-Le document d’accord du Directeur Général est présent. La publication de l’appel d’offres est autorisée.
-#### Publication de l’appel d’offres
-Prêt pour publication
-L’appel d’offres a été validé. Veuillez maintenant signer le dossier.
+    "initial": "Signer l’appel d’offres (étape en cours)
+Publier l’appel d’offres (à venir) Accord du DG joint
+Transmettre à la commission (à venir) Ouvre la période de soumission
+Accord du Directeur Général
+Joint
+Le document est joint au dossier : la publication est possible.
 [button: Signer l’appel d’offres]",
     "steps": {
       "Signer l’appel d’offres": {
@@ -4094,14 +4079,14 @@ L’appel d’offres a été validé. Veuillez maintenant signer le dossier.
             ],
           ],
         },
-        "confirm": "Signer",
+        "confirm": "Signer l’appel d’offres",
         "dialog": "## Signer l’appel d’offres ?
 Votre signature sera enregistrée sur le dossier d’appel d’offres.
 Date de l’action (obligatoire)
-Saisissez la date ou choisissez-la dans le calendrier.
+Entre le 03/02/2026 et aujourd’hui.
 [date: Date de l’action* (obligatoire) = "2026-04-15"]
 [button: Annuler]
-[button: Signer]
+[button: Signer l’appel d’offres]
 [button: Fermer]",
         "sent": [],
         "toasts": [],
@@ -4114,8 +4099,8 @@ Saisissez la date ou choisissez-la dans le calendrier.
 exports[`ValidationActions > after a CE revision request 1`] = `
 {
   "asRendered": {
-    "initial": "[button: Transmettre au CE pour validation]
-[button: Retourner au ST pour corrections]",
+    "initial": "[button: Retourner au ST pour corrections]
+[button: Transmettre au CE pour validation]",
     "steps": {
       "Retourner au ST pour corrections": {
         "calls": {
@@ -4133,7 +4118,7 @@ Corrections demandées (obligatoire)
 Détaillez ce qui doit être corrigé.
 [textarea: Corrections demandées* (obligatoire) = "Texte de test"]
 Date de l’action (obligatoire)
-Saisissez la date ou choisissez-la dans le calendrier.
+Entre le 20/02/2026 et aujourd’hui.
 [date: Date de l’action* (obligatoire) = "2026-04-15"]
 [button: Annuler]
 [button: Retourner au ST]
@@ -4154,7 +4139,7 @@ Saisissez la date ou choisissez-la dans le calendrier.
         "dialog": "## Transmettre au CE ?
 Le DAO sera envoyé au Contrôleur d’État pour validation. Assurez-vous que les corrections du ST ont été intégrées.
 Date de l’action (obligatoire)
-Saisissez la date ou choisissez-la dans le calendrier.
+Entre le 20/02/2026 et aujourd’hui.
 [date: Date de l’action* (obligatoire) = "2026-04-15"]
 [button: Annuler]
 [button: Transmettre au CE]
@@ -4165,8 +4150,8 @@ Saisissez la date ou choisissez-la dans le calendrier.
     },
   },
   "withFieldsFilled": {
-    "initial": "[button: Transmettre au CE pour validation]
-[button: Retourner au ST pour corrections]",
+    "initial": "[button: Retourner au ST pour corrections]
+[button: Transmettre au CE pour validation]",
     "steps": {
       "Retourner au ST pour corrections": {
         "calls": {
@@ -4184,7 +4169,7 @@ Corrections demandées (obligatoire)
 Détaillez ce qui doit être corrigé.
 [textarea: Corrections demandées* (obligatoire) = "Texte de test"]
 Date de l’action (obligatoire)
-Saisissez la date ou choisissez-la dans le calendrier.
+Entre le 20/02/2026 et aujourd’hui.
 [date: Date de l’action* (obligatoire) = "2026-04-15"]
 [button: Annuler]
 [button: Retourner au ST]
@@ -4205,7 +4190,7 @@ Saisissez la date ou choisissez-la dans le calendrier.
         "dialog": "## Transmettre au CE ?
 Le DAO sera envoyé au Contrôleur d’État pour validation. Assurez-vous que les corrections du ST ont été intégrées.
 Date de l’action (obligatoire)
-Saisissez la date ou choisissez-la dans le calendrier.
+Entre le 20/02/2026 et aujourd’hui.
 [date: Date de l’action* (obligatoire) = "2026-04-15"]
 [button: Annuler]
 [button: Transmettre au CE]
@@ -4221,8 +4206,8 @@ Saisissez la date ou choisissez-la dans le calendrier.
 exports[`ValidationActions > with a reference 1`] = `
 {
   "asRendered": {
-    "initial": "[button: Transmettre au CE pour validation]
-[button: Retourner au ST pour corrections]",
+    "initial": "[button: Retourner au ST pour corrections]
+[button: Transmettre au CE pour validation]",
     "steps": {
       "Retourner au ST pour corrections": {
         "calls": {
@@ -4240,7 +4225,7 @@ Corrections demandées (obligatoire)
 Détaillez ce qui doit être corrigé.
 [textarea: Corrections demandées* (obligatoire) = "Texte de test"]
 Date de l’action (obligatoire)
-Saisissez la date ou choisissez-la dans le calendrier.
+Entre le 03/02/2026 et aujourd’hui.
 [date: Date de l’action* (obligatoire) = "2026-04-15"]
 [button: Annuler]
 [button: Retourner au ST]
@@ -4261,7 +4246,7 @@ Saisissez la date ou choisissez-la dans le calendrier.
         "dialog": "## Transmettre au CE ?
 Le DAO sera envoyé au Contrôleur d’État pour validation. Assurez-vous que les corrections du ST ont été intégrées.
 Date de l’action (obligatoire)
-Saisissez la date ou choisissez-la dans le calendrier.
+Entre le 03/02/2026 et aujourd’hui.
 [date: Date de l’action* (obligatoire) = "2026-04-15"]
 [button: Annuler]
 [button: Transmettre au CE]
@@ -4272,8 +4257,8 @@ Saisissez la date ou choisissez-la dans le calendrier.
     },
   },
   "withFieldsFilled": {
-    "initial": "[button: Transmettre au CE pour validation]
-[button: Retourner au ST pour corrections]",
+    "initial": "[button: Retourner au ST pour corrections]
+[button: Transmettre au CE pour validation]",
     "steps": {
       "Retourner au ST pour corrections": {
         "calls": {
@@ -4291,7 +4276,7 @@ Corrections demandées (obligatoire)
 Détaillez ce qui doit être corrigé.
 [textarea: Corrections demandées* (obligatoire) = "Texte de test"]
 Date de l’action (obligatoire)
-Saisissez la date ou choisissez-la dans le calendrier.
+Entre le 03/02/2026 et aujourd’hui.
 [date: Date de l’action* (obligatoire) = "2026-04-15"]
 [button: Annuler]
 [button: Retourner au ST]
@@ -4312,7 +4297,7 @@ Saisissez la date ou choisissez-la dans le calendrier.
         "dialog": "## Transmettre au CE ?
 Le DAO sera envoyé au Contrôleur d’État pour validation. Assurez-vous que les corrections du ST ont été intégrées.
 Date de l’action (obligatoire)
-Saisissez la date ou choisissez-la dans le calendrier.
+Entre le 03/02/2026 et aujourd’hui.
 [date: Date de l’action* (obligatoire) = "2026-04-15"]
 [button: Annuler]
 [button: Transmettre au CE]
@@ -4328,8 +4313,8 @@ Saisissez la date ou choisissez-la dans le calendrier.
 exports[`ValidationActions > without a reference 1`] = `
 {
   "asRendered": {
-    "initial": "[button: Transmettre au CE pour validation]
-[button: Retourner au ST pour corrections]",
+    "initial": "[button: Retourner au ST pour corrections]
+[button: Transmettre au CE pour validation]",
     "steps": {
       "Retourner au ST pour corrections": {
         "calls": {
@@ -4347,7 +4332,7 @@ Corrections demandées (obligatoire)
 Détaillez ce qui doit être corrigé.
 [textarea: Corrections demandées* (obligatoire) = "Texte de test"]
 Date de l’action (obligatoire)
-Saisissez la date ou choisissez-la dans le calendrier.
+Entre le 03/02/2026 et aujourd’hui.
 [date: Date de l’action* (obligatoire) = "2026-04-15"]
 [button: Annuler]
 [button: Retourner au ST]
@@ -4371,7 +4356,7 @@ Référence du DAO (obligatoire)
 Obligatoire et unique (numéro/année, ex. 05/2025).
 [text: Référence du DAO* (obligatoire) = "Texte de test"]
 Date de l’action (obligatoire)
-Saisissez la date ou choisissez-la dans le calendrier.
+Entre le 03/02/2026 et aujourd’hui.
 [date: Date de l’action* (obligatoire) = "2026-04-15"]
 [button: Annuler]
 [button: Transmettre au CE]
@@ -4382,8 +4367,8 @@ Saisissez la date ou choisissez-la dans le calendrier.
     },
   },
   "withFieldsFilled": {
-    "initial": "[button: Transmettre au CE pour validation]
-[button: Retourner au ST pour corrections]",
+    "initial": "[button: Retourner au ST pour corrections]
+[button: Transmettre au CE pour validation]",
     "steps": {
       "Retourner au ST pour corrections": {
         "calls": {
@@ -4401,7 +4386,7 @@ Corrections demandées (obligatoire)
 Détaillez ce qui doit être corrigé.
 [textarea: Corrections demandées* (obligatoire) = "Texte de test"]
 Date de l’action (obligatoire)
-Saisissez la date ou choisissez-la dans le calendrier.
+Entre le 03/02/2026 et aujourd’hui.
 [date: Date de l’action* (obligatoire) = "2026-04-15"]
 [button: Annuler]
 [button: Retourner au ST]
@@ -4425,7 +4410,7 @@ Référence du DAO (obligatoire)
 Obligatoire et unique (numéro/année, ex. 05/2025).
 [text: Référence du DAO* (obligatoire) = "Texte de test"]
 Date de l’action (obligatoire)
-Saisissez la date ou choisissez-la dans le calendrier.
+Entre le 03/02/2026 et aujourd’hui.
 [date: Date de l’action* (obligatoire) = "2026-04-15"]
 [button: Annuler]
 [button: Transmettre au CE]

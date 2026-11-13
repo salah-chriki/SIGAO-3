@@ -150,7 +150,9 @@ describe('DocumentsSection', () => {
     documents = [doc('c1', 'CPS.docx', 'Cps'), doc('a1', 'Avis.docx', 'AvisDeLAppelDOffre')];
     render(<DocumentsSection project={project('ELABORATION')} user={user('st', 'ST')} canEdit />);
 
-    expect(await screen.findByText('2 sur 4 pièces requises · 2 documents')).toBeInTheDocument();
+    // no count line: the slots' badges say it
+    expect(await screen.findAllByText('Manquant')).toHaveLength(2);
+    expect(screen.queryByText(/pièces requises ·/)).not.toBeInTheDocument();
     expect(screen.getByText(/Manque : Règlement de consultation \(RC\), Note de présentation/)).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /Ajouter le RC/ })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /Ajouter la note/ })).toBeInTheDocument();
@@ -317,6 +319,65 @@ describe('DocumentsSection: finding and fixing the right file', () => {
   });
 });
 
+describe('DocumentsSection: finding a document and reading in turn', () => {
+  const six = () => [
+    doc('a1', 'Avis.pdf', 'AvisDeLAppelDOffre'),
+    doc('r1', 'RC.pdf', 'Rc'),
+    doc('c1', 'CPS.pdf', 'Cps'),
+    doc('c2', 'Annexe électrique.pdf', 'Cps', { description: 'Plans' }),
+    doc('n1', 'Note.pdf', 'NoteDePresentation'),
+    doc('o1', 'Bordereau.xlsx', 'Autre', { uploaderName: 'M. Bennani' }),
+  ];
+
+  it('has no search field while the documents fit on a screen', async () => {
+    documents = [doc('c1', 'CPS.pdf', 'Cps')];
+    render(<DocumentsSection project={project('ELABORATION')} user={user('st', 'ST')} canEdit />);
+    await screen.findByText('CPS.pdf');
+    expect(screen.queryByRole('searchbox', { name: 'Rechercher un document' })).not.toBeInTheDocument();
+  });
+
+  it('filters by name (accents ignored), piece and uploader, and says when nothing matches', async () => {
+    documents = six();
+    render(<DocumentsSection project={project('ELABORATION')} user={user('st', 'ST')} canEdit />);
+    const search = await screen.findByRole('searchbox', { name: 'Rechercher un document' });
+
+    await userEvent.type(search, 'electrique');
+    expect(screen.getByText('Annexe électrique.pdf')).toBeInTheDocument();
+    expect(screen.queryByText('RC.pdf')).not.toBeInTheDocument();
+    expect(screen.getByText('1 sur 6 documents')).toBeInTheDocument();
+    // the piece's status is still about all its files
+    expect(screen.getByText('(1 sur 2)')).toBeInTheDocument();
+
+    await userEvent.clear(search);
+    await userEvent.type(search, 'bennani');
+    expect(screen.getByText('Bordereau.xlsx')).toBeInTheDocument();
+    expect(screen.queryByText('Pièces requises')).not.toBeInTheDocument();
+
+    await userEvent.clear(search);
+    await userEvent.type(search, 'introuvable');
+    expect(screen.getByText(/Aucun document ne correspond/)).toBeInTheDocument();
+    await userEvent.click(screen.getAllByRole('button', { name: 'Effacer la recherche' })[0]);
+    expect(screen.getByText('RC.pdf')).toBeInTheDocument();
+  });
+
+  it('opens the next unread required piece from the summary', async () => {
+    documents = six();
+    reads = ['a1'];
+    render(<DocumentsSection project={project('VALIDATION_CE')} user={user('ce', 'CE')} canEdit={false} />);
+    await userEvent.click(await screen.findByRole('button', { name: /Reprendre la lecture/ }));
+    const dialog = await screen.findByRole('dialog');
+    expect(within(dialog).getByText('RC.pdf')).toBeInTheDocument();
+  });
+
+  it('offers no reading shortcut once everything is read', async () => {
+    documents = [doc('r1', 'RC.pdf', 'Rc')];
+    reads = ['r1'];
+    render(<DocumentsSection project={project('VALIDATION_CE')} user={user('ce', 'CE')} canEdit={false} />);
+    await screen.findByText('1 sur 1 documents lus');
+    expect(screen.queryByRole('button', { name: /la lecture/ })).not.toBeInTheDocument();
+  });
+});
+
 describe('DocumentsSection: sending files', () => {
   /** XMLHttpRequest that answers each request with what `answer` returns, and records what was sent. */
   function fakeXhr(answer: (method: string, url: string, form: FormData) => { status: number; body: unknown }) {
@@ -367,7 +428,7 @@ describe('DocumentsSection: sending files', () => {
       return { status: 201, body: { document: doc(`n-${f.name}`, f.name, String(form.get('Category'))) } };
     });
     const { container } = render(<DocumentsSection project={project('ELABORATION')} user={user('st', 'ST')} canEdit />);
-    await screen.findByText('1 sur 4 pièces requises · 1 document');
+    await screen.findByText('CPS.pdf');
 
     // on a piece that already has a file: no empty drop zone there, the row takes it
     drop(container.querySelector('[data-piece="Cps"]')!, [pdf('Annexe technique.pdf'), new File(['z'], 'plans.zip')]);
@@ -380,7 +441,8 @@ describe('DocumentsSection: sending files', () => {
     // on the section, outside any piece: filed from the name
     drop(screen.getByTestId('dao-documents-v2'), [pdf('RC_AO.pdf')]);
     await waitFor(() => expect(sent[1]).toMatchObject({ name: 'RC_AO.pdf', category: 'Rc' }));
-    expect(await screen.findByText('2 sur 4 pièces requises · 3 documents')).toBeInTheDocument();
+    expect(await screen.findByText('RC_AO.pdf')).toBeInTheDocument();
+    expect(screen.getAllByText('Manquant')).toHaveLength(2);
   });
 
   it('gives a reader nowhere to drop files', async () => {
@@ -421,7 +483,7 @@ describe('DocumentsSection: sending files', () => {
         : { status: 500, body: { error: { code: 'OPERATION_ERROR', message: 'Failed to create document' } } }
     );
     const { container } = render(<DocumentsSection project={project('ELABORATION')} user={user('st', 'ST')} canEdit />);
-    await screen.findByText('0 sur 4 pièces requises · 0 document');
+    expect(await screen.findAllByText('Manquant')).toHaveLength(4);
     drop(container.querySelector('[data-piece="Cps"]')!, [pdf('a.pdf'), pdf('b.pdf')]);
     expect(await screen.findByText('Échec : Le format du fichier « a.pdf » n’est pas accepté.')).toBeInTheDocument();
     expect(await screen.findByText('Échec : L’envoi a échoué.')).toBeInTheDocument();

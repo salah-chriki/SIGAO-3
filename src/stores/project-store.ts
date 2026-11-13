@@ -14,6 +14,7 @@ import type { DocumentCategory, User } from '@/lib/types';
 import { retryWithBackoff, categorizeError, DEFAULT_RETRY_CONFIG } from '@/lib/error-handling';
 import { prepareFormData } from '@/lib/form-data-utils';
 import { mutateApi } from '@/lib/api';
+import { invalidateAlerts } from './alert-store';
 import { unwrap } from '@/lib/api-error';
 import { getProjectInScope } from '@/lib/project-detail';
 
@@ -270,6 +271,7 @@ export const useProjectStore = create<ProjectState>((set, get) => ({
   updateProject: async project => {
     try {
       unwrap(await mutateApi(`projects/${project.id}`, { method: 'PATCH', body: JSON.stringify(project) }));
+      invalidateAlerts(); // the dossier moved: whose turn it is, deadlines and pieces may have changed
       // perf/adr/0002 step 3: re-read the saved project for the detail page; every other dataset, the full
       // list included, is re-fetched by the next page that reads it
       set({
@@ -289,6 +291,7 @@ export const useProjectStore = create<ProjectState>((set, get) => ({
       const savedProject = unwrap(
         await mutateApi<Project>(`projects`, { method: 'POST', body: JSON.stringify(project) })
       );
+      invalidateAlerts();
       set({
         _hydrated: false,
         _summaryHydrated: false,

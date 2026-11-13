@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { AlertCircle, Send, X } from 'lucide-react';
+import { Send, X } from 'lucide-react';
 import { CE_FULL_NAME } from '@/lib/organization';
 import { useReferenceCheck, referenceCheckMessage } from '@/hooks/use-reference-check';
 import { Button } from '@/components/ui/button';
@@ -13,9 +13,12 @@ interface ValidationActionsProps {
   /** Resolve to false when the DAO was not sent: the dialog then stays open with what was typed. */
   handleSendToCE: (actionDate: Date, reference?: string) => unknown;
   handleReturnToST: (actionDate: Date, comments: string) => unknown;
-  /** Why the decision can't be taken yet (documents to read…), shown beside the disabled buttons. */
+  /** Why the decision can't be taken yet (documents to read…): the buttons wait and point to it (#sm-validation-blocked). */
   blockedReason?: string | null;
 }
+
+/** The id of the blocked reason the panel shows above these buttons */
+export const VALIDATION_BLOCKED_ID = 'sm-validation-blocked';
 
 export function ValidationActions({ project, handleSendToCE, handleReturnToST, blockedReason }: ValidationActionsProps) {
   const [daoReference, setDaoReference] = useState('');
@@ -32,7 +35,7 @@ export function ValidationActions({ project, handleSendToCE, handleReturnToST, b
     return dates[0];
   }, [project.history]);
 
-  const blockedId = 'sm-validation-blocked';
+  const blockedId = VALIDATION_BLOCKED_ID;
 
   const confirmSend = async (date: Date) => {
     if (needsReference) {
@@ -56,71 +59,64 @@ export function ValidationActions({ project, handleSendToCE, handleReturnToST, b
     return sent;
   };
 
+  // Buttons only: the Action panel shows the blocked reason (with this id) above them, and places them
   return (
-    <div className="space-y-3">
-      <div className="flex flex-wrap items-center gap-4">
-        <ActionDialogWithDate
-          triggerButton={
-            <Button disabled={!!blockedReason} aria-describedby={blockedReason ? blockedId : undefined}>
-              <Send className="mr-2 h-4 w-4" />
-              Transmettre au CE pour validation
-            </Button>
-          }
-          title="Transmettre au CE ?"
-          description={`Le DAO sera envoyé au ${CE_FULL_NAME} pour validation. Assurez-vous que les corrections du ST ont été intégrées.`}
-          onConfirm={date => confirmSend(date)}
-          lastActionDate={lastActionDate}
-          confirmButtonText="Transmettre au CE"
-        >
-          {needsReference && (
-            <FormField
-              id="dao-reference"
-              label="Référence du DAO"
-              hint={daoReferenceMessage ?? 'Obligatoire et unique (numéro/année, ex. 05/2025).'}
-              required
-              error={referenceError}
-            >
-              <Input
-                value={daoReference}
-                onChange={e => {
-                  setDaoReference(e.target.value);
-                  setReferenceError(undefined);
-                }}
-                placeholder="Ex. : 05/2025"
-                aria-invalid={daoReferenceCheck.status === 'taken' || !!referenceError}
-              />
-            </FormField>
-          )}
-        </ActionDialogWithDate>
-
-        <ActionDialogWithDate
-          triggerButton={
-            <Button variant="outline" disabled={!!blockedReason} aria-describedby={blockedReason ? blockedId : undefined}>
-              <X className="mr-2 h-4 w-4" />
-              Retourner au ST pour corrections
-            </Button>
-          }
-          title="Retourner le DAO au ST ?"
-          description="Le DAO repart en élaboration ; le Service Technique reçoit vos remarques."
-          comment={{
-            label: 'Corrections demandées',
-            hint: 'Détaillez ce qui doit être corrigé.',
-            placeholder: 'Les spécifications techniques manquent de clarté…',
-            required: true,
-          }}
-          draftId={`sm-return:${project.id}`}
-          onConfirm={(date, comment) => handleReturnToST(date, comment)}
-          lastActionDate={lastActionDate}
-          confirmButtonVariant="destructive"
-          confirmButtonText="Retourner au ST"
-        />
-      </div>
-      {blockedReason && (
-        <p id={blockedId} role="status" className="flex items-center gap-2 text-sm font-medium text-warning-text">
-          <AlertCircle className="h-4 w-4 shrink-0" aria-hidden="true" />
-          {blockedReason}
-        </p>
-      )}
-    </div>
+    <>
+      <ActionDialogWithDate
+        triggerButton={
+          <Button variant="outline" disabled={!!blockedReason} aria-describedby={blockedReason ? blockedId : undefined}>
+            <X aria-hidden="true" />
+            Retourner au ST pour corrections
+          </Button>
+        }
+        title="Retourner le DAO au ST ?"
+        description="Le DAO repart en élaboration ; le Service Technique reçoit vos remarques."
+        comment={{
+          label: 'Corrections demandées',
+          hint: 'Détaillez ce qui doit être corrigé.',
+          placeholder: 'Les spécifications techniques manquent de clarté…',
+          required: true,
+        }}
+        draftId={`sm-return:${project.id}`}
+        onConfirm={(date, comment) => handleReturnToST(date, comment)}
+        lastActionDate={lastActionDate}
+        confirmButtonVariant="destructive"
+        confirmButtonText="Retourner au ST"
+      />
+      <ActionDialogWithDate
+        triggerButton={
+          <Button disabled={!!blockedReason} aria-describedby={blockedReason ? blockedId : undefined}>
+            <Send aria-hidden="true" />
+            Transmettre au CE pour validation
+          </Button>
+        }
+        title="Transmettre au CE ?"
+        description={`Le DAO sera envoyé au ${CE_FULL_NAME} pour validation. Assurez-vous que les corrections du ST ont été intégrées.`}
+        onConfirm={date => confirmSend(date)}
+        onOpenChange={open => open && setReferenceError(undefined)}
+        lastActionDate={lastActionDate}
+        confirmButtonText="Transmettre au CE"
+      >
+        {needsReference && (
+          <FormField
+            id="dao-reference"
+            label="Référence du DAO"
+            hint={daoReferenceMessage ?? 'Obligatoire et unique (numéro/année, ex. 05/2025).'}
+            required
+            error={referenceError}
+          >
+            <Input
+              value={daoReference}
+              onChange={e => {
+                setDaoReference(e.target.value);
+                setReferenceError(undefined);
+              }}
+              placeholder="Ex. : 05/2025"
+              aria-invalid={daoReferenceCheck.status === 'taken' || !!referenceError}
+            />
+          </FormField>
+        )}
+      </ActionDialogWithDate>
+    </>
   );
 }

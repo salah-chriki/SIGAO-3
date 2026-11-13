@@ -13,12 +13,15 @@ import {
   CircleDashed,
   Download,
   Eye,
+  History,
   Loader2,
   Lock,
   MoreHorizontal,
   Plus,
   RefreshCw,
+  Search,
   Upload,
+  X,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Alert, AlertDescription } from '@/components/ui/alert';
@@ -53,6 +56,7 @@ import { STAGE_DISPLAY_NAMES } from '@/lib/organization';
 import type { DocumentCategory, ProjectStage } from '@/lib/types';
 import type { EditableDaoDocumentsProps } from '../document-management/types';
 import { cn } from '@/lib/utils';
+import { matchesSearch, searchWords } from '@/lib/search-text';
 import { useDaoDocuments, type DossierDocument, type PendingUpload } from './use-dao-documents';
 import { PreviewDialog, fetchFile, saveBlob } from './preview-dialog';
 import { HistoryDialog } from './history-dialog';
@@ -81,6 +85,12 @@ const EDITORS_BY_STAGE: Record<ProjectStage, string> = {
   LIQUIDATION: 'le ST, le SM, le SOR ou le TP selon l’avancement',
   CLOSED: 'le ST',
 };
+
+/** A file is a line of its piece, not a grey box inside the piece's box (a failed one keeps its red fill). */
+const FLAT_ROW = 'bg-transparent px-0 py-1.5';
+
+/** From this many documents on, a search field helps find one (fewer fit on a screen and are found by eye). */
+const SEARCH_FROM = 6;
 
 export function DocumentsSection({
   project,
@@ -140,6 +150,21 @@ export function DocumentsSection({
   function expectedNow(piece: DossierPiece) {
     return piece.expectedAt?.includes(stage) ?? false;
   }
+
+  // Search: by file name, label, piece and uploader, with the app's one search rule (accents and case ignored)
+  const [query, setQuery] = React.useState('');
+  const words = searchWords(query);
+  const searching = words.length > 0;
+  const showSearch = documents.length >= SEARCH_FROM || searching;
+  const matches = (d: DossierDocument) =>
+    matchesSearch(words, [d.name, d.description, pieceOf(d.category).label, d.uploaderName]);
+  const shownIn = (piece: DossierPiece) => (searching ? byPiece(piece).filter(matches) : byPiece(piece));
+  const shownRequired = searching ? required.filter(p => shownIn(p).length > 0) : required;
+  const shownOthers = searching ? others.filter(p => shownIn(p).length > 0) : others;
+  const found = searching ? documents.filter(matches).length : documents.length;
+
+  /** The first required piece still to read, in the order the rows are shown: where "Lire" starts. */
+  const nextUnread = [...required, ...others].flatMap(byPiece).find(d => unread.some(u => u.id === d.id));
 
   const canManage = (d: DossierDocument) =>
     editable && (d.uploadedBy === user?.id || role === 'Admin' || (role === 'SM' && d.uploaderActive === false));
@@ -251,10 +276,11 @@ export function DocumentsSection({
     message && toast({ variant: 'destructive', title: 'Action impossible', description: message });
 
   return (
-    // Sits inside the DAO card: a bordered group, not a second raised card
+    // Sits inside the DAO card like Lots and Marchés: a heading over one bordered list, no box of its own (a drag of
+    // files over it still outlines it)
     <section
       aria-labelledby="dao-docs-title"
-      className={cn('rounded-lg border bg-card p-3 sm:p-4', dropOn === 'section' && 'border-primary')}
+      className={cn('rounded-lg', dropOn === 'section' && 'ring-2 ring-primary ring-offset-4 ring-offset-card')}
       data-testid="dao-documents-v2"
       {...dropHandlers('section')}
     >
@@ -287,18 +313,32 @@ export function DocumentsSection({
               reader={reader}
               assembling={assembling}
               role={role}
-              required={required}
               missing={missing}
               toRead={toRead.length}
               unread={unread.length}
-              total={documents.length}
             />
           )}
         </div>
-        {editable && load === 'ready' && (
-          <Button variant="outline" size="sm" onClick={() => pick({})}>
-            <Upload /> Ajouter des documents
-          </Button>
+        {load === 'ready' && (nextUnread || editable) && (
+          <div className="flex flex-wrap gap-2">
+            {/* the validator's one job here: read the next required piece; the preview then goes on to the others */}
+            {reader && nextUnread && (
+              <Button
+                size="sm"
+                onClick={e => {
+                  returnFocus.current = e.currentTarget;
+                  setPreview(nextUnread);
+                }}
+              >
+                <Eye /> {unread.length === toRead.length ? 'Commencer la lecture' : 'Reprendre la lecture'}
+              </Button>
+            )}
+            {editable && (
+              <Button variant="outline" size="sm" onClick={() => pick({})}>
+                <Upload /> Ajouter des documents
+              </Button>
+            )}
+          </div>
         )}
       </header>
 
@@ -340,21 +380,75 @@ export function DocumentsSection({
                 Déposez ici : chaque fichier sera classé d’après son nom. Pour choisir la pièce, déposez-le sur elle.
               </p>
             )}
-            <h4 className="mb-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-              {reader ? 'À lire avant de valider' : 'Pièces requises'}
-            </h4>
-            <ul className="divide-y rounded-md border">
-              {required.map(piece => (
-                <React.Fragment key={piece.category}>{renderSlot(piece)}</React.Fragment>
-              ))}
-            </ul>
-            {others.length > 0 && (
-              <div className="mt-4">
+            {showSearch && (
+              <div className="mb-3 flex flex-wrap items-center gap-x-3 gap-y-1">
+                <div className="relative w-full sm:max-w-xs">
+                  <Label htmlFor="dao-docs-search" className="sr-only">
+                    Rechercher un document
+                  </Label>
+                  <Search
+                    className="pointer-events-none absolute left-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground"
+                    aria-hidden
+                  />
+                  <Input
+                    id="dao-docs-search"
+                    type="search"
+                    value={query}
+                    onChange={e => setQuery(e.target.value)}
+                    onKeyDown={e => {
+                      if (e.key !== 'Escape' || !query) return;
+                      e.preventDefault(); // inside a dialog-free page, Escape only clears the field
+                      setQuery('');
+                    }}
+                    placeholder="Nom, pièce ou auteur…"
+                    className="h-9 pl-8 pr-8 [&::-webkit-search-cancel-button]:hidden"
+                    aria-describedby="dao-docs-search-count"
+                  />
+                  {query && (
+                    <Button
+                      type="button"
+                      size="icon"
+                      variant="ghost"
+                      className="absolute right-0.5 top-1/2 h-8 w-8 -translate-y-1/2"
+                      aria-label="Effacer la recherche"
+                      onClick={() => setQuery('')}
+                    >
+                      <X />
+                    </Button>
+                  )}
+                </div>
+                <p id="dao-docs-search-count" className="text-sm text-muted-foreground" aria-live="polite">
+                  {searching && `${found} sur ${documents.length} document${documents.length > 1 ? 's' : ''}`}
+                </p>
+              </div>
+            )}
+            {searching && found === 0 && (
+              <div className="rounded-md border border-dashed px-3 py-6 text-center text-sm">
+                <p className="font-medium">Aucun document ne correspond à « {query.trim()} ».</p>
+                <Button variant="link" size="sm" className="mt-1" onClick={() => setQuery('')}>
+                  Effacer la recherche
+                </Button>
+              </div>
+            )}
+            {shownRequired.length > 0 && (
+              <>
                 <h4 className="mb-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-                  Autres documents
+                  {reader ? 'À lire avant de valider' : 'Pièces requises'}
                 </h4>
                 <ul className="divide-y rounded-md border">
-                  {others.map(piece => (
+                  {shownRequired.map(piece => (
+                    <React.Fragment key={piece.category}>{renderSlot(piece)}</React.Fragment>
+                  ))}
+                </ul>
+              </>
+            )}
+            {shownOthers.length > 0 && (
+              <div className={cn(shownRequired.length > 0 && 'mt-4')}>
+                <h4 className="mb-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+                  Pièces complémentaires
+                </h4>
+                <ul className="divide-y rounded-md border">
+                  {shownOthers.map(piece => (
                     <React.Fragment key={piece.category}>{renderSlot(piece)}</React.Fragment>
                   ))}
                 </ul>
@@ -439,8 +533,9 @@ export function DocumentsSection({
   // a new type on every render, remounting the rows and losing focus) ----
 
   function renderSlot(piece: DossierPiece) {
-    const docs = byPiece(piece);
-    const uploads = pendingFor(piece);
+    const docs = byPiece(piece); // the piece's status is about all its files, whatever the search shows
+    const shown = shownIn(piece);
+    const uploads = searching ? [] : pendingFor(piece);
     const needsRead = reader && piece.mustRead;
     const readable = docs.filter(d => d.uploadedBy !== user?.id);
     const allRead = readable.every(d => isConsulted(d.id));
@@ -462,7 +557,6 @@ export function DocumentsSection({
             </StatusBadge>
           );
     }
-    const showLabel = piece.category !== 'Autre';
     const expected = !piece.requiredToSubmit && expectedNow(piece) && docs.length === 0;
     const dropZone = editable && docs.length === 0 && uploads.length === 0 && (piece.requiredToSubmit || expected);
     if (expected && editable) status = <StatusBadge tone="info">Attendu à cette étape</StatusBadge>;
@@ -474,16 +568,20 @@ export function DocumentsSection({
       >
         <div className="flex min-h-8 flex-wrap items-center justify-between gap-x-2 gap-y-1">
           <div className="flex min-w-0 items-center gap-2">
-            <span className={cn('text-sm font-medium', !showLabel && 'sr-only')}>
+            <span className="text-sm font-medium">
               {piece.label}
-              {docs.length > 1 && <span className="ml-1 text-muted-foreground">({docs.length})</span>}
+              {docs.length > 1 && (
+                <span className="ml-1 font-normal text-muted-foreground">
+                  ({searching && shown.length !== docs.length ? `${shown.length} sur ${docs.length}` : docs.length})
+                </span>
+              )}
             </span>
             {status}
             {dropOn === piece.category && (
               <span className="text-sm font-medium text-primary-text">Déposer ici : {piece.label}</span>
             )}
           </div>
-          {editable && !dropZone && (
+          {editable && !dropZone && !searching && (
             <Button
               variant="ghost"
               size="sm"
@@ -510,9 +608,9 @@ export function DocumentsSection({
             </p>
           ))}
 
-        {(docs.length > 0 || uploads.length > 0) && (
-          <FileRowList className="mt-2">
-            {docs.map(doc => (
+        {(shown.length > 0 || uploads.length > 0) && (
+          <FileRowList className="mt-1 space-y-0">
+            {shown.map(doc => (
               <React.Fragment key={doc.id}>{renderFile(doc, needsRead && doc.uploadedBy !== user?.id)}</React.Fragment>
             ))}
             {uploads.map(u => (
@@ -540,12 +638,12 @@ export function DocumentsSection({
         mime={doc.type}
         prefix={doc.description}
         error={busy?.error}
+        className={busy?.error ? undefined : FLAT_ROW}
         progress={busy && !busy.error ? busy.progress : undefined}
         progressLabel="Remplacement…"
         meta={
+          // what changed last, then who: the version matters more than the author when deciding what to (re)read
           <>
-            {doc.uploaderName && ` · ${doc.uploaderName}`}
-            {doc.uploaderActive === false && <span className="font-medium text-warning-text"> (compte désactivé)</span>}
             {(doc.fileVersion ?? 1) > 1 ? (
               <>
                 {' · '}
@@ -555,18 +653,8 @@ export function DocumentsSection({
             ) : (
               doc.updatedAt && ` · ${formatDate(doc.updatedAt)}`
             )}
-            {' · '}
-            <button
-              type="button"
-              className="rounded-sm font-medium text-primary-text underline underline-offset-2 hover:no-underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-              aria-label={`Historique de ${doc.name}`}
-              onClick={e => {
-                returnFocus.current = e.currentTarget;
-                setHistoryOf(doc);
-              }}
-            >
-              Historique
-            </button>
+            {doc.uploaderName && ` · ${doc.uploaderName}`}
+            {doc.uploaderActive === false && <span className="font-medium text-warning-text"> (compte désactivé)</span>}
           </>
         }
         actions={
@@ -584,9 +672,22 @@ export function DocumentsSection({
                 aria-label={`Aperçu : ${doc.name}`}
                 data-preview-for={doc.id}
               >
-                <Eye /> <span className="hidden sm:inline">Aperçu</span>
+                <Eye /> Aperçu
               </Button>
             )}
+            <Button
+              size="icon"
+              variant="ghost"
+              className="h-8 w-8"
+              title="Historique des versions"
+              aria-label={`Historique de ${doc.name}`}
+              onClick={e => {
+                returnFocus.current = e.currentTarget;
+                setHistoryOf(doc);
+              }}
+            >
+              <History />
+            </Button>
             <Button
               size="icon"
               variant="ghost"
@@ -644,7 +745,11 @@ export function DocumentsSection({
           </>
         }
       >
-        {mustRead && read && <p className="mt-1 text-xs font-medium text-success">Lu</p>}
+        {mustRead && read && (
+          <StatusBadge tone="success" className="mt-1">
+            Lu
+          </StatusBadge>
+        )}
         {mustRead && !read && (doc.fileVersion ?? 1) > 1 && (
           <p className="mt-1 text-xs font-medium text-warning-text">Nouvelle version du fichier : à lire.</p>
         )}
@@ -665,6 +770,7 @@ export function DocumentsSection({
         mime={item.file.type}
         progress={item.progress}
         error={item.error && `Échec : ${item.error}`}
+        className={item.error ? undefined : FLAT_ROW}
         actions={
           item.error && (
             <>
@@ -686,20 +792,16 @@ function Summary({
   reader,
   assembling,
   role,
-  required,
   missing,
   toRead,
   unread,
-  total,
 }: {
   reader: boolean;
   assembling: boolean;
   role: string;
-  required: DossierPiece[];
   missing: DossierPiece[];
   toRead: number;
   unread: number;
-  total: number;
 }) {
   if (reader && toRead === 0) {
     return (
@@ -714,6 +816,7 @@ function Summary({
         <p className="font-medium">
           {toRead - unread} sur {toRead} documents lus
         </p>
+        <Meter value={toRead - unread} max={toRead} />
         <p className="text-muted-foreground">
           {unread === 0
             ? 'Vous avez lu tous les documents requis. Vous pouvez valider depuis l’onglet Action.'
@@ -722,26 +825,36 @@ function Summary({
       </div>
     );
   }
-  const done = required.length - missing.length;
+  // the slots' Fourni / Manquant badges already give the count: only the author assembling the dossier gets a sentence
+  if (!assembling) return null;
   return (
-    <div className="mt-1 space-y-1 text-sm leading-5">
-      <p className="font-medium">
-        {done} sur {required.length} pièces requises · {total} document{total > 1 ? 's' : ''}
-      </p>
-      {assembling && (
-        <p className="text-muted-foreground">
-          {missing.length === 0
-            ? role === 'ST'
-              ? 'Le dossier est complet. Vous pouvez le soumettre depuis l’onglet Action.'
-              : 'Toutes les pièces requises sont fournies.'
-            : `Manque : ${missing.map(m => m.label).join(', ')}. Le DAO ne peut pas être soumis avant.`}
-        </p>
-      )}
+    <p className="mt-1 text-sm leading-5 text-muted-foreground">
+      {missing.length === 0
+        ? role === 'ST'
+          ? 'Le dossier est complet. Vous pouvez le soumettre depuis l’onglet Action.'
+          : 'Toutes les pièces requises sont fournies.'
+        : `Manque : ${missing.map(m => m.label).join(', ')}. Le DAO ne peut pas être soumis avant.`}
+    </p>
+  );
+}
+
+/**
+ * How far along, at a glance. Decorative (the sentence above says the same in words), so no progressbar role:
+ * that role means "an upload is running" in this section.
+ */
+function Meter({ value, max }: { value: number; max: number }) {
+  const ratio = max > 0 ? Math.min(1, value / max) : 0;
+  return (
+    <div className="h-1.5 w-full max-w-xs overflow-hidden rounded-full bg-muted" aria-hidden>
+      <div
+        className={cn('h-full rounded-full transition-[width]', ratio === 1 ? 'bg-success' : 'bg-primary')}
+        style={{ width: `${ratio * 100}%` }}
+      />
     </div>
   );
 }
 
-const INVALID_NAME = /[\\/:*?"<>|]/;
+const INVALID_NAME =/[\\/:*?"<>|]/;
 
 /** "CPS final.docx" → base "CPS final", ext ".docx" (no extension: ext ""). */
 export function splitName(name: string): { base: string; ext: string } {

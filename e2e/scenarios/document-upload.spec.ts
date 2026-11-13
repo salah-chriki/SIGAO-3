@@ -17,7 +17,7 @@ test.describe('Document upload UI', () => {
     // ST creates a DAO in ELABORATION (only stage where ST can upload).
     await createDraftDaoViaUi(page);
     const section = page.getByTestId('dao-documents-v2').first();
-    await expect(section.getByText('0 sur 4 pièces requises', { exact: false })).toBeVisible({ timeout: 20_000 });
+    await expect(section.getByText('Manquant')).toHaveCount(4, { timeout: 20_000 });
 
     const chooser = page.waitForEvent('filechooser');
     await section.getByRole('button', { name: /Ajouter des documents/i }).click();
@@ -30,7 +30,6 @@ test.describe('Document upload UI', () => {
     await expect(section.getByText('cps-document.pdf', { exact: true })).toBeVisible({ timeout: 20_000 });
     await expect(section.getByRole('progressbar')).toHaveCount(0, { timeout: 20_000 });
     // detected as CPS: one of the four required pieces is now there, the other three are still missing
-    await expect(section.getByText('1 sur 4 pièces requises', { exact: false })).toBeVisible();
     await expect(section.getByText('Manquant')).toHaveCount(3);
   });
 });

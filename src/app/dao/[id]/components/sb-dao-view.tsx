@@ -1,9 +1,8 @@
 'use client';
 
 import type { Document, Project, User } from '@/lib/types';
-import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { AlertCircle, Check, FileText, X } from 'lucide-react';
+import { Check, X } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import { useToast } from '@/hooks/use-toast';
 import { useErrorHandler } from '@/hooks/useErrorHandler';
@@ -19,6 +18,9 @@ import { toApiDate } from '@/lib/formatDateTime';
 import { Tabs } from '@/components/ui/tabs';
 import { DaoTabPanel, DaoTabsList, useDaoTab, type DaoTab } from './dao-tabs';
 import { NoActionPanel } from './no-action-panel';
+import { ActionPanel } from './action-panel';
+import { awaitsSbBudget } from '@/lib/task-inbox';
+import { formatMAD } from '@/lib/format-amount';
 import { HistoryLog } from '@/components/shared/history-log';
 import { DaoDetails } from './dao-details';
 import { ConsultationChecklist } from './consultation-checklist';
@@ -55,10 +57,8 @@ export default function SbDaoView({ project, user }: SbDaoViewProps) {
   const divisionAbbrMap = useMemo(() => new Map(divisions.map(d => [d.id, d.abbreviation])), [divisions]);
 
   // Get markets that need SB budget approval (ST signed, not yet budget approved)
-  const pendingBudgetMarkets =
-    project.markets?.filter(
-      m => m.stage === PROJECT_STAGES.CONTRACTING && m.contract?.signedByST && !m.contract.budgetApproved
-    ) || [];
+  // Same rule as the inbox and the tab's "à vous" dot: after the ST's signature and the SM's approval
+  const pendingBudgetMarkets = project.markets?.filter(awaitsSbBudget) || [];
   const isApprovalStage = pendingBudgetMarkets.length > 0;
 
   // SB estimation validation step (Préparation phase, after CE validation)
@@ -340,57 +340,42 @@ export default function SbDaoView({ project, user }: SbDaoViewProps) {
       <DaoTabPanel value="actions">
         {isEstimationStage ? (
           // The documents to read sit beside the decision, which waits until they are read
-          <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(32rem,42rem)]">
-            <Card className="overflow-hidden shadow-lg bg-card backdrop-blur-sm">
-              <CardHeader className="pb-4">
-                <CardTitle className="text-xl font-semibold">Validation de l’Estimation</CardTitle>
-                <CardDescription>
-                  Validez l’estimation ou émettez une réserve. Dans les deux cas, l’appel d’offres est transmis au
-                  Service Marché, qui décide de la suite.
-                </CardDescription>
-              </CardHeader>
-              <CardContent className="space-y-4">
-                <DecisionSummary project={project} title="L’estimation à valider" />
-                {estimationBlockedReason && (
-                  <p id="sb-decision-blocked" role="status" className="flex items-center gap-2 text-sm font-medium text-warning-text">
-                    <AlertCircle className="h-4 w-4 shrink-0" aria-hidden="true" />
-                    {estimationBlockedReason}
-                  </p>
-                )}
-              </CardContent>
-              <CardFooter className="sticky bottom-0 z-10 flex flex-col items-stretch gap-3 rounded-b-lg border-t bg-card pt-4 shadow-lg sm:flex-row sm:flex-wrap sm:justify-end sm:gap-4 sm:pt-6">
+          <ActionPanel
+            title="Valider l’estimation"
+            instruction="Vérifiez l’estimation, lot par lot, au regard des pièces du dossier, puis validez-la ou émettez une réserve."
+            onOpenDocuments={() => setActiveTab('dao')}
+            outcomes={[
+              {
+                when: 'Si vous validez',
+                then: 'le dossier passe au Service Marché, qui le signe et le publie.',
+              },
+              {
+                when: 'Si vous émettez une réserve',
+                then: 'le dossier passe aussi au Service Marché, qui décide de publier ou non ; s’il publie malgré tout, il doit le justifier et vous en êtes informé.',
+              },
+            ]}
+            blockedReason={estimationBlockedReason}
+            blockedId="sb-decision-blocked"
+            stickyActions
+            aside={
+              <ConsultationChecklist
+                projectId={project.id || ''}
+                stage={PROJECT_STAGES.VALIDATION_ESTIMATION_SB}
+                documents={documents}
+                loadFailed={documentsLoadFailed}
+                decisions={['valider l’estimation', 'émettre une réserve']}
+              />
+            }
+            actions={
+              <>
                 <ActionDialogWithDate
                   triggerButton={
                     <Button
-                      className="h-11 font-semibold shadow-sm"
-                      variant="success"
+                      variant="outline"
                       disabled={!!estimationBlockedReason}
                       aria-describedby={estimationBlockedReason ? 'sb-decision-blocked' : undefined}
                     >
-                      <Check className="mr-2 h-5 w-5" />
-                      Valider l’estimation
-                    </Button>
-                  }
-                  title="Valider l’estimation ?"
-                  description="L’estimation sera validée et l’appel d’offres transmis au Service Marché pour publication."
-                  comment={{
-                    label: 'Observations (facultatif)',
-                    hint: 'Transmises au Service Marché avec votre validation.',
-                  }}
-                  draftId={`sb-validate:${project.id}`}
-                  onConfirm={handleValidateEstimation}
-                  lastActionDate={lastActionDate}
-                  confirmButtonText="Valider l’estimation"
-                />
-                <ActionDialogWithDate
-                  triggerButton={
-                    <Button
-                      variant="destructive"
-                      className="h-11 font-semibold shadow-sm"
-                      disabled={!!estimationBlockedReason}
-                      aria-describedby={estimationBlockedReason ? 'sb-decision-blocked' : undefined}
-                    >
-                      <X className="mr-2 h-5 w-5" />
+                      <X aria-hidden="true" />
                       Émettre une réserve
                     </Button>
                   }
@@ -407,46 +392,55 @@ export default function SbDaoView({ project, user }: SbDaoViewProps) {
                   confirmButtonVariant="destructive"
                   confirmButtonText="Émettre la réserve"
                 />
-              </CardFooter>
-            </Card>
-            <ConsultationChecklist
-              projectId={project.id || ''}
-              stage={PROJECT_STAGES.VALIDATION_ESTIMATION_SB}
-              documents={documents}
-              loadFailed={documentsLoadFailed}
-              decisions={['valider l’estimation', 'émettre une réserve']}
-            />
-          </div>
+                <ActionDialogWithDate
+                  triggerButton={
+                    <Button
+                      disabled={!!estimationBlockedReason}
+                      aria-describedby={estimationBlockedReason ? 'sb-decision-blocked' : undefined}
+                    >
+                      <Check aria-hidden="true" />
+                      Valider l’estimation
+                    </Button>
+                  }
+                  title="Valider l’estimation ?"
+                  description="L’estimation sera validée et l’appel d’offres transmis au Service Marché pour publication."
+                  comment={{
+                    label: 'Observations (facultatif)',
+                    hint: 'Transmises au Service Marché avec votre validation.',
+                  }}
+                  draftId={`sb-validate:${project.id}`}
+                  onConfirm={handleValidateEstimation}
+                  lastActionDate={lastActionDate}
+                  confirmButtonText="Valider l’estimation"
+                />
+              </>
+            }
+          >
+            <DecisionSummary project={project} title="L’estimation à valider" />
+          </ActionPanel>
         ) : !isApprovalStage ? (
-          <NoActionPanel project={project} onOpenTab={setActiveTab} />
+          <NoActionPanel project={project} user={user} onOpenTab={setActiveTab} />
         ) : (
-          <Card>
-            <CardHeader>
-              <CardTitle>Marchés en attente d’Approbation</CardTitle>
-              <CardDescription>
-                {pendingBudgetMarkets.length} marché(s) en attente de votre approbation budgétaire.
-              </CardDescription>
-            </CardHeader>
-            <CardContent className="space-y-4">
-              <div className="bg-info-subtle border border-info-border rounded-lg p-4 flex items-start gap-4 mb-4">
-                <div className="p-2 bg-info-subtle rounded-full flex-shrink-0">
-                  <FileText className="h-5 w-5 text-info" />
-                </div>
-                <div className="flex-1">
-                  <h4 className="font-semibold text-info-text text-sm">Gestion des documents</h4>
-                  <p className="text-xs text-info-text mt-1">
-                    Vous pouvez consulter ou ajouter des documents avant l’approbation.
-                  </p>
-                </div>
-                <Button
-                  size="sm"
-                  variant="outline"
-                  className="border-info-border text-info-text hover:bg-info-subtle hover:text-info-text"
-                  onClick={() => setActiveTab('dao')}
-                >
-                  Gérer les documents
-                </Button>
-              </div>
+          <ActionPanel
+            title={
+              pendingBudgetMarkets.length > 1
+                ? `Approuver l’engagement budgétaire de ${pendingBudgetMarkets.length} marchés`
+                : 'Approuver l’engagement budgétaire'
+            }
+            instruction="Chaque marché ci-dessous est signé et approuvé : engagez son budget ou rejetez-le avec un motif."
+            onOpenDocuments={() => setActiveTab('dao')}
+            outcomes={[
+              {
+                when: 'Si vous approuvez',
+                then: 'le Service Marché poursuit la contractualisation du marché (visa si requis, notification au titulaire, ordre de service).',
+              },
+              {
+                when: 'Si vous rejetez',
+                then: 'le motif est transmis au Service Marché, qui doit reprendre le marché.',
+              },
+            ]}
+          >
+            <ul className="space-y-3" aria-label="Marchés à approuver">
               {pendingBudgetMarkets.map(market => {
                 // Fallback to using market.lots if lotIds is not present
                 const marketLots =
@@ -455,36 +449,44 @@ export default function SbDaoView({ project, user }: SbDaoViewProps) {
                   new Set(
                     marketLots.map(lot => {
                       const bid = lot.bids?.find(b => b.id === lot.awardedBidId);
-                      return bid?.companyName || 'N/A';
+                      return bid?.companyName || '—';
                     })
                   )
                 ).join(', ');
+                const total = marketLots.reduce((sum, lot) => {
+                  const bid = lot.bids?.find(b => b.id === lot.awardedBidId);
+                  return sum + (typeof bid?.amount === 'number' ? bid.amount : 0);
+                }, 0);
 
                 return (
-                  <div key={market.id || market.reference} className="p-4 border rounded-lg space-y-3">
-                    <div>
-                      <p className="font-medium">{market.reference}</p>
-                      <p className="text-sm text-muted-foreground">{marketLots.map(l => l.title).join(', ')}</p>
-                      <p className="text-sm text-muted-foreground">Attributaire(s): {awardedCompanies}</p>
+                  <li
+                    key={market.id || market.reference}
+                    className="flex flex-col gap-3 rounded-md border p-4 sm:flex-row sm:items-center sm:justify-between"
+                  >
+                    <div className="min-w-0 space-y-1">
+                      <p className="font-semibold">{market.reference}</p>
+                      <p className="break-words text-sm text-muted-foreground">
+                        {marketLots
+                          .map(l => l.title)
+                          .filter(Boolean)
+                          .join(', ') || '—'}
+                      </p>
+                      <p className="text-sm">
+                        <span className="text-muted-foreground">Attributaire(s) : </span>
+                        {awardedCompanies || '—'}
+                      </p>
+                      {total > 0 && (
+                        <p className="text-sm">
+                          <span className="text-muted-foreground">Montant attribué : </span>
+                          <span className="font-semibold tabular-nums">{formatMAD(total)}</span>
+                        </p>
+                      )}
                     </div>
-                    <div className="flex gap-2">
+                    <div className="flex shrink-0 flex-col-reverse gap-2 sm:flex-row">
                       <ActionDialogWithDate
                         triggerButton={
-                          <Button size="sm" variant="success">
-                            <Check className="mr-2 h-4 w-4" />
-                            Approuver
-                          </Button>
-                        }
-                        title={`Approuver ${market.reference} ?`}
-                        description="Vous êtes sur le point d’approuver l’engagement budgétaire pour ce marché."
-                        onConfirm={date => handleApprove(date, (market.id || market.reference)!)}
-                        lastActionDate={lastActionDate}
-                        isLoading={isLoading}
-                      />
-                      <ActionDialogWithDate
-                        triggerButton={
-                          <Button size="sm" variant="destructive">
-                            <X className="mr-2 h-4 w-4" />
+                          <Button size="sm" variant="outline">
+                            <X aria-hidden="true" />
                             Rejeter
                           </Button>
                         }
@@ -494,16 +496,29 @@ export default function SbDaoView({ project, user }: SbDaoViewProps) {
                         draftId={`sb-budget-reject:${market.id || market.reference}`}
                         onConfirm={(date, comment) => handleReject(date, (market.id || market.reference)!, comment)}
                         lastActionDate={lastActionDate}
-                        isLoading={isLoading}
                         confirmButtonVariant="destructive"
-                        confirmButtonText="Confirmer le rejet"
+                        confirmButtonText="Rejeter le marché"
+                      />
+                      <ActionDialogWithDate
+                        triggerButton={
+                          <Button size="sm">
+                            <Check aria-hidden="true" />
+                            Approuver
+                          </Button>
+                        }
+                        title={`Approuver ${market.reference} ?`}
+                        description="L’engagement budgétaire de ce marché sera approuvé ; le dossier poursuit sa contractualisation."
+                        onConfirm={date => handleApprove(date, (market.id || market.reference)!)}
+                        lastActionDate={lastActionDate}
+                        confirmButtonVariant="success"
+                        confirmButtonText="Approuver le marché"
                       />
                     </div>
-                  </div>
+                  </li>
                 );
               })}
-            </CardContent>
-          </Card>
+            </ul>
+          </ActionPanel>
         )}
       </DaoTabPanel>
 

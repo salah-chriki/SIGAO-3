@@ -7,12 +7,9 @@ import dynamic from 'next/dynamic';
 import { Tabs } from '@/components/ui/tabs';
 import { DaoTabPanel, DaoTabsList, useDaoTab, type DaoTab } from './dao-tabs';
 import { currentOwners } from './dao-status-strip';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import type { Project, User, ProjectStage, UserRole, Document } from '@/lib/types';
+import type { Project, User, ProjectStage, Document } from '@/lib/types';
 import { useProjectStore } from '@/stores/project-store';
 import { useNotificationStore } from '@/stores/notification-store';
-import { Button } from '@/components/ui/button';
-import { UserCheck, AlertTriangle, FileText } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { useErrorHandler } from '@/hooks/useErrorHandler';
 import { format } from 'date-fns';
@@ -25,9 +22,8 @@ import { useDirectionStore } from '@/stores/direction-store';
 import { useDivisionStore } from '@/stores/division-store';
 import { Skeleton } from '@/components/ui/skeleton';
 import { LoadingRegion } from '@/components/ui/loading-skeletons';
-import { PROJECT_STAGES, HISTORY_ACTIONS, CE_FULL_NAME, isClosedUnsuccessful } from '@/lib/organization';
+import { PROJECT_STAGES, HISTORY_ACTIONS, CE_FULL_NAME } from '@/lib/organization';
 import { HistoryLog } from '@/components/shared/history-log';
-import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { DaoDetails } from './dao-details';
 import { hasUserPermission } from '@/lib/user-permissions';
 import { useDocumentConsultation } from '@/hooks/useDocumentConsultation';
@@ -36,7 +32,8 @@ import { checkPhaseGating, gateBlockedReason, getPhaseGatingWarningMessage } fro
 import { DocumentChecklist } from '@/components/shared/document-checklist';
 import { ConsultationChecklist } from './consultation-checklist';
 import { DecisionSummary } from './decision-summary';
-import { getRoleFullName } from '@/lib/role-labels';
+import { NoActionPanel } from './no-action-panel';
+import { ActionPanel, ReturnedRemarks, type ActionOutcome } from './action-panel';
 import { mapCategoryToFrontend } from '@/lib/document-category-mapping';
 
 // Placeholder of a lazily loaded action panel, at its usual height; held back briefly like every loading state
@@ -1020,164 +1017,135 @@ export default function SmDaoView({ project, user }: SmDaoViewProps) {
       );
     }
 
-    // Fallback: Show who has the current action
-    let responsibleRole: UserRole | undefined;
-    let actionDescription = 'Le projet est en attente d’une action.';
-    const plannedDate: Date | null = null;
-
-    switch (project.stage) {
-      case 'ELABORATION':
-        responsibleRole = 'ST';
-        actionDescription = `Le projet est en cours d’élaboration ou de révision par le Service Technique.`;
-        break;
-      case 'VALIDATION_CE':
-        responsibleRole = 'CE';
-        actionDescription = `Le projet est en attente d’évaluation par le ${CE_FULL_NAME}.`;
-        break;
-      case 'EXECUTION':
-        if (project.execution?.status === 'En cours' || project.execution?.status === 'Suspendu') {
-          responsibleRole = 'ST';
-          actionDescription = `Le projet est en cours d’exécution par le prestataire. Le ST doit demander la réception une fois le travail terminé.`;
-        }
-        break;
-      case 'RECEPTION':
-        responsibleRole = 'ST';
-        actionDescription = `Le projet est en attente des actions de réception par le Service Technique.`;
-        break;
-      case 'CLOSED':
-        actionDescription = isClosedUnsuccessful(project.history)
-          ? 'Appel d’offres déclaré infructueux : le dossier est clôturé sans attribution.'
-          : 'Ce projet est terminé et archivé.';
-        break;
-      default:
-        actionDescription = 'Aucune action n’est requise de votre part pour le moment.';
-    }
-
-    // Calculate canEdit for current action context
-    const canEditDocuments =
-      isValidationSmStage ||
-      isReadyToPublish ||
-      isBiddingStage ||
-      isAwardStage ||
-      isContractingStage ||
-      isLiquidationStage;
-
-    return (
-      <div className="space-y-4">
-        {canEditDocuments && (
-          <Card className="border-info-border bg-info-subtle">
-            <CardContent className="pt-6">
-              <div className="flex items-start gap-4">
-                <div className="p-2 bg-info-subtle rounded-full">
-                  <FileText className="h-5 w-5 text-info" />
-                </div>
-                <div className="flex-1">
-                  <h4 className="font-semibold text-info-text">Gestion des documents</h4>
-                  <p className="text-sm text-info-text mt-1">
-                    Vous pouvez modifier les documents de l’appel d’offres avant de procéder à l’action requise.
-                  </p>
-                </div>
-                <Button
-                  variant="outline"
-                  className="border-info-border text-info-text hover:bg-info-subtle hover:text-info-text"
-                  onClick={() => setActiveTab('dao')}
-                >
-                  Gérer les documents
-                </Button>
-              </div>
-            </CardContent>
-          </Card>
-        )}
-
-        <Alert>
-          <UserCheck className="h-4 w-4" />
-          <AlertTitle>Action en attente</AlertTitle>
-          <AlertDescription>
-            {actionDescription}
-            {responsibleRole && (
-              <p className="mt-2">
-                Responsable : <span className="font-semibold">{getRoleFullName(responsibleRole)}</span>
-              </p>
-            )}
-            {plannedDate && (
-              <p className="text-xs mt-1">
-                Date prévisionnelle:{' '}
-                <span className="font-semibold">{format(plannedDate, 'd MMMM yyyy', { locale: fr })}</span>
-              </p>
-            )}
-          </AlertDescription>
-        </Alert>
-      </div>
-    );
+    return null;
   };
+
+  // The stages where the SM has a panel of its own; elsewhere the dossier waits on someone else (NoActionPanel)
+  const smActions = renderActions();
+  const ceRemarks = latestCeRevision !== null && latestCeRevision.treated === false ? latestCeRevision : null;
+  const canEditDocuments =
+    isValidationSmStage ||
+    isReadyToPublish ||
+    isBiddingStage ||
+    isAwardStage ||
+    isContractingStage ||
+    isLiquidationStage;
+
+  /** The panel's words for each stage: the task, how to do it, and where each decision sends the dossier */
+  const panelCopy = ((): { title: string; instruction: string; outcomes?: ActionOutcome[] } | null => {
+    if (isValidationSmStage)
+      return {
+        title: 'Valider le DAO',
+        instruction:
+          'Vérifiez ce que vous validez et consultez les pièces requises, puis transmettez le DAO au CE ou retournez-le au ST.',
+        outcomes: [
+          {
+            when: 'Si vous transmettez au CE',
+            then: `le ${CE_FULL_NAME} examine le DAO, puis le Service Budget valide l’estimation ; le dossier vous revient ensuite pour la publication.`,
+          },
+          {
+            when: 'Si vous retournez au ST',
+            then: 'le Service Technique corrige le DAO avec vos remarques et vous le soumet à nouveau.',
+          },
+        ],
+      };
+    if (isReadyToPublish)
+      return {
+        title: 'Signer, publier et transmettre l’appel d’offres',
+        instruction: 'Trois étapes, dans l’ordre. La publication attend l’accord du DG, à joindre ci-dessous.',
+        outcomes: [
+          {
+            when: 'Une fois transmis à la commission',
+            then: 'le dossier passe à l’étape « Appel d’offres » : les offres sont reçues jusqu’à ce que vous clôturiez.',
+          },
+        ],
+      };
+    if (isBiddingStage)
+      return {
+        title: 'Clôturer l’appel d’offres',
+        instruction: 'Clôturez quand la période de soumission des offres est terminée.',
+        outcomes: [
+          {
+            when: 'Après la clôture',
+            then: 'plus aucune offre n’est reçue ; le dossier passe à l’attribution, que vous conduisez.',
+          },
+        ],
+      };
+    if (isAwardStage)
+      return {
+        title: 'Attribuer les lots',
+        instruction: 'Attribuez chaque lot au soumissionnaire retenu, ou déclarez-le infructueux.',
+        outcomes: [
+          {
+            when: 'Une fois les lots attribués',
+            then: 'les marchés passent en contractualisation : signature du titulaire et signature technique du ST.',
+          },
+        ],
+      };
+    if (isContractingStage)
+      return {
+        title: myTask?.action ?? 'Suivre la contractualisation des marchés',
+        instruction: myTask
+          ? 'Faites avancer chaque marché à l’étape indiquée. Les étapes du ST (signature) et du SB (engagement budgétaire) apparaissent sur chaque marché.'
+          : 'Aucune étape ne vous attend pour le moment : chaque marché indique qui doit agir.',
+        outcomes: [
+          {
+            when: 'Une fois l’ordre de service notifié',
+            then: 'le marché est contractualisé : c’est la dernière étape suivie dans SIGAO.',
+          },
+        ],
+      };
+    if (isExecutionPhase) return { title: 'Suivi de l’exécution', instruction: 'Actions relatives à l’exécution du marché.' };
+    if (isLiquidationStage) return { title: 'Liquidation', instruction: 'Dossier de paiement du marché.' };
+    return null;
+  })();
 
   return (
     <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
       <DaoTabsList tabs={tabs} project={project} user={user} />
       <DaoTabPanel value="actions">
-        {/* At validation the documents to consult sit beside the action they gate */}
-        <div
-          className={
-            isValidationSmStage ? 'grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(32rem,42rem)]' : undefined
-          }
-        >
-          {/* At validation the decision bar sticks to the bottom of the screen (F02), so it never needs a scroll */}
-          <div className={isValidationSmStage ? 'flex min-w-0 flex-col gap-4 lg:self-stretch' : undefined}>
-            <Card>
-              <CardHeader>
-                <CardTitle>{myTask ? `À vous : ${myTask.action}` : 'Suivi du dossier'}</CardTitle>
-                <CardDescription>
-                  {isValidationSmStage
-                    ? 'Vérifiez ce que vous validez et consultez les pièces requises, puis décidez.'
-                    : myTask
-                      ? 'Ce qui reste à faire à cette étape, et les actions disponibles.'
-                      : 'Rien n’est attendu de vous pour le moment : voici où en est le dossier.'}
-                </CardDescription>
-              </CardHeader>
-              <CardContent className="space-y-4">
-                {/* CE Revision Alert */}
-                {latestCeRevision !== null && latestCeRevision.treated === false && (
-                  <Alert variant="destructive" className="border-destructive-border bg-destructive-subtle">
-                    <div className="flex items-start">
-                      <AlertTriangle className="h-5 w-5 text-destructive mt-1 flex-shrink-0" />
-                      <div className="ml-3">
-                        <AlertTitle className="text-destructive font-semibold">
-                          Validation CE : Corrections demandées
-                        </AlertTitle>
-                        <AlertDescription className="text-destructive mt-2">
-                          <p className="font-medium">Remarques du {CE_FULL_NAME} :</p>
-                          <p className="mt-1 italic bg-card text-card-foreground p-3 rounded border">
-                            "{latestCeRevision.comment}"
-                          </p>
-                          <p className="mt-2 text-sm">
-                            L’appel d’offres n’a pas été validé par le CE. Veuillez apporter les corrections demandées
-                            avant de soumettre à nouveau pour validation.
-                          </p>
-                        </AlertDescription>
-                      </div>
-                    </div>
-                  </Alert>
-                )}
-                {isValidationSmStage && <DecisionSummary project={project} />}
-                {!isValidationSmStage && renderActions()}
-              </CardContent>
-              {/* The decision sits in the task's own card, and sticks to the bottom of the screen (F02) so it never needs a scroll */}
-              {isValidationSmStage && (
-                <div className="sticky bottom-0 z-10 rounded-b-lg border-t bg-card p-4">
-                  {renderActions()}
-                </div>
-              )}
-            </Card>
-          </div>
-          {isValidationSmStage && (
-            <ConsultationChecklist
-              projectId={project.id || ''}
-              stage={PROJECT_STAGES.VALIDATION_SM}
-              documents={documents || []}
-              loadFailed={documentsLoadFailed}
-            />
-          )}
-        </div>
+        {!smActions || !panelCopy ? (
+          <NoActionPanel project={project} user={user} onOpenTab={setActiveTab} />
+        ) : isValidationSmStage ? (
+          // The documents to consult sit beside the decision they gate; the decision sticks to the bottom of the
+          // screen (F02), so it never needs a scroll
+          <ActionPanel
+            kind={ceRemarks ? 'correction' : 'action'}
+            title={panelCopy.title}
+            instruction={panelCopy.instruction}
+            outcomes={panelCopy.outcomes}
+            onOpenDocuments={() => setActiveTab('dao')}
+            blockedReason={validationBlockedReason}
+            blockedId="sm-validation-blocked"
+            stickyActions
+            actions={smActions}
+            aside={
+              <ConsultationChecklist
+                projectId={project.id || ''}
+                stage={PROJECT_STAGES.VALIDATION_SM}
+                documents={documents || []}
+                loadFailed={documentsLoadFailed}
+              />
+            }
+          >
+            {ceRemarks && (
+              <ReturnedRemarks from={`du ${CE_FULL_NAME}`} date={ceRemarks.date} comment={ceRemarks.comment}>
+                Intégrez les corrections (ou retournez le DAO au Service Technique) avant de le transmettre à nouveau.
+              </ReturnedRemarks>
+            )}
+            <DecisionSummary project={project} />
+          </ActionPanel>
+        ) : (
+          <ActionPanel
+            kind={myTask ? 'action' : 'follow'}
+            title={panelCopy.title}
+            instruction={panelCopy.instruction}
+            outcomes={panelCopy.outcomes}
+            onOpenDocuments={canEditDocuments ? () => setActiveTab('dao') : undefined}
+          >
+            {smActions}
+          </ActionPanel>
+        )}
       </DaoTabPanel>
       <DaoTabPanel value="dao">
         <DaoDetails

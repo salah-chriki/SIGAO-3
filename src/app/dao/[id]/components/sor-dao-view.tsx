@@ -150,7 +150,7 @@ export default function SorDaoView({ project, user }: SorDaoViewProps) {
 
       <DaoTabPanel value="actions">
         {!isPaymentReviewStage ? (
-          <NoActionPanel project={project} onOpenTab={setActiveTab} />
+          <NoActionPanel project={project} user={user} onOpenTab={setActiveTab} />
         ) : (
           <div className="grid md:grid-cols-2 gap-6">
             <Card>
@@ -248,7 +248,7 @@ export default function SorDaoView({ project, user }: SorDaoViewProps) {
                         Valider et transmettre
                       </Button>
                     }
-                    title="Confirmer la validation ?"
+                    title="Valider et transmettre le dossier de paiement ?"
                     description="Le dossier de paiement sera transmis au Trésorier Payeur pour approbation finale. Cette action est irréversible."
                     onConfirm={handleValidate}
                     lastActionDate={lastActionDate}
@@ -265,16 +265,16 @@ export default function SorDaoView({ project, user }: SorDaoViewProps) {
                         loading={isLoading}
                       >
                         <X className="mr-2 h-5 w-5" />
-                        Rejeter le Dossier
+                        Rejeter le dossier
                       </Button>
                     }
-                    title="Confirmer le rejet ?"
+                    title="Rejeter le dossier de paiement ?"
                     description="Le dossier de paiement sera retourné au Service Marché avec vos commentaires pour correction."
                     onConfirm={handleReject}
                     lastActionDate={lastActionDate}
                     isLoading={isLoading}
                     confirmButtonVariant="destructive"
-                    confirmButtonText="Confirmer le rejet"
+                    confirmButtonText="Rejeter le dossier"
                   />
                 </CardFooter>
               </Card>

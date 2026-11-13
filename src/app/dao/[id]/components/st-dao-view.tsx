@@ -1,7 +1,7 @@
 'use client';
 
 import type { Project, User, Document, ProjectStage, Priority, Nature, PassationMode } from '@/lib/types';
-import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import { Label } from '@/components/ui/label';
@@ -64,6 +64,8 @@ import { useDivisionStore } from '@/stores/division-store';
 import { Tabs } from '@/components/ui/tabs';
 import { DaoTabPanel, DaoTabsList, useDaoTab, type DaoTab } from './dao-tabs';
 import { NoActionPanel } from './no-action-panel';
+import { ActionPanel, ReturnedRemarks } from './action-panel';
+import { awaitsStSignature } from '@/lib/task-inbox';
 import { DaoDetails } from './dao-details';
 import { HistoryLog } from '@/components/shared/history-log';
 import { ProvisionalTimeline } from './provisional-timeline';
@@ -106,10 +108,8 @@ export default function StDaoView({ project: initialProject, user }: StDaoViewPr
   const isElaboration = project.stage === PROJECT_STAGES.ELABORATION;
 
   // Get markets that need ST signature (CONTRACTING stage, not signed by ST)
-  const pendingSignatureMarkets =
-    project.markets?.filter(
-      m => m.stage === PROJECT_STAGES.CONTRACTING && m.contract?.signedByHolder && !m.contract?.signedByST
-    ) || [];
+  // Same rule as the inbox and the tab's "à vous" dot (the ST may sign before the holder's signature is recorded)
+  const pendingSignatureMarkets = project.markets?.filter(awaitsStSignature) || [];
   const isContracting = pendingSignatureMarkets.length > 0;
 
   const isExecutionPhase = project.stage
@@ -238,6 +238,7 @@ export default function StDaoView({ project: initialProject, user }: StDaoViewPr
     revisions.length > 0
       ? [...revisions].sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime())[0]
       : null;
+  const returnedForCorrections = latestSmRevision !== null && latestSmRevision.treated === false;
 
 
   useEffect(() => {
@@ -856,33 +857,72 @@ export default function StDaoView({ project: initialProject, user }: StDaoViewPr
       <DaoTabPanel value="actions">
         <div className="space-y-6">
           {isElaboration && (
-            <Card>
-              <CardHeader>
-                <CardTitle>Élaboration du DAO</CardTitle>
-                <CardDescription>Modifiez les détails du dossier d’appel d’offres.</CardDescription>
-              </CardHeader>
-              <CardContent className="space-y-6">
-                <DraftRestoreBanner draft={elaborationDraft} onRestore={restoreElaborationDraft} />
-                <DraftSavedStatus savedAt={elaborationDraft.savedAt} />
-                {latestSmRevision !== null && latestSmRevision.treated === false && (
-                  <Alert variant="destructive" className="border-destructive-border bg-destructive-subtle">
-                    <div className="flex items-start">
-                      <AlertTriangle className="h-5 w-5 text-destructive mt-1 flex-shrink-0" />
-                      <div className="ml-3">
-                        <AlertTitle className="text-destructive font-semibold">Corrections requises</AlertTitle>
-                        <AlertDescription className="text-destructive mt-2">
-                          <p className="font-medium">Commentaire :</p>
-                          <p className="mt-1 italic bg-card text-card-foreground p-3 rounded border">"{latestSmRevision.comment}"</p>
-                          <p className="mt-2 text-sm">
-                            Veuillez apporter les corrections nécessaires avant de soumettre à nouveau pour validation.
-                          </p>
-                        </AlertDescription>
-                      </div>
-                    </div>
-                  </Alert>
-                )}
-
-                <ErrorSummary ref={elaborationSummaryRef} errors={visibleElaborationErrors} />
+            <ActionPanel
+              kind={returnedForCorrections ? 'correction' : 'action'}
+              title={returnedForCorrections ? 'Corriger le DAO retourné' : 'Compléter et soumettre le DAO'}
+              instruction={
+                returnedForCorrections
+                  ? 'Traitez les remarques ci-dessous dans le formulaire et les documents, puis soumettez à nouveau.'
+                  : 'Renseignez les informations et joignez les documents requis, puis soumettez le DAO au Service Marché. Vous pouvez enregistrer un brouillon à tout moment.'
+              }
+              outcomes={[
+                {
+                  when: 'Quand vous soumettez',
+                  then: 'le Service Marché valide le DAO, puis le Contrôleur d’État et le Service Budget l’examinent. S’il vous est retourné, vous en êtes notifié.',
+                },
+              ]}
+              blockedReason={submitBlockedReason}
+              blockedId="st-submit-blocked"
+              stickyActions
+              actions={
+                <>
+                  <Button
+                    variant="outline"
+                    className="sm:mr-auto"
+                    onClick={async () => {
+                      setSavingDraft(true);
+                      try {
+                        await handleSaveDraft();
+                      } finally {
+                        setSavingDraft(false);
+                      }
+                    }}
+                    disabled={isLoading || !isDirty}
+                    loading={savingDraft}
+                  >
+                    {!savingDraft && <Save aria-hidden="true" />}
+                    Enregistrer le brouillon
+                  </Button>
+                  <ActionDialogWithDate
+                    triggerButton={
+                      <Button
+                        disabled={!!submitBlockedReason || isLoading}
+                        aria-describedby={submitBlockedReason ? 'st-submit-blocked' : undefined}
+                        // fields to fix: show them instead of opening the confirmation
+                        onClick={event => {
+                          if (!checkElaboration()) event.preventDefault();
+                        }}
+                      >
+                        <Send aria-hidden="true" />
+                        Soumettre pour validation
+                      </Button>
+                    }
+                    title="Soumettre le DAO au Service Marché ?"
+                    description="Le DAO, avec vos dernières modifications, sera soumis au Service Marché pour validation."
+                    onConfirm={date => handleSubmitForValidation(date)}
+                    lastActionDate={lastActionDate}
+                    confirmButtonText="Soumettre au Service Marché"
+                  />
+                </>
+              }
+            >
+              {returnedForCorrections && latestSmRevision && (
+                <ReturnedRemarks from="du Service Marché" date={latestSmRevision.date} comment={latestSmRevision.comment} />
+              )}
+              <DraftRestoreBanner draft={elaborationDraft} onRestore={restoreElaborationDraft} />
+              <DraftSavedStatus savedAt={elaborationDraft.savedAt} />
+              <ErrorSummary ref={elaborationSummaryRef} errors={visibleElaborationErrors} />
+              <div className="space-y-6">
                 <DaoFormFields
                   values={elaborationValues}
                   setTitle={setTitle}
@@ -907,83 +947,27 @@ export default function StDaoView({ project: initialProject, user }: StDaoViewPr
                   title="Documents du DAO"
                   onDocumentsChange={docs => setDocuments(docs)}
                 />
-              </CardContent>
-              <CardFooter>
-                <Button
-                  variant="outline"
-                  onClick={async () => {
-                    setSavingDraft(true);
-                    try {
-                      await handleSaveDraft();
-                    } finally {
-                      setSavingDraft(false);
-                    }
-                  }}
-                  disabled={isLoading || !isDirty}
-                  loading={savingDraft}
-                >
-                  {!savingDraft && <Save aria-hidden="true" />}
-                  Enregistrer le brouillon
-                </Button>
-                <div className="ml-auto flex flex-col items-end gap-1">
-                  <ActionDialogWithDate
-                    triggerButton={
-                      <Button
-                        disabled={!!submitBlockedReason || isLoading}
-                        aria-describedby={submitBlockedReason ? 'st-submit-blocked' : undefined}
-                        // fields to fix: show them instead of opening the confirmation
-                        onClick={event => {
-                          if (!checkElaboration()) event.preventDefault();
-                        }}
-                      >
-                        <Send className="mr-2 h-4 w-4" aria-hidden="true" />
-                        Soumettre pour validation
-                      </Button>
-                    }
-                    title="Soumettre le DAO au Service Marché ?"
-                    description="Le DAO, avec vos dernières modifications, sera soumis au Service Marché pour validation."
-                    onConfirm={date => handleSubmitForValidation(date)}
-                    lastActionDate={lastActionDate}
-                    confirmButtonText="Soumettre"
-                  />
-                  {submitBlockedReason && (
-                    <p id="st-submit-blocked" role="status" className="text-right text-sm text-warning-text">
-                      {submitBlockedReason}
-                    </p>
-                  )}
-                </div>
-              </CardFooter>
-            </Card>
+              </div>
+            </ActionPanel>
           )}
 
           {isContracting && (
-            <Card>
-              <CardHeader>
-                <CardTitle>Signature des Marchés</CardTitle>
-                <CardDescription>
-                  {pendingSignatureMarkets.length} marché(s) en attente de votre signature technique.
-                </CardDescription>
-              </CardHeader>
-              <CardContent className="space-y-4">
-                <div className="bg-info-subtle border border-info-border rounded-lg p-4 flex items-start gap-4 mb-4">
-                  <div className="p-2 bg-info-subtle rounded-full flex-shrink-0">
-                    <FileText className="h-5 w-5 text-info" />
-                  </div>
-                  <div className="flex-1">
-                    <h4 className="font-semibold text-info-text text-sm">Gestion des documents</h4>
-                    <p className="text-xs text-info-text mt-1">
-                      Vous pouvez consulter ou ajouter des documents avant de signer.
-                    </p>
-                  </div>
-                  <Button
-                    size="sm"
-                    variant="outline"
-                    className="border-info-border text-info-text hover:bg-info-subtle hover:text-info-text"
-                    onClick={() => setActiveTab('dao')}
-                  >
-                    Gérer les documents
-                  </Button>
-                </div>
+            <ActionPanel
+              title={
+                pendingSignatureMarkets.length > 1
+                  ? `Signer ${pendingSignatureMarkets.length} marchés (signature technique)`
+                  : 'Signer le marché (signature technique)'
+              }
+              instruction="Vérifiez pour chaque marché les lots, les attributaires et le montant, puis signez-le."
+              onOpenDocuments={() => setActiveTab('dao')}
+              outcomes={[
+                {
+                  when: 'Après votre signature',
+                  then: 'le Service Marché approuve le marché, puis le Service Budget engage son budget.',
+                },
+              ]}
+            >
+              <ul className="space-y-3" aria-label="Marchés à signer">
                 {pendingSignatureMarkets.map(market => {
                   const marketLots = market.lots || [];
                   const totalAwarded = marketLots.reduce((sum, lot) => {
@@ -994,34 +978,44 @@ export default function StDaoView({ project: initialProject, user }: StDaoViewPr
                     marketLots
                       .map(l => l.title)
                       .filter(Boolean)
-                      .join(', ') || 'N/A';
+                      .join(', ') || '—';
                   const awardedLine =
                     marketLots
                       .map(lot => {
                         const bid = lot.bids?.find(b => b.id === lot.awardedBidId);
-                        const amount =
-                          typeof bid?.amount === 'number' ? `${formatMAD(bid.amount)}` : '—';
-                        return `Lot ${lot.lotNumber}: ${bid?.companyName || '—'}${amount !== '—' ? ` (${amount})` : ''}`;
+                        const amount = typeof bid?.amount === 'number' ? `${formatMAD(bid.amount)}` : '—';
+                        return `Lot ${lot.lotNumber} : ${bid?.companyName || '—'}${amount !== '—' ? ` (${amount})` : ''}`;
                       })
                       .join(' • ') || '—';
 
                   return (
-                    <div
+                    <li
                       key={market.id || market.reference}
-                      className="flex items-center justify-between p-4 border rounded-lg"
+                      className="flex flex-col gap-3 rounded-md border p-4 sm:flex-row sm:items-center sm:justify-between"
                     >
-                      <div className="space-y-1">
-                        <p className="font-medium">{market.reference || '—'}</p>
-                        <p className="text-sm text-muted-foreground">Lots: {lotTitles}</p>
-                        <p className="text-sm text-muted-foreground">Attributaires: {awardedLine}</p>
-                        <p className="text-sm font-semibold">
-                          Montant attribué: {totalAwarded > 0 ? `${formatMAD(totalAwarded)}` : '—'}
+                      <div className="min-w-0 space-y-1">
+                        <p className="font-semibold">{market.reference || '—'}</p>
+                        <p className="break-words text-sm text-muted-foreground">Lots : {lotTitles}</p>
+                        <p className="break-words text-sm">
+                          <span className="text-muted-foreground">Attributaires : </span>
+                          {awardedLine}
                         </p>
+                        <p className="text-sm">
+                          <span className="text-muted-foreground">Montant attribué : </span>
+                          <span className="font-semibold tabular-nums">
+                            {totalAwarded > 0 ? formatMAD(totalAwarded) : '—'}
+                          </span>
+                        </p>
+                        {!market.contract?.signedByHolder && (
+                          <p className="text-xs text-muted-foreground">
+                            La signature du titulaire n’est pas encore enregistrée par le Service Marché.
+                          </p>
+                        )}
                       </div>
                       <ActionDialogWithDate
                         triggerButton={
-                          <Button size="sm">
-                            <FileSignature className="mr-2 h-4 w-4" />
+                          <Button size="sm" className="shrink-0">
+                            <FileSignature aria-hidden="true" />
                             Signer
                           </Button>
                         }
@@ -1029,20 +1023,22 @@ export default function StDaoView({ project: initialProject, user }: StDaoViewPr
                         description="Vérifiez le récapitulatif et la date avant de signer."
                         onConfirm={date => handleSignContract(date, market.id)}
                         lastActionDate={lastActionDate}
-                        confirmButtonText="Signer"
+                        confirmButtonText="Signer le marché"
                       >
-                        <div className="space-y-1 rounded-md bg-muted-subtle p-3 text-sm text-muted-foreground">
-                          <p className="font-medium text-foreground">Récapitulatif</p>
-                          <p>Lots : {lotTitles}</p>
-                          <p>Attributaires : {awardedLine}</p>
-                          <p>Montant attribué : {totalAwarded > 0 ? formatMAD(totalAwarded) : '—'}</p>
-                        </div>
+                        <dl className="grid gap-x-4 gap-y-1 rounded-md bg-muted-subtle p-3 text-sm sm:grid-cols-[auto_1fr]">
+                          <dt className="text-muted-foreground">Lots</dt>
+                          <dd className="min-w-0 break-words">{lotTitles}</dd>
+                          <dt className="text-muted-foreground">Attributaires</dt>
+                          <dd className="min-w-0 break-words">{awardedLine}</dd>
+                          <dt className="text-muted-foreground">Montant attribué</dt>
+                          <dd className="font-semibold tabular-nums">{totalAwarded > 0 ? formatMAD(totalAwarded) : '—'}</dd>
+                        </dl>
                       </ActionDialogWithDate>
-                    </div>
+                    </li>
                   );
                 })}
-              </CardContent>
-            </Card>
+              </ul>
+            </ActionPanel>
           )}
 
           {isExecutionPhase && (
@@ -1439,7 +1435,7 @@ export default function StDaoView({ project: initialProject, user }: StDaoViewPr
           )}
 
           {!isElaboration && !isContracting && !isExecutionPhase && (
-            <NoActionPanel project={project} onOpenTab={setActiveTab} />
+            <NoActionPanel project={project} user={user} onOpenTab={setActiveTab} />
           )}
         </div>
       </DaoTabPanel>

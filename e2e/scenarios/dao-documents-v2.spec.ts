@@ -28,7 +28,9 @@ const file = (name: string, sample: string) => ({
 async function expectNoAxeViolations(page: Page, section: Locator, label: string) {
   await page.waitForLoadState('networkidle').catch(() => {});
   const id = await section.getAttribute('data-testid');
-  const results = await new AxeBuilder({ page }).include(`[data-testid="${id}"]`).withTags(WCAG_TAGS).analyze();
+  // a dialog has no test id: check the open dialog instead (axe throws when the selector matches nothing)
+  const target = id ? `[data-testid="${id}"]` : '[role="dialog"]';
+  const results = await new AxeBuilder({ page }).include(target).withTags(WCAG_TAGS).analyze();
   expect(results.violations.map(v => `${v.id}: ${v.nodes.map(n => n.target.join(' ')).join(', ')}`), label).toEqual([]);
 }
 
@@ -51,8 +53,7 @@ test('Dossier v2: ST assembles, SM and CE read, CE validates', async ({ asRole }
   const stSection = st.getByTestId('dao-documents-v2').first();
 
   await test.step('ST sees every required piece as missing', async () => {
-    await expect(stSection.getByText('0 sur 4 pièces requises', { exact: false })).toBeVisible({ timeout: 20_000 });
-    await expect(stSection.getByText('Manquant')).toHaveCount(4);
+    await expect(stSection.getByText('Manquant')).toHaveCount(4, { timeout: 20_000 });
     await expectNoAxeViolations(st, stSection, 'ST empty dossier');
     await stSection.screenshot({ path: path.join(shots, 'st-empty.png') });
   });
@@ -64,7 +65,7 @@ test('Dossier v2: ST assembles, SM and CE read, CE validates', async ({ asRole }
     await expect(stSection.getByText(/Manque : Note de présentation\. Le DAO ne peut pas être soumis avant/)).toBeVisible();
     await addTo(st, stSection, /Ajouter la note/, [file('Note_de_presentation.docx', 'note.docx')]);
     await addTo(st, stSection, /Ajouter des documents/, [file('Bordereau_des_prix.xlsx', 'bordereau.xlsx')]);
-    await expect(stSection.getByText('4 sur 4 pièces requises', { exact: false })).toBeVisible();
+    await expect(stSection.getByText('Manquant')).toHaveCount(0);
     await expect(stSection.getByText(/Le dossier est complet/)).toBeVisible();
     await expectNoAxeViolations(st, stSection, 'ST complete dossier');
     await stSection.screenshot({ path: path.join(shots, 'st-complete.png') });
@@ -123,7 +124,7 @@ test('Dossier v2: ST assembles, SM and CE read, CE validates', async ({ asRole }
 
   await test.step('ST submits to the SM (server checks the pieces)', async () => {
     await st.getByRole('button', { name: /Soumettre pour validation/i }).click();
-    await st.getByRole('dialog').getByRole('button', { name: 'Soumettre', exact: true }).click();
+    await st.getByRole('dialog').getByRole('button', { name: 'Soumettre au Service Marché', exact: true }).click();
     await expect(st.getByText(/Validation SM/i).first()).toBeVisible({ timeout: 15_000 });
   });
 
@@ -154,6 +155,18 @@ test('Dossier v2: ST assembles, SM and CE read, CE validates', async ({ asRole }
     await expect(ceSection.getByRole('button', { name: 'Lire Bordereau_des_prix.xlsx' })).toHaveCount(0);
     await expectNoAxeViolations(ce, ceSection, 'CE to read');
     await ceSection.screenshot({ path: path.join(shots, 'ce-to-read.png') });
+  });
+
+  await test.step('CE finds a document by searching; the reading shortcut is offered', async () => {
+    await expect(ceSection.getByRole('button', { name: 'Commencer la lecture' })).toBeVisible();
+    const search = ceSection.getByRole('searchbox', { name: 'Rechercher un document' });
+    await search.fill('bordereau');
+    await expect(ceSection.getByText('1 sur 6 documents')).toBeVisible();
+    await expect(ceSection.getByText('CPS_AO.docx')).toHaveCount(0);
+    await expectNoAxeViolations(ce, ceSection, 'CE search');
+    await ceSection.screenshot({ path: path.join(shots, 'ce-search.png') });
+    await search.press('Escape');
+    await expect(ceSection.getByText('CPS_AO.docx')).toBeVisible();
   });
 
   await test.step('CE opens the history of the CPS: its versions and who read it', async () => {

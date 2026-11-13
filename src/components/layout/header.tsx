@@ -8,6 +8,7 @@ import { Input } from '@/components/ui/input';
 import { cn } from '@/lib/utils';
 import { PAGE_GUTTER, PAGE_WIDTH } from '@/lib/page-frames';
 import { NotificationsPopover } from './notifications-popover';
+import { AlertsPopover } from './alerts-popover';
 import { useAuthStore } from '@/stores/auth-store';
 import { useState, useEffect } from 'react';
 import { Button } from '@/components/ui/button';
@@ -121,6 +122,9 @@ export function Header() {
   // Six sections (Admin) don't fit next to the search box and the account name on a laptop: their labels then
   // appear from xl instead of lg, and the search box from 2xl instead of xl. Nothing wraps or gets cut off.
   const manyItems = currentNavItems.length > 4;
+  // Three sections, the search box and the alert and notification buttons leave no room for the account name between
+  // xl and 2xl (it cut off "Suivi processus"): the name shows again from 2xl, it stays in the account menu meanwhile.
+  const crowded = currentNavItems.length >= 3;
 
   const NavContent = () =>
     currentNavItems.map(item => {
@@ -184,8 +188,9 @@ export function Header() {
             {currentNavItems.some(item => item.href === NAV.daos.href) && (
               <DaoQuickSearch className={manyItems ? 'hidden 2xl:block' : 'hidden xl:block'} />
             )}
+            <AlertsPopover />
             <NotificationsPopover />
-            <AccountMenu nameClassName={manyItems ? 'xl:hidden 2xl:block' : undefined} />
+            <AccountMenu nameClassName={crowded ? 'xl:hidden 2xl:block' : undefined} />
 
             {/* Mobile Menu Button */}
             {currentNavItems.length > 0 && (

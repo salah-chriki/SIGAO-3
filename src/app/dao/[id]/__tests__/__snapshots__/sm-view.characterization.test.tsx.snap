@@ -39,12 +39,13 @@ exports[`SmDaoView: the panel per stage > an untreated CE revision shows the cor
 [tab: Échéancier]
 [tab: Historique 2 événements]
 ## Action
-### À vous : Valider le DAO
-Vérifiez ce que vous validez et consultez les pièces requises, puis décidez.
-Validation CE : Corrections demandées
-Remarques du Contrôleur d’État :
-" Revoir le RC "
-L’appel d’offres n’a pas été validé par le CE. Veuillez apporter les corrections demandées avant de soumettre à nouveau pour validation.
+Retourné pour corrections
+[button: Documents du dossier]
+### Valider le DAO
+Vérifiez ce que vous validez et consultez les pièces requises, puis transmettez le DAO au CE ou retournez-le au ST.
+Remarques du Contrôleur d’État · 20 févr. 2026
+Revoir le RC
+Intégrez les corrections (ou retournez le DAO au Service Technique) avant de le transmettre à nouveau.
 ### Ce que vous validez
 Estimation totale 300 000,00 MAD ( 2 lots)
 Lot 1 : Chambres froides A 200 000,00 MAD
@@ -53,6 +54,10 @@ Référence 12/2026
 Nature Travaux
 Mode de passation Appel d’offres ouvert
 Lancement prévu 01/04/2026
+#### Et ensuite ?
+Si vous transmettez au CE , le Contrôleur d’État examine le DAO, puis le Service Budget valide l’estimation ; le dossier vous revient ensuite pour la publication.
+Si vous retournez au ST , le Service Technique corrige le DAO avec vos remarques et vous le soumet à nouveau.
+Consultez encore 2 documents pour pouvoir décider.
 <ValidationActions blockedReason="Consultez encore 2 documents pour pouvoir décider." project=Project#p1@VALIDATION_SM callbacks=handleReturnToST,handleSendToCE>
   [ValidationActions.handleReturnToST]
   [ValidationActions.handleSendToCE]
@@ -76,9 +81,13 @@ exports[`SmDaoView: the panel per stage > at AWARDING 1`] = `
 [tab: Échéancier]
 [tab: Historique 2 événements]
 ## Action
-### À vous : Attribuer les lots
-Ce qui reste à faire à cette étape, et les actions disponibles.
-<NewAwardActions project=Project#p1@AWARDING>"
+À vous d’agir
+[button: Documents du dossier]
+### Attribuer les lots
+Attribuez chaque lot au soumissionnaire retenu, ou déclarez-le infructueux.
+<NewAwardActions project=Project#p1@AWARDING>
+#### Et ensuite ?
+Une fois les lots attribués , les marchés passent en contractualisation : signature du titulaire et signature technique du ST."
 `;
 
 exports[`SmDaoView: the panel per stage > at CLOSED 1`] = `
@@ -87,10 +96,11 @@ exports[`SmDaoView: the panel per stage > at CLOSED 1`] = `
 [tab: Échéancier]
 [tab: Historique 2 événements]
 ## Action
-### Suivi du dossier
-Rien n’est attendu de vous pour le moment : voici où en est le dossier.
-Action en attente
-Ce projet est terminé et archivé."
+Clôturé
+### Dossier clôturé
+Plus aucune action n’est attendue sur ce dossier.
+[button: Consulter le dossier]
+[button: Voir l’échéancier]"
 `;
 
 exports[`SmDaoView: the panel per stage > at CONTRACTING 1`] = `
@@ -99,8 +109,10 @@ exports[`SmDaoView: the panel per stage > at CONTRACTING 1`] = `
 [tab: Échéancier]
 [tab: Historique 2 événements]
 ## Action
-### À vous : Enregistrer la signature du titulaire
-Ce qui reste à faire à cette étape, et les actions disponibles.
+À vous d’agir
+[button: Documents du dossier]
+### Enregistrer la signature du titulaire
+Faites avancer chaque marché à l’étape indiquée. Les étapes du ST (signature) et du SB (engagement budgétaire) apparaissent sur chaque marché.
 <ContractingActions isLoading=false project=Project#p1@CONTRACTING callbacks=handleApproveMarket,handleConfirmFinalGuarantee,handleConfirmMarketHandover,handleHolderSignature,handleNotifyApproval,handleStartExecution,handleVisaMarket>
   [ContractingActions.handleApproveMarket]
   [ContractingActions.handleConfirmFinalGuarantee]
@@ -108,7 +120,9 @@ Ce qui reste à faire à cette étape, et les actions disponibles.
   [ContractingActions.handleHolderSignature]
   [ContractingActions.handleNotifyApproval]
   [ContractingActions.handleStartExecution]
-  [ContractingActions.handleVisaMarket]"
+  [ContractingActions.handleVisaMarket]
+#### Et ensuite ?
+Une fois l’ordre de service notifié , le marché est contractualisé : c’est la dernière étape suivie dans SIGAO."
 `;
 
 exports[`SmDaoView: the panel per stage > at ELABORATION 1`] = `
@@ -117,11 +131,12 @@ exports[`SmDaoView: the panel per stage > at ELABORATION 1`] = `
 [tab: Échéancier]
 [tab: Historique 2 événements]
 ## Action
-### Suivi du dossier
-Rien n’est attendu de vous pour le moment : voici où en est le dossier.
-Action en attente
-Le projet est en cours d’élaboration ou de révision par le Service Technique.
-Responsable : Service technique"
+Aucune action pour vous
+### Rien à faire pour vous à cette étape
+En ce moment Service technique : compléter et soumettre le brouillon .
+Votre prochaine intervention À l’étape « Validation SM » : valider le DAO et le transmettre au CE . Vous serez notifié quand ce sera à vous.
+[button: Consulter le dossier]
+[button: Voir l’échéancier]"
 `;
 
 exports[`SmDaoView: the panel per stage > at EXECUTION 1`] = `
@@ -130,8 +145,9 @@ exports[`SmDaoView: the panel per stage > at EXECUTION 1`] = `
 [tab: Échéancier]
 [tab: Historique 2 événements]
 ## Action
-### Suivi du dossier
-Rien n’est attendu de vous pour le moment : voici où en est le dossier.
+Suivi
+### Suivi de l’exécution
+Actions relatives à l’exécution du marché.
 <ExecutionActions comments="" project=Project#p1@EXECUTION callbacks=handleMiseEnDemeure,handleResumeOrder,handleStopOrder,setComments>
   [ExecutionActions.handleMiseEnDemeure]
   [ExecutionActions.handleResumeOrder]
@@ -145,8 +161,10 @@ exports[`SmDaoView: the panel per stage > at LIQUIDATION 1`] = `
 [tab: Échéancier]
 [tab: Historique 2 événements]
 ## Action
-### Suivi du dossier
-Rien n’est attendu de vous pour le moment : voici où en est le dossier.
+Suivi
+[button: Documents du dossier]
+### Liquidation
+Dossier de paiement du marché.
 <LiquidationActions project=Project#p1@LIQUIDATION callbacks=handleInitiatePayment,handleResubmitToSor>
   [LiquidationActions.handleInitiatePayment]
   [LiquidationActions.handleResubmitToSor]"
@@ -158,14 +176,18 @@ exports[`SmDaoView: the panel per stage > at READY_FOR_PUBLICATION 1`] = `
 [tab: Échéancier]
 [tab: Historique 2 événements]
 ## Action
-### À vous : Transmettre, signer et publier l’appel d’offres
-Ce qui reste à faire à cette étape, et les actions disponibles.
+À vous d’agir
+[button: Documents du dossier]
+### Signer, publier et transmettre l’appel d’offres
+Trois étapes, dans l’ordre. La publication attend l’accord du DG, à joindre ci-dessous.
 <PublicationActions documents=[#doc-1, #doc-2] project=Project#p1@READY_FOR_PUBLICATION callbacks=handlePublishTender,handleSignDao,handleTransmitToCommission,onDocumentAdded,onGoToDocuments>
   [PublicationActions.handlePublishTender]
   [PublicationActions.handleSignDao]
   [PublicationActions.handleTransmitToCommission]
   [PublicationActions.onDocumentAdded]
-  [PublicationActions.onGoToDocuments]"
+  [PublicationActions.onGoToDocuments]
+#### Et ensuite ?
+Une fois transmis à la commission , le dossier passe à l’étape « Appel d’offres » : les offres sont reçues jusqu’à ce que vous clôturiez."
 `;
 
 exports[`SmDaoView: the panel per stage > at RECEPTION 1`] = `
@@ -174,8 +196,9 @@ exports[`SmDaoView: the panel per stage > at RECEPTION 1`] = `
 [tab: Échéancier]
 [tab: Historique 2 événements]
 ## Action
-### Suivi du dossier
-Rien n’est attendu de vous pour le moment : voici où en est le dossier.
+Suivi
+### Suivi de l’exécution
+Actions relatives à l’exécution du marché.
 <ExecutionActions comments="" project=Project#p1@RECEPTION callbacks=handleMiseEnDemeure,handleResumeOrder,handleStopOrder,setComments>
   [ExecutionActions.handleMiseEnDemeure]
   [ExecutionActions.handleResumeOrder]
@@ -189,10 +212,14 @@ exports[`SmDaoView: the panel per stage > at TENDERING 1`] = `
 [tab: Échéancier]
 [tab: Historique 2 événements]
 ## Action
-### À vous : Clôturer l’appel d’offres et passer à l’attribution
-Ce qui reste à faire à cette étape, et les actions disponibles.
+À vous d’agir
+[button: Documents du dossier]
+### Clôturer l’appel d’offres
+Clôturez quand la période de soumission des offres est terminée.
 <BiddingActions project=Project#p1@TENDERING user=User#sm1(SM) callbacks=handleEndBidding>
-  [BiddingActions.handleEndBidding]"
+  [BiddingActions.handleEndBidding]
+#### Et ensuite ?
+Après la clôture , plus aucune offre n’est reçue ; le dossier passe à l’attribution, que vous conduisez."
 `;
 
 exports[`SmDaoView: the panel per stage > at VALIDATION_CE 1`] = `
@@ -201,11 +228,12 @@ exports[`SmDaoView: the panel per stage > at VALIDATION_CE 1`] = `
 [tab: Échéancier]
 [tab: Historique 2 événements]
 ## Action
-### Suivi du dossier
-Rien n’est attendu de vous pour le moment : voici où en est le dossier.
-Action en attente
-Le projet est en attente d’évaluation par le Contrôleur d’État.
-Responsable : Contrôleur d’État"
+Aucune action pour vous
+### Rien à faire pour vous à cette étape
+En ce moment Contrôleur d’État : examiner et valider le DAO .
+Votre prochaine intervention À l’étape « Prêt pour publication » : signer, publier et transmettre l’appel d’offres . Vous serez notifié quand ce sera à vous.
+[button: Consulter le dossier]
+[button: Voir l’échéancier]"
 `;
 
 exports[`SmDaoView: the panel per stage > at VALIDATION_ESTIMATION_SB 1`] = `
@@ -214,10 +242,12 @@ exports[`SmDaoView: the panel per stage > at VALIDATION_ESTIMATION_SB 1`] = `
 [tab: Échéancier]
 [tab: Historique 2 événements]
 ## Action
-### Suivi du dossier
-Rien n’est attendu de vous pour le moment : voici où en est le dossier.
-Action en attente
-Aucune action n’est requise de votre part pour le moment."
+Aucune action pour vous
+### Rien à faire pour vous à cette étape
+En ce moment Service budget : valider l’estimation .
+Votre prochaine intervention À l’étape « Prêt pour publication » : signer, publier et transmettre l’appel d’offres . Vous serez notifié quand ce sera à vous.
+[button: Consulter le dossier]
+[button: Voir l’échéancier]"
 `;
 
 exports[`SmDaoView: the panel per stage > at VALIDATION_SM 1`] = `
@@ -226,8 +256,10 @@ exports[`SmDaoView: the panel per stage > at VALIDATION_SM 1`] = `
 [tab: Échéancier]
 [tab: Historique 2 événements]
 ## Action
-### À vous : Valider le DAO
-Vérifiez ce que vous validez et consultez les pièces requises, puis décidez.
+À vous d’agir
+[button: Documents du dossier]
+### Valider le DAO
+Vérifiez ce que vous validez et consultez les pièces requises, puis transmettez le DAO au CE ou retournez-le au ST.
 ### Ce que vous validez
 Estimation totale 300 000,00 MAD ( 2 lots)
 Lot 1 : Chambres froides A 200 000,00 MAD
@@ -236,6 +268,10 @@ Référence 12/2026
 Nature Travaux
 Mode de passation Appel d’offres ouvert
 Lancement prévu 01/04/2026
+#### Et ensuite ?
+Si vous transmettez au CE , le Contrôleur d’État examine le DAO, puis le Service Budget valide l’estimation ; le dossier vous revient ensuite pour la publication.
+Si vous retournez au ST , le Service Technique corrige le DAO avec vos remarques et vous le soumet à nouveau.
+Consultez encore 2 documents pour pouvoir décider.
 <ValidationActions blockedReason="Consultez encore 2 documents pour pouvoir décider." project=Project#p1@VALIDATION_SM callbacks=handleReturnToST,handleSendToCE>
   [ValidationActions.handleReturnToST]
   [ValidationActions.handleSendToCE]
@@ -258,8 +294,10 @@ exports[`SmDaoView: the panel per stage > onGoToDocuments switches to the detail
 exports[`SmDaoView: the panel per stage > the other tabs 1`] = `
 {
   "Action (à vous d’agir)": "## Action
-### À vous : Enregistrer la signature du titulaire
-Ce qui reste à faire à cette étape, et les actions disponibles.
+À vous d’agir
+[button: Documents du dossier]
+### Enregistrer la signature du titulaire
+Faites avancer chaque marché à l’étape indiquée. Les étapes du ST (signature) et du SB (engagement budgétaire) apparaissent sur chaque marché.
 <ContractingActions isLoading=false project=Project#p1@CONTRACTING callbacks=handleApproveMarket,handleConfirmFinalGuarantee,handleConfirmMarketHandover,handleHolderSignature,handleNotifyApproval,handleStartExecution,handleVisaMarket>
   [ContractingActions.handleApproveMarket]
   [ContractingActions.handleConfirmFinalGuarantee]
@@ -267,7 +305,9 @@ Ce qui reste à faire à cette étape, et les actions disponibles.
   [ContractingActions.handleHolderSignature]
   [ContractingActions.handleNotifyApproval]
   [ContractingActions.handleStartExecution]
-  [ContractingActions.handleVisaMarket]",
+  [ContractingActions.handleVisaMarket]
+#### Et ensuite ?
+Une fois l’ordre de service notifié , le marché est contractualisé : c’est la dernière étape suivie dans SIGAO.",
   "Dossier": "## Dossier
 <DaoDetails canEditDocuments=true project=Project#p1@CONTRACTING user=User#sm1(SM) callbacks=onDocumentsChange>
   [DaoDetails.onDocumentsChange]

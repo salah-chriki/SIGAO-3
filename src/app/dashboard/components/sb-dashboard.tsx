@@ -10,6 +10,7 @@ import { EmptyState } from '@/components/ui/empty-state';
 import { DashboardSectionSkeleton } from '@/components/ui/loading-skeletons';
 import { TransitionLink } from '@/components/shared/transition-link';
 import { PROJECT_STAGES } from '@/lib/organization';
+import { awaitsSbBudget } from '@/lib/task-inbox';
 import { formatMAD } from '@/lib/format-amount';
 
 interface SbDashboardProps {
@@ -25,12 +26,7 @@ interface Engagement {
 }
 
 /** A market waits on the SB once the holder and the ST have signed and the SM has approved it (task-inbox.ts). */
-const awaitsBudget = (m: Market) =>
-  m.stage === PROJECT_STAGES.CONTRACTING &&
-  !!m.contract?.signedByHolder &&
-  !!m.contract?.signedByST &&
-  !!m.contract?.marketApproved &&
-  !m.contract?.budgetApproved;
+const awaitsBudget = awaitsSbBudget;
 
 /**
  * The SB's budget engagements, one row per market (a dossier can have several), with the awarded amount to engage.

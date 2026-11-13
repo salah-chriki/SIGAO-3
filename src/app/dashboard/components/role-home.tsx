@@ -6,6 +6,8 @@ import { useDashboardProjects } from '@/hooks/use-dashboard-projects';
 import { useDirectionStore } from '@/stores/direction-store';
 import { PageHeader } from '@/components/ui/page-header';
 import { TaskInbox } from '@/components/shared/task-inbox';
+import { AlertsDigest } from '@/components/shared/alerts-digest';
+import { hasAlertCentre } from '@/lib/alerts';
 import { LoadError } from '@/components/shared/load-error';
 import { getTasksForUser } from '@/lib/task-inbox';
 import { TaskInboxSkeleton } from '@/components/ui/loading-skeletons';
@@ -68,6 +70,7 @@ export function RoleHome({ user, actions, children }: { user: User; actions?: Re
             description={`${greeting(user)} Voici les actions en attente dans tous les services.`}
             actions={<DirectionFilter />}
           />
+          <AlertsDigest user={user} />
           <SupervisionTasks />
           {children}
         </div>
@@ -82,6 +85,7 @@ export function RoleHome({ user, actions, children }: { user: User; actions?: Re
         description={`${greeting(user)} Voici ce qui attend votre action aujourd’hui.`}
         actions={actions}
       />
+      {hasAlertCentre(user.role) && <AlertsDigest user={user} />}
       <MyTasks user={user} />
       {children}
     </div>

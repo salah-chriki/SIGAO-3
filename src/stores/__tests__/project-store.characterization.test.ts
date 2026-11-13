@@ -201,7 +201,7 @@ describe('writes', () => {
     });
     backend.responses['projects/p1/full'] = project('p1', 'VALIDATION_CE');
     await store().updateProject(project('p1', 'VALIDATION_CE') as never);
-    expect(backend.calls.map(c => `${c.method} ${c.path}`)).toEqual(['PATCH projects/p1', 'GET projects/p1/full']);
+    expect(backend.calls.map(c => `${c.method} ${c.path}`)).toEqual(['PATCH projects/p1', 'GET alerts', 'GET projects/p1/full']); // the alert centre re-reads the moved dossier's alerts
     expect(backend.calls[0].body).toEqual(project('p1', 'VALIDATION_CE'));
     expect([
       store()._hydrated,
@@ -222,7 +222,7 @@ describe('writes', () => {
     backend.responses['POST projects'] = { id: 'new' };
     backend.responses.projects = [project('new')];
     expect(await store().addProject(project('x') as never)).toEqual({ id: 'new' });
-    expect(backend.calls.map(c => `${c.method} ${c.path}`)).toEqual(['POST projects', 'GET projects']);
+    expect(backend.calls.map(c => `${c.method} ${c.path}`)).toEqual(['POST projects', 'GET alerts', 'GET projects']);
   });
 
   it('addProject: a refused POST is re-thrown with a French message the form can show', async () => {

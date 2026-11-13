@@ -81,6 +81,7 @@ vi.mock('@/lib/api', () => ({
     backend.requested.push(path.split('?')[0]);
     if (backend.fail) throw new Error('A network error occurred.');
     if (path === 'projects/dashboard-projects') return structuredClone(FIXTURES.projects);
+    if (path === 'alerts') return { generatedAt: '2026-03-10T08:00:00Z', alerts: [] };
     throw new Error(`Resource not found: ${path} (404)`);
   }),
 }));
@@ -95,8 +96,12 @@ import DashboardPage from '../page';
 import { useAuthStore } from '@/stores/auth-store';
 import { useProjectStore } from '@/stores/project-store';
 import { useDirectionStore } from '@/stores/direction-store';
+import { useAlertStore } from '@/stores/alert-store';
 
 const ROLES = ['ST', 'SM', 'CE', 'SB', 'SOR', 'TP'] as const;
+
+/** The project-list requests (the alert digest asks GET /alerts on its own, see lib/alerts.ts) */
+const listRequests = () => backend.requested.filter(path => path !== 'alerts');
 
 beforeEach(() => {
   backend.requested = [];
@@ -111,6 +116,7 @@ beforeEach(() => {
       }
     );
   useProjectStore.getState().reset();
+  useAlertStore.getState().reset();
   useDirectionStore.getState().reset();
   useDirectionStore.setState({ directions: [{ id: 'dir-1', name: 'Direction 1', abbreviation: 'D1' }] as never, _hydrated: true });
 });
@@ -127,6 +133,8 @@ function signIn(role: string) {
 /** The page once the inbox has loaded (it shows a skeleton before, and the dashboards read the same list). */
 async function renderedHome(role: string) {
   signIn(role);
+  useAlertStore.getState().reset(); // a fresh visit: the list is fetched again
+
   const { container } = render(<DashboardPage />);
   await waitFor(() => expect(screen.getAllByText(/Dossiers en attente de votre action/).length).toBeGreaterThan(0));
   const text = container.textContent ?? '';
@@ -137,7 +145,9 @@ async function renderedHome(role: string) {
 describe('role home pages from /projects/dashboard-projects', () => {
   it.each(ROLES)('%s: one request shared by the inbox and the dashboard, never the full list', async role => {
     await renderedHome(role);
-    expect(backend.requested).toEqual(['projects/dashboard-projects']);
+    expect(listRequests()).toEqual(['projects/dashboard-projects']);
+    // the alert digest: every role but SOR and TP, whose steps are outside the app's workflow
+    expect(backend.requested.includes('alerts')).toBe(!['SOR', 'TP'].includes(role));
     expect(useProjectStore.getState()._hydrated).toBe(false);
   });
 
@@ -193,7 +203,7 @@ describe('role home pages from /projects/dashboard-projects', () => {
     backend.fail = false;
     fireEvent.click(screen.getByRole('button', { name: /Réessayer/ }));
     expect((await screen.findAllByText(/Dossiers en attente de votre action/)).length).toBeGreaterThan(0);
-    expect(backend.requested).toEqual(['projects/dashboard-projects', 'projects/dashboard-projects']);
+    expect(listRequests()).toEqual(['projects/dashboard-projects', 'projects/dashboard-projects']);
   });
 
   it('Admin and Consultant do not request the role list (their home reads /projects/pending-action-projects)', async () => {
@@ -210,6 +220,6 @@ describe('role home pages from /projects/dashboard-projects', () => {
   it('a second visit fetches the list again (no cache: workflow stages stay fresh)', async () => {
     await renderedHome('CE');
     await renderedHome('CE');
-    expect(backend.requested).toEqual(['projects/dashboard-projects', 'projects/dashboard-projects']);
+    expect(listRequests()).toEqual(['projects/dashboard-projects', 'projects/dashboard-projects']);
   });
 });

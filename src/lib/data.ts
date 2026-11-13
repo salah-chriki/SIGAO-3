@@ -10,6 +10,7 @@ import type {
   HistoryEvent,
 } from './types';
 import { fetchFromApi } from './api';
+import type { AlertsResponse } from './alerts';
 
 // Cache static data that doesn't change often
 export const getUsers = (): Promise<User[]> => fetchFromApi<User[]>('users');
@@ -149,3 +150,9 @@ export const checkReference = (
   fetchFromApi(
     `projects/reference-check?kind=${kind}&reference=${encodeURIComponent(reference)}${excludeId ? `&excludeId=${encodeURIComponent(excludeId)}` : ''}`
   );
+
+// The alert centre (lib/alerts.ts): computed by the API on each request, never cached
+export const getAlerts = (projectId?: string): Promise<AlertsResponse> =>
+  fetchFromApi<AlertsResponse>(projectId ? `alerts?projectId=${encodeURIComponent(projectId)}` : 'alerts', {
+    cache: 'no-store',
+  });

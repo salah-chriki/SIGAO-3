@@ -1,7 +1,7 @@
 'use client';
 
 import * as React from 'react';
-import { format } from 'date-fns';
+import { format, isSameDay, startOfDay } from 'date-fns';
 import {
   Dialog,
   DialogContent,
@@ -11,10 +11,11 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
+import { DateField, dateFieldError } from '@/components/ui/date-field';
 import { Textarea } from '@/components/ui/textarea';
 import { FormField } from '@/components/ui/form-field';
 import { useFormDraft } from '@/hooks/use-form-draft';
+import { cn } from '@/lib/utils';
 
 export interface DecisionResult {
   comment: string;
@@ -31,11 +32,18 @@ export interface DecisionDialogProps {
   description?: React.ReactNode;
   /** Repeats the action ("Retourner au ST"), never "OK" or "Confirmer" alone. */
   confirmLabel: string;
-  /** `destructive` for returns, rejections and reservations. */
-  tone?: 'default' | 'destructive';
+  /** `destructive` for returns, rejections and reservations; `success` for a final approval. */
+  tone?: 'default' | 'destructive' | 'success';
   /** Show a comment box. `required: true` for returns, rejections and reservations. */
-  comment?: { label?: string; hint?: string; placeholder?: string; required?: boolean };
-  /** Show a date the user can type or pick. */
+  comment?: {
+    label?: string;
+    hint?: string;
+    placeholder?: string;
+    required?: boolean;
+    /** Minimum length once trimmed (a justification): checked on the field, with a live count under it. */
+    minLength?: number;
+  };
+  /** Show a date the user can type or pick. Its hint states the allowed days. */
   date?: { label?: string; defaultValue?: Date; min?: Date; max?: Date };
   /**
    * Called with the comment and date. The dialog stays open, showing a spinner, until the promise settles.
@@ -51,11 +59,17 @@ export interface DecisionDialogProps {
   draftId?: string;
 }
 
-const toInputDate = (d?: Date) => (d ? format(d, 'yyyy-MM-dd') : '');
-const fromInputDate = (value: string) => {
-  const [y, m, d] = value.split('-').map(Number);
-  return y && m && d ? new Date(y, m - 1, d) : undefined;
-};
+/** "Entre le 03/11/2026 et aujourd’hui.": the allowed days, so nobody has to find them out from an error. */
+export function dateRangeHint(min?: Date, max?: Date): string {
+  const today = new Date();
+  const day = (d: Date) => (isSameDay(d, today) ? 'aujourd’hui' : `le ${format(d, 'dd/MM/yyyy')}`);
+  if (min && max && isSameDay(min, max))
+    return isSameDay(max, today) ? 'Aujourd’hui uniquement.' : `Le ${format(max, 'dd/MM/yyyy')} uniquement.`;
+  if (min && max) return `Entre ${day(min)} et ${day(max)}.`;
+  if (max) return `Au plus tard ${day(max)}.`;
+  if (min) return isSameDay(min, today) ? 'À partir d’aujourd’hui.' : `À partir du ${format(min, 'dd/MM/yyyy')}.`;
+  return 'Saisissez la date (jj/mm/aaaa) ou choisissez-la dans le calendrier.';
+}
 
 /**
  * The one dialog for workflow decisions (valider, retourner, émettre une réserve, rejeter…), so every decision
@@ -93,7 +107,7 @@ export function DecisionDialog({
       setRestoredAt(savedAt);
     }
   }, [commentDraft]);
-  const [dateValue, setDateValue] = React.useState(toInputDate(date?.defaultValue ?? new Date()));
+  const [dateValue, setDateValue] = React.useState<Date | undefined>(date?.defaultValue ?? new Date());
   const [errors, setErrors] = React.useState<{ comment?: string; date?: string }>({});
   const [submitting, setSubmitting] = React.useState(false);
   const commentRef = React.useRef<HTMLTextAreaElement>(null);
@@ -105,37 +119,42 @@ export function DecisionDialog({
     if (open) {
       setCommentValue('');
       setRestoredAt(null);
-      setDateValue(toInputDate(date?.defaultValue ?? new Date()));
+      setDateValue(date?.defaultValue ?? new Date());
       setErrors({});
       setSubmitting(false);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open]);
 
+  const commentLength = commentValue.trim().length;
+
   const validate = () => {
     const next: { comment?: string; date?: string } = {};
-    if (comment?.required && !commentValue.trim()) {
+    if (comment?.required && !commentLength) {
       next.comment = 'Un commentaire est obligatoire pour cette décision.';
+    } else if (comment?.minLength && commentLength && commentLength < comment.minLength) {
+      next.comment = `Le commentaire doit compter au moins ${comment.minLength} caractères (${commentLength} actuellement).`;
     }
     if (date) {
-      const parsed = fromInputDate(dateValue);
-      if (!parsed) next.date = 'Saisissez une date valide (jj/mm/aaaa).';
-      else if (date.min && parsed < new Date(date.min.getFullYear(), date.min.getMonth(), date.min.getDate()))
-        next.date = `La date ne peut pas être antérieure au ${format(date.min, 'dd/MM/yyyy')}.`;
-      else if (date.max && parsed > date.max)
-        next.date = `La date ne peut pas dépasser le ${format(date.max, 'dd/MM/yyyy')}.`;
+      const dateError = dateFieldError(dateValue, { min: date.min, max: date.max, label: 'une date valide' });
+      if (dateError) next.date = dateError;
     }
     return next;
   };
 
   const handleConfirm = async () => {
+    if (submitting) return;
     const next = validate();
     setErrors(next);
     if (next.comment) return commentRef.current?.focus();
     if (next.date) return dateRef.current?.focus();
     setSubmitting(true);
     try {
-      const recorded = await onConfirm({ comment: commentValue.trim(), date: date ? fromInputDate(dateValue) : undefined });
+      const recorded = await onConfirm({
+        comment: commentValue.trim(),
+        // the calendar day only, at local midnight, whether it was typed or left at today
+        date: date && dateValue ? startOfDay(dateValue) : undefined,
+      });
       if (recorded !== false) {
         commentDraft.clear();
         setRestoredAt(null);
@@ -144,6 +163,13 @@ export function DecisionDialog({
       setSubmitting(false);
     }
   };
+
+  const commentHint = [
+    comment?.hint,
+    restoredAt ? `Commentaire repris de votre brouillon du ${format(new Date(restoredAt), "dd/MM 'à' HH:mm")}.` : null,
+  ]
+    .filter(Boolean)
+    .join(' ');
 
   return (
     <Dialog open={open} onOpenChange={next => !submitting && onOpenChange(next)}>
@@ -157,6 +183,7 @@ export function DecisionDialog({
         <form
           noValidate
           className="space-y-4"
+          aria-busy={submitting || undefined}
           onSubmit={e => {
             e.preventDefault();
             void handleConfirm();
@@ -167,49 +194,76 @@ export function DecisionDialog({
             <FormField
               id={`${baseId}-comment`}
               label={comment.label ?? 'Commentaire'}
-              hint={
-                restoredAt
-                  ? `${comment.hint ? `${comment.hint} ` : ''}Commentaire repris de votre brouillon du ${format(new Date(restoredAt), "dd/MM 'à' HH:mm")}.`
-                  : comment.hint
-              }
+              hint={commentHint || undefined}
               required={comment.required}
               error={errors.comment}
             >
-              <Textarea
-                ref={commentRef}
-                value={commentValue}
-                placeholder={comment.placeholder}
-                onChange={e => setCommentValue(e.target.value)}
-                disabled={submitting}
-                rows={4}
-              />
+              {control => (
+                <div className="space-y-1">
+                  <Textarea
+                    ref={commentRef}
+                    {...control}
+                    aria-required={comment.required || undefined}
+                    value={commentValue}
+                    placeholder={comment.placeholder}
+                    onChange={e => {
+                      setCommentValue(e.target.value);
+                      if (errors.comment) setErrors(prev => ({ ...prev, comment: undefined }));
+                    }}
+                    onKeyDown={e => {
+                      // Ctrl/⌘ + Entrée confirms from the comment box
+                      if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) {
+                        e.preventDefault();
+                        e.currentTarget.form?.requestSubmit();
+                      }
+                    }}
+                    readOnly={submitting}
+                    rows={4}
+                    className={cn(control.className, 'resize-y')}
+                  />
+                  {comment.minLength ? (
+                    <p
+                      className={cn(
+                        'text-right text-xs tabular-nums',
+                        commentLength >= comment.minLength ? 'text-success' : 'text-muted-foreground'
+                      )}
+                    >
+                      {commentLength} / {comment.minLength} caractères minimum
+                    </p>
+                  ) : null}
+                </div>
+              )}
             </FormField>
           )}
           {date && (
             <FormField
               id={`${baseId}-date`}
-              label={date.label ?? "Date de l’action"}
-              hint="Saisissez la date ou choisissez-la dans le calendrier."
+              label={date.label ?? 'Date de l’action'}
+              hint={dateRangeHint(date.min, date.max)}
               required
               error={errors.date}
             >
-              <Input
+              <DateField
                 ref={dateRef}
-                type="date"
                 value={dateValue}
-                min={date.min ? toInputDate(date.min) : undefined}
-                max={date.max ? toInputDate(date.max) : undefined}
-                onChange={e => setDateValue(e.target.value)}
-                disabled={submitting}
+                min={date.min}
+                max={date.max}
+                onChange={d => {
+                  setDateValue(d);
+                  if (errors.date) setErrors(prev => ({ ...prev, date: undefined }));
+                }}
+                readOnly={submitting}
+                className="sm:max-w-56"
               />
             </FormField>
           )}
 
-          <DialogFooter className="gap-2 sm:gap-0">
+          {/* Sticky: on a phone, or below a long context, the buttons stay in reach while the dialog scrolls */}
+          <DialogFooter className="sticky -bottom-6 -mx-6 -mb-6 bg-card px-6 pb-6 pt-2">
             <Button type="button" variant="outline" onClick={() => onOpenChange(false)} disabled={submitting}>
               Annuler
             </Button>
-            <Button type="submit" variant={tone === 'destructive' ? 'destructive' : 'default'} loading={submitting}>
+            <Button type="submit" variant={tone} loading={submitting}>
               {confirmLabel}
             </Button>
           </DialogFooter>
