@@ -25,6 +25,13 @@ export function middleware(req: NextRequest) {
     return response;
   }
 
+  if (isCrossSiteWrite(req)) {
+    return NextResponse.json(
+      { error: { code: 'CROSS_SITE_REQUEST', message: 'Requête refusée : elle ne vient pas de SIGAO.' } },
+      { status: 403 }
+    );
+  }
+
   const headers = new Headers(req.headers);
   const token = req.cookies.get('token')?.value;
   if (token) headers.set('authorization', `Bearer ${token}`);
@@ -36,6 +43,29 @@ export function middleware(req: NextRequest) {
   const response = NextResponse.next({ request: { headers } });
   response.headers.set(CORRELATION_HEADER, correlationId);
   return response;
+}
+
+const SAFE_METHODS = new Set(['GET', 'HEAD', 'OPTIONS']);
+
+/**
+ * Cross-site request forgery guard for /api writes (security audit R3-05). The session cookie is SameSite=Strict,
+ * which stops other sites but not a sibling sub-domain (same "site"), and the API accepts multipart uploads that a
+ * plain HTML form can send. A browser always sends Origin on a POST/PUT/PATCH/DELETE: it must name this host, the
+ * way Next.js already checks server actions (x-forwarded-host, else host). Calls without Origin or Sec-Fetch-Site
+ * (scripts, probes, server-to-server) carry no browser cookie and pass.
+ */
+export function isCrossSiteWrite(req: NextRequest): boolean {
+  if (SAFE_METHODS.has(req.method.toUpperCase())) return false;
+  const fetchSite = req.headers.get('sec-fetch-site');
+  if (fetchSite === 'cross-site' || fetchSite === 'same-site') return true;
+  const origin = req.headers.get('origin');
+  if (origin === null) return false;
+  const host = (req.headers.get('x-forwarded-host') ?? req.headers.get('host') ?? '').split(',')[0].trim().toLowerCase();
+  try {
+    return new URL(origin).host.toLowerCase() !== host;
+  } catch {
+    return true; // "null" (sandboxed frame, data: URL) or garbage
+  }
 }
 
 export const config = {

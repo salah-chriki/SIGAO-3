@@ -17,7 +17,17 @@ interface ListedDoc {
   name: string;
   documentableId?: string;
   documentableType?: string;
+  size?: number;
 }
+
+/**
+ * The document of a format to preview: one with real content when the stack has one. The other e2e suites upload
+ * a 1 KB blank PDF (e2e/fixtures/files/sample.pdf) as CPS, RC… and it is then the newest PDF of the stack: its page
+ * is drawn, but it has no ink for « the canvas holds non-white pixels » to find.
+ */
+const pick = (docs: ListedDoc[], ext: RegExp) =>
+  (ext.test('x.pdf') ? docs.find(d => ext.test(d.name) && (d.size ?? 0) > 4096) : undefined) ??
+  docs.find(d => ext.test(d.name));
 
 const SHOTS = path.resolve(process.cwd(), '../ux-audit/screens/document-preview');
 
@@ -86,7 +96,7 @@ for (const kind of KINDS) {
       route.request().method() === 'POST' ? route.fulfill({ status: 200, body: '{"data":{}}' }) : route.continue()
     );
     const docs = await findDocs(page);
-    const doc = docs.find(d => kind.ext.test(d.name));
+    const doc = pick(docs, kind.ext);
     test.skip(!doc, `no ${kind.label} document on this stack`);
 
     for (const [w, h] of [
@@ -101,6 +111,8 @@ for (const kind of KINDS) {
       const dialog = page.getByRole('dialog');
       await expect(dialog).toBeVisible();
       await kind.drawn(page);
+      // measure the dialog where it settles, not part-way through its opening animation
+      await dialog.evaluate(el => Promise.all(el.getAnimations({ subtree: true }).map(a => a.finished.catch(() => undefined))));
 
       const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
       expect(overflow, 'sideways page scroll').toBeLessThanOrEqual(0);
@@ -128,7 +140,7 @@ for (const kind of KINDS.filter(k => k.label !== 'excel')) {
     await page.route('**/api/documents/*/consultations', route =>
       route.request().method() === 'POST' ? route.fulfill({ status: 200, body: '{"data":{}}' }) : route.continue()
     );
-    const doc = (await findDocs(page)).find(d => kind.ext.test(d.name));
+    const doc = pick(await findDocs(page), kind.ext);
     test.skip(!doc, `no ${kind.label} document on this stack`);
 
     await page.setViewportSize({ width: 1280, height: 900 });

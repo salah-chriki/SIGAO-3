@@ -93,4 +93,43 @@ describe('middleware', () => {
     const req = request('http://app.test/api/projects', { headers: { authorization: 'Bearer forged' } });
     expect(forwarded(req)).toBeNull();
   });
+
+  // security audit R3-05: SameSite=Strict does not stop a sibling sub-domain from posting a form with the cookie
+  it('refuses /api writes sent from another origin, before the cookie becomes a token', async () => {
+    const forged = [
+      { origin: 'https://other.app.test', host: 'app.test' },
+      { origin: 'null', host: 'app.test' },
+      { origin: 'https://app.test.evil.example', host: 'app.test' },
+    ];
+    for (const { origin, host } of forged) {
+      const res = middleware(
+        request('http://app.test/api/documents/upload', { method: 'POST', headers: { origin, host, cookie: `token=${REAL}` } })
+      );
+      expect(res.status).toBe(403);
+      expect(res.headers.get('x-middleware-request-authorization')).toBeNull();
+      expect((await res.json()).error.code).toBe('CROSS_SITE_REQUEST');
+    }
+    const sibling = middleware(
+      request('http://app.test/api/projects/p1', { method: 'PATCH', headers: { 'sec-fetch-site': 'same-site', cookie: `token=${REAL}` } })
+    );
+    expect(sibling.status).toBe(403);
+  });
+
+  it('lets same-origin writes, reads from anywhere and calls without Origin through', () => {
+    const sameOrigin = request('http://app.test/api/documents/upload', {
+      method: 'POST',
+      headers: { origin: 'http://app.test', host: 'app.test', 'sec-fetch-site': 'same-origin', cookie: `token=${REAL}` },
+    });
+    expect(forwarded(sameOrigin)).toBe(`Bearer ${REAL}`);
+    // behind a reverse proxy the public host is in x-forwarded-host
+    const proxied = request('http://localhost:3000/api/projects/p1', {
+      method: 'PATCH',
+      headers: { origin: 'https://sigao.onssa.example', host: 'localhost:3000', 'x-forwarded-host': 'sigao.onssa.example', cookie: `token=${REAL}` },
+    });
+    expect(forwarded(proxied)).toBe(`Bearer ${REAL}`);
+    const read = request('http://app.test/api/projects', { headers: { origin: 'https://other.example', cookie: `token=${REAL}` } });
+    expect(forwarded(read)).toBe(`Bearer ${REAL}`);
+    const script = request('http://app.test/api/auth/logout', { method: 'POST', headers: { cookie: `token=${REAL}` } });
+    expect(forwarded(script)).toBe(`Bearer ${REAL}`);
+  });
 });

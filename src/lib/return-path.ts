@@ -6,6 +6,16 @@ import type { LoginReason } from '@/lib/auth-copy';
  */
 export function safeReturnPath(from: string | null | undefined): string | null {
   if (!from || !from.startsWith('/') || from.startsWith('//') || from.startsWith('/\\')) return null;
+  // Browsers drop tabs and newlines from URLs and read "\" as "/": "/\t/evil.example" resolves to
+  // https://evil.example (security audit R3-04). Refuse any control character or backslash, then check that the
+  // path really stays on this origin once resolved.
+  if (/[\u0000-\u001f\u007f\\]/.test(from)) return null;
+  const base = 'https://sigao.invalid';
+  try {
+    if (new URL(from, base).origin !== base) return null;
+  } catch {
+    return null;
+  }
   // Never back to an auth page: it would loop or sign the user out again
   if (/^\/(login|logout|session-expired|forgot-password|reset-password)(\/|\?|$)/.test(from)) return null;
   return from;

@@ -52,7 +52,7 @@ export async function PUT(request: NextRequest, { params }: { params: Promise<{ 
     };
 
     // Forward the request to the C# backend
-    const backendResponse = await fetch(`${apiBaseUrl}/documents/${documentId}/replace-file`, {
+    const backendResponse = await fetch(`${apiBaseUrl}/documents/${encodeURIComponent(documentId)}/replace-file`, {
       method: 'PUT',
       headers,
       body: formData,

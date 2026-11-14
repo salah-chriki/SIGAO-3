@@ -176,6 +176,11 @@ export interface Project {
   history: HistoryEvent[];
   createdAt?: Date;
   updatedAt?: Date;
+  /**
+   * The dossier's version as the API gave it. Sent back with every save: the API refuses a save made from an older
+   * version (409 STALE_DOSSIER) instead of overwriting what someone else just recorded.
+   */
+  rowVersion?: string;
   delayNotificationsSent?: { [key: string]: boolean };
 }
 

@@ -71,6 +71,15 @@ describe('return path after login', () => {
     expect(safeReturnPath(null)).toBeNull();
   });
 
+  // security audit R3-04: browsers strip tabs/newlines, so "/\t/evil.example" resolved to https://evil.example
+  it('refuses paths that a browser would resolve to another site', () => {
+    for (const from of ['/\t/evil.example', '/\n/evil.example', '/\r/evil.example', '/x\\..\\..\\/evil', '/\u0000/evil.example']) {
+      expect(safeReturnPath(from)).toBeNull();
+      expect(loginUrlFor(from)).toBe('/login');
+    }
+    expect(safeReturnPath('/dao/a%2Fb?x=1#top')).toBe('/dao/a%2Fb?x=1#top');
+  });
+
   it('never returns to an auth page', () => {
     expect(safeReturnPath('/login')).toBeNull();
     expect(safeReturnPath('/logout')).toBeNull();

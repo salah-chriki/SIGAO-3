@@ -6,6 +6,17 @@ import { isTokenExpired } from './auth-utils';
 import { redirect } from 'next/navigation';
 import { logger, newCorrelationId, CORRELATION_HEADER } from '@/lib/logger';
 
+// How long a call to the API may take before it is given up: without a limit, an API that accepts the connection
+// and never answers (a blocked query, a hung process) kept the page's spinner turning for ever. Lists can take a few
+// seconds on the largest scopes; nothing legitimate takes a minute.
+const API_TIMEOUT_MS = Number(process.env.API_TIMEOUT_MS) > 0 ? Number(process.env.API_TIMEOUT_MS) : 60_000;
+
+/** The caller's own abort signal (when it gave one) combined with the time limit. */
+function withTimeout(signal: AbortSignal | null | undefined): AbortSignal {
+  const timeout = AbortSignal.timeout(API_TIMEOUT_MS);
+  return signal ? AbortSignal.any([signal, timeout]) : timeout;
+}
+
 /**
  * A centralized fetch wrapper to handle API requests, including authentication.
  * This function should be used for all communication with the backend API.
@@ -45,6 +56,7 @@ export async function fetchFromApi<T>(path: string, options: RequestInit = {}): 
     response = await fetch(`${API_URL}/${path}`, {
       ...options,
       headers,
+      signal: withTimeout(options.signal),
     });
   } catch (error) {
     log.error('Network error fetching from API', error);
@@ -100,7 +112,10 @@ export async function fetchFromApi<T>(path: string, options: RequestInit = {}): 
 /** What a form's write to the API gave: the saved data, or the status and the server's own reason. */
 export type ApiResult<T> = { ok: true; data: T } | { ok: false; status: number; serverMessage: string };
 
-/** The reason in an API error body: a plain string, `{ message }`, or ASP.NET's `{ title, errors: {field: [..]} }`. */
+/**
+ * The reason in an API error body: a plain string, `{ message }`, the workflow refusals' `{ error: { code, message } }`
+ * (role not allowed, dossier incomplete, dossier changed in the meantime), or ASP.NET's `{ title, errors: {field: [..]} }`.
+ */
 function serverReason(body: string): string {
   const text = body.trim();
   if (!text) return '';
@@ -110,7 +125,10 @@ function serverReason(body: string): string {
     if (json && typeof json === 'object') {
       const fieldErrors = json.errors && typeof json.errors === 'object' ? Object.values(json.errors).flat() : [];
       const first = fieldErrors.find((m): m is string => typeof m === 'string');
-      return first ?? json.message ?? json.detail ?? json.title ?? '';
+      const nested = json.error && typeof json.error === 'object' ? json.error.message : undefined;
+      return (
+        first ?? json.message ?? (typeof nested === 'string' ? nested : undefined) ?? json.detail ?? json.title ?? ''
+      );
     }
   } catch {
     /* not JSON: the text itself */
@@ -140,7 +158,7 @@ export async function mutateApi<T>(path: string, options: RequestInit = {}): Pro
 
   let response: Response;
   try {
-    response = await fetch(`${API_URL}/${path}`, { ...options, headers });
+    response = await fetch(`${API_URL}/${path}`, { ...options, headers, signal: withTimeout(options.signal) });
   } catch (error) {
     log.error('Network error writing to API', error);
     return { ok: false, status: 0, serverMessage: '' };

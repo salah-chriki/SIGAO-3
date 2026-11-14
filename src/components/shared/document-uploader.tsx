@@ -82,64 +82,6 @@ export const DocumentUploader = React.forwardRef<DocumentUploaderRef, DocumentUp
       }
     }, [documents, documentsWithFiles]);
 
-    // Simulate upload progress for large files
-    const simulateUploadProgress = async (files: File[]): Promise<void> => {
-      return new Promise((resolve, reject) => {
-        if (abortControllerRef.current?.signal.aborted) {
-          reject(new Error('Upload cancelled'));
-          return;
-        }
-
-        const totalSize = files.reduce((sum, file) => sum + file.size, 0);
-        let loadedSize = 0;
-
-        // Only show progress for files larger than 1MB or multiple files
-        const shouldShowProgress = totalSize > 1024 * 1024 || files.length > 1;
-
-        // Skip progress simulation in test environment
-        if (!shouldShowProgress || process.env.NODE_ENV === 'test') {
-          resolve();
-          return;
-        }
-
-        setUploadState(prev => ({
-          ...prev,
-          isUploading: true,
-          progress: { loaded: 0, total: totalSize, percentage: 0 },
-        }));
-
-        const progressInterval = setInterval(() => {
-          if (abortControllerRef.current?.signal.aborted) {
-            clearInterval(progressInterval);
-            reject(new Error('Upload cancelled'));
-            return;
-          }
-
-          // Simulate progress increment
-          const increment = Math.min(totalSize * 0.1, totalSize - loadedSize);
-          loadedSize += increment;
-          const percentage = Math.min(Math.round((loadedSize / totalSize) * 100), 100);
-
-          setUploadState(prev => ({
-            ...prev,
-            progress: { loaded: loadedSize, total: totalSize, percentage },
-          }));
-
-          if (loadedSize >= totalSize) {
-            clearInterval(progressInterval);
-            setTimeout(() => {
-              setUploadState(prev => ({
-                ...prev,
-                isUploading: false,
-                progress: undefined,
-              }));
-              resolve();
-            }, 500); // Brief delay to show 100% completion
-          }
-        }, 200); // Update every 200ms
-      });
-    };
-
     const handleFiles = async (files: FileList | File[] | null) => {
       if (!files || files.length === 0) return;
 
@@ -197,8 +139,8 @@ export const DocumentUploader = React.forwardRef<DocumentUploaderRef, DocumentUp
           return;
         }
 
-        // Simulate upload progress for large files
-        await simulateUploadProgress(fileArray);
+        // The files are only kept in the form here (they are sent with the dossier when it is created): nothing is
+        // uploaded at this point, so no upload progress is shown. A progress bar used to be animated on a timer.
 
         // Process valid files
         const newDocs: Document[] = [...documents];
@@ -207,7 +149,7 @@ export const DocumentUploader = React.forwardRef<DocumentUploaderRef, DocumentUp
         for (const file of fileArray) {
           const document: Document = {
             name: file.name,
-            url: '#', // Placeholder URL
+            url: '#', // not stored yet: the API assigns the real location when the dossier is created
             size: file.size,
             type: file.type,
             category: detectCategoryFromFileName(file.name),

@@ -55,6 +55,8 @@ steps:
 
   - script: npm run build
     displayName: next build
+    env:
+      API_URL: http://localhost:5010/api # written into the /api rewrite; deployments build with their own
 
   - script: npm run check:bundle
     displayName: Bundle budget per route (First Load JS)

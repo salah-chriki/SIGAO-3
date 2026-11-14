@@ -1,10 +1,16 @@
-version: "3.9"
+# The web front end as a container. API_URL is required twice, with the same value: at build time (it is written
+# into the /api/* rewrite) and at run time (server actions). Export it, or put it in an untracked .env next to this file:
+#   API_URL=http://<api-host>:5010/api
 services:
-  sigao_test:
-    build: .
-    container_name: sigao_test
-    restart: always
-    env_file:
-      - .env.production
+  sigao-web:
+    build:
+      context: .
+      args:
+        API_URL: ${API_URL:?Set API_URL (the SIGAO API address, e.g. http://host:5010/api)}
+    container_name: sigao-web
+    restart: unless-stopped
+    environment:
+      API_URL: ${API_URL}
+      SIGAO_VERSION: ${SIGAO_VERSION:-dev}
     ports:
       - "3000:3000"

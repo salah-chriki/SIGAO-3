@@ -1,2 +1,15 @@
 .next/
 node_modules/
+.git/
+# environment files hold addresses and test passwords: never in an image layer (API_URL comes as a build argument)
+.env
+.env.*
+!.env.example
+# local output
+playwright-report/
+test-results/
+coverage/
+docs/
+e2e/
+*.log
+tsconfig.tsbuildinfo

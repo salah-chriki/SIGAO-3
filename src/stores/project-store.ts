@@ -11,11 +11,11 @@ import { getProjects, getProjectsSummary, getProjectsForKpis, getRecentHistory, 
 import { useAuthStore } from './auth-store';
 import { mapCategoriesToBackend } from '@/lib/document-category-mapping';
 import type { DocumentCategory, User } from '@/lib/types';
-import { retryWithBackoff, categorizeError, DEFAULT_RETRY_CONFIG } from '@/lib/error-handling';
+import { categorizeError } from '@/lib/error-handling';
 import { prepareFormData } from '@/lib/form-data-utils';
 import { mutateApi } from '@/lib/api';
 import { invalidateAlerts } from './alert-store';
-import { unwrap } from '@/lib/api-error';
+import { ApiError, unwrap } from '@/lib/api-error';
 import { getProjectInScope } from '@/lib/project-detail';
 import { logger } from '@/lib/logger';
 
@@ -272,7 +272,14 @@ export const useProjectStore = create<ProjectState>((set, get) => ({
   },
   updateProject: async project => {
     try {
-      unwrap(await mutateApi(`projects/${project.id}`, { method: 'PATCH', body: JSON.stringify(project) }));
+      // The version sent is the one this session last read for the dossier (the open detail, refreshed after each of
+      // its own saves), so two saves in a row from the same screen both pass, while a save over someone else's
+      // change is refused by the API (409) instead of overwriting it.
+      const open = get().detail;
+      const rowVersion = (open && open.id === project.id ? open.project?.rowVersion : undefined) ?? project.rowVersion;
+      unwrap(
+        await mutateApi(`projects/${project.id}`, { method: 'PATCH', body: JSON.stringify({ ...project, rowVersion }) })
+      );
       invalidateAlerts(); // the dossier moved: whose turn it is, deadlines and pieces may have changed
       // perf/adr/0002 step 3: re-read the saved project for the detail page; every other dataset, the full
       // list included, is re-fetched by the next page that reads it
@@ -285,6 +292,11 @@ export const useProjectStore = create<ProjectState>((set, get) => ({
       if (project.id) await get().fetchProjectDetail(project.id);
     } catch (error) {
       logger.error(error);
+      // Refused because the dossier changed in the meantime: show its current state under the message
+      if (error instanceof ApiError && error.status === 409 && project.id) {
+        invalidateAlerts();
+        await get().fetchProjectDetail(project.id);
+      }
       throw error;
     }
   },
@@ -390,12 +402,10 @@ export const useProjectStore = create<ProjectState>((set, get) => ({
     };
 
     try {
-      const savedProject = await retryWithBackoff(uploadOperation, {
-        ...DEFAULT_RETRY_CONFIG,
-        maxAttempts: 3,
-        baseDelay: 2000,
-        maxDelay: 15000,
-      });
+      // Sent once. A creation is not safe to repeat: when the connection drops after the API has saved the dossier
+      // (the answer is lost, not the request), an automatic retry created the same dossier a second time. On a
+      // network failure the user is told, checks the list, and decides.
+      const savedProject = await uploadOperation();
 
       // Force re-fetch for all datasets to ensure consistency
       set({

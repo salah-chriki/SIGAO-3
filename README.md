@@ -1,4 +1,4 @@
-# Tenders Manager - Workflow Documentation - Test push
+# SIGAO: suivi des appels d’offres (web)
 
 This document outlines the complete lifecycle of a Dossier d'Appel d'Offres (DAO) within the application, from its creation to its final closure. The workflow is divided into four main phases, each containing specific stages and actions performed by different user roles.
 
@@ -124,28 +124,28 @@ This is the final phase, covering invoicing, payment processing, and the officia
 
 ## Testing
 
-This project includes both unit tests (using Vitest) and end-to-end tests (using Cypress).
+Unit and component tests run with Vitest, end-to-end tests with Playwright (there is no Cypress suite).
 
-### Unit Tests
 ```bash
-npm run test          # Run tests in watch mode
-npm run test:run      # Run tests once
-npm run test:ui       # Run tests with UI
+npm run typecheck     # TypeScript, no emit
+npm run lint          # ESLint
+npm run test:run      # Vitest, once (unit, characterization, architecture and accessibility tests)
+npm run check:deps    # dependency rules (dependency-cruiser)
+npm run build         # production build
 ```
 
-### End-to-End Tests
-```bash
-# Make sure the development server is running first
-npm run dev
+End-to-end tests need the API (port 5010) and the test accounts of `.env.test.local` (see `.env.test.local.example`):
 
-# Then run Cypress tests
-npm run cypress       # Open Cypress Test Runner (interactive)
-npm run cypress:run   # Run tests headlessly
+```bash
+npm run test:e2e      # Playwright; starts `npm run dev` unless a server already answers on port 3000
+npm run test:a11y     # axe, WCAG 2.1 AA, on each role's pages
 ```
 
-### Cypress Test Structure
-- Tests are located in `cypress/e2e/`
-- Configuration is in `cypress.config.ts`
-- Fixtures and support files are in `cypress/fixtures/` and `cypress/support/`
+## Configuration and deployment
 
-Example test file: `cypress/e2e/login.cy.ts` - demonstrates testing the login functionality.
+- `.env.example` lists every environment variable. `API_URL` is required in production, with the same value at
+  build time and at run time; the server refuses to start otherwise (`src/instrumentation.ts`).
+- `GET /api/health` answers when the web server is up; `GET /api/health?deep=1` also reports the API, its
+  database and its document store.
+- Deployment, backup, restore and rollback procedures for the whole application (web, API, database, documents)
+  are in the API repository: `SIGAO-API/Docs/DEPLOYMENT.md`.
