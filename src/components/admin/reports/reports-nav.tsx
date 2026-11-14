@@ -13,7 +13,7 @@ const REPORTS = [
 export function ReportsNav() {
   const pathname = usePathname()?.replace(/\/$/, '') || '/reports';
   return (
-    <nav aria-label="Rapports" className="no-print -mt-2 mb-4 border-b">
+    <nav aria-label="Rapports" className="no-print border-b">
       <ul className="flex gap-1 overflow-x-auto">
         {REPORTS.map(r => {
           const current = pathname === r.href;

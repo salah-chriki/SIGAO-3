@@ -6,6 +6,11 @@ import { useAuthStore } from '@/stores/auth-store';
 import type { UserRole } from '@/lib/types';
 import { RouteSkeleton } from '@/components/ui/loading-skeletons';
 import { usePasswordStatus } from '@/hooks/use-password-status';
+import { loginUrlFor } from '@/lib/return-path';
+
+// Back to the page that was asked for once signed in (a bookmarked or shared DAO link used to land on the dashboard)
+const toLogin = () =>
+  window.location.pathname === '/' ? '/login' : loginUrlFor(window.location.pathname + window.location.search);
 
 export function withAuth<P extends object>(WrappedComponent: React.ComponentType<P>, allowedRoles?: UserRole[]) {
   const WithAuthComponent: React.FC<P> = props => {
@@ -20,11 +25,11 @@ export function withAuth<P extends object>(WrappedComponent: React.ComponentType
         if (token) {
           const sessionRestored = await restoreSession();
           if (!sessionRestored) {
-            router.replace('/login');
+            router.replace(toLogin());
             return;
           }
         } else {
-          router.replace('/login');
+          router.replace(toLogin());
           return;
         }
 
@@ -47,7 +52,7 @@ export function withAuth<P extends object>(WrappedComponent: React.ComponentType
           return;
         }
       }
-    }, [user, isAuthenticated, router, restoreSession, token, allowedRoles]);
+    }, [user, isAuthenticated, router, restoreSession, token]);
 
     // While the session is checked, or the redirect to /login or /unauthorized runs: the skeleton of the page that
     // was asked for, so it doesn't turn into another page's placeholder first

@@ -109,7 +109,7 @@ describe('/dao/[id] (the project from /projects/{id}/full)', () => {
   it('shows an error with a retry when the request fails', async () => {
     backend.fail.add('projects/p1/full');
     render(<DaoDetailsPage />);
-    expect(await screen.findByText("L’appel d’offres n’a pas pu être chargé.")).toBeTruthy();
+    expect(await screen.findByText(/L’appel d’offres n’a pas pu être chargé/)).toBeTruthy();
     backend.fail.clear();
     await userEvent.click(screen.getByRole('button', { name: 'Réessayer' }));
     expect((await screen.findByTestId('view')).textContent).toBe('SM view: p1 VALIDATION_SM');

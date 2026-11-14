@@ -1,16 +1,14 @@
 'use client';
 
 import { Suspense, useMemo } from 'react';
-import { useProjectStore } from '@/stores/project-store';
-import { useAuthStore } from '@/stores/auth-store';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import React from 'react';
 import { Clock, Coins, FileText, Hash, ListChecks, Package, Percent, Printer } from 'lucide-react';
+import { OrgUnit } from '@/components/shared/org-unit';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Badge } from '@/components/ui/badge';
 import { PageHeader } from '@/components/ui/page-header';
 import { differenceInDays } from 'date-fns';
-import type { Project, Market } from '@/lib/types';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Label } from '@/components/ui/label';
 import { cn } from '@/lib/utils';
@@ -21,7 +19,7 @@ import { TransitionLink } from '@/components/shared/transition-link';
 import { withAuth } from '@/hooks/withAuth';
 import { ReportsPageSkeleton } from '@/components/ui/loading-skeletons';
 import { formatDateTime } from '@/lib/formatDateTime';
-import { getProjectLaunchDateInfo } from '@/lib/launch-date';
+import { getProjectLaunchDateInfo, type LaunchDateSource } from '@/lib/launch-date';
 import { calculateTimelineDates } from '@/lib/timeline-logic';
 import {
   AO_MILESTONE_ACTION_MAP,
@@ -29,16 +27,17 @@ import {
   findEventDateForAo,
   findEventDateForMarket,
   processTimelineSteps,
-  getMarketAwardedAmount,
   type TimelineMilestone,
 } from '@/lib/milestone-utils';
-import { useProjectsDataset } from '@/hooks/use-projects-dataset';
+import { useDelayReport } from '@/hooks/use-delay-report';
+import type { DelayReportRow } from '@/lib/data';
 import { useUrlPaging } from '@/hooks/use-url-paging';
 import { Pagination } from '@/components/shared/pagination';
 import { paginate } from '@/lib/pagination';
 import { formatMAD } from '@/lib/format-amount';
 import { useUrlFilters } from '@/hooks/use-url-filters';
 import { FilterBar, ResultCount } from '@/components/shared/list-filters';
+import { PAGE_STACK } from '@/lib/page-frames';
 
 type MilestoneItem = {
   label: string;
@@ -49,14 +48,14 @@ type MilestoneItem = {
 };
 
 type MarketTimeline = {
-  market: Market;
+  market: DelayReportRow['markets'][number];
   reference: string;
   amount: number;
   milestones: MilestoneItem[];
 };
 
 type DaoReport = {
-  project: Project;
+  project: DelayReportRow;
   direction: string;
   division: string;
   launchDate: Date;
@@ -93,6 +92,12 @@ const STATUS_OPTIONS: { value: MilestoneStatus; label: string }[] = [
 /** Each filter's URL parameter */
 const REPORT_FILTER_PARAMS = { directionId: 'direction', daoId: 'ao', status: 'statut' } as const;
 
+/** A report row as the launch-date rule reads a project */
+const launchDateSource = (row: DelayReportRow): LaunchDateSource => ({
+  history: row.history,
+  dao: { expectedLaunchDate: row.expectedLaunchDate },
+});
+
 const KpiCard = ({
   title,
   value,
@@ -117,9 +122,8 @@ const KpiCard = ({
 );
 
 function MilestoneDelayReportPage() {
-  const { loaded: projectsLoaded, failed: projectsFailed } = useProjectsDataset();
-  const { user } = useAuthStore();
-  const projects = useProjectStore(state => state.projects);
+  // perf/adr/0002: this page's own rows (GET /projects/delay-report), not the global project list
+  const { rows: projects, loaded: projectsLoaded, failed: projectsFailed } = useDelayReport();
   const { directions: allDirections } = useDirectionStore();
   const { divisions: allDivisions } = useDivisionStore();
   const directionMap = useMemo(() => new Map(allDirections.map(d => [d.id, d.abbreviation])), [allDirections]);
@@ -143,9 +147,9 @@ function MilestoneDelayReportPage() {
   const setDirectionFilter = (value: string) => setFilters({ directionId: value, daoId: 'all' });
 
   const projectsWithLaunchDate = useMemo(() => {
-    const filtered = projects.filter(p => !!getProjectLaunchDateInfo(p).launchDate);
+    const filtered = projects.filter(p => !!getProjectLaunchDateInfo(launchDateSource(p)).launchDate);
     return filtered;
-  }, [projects, user]);
+  }, [projects]);
 
   const directionsForFilter = useMemo(() => {
     const usedDirectionIds = new Set(projectsWithLaunchDate.map(p => p.directionId));
@@ -167,9 +171,9 @@ function MilestoneDelayReportPage() {
   const daoReports: DaoReport[] = useMemo(() => {
     return projectsWithLaunchDate
       .map(project => {
-        const { launchDate, fromCeValidation } = getProjectLaunchDateInfo(project);
+        const { launchDate, fromCeValidation } = getProjectLaunchDateInfo(launchDateSource(project));
         if (!launchDate) return null;
-        const totalBudget = project.dao.lots.reduce((sum, lot) => sum + (lot.estimatedBudget || 0), 0);
+        const totalBudget = project.estimatedBudget;
         const dates = calculateTimelineDates(launchDate, totalBudget, 0);
 
         // AO-level milestones - use processTimelineSteps for delay cascading
@@ -197,11 +201,12 @@ function MilestoneDelayReportPage() {
         }));
 
         // Market-level timelines
-        const markets = (project.markets || []).filter(m => m.stage !== 'CLOSED');
+        // the server sends only the markets that are not closed
+        const markets = project.markets;
         const marketTimelines: MarketTimeline[] = markets.map((market, idx) => {
           const marketId = market.id || '';
-          // Get awarded bid amount for each lot in the market (for display and visa calculation)
-          const marketAmount = getMarketAwardedAmount(market.lots);
+          // The awarded bids of the market's lots (for display and visa calculation), summed by the server
+          const marketAmount = market.awardedAmount;
           // Use awarded amount for timeline calculation (visa requirement based on actual contract value)
           const marketDates = calculateTimelineDates(launchDate, totalBudget, marketAmount);
 
@@ -346,10 +351,10 @@ function MilestoneDelayReportPage() {
     if (actualDate) {
       // Milestone is completed
       if (delay === null) return <Badge variant="secondary">Terminé</Badge>; // Should not happen if actualDate is set, but for safety
-      if (delay < 0) return <Badge variant="success">{`${Math.abs(delay)}j en avance`}</Badge>;
+      if (delay < 0) return <Badge variant="success">{`${Math.abs(delay)} j d’avance`}</Badge>;
       if (delay === 0) return <Badge variant="success">À temps</Badge>;
-      if (delay > 0 && delay <= 7) return <Badge variant="warning">{`${delay}j de retard`}</Badge>;
-      return <Badge variant="destructive">{`${delay}j de retard`}</Badge>;
+      if (delay > 0 && delay <= 7) return <Badge variant="warning">{`${delay} j de retard`}</Badge>;
+      return <Badge variant="destructive">{`${delay} j de retard`}</Badge>;
     }
 
     // Milestone is pending
@@ -371,7 +376,7 @@ function MilestoneDelayReportPage() {
   }
 
   return (
-    <div className="space-y-6">
+    <div className={PAGE_STACK}>
       <PageHeader
         title="Rapport sur les délais des jalons"
         description="Respect des délais entre les dates prévues et réelles des étapes clés du cycle de vie des appels d’offres."
@@ -400,13 +405,13 @@ function MilestoneDelayReportPage() {
 
       <Card>
         <CardHeader>
-          <CardTitle>Analyse Détaillée par appel d’offres</CardTitle>
+          <CardTitle>Analyse détaillée par appel d’offres</CardTitle>
           <CardDescription>
             Filtrez et triez les données pour identifier les goulots d’étranglement et les performances par appel
             d’offres.
           </CardDescription>
         </CardHeader>
-        <CardContent className="pt-6">
+        <CardContent>
           <FilterBar
             label="Filtrer le rapport"
             activeCount={activeCount}
@@ -465,23 +470,24 @@ function MilestoneDelayReportPage() {
               </Select>
             </div>
             <Button variant="outline" className="md:ml-auto" onClick={() => window.print()}>
-              <Printer className="mr-2 h-4 w-4" />
+              <Printer className="h-4 w-4" />
               Imprimer
             </Button>
           </FilterBar>
           {isFiltered && projectsLoaded && <ResultCount total={filteredReports.length} className="no-print" />}
 
           {/* Flat Report Table with Hierarchical Structure */}
-          <div className="border rounded-lg overflow-hidden">
-            <Table>
+          {/* The same frame and header style as the other DAO tables (no grey, bold header of its own); the
+              border sits on the scroll container, so on a phone the table scrolls inside it instead of being cut */}
+          <Table containerClassName="rounded-md border" scrollLabel="Analyse détaillée par appel d’offres">
               <TableHeader>
-                <TableRow className="bg-muted-subtle">
-                  <TableHead className="font-semibold w-1/5">Appel d’offres</TableHead>
-                  <TableHead className="font-semibold w-1/6">Section</TableHead>
-                  <TableHead className="font-semibold w-1/5">Étape jalon</TableHead>
-                  <TableHead className="font-semibold w-1/12">Date prévue</TableHead>
-                  <TableHead className="font-semibold w-1/12">Date réelle</TableHead>
-                  <TableHead className="font-semibold text-right">Respect du délai</TableHead>
+                <TableRow className="hover:bg-transparent">
+                  <TableHead className="w-1/5 min-w-56">Appel d’offres</TableHead>
+                  <TableHead className="w-1/6">Section</TableHead>
+                  <TableHead className="w-1/5 min-w-40">Étape jalon</TableHead>
+                  <TableHead className="w-1/12 whitespace-nowrap">Date prévue</TableHead>
+                  <TableHead className="w-1/12 whitespace-nowrap">Date réelle</TableHead>
+                  <TableHead className="text-right">Respect du délai</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -505,8 +511,8 @@ function MilestoneDelayReportPage() {
                         <TableRow
                           key={`${report.project.id}-ao-${m.label}`}
                           className={cn(
-                            reportIdx % 2 === 0 ? 'bg-background' : 'bg-muted-subtle',
-                            'hover:bg-muted-subtle transition-colors'
+                            // one band per DAO, kept on hover so the rows of one DAO never look split
+                            reportIdx % 2 === 0 ? 'hover:bg-transparent' : 'bg-muted-subtle hover:bg-muted-subtle'
                           )}
                         >
                           {isFirstOfDao && (
@@ -520,29 +526,38 @@ function MilestoneDelayReportPage() {
                                 </TransitionLink>
                                 <div className="text-xs text-muted-foreground space-y-1">
                                   <p className="flex items-center gap-2 font-medium text-foreground">
-                                    <Hash className="h-4 w-4 text-muted-foreground" />
-                                    <span>{report.project.dao.reference || 'Référence non définie'}</span>
+                                    <Hash className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
+                                    {report.project.reference ? (
+                                      <span className="font-mono">{report.project.reference}</span>
+                                    ) : (
+                                      <span className="font-normal text-muted-foreground">Référence non définie</span>
+                                    )}
                                   </p>
                                   <p className="flex items-center gap-2 font-medium text-foreground">
-                                    <Coins className="h-4 w-4 text-muted-foreground" />
-                                    <span>{formatMAD(report.project.dao.estimatedBudget)}</span>
+                                    <Coins className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
+                                    <span className="tabular-nums">{formatMAD(report.project.estimatedBudget)}</span>
                                   </p>
                                   <p>
-                                    {report.direction}
-                                    {report.division ? `/${report.division}` : ''} •{' '}
-                                    {report.project.dao.lots?.length || 0} lot(s)
+                                    <OrgUnit direction={report.direction} division={report.division} /> ·{' '}
+                                    {report.project.lotCount > 1
+                                      ? `${report.project.lotCount} lots`
+                                      : `${report.project.lotCount} lot`}
                                   </p>
-                                  {report.project.dao.expectedLaunchDate && (
+                                  {report.project.expectedLaunchDate && (
                                     <p>
-                                      Date prévue pour lancement:{' '}
-                                      {formatDateTime(report.project.dao.expectedLaunchDate, 'd MMMM yyyy', false)}
+                                      Lancement prévu :{' '}
+                                      {formatDateTime(report.project.expectedLaunchDate, 'd MMMM yyyy', false)}
                                     </p>
                                   )}
                                   {report.fromCeValidation && (
-                                    <p>Validation CE: {formatDateTime(report.launchDate, 'd MMMM yyyy')}</p>
+                                    <p>Validation CE : {formatDateTime(report.launchDate, 'd MMMM yyyy')}</p>
                                   )}
                                   {report.marketTimelines.length > 0 && (
-                                    <p>{report.marketTimelines.length} marché(s) actif(s)</p>
+                                    <p>
+                                      {report.marketTimelines.length === 1
+                                        ? '1 marché actif'
+                                        : `${report.marketTimelines.length} marchés actifs`}
+                                    </p>
                                   )}
                                 </div>
                               </div>
@@ -551,7 +566,7 @@ function MilestoneDelayReportPage() {
                           {isFirstOfSection && (
                             <TableCell rowSpan={report.aoMilestones.length} className="align-top border-r">
                               <div className="flex items-center gap-2">
-                                <FileText className="h-3.5 w-3.5 text-primary" />
+                                <FileText className="h-3.5 w-3.5 text-primary" aria-hidden="true" />
                                 <span className="font-medium text-sm">Appel d’offres</span>
                               </div>
                             </TableCell>
@@ -597,9 +612,8 @@ function MilestoneDelayReportPage() {
                           <TableRow
                             key={`${report.project.id}-market-${mtIdx}-${m.label}`}
                             className={cn(
-                              reportIdx % 2 === 0 ? 'bg-background' : 'bg-muted-subtle',
-                              isFirstOfSection && 'border-t-2 border-t-primary-border',
-                              'hover:bg-muted-subtle transition-colors'
+                              reportIdx % 2 === 0 ? 'hover:bg-transparent' : 'bg-muted-subtle hover:bg-muted-subtle',
+                              isFirstOfSection && 'border-t-2 border-t-primary-border'
                             )}
                           >
                             {isFirstOfSection && (
@@ -649,8 +663,10 @@ function MilestoneDelayReportPage() {
                     // Add separator row between DAOs (except for last one)
                     if (reportIdx < pageReports.length - 1) {
                       rows.push(
+                        // a visual gap only: hidden from screen readers, which would announce an empty row
                         <TableRow
                           key={`separator-${report.project.id}`}
+                          aria-hidden="true"
                           className="h-2 bg-muted-subtle hover:bg-muted-subtle"
                         >
                           <TableCell colSpan={6} className="p-0"></TableCell>
@@ -664,7 +680,7 @@ function MilestoneDelayReportPage() {
                   <TableRow>
                     <TableCell colSpan={6} className="h-24 text-center">
                       <div className="flex flex-col items-center gap-2">
-                        <FileText className="h-8 w-8 text-muted-foreground" />
+                        <FileText className="h-8 w-8 text-muted-foreground" aria-hidden="true" />
                         <p className="text-muted-foreground">
                           {isFiltered
                             ? 'Aucun appel d’offres ne correspond aux filtres sélectionnés.'
@@ -680,8 +696,7 @@ function MilestoneDelayReportPage() {
                   </TableRow>
                 )}
               </TableBody>
-            </Table>
-          </div>
+          </Table>
           <div className="no-print">
             <Pagination
               page={page}

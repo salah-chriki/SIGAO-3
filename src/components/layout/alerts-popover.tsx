@@ -64,9 +64,7 @@ export function AlertsPopover() {
           variant="ghost"
           size="icon"
           className="relative"
-          aria-label={
-            count > 0 ? `Alertes, ${count} à traiter${critical ? ' dont des critiques' : ''}` : 'Alertes'
-          }
+          aria-label={count > 0 ? `Alertes, ${count} à traiter${critical ? ' dont des critiques' : ''}` : 'Alertes'}
         >
           <ShieldAlert className="size-5" aria-hidden="true" />
           {count > 0 && (
@@ -91,9 +89,7 @@ export function AlertsPopover() {
             </p>
           </div>
           {alerts.length > 0 && (
-            <span className="text-xs tabular-nums text-muted-foreground">
-              {alerts.length} au total
-            </span>
+            <span className="text-xs tabular-nums text-muted-foreground">{alerts.length} au total</span>
           )}
         </div>
         {!loaded ? (
@@ -111,7 +107,7 @@ export function AlertsPopover() {
             <p className="text-sm text-muted-foreground">Rien n’est en retard ni bloqué dans vos dossiers.</p>
           </div>
         ) : (
-          <div className="max-h-[60vh] overflow-y-auto">
+          <div className="header-panel-scroll overflow-y-auto overscroll-contain">
             <div>
               {shown.map(alert => (
                 <AlertItem

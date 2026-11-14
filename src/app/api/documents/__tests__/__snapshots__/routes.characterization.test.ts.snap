@@ -11,6 +11,7 @@ exports[`GET /api/documents/[documentId]/download > an empty id ("   ") is a 400
   "forwarded": [],
   "headers": {
     "content-type": "application/json",
+    "x-correlation-id": "test-correlation-id",
   },
   "status": 400,
 }
@@ -27,6 +28,7 @@ exports[`GET /api/documents/[documentId]/download > an empty id ("") is a 400 wi
   "forwarded": [],
   "headers": {
     "content-type": "application/json",
+    "x-correlation-id": "test-correlation-id",
   },
   "status": 400,
 }
@@ -36,12 +38,14 @@ exports[`GET /api/documents/[documentId]/download > token: Authorization header 
 {
   "Authorization": "Bearer header-token",
   "User-Agent": "SIGAO-3-Frontend/1.0",
+  "x-correlation-id": "test-correlation-id",
 }
 `;
 
 exports[`GET /api/documents/[documentId]/download > token: a non-Bearer header is ignored 1`] = `
 {
   "User-Agent": "SIGAO-3-Frontend/1.0",
+  "x-correlation-id": "test-correlation-id",
 }
 `;
 
@@ -49,6 +53,7 @@ exports[`GET /api/documents/[documentId]/download > token: cookie token 1`] = `
 {
   "Authorization": "Bearer cookie-token",
   "User-Agent": "SIGAO-3-Frontend/1.0",
+  "x-correlation-id": "test-correlation-id",
 }
 `;
 
@@ -56,12 +61,14 @@ exports[`GET /api/documents/[documentId]/download > token: cookie wins over the 
 {
   "Authorization": "Bearer cookie-token",
   "User-Agent": "SIGAO-3-Frontend/1.0",
+  "x-correlation-id": "test-correlation-id",
 }
 `;
 
 exports[`GET /api/documents/[documentId]/download > token: no token at all (forwarded anyway) 1`] = `
 {
   "User-Agent": "SIGAO-3-Frontend/1.0",
+  "x-correlation-id": "test-correlation-id",
 }
 `;
 
@@ -76,6 +83,7 @@ exports[`GET /api/documents/[documentId]/download > upstream 200 JSON 1`] = `
       "headers": {
         "Authorization": "Bearer cookie-token",
         "User-Agent": "SIGAO-3-Frontend/1.0",
+        "x-correlation-id": "test-correlation-id",
       },
       "method": "GET",
       "url": "http://backend.test/api/documents/d%201/download",
@@ -103,6 +111,7 @@ exports[`GET /api/documents/[documentId]/download > upstream 200 file with downl
       "headers": {
         "Authorization": "Bearer cookie-token",
         "User-Agent": "SIGAO-3-Frontend/1.0",
+        "x-correlation-id": "test-correlation-id",
       },
       "method": "GET",
       "url": "http://backend.test/api/documents/d%201/download",
@@ -132,6 +141,7 @@ exports[`GET /api/documents/[documentId]/download > upstream 200 without content
       "headers": {
         "Authorization": "Bearer cookie-token",
         "User-Agent": "SIGAO-3-Frontend/1.0",
+        "x-correlation-id": "test-correlation-id",
       },
       "method": "GET",
       "url": "http://backend.test/api/documents/d%201/download",
@@ -161,6 +171,7 @@ exports[`GET /api/documents/[documentId]/download > upstream 403 JSON 1`] = `
       "headers": {
         "Authorization": "Bearer cookie-token",
         "User-Agent": "SIGAO-3-Frontend/1.0",
+        "x-correlation-id": "test-correlation-id",
       },
       "method": "GET",
       "url": "http://backend.test/api/documents/d%201/download",
@@ -168,6 +179,7 @@ exports[`GET /api/documents/[documentId]/download > upstream 403 JSON 1`] = `
   ],
   "headers": {
     "content-type": "application/json",
+    "x-correlation-id": "test-correlation-id",
   },
   "status": 403,
 }
@@ -187,6 +199,7 @@ exports[`GET /api/documents/[documentId]/download > upstream 404 text 1`] = `
       "headers": {
         "Authorization": "Bearer cookie-token",
         "User-Agent": "SIGAO-3-Frontend/1.0",
+        "x-correlation-id": "test-correlation-id",
       },
       "method": "GET",
       "url": "http://backend.test/api/documents/d%201/download",
@@ -194,6 +207,7 @@ exports[`GET /api/documents/[documentId]/download > upstream 404 text 1`] = `
   ],
   "headers": {
     "content-type": "application/json",
+    "x-correlation-id": "test-correlation-id",
   },
   "status": 404,
 }
@@ -213,6 +227,7 @@ exports[`GET /api/documents/[documentId]/download > upstream 500 broken JSON 1`]
       "headers": {
         "Authorization": "Bearer cookie-token",
         "User-Agent": "SIGAO-3-Frontend/1.0",
+        "x-correlation-id": "test-correlation-id",
       },
       "method": "GET",
       "url": "http://backend.test/api/documents/d%201/download",
@@ -220,6 +235,7 @@ exports[`GET /api/documents/[documentId]/download > upstream 500 broken JSON 1`]
   ],
   "headers": {
     "content-type": "application/json",
+    "x-correlation-id": "test-correlation-id",
   },
   "status": 500,
 }
@@ -239,6 +255,7 @@ exports[`GET /api/documents/[documentId]/download > upstream 500 empty 1`] = `
       "headers": {
         "Authorization": "Bearer cookie-token",
         "User-Agent": "SIGAO-3-Frontend/1.0",
+        "x-correlation-id": "test-correlation-id",
       },
       "method": "GET",
       "url": "http://backend.test/api/documents/d%201/download",
@@ -246,6 +263,7 @@ exports[`GET /api/documents/[documentId]/download > upstream 500 empty 1`] = `
   ],
   "headers": {
     "content-type": "application/json",
+    "x-correlation-id": "test-correlation-id",
   },
   "status": 500,
 }
@@ -265,6 +283,7 @@ exports[`GET /api/documents/[documentId]/download > upstream network failure 1`]
       "headers": {
         "Authorization": "Bearer cookie-token",
         "User-Agent": "SIGAO-3-Frontend/1.0",
+        "x-correlation-id": "test-correlation-id",
       },
       "method": "GET",
       "url": "http://backend.test/api/documents/d%201/download",
@@ -272,6 +291,7 @@ exports[`GET /api/documents/[documentId]/download > upstream network failure 1`]
   ],
   "headers": {
     "content-type": "application/json",
+    "x-correlation-id": "test-correlation-id",
   },
   "status": 500,
 }
@@ -291,6 +311,7 @@ exports[`GET /api/documents/[documentId]/download > upstream timeout 1`] = `
       "headers": {
         "Authorization": "Bearer cookie-token",
         "User-Agent": "SIGAO-3-Frontend/1.0",
+        "x-correlation-id": "test-correlation-id",
       },
       "method": "GET",
       "url": "http://backend.test/api/documents/d%201/download",
@@ -298,6 +319,7 @@ exports[`GET /api/documents/[documentId]/download > upstream timeout 1`] = `
   ],
   "headers": {
     "content-type": "application/json",
+    "x-correlation-id": "test-correlation-id",
   },
   "status": 500,
 }
@@ -314,6 +336,7 @@ exports[`GET /api/documents/dao/[daoId] > an empty id is a 400 1`] = `
   "forwarded": [],
   "headers": {
     "content-type": "application/json",
+    "x-correlation-id": "test-correlation-id",
   },
   "status": 400,
 }
@@ -325,10 +348,12 @@ exports[`GET /api/documents/dao/[daoId] > header token fallback, and no token 1`
     "Authorization": "Bearer header-token",
     "User-Agent": "SIGAO-3-Frontend/1.0",
     "content-type": "application/json",
+    "x-correlation-id": "test-correlation-id",
   },
   {
     "User-Agent": "SIGAO-3-Frontend/1.0",
     "content-type": "application/json",
+    "x-correlation-id": "test-correlation-id",
   },
 ]
 `;
@@ -345,6 +370,7 @@ exports[`GET /api/documents/dao/[daoId] > upstream 200 JSON 1`] = `
         "Authorization": "Bearer cookie-token",
         "User-Agent": "SIGAO-3-Frontend/1.0",
         "content-type": "application/json",
+        "x-correlation-id": "test-correlation-id",
       },
       "method": "GET",
       "url": "http://backend.test/api/documents/dao/p1",
@@ -353,6 +379,7 @@ exports[`GET /api/documents/dao/[daoId] > upstream 200 JSON 1`] = `
   "headers": {
     "cache-control": "no-cache, no-store, must-revalidate",
     "content-type": "application/json",
+    "x-correlation-id": "test-correlation-id",
   },
   "status": 200,
 }
@@ -368,6 +395,7 @@ exports[`GET /api/documents/dao/[daoId] > upstream 200 file with download header
         "Authorization": "Bearer cookie-token",
         "User-Agent": "SIGAO-3-Frontend/1.0",
         "content-type": "application/json",
+        "x-correlation-id": "test-correlation-id",
       },
       "method": "GET",
       "url": "http://backend.test/api/documents/dao/p1",
@@ -376,6 +404,7 @@ exports[`GET /api/documents/dao/[daoId] > upstream 200 file with download header
   "headers": {
     "cache-control": "no-cache, no-store, must-revalidate",
     "content-type": "application/pdf",
+    "x-correlation-id": "test-correlation-id",
   },
   "status": 200,
 }
@@ -391,6 +420,7 @@ exports[`GET /api/documents/dao/[daoId] > upstream 200 without content-type 1`] 
         "Authorization": "Bearer cookie-token",
         "User-Agent": "SIGAO-3-Frontend/1.0",
         "content-type": "application/json",
+        "x-correlation-id": "test-correlation-id",
       },
       "method": "GET",
       "url": "http://backend.test/api/documents/dao/p1",
@@ -399,6 +429,7 @@ exports[`GET /api/documents/dao/[daoId] > upstream 200 without content-type 1`] 
   "headers": {
     "cache-control": "no-cache, no-store, must-revalidate",
     "content-type": "text/plain;charset=UTF-8",
+    "x-correlation-id": "test-correlation-id",
   },
   "status": 200,
 }
@@ -416,6 +447,7 @@ exports[`GET /api/documents/dao/[daoId] > upstream 403 JSON 1`] = `
         "Authorization": "Bearer cookie-token",
         "User-Agent": "SIGAO-3-Frontend/1.0",
         "content-type": "application/json",
+        "x-correlation-id": "test-correlation-id",
       },
       "method": "GET",
       "url": "http://backend.test/api/documents/dao/p1",
@@ -423,6 +455,7 @@ exports[`GET /api/documents/dao/[daoId] > upstream 403 JSON 1`] = `
   ],
   "headers": {
     "content-type": "application/json",
+    "x-correlation-id": "test-correlation-id",
   },
   "status": 403,
 }
@@ -443,6 +476,7 @@ exports[`GET /api/documents/dao/[daoId] > upstream 404 text 1`] = `
         "Authorization": "Bearer cookie-token",
         "User-Agent": "SIGAO-3-Frontend/1.0",
         "content-type": "application/json",
+        "x-correlation-id": "test-correlation-id",
       },
       "method": "GET",
       "url": "http://backend.test/api/documents/dao/p1",
@@ -450,6 +484,7 @@ exports[`GET /api/documents/dao/[daoId] > upstream 404 text 1`] = `
   ],
   "headers": {
     "content-type": "application/json",
+    "x-correlation-id": "test-correlation-id",
   },
   "status": 404,
 }
@@ -470,6 +505,7 @@ exports[`GET /api/documents/dao/[daoId] > upstream 500 broken JSON 1`] = `
         "Authorization": "Bearer cookie-token",
         "User-Agent": "SIGAO-3-Frontend/1.0",
         "content-type": "application/json",
+        "x-correlation-id": "test-correlation-id",
       },
       "method": "GET",
       "url": "http://backend.test/api/documents/dao/p1",
@@ -477,6 +513,7 @@ exports[`GET /api/documents/dao/[daoId] > upstream 500 broken JSON 1`] = `
   ],
   "headers": {
     "content-type": "application/json",
+    "x-correlation-id": "test-correlation-id",
   },
   "status": 500,
 }
@@ -497,6 +534,7 @@ exports[`GET /api/documents/dao/[daoId] > upstream 500 empty 1`] = `
         "Authorization": "Bearer cookie-token",
         "User-Agent": "SIGAO-3-Frontend/1.0",
         "content-type": "application/json",
+        "x-correlation-id": "test-correlation-id",
       },
       "method": "GET",
       "url": "http://backend.test/api/documents/dao/p1",
@@ -504,6 +542,7 @@ exports[`GET /api/documents/dao/[daoId] > upstream 500 empty 1`] = `
   ],
   "headers": {
     "content-type": "application/json",
+    "x-correlation-id": "test-correlation-id",
   },
   "status": 500,
 }
@@ -524,6 +563,7 @@ exports[`GET /api/documents/dao/[daoId] > upstream network failure 1`] = `
         "Authorization": "Bearer cookie-token",
         "User-Agent": "SIGAO-3-Frontend/1.0",
         "content-type": "application/json",
+        "x-correlation-id": "test-correlation-id",
       },
       "method": "GET",
       "url": "http://backend.test/api/documents/dao/p1",
@@ -531,6 +571,7 @@ exports[`GET /api/documents/dao/[daoId] > upstream network failure 1`] = `
   ],
   "headers": {
     "content-type": "application/json",
+    "x-correlation-id": "test-correlation-id",
   },
   "status": 500,
 }
@@ -551,6 +592,7 @@ exports[`GET /api/documents/dao/[daoId] > upstream timeout 1`] = `
         "Authorization": "Bearer cookie-token",
         "User-Agent": "SIGAO-3-Frontend/1.0",
         "content-type": "application/json",
+        "x-correlation-id": "test-correlation-id",
       },
       "method": "GET",
       "url": "http://backend.test/api/documents/dao/p1",
@@ -558,6 +600,7 @@ exports[`GET /api/documents/dao/[daoId] > upstream timeout 1`] = `
   ],
   "headers": {
     "content-type": "application/json",
+    "x-correlation-id": "test-correlation-id",
   },
   "status": 500,
 }
@@ -574,6 +617,7 @@ exports[`PATCH /api/documents/dao/[daoId] > a body that is not JSON 1`] = `
   "forwarded": [],
   "headers": {
     "content-type": "application/json",
+    "x-correlation-id": "test-correlation-id",
   },
   "status": 400,
 }
@@ -590,6 +634,7 @@ exports[`PATCH /api/documents/dao/[daoId] > documents not an array 1`] = `
   "forwarded": [],
   "headers": {
     "content-type": "application/json",
+    "x-correlation-id": "test-correlation-id",
   },
   "status": 400,
 }
@@ -600,6 +645,7 @@ exports[`PATCH /api/documents/dao/[daoId] > header token fallback 1`] = `
   "Authorization": "Bearer header-token",
   "User-Agent": "SIGAO-3-Frontend/1.0",
   "content-type": "application/json",
+  "x-correlation-id": "test-correlation-id",
 }
 `;
 
@@ -614,6 +660,7 @@ exports[`PATCH /api/documents/dao/[daoId] > no documents key 1`] = `
   "forwarded": [],
   "headers": {
     "content-type": "application/json",
+    "x-correlation-id": "test-correlation-id",
   },
   "status": 400,
 }
@@ -631,6 +678,7 @@ exports[`PATCH /api/documents/dao/[daoId] > upstream 200 JSON 1`] = `
         "Authorization": "Bearer cookie-token",
         "User-Agent": "SIGAO-3-Frontend/1.0",
         "content-type": "application/json",
+        "x-correlation-id": "test-correlation-id",
       },
       "method": "PATCH",
       "url": "http://backend.test/api/documents/dao/p1",
@@ -639,6 +687,7 @@ exports[`PATCH /api/documents/dao/[daoId] > upstream 200 JSON 1`] = `
   "headers": {
     "cache-control": "no-cache, no-store, must-revalidate",
     "content-type": "application/json",
+    "x-correlation-id": "test-correlation-id",
   },
   "status": 200,
 }
@@ -654,6 +703,7 @@ exports[`PATCH /api/documents/dao/[daoId] > upstream 200 file with download head
         "Authorization": "Bearer cookie-token",
         "User-Agent": "SIGAO-3-Frontend/1.0",
         "content-type": "application/json",
+        "x-correlation-id": "test-correlation-id",
       },
       "method": "PATCH",
       "url": "http://backend.test/api/documents/dao/p1",
@@ -662,6 +712,7 @@ exports[`PATCH /api/documents/dao/[daoId] > upstream 200 file with download head
   "headers": {
     "cache-control": "no-cache, no-store, must-revalidate",
     "content-type": "application/pdf",
+    "x-correlation-id": "test-correlation-id",
   },
   "status": 200,
 }
@@ -677,6 +728,7 @@ exports[`PATCH /api/documents/dao/[daoId] > upstream 200 without content-type 1`
         "Authorization": "Bearer cookie-token",
         "User-Agent": "SIGAO-3-Frontend/1.0",
         "content-type": "application/json",
+        "x-correlation-id": "test-correlation-id",
       },
       "method": "PATCH",
       "url": "http://backend.test/api/documents/dao/p1",
@@ -685,6 +737,7 @@ exports[`PATCH /api/documents/dao/[daoId] > upstream 200 without content-type 1`
   "headers": {
     "cache-control": "no-cache, no-store, must-revalidate",
     "content-type": "text/plain;charset=UTF-8",
+    "x-correlation-id": "test-correlation-id",
   },
   "status": 200,
 }
@@ -702,6 +755,7 @@ exports[`PATCH /api/documents/dao/[daoId] > upstream 403 JSON 1`] = `
         "Authorization": "Bearer cookie-token",
         "User-Agent": "SIGAO-3-Frontend/1.0",
         "content-type": "application/json",
+        "x-correlation-id": "test-correlation-id",
       },
       "method": "PATCH",
       "url": "http://backend.test/api/documents/dao/p1",
@@ -709,6 +763,7 @@ exports[`PATCH /api/documents/dao/[daoId] > upstream 403 JSON 1`] = `
   ],
   "headers": {
     "content-type": "application/json",
+    "x-correlation-id": "test-correlation-id",
   },
   "status": 403,
 }
@@ -729,6 +784,7 @@ exports[`PATCH /api/documents/dao/[daoId] > upstream 404 text 1`] = `
         "Authorization": "Bearer cookie-token",
         "User-Agent": "SIGAO-3-Frontend/1.0",
         "content-type": "application/json",
+        "x-correlation-id": "test-correlation-id",
       },
       "method": "PATCH",
       "url": "http://backend.test/api/documents/dao/p1",
@@ -736,6 +792,7 @@ exports[`PATCH /api/documents/dao/[daoId] > upstream 404 text 1`] = `
   ],
   "headers": {
     "content-type": "application/json",
+    "x-correlation-id": "test-correlation-id",
   },
   "status": 404,
 }
@@ -756,6 +813,7 @@ exports[`PATCH /api/documents/dao/[daoId] > upstream 500 broken JSON 1`] = `
         "Authorization": "Bearer cookie-token",
         "User-Agent": "SIGAO-3-Frontend/1.0",
         "content-type": "application/json",
+        "x-correlation-id": "test-correlation-id",
       },
       "method": "PATCH",
       "url": "http://backend.test/api/documents/dao/p1",
@@ -763,6 +821,7 @@ exports[`PATCH /api/documents/dao/[daoId] > upstream 500 broken JSON 1`] = `
   ],
   "headers": {
     "content-type": "application/json",
+    "x-correlation-id": "test-correlation-id",
   },
   "status": 500,
 }
@@ -783,6 +842,7 @@ exports[`PATCH /api/documents/dao/[daoId] > upstream 500 empty 1`] = `
         "Authorization": "Bearer cookie-token",
         "User-Agent": "SIGAO-3-Frontend/1.0",
         "content-type": "application/json",
+        "x-correlation-id": "test-correlation-id",
       },
       "method": "PATCH",
       "url": "http://backend.test/api/documents/dao/p1",
@@ -790,6 +850,7 @@ exports[`PATCH /api/documents/dao/[daoId] > upstream 500 empty 1`] = `
   ],
   "headers": {
     "content-type": "application/json",
+    "x-correlation-id": "test-correlation-id",
   },
   "status": 500,
 }
@@ -810,6 +871,7 @@ exports[`PATCH /api/documents/dao/[daoId] > upstream network failure 1`] = `
         "Authorization": "Bearer cookie-token",
         "User-Agent": "SIGAO-3-Frontend/1.0",
         "content-type": "application/json",
+        "x-correlation-id": "test-correlation-id",
       },
       "method": "PATCH",
       "url": "http://backend.test/api/documents/dao/p1",
@@ -817,6 +879,7 @@ exports[`PATCH /api/documents/dao/[daoId] > upstream network failure 1`] = `
   ],
   "headers": {
     "content-type": "application/json",
+    "x-correlation-id": "test-correlation-id",
   },
   "status": 500,
 }
@@ -837,6 +900,7 @@ exports[`PATCH /api/documents/dao/[daoId] > upstream timeout 1`] = `
         "Authorization": "Bearer cookie-token",
         "User-Agent": "SIGAO-3-Frontend/1.0",
         "content-type": "application/json",
+        "x-correlation-id": "test-correlation-id",
       },
       "method": "PATCH",
       "url": "http://backend.test/api/documents/dao/p1",
@@ -844,6 +908,7 @@ exports[`PATCH /api/documents/dao/[daoId] > upstream timeout 1`] = `
   ],
   "headers": {
     "content-type": "application/json",
+    "x-correlation-id": "test-correlation-id",
   },
   "status": 500,
 }
@@ -860,6 +925,7 @@ exports[`PATCH /api/documents/dao/[daoId] > without any token: 401, nothing forw
   "forwarded": [],
   "headers": {
     "content-type": "application/json",
+    "x-correlation-id": "test-correlation-id",
   },
   "status": 401,
 }
@@ -944,6 +1010,7 @@ exports[`POST /api/documents/upload > upstream 200 JSON 1`] = `
       },
       "headers": {
         "Authorization": "Bearer cookie-token",
+        "x-correlation-id": "test-correlation-id",
       },
       "method": "POST",
       "url": "http://backend.test/api/documents/upload",
@@ -971,6 +1038,7 @@ exports[`POST /api/documents/upload > upstream 200 file with download headers 1`
       },
       "headers": {
         "Authorization": "Bearer cookie-token",
+        "x-correlation-id": "test-correlation-id",
       },
       "method": "POST",
       "url": "http://backend.test/api/documents/upload",
@@ -998,6 +1066,7 @@ exports[`POST /api/documents/upload > upstream 200 without content-type 1`] = `
       },
       "headers": {
         "Authorization": "Bearer cookie-token",
+        "x-correlation-id": "test-correlation-id",
       },
       "method": "POST",
       "url": "http://backend.test/api/documents/upload",
@@ -1025,6 +1094,7 @@ exports[`POST /api/documents/upload > upstream 403 JSON 1`] = `
       },
       "headers": {
         "Authorization": "Bearer cookie-token",
+        "x-correlation-id": "test-correlation-id",
       },
       "method": "POST",
       "url": "http://backend.test/api/documents/upload",
@@ -1052,6 +1122,7 @@ exports[`POST /api/documents/upload > upstream 404 text 1`] = `
       },
       "headers": {
         "Authorization": "Bearer cookie-token",
+        "x-correlation-id": "test-correlation-id",
       },
       "method": "POST",
       "url": "http://backend.test/api/documents/upload",
@@ -1080,6 +1151,7 @@ exports[`POST /api/documents/upload > upstream 500 broken JSON 1`] = `
       },
       "headers": {
         "Authorization": "Bearer cookie-token",
+        "x-correlation-id": "test-correlation-id",
       },
       "method": "POST",
       "url": "http://backend.test/api/documents/upload",
@@ -1107,6 +1179,7 @@ exports[`POST /api/documents/upload > upstream 500 empty 1`] = `
       },
       "headers": {
         "Authorization": "Bearer cookie-token",
+        "x-correlation-id": "test-correlation-id",
       },
       "method": "POST",
       "url": "http://backend.test/api/documents/upload",
@@ -1137,6 +1210,7 @@ exports[`POST /api/documents/upload > upstream network failure 1`] = `
       },
       "headers": {
         "Authorization": "Bearer cookie-token",
+        "x-correlation-id": "test-correlation-id",
       },
       "method": "POST",
       "url": "http://backend.test/api/documents/upload",
@@ -1167,6 +1241,7 @@ exports[`POST /api/documents/upload > upstream timeout 1`] = `
       },
       "headers": {
         "Authorization": "Bearer cookie-token",
+        "x-correlation-id": "test-correlation-id",
       },
       "method": "POST",
       "url": "http://backend.test/api/documents/upload",
@@ -1207,6 +1282,7 @@ exports[`PUT /api/documents/[documentId]/replace-file > token from the \`token\`
       },
       "headers": {
         "Authorization": "Bearer cookie-token",
+        "x-correlation-id": "test-correlation-id",
       },
       "method": "PUT",
       "url": "http://backend.test/api/documents/d1/replace-file",
@@ -1231,6 +1307,7 @@ exports[`PUT /api/documents/[documentId]/replace-file > token from the Authoriza
       },
       "headers": {
         "Authorization": "Bearer header-token",
+        "x-correlation-id": "test-correlation-id",
       },
       "method": "PUT",
       "url": "http://backend.test/api/documents/d1/replace-file",
@@ -1255,6 +1332,7 @@ exports[`PUT /api/documents/[documentId]/replace-file > token from the auth-toke
       },
       "headers": {
         "Authorization": "Bearer auth-cookie",
+        "x-correlation-id": "test-correlation-id",
       },
       "method": "PUT",
       "url": "http://backend.test/api/documents/d1/replace-file",
@@ -1279,6 +1357,7 @@ exports[`PUT /api/documents/[documentId]/replace-file > upstream 200 JSON 1`] = 
       },
       "headers": {
         "Authorization": "Bearer auth-cookie",
+        "x-correlation-id": "test-correlation-id",
       },
       "method": "PUT",
       "url": "http://backend.test/api/documents/d1/replace-file",
@@ -1303,6 +1382,7 @@ exports[`PUT /api/documents/[documentId]/replace-file > upstream 200 file with d
       },
       "headers": {
         "Authorization": "Bearer auth-cookie",
+        "x-correlation-id": "test-correlation-id",
       },
       "method": "PUT",
       "url": "http://backend.test/api/documents/d1/replace-file",
@@ -1327,6 +1407,7 @@ exports[`PUT /api/documents/[documentId]/replace-file > upstream 200 without con
       },
       "headers": {
         "Authorization": "Bearer auth-cookie",
+        "x-correlation-id": "test-correlation-id",
       },
       "method": "PUT",
       "url": "http://backend.test/api/documents/d1/replace-file",
@@ -1351,6 +1432,7 @@ exports[`PUT /api/documents/[documentId]/replace-file > upstream 403 JSON 1`] = 
       },
       "headers": {
         "Authorization": "Bearer auth-cookie",
+        "x-correlation-id": "test-correlation-id",
       },
       "method": "PUT",
       "url": "http://backend.test/api/documents/d1/replace-file",
@@ -1375,6 +1457,7 @@ exports[`PUT /api/documents/[documentId]/replace-file > upstream 404 text 1`] = 
       },
       "headers": {
         "Authorization": "Bearer auth-cookie",
+        "x-correlation-id": "test-correlation-id",
       },
       "method": "PUT",
       "url": "http://backend.test/api/documents/d1/replace-file",
@@ -1399,6 +1482,7 @@ exports[`PUT /api/documents/[documentId]/replace-file > upstream 500 broken JSON
       },
       "headers": {
         "Authorization": "Bearer auth-cookie",
+        "x-correlation-id": "test-correlation-id",
       },
       "method": "PUT",
       "url": "http://backend.test/api/documents/d1/replace-file",
@@ -1421,6 +1505,7 @@ exports[`PUT /api/documents/[documentId]/replace-file > upstream 500 empty 1`] =
       },
       "headers": {
         "Authorization": "Bearer auth-cookie",
+        "x-correlation-id": "test-correlation-id",
       },
       "method": "PUT",
       "url": "http://backend.test/api/documents/d1/replace-file",
@@ -1448,6 +1533,7 @@ exports[`PUT /api/documents/[documentId]/replace-file > upstream network failure
       },
       "headers": {
         "Authorization": "Bearer auth-cookie",
+        "x-correlation-id": "test-correlation-id",
       },
       "method": "PUT",
       "url": "http://backend.test/api/documents/d1/replace-file",
@@ -1475,6 +1561,7 @@ exports[`PUT /api/documents/[documentId]/replace-file > upstream timeout 1`] = `
       },
       "headers": {
         "Authorization": "Bearer auth-cookie",
+        "x-correlation-id": "test-correlation-id",
       },
       "method": "PUT",
       "url": "http://backend.test/api/documents/d1/replace-file",
@@ -1515,6 +1602,7 @@ exports[`edges found by mutation testing > GET and PATCH dao documents with an e
     "forwarded": [],
     "headers": {
       "content-type": "application/json",
+      "x-correlation-id": "test-correlation-id",
     },
     "status": 400,
   },
@@ -1528,6 +1616,7 @@ exports[`edges found by mutation testing > GET and PATCH dao documents with an e
     "forwarded": [],
     "headers": {
       "content-type": "application/json",
+      "x-correlation-id": "test-correlation-id",
     },
     "status": 400,
   },
@@ -1546,6 +1635,7 @@ exports[`edges found by mutation testing > GET and PATCH dao documents with an e
     "forwarded": [],
     "headers": {
       "content-type": "application/json",
+      "x-correlation-id": "test-correlation-id",
     },
     "status": 400,
   },
@@ -1559,6 +1649,7 @@ exports[`edges found by mutation testing > GET and PATCH dao documents with an e
     "forwarded": [],
     "headers": {
       "content-type": "application/json",
+      "x-correlation-id": "test-correlation-id",
     },
     "status": 400,
   },
@@ -1765,6 +1856,7 @@ exports[`edges found by mutation testing > replace-file: an empty id is a 400; a
         },
         "headers": {
           "Authorization": "Bearer auth-cookie",
+          "x-correlation-id": "test-correlation-id",
         },
         "method": "PUT",
         "url": "http://backend.test/api/documents/d1/replace-file",
@@ -1775,6 +1867,7 @@ exports[`edges found by mutation testing > replace-file: an empty id is a 400; a
         },
         "headers": {
           "Authorization": "Bearer auth-cookie",
+          "x-correlation-id": "test-correlation-id",
         },
         "method": "PUT",
         "url": "http://backend.test/api/documents/d1/replace-file",
@@ -1794,6 +1887,7 @@ exports[`edges found by mutation testing > replace-file: an empty id is a 400; a
         },
         "headers": {
           "Authorization": "Bearer auth-cookie",
+          "x-correlation-id": "test-correlation-id",
         },
         "method": "PUT",
         "url": "http://backend.test/api/documents/d1/replace-file",
@@ -1804,6 +1898,7 @@ exports[`edges found by mutation testing > replace-file: an empty id is a 400; a
         },
         "headers": {
           "Authorization": "Bearer auth-cookie",
+          "x-correlation-id": "test-correlation-id",
         },
         "method": "PUT",
         "url": "http://backend.test/api/documents/d1/replace-file",
@@ -1825,6 +1920,7 @@ exports[`edges found by mutation testing > replace-file: an empty id is a 400; a
         },
         "headers": {
           "Authorization": "Bearer auth-cookie",
+          "x-correlation-id": "test-correlation-id",
         },
         "method": "PUT",
         "url": "http://backend.test/api/documents/d1/replace-file",
@@ -1835,6 +1931,7 @@ exports[`edges found by mutation testing > replace-file: an empty id is a 400; a
         },
         "headers": {
           "Authorization": "Bearer auth-cookie",
+          "x-correlation-id": "test-correlation-id",
         },
         "method": "PUT",
         "url": "http://backend.test/api/documents/d1/replace-file",
@@ -1909,6 +2006,7 @@ exports[`edges found by mutation testing > upload: an upstream that answers with
         },
         "headers": {
           "Authorization": "Bearer cookie-token",
+          "x-correlation-id": "test-correlation-id",
         },
         "method": "POST",
         "url": "http://backend.test/api/documents/upload",
@@ -1922,6 +2020,7 @@ exports[`edges found by mutation testing > upload: an upstream that answers with
         },
         "headers": {
           "Authorization": "Bearer cookie-token",
+          "x-correlation-id": "test-correlation-id",
         },
         "method": "POST",
         "url": "http://backend.test/api/documents/upload",
@@ -1935,6 +2034,7 @@ exports[`edges found by mutation testing > upload: an upstream that answers with
         },
         "headers": {
           "Authorization": "Bearer cookie-token",
+          "x-correlation-id": "test-correlation-id",
         },
         "method": "POST",
         "url": "http://backend.test/api/documents/upload",
@@ -1948,6 +2048,7 @@ exports[`edges found by mutation testing > upload: an upstream that answers with
         },
         "headers": {
           "Authorization": "Bearer cookie-token",
+          "x-correlation-id": "test-correlation-id",
         },
         "method": "POST",
         "url": "http://backend.test/api/documents/upload",
@@ -1973,6 +2074,7 @@ exports[`edges found by mutation testing > upload: an upstream that answers with
         },
         "headers": {
           "Authorization": "Bearer cookie-token",
+          "x-correlation-id": "test-correlation-id",
         },
         "method": "POST",
         "url": "http://backend.test/api/documents/upload",
@@ -1986,6 +2088,7 @@ exports[`edges found by mutation testing > upload: an upstream that answers with
         },
         "headers": {
           "Authorization": "Bearer cookie-token",
+          "x-correlation-id": "test-correlation-id",
         },
         "method": "POST",
         "url": "http://backend.test/api/documents/upload",
@@ -1999,6 +2102,7 @@ exports[`edges found by mutation testing > upload: an upstream that answers with
         },
         "headers": {
           "Authorization": "Bearer cookie-token",
+          "x-correlation-id": "test-correlation-id",
         },
         "method": "POST",
         "url": "http://backend.test/api/documents/upload",
@@ -2012,6 +2116,7 @@ exports[`edges found by mutation testing > upload: an upstream that answers with
         },
         "headers": {
           "Authorization": "Bearer cookie-token",
+          "x-correlation-id": "test-correlation-id",
         },
         "method": "POST",
         "url": "http://backend.test/api/documents/upload",
@@ -2036,6 +2141,7 @@ exports[`edges found by mutation testing > upload: an upstream that answers with
         },
         "headers": {
           "Authorization": "Bearer cookie-token",
+          "x-correlation-id": "test-correlation-id",
         },
         "method": "POST",
         "url": "http://backend.test/api/documents/upload",
@@ -2049,6 +2155,7 @@ exports[`edges found by mutation testing > upload: an upstream that answers with
         },
         "headers": {
           "Authorization": "Bearer cookie-token",
+          "x-correlation-id": "test-correlation-id",
         },
         "method": "POST",
         "url": "http://backend.test/api/documents/upload",
@@ -2062,6 +2169,7 @@ exports[`edges found by mutation testing > upload: an upstream that answers with
         },
         "headers": {
           "Authorization": "Bearer cookie-token",
+          "x-correlation-id": "test-correlation-id",
         },
         "method": "POST",
         "url": "http://backend.test/api/documents/upload",
@@ -2075,6 +2183,7 @@ exports[`edges found by mutation testing > upload: an upstream that answers with
         },
         "headers": {
           "Authorization": "Bearer cookie-token",
+          "x-correlation-id": "test-correlation-id",
         },
         "method": "POST",
         "url": "http://backend.test/api/documents/upload",
@@ -2100,6 +2209,7 @@ exports[`edges found by mutation testing > upload: an upstream that answers with
         },
         "headers": {
           "Authorization": "Bearer cookie-token",
+          "x-correlation-id": "test-correlation-id",
         },
         "method": "POST",
         "url": "http://backend.test/api/documents/upload",
@@ -2113,6 +2223,7 @@ exports[`edges found by mutation testing > upload: an upstream that answers with
         },
         "headers": {
           "Authorization": "Bearer cookie-token",
+          "x-correlation-id": "test-correlation-id",
         },
         "method": "POST",
         "url": "http://backend.test/api/documents/upload",
@@ -2126,6 +2237,7 @@ exports[`edges found by mutation testing > upload: an upstream that answers with
         },
         "headers": {
           "Authorization": "Bearer cookie-token",
+          "x-correlation-id": "test-correlation-id",
         },
         "method": "POST",
         "url": "http://backend.test/api/documents/upload",
@@ -2139,6 +2251,7 @@ exports[`edges found by mutation testing > upload: an upstream that answers with
         },
         "headers": {
           "Authorization": "Bearer cookie-token",
+          "x-correlation-id": "test-correlation-id",
         },
         "method": "POST",
         "url": "http://backend.test/api/documents/upload",

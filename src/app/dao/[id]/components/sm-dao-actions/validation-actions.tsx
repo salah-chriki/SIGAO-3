@@ -11,16 +11,24 @@ import { Project } from '@/models/project';
 interface ValidationActionsProps {
   project: Project;
   /** Resolve to false when the DAO was not sent: the dialog then stays open with what was typed. */
-  handleSendToCE: (actionDate: Date, reference?: string) => unknown;
+  handleSendToCE: (actionDate: Date, reference?: string, response?: string) => unknown;
   handleReturnToST: (actionDate: Date, comments: string) => unknown;
   /** Why the decision can't be taken yet (documents to read…): the buttons wait and point to it (#sm-validation-blocked). */
   blockedReason?: string | null;
+  /** The CE returned the DAO: transmitting again offers a reply to its remarks */
+  answersCeRemarks?: boolean;
 }
 
 /** The id of the blocked reason the panel shows above these buttons */
 export const VALIDATION_BLOCKED_ID = 'sm-validation-blocked';
 
-export function ValidationActions({ project, handleSendToCE, handleReturnToST, blockedReason }: ValidationActionsProps) {
+export function ValidationActions({
+  project,
+  handleSendToCE,
+  handleReturnToST,
+  blockedReason,
+  answersCeRemarks = false,
+}: ValidationActionsProps) {
   const [daoReference, setDaoReference] = useState('');
   const [referenceError, setReferenceError] = useState<string>();
   const daoReferenceCheck = useReferenceCheck('dao', daoReference, project.id);
@@ -37,7 +45,7 @@ export function ValidationActions({ project, handleSendToCE, handleReturnToST, b
 
   const blockedId = VALIDATION_BLOCKED_ID;
 
-  const confirmSend = async (date: Date) => {
+  const confirmSend = async (date: Date, response: string) => {
     if (needsReference) {
       const reference = daoReference.trim();
       if (!reference) {
@@ -54,7 +62,7 @@ export function ValidationActions({ project, handleSendToCE, handleReturnToST, b
       }
     }
     setReferenceError(undefined);
-    const sent = await handleSendToCE(date, needsReference ? daoReference.trim() : undefined);
+    const sent = await handleSendToCE(date, needsReference ? daoReference.trim() : undefined, response);
     if (sent !== false) setDaoReference('');
     return sent;
   };
@@ -92,7 +100,17 @@ export function ValidationActions({ project, handleSendToCE, handleReturnToST, b
         }
         title="Transmettre au CE ?"
         description={`Le DAO sera envoyé au ${CE_FULL_NAME} pour validation. Assurez-vous que les corrections du ST ont été intégrées.`}
-        onConfirm={date => confirmSend(date)}
+        comment={
+          answersCeRemarks
+            ? {
+                label: 'Réponse aux remarques du CE (facultatif)',
+                hint: 'Indiquez ce qui a été corrigé : le Contrôleur d’État le lira avant de réexaminer le DAO.',
+                placeholder: 'Remarque sur l’article 12 intégrée, délai d’exécution du lot 1 corrigé…',
+              }
+            : undefined
+        }
+        draftId={answersCeRemarks ? `sm-response:${project.id}` : undefined}
+        onConfirm={(date, comment) => confirmSend(date, comment)}
         onOpenChange={open => open && setReferenceError(undefined)}
         lastActionDate={lastActionDate}
         confirmButtonText="Transmettre au CE"

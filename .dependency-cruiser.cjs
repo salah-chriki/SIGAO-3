@@ -15,11 +15,10 @@ const PROJECT_LIST_READERS = [
   'src/app/reports/page\\.tsx',
   // the store's other datasets and its writes, not the project list (the per-view parts are pinned by
   // src/test/architecture/per-view-data.arch.test.ts): the detail page and its role views (detail slot,
-  // updateProject), the Admin dashboard (KPIs, recent history), /overview (summary), document editing
+  // updateProject), the Admin dashboard (KPIs, recent history), /overview (summary)
   'src/app/dao/\\[id\\]/',
   'src/app/dashboard/components/dashboard\\.tsx',
   'src/app/overview/components/process-overview\\.tsx',
-  'src/components/shared/editable-dao-documents\\.tsx',
   // the store's own plumbing
   'src/hooks/use-projects-dataset\\.ts',
   'src/stores/',

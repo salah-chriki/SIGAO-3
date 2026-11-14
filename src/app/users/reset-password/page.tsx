@@ -1,25 +1,25 @@
 'use client';
 
 import { useState, useEffect } from 'react';
-import { useRouter } from 'next/navigation';
 import { AdminPasswordResetForm } from '@/components/admin/admin-password-reset-form';
 import { useAuthStore } from '@/stores/auth-store';
 import { categorizeError } from '@/lib/error-handling';
 import { useErrorHandler } from '@/hooks/useErrorHandler';
 import { passwordApiService } from '@/lib/password-api-service';
 import { withAuth } from '@/hooks/withAuth';
-import { AuthCardSkeleton } from '@/components/ui/loading-skeletons';
-import { KeyRound, ArrowLeft } from 'lucide-react';
-import { Button } from '@/components/ui/button';
+import { FormCardSkeleton } from '@/components/ui/loading-skeletons';
+import { LoadingRegion } from '@/components/ui/loading-skeletons/loading-region';
+import { PageHeader } from '@/components/ui/page-header';
+import { PAGE_STACK } from '@/lib/page-frames';
 import { useHasHydrated } from '@/hooks/use-has-hydrated';
 import { useDocumentTitle } from '@/hooks/use-document-title';
+import { logger } from '@/lib/logger';
 
 function AdminPasswordResetPage() {
-  const router = useRouter();
   useDocumentTitle('Réinitialiser un mot de passe');
 
   const { showSuccess } = useErrorHandler();
-  const { user, token, allUsers, fetchUsers } = useAuthStore();
+  const { user, token, allUsers } = useAuthStore();
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState(false);
@@ -35,7 +35,7 @@ function AdminPasswordResetPage() {
         setIsDataLoading(true);
         await useAuthStore.getState().fetchUsers();
       } catch (error) {
-        console.error('Error loading store data:', error);
+        logger.error('Error loading store data:', error);
       } finally {
         setIsDataLoading(false);
       }
@@ -44,9 +44,27 @@ function AdminPasswordResetPage() {
     loadStoreData();
   }, []);
 
+  // Same header and frame as « Créer un utilisateur »: this page used to be a sign-in style card centred in the
+  // window, with its own title inside the card and the way back above it
+  const header = (
+    <PageHeader
+      back={{ href: '/users', label: 'Retour aux utilisateurs' }}
+      breadcrumbs={[{ label: 'Utilisateurs', href: '/users' }, { label: 'Réinitialiser un mot de passe' }]}
+      title="Réinitialiser un mot de passe"
+      description="Choisissez un utilisateur et saisissez son nouveau mot de passe. Les comptes administrateurs ne sont pas proposés."
+    />
+  );
+
   // Show loading skeleton while data is being fetched
   if (!hasHydrated || isDataLoading) {
-    return <AuthCardSkeleton label="Chargement de la réinitialisation" icon={KeyRound} fields={2} trailingButton />;
+    return (
+      <div className={PAGE_STACK}>
+        {header}
+        <LoadingRegion label="Chargement de la réinitialisation" className="max-w-2xl">
+          <FormCardSkeleton fields={3} />
+        </LoadingRegion>
+      </div>
+    );
   }
 
   const handleSubmit = async (data: { userId: string; newPassword: string }) => {
@@ -55,7 +73,7 @@ function AdminPasswordResetPage() {
 
     try {
       if (!token) {
-        throw new Error("Token d’authentification manquant");
+        throw new Error('Token d’authentification manquant');
       }
 
       await passwordApiService.resetUserPassword(data, token);
@@ -64,7 +82,7 @@ function AdminPasswordResetPage() {
 
       showSuccess('Succès', 'Le mot de passe a été réinitialisé avec succès.');
     } catch (err: any) {
-      console.error('Admin password reset error:', err);
+      logger.error('Admin password reset error:', err);
       // One message, in the alert above the fields (it was also shown in two toasts)
       setError(categorizeError(err).userMessage);
     } finally {
@@ -76,16 +94,9 @@ function AdminPasswordResetPage() {
   const nonAdminUsers = allUsers.filter(u => u.role !== 'Admin');
 
   return (
-    // Inside the app's page frame: it used to add a full window height under the header, with the way back below
-    // the fold
-    <div className="mx-auto w-full max-w-md space-y-4">
-      <nav aria-label="Fil d’Ariane" className="text-sm text-muted-foreground">
-        <Button variant="link" className="h-auto px-0" onClick={() => router.push('/users')}>
-          <ArrowLeft aria-hidden="true" />
-          Retour aux utilisateurs
-        </Button>
-      </nav>
-      <div>
+    <div className={PAGE_STACK}>
+      {header}
+      <div className="max-w-2xl">
         <AdminPasswordResetForm
           onSubmit={handleSubmit}
           loading={loading}

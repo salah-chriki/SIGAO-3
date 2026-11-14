@@ -1,84 +1,96 @@
 'use client';
 
-import { useDocumentTitle } from '@/hooks/use-document-title';
-import { useState, useEffect } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
+import { useDocumentTitle } from '@/hooks/use-document-title';
 import { ResetPasswordForm } from '@/components/auth/reset-password-form';
+import { AuthShell } from '@/components/auth/auth-shell';
+import { SplashSkeleton } from '@/components/ui/loading-skeletons';
 import { useAuthStore } from '@/stores/auth-store';
-import { useToast } from '@/hooks/use-toast';
+import { clearDrafts } from '@/lib/form-drafts';
 import { categorizeError } from '@/lib/error-handling';
 import { passwordApiService } from '@/lib/password-api-service';
-import type { ChangePasswordRequest } from '@/models/password';
+import { logger } from '@/lib/logger';
+
+/** Time to read the success card before the sign-in page */
+const REDIRECT_AFTER_MS = 4000;
 
 export default function ChangePasswordPage() {
   useDocumentTitle('Changer le mot de passe');
   const router = useRouter();
-  const searchParams = useSearchParams();
-  const { user, token, isAuthenticated, logoutAction } = useAuthStore();
+  const fromProfile = useSearchParams()?.get('from') === 'profile';
+  const { user, token, isAuthenticated, passwordStatus, logoutAction } = useAuthStore();
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState(false);
-  const { toast } = useToast();
-  // Redirect to login if not authenticated
+  const leaving = useRef(false);
+
   useEffect(() => {
-    if (!token) {
-      router.replace('/login');
-    }
-  }, [isAuthenticated, token, user, router]);
+    if (!token) router.replace('/login');
+  }, [token, router]);
+
+  // The password must be changed before anything else: either the status says so, or the session could not be
+  // validated because the password has expired (the store sends the user here with the token only)
+  const forced = !!(passwordStatus?.needsChange || passwordStatus?.isExpired) || !isAuthenticated;
+
+  // A new password ends the session: everything is cleared and the user signs in again with it
+  const signInAgain = () => {
+    if (leaving.current) return;
+    leaving.current = true;
+    void logoutAction('password-changed');
+  };
+
+  useEffect(() => {
+    if (!success) return;
+    const timer = setTimeout(signInAgain, REDIRECT_AFTER_MS);
+    return () => clearTimeout(timer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- once, when the change succeeds
+  }, [success]);
 
   const handleSubmit = async (data: { currentPassword?: string; newPassword: string }) => {
+    if (!token) return;
     setLoading(true);
     setError(null);
-
     try {
-      if (!token) {
-        throw new Error("Token d’authentification manquant");
-      }
-
-      const requestData: ChangePasswordRequest = {
-        currentPassword: data.currentPassword || '',
-        newPassword: data.newPassword,
-      };
-
-      await passwordApiService.changePassword(requestData, token);
-
+      await passwordApiService.changePassword(
+        { currentPassword: data.currentPassword || '', newPassword: data.newPassword },
+        token
+      );
+      // The card says it and offers to sign in now; no toast on top
       setSuccess(true);
-
-      // Show success toast (localized — ignore the backend's English message)
-      toast({
-        title: 'Succès',
-        description: 'Votre mot de passe a été mis à jour avec succès.',
-      });
-
-      // Always perform logout to clear all stores and redirect to login for security
-      setTimeout(async () => {
-        try {
-          await logoutAction();
-        } catch (error) {
-          // If logout fails, still redirect to login
-          router.push('/login');
-        }
-      }, 2000);
-    } catch (err: any) {
-      console.error('Change password error:', err);
-
-      // One message, in the alert above the fields (it was also shown in two toasts)
+    } catch (err) {
+      logger.error('Change password error:', err);
       setError(categorizeError(err).userMessage);
     } finally {
       setLoading(false);
     }
   };
 
-  // Don't render anything if not authenticated (will redirect)
-  if (!token) {
-    return null;
-  }
+  // On its way to /login: the splash rather than a blank screen
+  if (!token) return <SplashSkeleton label="Redirection vers la page de connexion" />;
+
+  const back = forced
+    ? {
+        label: 'Se déconnecter',
+        onClick: () => {
+          if (user?.id) clearDrafts(user.id);
+          void logoutAction();
+        },
+      }
+    : { href: fromProfile ? '/profile' : '/dashboard', label: fromProfile ? 'Retour au profil' : 'Retour à SIGAO' };
 
   return (
-    <div className="flex min-h-screen flex-col items-center justify-center bg-background p-4">
-      <div className="w-full max-w-md">
-        <ResetPasswordForm onSubmit={handleSubmit} loading={loading} error={error} success={success} mode="change" />
-      </div>
-    </div>
+    <AuthShell>
+      <ResetPasswordForm
+        onSubmit={handleSubmit}
+        loading={loading}
+        error={error}
+        success={success}
+        mode="change"
+        forced={forced}
+        back={back}
+        onContinue={signInAgain}
+      />
+    </AuthShell>
   );
 }

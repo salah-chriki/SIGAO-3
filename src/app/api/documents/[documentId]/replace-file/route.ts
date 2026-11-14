@@ -1,11 +1,13 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { cookies } from 'next/headers';
+import { requestLogger } from '@/lib/logger';
 
 /**
  * API route for replacing document files
  * Proxies requests to the C# backend's /documents/{documentId}/replace-file endpoint
  */
 export async function PUT(request: NextRequest, { params }: { params: Promise<{ documentId: string }> }) {
+  const { log, correlationHeaders } = requestLogger(request, '/api/documents/[documentId]/replace-file');
   try {
     const { documentId } = await params;
 
@@ -45,6 +47,7 @@ export async function PUT(request: NextRequest, { params }: { params: Promise<{ 
 
     // Prepare headers for the backend request
     const headers: Record<string, string> = {
+      ...correlationHeaders,
       Authorization: `Bearer ${authToken}`,
     };
 
@@ -70,7 +73,7 @@ export async function PUT(request: NextRequest, { params }: { params: Promise<{ 
       status: backendResponse.status,
     });
   } catch (error) {
-    console.error('File replacement proxy error:', error);
+    log.error('File replacement proxy error:', error);
 
     return NextResponse.json(
       {

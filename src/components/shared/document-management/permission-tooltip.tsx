@@ -61,11 +61,7 @@ export interface PermissionTooltipProps {
 /**
  * Get the appropriate tooltip message based on the permission scenario
  */
-function getTooltipMessage(
-  scenario: PermissionScenario,
-  customMessage?: string,
-  permissions?: DocumentPermissions
-): string {
+function getTooltipMessage(scenario: PermissionScenario, customMessage?: string): string {
   switch (scenario) {
     case 'ownership_required':
       return 'Vous ne pouvez modifier que les documents que vous avez téléchargés';
@@ -117,7 +113,6 @@ export function PermissionTooltip({
   children,
   scenario,
   customMessage,
-  permissions,
   show = true,
   className,
   side = 'top',
@@ -128,7 +123,7 @@ export function PermissionTooltip({
     return <>{children}</>;
   }
 
-  const message = getTooltipMessage(scenario, customMessage, permissions);
+  const message = getTooltipMessage(scenario, customMessage);
 
   return (
     <TooltipProvider>

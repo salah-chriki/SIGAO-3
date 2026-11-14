@@ -3,6 +3,7 @@ import type { ProjectMaster } from '@/models/project-master';
 import { getProjectMasters } from '@/lib/data';
 import { mutateApi } from '@/lib/api';
 import { unwrap } from '@/lib/api-error';
+import { logger } from '@/lib/logger';
 
 interface ProjectMasterState {
   projectMasters: ProjectMaster[];
@@ -35,7 +36,7 @@ export const useProjectMasterStore = create<ProjectMasterState>((set, get) => ({
         set({ projectMasters, _hydrated: true, _loading: false });
       }
     } catch (error) {
-      console.error('Error in fetchProjectMasters:', error);
+      logger.error('Error in fetchProjectMasters:', error);
 
       set({
         _loading: false,
@@ -48,7 +49,7 @@ export const useProjectMasterStore = create<ProjectMasterState>((set, get) => ({
       set({ _hydrated: false }); // Force re-fetch on next access
       await get().fetchProjectMasters();
     } catch (error) {
-      console.error(error);
+      logger.error(error);
       throw error;
     }
   },
@@ -64,7 +65,7 @@ export const useProjectMasterStore = create<ProjectMasterState>((set, get) => ({
       await get().fetchProjectMasters();
     } catch (error) {
       // re-thrown: the dialog said "Projet mis à jour" when the save had failed
-      console.error(error);
+      logger.error(error);
       throw error;
     }
   },
@@ -75,7 +76,7 @@ export const useProjectMasterStore = create<ProjectMasterState>((set, get) => ({
         projectMasters: state.projectMasters.filter(pm => pm.id !== id),
       }));
     } catch (error) {
-      console.error(error);
+      logger.error(error);
       throw error;
     }
   },

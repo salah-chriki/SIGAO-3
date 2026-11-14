@@ -30,7 +30,10 @@ export const MARKET_MILESTONE_ACTION_MAP: Record<MarketMilestone, string | null>
 /**
  * Find actual event date for AO-level milestones
  */
-export function findEventDateForAo(history: HistoryEvent[], actionString: string | null): Date | null {
+/** The fields of a history entry the milestone dates are read from */
+type MilestoneEvent = Pick<HistoryEvent, 'action' | 'timestamp' | 'actionDate' | 'marketId'>;
+
+export function findEventDateForAo(history: MilestoneEvent[], actionString: string | null): Date | null {
   if (!actionString) return null;
   const event = history.find(h => h.action.includes(actionString));
   return event ? new Date(formatDateTime(event.actionDate ?? event.timestamp)) : null;
@@ -40,7 +43,7 @@ export function findEventDateForAo(history: HistoryEvent[], actionString: string
  * Find actual event date for market-level milestones
  */
 export function findEventDateForMarket(
-  history: HistoryEvent[],
+  history: MilestoneEvent[],
   actionString: string | null,
   marketId: string
 ): Date | null {

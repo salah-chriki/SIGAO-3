@@ -42,8 +42,8 @@ describe('DecisionDialog when open', () => {
   it.each(['Validate', 'ReturnWithRequiredComment', 'ReserveWithContext'])(
     '%s has no WCAG 2.1 AA violations, including after a failed confirm',
     async name => {
-      const module = storyModules['../../components/ui/decision-dialog.stories.tsx'];
-      const Story = (composeStories(module) as unknown as Record<string, ComponentType>)[name];
+      const storyModule = storyModules['../../components/ui/decision-dialog.stories.tsx'];
+      const Story = (composeStories(storyModule) as unknown as Record<string, ComponentType>)[name];
       render(<Story />);
       fireEvent.click(screen.getAllByRole('button')[0]);
       const dialog = await screen.findByRole('dialog');

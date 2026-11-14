@@ -1,6 +1,15 @@
 'use client';
 
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import {
+  EMPTY_CELL,
+  Table,
+  TableBody,
+  TableCell,
+  TableFooter,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from '@/components/ui/table';
 import type { Lot } from '@/models/project';
 import { DossierSection } from './dossier-section';
 import { formatMAD, formatAmount } from '@/lib/format-amount';
@@ -33,42 +42,55 @@ export function LotsList({ lots, title, defaultCollapsed = false }: LotsListProp
       }
       defaultOpen={!defaultCollapsed}
     >
-      <div className="rounded-lg border">
-        <Table>
-          <TableHeader>
-            <TableRow>
-              <TableHead className="w-16">N°</TableHead>
-              <TableHead>Titre</TableHead>
-              <TableHead>Description</TableHead>
-              <TableHead className="text-right">Budget estimé (MAD)</TableHead>
+      {/* The same frame as the other DAO tables (rounded-md border on the scroll container itself, so a wide table
+          scrolls inside its border on a phone) */}
+      <Table containerClassName="rounded-md border" scrollLabel={title ?? 'Lots'}>
+        <TableHeader>
+          <TableRow>
+            <TableHead className="w-16">N°</TableHead>
+            <TableHead>Titre</TableHead>
+            {/* the description is the longest and least read column: from md, so a phone keeps title and budget */}
+            <TableHead className="hidden md:table-cell">Description</TableHead>
+            <TableHead numeric>Budget estimé (MAD)</TableHead>
+          </TableRow>
+        </TableHeader>
+        <TableBody>
+          {lots.map(lot => (
+            <TableRow key={lot.id || lot.lotNumber}>
+              <TableCell className="font-medium tabular-nums">{lot.lotNumber}</TableCell>
+              <TableCell className="min-w-40 font-medium">{lot.title}</TableCell>
+              <TableCell className="hidden min-w-48 max-w-prose text-muted-foreground md:table-cell">
+                {lot.description ? (
+                  <span className="line-clamp-3" title={lot.description}>
+                    {lot.description}
+                  </span>
+                ) : (
+                  EMPTY_CELL
+                )}
+              </TableCell>
+              <TableCell numeric className="font-semibold">
+                {formatAmount(lot.estimatedBudget)}
+              </TableCell>
             </TableRow>
-          </TableHeader>
-          <TableBody>
-            {lots.map(lot => (
-              <TableRow key={lot.id || lot.lotNumber}>
-                <TableCell className="font-medium">{lot.lotNumber}</TableCell>
-                <TableCell className="min-w-48">{lot.title}</TableCell>
-                <TableCell className="min-w-48 text-muted-foreground">{lot.description || '—'}</TableCell>
-                <TableCell className="whitespace-nowrap text-right font-semibold tabular-nums">
-                  {formatAmount(lot.estimatedBudget)}
-                </TableCell>
-              </TableRow>
-            ))}
-          </TableBody>
-          {lots.length > 1 && (
-            <tfoot>
-              <TableRow className="bg-muted-subtle hover:bg-muted-subtle">
-                <TableCell colSpan={3} className="text-right font-medium">
-                  Total estimé
-                </TableCell>
-                <TableCell className="whitespace-nowrap text-right font-semibold tabular-nums">
-                  {formatAmount(totalBudget)}
-                </TableCell>
-              </TableRow>
-            </tfoot>
-          )}
-        </Table>
-      </div>
+          ))}
+        </TableBody>
+        {lots.length > 1 && (
+          <TableFooter>
+            <TableRow className="hover:bg-transparent">
+              {/* spans the columns shown: three from md, two below (the description is hidden there) */}
+              <TableCell colSpan={2} className="text-right md:hidden">
+                Total estimé
+              </TableCell>
+              <TableCell colSpan={3} className="hidden text-right md:table-cell">
+                Total estimé
+              </TableCell>
+              <TableCell numeric className="font-semibold">
+                {formatAmount(totalBudget)}
+              </TableCell>
+            </TableRow>
+          </TableFooter>
+        )}
+      </Table>
     </DossierSection>
   );
 }

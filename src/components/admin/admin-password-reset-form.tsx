@@ -1,14 +1,14 @@
 'use client';
 
 import { useState } from 'react';
-import { Card, CardContent, CardDescription, CardHeader } from '@/components/ui/card';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { FormField } from '@/components/ui/form-field';
-import { PasswordInput, PASSWORD_MIN_LENGTH, newPasswordErrors } from '@/components/ui/password-input';
+import { PasswordInput, NEW_PASSWORD_HINT, newPasswordErrors } from '@/components/ui/password-input';
 import { SearchableSelect } from '@/components/ui/searchable-select';
 import type { AdminResetFormProps } from '@/models/password';
-import { AlertCircle, CheckCircle, KeyRound } from 'lucide-react';
+import { AlertCircle, CheckCircle } from 'lucide-react';
 
 type FieldErrors = { user?: string; newPassword?: string; confirmPassword?: string };
 
@@ -53,21 +53,23 @@ export function AdminPasswordResetForm({
 
   if (success) {
     return (
-      <Card className="shadow-sm">
-        <CardHeader className="text-center">
-          <CheckCircle className="mx-auto size-10 text-primary" aria-hidden="true" />
-          <h1 className="mt-4 text-2xl font-semibold tracking-tight">Mot de passe réinitialisé</h1>
+      <Card>
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2">
+            <CheckCircle className="size-5 shrink-0 text-success" aria-hidden="true" />
+            Mot de passe réinitialisé
+          </CardTitle>
           <CardDescription>Le mot de passe de l’utilisateur a été réinitialisé avec succès.</CardDescription>
         </CardHeader>
         <CardContent>
           <Alert role="status" className="border-primary-border">
             <AlertTitle>Succès</AlertTitle>
             <AlertDescription>
-              Le mot de passe de {selectedUser?.fullName || 'l’utilisateur'} a été mis à jour. Communiquez-le-lui
-              par un canal sûr.
+              Le mot de passe de {selectedUser?.fullName || 'l’utilisateur'} a été mis à jour. Communiquez-le-lui par un
+              canal sûr.
             </AlertDescription>
           </Alert>
-          <div className="mt-6 flex justify-center">
+          <div className="mt-6 flex">
             <Button
               onClick={() => {
                 setSelectedUserId('');
@@ -86,13 +88,12 @@ export function AdminPasswordResetForm({
   }
 
   return (
-    <Card className="shadow-sm">
-      <CardHeader className="text-center">
-        <KeyRound className="mx-auto size-10 text-primary" aria-hidden="true" />
-        <h1 className="mt-4 text-2xl font-semibold tracking-tight">Réinitialiser un mot de passe</h1>
-        <CardDescription>Réinitialisez le mot de passe d’un utilisateur en tant qu’administrateur.</CardDescription>
+    <Card>
+      <CardHeader>
+        <CardTitle>Nouveau mot de passe</CardTitle>
+        <CardDescription>Communiquez-le ensuite à l’utilisateur par un canal sûr.</CardDescription>
       </CardHeader>
-      <CardContent className="pt-6">
+      <CardContent>
         <form onSubmit={handleSubmit} className="space-y-6" noValidate>
           {error && (
             <Alert variant="destructive">
@@ -119,7 +120,7 @@ export function AdminPasswordResetForm({
           <FormField
             id="newPassword"
             label="Nouveau mot de passe"
-            hint={`Au moins ${PASSWORD_MIN_LENGTH} caractères.`}
+            hint={NEW_PASSWORD_HINT}
             required
             error={fieldErrors.newPassword}
           >
@@ -132,7 +133,12 @@ export function AdminPasswordResetForm({
             />
           </FormField>
 
-          <FormField id="confirmPassword" label="Confirmer le mot de passe" required error={fieldErrors.confirmPassword}>
+          <FormField
+            id="confirmPassword"
+            label="Confirmer le mot de passe"
+            required
+            error={fieldErrors.confirmPassword}
+          >
             <PasswordInput
               name="confirm-password"
               autoComplete="new-password"

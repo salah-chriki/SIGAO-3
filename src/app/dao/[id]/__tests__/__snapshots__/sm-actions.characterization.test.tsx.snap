@@ -3,7 +3,9 @@
 exports[`BiddingActions > tendering 1`] = `
 {
   "asRendered": {
-    "initial": "[button: Clôturer et passer à l’attribution]",
+    "initial": "Ouverture des plis prévue le 22 avril 2026
+Dans 7 j
+[button: Clôturer et passer à l’attribution]",
     "steps": {
       "Clôturer et passer à l’attribution": {
         "calls": {
@@ -17,8 +19,8 @@ exports[`BiddingActions > tendering 1`] = `
         "dialog": "## Clôturer l’appel d’offres ?
 La période de soumission prend fin : plus aucune offre ne pourra être reçue. Le dossier passe à l’étape « Attribution ».
 Date de l’action (obligatoire)
-Entre le 03/02/2026 et aujourd’hui.
 [date: Date de l’action* (obligatoire) = "2026-04-15"]
+Entre le 03/02/2026 et aujourd’hui.
 [button: Annuler]
 [button: Clôturer l’appel d’offres]
 [button: Fermer]",
@@ -28,7 +30,9 @@ Entre le 03/02/2026 et aujourd’hui.
     },
   },
   "withFieldsFilled": {
-    "initial": "[button: Clôturer et passer à l’attribution]",
+    "initial": "Ouverture des plis prévue le 22 avril 2026
+Dans 7 j
+[button: Clôturer et passer à l’attribution]",
     "steps": {
       "Clôturer et passer à l’attribution": {
         "calls": {
@@ -42,8 +46,8 @@ Entre le 03/02/2026 et aujourd’hui.
         "dialog": "## Clôturer l’appel d’offres ?
 La période de soumission prend fin : plus aucune offre ne pourra être reçue. Le dossier passe à l’étape « Attribution ».
 Date de l’action (obligatoire)
-Entre le 03/02/2026 et aujourd’hui.
 [date: Date de l’action* (obligatoire) = "2026-04-15"]
+Entre le 03/02/2026 et aujourd’hui.
 [button: Annuler]
 [button: Clôturer l’appel d’offres]
 [button: Fermer]",
@@ -90,8 +94,8 @@ Première étape du marché.
       "dialog": "## Approuver le marché M-001/2026 ?
 Le marché, signé par le titulaire et le Service Technique, sera approuvé puis soumis à l’approbation budgétaire.
 Date de l’action (obligatoire)
-Entre le 03/02/2026 et aujourd’hui.
 [date: Date de l’action* (obligatoire) = "2026-04-15"]
+Entre le 03/02/2026 et aujourd’hui.
 [button: Annuler]
 [button: Approuver le marché]
 [button: Fermer]",
@@ -122,11 +126,11 @@ Entre le 03/02/2026 et aujourd’hui.
       "dialog": "## Enregistrer la signature du titulaire ?
 La signature du titulaire (Beta 2) sera enregistrée et la référence ci-dessous attribuée au marché.
 Référence du marché (obligatoire)
-Obligatoire et unique.
 [text: Référence du marché* (obligatoire) = "Texte de test"]
+Obligatoire et unique.
 Date de l’action (obligatoire)
-Entre le 03/02/2026 et aujourd’hui.
 [date: Date de l’action* (obligatoire) = "2026-04-15"]
+Entre le 03/02/2026 et aujourd’hui.
 [button: Annuler]
 [button: Enregistrer la signature]
 [button: Fermer]",
@@ -182,11 +186,11 @@ Première étape du marché.
       "dialog": "## Enregistrer la signature du titulaire ?
 La signature du titulaire (Beta 2) sera enregistrée et la référence ci-dessous attribuée au marché.
 Référence du marché (obligatoire)
-Obligatoire et unique.
 [text: Référence du marché* (obligatoire) = "Texte de test"]
+Obligatoire et unique.
 Date de l’action (obligatoire)
-Entre le 03/02/2026 et aujourd’hui.
 [date: Date de l’action* (obligatoire) = "2026-04-15"]
+Entre le 03/02/2026 et aujourd’hui.
 [button: Annuler]
 [button: Enregistrer la signature]
 [button: Fermer]",
@@ -207,11 +211,11 @@ Entre le 03/02/2026 et aujourd’hui.
       "dialog": "## Émettre l’ordre de service du marché M-001/2026 ?
 L’ordre de service lance l’exécution du marché. Indiquez sa date de notification et la date de commencement des prestations.
 Date de notification de l’ordre de service (obligatoire)
-Entre le 03/02/2026 et aujourd’hui.
 [date: Date de notification de l’ordre de service* (obligatoire) = "2026-04-15"]
+Entre le 03/02/2026 et aujourd’hui.
 Date de commencement des prestations (obligatoire)
-Le jour de la notification ou plus tard.
 [date: Date de commencement des prestations* (obligatoire) = "2026-04-15"]
+Le jour de la notification ou plus tard.
 [button: Annuler]
 [button: Émettre l’ordre de service]
 [button: Fermer]",
@@ -288,11 +292,11 @@ Première étape du marché.
       "dialog": "## Enregistrer la signature du titulaire ?
 La signature du titulaire (Alpha 1) sera enregistrée et la référence ci-dessous attribuée au marché.
 Référence du marché (obligatoire)
-Obligatoire et unique.
 [text: Référence du marché* (obligatoire) = "Texte de test"]
+Obligatoire et unique.
 Date de l’action (obligatoire)
-Entre le 03/02/2026 et aujourd’hui.
 [date: Date de l’action* (obligatoire) = "2026-04-15"]
+Entre le 03/02/2026 et aujourd’hui.
 [button: Annuler]
 [button: Enregistrer la signature]
 [button: Fermer]",
@@ -313,11 +317,11 @@ Entre le 03/02/2026 et aujourd’hui.
       "dialog": "## Enregistrer la signature du titulaire ?
 La signature du titulaire (Beta 2) sera enregistrée et la référence ci-dessous attribuée au marché.
 Référence du marché (obligatoire)
-Obligatoire et unique.
 [text: Référence du marché* (obligatoire) = "Texte de test"]
+Obligatoire et unique.
 Date de l’action (obligatoire)
-Entre le 03/02/2026 et aujourd’hui.
 [date: Date de l’action* (obligatoire) = "2026-04-15"]
+Entre le 03/02/2026 et aujourd’hui.
 [button: Annuler]
 [button: Enregistrer la signature]
 [button: Fermer]",
@@ -362,8 +366,8 @@ Première étape du marché.
       "dialog": "## Confirmer la remise du marché M-001/2026 ?
 Vous confirmez que le marché a été remis au prestataire, qui l’a signé.
 Date de l’action (obligatoire)
-Entre le 03/02/2026 et aujourd’hui.
 [date: Date de l’action* (obligatoire) = "2026-04-15"]
+Entre le 03/02/2026 et aujourd’hui.
 [button: Annuler]
 [button: Confirmer la remise]
 [button: Fermer]",
@@ -394,11 +398,11 @@ Entre le 03/02/2026 et aujourd’hui.
       "dialog": "## Enregistrer la signature du titulaire ?
 La signature du titulaire (Beta 2) sera enregistrée et la référence ci-dessous attribuée au marché.
 Référence du marché (obligatoire)
-Obligatoire et unique.
 [text: Référence du marché* (obligatoire) = "Texte de test"]
+Obligatoire et unique.
 Date de l’action (obligatoire)
-Entre le 03/02/2026 et aujourd’hui.
 [date: Date de l’action* (obligatoire) = "2026-04-15"]
+Entre le 03/02/2026 et aujourd’hui.
 [button: Annuler]
 [button: Enregistrer la signature]
 [button: Fermer]",
@@ -444,8 +448,8 @@ Première étape du marché.
       "dialog": "## Approuver le marché M-001/2026 ?
 Le marché, signé par le titulaire et le Service Technique, sera approuvé puis soumis à l’approbation budgétaire.
 Date de l’action (obligatoire)
-Entre le 03/02/2026 et aujourd’hui.
 [date: Date de l’action* (obligatoire) = "2026-04-15"]
+Entre le 03/02/2026 et aujourd’hui.
 [button: Annuler]
 [button: Approuver le marché]
 [button: Fermer]",
@@ -476,11 +480,11 @@ Entre le 03/02/2026 et aujourd’hui.
       "dialog": "## Enregistrer la signature du titulaire ?
 La signature du titulaire (Beta 2) sera enregistrée et la référence ci-dessous attribuée au marché.
 Référence du marché (obligatoire)
-Obligatoire et unique.
 [text: Référence du marché* (obligatoire) = "Texte de test"]
+Obligatoire et unique.
 Date de l’action (obligatoire)
-Entre le 03/02/2026 et aujourd’hui.
 [date: Date de l’action* (obligatoire) = "2026-04-15"]
+Entre le 03/02/2026 et aujourd’hui.
 [button: Annuler]
 [button: Enregistrer la signature]
 [button: Fermer]",
@@ -500,8 +504,8 @@ Entre le 03/02/2026 et aujourd’hui.
       "dialog": "## Notifier l’approbation du marché M-001/2026 ?
 La notification de l’approbation au titulaire sera enregistrée à cette date.
 Date de l’action (obligatoire)
-Entre le 03/02/2026 et aujourd’hui.
 [date: Date de l’action* (obligatoire) = "2026-04-15"]
+Entre le 03/02/2026 et aujourd’hui.
 [button: Annuler]
 [button: Notifier l’approbation]
 [button: Fermer]",
@@ -557,11 +561,11 @@ Première étape du marché.
       "dialog": "## Enregistrer la signature du titulaire ?
 La signature du titulaire (Beta 2) sera enregistrée et la référence ci-dessous attribuée au marché.
 Référence du marché (obligatoire)
-Obligatoire et unique.
 [text: Référence du marché* (obligatoire) = "Texte de test"]
+Obligatoire et unique.
 Date de l’action (obligatoire)
-Entre le 03/02/2026 et aujourd’hui.
 [date: Date de l’action* (obligatoire) = "2026-04-15"]
+Entre le 03/02/2026 et aujourd’hui.
 [button: Annuler]
 [button: Enregistrer la signature]
 [button: Fermer]",
@@ -581,8 +585,8 @@ Entre le 03/02/2026 et aujourd’hui.
       "dialog": "## Notifier l’approbation du marché M-001/2026 ?
 La notification de l’approbation au titulaire sera enregistrée à cette date.
 Date de l’action (obligatoire)
-Entre le 03/02/2026 et aujourd’hui.
 [date: Date de l’action* (obligatoire) = "2026-04-15"]
+Entre le 03/02/2026 et aujourd’hui.
 [button: Annuler]
 [button: Notifier l’approbation]
 [button: Fermer]",
@@ -638,11 +642,11 @@ Première étape du marché.
       "dialog": "## Enregistrer la signature du titulaire ?
 La signature du titulaire (Beta 2) sera enregistrée et la référence ci-dessous attribuée au marché.
 Référence du marché (obligatoire)
-Obligatoire et unique.
 [text: Référence du marché* (obligatoire) = "Texte de test"]
+Obligatoire et unique.
 Date de l’action (obligatoire)
-Entre le 03/02/2026 et aujourd’hui.
 [date: Date de l’action* (obligatoire) = "2026-04-15"]
+Entre le 03/02/2026 et aujourd’hui.
 [button: Annuler]
 [button: Enregistrer la signature]
 [button: Fermer]",
@@ -662,8 +666,8 @@ Entre le 03/02/2026 et aujourd’hui.
       "dialog": "## Notifier l’approbation du marché M-001/2026 ?
 La notification de l’approbation au titulaire sera enregistrée à cette date.
 Date de l’action (obligatoire)
-Entre le 03/02/2026 et aujourd’hui.
 [date: Date de l’action* (obligatoire) = "2026-04-15"]
+Entre le 03/02/2026 et aujourd’hui.
 [button: Annuler]
 [button: Notifier l’approbation]
 [button: Fermer]",
@@ -708,8 +712,8 @@ Première étape du marché.
       "dialog": "## Confirmer le dépôt de la caution définitive du marché M-001/2026 ?
 Le dépôt de la caution définitive par le titulaire sera enregistré à cette date.
 Date de l’action (obligatoire)
-Entre le 03/02/2026 et aujourd’hui.
 [date: Date de l’action* (obligatoire) = "2026-04-15"]
+Entre le 03/02/2026 et aujourd’hui.
 [button: Annuler]
 [button: Confirmer le dépôt]
 [button: Fermer]",
@@ -740,11 +744,11 @@ Entre le 03/02/2026 et aujourd’hui.
       "dialog": "## Enregistrer la signature du titulaire ?
 La signature du titulaire (Beta 2) sera enregistrée et la référence ci-dessous attribuée au marché.
 Référence du marché (obligatoire)
-Obligatoire et unique.
 [text: Référence du marché* (obligatoire) = "Texte de test"]
+Obligatoire et unique.
 Date de l’action (obligatoire)
-Entre le 03/02/2026 et aujourd’hui.
 [date: Date de l’action* (obligatoire) = "2026-04-15"]
+Entre le 03/02/2026 et aujourd’hui.
 [button: Annuler]
 [button: Enregistrer la signature]
 [button: Fermer]",
@@ -800,11 +804,11 @@ Prochaine étape : Signature Technique
       "dialog": "## Enregistrer la signature du titulaire ?
 La signature du titulaire (Beta 2) sera enregistrée et la référence ci-dessous attribuée au marché.
 Référence du marché (obligatoire)
-Obligatoire et unique.
 [text: Référence du marché* (obligatoire) = "Texte de test"]
+Obligatoire et unique.
 Date de l’action (obligatoire)
-Entre le 03/02/2026 et aujourd’hui.
 [date: Date de l’action* (obligatoire) = "2026-04-15"]
+Entre le 03/02/2026 et aujourd’hui.
 [button: Annuler]
 [button: Enregistrer la signature]
 [button: Fermer]",
@@ -849,8 +853,8 @@ Première étape du marché.
       "dialog": "## Approuver le marché M-001/2026 ?
 Le marché, signé par le titulaire et le Service Technique, sera approuvé puis soumis à l’approbation budgétaire.
 Date de l’action (obligatoire)
-Entre le 03/02/2026 et aujourd’hui.
 [date: Date de l’action* (obligatoire) = "2026-04-15"]
+Entre le 03/02/2026 et aujourd’hui.
 [button: Annuler]
 [button: Approuver le marché]
 [button: Fermer]",
@@ -881,11 +885,11 @@ Entre le 03/02/2026 et aujourd’hui.
       "dialog": "## Enregistrer la signature du titulaire ?
 La signature du titulaire (Beta 2) sera enregistrée et la référence ci-dessous attribuée au marché.
 Référence du marché (obligatoire)
-Obligatoire et unique.
 [text: Référence du marché* (obligatoire) = "Texte de test"]
+Obligatoire et unique.
 Date de l’action (obligatoire)
-Entre le 03/02/2026 et aujourd’hui.
 [date: Date de l’action* (obligatoire) = "2026-04-15"]
+Entre le 03/02/2026 et aujourd’hui.
 [button: Annuler]
 [button: Enregistrer la signature]
 [button: Fermer]",
@@ -1192,15 +1196,15 @@ exports[`NewAwardActions (writes through the project store itself) > lot 1 award
 {
   "asRendered": {
     "initial": "### Lots et offres retenues
-Lot Titre Budget estimé Description Statut Action
-1 Chambres froides A 200 000,00 MAD
+Lot Titre Description Budget estimé (MAD) Statut Actions
+1 Chambres froides A
 Bloc A
-Attribué
+200 000,00 Attribué
 [button: Voir l’attributaire]
 [button: Corriger l’attributaire du lot 1]
-2 Chambres froides B 100 000,00 MAD
+2 Chambres froides B
 Bloc B
-En attente
+100 000,00 En attente
 [button: Ajouter l’attributaire]
 [button: Infructueux]
 [button: Passer à la contractualisation (disabled)]
@@ -1221,8 +1225,8 @@ Soumissionnaires existants
 Nom de l’entreprise (obligatoire)
 [text: Nom de l’entreprise* (obligatoire) = "Texte de test"]
 Identifiant commun de l’entreprise (ICE) (obligatoire)
-15 chiffres.
 [text: Identifiant commun de l’entreprise (ICE)* (obligatoire) = "001234567000089"]
+15 chiffres.
 Montant de l’offre (MAD) (obligatoire)
 [text: Montant de l’offre (MAD)* (obligatoire) = "1000"]
 Délai d’exécution (obligatoire)
@@ -1230,8 +1234,8 @@ Délai d’exécution (obligatoire)
 [button: Mois]
 1 000,00 MAD · -99 % par rapport à l’estimation du lot (100 000,00 MAD)
 Date d’attribution (obligatoire)
-Entre le 03/02/2026 et aujourd’hui.
 [date: Date d’attribution* (obligatoire) = "2026-04-15"]
+Entre le 03/02/2026 et aujourd’hui.
 Observations (facultatif)
 [textarea: Observations (facultatif) = "Texte de test"]
 [button: Annuler]
@@ -1292,8 +1296,8 @@ Chambres froides A
 Nom de l’entreprise (obligatoire)
 [text: Nom de l’entreprise* (obligatoire) = "Alpha 1"]
 Identifiant commun de l’entreprise (ICE) (obligatoire)
-15 chiffres.
 [text: Identifiant commun de l’entreprise (ICE)* (obligatoire) = "ICE-1-A"]
+15 chiffres.
 Montant de l’offre (MAD) (obligatoire)
 [text: Montant de l’offre (MAD)* (obligatoire) = "180000"]
 Délai d’exécution (obligatoire)
@@ -1301,8 +1305,8 @@ Délai d’exécution (obligatoire)
 [button: Jours]
 180 000,00 MAD · -10 % par rapport à l’estimation du lot (200 000,00 MAD)
 Date d’attribution (obligatoire)
-Aujourd’hui au plus tard.
 [date: Date d’attribution* (obligatoire) = "2026-03-01"]
+Aujourd’hui au plus tard.
 Observations (facultatif)
 [textarea: Observations (facultatif) = "Texte de test"]
 [button: Annuler]
@@ -1339,8 +1343,8 @@ Observations (facultatif)
         "dialog": "## Marquer le lot comme infructueux ?
 Le lot n°2 (Chambres froides B) sera marqué comme infructueux. Cette action créera un marché clôturé pour ce lot.
 Date de l’action (obligatoire)
-Entre le 03/02/2026 et aujourd’hui.
 [date: Date de l’action* (obligatoire) = "2026-04-15"]
+Entre le 03/02/2026 et aujourd’hui.
 [button: Annuler]
 [button: Marquer infructueux]
 [button: Fermer]",
@@ -1455,8 +1459,8 @@ Entre le 03/02/2026 et aujourd’hui.
         "dialog": "## Déclarer l’appel d’offres infructueux ?
 Le dossier sera clôturé sans attribution et le Service Technique en sera informé. Cette action est irréversible.
 Date de l’action (obligatoire)
-Entre le 03/02/2026 et aujourd’hui.
 [date: Date de l’action* (obligatoire) = "2026-04-15"]
+Entre le 03/02/2026 et aujourd’hui.
 [button: Annuler]
 [button: Déclarer infructueux]
 [button: Fermer]",
@@ -1478,15 +1482,6 @@ Entre le 03/02/2026 et aujourd’hui.
                 "userId": "sm1",
               },
             ],
-          },
-          {
-            "POST": "notifications",
-            "body": {
-              "actorId": "sm1",
-              "message": "L’appel d’offres pour "Nettoyage des chambres froides" a été déclaré infructueux.",
-              "projectId": "p1",
-              "userRole": "ST",
-            },
           },
         ],
         "toasts": [
@@ -1518,15 +1513,15 @@ Date de soumission
   },
   "withFieldsFilled": {
     "initial": "### Lots et offres retenues
-Lot Titre Budget estimé Description Statut Action
-1 Chambres froides A 200 000,00 MAD
+Lot Titre Description Budget estimé (MAD) Statut Actions
+1 Chambres froides A
 Bloc A
-Attribué
+200 000,00 Attribué
 [button: Voir l’attributaire]
 [button: Corriger l’attributaire du lot 1]
-2 Chambres froides B 100 000,00 MAD
+2 Chambres froides B
 Bloc B
-En attente
+100 000,00 En attente
 [button: Ajouter l’attributaire]
 [button: Infructueux]
 [button: Passer à la contractualisation (disabled)]
@@ -1547,8 +1542,8 @@ Soumissionnaires existants
 Nom de l’entreprise (obligatoire)
 [text: Nom de l’entreprise* (obligatoire) = "Texte de test"]
 Identifiant commun de l’entreprise (ICE) (obligatoire)
-15 chiffres.
 [text: Identifiant commun de l’entreprise (ICE)* (obligatoire) = "001234567000089"]
+15 chiffres.
 Montant de l’offre (MAD) (obligatoire)
 [text: Montant de l’offre (MAD)* (obligatoire) = "1000"]
 Délai d’exécution (obligatoire)
@@ -1556,8 +1551,8 @@ Délai d’exécution (obligatoire)
 [button: Mois]
 1 000,00 MAD · -99 % par rapport à l’estimation du lot (100 000,00 MAD)
 Date d’attribution (obligatoire)
-Entre le 03/02/2026 et aujourd’hui.
 [date: Date d’attribution* (obligatoire) = "2026-04-15"]
+Entre le 03/02/2026 et aujourd’hui.
 Observations (facultatif)
 [textarea: Observations (facultatif) = "Texte de test"]
 [button: Annuler]
@@ -1618,8 +1613,8 @@ Chambres froides A
 Nom de l’entreprise (obligatoire)
 [text: Nom de l’entreprise* (obligatoire) = "Alpha 1"]
 Identifiant commun de l’entreprise (ICE) (obligatoire)
-15 chiffres.
 [text: Identifiant commun de l’entreprise (ICE)* (obligatoire) = "ICE-1-A"]
+15 chiffres.
 Montant de l’offre (MAD) (obligatoire)
 [text: Montant de l’offre (MAD)* (obligatoire) = "180000"]
 Délai d’exécution (obligatoire)
@@ -1627,8 +1622,8 @@ Délai d’exécution (obligatoire)
 [button: Jours]
 180 000,00 MAD · -10 % par rapport à l’estimation du lot (200 000,00 MAD)
 Date d’attribution (obligatoire)
-Aujourd’hui au plus tard.
 [date: Date d’attribution* (obligatoire) = "2026-03-01"]
+Aujourd’hui au plus tard.
 Observations (facultatif)
 [textarea: Observations (facultatif) = "Texte de test"]
 [button: Annuler]
@@ -1665,8 +1660,8 @@ Observations (facultatif)
         "dialog": "## Marquer le lot comme infructueux ?
 Le lot n°2 (Chambres froides B) sera marqué comme infructueux. Cette action créera un marché clôturé pour ce lot.
 Date de l’action (obligatoire)
-Entre le 03/02/2026 et aujourd’hui.
 [date: Date de l’action* (obligatoire) = "2026-04-15"]
+Entre le 03/02/2026 et aujourd’hui.
 [button: Annuler]
 [button: Marquer infructueux]
 [button: Fermer]",
@@ -1781,8 +1776,8 @@ Entre le 03/02/2026 et aujourd’hui.
         "dialog": "## Déclarer l’appel d’offres infructueux ?
 Le dossier sera clôturé sans attribution et le Service Technique en sera informé. Cette action est irréversible.
 Date de l’action (obligatoire)
-Entre le 03/02/2026 et aujourd’hui.
 [date: Date de l’action* (obligatoire) = "2026-04-15"]
+Entre le 03/02/2026 et aujourd’hui.
 [button: Annuler]
 [button: Déclarer infructueux]
 [button: Fermer]",
@@ -1804,15 +1799,6 @@ Entre le 03/02/2026 et aujourd’hui.
                 "userId": "sm1",
               },
             ],
-          },
-          {
-            "POST": "notifications",
-            "body": {
-              "actorId": "sm1",
-              "message": "L’appel d’offres pour "Nettoyage des chambres froides" a été déclaré infructueux.",
-              "projectId": "p1",
-              "userRole": "ST",
-            },
           },
         ],
         "toasts": [
@@ -1849,15 +1835,15 @@ exports[`NewAwardActions (writes through the project store itself) > lot 2 has n
 {
   "asRendered": {
     "initial": "### Lots et offres retenues
-Lot Titre Budget estimé Description Statut Action
-1 Chambres froides A 200 000,00 MAD
+Lot Titre Description Budget estimé (MAD) Statut Actions
+1 Chambres froides A
 Bloc A
-En attente
+200 000,00 En attente
 [button: Ajouter l’attributaire]
 [button: Infructueux]
-2 Chambres froides B 100 000,00 MAD
+2 Chambres froides B
 Bloc B
-En attente
+100 000,00 En attente
 [button: Ajouter l’attributaire]
 [button: Infructueux]
 [button: Passer à la contractualisation (disabled)]
@@ -1876,8 +1862,8 @@ Soumissionnaires existants
 Nom de l’entreprise (obligatoire)
 [text: Nom de l’entreprise* (obligatoire) = "Texte de test"]
 Identifiant commun de l’entreprise (ICE) (obligatoire)
-15 chiffres.
 [text: Identifiant commun de l’entreprise (ICE)* (obligatoire) = "001234567000089"]
+15 chiffres.
 Montant de l’offre (MAD) (obligatoire)
 [text: Montant de l’offre (MAD)* (obligatoire) = "1000"]
 Délai d’exécution (obligatoire)
@@ -1885,8 +1871,8 @@ Délai d’exécution (obligatoire)
 [button: Mois]
 1 000,00 MAD · -100 % par rapport à l’estimation du lot (200 000,00 MAD)
 Date d’attribution (obligatoire)
-Entre le 03/02/2026 et aujourd’hui.
 [date: Date d’attribution* (obligatoire) = "2026-04-15"]
+Entre le 03/02/2026 et aujourd’hui.
 Observations (facultatif)
 [textarea: Observations (facultatif) = "Texte de test"]
 [button: Annuler]
@@ -1950,8 +1936,8 @@ Soumissionnaires existants
 Nom de l’entreprise (obligatoire)
 [text: Nom de l’entreprise* (obligatoire) = "Texte de test"]
 Identifiant commun de l’entreprise (ICE) (obligatoire)
-15 chiffres.
 [text: Identifiant commun de l’entreprise (ICE)* (obligatoire) = "001234567000089"]
+15 chiffres.
 Montant de l’offre (MAD) (obligatoire)
 [text: Montant de l’offre (MAD)* (obligatoire) = "1000"]
 Délai d’exécution (obligatoire)
@@ -1959,8 +1945,8 @@ Délai d’exécution (obligatoire)
 [button: Mois]
 1 000,00 MAD · -99 % par rapport à l’estimation du lot (100 000,00 MAD)
 Date d’attribution (obligatoire)
-Entre le 03/02/2026 et aujourd’hui.
 [date: Date d’attribution* (obligatoire) = "2026-04-15"]
+Entre le 03/02/2026 et aujourd’hui.
 Observations (facultatif)
 [textarea: Observations (facultatif) = "Texte de test"]
 [button: Annuler]
@@ -2021,8 +2007,8 @@ Observations (facultatif)
         "dialog": "## Marquer le lot comme infructueux ?
 Le lot n°1 (Chambres froides A) sera marqué comme infructueux. Cette action créera un marché clôturé pour ce lot.
 Date de l’action (obligatoire)
-Entre le 03/02/2026 et aujourd’hui.
 [date: Date de l’action* (obligatoire) = "2026-04-15"]
+Entre le 03/02/2026 et aujourd’hui.
 [button: Annuler]
 [button: Marquer infructueux]
 [button: Fermer]",
@@ -2137,8 +2123,8 @@ Entre le 03/02/2026 et aujourd’hui.
         "dialog": "## Marquer le lot comme infructueux ?
 Le lot n°2 (Chambres froides B) sera marqué comme infructueux. Cette action créera un marché clôturé pour ce lot.
 Date de l’action (obligatoire)
-Entre le 03/02/2026 et aujourd’hui.
 [date: Date de l’action* (obligatoire) = "2026-04-15"]
+Entre le 03/02/2026 et aujourd’hui.
 [button: Annuler]
 [button: Marquer infructueux]
 [button: Fermer]",
@@ -2201,8 +2187,8 @@ Entre le 03/02/2026 et aujourd’hui.
         "dialog": "## Déclarer l’appel d’offres infructueux ?
 Le dossier sera clôturé sans attribution et le Service Technique en sera informé. Cette action est irréversible.
 Date de l’action (obligatoire)
-Entre le 03/02/2026 et aujourd’hui.
 [date: Date de l’action* (obligatoire) = "2026-04-15"]
+Entre le 03/02/2026 et aujourd’hui.
 [button: Annuler]
 [button: Déclarer infructueux]
 [button: Fermer]",
@@ -2224,15 +2210,6 @@ Entre le 03/02/2026 et aujourd’hui.
                 "userId": "sm1",
               },
             ],
-          },
-          {
-            "POST": "notifications",
-            "body": {
-              "actorId": "sm1",
-              "message": "L’appel d’offres pour "Nettoyage des chambres froides" a été déclaré infructueux.",
-              "projectId": "p1",
-              "userRole": "ST",
-            },
           },
         ],
         "toasts": [
@@ -2243,15 +2220,15 @@ Entre le 03/02/2026 et aujourd’hui.
   },
   "withFieldsFilled": {
     "initial": "### Lots et offres retenues
-Lot Titre Budget estimé Description Statut Action
-1 Chambres froides A 200 000,00 MAD
+Lot Titre Description Budget estimé (MAD) Statut Actions
+1 Chambres froides A
 Bloc A
-En attente
+200 000,00 En attente
 [button: Ajouter l’attributaire]
 [button: Infructueux]
-2 Chambres froides B 100 000,00 MAD
+2 Chambres froides B
 Bloc B
-En attente
+100 000,00 En attente
 [button: Ajouter l’attributaire]
 [button: Infructueux]
 [button: Passer à la contractualisation (disabled)]
@@ -2270,8 +2247,8 @@ Soumissionnaires existants
 Nom de l’entreprise (obligatoire)
 [text: Nom de l’entreprise* (obligatoire) = "Texte de test"]
 Identifiant commun de l’entreprise (ICE) (obligatoire)
-15 chiffres.
 [text: Identifiant commun de l’entreprise (ICE)* (obligatoire) = "001234567000089"]
+15 chiffres.
 Montant de l’offre (MAD) (obligatoire)
 [text: Montant de l’offre (MAD)* (obligatoire) = "1000"]
 Délai d’exécution (obligatoire)
@@ -2279,8 +2256,8 @@ Délai d’exécution (obligatoire)
 [button: Mois]
 1 000,00 MAD · -100 % par rapport à l’estimation du lot (200 000,00 MAD)
 Date d’attribution (obligatoire)
-Entre le 03/02/2026 et aujourd’hui.
 [date: Date d’attribution* (obligatoire) = "2026-04-15"]
+Entre le 03/02/2026 et aujourd’hui.
 Observations (facultatif)
 [textarea: Observations (facultatif) = "Texte de test"]
 [button: Annuler]
@@ -2344,8 +2321,8 @@ Soumissionnaires existants
 Nom de l’entreprise (obligatoire)
 [text: Nom de l’entreprise* (obligatoire) = "Texte de test"]
 Identifiant commun de l’entreprise (ICE) (obligatoire)
-15 chiffres.
 [text: Identifiant commun de l’entreprise (ICE)* (obligatoire) = "001234567000089"]
+15 chiffres.
 Montant de l’offre (MAD) (obligatoire)
 [text: Montant de l’offre (MAD)* (obligatoire) = "1000"]
 Délai d’exécution (obligatoire)
@@ -2353,8 +2330,8 @@ Délai d’exécution (obligatoire)
 [button: Mois]
 1 000,00 MAD · -99 % par rapport à l’estimation du lot (100 000,00 MAD)
 Date d’attribution (obligatoire)
-Entre le 03/02/2026 et aujourd’hui.
 [date: Date d’attribution* (obligatoire) = "2026-04-15"]
+Entre le 03/02/2026 et aujourd’hui.
 Observations (facultatif)
 [textarea: Observations (facultatif) = "Texte de test"]
 [button: Annuler]
@@ -2415,8 +2392,8 @@ Observations (facultatif)
         "dialog": "## Marquer le lot comme infructueux ?
 Le lot n°1 (Chambres froides A) sera marqué comme infructueux. Cette action créera un marché clôturé pour ce lot.
 Date de l’action (obligatoire)
-Entre le 03/02/2026 et aujourd’hui.
 [date: Date de l’action* (obligatoire) = "2026-04-15"]
+Entre le 03/02/2026 et aujourd’hui.
 [button: Annuler]
 [button: Marquer infructueux]
 [button: Fermer]",
@@ -2531,8 +2508,8 @@ Entre le 03/02/2026 et aujourd’hui.
         "dialog": "## Marquer le lot comme infructueux ?
 Le lot n°2 (Chambres froides B) sera marqué comme infructueux. Cette action créera un marché clôturé pour ce lot.
 Date de l’action (obligatoire)
-Entre le 03/02/2026 et aujourd’hui.
 [date: Date de l’action* (obligatoire) = "2026-04-15"]
+Entre le 03/02/2026 et aujourd’hui.
 [button: Annuler]
 [button: Marquer infructueux]
 [button: Fermer]",
@@ -2595,8 +2572,8 @@ Entre le 03/02/2026 et aujourd’hui.
         "dialog": "## Déclarer l’appel d’offres infructueux ?
 Le dossier sera clôturé sans attribution et le Service Technique en sera informé. Cette action est irréversible.
 Date de l’action (obligatoire)
-Entre le 03/02/2026 et aujourd’hui.
 [date: Date de l’action* (obligatoire) = "2026-04-15"]
+Entre le 03/02/2026 et aujourd’hui.
 [button: Annuler]
 [button: Déclarer infructueux]
 [button: Fermer]",
@@ -2618,15 +2595,6 @@ Entre le 03/02/2026 et aujourd’hui.
                 "userId": "sm1",
               },
             ],
-          },
-          {
-            "POST": "notifications",
-            "body": {
-              "actorId": "sm1",
-              "message": "L’appel d’offres pour "Nettoyage des chambres froides" a été déclaré infructueux.",
-              "projectId": "p1",
-              "userRole": "ST",
-            },
           },
         ],
         "toasts": [
@@ -2642,15 +2610,15 @@ exports[`NewAwardActions (writes through the project store itself) > no award ye
 {
   "asRendered": {
     "initial": "### Lots et offres retenues
-Lot Titre Budget estimé Description Statut Action
-1 Chambres froides A 200 000,00 MAD
+Lot Titre Description Budget estimé (MAD) Statut Actions
+1 Chambres froides A
 Bloc A
-En attente
+200 000,00 En attente
 [button: Ajouter l’attributaire]
 [button: Infructueux]
-2 Chambres froides B 100 000,00 MAD
+2 Chambres froides B
 Bloc B
-En attente
+100 000,00 En attente
 [button: Ajouter l’attributaire]
 [button: Infructueux]
 [button: Passer à la contractualisation (disabled)]
@@ -2671,8 +2639,8 @@ Soumissionnaires existants
 Nom de l’entreprise (obligatoire)
 [text: Nom de l’entreprise* (obligatoire) = "Texte de test"]
 Identifiant commun de l’entreprise (ICE) (obligatoire)
-15 chiffres.
 [text: Identifiant commun de l’entreprise (ICE)* (obligatoire) = "001234567000089"]
+15 chiffres.
 Montant de l’offre (MAD) (obligatoire)
 [text: Montant de l’offre (MAD)* (obligatoire) = "1000"]
 Délai d’exécution (obligatoire)
@@ -2680,8 +2648,8 @@ Délai d’exécution (obligatoire)
 [button: Mois]
 1 000,00 MAD · -100 % par rapport à l’estimation du lot (200 000,00 MAD)
 Date d’attribution (obligatoire)
-Entre le 03/02/2026 et aujourd’hui.
 [date: Date d’attribution* (obligatoire) = "2026-04-15"]
+Entre le 03/02/2026 et aujourd’hui.
 Observations (facultatif)
 [textarea: Observations (facultatif) = "Texte de test"]
 [button: Annuler]
@@ -2747,8 +2715,8 @@ Soumissionnaires existants
 Nom de l’entreprise (obligatoire)
 [text: Nom de l’entreprise* (obligatoire) = "Texte de test"]
 Identifiant commun de l’entreprise (ICE) (obligatoire)
-15 chiffres.
 [text: Identifiant commun de l’entreprise (ICE)* (obligatoire) = "001234567000089"]
+15 chiffres.
 Montant de l’offre (MAD) (obligatoire)
 [text: Montant de l’offre (MAD)* (obligatoire) = "1000"]
 Délai d’exécution (obligatoire)
@@ -2756,8 +2724,8 @@ Délai d’exécution (obligatoire)
 [button: Mois]
 1 000,00 MAD · -99 % par rapport à l’estimation du lot (100 000,00 MAD)
 Date d’attribution (obligatoire)
-Entre le 03/02/2026 et aujourd’hui.
 [date: Date d’attribution* (obligatoire) = "2026-04-15"]
+Entre le 03/02/2026 et aujourd’hui.
 Observations (facultatif)
 [textarea: Observations (facultatif) = "Texte de test"]
 [button: Annuler]
@@ -2814,8 +2782,8 @@ Observations (facultatif)
         "dialog": "## Marquer le lot comme infructueux ?
 Le lot n°1 (Chambres froides A) sera marqué comme infructueux. Cette action créera un marché clôturé pour ce lot.
 Date de l’action (obligatoire)
-Entre le 03/02/2026 et aujourd’hui.
 [date: Date de l’action* (obligatoire) = "2026-04-15"]
+Entre le 03/02/2026 et aujourd’hui.
 [button: Annuler]
 [button: Marquer infructueux]
 [button: Fermer]",
@@ -2930,8 +2898,8 @@ Entre le 03/02/2026 et aujourd’hui.
         "dialog": "## Marquer le lot comme infructueux ?
 Le lot n°2 (Chambres froides B) sera marqué comme infructueux. Cette action créera un marché clôturé pour ce lot.
 Date de l’action (obligatoire)
-Entre le 03/02/2026 et aujourd’hui.
 [date: Date de l’action* (obligatoire) = "2026-04-15"]
+Entre le 03/02/2026 et aujourd’hui.
 [button: Annuler]
 [button: Marquer infructueux]
 [button: Fermer]",
@@ -3046,8 +3014,8 @@ Entre le 03/02/2026 et aujourd’hui.
         "dialog": "## Déclarer l’appel d’offres infructueux ?
 Le dossier sera clôturé sans attribution et le Service Technique en sera informé. Cette action est irréversible.
 Date de l’action (obligatoire)
-Entre le 03/02/2026 et aujourd’hui.
 [date: Date de l’action* (obligatoire) = "2026-04-15"]
+Entre le 03/02/2026 et aujourd’hui.
 [button: Annuler]
 [button: Déclarer infructueux]
 [button: Fermer]",
@@ -3069,15 +3037,6 @@ Entre le 03/02/2026 et aujourd’hui.
                 "userId": "sm1",
               },
             ],
-          },
-          {
-            "POST": "notifications",
-            "body": {
-              "actorId": "sm1",
-              "message": "L’appel d’offres pour "Nettoyage des chambres froides" a été déclaré infructueux.",
-              "projectId": "p1",
-              "userRole": "ST",
-            },
           },
         ],
         "toasts": [
@@ -3088,15 +3047,15 @@ Entre le 03/02/2026 et aujourd’hui.
   },
   "withFieldsFilled": {
     "initial": "### Lots et offres retenues
-Lot Titre Budget estimé Description Statut Action
-1 Chambres froides A 200 000,00 MAD
+Lot Titre Description Budget estimé (MAD) Statut Actions
+1 Chambres froides A
 Bloc A
-En attente
+200 000,00 En attente
 [button: Ajouter l’attributaire]
 [button: Infructueux]
-2 Chambres froides B 100 000,00 MAD
+2 Chambres froides B
 Bloc B
-En attente
+100 000,00 En attente
 [button: Ajouter l’attributaire]
 [button: Infructueux]
 [button: Passer à la contractualisation (disabled)]
@@ -3117,8 +3076,8 @@ Soumissionnaires existants
 Nom de l’entreprise (obligatoire)
 [text: Nom de l’entreprise* (obligatoire) = "Texte de test"]
 Identifiant commun de l’entreprise (ICE) (obligatoire)
-15 chiffres.
 [text: Identifiant commun de l’entreprise (ICE)* (obligatoire) = "001234567000089"]
+15 chiffres.
 Montant de l’offre (MAD) (obligatoire)
 [text: Montant de l’offre (MAD)* (obligatoire) = "1000"]
 Délai d’exécution (obligatoire)
@@ -3126,8 +3085,8 @@ Délai d’exécution (obligatoire)
 [button: Mois]
 1 000,00 MAD · -100 % par rapport à l’estimation du lot (200 000,00 MAD)
 Date d’attribution (obligatoire)
-Entre le 03/02/2026 et aujourd’hui.
 [date: Date d’attribution* (obligatoire) = "2026-04-15"]
+Entre le 03/02/2026 et aujourd’hui.
 Observations (facultatif)
 [textarea: Observations (facultatif) = "Texte de test"]
 [button: Annuler]
@@ -3193,8 +3152,8 @@ Soumissionnaires existants
 Nom de l’entreprise (obligatoire)
 [text: Nom de l’entreprise* (obligatoire) = "Texte de test"]
 Identifiant commun de l’entreprise (ICE) (obligatoire)
-15 chiffres.
 [text: Identifiant commun de l’entreprise (ICE)* (obligatoire) = "001234567000089"]
+15 chiffres.
 Montant de l’offre (MAD) (obligatoire)
 [text: Montant de l’offre (MAD)* (obligatoire) = "1000"]
 Délai d’exécution (obligatoire)
@@ -3202,8 +3161,8 @@ Délai d’exécution (obligatoire)
 [button: Mois]
 1 000,00 MAD · -99 % par rapport à l’estimation du lot (100 000,00 MAD)
 Date d’attribution (obligatoire)
-Entre le 03/02/2026 et aujourd’hui.
 [date: Date d’attribution* (obligatoire) = "2026-04-15"]
+Entre le 03/02/2026 et aujourd’hui.
 Observations (facultatif)
 [textarea: Observations (facultatif) = "Texte de test"]
 [button: Annuler]
@@ -3260,8 +3219,8 @@ Observations (facultatif)
         "dialog": "## Marquer le lot comme infructueux ?
 Le lot n°1 (Chambres froides A) sera marqué comme infructueux. Cette action créera un marché clôturé pour ce lot.
 Date de l’action (obligatoire)
-Entre le 03/02/2026 et aujourd’hui.
 [date: Date de l’action* (obligatoire) = "2026-04-15"]
+Entre le 03/02/2026 et aujourd’hui.
 [button: Annuler]
 [button: Marquer infructueux]
 [button: Fermer]",
@@ -3376,8 +3335,8 @@ Entre le 03/02/2026 et aujourd’hui.
         "dialog": "## Marquer le lot comme infructueux ?
 Le lot n°2 (Chambres froides B) sera marqué comme infructueux. Cette action créera un marché clôturé pour ce lot.
 Date de l’action (obligatoire)
-Entre le 03/02/2026 et aujourd’hui.
 [date: Date de l’action* (obligatoire) = "2026-04-15"]
+Entre le 03/02/2026 et aujourd’hui.
 [button: Annuler]
 [button: Marquer infructueux]
 [button: Fermer]",
@@ -3492,8 +3451,8 @@ Entre le 03/02/2026 et aujourd’hui.
         "dialog": "## Déclarer l’appel d’offres infructueux ?
 Le dossier sera clôturé sans attribution et le Service Technique en sera informé. Cette action est irréversible.
 Date de l’action (obligatoire)
-Entre le 03/02/2026 et aujourd’hui.
 [date: Date de l’action* (obligatoire) = "2026-04-15"]
+Entre le 03/02/2026 et aujourd’hui.
 [button: Annuler]
 [button: Déclarer infructueux]
 [button: Fermer]",
@@ -3515,15 +3474,6 @@ Entre le 03/02/2026 et aujourd’hui.
                 "userId": "sm1",
               },
             ],
-          },
-          {
-            "POST": "notifications",
-            "body": {
-              "actorId": "sm1",
-              "message": "L’appel d’offres pour "Nettoyage des chambres froides" a été déclaré infructueux.",
-              "projectId": "p1",
-              "userRole": "ST",
-            },
           },
         ],
         "toasts": [
@@ -3543,7 +3493,7 @@ Publier l’appel d’offres (à venir) Requiert l’accord du DG
 Transmettre à la commission (à venir) Ouvre la période de soumission
 Accord du Directeur Général
 Requis
-À joindre avant la publication, depuis les documents du dossier.
+Joignez le document signé par le DG depuis les documents du dossier : la publication en dépend.
 [button: Téléverser dans Documents]
 [button: Signer l’appel d’offres]",
     "steps": {
@@ -3559,8 +3509,8 @@ Requis
         "dialog": "## Signer l’appel d’offres ?
 Votre signature sera enregistrée sur le dossier d’appel d’offres.
 Date de l’action (obligatoire)
-Entre le 03/02/2026 et aujourd’hui.
 [date: Date de l’action* (obligatoire) = "2026-04-15"]
+Entre le 03/02/2026 et aujourd’hui.
 [button: Annuler]
 [button: Signer l’appel d’offres]
 [button: Fermer]",
@@ -3603,7 +3553,7 @@ Entre le 03/02/2026 et aujourd’hui.
                 "screenY": 0,
                 "shiftKey": false,
                 "target": <button
-                  class="inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-md text-sm font-medium transition-colors ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 active:brightness-95 [&:disabled:not([aria-busy=true])]:cursor-not-allowed [&:disabled:not([aria-busy=true])]:border-border [&:disabled:not([aria-busy=true])]:bg-muted [&:disabled:not([aria-busy=true])]:text-muted-foreground [&:disabled:not([aria-busy=true])]:brightness-100 aria-busy:cursor-progress [&>svg]:pointer-events-none [&>svg]:size-4 [&>svg]:shrink-0 border border-input bg-card text-foreground hover:bg-muted h-8 px-3"
+                  class="inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-md text-sm font-medium transition-colors ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 active:brightness-95 [&:disabled:not([aria-busy=true])]:cursor-not-allowed [&:disabled:not([aria-busy=true])]:border-border [&:disabled:not([aria-busy=true])]:bg-muted [&:disabled:not([aria-busy=true])]:text-muted-foreground [&:disabled:not([aria-busy=true])]:brightness-100 aria-busy:cursor-progress [&>svg]:pointer-events-none [&>svg]:size-4 [&>svg]:shrink-0 border border-input text-foreground hover:bg-muted h-8 px-3 bg-card"
                   type="button"
                 >
                   <svg
@@ -3643,7 +3593,7 @@ Publier l’appel d’offres (à venir) Requiert l’accord du DG
 Transmettre à la commission (à venir) Ouvre la période de soumission
 Accord du Directeur Général
 Requis
-À joindre avant la publication, depuis les documents du dossier.
+Joignez le document signé par le DG depuis les documents du dossier : la publication en dépend.
 [button: Téléverser dans Documents]
 [button: Signer l’appel d’offres]",
     "steps": {
@@ -3659,8 +3609,8 @@ Requis
         "dialog": "## Signer l’appel d’offres ?
 Votre signature sera enregistrée sur le dossier d’appel d’offres.
 Date de l’action (obligatoire)
-Entre le 03/02/2026 et aujourd’hui.
 [date: Date de l’action* (obligatoire) = "2026-04-15"]
+Entre le 03/02/2026 et aujourd’hui.
 [button: Annuler]
 [button: Signer l’appel d’offres]
 [button: Fermer]",
@@ -3703,7 +3653,7 @@ Entre le 03/02/2026 et aujourd’hui.
                 "screenY": 0,
                 "shiftKey": false,
                 "target": <button
-                  class="inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-md text-sm font-medium transition-colors ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 active:brightness-95 [&:disabled:not([aria-busy=true])]:cursor-not-allowed [&:disabled:not([aria-busy=true])]:border-border [&:disabled:not([aria-busy=true])]:bg-muted [&:disabled:not([aria-busy=true])]:text-muted-foreground [&:disabled:not([aria-busy=true])]:brightness-100 aria-busy:cursor-progress [&>svg]:pointer-events-none [&>svg]:size-4 [&>svg]:shrink-0 border border-input bg-card text-foreground hover:bg-muted h-8 px-3"
+                  class="inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-md text-sm font-medium transition-colors ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 active:brightness-95 [&:disabled:not([aria-busy=true])]:cursor-not-allowed [&:disabled:not([aria-busy=true])]:border-border [&:disabled:not([aria-busy=true])]:bg-muted [&:disabled:not([aria-busy=true])]:text-muted-foreground [&:disabled:not([aria-busy=true])]:brightness-100 aria-busy:cursor-progress [&>svg]:pointer-events-none [&>svg]:size-4 [&>svg]:shrink-0 border border-input text-foreground hover:bg-muted h-8 px-3 bg-card"
                   type="button"
                 >
                   <svg
@@ -3748,7 +3698,7 @@ Publier l’appel d’offres (étape en cours) Requiert l’accord du DG
 Transmettre à la commission (à venir) Ouvre la période de soumission
 Accord du Directeur Général
 Requis
-À joindre avant la publication, depuis les documents du dossier.
+Joignez le document signé par le DG depuis les documents du dossier : la publication en dépend.
 [button: Téléverser dans Documents]
 [button: Publier l’appel d’offres (disabled)]
 La publication attend l’accord du DG : joignez-le ci-dessus.",
@@ -3789,7 +3739,7 @@ La publication attend l’accord du DG : joignez-le ci-dessus.",
                 "screenY": 0,
                 "shiftKey": false,
                 "target": <button
-                  class="inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-md text-sm font-medium transition-colors ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 active:brightness-95 [&:disabled:not([aria-busy=true])]:cursor-not-allowed [&:disabled:not([aria-busy=true])]:border-border [&:disabled:not([aria-busy=true])]:bg-muted [&:disabled:not([aria-busy=true])]:text-muted-foreground [&:disabled:not([aria-busy=true])]:brightness-100 aria-busy:cursor-progress [&>svg]:pointer-events-none [&>svg]:size-4 [&>svg]:shrink-0 border border-input bg-card text-foreground hover:bg-muted h-8 px-3"
+                  class="inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-md text-sm font-medium transition-colors ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 active:brightness-95 [&:disabled:not([aria-busy=true])]:cursor-not-allowed [&:disabled:not([aria-busy=true])]:border-border [&:disabled:not([aria-busy=true])]:bg-muted [&:disabled:not([aria-busy=true])]:text-muted-foreground [&:disabled:not([aria-busy=true])]:brightness-100 aria-busy:cursor-progress [&>svg]:pointer-events-none [&>svg]:size-4 [&>svg]:shrink-0 border border-input text-foreground hover:bg-muted h-8 px-3 bg-card"
                   type="button"
                 >
                   <svg
@@ -3829,7 +3779,7 @@ Publier l’appel d’offres (étape en cours) Requiert l’accord du DG
 Transmettre à la commission (à venir) Ouvre la période de soumission
 Accord du Directeur Général
 Requis
-À joindre avant la publication, depuis les documents du dossier.
+Joignez le document signé par le DG depuis les documents du dossier : la publication en dépend.
 [button: Téléverser dans Documents]
 [button: Publier l’appel d’offres (disabled)]
 La publication attend l’accord du DG : joignez-le ci-dessus.",
@@ -3870,7 +3820,7 @@ La publication attend l’accord du DG : joignez-le ci-dessus.",
                 "screenY": 0,
                 "shiftKey": false,
                 "target": <button
-                  class="inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-md text-sm font-medium transition-colors ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 active:brightness-95 [&:disabled:not([aria-busy=true])]:cursor-not-allowed [&:disabled:not([aria-busy=true])]:border-border [&:disabled:not([aria-busy=true])]:bg-muted [&:disabled:not([aria-busy=true])]:text-muted-foreground [&:disabled:not([aria-busy=true])]:brightness-100 aria-busy:cursor-progress [&>svg]:pointer-events-none [&>svg]:size-4 [&>svg]:shrink-0 border border-input bg-card text-foreground hover:bg-muted h-8 px-3"
+                  class="inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-md text-sm font-medium transition-colors ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 active:brightness-95 [&:disabled:not([aria-busy=true])]:cursor-not-allowed [&:disabled:not([aria-busy=true])]:border-border [&:disabled:not([aria-busy=true])]:bg-muted [&:disabled:not([aria-busy=true])]:text-muted-foreground [&:disabled:not([aria-busy=true])]:brightness-100 aria-busy:cursor-progress [&>svg]:pointer-events-none [&>svg]:size-4 [&>svg]:shrink-0 border border-input text-foreground hover:bg-muted h-8 px-3 bg-card"
                   type="button"
                 >
                   <svg
@@ -3927,8 +3877,8 @@ Transmettre à la commission (étape en cours) Ouvre la période de soumission
         "dialog": "## Transmettre à la commission ?
 La transmission de l’appel d’offres à la commission sera enregistrée ; le dossier passe à l’étape « Appel d’offres ».
 Date de l’action (obligatoire)
-Entre le 03/02/2026 et aujourd’hui.
 [date: Date de l’action* (obligatoire) = "2026-04-15"]
+Entre le 03/02/2026 et aujourd’hui.
 [button: Annuler]
 [button: Transmettre à la commission]
 [button: Fermer]",
@@ -3955,8 +3905,8 @@ Transmettre à la commission (étape en cours) Ouvre la période de soumission
         "dialog": "## Transmettre à la commission ?
 La transmission de l’appel d’offres à la commission sera enregistrée ; le dossier passe à l’étape « Appel d’offres ».
 Date de l’action (obligatoire)
-Entre le 03/02/2026 et aujourd’hui.
 [date: Date de l’action* (obligatoire) = "2026-04-15"]
+Entre le 03/02/2026 et aujourd’hui.
 [button: Annuler]
 [button: Transmettre à la commission]
 [button: Fermer]",
@@ -3988,8 +3938,8 @@ Transmettre à la commission (étape en cours) Ouvre la période de soumission
         "dialog": "## Transmettre à la commission ?
 La transmission de l’appel d’offres à la commission sera enregistrée ; le dossier passe à l’étape « Appel d’offres ».
 Date de l’action (obligatoire)
-Entre le 03/02/2026 et aujourd’hui.
 [date: Date de l’action* (obligatoire) = "2026-04-15"]
+Entre le 03/02/2026 et aujourd’hui.
 [button: Annuler]
 [button: Transmettre à la commission]
 [button: Fermer]",
@@ -4016,8 +3966,8 @@ Transmettre à la commission (étape en cours) Ouvre la période de soumission
         "dialog": "## Transmettre à la commission ?
 La transmission de l’appel d’offres à la commission sera enregistrée ; le dossier passe à l’étape « Appel d’offres ».
 Date de l’action (obligatoire)
-Entre le 03/02/2026 et aujourd’hui.
 [date: Date de l’action* (obligatoire) = "2026-04-15"]
+Entre le 03/02/2026 et aujourd’hui.
 [button: Annuler]
 [button: Transmettre à la commission]
 [button: Fermer]",
@@ -4037,7 +3987,9 @@ Publier l’appel d’offres (à venir) Accord du DG joint
 Transmettre à la commission (à venir) Ouvre la période de soumission
 Accord du Directeur Général
 Joint
-Le document est joint au dossier : la publication est possible.
+La publication est possible.
+Accord DG.pdf
+PDF
 [button: Signer l’appel d’offres]",
     "steps": {
       "Signer l’appel d’offres": {
@@ -4052,8 +4004,8 @@ Le document est joint au dossier : la publication est possible.
         "dialog": "## Signer l’appel d’offres ?
 Votre signature sera enregistrée sur le dossier d’appel d’offres.
 Date de l’action (obligatoire)
-Entre le 03/02/2026 et aujourd’hui.
 [date: Date de l’action* (obligatoire) = "2026-04-15"]
+Entre le 03/02/2026 et aujourd’hui.
 [button: Annuler]
 [button: Signer l’appel d’offres]
 [button: Fermer]",
@@ -4068,7 +4020,9 @@ Publier l’appel d’offres (à venir) Accord du DG joint
 Transmettre à la commission (à venir) Ouvre la période de soumission
 Accord du Directeur Général
 Joint
-Le document est joint au dossier : la publication est possible.
+La publication est possible.
+Accord DG.pdf
+PDF
 [button: Signer l’appel d’offres]",
     "steps": {
       "Signer l’appel d’offres": {
@@ -4083,8 +4037,8 @@ Le document est joint au dossier : la publication est possible.
         "dialog": "## Signer l’appel d’offres ?
 Votre signature sera enregistrée sur le dossier d’appel d’offres.
 Date de l’action (obligatoire)
-Entre le 03/02/2026 et aujourd’hui.
 [date: Date de l’action* (obligatoire) = "2026-04-15"]
+Entre le 03/02/2026 et aujourd’hui.
 [button: Annuler]
 [button: Signer l’appel d’offres]
 [button: Fermer]",
@@ -4115,11 +4069,11 @@ exports[`ValidationActions > after a CE revision request 1`] = `
         "dialog": "## Retourner le DAO au ST ?
 Le DAO repart en élaboration ; le Service Technique reçoit vos remarques.
 Corrections demandées (obligatoire)
-Détaillez ce qui doit être corrigé.
 [textarea: Corrections demandées* (obligatoire) = "Texte de test"]
+Détaillez ce qui doit être corrigé.
 Date de l’action (obligatoire)
-Entre le 20/02/2026 et aujourd’hui.
 [date: Date de l’action* (obligatoire) = "2026-04-15"]
+Entre le 20/02/2026 et aujourd’hui.
 [button: Annuler]
 [button: Retourner au ST]
 [button: Fermer]",
@@ -4132,6 +4086,7 @@ Entre le 20/02/2026 et aujourd’hui.
             [
               "Date(2026-04-14T23:00:00.000Z)",
               undefined,
+              "",
             ],
           ],
         },
@@ -4139,8 +4094,8 @@ Entre le 20/02/2026 et aujourd’hui.
         "dialog": "## Transmettre au CE ?
 Le DAO sera envoyé au Contrôleur d’État pour validation. Assurez-vous que les corrections du ST ont été intégrées.
 Date de l’action (obligatoire)
-Entre le 20/02/2026 et aujourd’hui.
 [date: Date de l’action* (obligatoire) = "2026-04-15"]
+Entre le 20/02/2026 et aujourd’hui.
 [button: Annuler]
 [button: Transmettre au CE]
 [button: Fermer]",
@@ -4166,11 +4121,11 @@ Entre le 20/02/2026 et aujourd’hui.
         "dialog": "## Retourner le DAO au ST ?
 Le DAO repart en élaboration ; le Service Technique reçoit vos remarques.
 Corrections demandées (obligatoire)
-Détaillez ce qui doit être corrigé.
 [textarea: Corrections demandées* (obligatoire) = "Texte de test"]
+Détaillez ce qui doit être corrigé.
 Date de l’action (obligatoire)
-Entre le 20/02/2026 et aujourd’hui.
 [date: Date de l’action* (obligatoire) = "2026-04-15"]
+Entre le 20/02/2026 et aujourd’hui.
 [button: Annuler]
 [button: Retourner au ST]
 [button: Fermer]",
@@ -4183,6 +4138,7 @@ Entre le 20/02/2026 et aujourd’hui.
             [
               "Date(2026-04-14T23:00:00.000Z)",
               undefined,
+              "",
             ],
           ],
         },
@@ -4190,8 +4146,8 @@ Entre le 20/02/2026 et aujourd’hui.
         "dialog": "## Transmettre au CE ?
 Le DAO sera envoyé au Contrôleur d’État pour validation. Assurez-vous que les corrections du ST ont été intégrées.
 Date de l’action (obligatoire)
-Entre le 20/02/2026 et aujourd’hui.
 [date: Date de l’action* (obligatoire) = "2026-04-15"]
+Entre le 20/02/2026 et aujourd’hui.
 [button: Annuler]
 [button: Transmettre au CE]
 [button: Fermer]",
@@ -4222,11 +4178,11 @@ exports[`ValidationActions > with a reference 1`] = `
         "dialog": "## Retourner le DAO au ST ?
 Le DAO repart en élaboration ; le Service Technique reçoit vos remarques.
 Corrections demandées (obligatoire)
-Détaillez ce qui doit être corrigé.
 [textarea: Corrections demandées* (obligatoire) = "Texte de test"]
+Détaillez ce qui doit être corrigé.
 Date de l’action (obligatoire)
-Entre le 03/02/2026 et aujourd’hui.
 [date: Date de l’action* (obligatoire) = "2026-04-15"]
+Entre le 03/02/2026 et aujourd’hui.
 [button: Annuler]
 [button: Retourner au ST]
 [button: Fermer]",
@@ -4239,6 +4195,7 @@ Entre le 03/02/2026 et aujourd’hui.
             [
               "Date(2026-04-14T23:00:00.000Z)",
               undefined,
+              "",
             ],
           ],
         },
@@ -4246,8 +4203,8 @@ Entre le 03/02/2026 et aujourd’hui.
         "dialog": "## Transmettre au CE ?
 Le DAO sera envoyé au Contrôleur d’État pour validation. Assurez-vous que les corrections du ST ont été intégrées.
 Date de l’action (obligatoire)
-Entre le 03/02/2026 et aujourd’hui.
 [date: Date de l’action* (obligatoire) = "2026-04-15"]
+Entre le 03/02/2026 et aujourd’hui.
 [button: Annuler]
 [button: Transmettre au CE]
 [button: Fermer]",
@@ -4273,11 +4230,11 @@ Entre le 03/02/2026 et aujourd’hui.
         "dialog": "## Retourner le DAO au ST ?
 Le DAO repart en élaboration ; le Service Technique reçoit vos remarques.
 Corrections demandées (obligatoire)
-Détaillez ce qui doit être corrigé.
 [textarea: Corrections demandées* (obligatoire) = "Texte de test"]
+Détaillez ce qui doit être corrigé.
 Date de l’action (obligatoire)
-Entre le 03/02/2026 et aujourd’hui.
 [date: Date de l’action* (obligatoire) = "2026-04-15"]
+Entre le 03/02/2026 et aujourd’hui.
 [button: Annuler]
 [button: Retourner au ST]
 [button: Fermer]",
@@ -4290,6 +4247,7 @@ Entre le 03/02/2026 et aujourd’hui.
             [
               "Date(2026-04-14T23:00:00.000Z)",
               undefined,
+              "",
             ],
           ],
         },
@@ -4297,8 +4255,8 @@ Entre le 03/02/2026 et aujourd’hui.
         "dialog": "## Transmettre au CE ?
 Le DAO sera envoyé au Contrôleur d’État pour validation. Assurez-vous que les corrections du ST ont été intégrées.
 Date de l’action (obligatoire)
-Entre le 03/02/2026 et aujourd’hui.
 [date: Date de l’action* (obligatoire) = "2026-04-15"]
+Entre le 03/02/2026 et aujourd’hui.
 [button: Annuler]
 [button: Transmettre au CE]
 [button: Fermer]",
@@ -4329,11 +4287,11 @@ exports[`ValidationActions > without a reference 1`] = `
         "dialog": "## Retourner le DAO au ST ?
 Le DAO repart en élaboration ; le Service Technique reçoit vos remarques.
 Corrections demandées (obligatoire)
-Détaillez ce qui doit être corrigé.
 [textarea: Corrections demandées* (obligatoire) = "Texte de test"]
+Détaillez ce qui doit être corrigé.
 Date de l’action (obligatoire)
-Entre le 03/02/2026 et aujourd’hui.
 [date: Date de l’action* (obligatoire) = "2026-04-15"]
+Entre le 03/02/2026 et aujourd’hui.
 [button: Annuler]
 [button: Retourner au ST]
 [button: Fermer]",
@@ -4346,6 +4304,7 @@ Entre le 03/02/2026 et aujourd’hui.
             [
               "Date(2026-04-14T23:00:00.000Z)",
               "Texte de test",
+              "",
             ],
           ],
         },
@@ -4353,11 +4312,11 @@ Entre le 03/02/2026 et aujourd’hui.
         "dialog": "## Transmettre au CE ?
 Le DAO sera envoyé au Contrôleur d’État pour validation. Assurez-vous que les corrections du ST ont été intégrées.
 Référence du DAO (obligatoire)
-Obligatoire et unique (numéro/année, ex. 05/2025).
 [text: Référence du DAO* (obligatoire) = "Texte de test"]
+Obligatoire et unique (numéro/année, ex. 05/2025).
 Date de l’action (obligatoire)
-Entre le 03/02/2026 et aujourd’hui.
 [date: Date de l’action* (obligatoire) = "2026-04-15"]
+Entre le 03/02/2026 et aujourd’hui.
 [button: Annuler]
 [button: Transmettre au CE]
 [button: Fermer]",
@@ -4383,11 +4342,11 @@ Entre le 03/02/2026 et aujourd’hui.
         "dialog": "## Retourner le DAO au ST ?
 Le DAO repart en élaboration ; le Service Technique reçoit vos remarques.
 Corrections demandées (obligatoire)
-Détaillez ce qui doit être corrigé.
 [textarea: Corrections demandées* (obligatoire) = "Texte de test"]
+Détaillez ce qui doit être corrigé.
 Date de l’action (obligatoire)
-Entre le 03/02/2026 et aujourd’hui.
 [date: Date de l’action* (obligatoire) = "2026-04-15"]
+Entre le 03/02/2026 et aujourd’hui.
 [button: Annuler]
 [button: Retourner au ST]
 [button: Fermer]",
@@ -4400,6 +4359,7 @@ Entre le 03/02/2026 et aujourd’hui.
             [
               "Date(2026-04-14T23:00:00.000Z)",
               "Texte de test",
+              "",
             ],
           ],
         },
@@ -4407,11 +4367,11 @@ Entre le 03/02/2026 et aujourd’hui.
         "dialog": "## Transmettre au CE ?
 Le DAO sera envoyé au Contrôleur d’État pour validation. Assurez-vous que les corrections du ST ont été intégrées.
 Référence du DAO (obligatoire)
-Obligatoire et unique (numéro/année, ex. 05/2025).
 [text: Référence du DAO* (obligatoire) = "Texte de test"]
+Obligatoire et unique (numéro/année, ex. 05/2025).
 Date de l’action (obligatoire)
-Entre le 03/02/2026 et aujourd’hui.
 [date: Date de l’action* (obligatoire) = "2026-04-15"]
+Entre le 03/02/2026 et aujourd’hui.
 [button: Annuler]
 [button: Transmettre au CE]
 [button: Fermer]",

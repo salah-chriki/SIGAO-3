@@ -17,7 +17,7 @@ const ok: Record<string, unknown> = {
   projects: [{ id: 'p-1', title: 'Projet 1', history: [] }],
   'projects/dashboard-projects': [{ id: 'p-1', name: 'Projet 1', history: [] }],
   projectMasters: [],
-  'notifications/my-notifications': [],
+  'notifications/my-notifications/feed': { items: [], total: 0, unreadCount: 0 },
 };
 const jwtFor = () =>
   `${btoa(JSON.stringify({ alg: 'HS256' }))}.${btoa(JSON.stringify({ sub: 'u-sm', exp: Math.floor(Date.now() / 1000) + 3600 }))}.sig`;

@@ -16,10 +16,16 @@ import { DocumentUploader } from '@/components/shared/document-uploader';
 import type { DocumentUploaderRef } from '@/lib/types';
 import { useDirectionStore } from '@/stores/direction-store';
 import { useDivisionStore } from '@/stores/division-store';
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog';
 import { HISTORY_ACTIONS, PROJECT_STAGES } from '@/lib/organization';
 import { useAuthStore } from '@/stores/auth-store';
-import { useNotificationStore } from '@/stores/notification-store';
 import { withAuth } from '@/hooks/withAuth';
 import { DocumentOwnershipProvider } from '@/lib/document-ownership-context';
 import { parseApiDate, toApiDate } from '@/lib/formatDateTime';
@@ -36,6 +42,7 @@ import { ErrorSummary, focusErrorSummary } from '@/components/ui/error-summary';
 import { FormField } from '@/components/ui/form-field';
 import { DateField, dateFieldError } from '@/components/ui/date-field';
 import { categorizeError } from '@/lib/error-handling';
+import { logger } from '@/lib/logger';
 
 function NewDaoPage() {
   useProjectsDataset();
@@ -48,7 +55,6 @@ function NewDaoPage() {
   const { projectMasters } = useProjectMasterStore();
   const { directions } = useDirectionStore();
   const { divisions } = useDivisionStore();
-  const { addNotification } = useNotificationStore();
 
   // Form state
   const [isLoading, setIsLoading] = useState(false);
@@ -118,7 +124,7 @@ function NewDaoPage() {
       setPassationMode(pm.passationMode as PassationMode);
       changed.push('mode de passation');
     }
-    const pmLaunch = pm.expectedLaunchDate ? parseApiDate(pm.expectedLaunchDate) ?? undefined : undefined;
+    const pmLaunch = pm.expectedLaunchDate ? (parseApiDate(pm.expectedLaunchDate) ?? undefined) : undefined;
     if (pmLaunch && pmLaunch.getTime() !== launchDate?.getTime()) {
       setLaunchDate(pmLaunch);
       changed.push('date de lancement');
@@ -198,19 +204,22 @@ function NewDaoPage() {
       let savedProject: Project | undefined;
       if (files.length > 0) {
         setIsUploading(true);
-        savedProject = await addProjectWithDocuments(newProject, files, categories as any);
+        savedProject = await addProjectWithDocuments(newProject, files, categories);
       } else {
         savedProject = await addProject(newProject);
       }
       if (!savedProject) throw new Error('La sauvegarde du brouillon a échoué.');
 
       documentUploaderRef.current?.clearErrors();
-      showSuccess('Brouillon enregistré', `Le DAO « ${title.trim()} » a été enregistré. Vous pouvez continuer à le modifier.`);
+      showSuccess(
+        'Brouillon enregistré',
+        `Le DAO « ${title.trim()} » a été enregistré. Vous pouvez continuer à le modifier.`
+      );
       draft.clear();
       router.push(`/dao/${savedProject.id}`);
     } catch (error) {
       // Everything typed (and the attached files) stays on the page
-      console.error('Error saving draft:', error);
+      logger.error('Error saving draft:', error);
       reportFailure('Échec de l’enregistrement', error, files.length > 0 ? () => handleSaveDraft() : undefined);
     } finally {
       setIsLoading(false);
@@ -228,13 +237,19 @@ function NewDaoPage() {
     // Enforce Phase Gating to ensure all required documents for ELABORATION are uploaded
     const fakeDocuments: Document[] = categories.map((cat, idx) => ({
       name: files[idx]?.name || `doc-${idx}`,
-      category: cat as any,
+      category: cat,
       url: '',
       size: files[idx]?.size || 0,
     }));
     // Automatically consider author's newly uploaded documents as consulted
     const consultedIds = new Set(fakeDocuments.map(d => d.name));
-    const gatingCheck = checkPhaseGating(fakeDocuments, PROJECT_STAGES.ELABORATION, consultedIds, new Map(), currentUser.id);
+    const gatingCheck = checkPhaseGating(
+      fakeDocuments,
+      PROJECT_STAGES.ELABORATION,
+      consultedIds,
+      new Map(),
+      currentUser.id
+    );
     if (!gatingCheck.canAdvance) {
       toast({
         title: 'Documents manquants',
@@ -273,7 +288,7 @@ function NewDaoPage() {
       let savedProject: Project | undefined;
       if (files.length > 0) {
         setIsUploading(true);
-        savedProject = await addProjectWithDocuments(newProject, files, categories as any);
+        savedProject = await addProjectWithDocuments(newProject, files, categories);
       } else {
         savedProject = await addProject(newProject);
       }
@@ -281,18 +296,12 @@ function NewDaoPage() {
 
       documentUploaderRef.current?.clearErrors();
       setIsSubmitDialogOpen(false);
-      await addNotification({
-        userRole: 'SM',
-        actorId: currentUser.id,
-        projectId: savedProject.id!,
-        message: `Le DAO "${savedProject.name}" vous a été soumis pour validation.`,
-      });
 
       showSuccess('DAO soumis', `Le DAO « ${title.trim()} » a été créé et soumis pour validation.`);
       draft.clear();
       router.push(`/dao/${savedProject.id}`);
     } catch (error) {
-      console.error('Error creating and submitting DAO:', error);
+      logger.error('Error creating and submitting DAO:', error);
       reportFailure(
         'Échec de la soumission',
         error,
@@ -326,7 +335,9 @@ function NewDaoPage() {
     setDescription(d.description ?? '');
     if (Array.isArray(d.lots) && d.lots.length) setLots(d.lots);
     // a project deleted since the draft was saved is not put back
-    setProjectMasterId(d.projectMasterId && projectMasters.some(pm => pm.id === d.projectMasterId) ? d.projectMasterId : undefined);
+    setProjectMasterId(
+      d.projectMasterId && projectMasters.some(pm => pm.id === d.projectMasterId) ? d.projectMasterId : undefined
+    );
     setLaunchDate(reviveDate(d.launchDate));
     if (d.priority) setPriority(d.priority);
     if (d.nature) setNature(d.nature);
@@ -404,21 +415,21 @@ function NewDaoPage() {
                   <h3 id="dao-new-documents" className="text-sm font-medium">
                     Documents attachés
                   </h3>
-                  <DocumentUploader
-                    ref={documentUploaderRef}
-                    documents={documents}
-                    setDocuments={setDocuments}
-                    preserveStateOnError={true}
-                  />
-
-                  {/* Document Checklist - displays required docs for creation stage */}
-                  <DocumentChecklist
-                    documents={documents}
-                    currentStage={PROJECT_STAGES.ELABORATION}
-                    projectId=""
-                    className="mt-4 border-none bg-muted"
-                    currentUserId={currentUser?.id}
-                  />
+                  {/* 8 px under the heading, 16 px between the drop zone and the checklist (its mt-4 was cancelled by space-y) */}
+                  <div className="space-y-4">
+                    <DocumentUploader
+                      ref={documentUploaderRef}
+                      documents={documents}
+                      setDocuments={setDocuments}
+                    />
+                    <DocumentChecklist
+                      documents={documents}
+                      currentStage={PROJECT_STAGES.ELABORATION}
+                      projectId=""
+                      className="border-none bg-muted"
+                      currentUserId={currentUser?.id}
+                    />
+                  </div>
                 </section>
               </CardContent>
               <CardFooter className="flex-wrap justify-end gap-4">
@@ -426,7 +437,7 @@ function NewDaoPage() {
                   <DraftSavedStatus savedAt={draft.savedAt} />
                 </div>
                 <Button variant="secondary" type="submit" loading={isFormDisabled}>
-                  {!isFormDisabled && <Save className="mr-2" aria-hidden="true" />}
+                  {!isFormDisabled && <Save aria-hidden="true" />}
                   {isUploading ? 'Téléversement…' : 'Enregistrer en brouillon'}
                 </Button>
                 <Button
@@ -439,7 +450,7 @@ function NewDaoPage() {
                     setIsSubmitDialogOpen(true);
                   }}
                 >
-                  {!isFormDisabled && <Send className="mr-2" aria-hidden="true" />}
+                  {!isFormDisabled && <Send aria-hidden="true" />}
                   {isUploading ? 'Téléversement…' : 'Soumettre pour validation'}
                 </Button>
               </CardFooter>

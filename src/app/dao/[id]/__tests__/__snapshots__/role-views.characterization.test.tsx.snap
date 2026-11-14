@@ -263,15 +263,6 @@ exports[`CE actions (VALIDATION_CE) > request revisions needs a comment; with on
       },
     ],
   },
-  {
-    "POST": "notifications",
-    "body": {
-      "actorId": "ce1",
-      "message": "La CE demande des révisions pour l’appel d’offres "Nettoyage des chambres froides".",
-      "projectId": "p1",
-      "userRole": "SM",
-    },
-  },
 ]
 `;
 
@@ -295,21 +286,12 @@ exports[`CE actions (VALIDATION_CE) > validate, after consulting the documents 1
       },
     ],
   },
-  {
-    "POST": "notifications",
-    "body": {
-      "actorId": "ce1",
-      "message": "L’appel d’offres "Nettoyage des chambres froides" a été validé par le CE et attend la validation de l’estimation par le SB.",
-      "projectId": "p1",
-      "userRole": "SB",
-    },
-  },
 ]
 `;
 
 exports[`CE actions (VALIDATION_CE) > validate, after consulting the documents 2`] = `
 [
-  "[default] Validé! — L’appel d’offres a été validé et transmis au SB pour validation de l’estimation.",
+  "[default] DAO validé — Votre validation est enregistrée. Le dossier passe au Service Budget, qui doit valider l’estimation ; il reviendra ensuite au Service Marché pour la publication.",
 ]
 `;
 
@@ -324,7 +306,8 @@ Aucune action pour vous
 En ce moment Service des marchés : attribuer les lots .
 Votre prochaine intervention Aucune autre intervention n’est prévue pour vous sur ce dossier.
 [button: Consulter le dossier]
-[button: Voir l’échéancier]"
+[button: Voir l’échéancier]
+[link: Mes autres tâches]"
 `;
 
 exports[`CE view > Actions tab at CLOSED 1`] = `
@@ -337,7 +320,8 @@ Clôturé
 ### Dossier clôturé
 Plus aucune action n’est attendue sur ce dossier.
 [button: Consulter le dossier]
-[button: Voir l’échéancier]"
+[button: Voir l’échéancier]
+[link: Mes autres tâches]"
 `;
 
 exports[`CE view > Actions tab at CONTRACTING 1`] = `
@@ -351,7 +335,8 @@ Aucune action pour vous
 En ce moment Service technique : signer le(s) contrat(s) (signature technique) . Service des marchés : enregistrer la signature du titulaire .
 Votre prochaine intervention Aucune autre intervention n’est prévue pour vous sur ce dossier.
 [button: Consulter le dossier]
-[button: Voir l’échéancier]"
+[button: Voir l’échéancier]
+[link: Mes autres tâches]"
 `;
 
 exports[`CE view > Actions tab at ELABORATION 1`] = `
@@ -365,7 +350,8 @@ Aucune action pour vous
 En ce moment Service technique : compléter et soumettre le brouillon .
 Votre prochaine intervention À l’étape « Validation CE » : examiner et valider le DAO . Vous serez notifié quand ce sera à vous.
 [button: Consulter le dossier]
-[button: Voir l’échéancier]"
+[button: Voir l’échéancier]
+[link: Mes autres tâches]"
 `;
 
 exports[`CE view > Actions tab at EXECUTION 1`] = `
@@ -379,7 +365,8 @@ Aucune action pour vous
 En ce moment Aucune action n’est en attente pour le moment.
 Votre prochaine intervention Aucune autre intervention n’est prévue pour vous sur ce dossier.
 [button: Consulter le dossier]
-[button: Voir l’échéancier]"
+[button: Voir l’échéancier]
+[link: Mes autres tâches]"
 `;
 
 exports[`CE view > Actions tab at LIQUIDATION 1`] = `
@@ -393,7 +380,8 @@ Aucune action pour vous
 En ce moment Aucune action n’est en attente pour le moment.
 Votre prochaine intervention Aucune autre intervention n’est prévue pour vous sur ce dossier.
 [button: Consulter le dossier]
-[button: Voir l’échéancier]"
+[button: Voir l’échéancier]
+[link: Mes autres tâches]"
 `;
 
 exports[`CE view > Actions tab at READY_FOR_PUBLICATION 1`] = `
@@ -407,7 +395,8 @@ Aucune action pour vous
 En ce moment Service des marchés : signer, publier et transmettre l’appel d’offres .
 Votre prochaine intervention Aucune autre intervention n’est prévue pour vous sur ce dossier.
 [button: Consulter le dossier]
-[button: Voir l’échéancier]"
+[button: Voir l’échéancier]
+[link: Mes autres tâches]"
 `;
 
 exports[`CE view > Actions tab at RECEPTION 1`] = `
@@ -421,7 +410,8 @@ Aucune action pour vous
 En ce moment Aucune action n’est en attente pour le moment.
 Votre prochaine intervention Aucune autre intervention n’est prévue pour vous sur ce dossier.
 [button: Consulter le dossier]
-[button: Voir l’échéancier]"
+[button: Voir l’échéancier]
+[link: Mes autres tâches]"
 `;
 
 exports[`CE view > Actions tab at TENDERING 1`] = `
@@ -435,7 +425,8 @@ Aucune action pour vous
 En ce moment Service des marchés : clôturer l’appel d’offres et passer à l’attribution .
 Votre prochaine intervention Aucune autre intervention n’est prévue pour vous sur ce dossier.
 [button: Consulter le dossier]
-[button: Voir l’échéancier]"
+[button: Voir l’échéancier]
+[link: Mes autres tâches]"
 `;
 
 exports[`CE view > Actions tab at VALIDATION_CE 1`] = `
@@ -487,7 +478,8 @@ Aucune action pour vous
 En ce moment Service budget : valider l’estimation .
 Votre prochaine intervention Aucune autre intervention n’est prévue pour vous sur ce dossier.
 [button: Consulter le dossier]
-[button: Voir l’échéancier]"
+[button: Voir l’échéancier]
+[link: Mes autres tâches]"
 `;
 
 exports[`CE view > Actions tab at VALIDATION_SM 1`] = `
@@ -501,7 +493,8 @@ Aucune action pour vous
 En ce moment Service des marchés : valider le DAO .
 Votre prochaine intervention À l’étape « Validation CE » : examiner et valider le DAO . Vous serez notifié quand ce sera à vous.
 [button: Consulter le dossier]
-[button: Voir l’échéancier]"
+[button: Voir l’échéancier]
+[link: Mes autres tâches]"
 `;
 
 exports[`CE view > is not affected by the viewer’s role field (CE view rendered for an ST user) 1`] = `
@@ -549,7 +542,8 @@ Aucune action pour vous
 En ce moment Service technique : signer le(s) contrat(s) (signature technique) . Service des marchés : enregistrer la signature du titulaire .
 Votre prochaine intervention Aucune autre intervention n’est prévue pour vous sur ce dossier.
 [button: Consulter le dossier]
-[button: Voir l’échéancier]",
+[button: Voir l’échéancier]
+[link: Mes autres tâches]",
   "Dossier": "## Dossier
 <DaoDetails canEditDocuments=false project=Project#p1@CONTRACTING user=User#ce1(CE)>",
   "Historique 2 événements": "## Historique
@@ -608,15 +602,6 @@ exports[`SB actions > approve a market budget 1`] = `
         "userId": "sb1",
       },
     ],
-  },
-  {
-    "POST": "notifications",
-    "body": {
-      "actorId": "sb1",
-      "message": "Le budget pour le marché "M-001/2026" a été approuvé.",
-      "projectId": "p1",
-      "userRole": "SM",
-    },
   },
 ]
 `;
@@ -700,15 +685,6 @@ exports[`SB actions > reject the estimation needs a comment; with one it still m
       },
     ],
   },
-  {
-    "POST": "notifications",
-    "body": {
-      "actorId": "sb1",
-      "message": "Le SB a émis une réserve sur l’estimation de l’appel d’offres "Nettoyage des chambres froides". À examiner avant publication.",
-      "projectId": "p1",
-      "userRole": "SM",
-    },
-  },
 ]
 `;
 
@@ -732,15 +708,6 @@ exports[`SB actions > validate the estimation (VALIDATION_ESTIMATION_SB) 1`] = `
       },
     ],
   },
-  {
-    "POST": "notifications",
-    "body": {
-      "actorId": "sb1",
-      "message": "L’estimation de l’appel d’offres "Nettoyage des chambres froides" a été validée par le SB. Prêt pour publication.",
-      "projectId": "p1",
-      "userRole": "SM",
-    },
-  },
 ]
 `;
 
@@ -755,7 +722,8 @@ Aucune action pour vous
 En ce moment Service des marchés : attribuer les lots .
 Votre prochaine intervention À l’étape « Contractualisation » : approuver l’engagement budgétaire des marchés . Vous serez notifié quand ce sera à vous.
 [button: Consulter le dossier]
-[button: Voir l’échéancier]"
+[button: Voir l’échéancier]
+[link: Mes autres tâches]"
 `;
 
 exports[`SB view > Actions tab at CLOSED 1`] = `
@@ -768,7 +736,8 @@ Clôturé
 ### Dossier clôturé
 Plus aucune action n’est attendue sur ce dossier.
 [button: Consulter le dossier]
-[button: Voir l’échéancier]"
+[button: Voir l’échéancier]
+[link: Mes autres tâches]"
 `;
 
 exports[`SB view > Actions tab at CONTRACTING 1`] = `
@@ -782,7 +751,8 @@ Aucune action pour vous
 En ce moment Service technique : signer le(s) contrat(s) (signature technique) . Service des marchés : enregistrer la signature du titulaire .
 Votre prochaine intervention Plus tard à cette étape : approuver l’engagement budgétaire des marchés . Vous serez notifié quand ce sera à vous.
 [button: Consulter le dossier]
-[button: Voir l’échéancier]"
+[button: Voir l’échéancier]
+[link: Mes autres tâches]"
 `;
 
 exports[`SB view > Actions tab at ELABORATION 1`] = `
@@ -796,7 +766,8 @@ Aucune action pour vous
 En ce moment Service technique : compléter et soumettre le brouillon .
 Votre prochaine intervention À l’étape « Validation estimation SB » : valider l’estimation . Vous serez notifié quand ce sera à vous.
 [button: Consulter le dossier]
-[button: Voir l’échéancier]"
+[button: Voir l’échéancier]
+[link: Mes autres tâches]"
 `;
 
 exports[`SB view > Actions tab at EXECUTION 1`] = `
@@ -810,7 +781,8 @@ Aucune action pour vous
 En ce moment Aucune action n’est en attente pour le moment.
 Votre prochaine intervention Aucune autre intervention n’est prévue pour vous sur ce dossier.
 [button: Consulter le dossier]
-[button: Voir l’échéancier]"
+[button: Voir l’échéancier]
+[link: Mes autres tâches]"
 `;
 
 exports[`SB view > Actions tab at LIQUIDATION 1`] = `
@@ -824,7 +796,8 @@ Aucune action pour vous
 En ce moment Aucune action n’est en attente pour le moment.
 Votre prochaine intervention Aucune autre intervention n’est prévue pour vous sur ce dossier.
 [button: Consulter le dossier]
-[button: Voir l’échéancier]"
+[button: Voir l’échéancier]
+[link: Mes autres tâches]"
 `;
 
 exports[`SB view > Actions tab at READY_FOR_PUBLICATION 1`] = `
@@ -838,7 +811,8 @@ Aucune action pour vous
 En ce moment Service des marchés : signer, publier et transmettre l’appel d’offres .
 Votre prochaine intervention À l’étape « Contractualisation » : approuver l’engagement budgétaire des marchés . Vous serez notifié quand ce sera à vous.
 [button: Consulter le dossier]
-[button: Voir l’échéancier]"
+[button: Voir l’échéancier]
+[link: Mes autres tâches]"
 `;
 
 exports[`SB view > Actions tab at RECEPTION 1`] = `
@@ -852,7 +826,8 @@ Aucune action pour vous
 En ce moment Aucune action n’est en attente pour le moment.
 Votre prochaine intervention Aucune autre intervention n’est prévue pour vous sur ce dossier.
 [button: Consulter le dossier]
-[button: Voir l’échéancier]"
+[button: Voir l’échéancier]
+[link: Mes autres tâches]"
 `;
 
 exports[`SB view > Actions tab at TENDERING 1`] = `
@@ -866,7 +841,8 @@ Aucune action pour vous
 En ce moment Service des marchés : clôturer l’appel d’offres et passer à l’attribution .
 Votre prochaine intervention À l’étape « Contractualisation » : approuver l’engagement budgétaire des marchés . Vous serez notifié quand ce sera à vous.
 [button: Consulter le dossier]
-[button: Voir l’échéancier]"
+[button: Voir l’échéancier]
+[link: Mes autres tâches]"
 `;
 
 exports[`SB view > Actions tab at VALIDATION_CE 1`] = `
@@ -880,7 +856,8 @@ Aucune action pour vous
 En ce moment Contrôleur d’État : examiner et valider le DAO .
 Votre prochaine intervention À l’étape « Validation estimation SB » : valider l’estimation . Vous serez notifié quand ce sera à vous.
 [button: Consulter le dossier]
-[button: Voir l’échéancier]"
+[button: Voir l’échéancier]
+[link: Mes autres tâches]"
 `;
 
 exports[`SB view > Actions tab at VALIDATION_ESTIMATION_SB 1`] = `
@@ -932,7 +909,8 @@ Aucune action pour vous
 En ce moment Service des marchés : valider le DAO .
 Votre prochaine intervention À l’étape « Validation estimation SB » : valider l’estimation . Vous serez notifié quand ce sera à vous.
 [button: Consulter le dossier]
-[button: Voir l’échéancier]"
+[button: Voir l’échéancier]
+[link: Mes autres tâches]"
 `;
 
 exports[`SB view > is not affected by the viewer’s role field (SB view rendered for an ST user) 1`] = `
@@ -942,10 +920,12 @@ exports[`SB view > is not affected by the viewer’s role field (SB view rendere
 ## Action
 Aucune action pour vous
 ### Rien à faire pour vous à cette étape
+Votre dernière action : DAO soumis pour validation SM , le 3 février 2026
 En ce moment Contrôleur d’État : examiner et valider le DAO .
 Votre prochaine intervention À l’étape « Contractualisation » : signer le(s) marché(s) (signature technique) . Vous serez notifié quand ce sera à vous.
 [button: Consulter le dossier]
-[button: Voir l’échéancier]"
+[button: Voir l’échéancier]
+[link: Mes autres tâches]"
 `;
 
 exports[`SB view > the other tabs, and what they hand to the shared components 1`] = `
@@ -956,7 +936,8 @@ Aucune action pour vous
 En ce moment Service technique : signer le(s) contrat(s) (signature technique) . Service des marchés : enregistrer la signature du titulaire .
 Votre prochaine intervention Plus tard à cette étape : approuver l’engagement budgétaire des marchés . Vous serez notifié quand ce sera à vous.
 [button: Consulter le dossier]
-[button: Voir l’échéancier]",
+[button: Voir l’échéancier]
+[link: Mes autres tâches]",
   "Dossier": "## Dossier
 <DaoDetails canEditDocuments=false project=Project#p1@CONTRACTING user=User#sb1(SB)>",
   "Historique 2 événements": "## Historique
@@ -1246,10 +1227,12 @@ exports[`SOR view > is not affected by the viewer’s role field (SOR view rende
 ## Action
 Aucune action pour vous
 ### Rien à faire pour vous à cette étape
+Votre dernière action : DAO soumis pour validation SM , le 3 février 2026
 En ce moment Contrôleur d’État : examiner et valider le DAO .
 Votre prochaine intervention À l’étape « Contractualisation » : signer le(s) marché(s) (signature technique) . Vous serez notifié quand ce sera à vous.
 [button: Consulter le dossier]
-[button: Voir l’échéancier]"
+[button: Voir l’échéancier]
+[link: Mes autres tâches]"
 `;
 
 exports[`SOR view > the other tabs, and what they hand to the shared components 1`] = `
@@ -1549,10 +1532,12 @@ exports[`TP view > is not affected by the viewer’s role field (TP view rendere
 ## Action
 Aucune action pour vous
 ### Rien à faire pour vous à cette étape
+Votre dernière action : DAO soumis pour validation SM , le 3 février 2026
 En ce moment Contrôleur d’État : examiner et valider le DAO .
 Votre prochaine intervention À l’étape « Contractualisation » : signer le(s) marché(s) (signature technique) . Vous serez notifié quand ce sera à vous.
 [button: Consulter le dossier]
-[button: Voir l’échéancier]"
+[button: Voir l’échéancier]
+[link: Mes autres tâches]"
 `;
 
 exports[`TP view > the other tabs, and what they hand to the shared components 1`] = `

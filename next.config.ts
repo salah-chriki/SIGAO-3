@@ -11,6 +11,24 @@ const nextConfig: NextConfig = {
   },
   compress: true,
   poweredByHeader: false,
+  // Browser hardening on every page and route (security audit 2026-11-14, A14-08): no framing by another site
+  // (clickjacking on the workflow buttons), no MIME sniffing, no full URL in the Referer sent to other origins, no
+  // <base>/<object>/foreign form targets. Script and style sources are not restricted here: Next.js injects inline
+  // scripts, and a nonce-based script-src is a separate change to test page by page.
+  async headers() {
+    return [
+      {
+        source: '/:path*',
+        headers: [
+          { key: 'Content-Security-Policy', value: "frame-ancestors 'none'; base-uri 'self'; object-src 'none'; form-action 'self'" },
+          { key: 'X-Frame-Options', value: 'DENY' },
+          { key: 'X-Content-Type-Options', value: 'nosniff' },
+          { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
+          { key: 'Permissions-Policy', value: 'camera=(), microphone=(), geolocation=(), payment=(), usb=()' },
+        ],
+      },
+    ];
+  },
   async rewrites() {
     return [
       {

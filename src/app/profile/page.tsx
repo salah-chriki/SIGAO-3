@@ -13,6 +13,7 @@ import { YesNoBadge } from '@/components/ui/status-badge';
 import { PageHeader } from '@/components/ui/page-header';
 import { ProfilePageSkeleton } from '@/components/ui/loading-skeletons';
 import { getRoleFullName } from '@/lib/role-labels';
+import { PAGE_STACK } from '@/lib/page-frames';
 
 /** One line of the account details: a label and its value */
 function Detail({ label, children }: { label: string; children: React.ReactNode }) {
@@ -47,7 +48,7 @@ export default function ProfilePage() {
   );
 
   return (
-    <div className="space-y-6">
+    <div className={PAGE_STACK}>
       <PageHeader
         title="Mon profil"
         description="Les informations de votre compte. Pour les faire modifier, contactez un administrateur."

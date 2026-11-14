@@ -1,7 +1,6 @@
 'use client';
 
 import { Button } from '@/components/ui/button';
-import { CE_FULL_NAME } from '@/lib/organization';
 import { actionDateDisabled } from '@/lib/action-date';
 import {
   Dialog,
@@ -43,15 +42,6 @@ export function LiquidationActions({ project, handleInitiatePayment, handleResub
     return dates[0];
   }, [project.history]);
 
-  // Find the most recent CE comment from history
-  const recentCeComment = useMemo(() => {
-    // Look for the most recent CE validation with details
-    const ceEvents = project.history
-      .filter(h => h.action.includes('DAO_VALIDATED_CE') && h.details)
-      .sort((a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime());
-
-    return ceEvents.length > 0 ? ceEvents[0] : null;
-  }, [project.history]);
 
   const handleDialogOpen = (open: boolean) => {
     if (!open) {
@@ -66,23 +56,11 @@ export function LiquidationActions({ project, handleInitiatePayment, handleResub
   if (project.execution?.invoice?.isCertified && project.payment?.status === 'À traiter') {
     return (
       <div className="w-full space-y-4">
-        {/* {recentCeComment && (
-          <Alert variant="default" className="border-l-4 border-l-info">
-            <AlertTitle>Commentaire du {CE_FULL_NAME}</AlertTitle>
-            <AlertDescription>
-              <p className="font-medium">{recentCeComment.userName} ({recentCeComment.role})</p>
-              <p className="mt-2 italic">"{recentCeComment.details}"</p>
-              <p className="text-xs mt-2 text-muted-foreground">
-                Posté le {formatDateTime(recentCeComment.timestamp, 'd MMMM yyyy')}
-              </p>
-            </AlertDescription>
-          </Alert>
-        )} */}
 
         <Dialog onOpenChange={handleDialogOpen}>
           <DialogTrigger asChild>
             <Button>
-              <CreditCard className="mr-2" />
+              <CreditCard />
               Initier le Dossier de paiement
             </Button>
           </DialogTrigger>
@@ -102,7 +80,7 @@ export function LiquidationActions({ project, handleInitiatePayment, handleResub
                     variant={'outline'}
                     className={cn('w-full justify-start text-left font-normal', !actionDate && 'text-muted-foreground')}
                   >
-                    <CalendarIcon className="mr-2 h-4 w-4" />
+                    <CalendarIcon className="h-4 w-4" />
                     {actionDate ? format(actionDate, 'd MMMM yyyy', { locale: fr }) : <span>Choisir une date</span>}
                   </Button>
                 </PopoverTrigger>
@@ -139,18 +117,6 @@ export function LiquidationActions({ project, handleInitiatePayment, handleResub
   if (isRejected) {
     return (
       <div className="w-full space-y-4">
-        {/* {recentCeComment && (
-          <Alert variant="default" className="border-l-4 border-l-info">
-            <AlertTitle>Commentaire du {CE_FULL_NAME}</AlertTitle>
-            <AlertDescription>
-              <p className="font-medium">{recentCeComment.userName} ({recentCeComment.role})</p>
-              <p className="mt-2 italic">"{recentCeComment.details}"</p>
-              <p className="text-xs mt-2 text-muted-foreground">
-                Posté le {formatDateTime(recentCeComment.timestamp, 'd MMMM yyyy')}
-              </p>
-            </AlertDescription>
-          </Alert>
-        )} */}
 
         <Alert variant="destructive">
           <AlertTriangle className="h-4 w-4" />
@@ -163,7 +129,7 @@ export function LiquidationActions({ project, handleInitiatePayment, handleResub
         <Dialog onOpenChange={handleDialogOpen}>
           <DialogTrigger asChild>
             <Button disabled={!project.payment?.correctionsSubmitted}>
-              <Repeat className="mr-2" />
+              <Repeat />
               Resoumettre le Dossier au SOR
             </Button>
           </DialogTrigger>
@@ -183,7 +149,7 @@ export function LiquidationActions({ project, handleInitiatePayment, handleResub
                     variant={'outline'}
                     className={cn('w-full justify-start text-left font-normal', !actionDate && 'text-muted-foreground')}
                   >
-                    <CalendarIcon className="mr-2 h-4 w-4" />
+                    <CalendarIcon className="h-4 w-4" />
                     {actionDate ? format(actionDate, 'd MMMM yyyy', { locale: fr }) : <span>Choisir une date</span>}
                   </Button>
                 </PopoverTrigger>

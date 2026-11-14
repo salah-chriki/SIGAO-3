@@ -64,18 +64,9 @@ exports[`revisions are marked treated by the action > CE request revisions: mark
         },
       ],
     },
-    {
-      "POST": "notifications",
-      "body": {
-        "actorId": "ce1",
-        "message": "La CE demande des révisions pour l’appel d’offres "Nettoyage des chambres froides".",
-        "projectId": "p1",
-        "userRole": "SM",
-      },
-    },
   ],
   "toasts": [
-    "[default] Révisions demandées — Le projet a été retourné au Service Marché pour traitement.",
+    "[default] DAO retourné au Service Marché — Vos remarques sont transmises. Le Service Marché les intègre (ou les relaie au Service Technique), puis vous soumet le DAO à nouveau.",
   ],
 }
 `;
@@ -105,18 +96,9 @@ exports[`revisions are marked treated by the action > CE validate: only the late
         },
       ],
     },
-    {
-      "POST": "notifications",
-      "body": {
-        "actorId": "ce1",
-        "message": "L’appel d’offres "Nettoyage des chambres froides" a été validé par le CE et attend la validation de l’estimation par le SB.",
-        "projectId": "p1",
-        "userRole": "SB",
-      },
-    },
   ],
   "toasts": [
-    "[default] Validé! — L’appel d’offres a été validé et transmis au SB pour validation de l’estimation.",
+    "[default] DAO validé — Votre validation est enregistrée. Le dossier passe au Service Budget, qui doit valider l’estimation ; il reviendra ensuite au Service Marché pour la publication.",
   ],
 }
 `;
@@ -163,18 +145,9 @@ exports[`revisions are marked treated by the action > SB reserve on the estimati
         },
       ],
     },
-    {
-      "POST": "notifications",
-      "body": {
-        "actorId": "sb1",
-        "message": "Le SB a émis une réserve sur l’estimation de l’appel d’offres "Nettoyage des chambres froides". À examiner avant publication.",
-        "projectId": "p1",
-        "userRole": "SM",
-      },
-    },
   ],
   "toasts": [
-    "[default] Réserve enregistrée — La réserve du SB sur l’estimation a été transmise au SM pour décision.",
+    "[default] Réserve enregistrée — Votre réserve est transmise au Service Marché : il décide de publier malgré elle (avec une justification) ou de faire corriger le DAO.",
   ],
 }
 `;
@@ -204,18 +177,9 @@ exports[`revisions are marked treated by the action > SB validate estimation 1`]
         },
       ],
     },
-    {
-      "POST": "notifications",
-      "body": {
-        "actorId": "sb1",
-        "message": "L’estimation de l’appel d’offres "Nettoyage des chambres froides" a été validée par le SB. Prêt pour publication.",
-        "projectId": "p1",
-        "userRole": "SM",
-      },
-    },
   ],
   "toasts": [
-    "[default] Validé! — L’estimation a été validée. L’appel d’offres est transmis au SM pour publication.",
+    "[default] Estimation validée — Le dossier passe au Service Marché, qui doit signer, publier puis transmettre l’appel d’offres à la commission.",
   ],
 }
 `;

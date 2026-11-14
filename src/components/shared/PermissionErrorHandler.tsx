@@ -51,13 +51,29 @@ export function PermissionErrorHandler({
   const [errors, setErrors] = useState<ErrorState[]>([]);
 
   /**
+   * Dismiss a specific error
+   */
+  const dismissError = useCallback(
+    (errorId: string) => {
+      setErrors(prevErrors => {
+        const error = prevErrors.find(e => e.id === errorId);
+        if (error && onErrorDismissed) {
+          onErrorDismissed(error);
+        }
+        return prevErrors.filter(e => e.id !== errorId);
+      });
+    },
+    [onErrorDismissed]
+  );
+
+  /**
    * Handle new permission errors
    */
   const handlePermissionError = useCallback(
     (ownershipError: OwnershipError) => {
       const errorState: ErrorState = {
         ...ownershipError,
-        id: `${Date.now()}-${Math.random().toString(36).substr(2, 9)}`,
+        id: `${Date.now()}-${Math.random().toString(36).slice(2, 11)}`,
         timestamp: Date.now(),
         dismissed: false,
       };
@@ -78,23 +94,7 @@ export function PermissionErrorHandler({
         }, autoDismissTimeout);
       }
     },
-    [maxErrors, autoDismissTimeout]
-  );
-
-  /**
-   * Dismiss a specific error
-   */
-  const dismissError = useCallback(
-    (errorId: string) => {
-      setErrors(prevErrors => {
-        const error = prevErrors.find(e => e.id === errorId);
-        if (error && onErrorDismissed) {
-          onErrorDismissed(error);
-        }
-        return prevErrors.filter(e => e.id !== errorId);
-      });
-    },
-    [onErrorDismissed]
+    [maxErrors, autoDismissTimeout, dismissError]
   );
 
   /**
@@ -163,7 +163,7 @@ export function PermissionErrorHandler({
       className={`mb-2 ${showAsToast ? 'shadow-lg border' : ''}`}
     >
       <div className="flex items-start justify-between">
-        <div className="flex items-start space-x-2">
+        <div className="flex items-start gap-2">
           {getErrorIcon(error.type)}
           <div className="flex-1">
             <AlertDescription className="text-sm">
@@ -175,7 +175,7 @@ export function PermissionErrorHandler({
           </div>
         </div>
 
-        <div className="flex items-center space-x-1 ml-2">
+        <div className="ml-2 flex items-center gap-1">
           {/* Retry button for certain error types */}
           {(error.type === 'authentication' || error.type === 'general') && onRetry && (
             <Button

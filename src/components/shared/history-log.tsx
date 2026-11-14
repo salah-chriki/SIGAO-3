@@ -9,13 +9,14 @@ import { Button } from '@/components/ui/button';
 import { StageBadge, StatusBadge } from '@/components/ui/status-badge';
 import { EmptyState } from '@/components/ui/empty-state';
 import type { HistoryEvent, ProjectStage, Market, UserRole } from '@/lib/types';
-import { HISTORY_ACTION_DISPLAY_NAMES, HISTORY_ACTIONS, STAGES, STAGE_DISPLAY_NAMES } from '@/lib/organization';
+import { STAGES, STAGE_DISPLAY_NAMES } from '@/lib/organization';
 import { formatDateTime } from '@/lib/formatDateTime';
 import { useAuthStore } from '@/stores/auth-store';
 import { hasUserPermission } from '@/lib/user-permissions';
 import { getRoleFullName } from '@/lib/role-labels';
 import { matchesSearch, searchWords } from '@/lib/search-text';
 import { marketLabel } from '@/lib/project-timeline';
+import { actionLabel } from '@/lib/history-labels';
 
 /** How many events are drawn before "Afficher plus" */
 const PAGE = 30;
@@ -29,13 +30,6 @@ const ALL = 'all';
 export const HISTORY_STAGE_PARAM = 'etape';
 const AO = 'ao';
 
-/** The action's display name ("Jugement définitif"), with any free text the code carries kept after it */
-function actionLabel(action: string) {
-  const [first, ...rest] = action.split(' ');
-  const display = HISTORY_ACTION_DISPLAY_NAMES[first as keyof typeof HISTORY_ACTIONS] || first;
-  const text = rest.length > 0 ? `${display} ${rest.join(' ')}` : display;
-  return text.charAt(0).toUpperCase() + text.slice(1);
-}
 
 /** The day of a record time (a UTC instant) or of an action date (a calendar day, no time zone) */
 const dayKey = (value: Date | string, isUTC = true) => formatDateTime(value, 'yyyy-MM-dd', isUTC);

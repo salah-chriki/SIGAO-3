@@ -8,11 +8,7 @@ import { useToast } from '@/hooks/use-toast';
 import { useErrorHandler } from '@/hooks/useErrorHandler';
 import { useProjectStore } from '@/stores/project-store';
 import { useNotificationStore } from '@/stores/notification-store';
-import { useProjectMasterStore } from '@/stores/project-master-store';
-import { useDirectionStore } from '@/stores/direction-store';
-import { useDivisionStore } from '@/stores/division-store';
 import { ActionDialogWithDate } from '@/components/shared/action-dialog-with-date';
-import { useAuthStore } from '@/stores/auth-store';
 import { HISTORY_ACTIONS, PROJECT_STAGES } from '@/lib/organization';
 import { toApiDate } from '@/lib/formatDateTime';
 import { Tabs } from '@/components/ui/tabs';
@@ -30,6 +26,7 @@ import { DecisionSummary } from './decision-summary';
 import { useDocumentStore } from '@/stores/document-store';
 import { ProvisionalTimeline } from './provisional-timeline';
 import { hasUserPermission } from '@/lib/user-permissions';
+import { logger } from '@/lib/logger';
 
 interface SbDaoViewProps {
   project: Project;
@@ -39,22 +36,13 @@ interface SbDaoViewProps {
 export default function SbDaoView({ project, user }: SbDaoViewProps) {
   const { updateProject } = useProjectStore();
   const { addNotification } = useNotificationStore();
-  const { projectMasters } = useProjectMasterStore();
-  const { directions } = useDirectionStore();
-  const { divisions } = useDivisionStore();
-  const { allUsers } = useAuthStore();
 
-  const projectMaster = projectMasters.find(pm => pm.id === project.projectMasterId);
-  const [sbComments, setSbComments] = useState('');
   const canViewHistory = user.role === 'Admin' || hasUserPermission(user, 'AccessAOHistory');
   const tabs: DaoTab[] = canViewHistory ? ['actions', 'dao', 'timeline', 'history'] : ['actions', 'dao', 'timeline'];
   const [activeTab, setActiveTab] = useDaoTab(tabs);
-  const [isLoading, setIsLoading] = useState(false);
   const { toast } = useToast();
   const { handleApiError, showSuccess } = useErrorHandler();
 
-  const directionAbbrMap = useMemo(() => new Map(directions.map(d => [d.id, d.abbreviation])), [directions]);
-  const divisionAbbrMap = useMemo(() => new Map(divisions.map(d => [d.id, d.abbreviation])), [divisions]);
 
   // Get markets that need SB budget approval (ST signed, not yet budget approved)
   // Same rule as the inbox and the tab's "à vous" dot: after the ST's signature and the SM's approval
@@ -81,7 +69,7 @@ export default function SbDaoView({ project, user }: SbDaoViewProps) {
         if (!cancelled) setDocumentsLoadFailed(false);
       })
       .catch(error => {
-        console.warn('Failed to load DAO documents for the estimation:', error);
+        logger.warn('Failed to load DAO documents for the estimation:', error);
         if (!cancelled) setDocumentsLoadFailed(true);
       });
     return () => {
@@ -116,7 +104,6 @@ export default function SbDaoView({ project, user }: SbDaoViewProps) {
     const targetMarket = project.markets?.find(m => m.id === marketId || m.reference === marketId);
     if (!targetMarket?.contract) return false;
 
-    setIsLoading(true);
     try {
       // Update the specific market's contract
       const updatedMarkets = project.markets!.map(m => {
@@ -145,20 +132,14 @@ export default function SbDaoView({ project, user }: SbDaoViewProps) {
       };
       await updateProject(updatedProject);
 
-      await addNotification({
-        userRole: 'SM',
-        actorId: user.id,
-        projectId: project.id!,
-        message: `Le budget pour le marché "${targetMarket.reference}" a été approuvé.`,
-      });
-
-      showSuccess('Approuvé!', `L’engagement budgétaire pour ${targetMarket.reference} a été approuvé.`);
+      showSuccess(
+        'Engagement budgétaire approuvé',
+        `Marché ${targetMarket.reference} : le Service Marché peut poursuivre la contractualisation (visa ou notification au prestataire).`
+      );
       return true;
     } catch (error) {
-      handleApiError(error, "approbation de l’engagement budgétaire");
+      handleApiError(error, 'approbation de l’engagement budgétaire');
       return false;
-    } finally {
-      setIsLoading(false);
     }
   };
 
@@ -175,7 +156,6 @@ export default function SbDaoView({ project, user }: SbDaoViewProps) {
     const targetMarket = project.markets?.find(m => m.id === marketId || m.reference === marketId);
     if (!targetMarket?.contract) return false;
 
-    setIsLoading(true);
     try {
       // Update the specific market's contract
       const updatedMarkets = project.markets!.map(m => {
@@ -205,6 +185,7 @@ export default function SbDaoView({ project, user }: SbDaoViewProps) {
       };
       await updateProject(updatedProject);
 
+      // a refusal opens no new step, so the server sends nothing: tell the SM here
       await addNotification({
         userRole: 'SM',
         actorId: user.id,
@@ -212,19 +193,19 @@ export default function SbDaoView({ project, user }: SbDaoViewProps) {
         message: `Le budget pour le marché "${targetMarket.reference}" a été rejeté.`,
       });
 
-      showSuccess('Rejeté', `L’engagement budgétaire pour ${targetMarket.reference} a été rejeté.`);
+      showSuccess(
+        'Engagement budgétaire refusé',
+        `Marché ${targetMarket.reference} : votre refus et son motif sont transmis au Service Marché, qui doit régulariser le marché.`
+      );
       return true;
     } catch (error) {
-      handleApiError(error, "rejet de l’engagement budgétaire");
+      handleApiError(error, 'rejet de l’engagement budgétaire');
       return false;
-    } finally {
-      setIsLoading(false);
     }
   };
 
   const handleValidateEstimation = async (submissionDate: Date, comments: string): Promise<boolean> => {
     if (!passesConsultationGate()) return false;
-    setIsLoading(true);
     try {
       // Mark the latest untreated revision as treated (sorted by date)
       const updatedRevisions = [...(project.dao.revisions || [])];
@@ -261,20 +242,14 @@ export default function SbDaoView({ project, user }: SbDaoViewProps) {
       };
       await updateProject(updatedProject);
 
-      await addNotification({
-        userRole: 'SM',
-        actorId: user.id,
-        projectId: project.id!,
-        message: `L’estimation de l’appel d’offres "${project.name}" a été validée par le SB. Prêt pour publication.`,
-      });
-
-      showSuccess('Validé!', "L’estimation a été validée. L’appel d’offres est transmis au SM pour publication.");
+      showSuccess(
+        'Estimation validée',
+        'Le dossier passe au Service Marché, qui doit signer, publier puis transmettre l’appel d’offres à la commission.'
+      );
       return true;
     } catch (error) {
-      handleApiError(error, "validation de l’estimation");
+      handleApiError(error, 'validation de l’estimation');
       return false;
-    } finally {
-      setIsLoading(false);
     }
   };
 
@@ -288,7 +263,6 @@ export default function SbDaoView({ project, user }: SbDaoViewProps) {
       return false;
     }
     if (!passesConsultationGate()) return false;
-    setIsLoading(true);
     try {
       // Advisory reject: the DAO still moves to the SM for publication. The SB's
       // objection is recorded via a history entry + a revision note, so the SM
@@ -316,20 +290,14 @@ export default function SbDaoView({ project, user }: SbDaoViewProps) {
       };
       await updateProject(updatedProject);
 
-      await addNotification({
-        userRole: 'SM',
-        actorId: user.id,
-        projectId: project.id!,
-        message: `Le SB a émis une réserve sur l’estimation de l’appel d’offres "${project.name}". À examiner avant publication.`,
-      });
-
-      showSuccess('Réserve enregistrée', "La réserve du SB sur l’estimation a été transmise au SM pour décision.");
+      showSuccess(
+        'Réserve enregistrée',
+        'Votre réserve est transmise au Service Marché : il décide de publier malgré elle (avec une justification) ou de faire corriger le DAO.'
+      );
       return true;
     } catch (error) {
-      handleApiError(error, "rejet de l’estimation");
+      handleApiError(error, 'rejet de l’estimation');
       return false;
-    } finally {
-      setIsLoading(false);
     }
   };
 

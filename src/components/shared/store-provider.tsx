@@ -33,7 +33,7 @@ function SessionRestorePlaceholder() {
   }, []);
 
   // No segment layout has mounted yet, so the frame the route's skeleton expects is drawn here
-  const { frame, render } = skeletonForPath(pathname);
+  const { frame, render, layout } = skeletonForPath(pathname);
 
   if (!visible) return null;
 
@@ -48,7 +48,9 @@ function SessionRestorePlaceholder() {
   );
   // The notice announces the load, so the page skeleton under it stays silent
   const skeleton = (
-    <LoadingRegionScope>{frame === 'main' ? <div className={APP_MAIN_FRAME}>{render()}</div> : render()}</LoadingRegionScope>
+    <LoadingRegionScope>
+      {frame === 'main' ? <div className={APP_MAIN_FRAME}>{layout ? layout(render()) : render()}</div> : render()}
+    </LoadingRegionScope>
   );
 
   if (frame === 'standalone') {

@@ -12,9 +12,6 @@ import { useToast } from '@/hooks/use-toast';
 import { useErrorHandler } from '@/hooks/useErrorHandler';
 import { useProjectStore } from '@/stores/project-store';
 import { useNotificationStore } from '@/stores/notification-store';
-import { useProjectMasterStore } from '@/stores/project-master-store';
-import { useDirectionStore } from '@/stores/direction-store';
-import { useDivisionStore } from '@/stores/division-store';
 import { ActionDialogWithDate } from '@/components/shared/action-dialog-with-date';
 import { toApiDate } from '@/lib/formatDateTime';
 import { Tabs } from '@/components/ui/tabs';
@@ -35,14 +32,8 @@ export default function SorDaoView({ project, user }: SorDaoViewProps) {
   const updateProject = useProjectStore(state => state.updateProject);
 
   const { addNotification } = useNotificationStore();
-  const { projectMasters } = useProjectMasterStore();
-  const { directions } = useDirectionStore();
-  const { divisions } = useDivisionStore();
 
-  const directionAbbrMap = useMemo(() => new Map(directions.map(d => [d.id, d.abbreviation])), [directions]);
-  const divisionAbbrMap = useMemo(() => new Map(divisions.map(d => [d.id, d.abbreviation])), [divisions]);
 
-  const projectMaster = projectMasters.find(pm => pm.id === project.projectMasterId);
   // Get awarded bids from lots (new architecture)
   const awardedBids = useMemo(() => {
     return project.dao.lots
@@ -182,7 +173,7 @@ export default function SorDaoView({ project, user }: SorDaoViewProps) {
 
             <div className="space-y-6">
               <Card className="border-info-border bg-info-subtle">
-                <CardContent className="pt-6">
+                <CardContent>
                   <div className="flex items-start gap-4">
                     <div className="p-2 bg-info-subtle rounded-full">
                       <FileText className="h-5 w-5 text-info" />
@@ -204,8 +195,8 @@ export default function SorDaoView({ project, user }: SorDaoViewProps) {
                 </CardContent>
               </Card>
 
-              <Card className="overflow-hidden shadow-lg bg-card backdrop-blur-sm">
-                <CardHeader className="pb-4">
+              <Card className="overflow-hidden">
+                <CardHeader>
                   <div className="flex items-center gap-3">
                     <div className="p-2 bg-primary-subtle rounded-lg">
                       <MessageSquare className="h-5 w-5 text-primary" />
@@ -240,11 +231,11 @@ export default function SorDaoView({ project, user }: SorDaoViewProps) {
                     )}
                   </div>
                 </CardContent>
-                <CardFooter className="flex flex-row gap-4 pt-6 bg-muted-subtle border-t">
+                <CardFooter className="flex-row gap-4 border-t bg-muted-subtle pt-4 sm:pt-6">
                   <ActionDialogWithDate
                     triggerButton={
                       <Button className="flex-1 h-11 font-semibold shadow-sm" variant="success" loading={isLoading}>
-                        <Check className="mr-2 h-5 w-5" />
+                        <Check className="h-5 w-5" />
                         Valider et transmettre
                       </Button>
                     }
@@ -264,7 +255,7 @@ export default function SorDaoView({ project, user }: SorDaoViewProps) {
                         disabled={!comments}
                         loading={isLoading}
                       >
-                        <X className="mr-2 h-5 w-5" />
+                        <X className="h-5 w-5" />
                         Rejeter le dossier
                       </Button>
                     }

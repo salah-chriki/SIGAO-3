@@ -1,6 +1,7 @@
 import { create } from 'zustand';
 import type { Division } from '@/lib/types';
 import { getDivisions } from '@/lib/data';
+import { logger } from '@/lib/logger';
 
 interface DivisionState {
   divisions: Division[];
@@ -24,10 +25,10 @@ export const useDivisionStore = create<DivisionState>((set, get) => ({
       const divisions = await (preloaded ?? getDivisions());
       set({ divisions, _hydrated: true });
     } catch (error) {
-      console.error('Error in fetchDivisions:', error);
+      logger.error('Error in fetchDivisions:', error);
       // If it's an authentication error, don't mark as hydrated so it can retry later
       if (error instanceof Error && error.message.includes('401')) {
-        console.warn('Authentication required for divisions. Will retry when authenticated.');
+        logger.warn('Authentication required for divisions. Will retry when authenticated.');
         return;
       }
       // For other errors, still mark as hydrated to prevent infinite retries

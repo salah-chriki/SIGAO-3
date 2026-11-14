@@ -1,4 +1,4 @@
-import { request, type APIRequestContext } from '@playwright/test';
+import { request } from '@playwright/test';
 import { API_URL, BASE_URL, TestUser } from '../fixtures/test-users';
 
 export interface AuthResult {

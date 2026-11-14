@@ -40,7 +40,9 @@ const TASKS: InboxTask[] = [
   ...Array.from({ length: 18 }, (_, k) => task(k + 6)),
 ];
 
-const refs = () => screen.getAllByRole('rowheader').map(c => within(c).getByRole('link').textContent);
+// The row link holds the reference then the title: read the reference part
+const refs = () =>
+  screen.getAllByRole('rowheader').map(c => within(c).getByRole('link').querySelector('[data-reference]')?.textContent);
 const show = () => render(<TaskInbox title="Dossiers en attente de votre action" tasks={TASKS} />);
 
 describe('TaskInbox', () => {
@@ -82,13 +84,29 @@ describe('TaskInbox', () => {
   });
 
   it('hides filters that would show nothing', () => {
-    render(<TaskInbox title="Inbox" tasks={[task(1), task(2)]} />);
+    render(<TaskInbox title="Inbox" tasks={[task(1), task(2), task(3, { kind: 'correction' })]} />);
     const group = screen.getByRole('group', { name: 'Filtrer les dossiers' });
     expect(
       within(group)
         .getAllByRole('button')
         .map(b => b.textContent)
-    ).toEqual(['Tous2']);
+    ).toEqual(['Tous3', 'Retournés1']);
+  });
+
+  it('shows no filter buttons or search for a short list with nothing to filter', () => {
+    render(<TaskInbox title="Inbox" tasks={[task(1), task(2)]} />);
+    // "Tous" alone would filter nothing, and two rows need no search
+    expect(screen.queryByRole('group', { name: 'Filtrer les dossiers' })).toBeNull();
+    expect(screen.queryByRole('searchbox')).toBeNull();
+    expect(screen.getAllByRole('rowheader')).toHaveLength(2);
+  });
+
+  it('names every row the same way: reference then title, or the title alone', () => {
+    render(<TaskInbox title="Inbox" tasks={[task(1), task(2, { reference: undefined, title: 'Sans référence' })]} />);
+    const links = within(screen.getByRole('table')).getAllByRole('link');
+    expect(links[0]).toHaveTextContent('AO-2026-001Dossier 1');
+    expect(links[0]).toHaveAttribute('href', '/dao/p1?tab=action');
+    expect(links[1]).toHaveTextContent(/^Sans référence$/);
   });
 
   it('searches reference, title and action, ignoring accents and case', async () => {

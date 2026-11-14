@@ -49,7 +49,7 @@ export function DaoStatusStrip({ project, user, now = new Date() }: { project: P
     <section
       aria-labelledby="dao-status-heading"
       className={cn(
-        'flex flex-col gap-3 rounded-lg border bg-white p-4 md:flex-row md:items-start md:justify-between md:gap-6',
+        'flex flex-col gap-3 rounded-lg border bg-card p-4 md:flex-row md:items-start md:justify-between md:gap-6',
         isMine && 'border-primary-border'
       )}
     >

@@ -16,19 +16,19 @@ Titre de l’appel d’offres (obligatoire)
 Projet associé (obligatoire)
 [button: Programme froid 2026]
 Direction
-Reprise du projet associé.
 [text: Direction = "DA"]
-Division
 Reprise du projet associé.
+Division
 [text: Division = "DivA"]
+Reprise du projet associé.
 Lots (obligatoire)
 Lot 1
 [button: Supprimer le lot 1]
 Titre du lot (obligatoire)
 [text: Titre du lot* (obligatoire) = "Chambres froides A"]
 Montant estimé (MAD) (obligatoire)
-En chiffres, décimales après une virgule : 1 250 000,50
 [text: Montant estimé (MAD)* (obligatoire) = "200000"]
+En chiffres, décimales après une virgule : 1 250 000,50
 Description du lot
 [textarea: Description du lot = "Bloc A"]
 Lot 2
@@ -36,8 +36,8 @@ Lot 2
 Titre du lot (obligatoire)
 [text: Titre du lot* (obligatoire) = "Chambres froides B"]
 Montant estimé (MAD) (obligatoire)
-En chiffres, décimales après une virgule : 1 250 000,50
 [text: Montant estimé (MAD)* (obligatoire) = "100000"]
+En chiffres, décimales après une virgule : 1 250 000,50
 Description du lot
 [textarea: Description du lot = "Bloc B"]
 [button: Ajouter un lot]
@@ -46,6 +46,7 @@ Priorité
 [button: Moyenne]
 Date prévue pour le lancement (obligatoire)
 [date: Date prévue pour le lancement* (obligatoire) = "2026-04-01"]
+Date déjà passée : les jalons de l’échéancier calculés à partir d’elle seront affichés en retard.
 Nature des travaux
 [button: Travaux]
 Mode de passation
@@ -105,7 +106,7 @@ Pièce manquante : Avis de l’appel d’offre.
           },
         ],
         "toasts": [
-          "[default] Succès — Brouillon enregistré avec succès.",
+          "[default] Brouillon enregistré — Vos modifications sont enregistrées sur le serveur. Le DAO reste à soumettre au Service Marché.",
         ],
       },
       "Supprimer le lot 1": {
@@ -134,19 +135,19 @@ Titre de l’appel d’offres (obligatoire)
 Projet associé (obligatoire)
 [button: Programme froid 2026]
 Direction
-Reprise du projet associé.
 [text: Direction = "DA"]
-Division
 Reprise du projet associé.
+Division
 [text: Division = "DivA"]
+Reprise du projet associé.
 Lots (obligatoire)
 Lot 1
 [button: Supprimer le lot 1]
 Titre du lot (obligatoire)
 [text: Titre du lot* (obligatoire) = "Chambres froides A"]
 Montant estimé (MAD) (obligatoire)
-En chiffres, décimales après une virgule : 1 250 000,50
 [text: Montant estimé (MAD)* (obligatoire) = "200000"]
+En chiffres, décimales après une virgule : 1 250 000,50
 Description du lot
 [textarea: Description du lot = "Bloc A"]
 Lot 2
@@ -154,8 +155,8 @@ Lot 2
 Titre du lot (obligatoire)
 [text: Titre du lot* (obligatoire) = "Chambres froides B"]
 Montant estimé (MAD) (obligatoire)
-En chiffres, décimales après une virgule : 1 250 000,50
 [text: Montant estimé (MAD)* (obligatoire) = "100000"]
+En chiffres, décimales après une virgule : 1 250 000,50
 Description du lot
 [textarea: Description du lot = "Bloc B"]
 [button: Ajouter un lot]
@@ -164,6 +165,7 @@ Priorité
 [button: Moyenne]
 Date prévue pour le lancement (obligatoire)
 [date: Date prévue pour le lancement* (obligatoire) = "2026-04-01"]
+Date déjà passée : les jalons de l’échéancier calculés à partir d’elle seront affichés en retard.
 Nature des travaux
 [button: Travaux]
 Mode de passation
@@ -223,7 +225,7 @@ Pièce manquante : Avis de l’appel d’offre.
           },
         ],
         "toasts": [
-          "[default] Succès — Brouillon enregistré avec succès.",
+          "[default] Brouillon enregistré — Vos modifications sont enregistrées sur le serveur. Le DAO reste à soumettre au Service Marché.",
         ],
       },
       "Supprimer le lot 1": {
@@ -1071,8 +1073,8 @@ Après votre signature , le Service Marché approuve le marché, puis le Service
 Vérifiez le récapitulatif et la date avant de signer.
 Lots Chambres froides A Attributaires Lot 1 : Alpha 1 (180 000,00 MAD) Montant attribué 180 000,00 MAD
 Date de l’action (obligatoire)
-Entre le 03/02/2026 et aujourd’hui.
 [date: Date de l’action* (obligatoire) = "2026-04-15"]
+Entre le 03/02/2026 et aujourd’hui.
 [button: Annuler]
 [button: Signer le marché]
 [button: Fermer]",
@@ -1096,18 +1098,9 @@ Entre le 03/02/2026 et aujourd’hui.
               },
             ],
           },
-          {
-            "POST": "notifications",
-            "body": {
-              "actorId": "st1",
-              "message": "Le contrat pour le marché "M-001/2026" attend l’engagement budgétaire.",
-              "projectId": "p1",
-              "userRole": "SB",
-            },
-          },
         ],
         "toasts": [
-          "[default] Signé! — Signature technique appliquée pour M-001/2026. Le contrat est transmis pour engagement budgétaire.",
+          "[default] Signature technique enregistrée — Marché M-001/2026 : le Service Marché doit maintenant l’approuver, puis le Service Budget engager la dépense.",
         ],
       },
       "Signer #2": {
@@ -1117,8 +1110,8 @@ Entre le 03/02/2026 et aujourd’hui.
 Vérifiez le récapitulatif et la date avant de signer.
 Lots Chambres froides B Attributaires Lot 2 : Beta 2 (95 000,00 MAD) Montant attribué 95 000,00 MAD
 Date de l’action (obligatoire)
-Entre le 03/02/2026 et aujourd’hui.
 [date: Date de l’action* (obligatoire) = "2026-04-15"]
+Entre le 03/02/2026 et aujourd’hui.
 [button: Annuler]
 [button: Signer le marché]
 [button: Fermer]",
@@ -1142,18 +1135,9 @@ Entre le 03/02/2026 et aujourd’hui.
               },
             ],
           },
-          {
-            "POST": "notifications",
-            "body": {
-              "actorId": "st1",
-              "message": "Le contrat pour le marché "M-002/2026" attend l’engagement budgétaire.",
-              "projectId": "p1",
-              "userRole": "SB",
-            },
-          },
         ],
         "toasts": [
-          "[default] Signé! — Signature technique appliquée pour M-002/2026. Le contrat est transmis pour engagement budgétaire.",
+          "[default] Signature technique enregistrée — Marché M-002/2026 : le Service Marché doit maintenant l’approuver, puis le Service Budget engager la dépense.",
         ],
       },
     },
@@ -1194,8 +1178,8 @@ Après votre signature , le Service Marché approuve le marché, puis le Service
 Vérifiez le récapitulatif et la date avant de signer.
 Lots Chambres froides A Attributaires Lot 1 : Alpha 1 (180 000,00 MAD) Montant attribué 180 000,00 MAD
 Date de l’action (obligatoire)
-Entre le 03/02/2026 et aujourd’hui.
 [date: Date de l’action* (obligatoire) = "2026-04-15"]
+Entre le 03/02/2026 et aujourd’hui.
 [button: Annuler]
 [button: Signer le marché]
 [button: Fermer]",
@@ -1219,18 +1203,9 @@ Entre le 03/02/2026 et aujourd’hui.
               },
             ],
           },
-          {
-            "POST": "notifications",
-            "body": {
-              "actorId": "st1",
-              "message": "Le contrat pour le marché "M-001/2026" attend l’engagement budgétaire.",
-              "projectId": "p1",
-              "userRole": "SB",
-            },
-          },
         ],
         "toasts": [
-          "[default] Signé! — Signature technique appliquée pour M-001/2026. Le contrat est transmis pour engagement budgétaire.",
+          "[default] Signature technique enregistrée — Marché M-001/2026 : le Service Marché doit maintenant l’approuver, puis le Service Budget engager la dépense.",
         ],
       },
       "Signer #2": {
@@ -1240,8 +1215,8 @@ Entre le 03/02/2026 et aujourd’hui.
 Vérifiez le récapitulatif et la date avant de signer.
 Lots Chambres froides B Attributaires Lot 2 : Beta 2 (95 000,00 MAD) Montant attribué 95 000,00 MAD
 Date de l’action (obligatoire)
-Entre le 03/02/2026 et aujourd’hui.
 [date: Date de l’action* (obligatoire) = "2026-04-15"]
+Entre le 03/02/2026 et aujourd’hui.
 [button: Annuler]
 [button: Signer le marché]
 [button: Fermer]",
@@ -1265,18 +1240,9 @@ Entre le 03/02/2026 et aujourd’hui.
               },
             ],
           },
-          {
-            "POST": "notifications",
-            "body": {
-              "actorId": "st1",
-              "message": "Le contrat pour le marché "M-002/2026" attend l’engagement budgétaire.",
-              "projectId": "p1",
-              "userRole": "SB",
-            },
-          },
         ],
         "toasts": [
-          "[default] Signé! — Signature technique appliquée pour M-002/2026. Le contrat est transmis pour engagement budgétaire.",
+          "[default] Signature technique enregistrée — Marché M-002/2026 : le Service Marché doit maintenant l’approuver, puis le Service Budget engager la dépense.",
         ],
       },
     },
@@ -1411,10 +1377,12 @@ exports[`StDaoView: outline per stage > at AWARDING 1`] = `
 ## Action
 Aucune action pour vous
 ### Rien à faire pour vous à cette étape
+Votre dernière action : DAO soumis pour validation SM , le 3 février 2026
 En ce moment Service des marchés : attribuer les lots .
 Votre prochaine intervention À l’étape « Contractualisation » : signer le(s) marché(s) (signature technique) . Vous serez notifié quand ce sera à vous.
 [button: Consulter le dossier]
-[button: Voir l’échéancier]"
+[button: Voir l’échéancier]
+[link: Mes autres tâches]"
 `;
 
 exports[`StDaoView: outline per stage > at CLOSED 1`] = `
@@ -1472,19 +1440,19 @@ Titre de l’appel d’offres (obligatoire)
 Projet associé (obligatoire)
 [button: Programme froid 2026]
 Direction
-Reprise du projet associé.
 [text: Direction = "DA"]
-Division
 Reprise du projet associé.
+Division
 [text: Division = "DivA"]
+Reprise du projet associé.
 Lots (obligatoire)
 Lot 1
 [button: Supprimer le lot 1]
 Titre du lot (obligatoire)
 [text: Titre du lot* (obligatoire) = "Chambres froides A"]
 Montant estimé (MAD) (obligatoire)
-En chiffres, décimales après une virgule : 1 250 000,50
 [text: Montant estimé (MAD)* (obligatoire) = "200000"]
+En chiffres, décimales après une virgule : 1 250 000,50
 Description du lot
 [textarea: Description du lot = "Bloc A"]
 Lot 2
@@ -1492,8 +1460,8 @@ Lot 2
 Titre du lot (obligatoire)
 [text: Titre du lot* (obligatoire) = "Chambres froides B"]
 Montant estimé (MAD) (obligatoire)
-En chiffres, décimales après une virgule : 1 250 000,50
 [text: Montant estimé (MAD)* (obligatoire) = "100000"]
+En chiffres, décimales après une virgule : 1 250 000,50
 Description du lot
 [textarea: Description du lot = "Bloc B"]
 [button: Ajouter un lot]
@@ -1502,6 +1470,7 @@ Priorité
 [button: Moyenne]
 Date prévue pour le lancement (obligatoire)
 [date: Date prévue pour le lancement* (obligatoire) = "2026-04-01"]
+Date déjà passée : les jalons de l’échéancier calculés à partir d’elle seront affichés en retard.
 Nature des travaux
 [button: Travaux]
 Mode de passation
@@ -1554,10 +1523,12 @@ exports[`StDaoView: outline per stage > at READY_FOR_PUBLICATION 1`] = `
 ## Action
 Aucune action pour vous
 ### Rien à faire pour vous à cette étape
+Votre dernière action : DAO soumis pour validation SM , le 3 février 2026
 En ce moment Service des marchés : signer, publier et transmettre l’appel d’offres .
 Votre prochaine intervention À l’étape « Contractualisation » : signer le(s) marché(s) (signature technique) . Vous serez notifié quand ce sera à vous.
 [button: Consulter le dossier]
-[button: Voir l’échéancier]"
+[button: Voir l’échéancier]
+[link: Mes autres tâches]"
 `;
 
 exports[`StDaoView: outline per stage > at RECEPTION 1`] = `
@@ -1582,10 +1553,12 @@ exports[`StDaoView: outline per stage > at TENDERING 1`] = `
 ## Action
 Aucune action pour vous
 ### Rien à faire pour vous à cette étape
+Votre dernière action : DAO soumis pour validation SM , le 3 février 2026
 En ce moment Service des marchés : clôturer l’appel d’offres et passer à l’attribution .
 Votre prochaine intervention À l’étape « Contractualisation » : signer le(s) marché(s) (signature technique) . Vous serez notifié quand ce sera à vous.
 [button: Consulter le dossier]
-[button: Voir l’échéancier]"
+[button: Voir l’échéancier]
+[link: Mes autres tâches]"
 `;
 
 exports[`StDaoView: outline per stage > at VALIDATION_CE 1`] = `
@@ -1596,10 +1569,12 @@ exports[`StDaoView: outline per stage > at VALIDATION_CE 1`] = `
 ## Action
 Aucune action pour vous
 ### Rien à faire pour vous à cette étape
+Votre dernière action : DAO soumis pour validation SM , le 3 février 2026
 En ce moment Contrôleur d’État : examiner et valider le DAO .
 Votre prochaine intervention À l’étape « Contractualisation » : signer le(s) marché(s) (signature technique) . Vous serez notifié quand ce sera à vous.
 [button: Consulter le dossier]
-[button: Voir l’échéancier]"
+[button: Voir l’échéancier]
+[link: Mes autres tâches]"
 `;
 
 exports[`StDaoView: outline per stage > at VALIDATION_ESTIMATION_SB 1`] = `
@@ -1610,10 +1585,12 @@ exports[`StDaoView: outline per stage > at VALIDATION_ESTIMATION_SB 1`] = `
 ## Action
 Aucune action pour vous
 ### Rien à faire pour vous à cette étape
+Votre dernière action : DAO soumis pour validation SM , le 3 février 2026
 En ce moment Service budget : valider l’estimation .
 Votre prochaine intervention À l’étape « Contractualisation » : signer le(s) marché(s) (signature technique) . Vous serez notifié quand ce sera à vous.
 [button: Consulter le dossier]
-[button: Voir l’échéancier]"
+[button: Voir l’échéancier]
+[link: Mes autres tâches]"
 `;
 
 exports[`StDaoView: outline per stage > at VALIDATION_SM 1`] = `
@@ -1624,10 +1601,12 @@ exports[`StDaoView: outline per stage > at VALIDATION_SM 1`] = `
 ## Action
 Aucune action pour vous
 ### Rien à faire pour vous à cette étape
+Votre dernière action : DAO soumis pour validation SM , le 3 février 2026
 En ce moment Service des marchés : valider le DAO .
 Votre prochaine intervention À l’étape « Contractualisation » : signer le(s) marché(s) (signature technique) . Vous serez notifié quand ce sera à vous.
 [button: Consulter le dossier]
-[button: Voir l’échéancier]"
+[button: Voir l’échéancier]
+[link: Mes autres tâches]"
 `;
 
 exports[`StDaoView: outline per stage > with SM revisions on the draft 1`] = `
@@ -1646,19 +1625,19 @@ Titre de l’appel d’offres (obligatoire)
 Projet associé (obligatoire)
 [button: Programme froid 2026]
 Direction
-Reprise du projet associé.
 [text: Direction = "DA"]
-Division
 Reprise du projet associé.
+Division
 [text: Division = "DivA"]
+Reprise du projet associé.
 Lots (obligatoire)
 Lot 1
 [button: Supprimer le lot 1]
 Titre du lot (obligatoire)
 [text: Titre du lot* (obligatoire) = "Chambres froides A"]
 Montant estimé (MAD) (obligatoire)
-En chiffres, décimales après une virgule : 1 250 000,50
 [text: Montant estimé (MAD)* (obligatoire) = "200000"]
+En chiffres, décimales après une virgule : 1 250 000,50
 Description du lot
 [textarea: Description du lot = "Bloc A"]
 Lot 2
@@ -1666,8 +1645,8 @@ Lot 2
 Titre du lot (obligatoire)
 [text: Titre du lot* (obligatoire) = "Chambres froides B"]
 Montant estimé (MAD) (obligatoire)
-En chiffres, décimales après une virgule : 1 250 000,50
 [text: Montant estimé (MAD)* (obligatoire) = "100000"]
+En chiffres, décimales après une virgule : 1 250 000,50
 Description du lot
 [textarea: Description du lot = "Bloc B"]
 [button: Ajouter un lot]
@@ -1676,6 +1655,7 @@ Priorité
 [button: Moyenne]
 Date prévue pour le lancement (obligatoire)
 [date: Date prévue pour le lancement* (obligatoire) = "2026-04-01"]
+Date déjà passée : les jalons de l’échéancier calculés à partir d’elle seront affichés en retard.
 Nature des travaux
 [button: Travaux]
 Mode de passation
@@ -1735,7 +1715,7 @@ exports[`StDaoView: the draft form > Save is disabled until something changes, t
     },
   ],
   "toasts": [
-    "[default] Succès — Brouillon enregistré avec succès.",
+    "[default] Brouillon enregistré — Vos modifications sont enregistrées sur le serveur. Le DAO reste à soumettre au Service Marché.",
   ],
 }
 `;
@@ -1755,19 +1735,19 @@ Titre de l’appel d’offres (obligatoire)
 Projet associé (obligatoire)
 [button: Programme eau 2026]
 Direction
-Reprise du projet associé.
 [text: Direction = "DA"]
-Division
 Reprise du projet associé.
+Division
 [text: Division = "DivA"]
+Reprise du projet associé.
 Lots (obligatoire)
 Lot 1
 [button: Supprimer le lot 1]
 Titre du lot (obligatoire)
 [text: Titre du lot* (obligatoire) = "Chambres froides A"]
 Montant estimé (MAD) (obligatoire)
-En chiffres, décimales après une virgule : 1 250 000,50
 [text: Montant estimé (MAD)* (obligatoire) = "200000"]
+En chiffres, décimales après une virgule : 1 250 000,50
 Description du lot
 [textarea: Description du lot = "Bloc A"]
 Lot 2
@@ -1775,8 +1755,8 @@ Lot 2
 Titre du lot (obligatoire)
 [text: Titre du lot* (obligatoire) = "Chambres froides B"]
 Montant estimé (MAD) (obligatoire)
-En chiffres, décimales après une virgule : 1 250 000,50
 [text: Montant estimé (MAD)* (obligatoire) = "100000"]
+En chiffres, décimales après une virgule : 1 250 000,50
 Description du lot
 [textarea: Description du lot = "Bloc B"]
 [button: Ajouter un lot]
@@ -1851,18 +1831,9 @@ exports[`StDaoView: the draft form > submit for validation with every required d
         },
       ],
     },
-    {
-      "POST": "notifications",
-      "body": {
-        "actorId": "st1",
-        "message": "Le DAO "Nettoyage des chambres froides" vous a été soumis pour validation.",
-        "projectId": "p1",
-        "userRole": "SM",
-      },
-    },
   ],
   "toasts": [
-    "[default] Soumis! — Le projet a été envoyé au Service Marché pour validation.",
+    "[default] DAO soumis au Service Marché — Le Service Marché va le vérifier, puis le transmettre au Contrôle d’État ou vous le retourner avec ses remarques.",
   ],
 }
 `;

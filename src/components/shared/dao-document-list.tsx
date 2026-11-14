@@ -12,6 +12,8 @@ import { mapCategoryToFrontend } from '@/lib/document-category-mapping';
 import { DocumentOwnershipProvider } from '@/lib/document-ownership-context';
 import { OwnershipBadge } from '@/components/shared/document-management/ownership-badge';
 import { useDocumentConsultation } from '@/hooks/useDocumentConsultation';
+import { logger } from '@/lib/logger';
+import { DocumentRowsSkeleton, LoadingRegion } from '@/components/ui/loading-skeletons';
 
 const getFileIcon = (fileName?: string) => {
   if (!fileName) return <Paperclip className="h-5 w-5 text-muted-foreground" />;
@@ -42,13 +44,11 @@ const formatFileSize = (bytes?: number): string => {
 interface DaoDocumentListProps {
   title?: string;
   documents?: Document[]; // Add documents prop
-  showValidation?: boolean; // Show validation controls
 }
 
 function DaoDocumentListContent({
   title = 'Documents',
   documents: propDocuments,
-  showValidation = false,
 }: DaoDocumentListProps) {
   const params = useParams<{ id: string }>();
   const daoId = params?.id;
@@ -73,7 +73,7 @@ function DaoDocumentListContent({
       toast({
         variant: 'destructive',
         title: 'Erreur de téléchargement',
-        description: "Ce document n’est pas disponible pour le téléchargement.",
+        description: 'Ce document n’est pas disponible pour le téléchargement.',
       });
       return;
     }
@@ -83,7 +83,7 @@ function DaoDocumentListContent({
 
     const success = await downloadFile(downloadUrl, filename, {
       onError: error => {
-        console.error('Download error:', error);
+        logger.error('Download error:', error);
         toast({
           variant: 'destructive',
           title: 'Échec du téléchargement',
@@ -178,7 +178,9 @@ function DaoDocumentListContent({
     return (
       <div>
         <h4 className="text-sm font-medium text-muted-foreground">{title}</h4>
-        <p className="text-sm text-muted-foreground mt-2">Chargement…</p>
+        <LoadingRegion label="Chargement des documents" className="mt-2">
+          <DocumentRowsSkeleton count={3} />
+        </LoadingRegion>
       </div>
     );
   }

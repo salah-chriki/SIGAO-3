@@ -6,6 +6,7 @@ import { ProjectCard } from '@/components/shared/project-card';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { FileSearch } from 'lucide-react';
 import { EmptyState } from '@/components/ui/empty-state';
+import { PAGE_STACK } from '@/lib/page-frames';
 
 interface SorDashboardProps {
   user: User;
@@ -18,7 +19,7 @@ export default function SorDashboard({ user }: SorDashboardProps) {
   );
 
   return (
-    <div className="space-y-8">
+    <div className={PAGE_STACK}>
       <div>
         <h2 className="text-xl font-semibold">Tableau de bord (Service Ordonnateur)</h2>
         <p className="text-muted-foreground">

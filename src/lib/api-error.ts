@@ -38,6 +38,8 @@ const KNOWN_MESSAGES: [RegExp, string][] = [
   [/project with this identifier already exists/i, 'Un projet porte déjà cet identifiant. Réessayez.'],
   [/at least one lot/i, 'Le DAO doit comporter au moins un lot.'],
   [/reference.*already (used|exists)|already used.*reference/i, 'Cette référence est déjà utilisée.'],
+  [/(direction|division) with this abbreviation already exists/i, 'Cette abréviation est déjà utilisée.'],
+  [/(direction|division) name is required/i, 'Le nom est obligatoire.'],
 ];
 
 // Already written in French by the API (workflow rules, dates): shown as they are

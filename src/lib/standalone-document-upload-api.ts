@@ -8,6 +8,7 @@ import { getApiBaseUrl } from './api-config';
 import { createAuthHeaders } from './auth-utils';
 import type { Document, DocumentCategory } from './types';
 import { mapCategoryToBackend } from './document-category-mapping'; // Import the mapping function
+import { logger } from '@/lib/logger';
 
 /**
  * Request interface matching the backend UploadDocumentRequest DTO
@@ -120,29 +121,29 @@ export async function uploadDocumentToDao(
           try {
             const errorResponse: UploadErrorResponse = JSON.parse(xhr.responseText);
             errorMessage = errorResponse.error.message || errorMessage;
-            console.error('Backend error response:', errorResponse);
-          } catch (parseError) {
+            logger.error('Backend error response:', errorResponse);
+          } catch {
             // If we can't parse the error response, use the raw response text
             if (xhr.responseText) {
               errorMessage = xhr.responseText;
-              console.error('Raw backend error response:', xhr.responseText);
+              logger.error('Raw backend error response:', xhr.responseText);
             }
           }
           reject(new Error(errorMessage));
         }
       } catch (error) {
-        console.error('Error parsing response:', error);
+        logger.error('Error parsing response:', error);
         reject(new Error(`Failed to parse response: ${xhr.responseText}`));
       }
     });
 
     xhr.addEventListener('error', () => {
-      console.error('Network error occurred during upload');
+      logger.error('Network error occurred during upload');
       reject(new Error('Network error occurred during upload'));
     });
 
     xhr.addEventListener('timeout', () => {
-      console.error('Upload timeout');
+      logger.error('Upload timeout');
       reject(new Error('Upload timeout'));
     });
 
@@ -186,7 +187,7 @@ export async function uploadMultipleDocumentsToDao(
       const result = await uploadDocumentToDao(request);
       successful.push(result);
     } catch (error) {
-      console.error('Failed to upload document:', request.name, error);
+      logger.error('Failed to upload document:', request.name, error);
       failed.push({
         request,
         error: error instanceof Error ? error : new Error('Unknown error occurred'),

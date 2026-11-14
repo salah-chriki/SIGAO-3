@@ -90,7 +90,6 @@ vi.mock('next/navigation', () => ({
   useRouter: () => ({ push: vi.fn(), replace: vi.fn(), prefetch: vi.fn() }),
   usePathname: () => '/dashboard',
 }));
-vi.mock('embla-carousel-react', () => ({ default: () => [() => {}, undefined] }));
 
 import DashboardPage from '../page';
 import { useAuthStore } from '@/stores/auth-store';

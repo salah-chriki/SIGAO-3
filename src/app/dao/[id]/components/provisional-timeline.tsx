@@ -54,6 +54,7 @@ const ROW =
  * phone each milestone stacks, with "Prévu" / "Réel" spelled out, so nothing scrolls sideways.
  */
 function MilestoneList({ milestones, label }: { milestones: ScheduleMilestone[]; label: string }) {
+  const nextIndex = milestones.findIndex(m => m.status !== 'not_required' && !m.actualDate);
   return (
     <div className="rounded-lg border">
       <div
@@ -66,18 +67,31 @@ function MilestoneList({ milestones, label }: { milestones: ScheduleMilestone[];
         <span className="text-right">Délai</span>
       </div>
       <ol aria-label={label} className="divide-y">
-        {milestones.map(milestone => {
+        {milestones.map((milestone, index) => {
           const status = statusOf(milestone);
+          // The first milestone still to reach on this track: what the dossier is working towards now
+          const isNext = index === nextIndex;
           const shifted =
             milestone.plannedDate &&
             milestone.originalDate &&
             formatDateTime(milestone.plannedDate, 'yyyy-MM-dd') !==
               formatDateTime(milestone.originalDate, 'yyyy-MM-dd');
           return (
-            <li key={milestone.label} className={cn(ROW, 'px-4 py-3 text-sm')}>
+            <li
+              key={milestone.label}
+              aria-current={isNext ? 'step' : undefined}
+              className={cn(ROW, 'px-4 py-3 text-sm', isNext && 'border-l-4 border-l-primary bg-primary-subtle pl-3')}
+            >
               <div className="flex min-w-0 items-center gap-3">
                 <MilestoneMarker status={milestone.status} />
-                <span className="min-w-0 font-medium">{milestone.label}</span>
+                <span className="min-w-0 font-medium">
+                  {milestone.label}
+                  {isNext && (
+                    <span className="ml-2 whitespace-nowrap text-xs font-semibold text-primary-text">
+                      Prochain jalon
+                    </span>
+                  )}
+                </span>
                 {/* On a phone the status sits on the label's line */}
                 <StatusBadge tone={status.tone} className="ml-auto md:hidden">
                   {status.text}

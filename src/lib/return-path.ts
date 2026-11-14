@@ -1,3 +1,5 @@
+import type { LoginReason } from '@/lib/auth-copy';
+
 /**
  * Where to send the user back after signing in. Only a path inside this app: `from` comes from the URL, so an
  * absolute or protocol-relative URL ("//evil.example") would be an open redirect.
@@ -9,9 +11,9 @@ export function safeReturnPath(from: string | null | undefined): string | null {
   return from;
 }
 
-export type LoginReason = 'expired' | 'renew';
+export type { LoginReason };
 
-/** /login?from=<path>&reason=<why>, for the session watcher and the 401 handler. */
+/** /login?from=<path>&reason=<why>, for the session watcher, the 401 handler, sign-out and the password pages. */
 export function loginUrlFor(path: string, reason?: LoginReason): string {
   const params = new URLSearchParams();
   const from = safeReturnPath(path);

@@ -149,7 +149,7 @@ export function SearchableSelect({
           id={listId}
           role="listbox"
           aria-label={searchPlaceholder.replace(/…$/, '')}
-          className="max-h-72 overflow-y-auto p-1"
+          className="max-h-72 overflow-y-auto overscroll-contain p-1"
         >
           {shown.map((option, index) => (
             <li

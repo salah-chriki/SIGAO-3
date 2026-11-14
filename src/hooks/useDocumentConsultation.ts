@@ -9,6 +9,7 @@ import type { Document } from '@/lib/types';
 import { isFlagOn } from '@/lib/feature-flags';
 import { createAuthHeaders } from '@/lib/auth-utils';
 import { invalidateAlerts } from '@/stores/alert-store';
+import { logger } from '@/lib/logger';
 
 interface ConsultationRecord {
   documentId: string;
@@ -28,7 +29,7 @@ function readConsultedIds(storageKey: string): Set<string> {
     const records: ConsultationRecord[] = JSON.parse(stored);
     return new Set(records.map(r => r.documentId));
   } catch (error) {
-    console.warn('Failed to parse consultation records:', error);
+    logger.warn('Failed to parse consultation records:', error);
     return new Set();
   }
 }
@@ -74,7 +75,7 @@ function useServerDocumentConsultation(projectId: string, active: boolean) {
       const rows: { documentId: string }[] = json?.data ?? [];
       setIds(new Set(rows.map(r => r.documentId)));
     } catch (error) {
-      console.warn('Failed to load reading records:', error);
+      logger.warn('Failed to load reading records:', error);
     }
   }, [active, projectId]);
 
@@ -105,7 +106,7 @@ function useServerDocumentConsultation(projectId: string, active: boolean) {
         recorded = true;
         invalidateAlerts(); // one piece fewer to read before validating
       } catch (error) {
-        console.warn('Failed to record the read:', error);
+        logger.warn('Failed to record the read:', error);
         // take the optimistic "read" back now, not when the refetch lands: a retry must not find it already read
         setIds(prev => {
           const next = new Set(prev);
@@ -121,10 +122,7 @@ function useServerDocumentConsultation(projectId: string, active: boolean) {
 
   const isConsulted = useCallback((documentId: string) => ids.has(documentId), [ids]);
   const getConsultedIds = useCallback(() => ids, [ids]);
-  const areAllConsulted = useCallback(
-    (documents: Document[]) => documents.every(doc => ids.has(doc.id || '')),
-    [ids]
-  );
+  const areAllConsulted = useCallback((documents: Document[]) => documents.every(doc => ids.has(doc.id || '')), [ids]);
   const getUnConsultedDocuments = useCallback(
     (documents: Document[]) => documents.filter(doc => !ids.has(doc.id || '')),
     [ids]
@@ -132,7 +130,15 @@ function useServerDocumentConsultation(projectId: string, active: boolean) {
   // Reading records are evidence: they are never cleared from the client
   const clearHistory = useCallback(() => undefined, []);
 
-  return { markAsConsulted, isConsulted, getConsultedIds, areAllConsulted, getUnConsultedDocuments, clearHistory, refresh };
+  return {
+    markAsConsulted,
+    isConsulted,
+    getConsultedIds,
+    areAllConsulted,
+    getUnConsultedDocuments,
+    clearHistory,
+    refresh,
+  };
 }
 
 function useLocalDocumentConsultation(projectId: string, active: boolean) {
@@ -194,7 +200,7 @@ function useLocalDocumentConsultation(projectId: string, active: boolean) {
         try {
           records = JSON.parse(stored);
         } catch (error) {
-          console.warn('Failed to parse existing consultation records:', error);
+          logger.warn('Failed to parse existing consultation records:', error);
         }
       }
 

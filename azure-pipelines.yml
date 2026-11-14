@@ -24,6 +24,9 @@ variables:
   npm_config_cache: $(Pipeline.Workspace)/.npm
 
 steps:
+  - checkout: self
+    fetchDepth: 0 # full history, for the secret scan
+
   - task: NodeTool@0
     inputs:
       versionSpec: '22.x' # lighthouse 13.5 needs >= 22.19
@@ -37,6 +40,9 @@ steps:
 
   - script: npm ci
     displayName: npm ci
+
+  - script: npm audit --omit=dev --audit-level=moderate
+    displayName: npm audit (production dependencies; fails on moderate and above)
 
   - script: npx vitest run
     displayName: Vitest (unit, characterization, architecture, axe on every Storybook story)
@@ -52,3 +58,15 @@ steps:
 
   - script: npm run check:bundle
     displayName: Bundle budget per route (First Load JS)
+
+  - script: |
+      docker run --rm -v "$(Build.SourcesDirectory):/repo" ghcr.io/gitleaks/gitleaks:v8.21.2 \
+        git /repo --redact --no-banner --report-format sarif --report-path /repo/gitleaks.sarif
+    displayName: Secret scan (gitleaks, full history)
+
+  - script: |
+      docker run --rm -v "$(Build.SourcesDirectory):/src" -w /src semgrep/semgrep:1.185.0 \
+        semgrep scan --metrics=off --error --config p/typescript --config p/react --config p/nextjs --config p/secrets \
+        --exclude node_modules --exclude .next --exclude "*.test.ts" --exclude "*.test.tsx" \
+        --sarif --output semgrep.sarif src next.config.ts
+    displayName: Static analysis (Semgrep)

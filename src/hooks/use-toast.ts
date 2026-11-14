@@ -8,6 +8,8 @@ import type { ToastActionElement, ToastProps } from '@/components/ui/toast';
 // Several toasts can be visible at once so a follow-up toast (e.g. a retry hint) no longer hides an error.
 const TOAST_LIMIT = 3;
 const TOAST_REMOVE_DELAY = 5000;
+// A manually dismissed toast is removed once its closing animation is done
+const DISMISS_REMOVE_DELAY = 200;
 // Errors stay until the user dismisses them (WCAG 2.2.1 / 3.3.1): a 2-5 s error is easy to miss.
 const ERROR_TOAST_DURATION = Infinity;
 
@@ -19,12 +21,6 @@ type ToasterToast = ToastProps & {
   duration?: number;
 };
 
-const actionTypes = {
-  ADD_TOAST: 'ADD_TOAST',
-  UPDATE_TOAST: 'UPDATE_TOAST',
-  DISMISS_TOAST: 'DISMISS_TOAST',
-  REMOVE_TOAST: 'REMOVE_TOAST',
-} as const;
 
 let count = 0;
 
@@ -33,7 +29,12 @@ function genId() {
   return count.toString();
 }
 
-type ActionType = typeof actionTypes;
+type ActionType = {
+  ADD_TOAST: 'ADD_TOAST';
+  UPDATE_TOAST: 'UPDATE_TOAST';
+  DISMISS_TOAST: 'DISMISS_TOAST';
+  REMOVE_TOAST: 'REMOVE_TOAST';
+};
 
 type Action =
   | {
@@ -59,7 +60,8 @@ interface State {
 
 const toastTimeouts = new Map<string, ReturnType<typeof setTimeout>>();
 
-const addToRemoveQueue = (toastId: string) => {
+// A dismissed toast leaves the list after its closing animation; one pending removal per toast
+const scheduleRemoval = (toastId: string, delay = DISMISS_REMOVE_DELAY) => {
   if (toastTimeouts.has(toastId)) {
     return;
   }
@@ -70,7 +72,7 @@ const addToRemoveQueue = (toastId: string) => {
       type: 'REMOVE_TOAST',
       toastId: toastId,
     });
-  }, TOAST_REMOVE_DELAY);
+  }, delay);
 
   toastTimeouts.set(toastId, timeout);
 };
@@ -106,7 +108,7 @@ function getEnhancedDescription(description: React.ReactNode): React.ReactNode {
   }
 
   if (description.includes('500') || description.includes('Internal Server Error')) {
-    return 'Une erreur est survenue sur le serveur. Notre équipe technique a été notifiée. Veuillez réessayer dans quelques instants.';
+    return 'Le serveur n’a pas pu traiter la demande. Réessayez dans quelques instants ; si le problème persiste, contactez l’administrateur.';
   }
 
   if (description.includes('503') || description.includes('Service Unavailable')) {
@@ -136,27 +138,9 @@ export const reducer = (state: State, action: Action): State => {
       // For manual dismissals, use a short delay before removing
       // For automatic dismissals, let Radix UI handle it through the duration prop
       if (toastId) {
-        // Manual dismissal - use a short delay
-        const timeout = setTimeout(() => {
-          dispatch({
-            type: 'REMOVE_TOAST',
-            toastId: toastId,
-          });
-        }, 200); // 200ms delay for manual dismissals
-
-        toastTimeouts.set(toastId, timeout);
+        scheduleRemoval(toastId);
       } else {
-        // Dismiss all toasts - use a short delay for each
-        state.toasts.forEach(toast => {
-          const timeout = setTimeout(() => {
-            dispatch({
-              type: 'REMOVE_TOAST',
-              toastId: toast.id,
-            });
-          }, 200); // 200ms delay for manual dismissals
-
-          toastTimeouts.set(toast.id, timeout);
-        });
+        state.toasts.forEach(toast => scheduleRemoval(toast.id));
       }
 
       return {

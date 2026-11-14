@@ -12,7 +12,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
-import { LogOut, User as UserIcon } from 'lucide-react';
+import { Building2, LogOut, ScrollText, User as UserIcon } from 'lucide-react';
 import { Skeleton } from '../ui/skeleton';
 import { getRoleFullName, getRoleLabel } from '@/lib/role-labels';
 import { cn } from '@/lib/utils';
@@ -74,6 +74,24 @@ export function AccountMenu({ nameClassName }: { nameClassName?: string }) {
             <span>Mon profil</span>
           </Link>
         </DropdownMenuItem>
+        {/* Administration screens: kept out of the main navigation, which is already full for the Admin */}
+        {user.role === 'Admin' && (
+          <>
+            <DropdownMenuSeparator />
+            <DropdownMenuItem asChild>
+              <Link href="/admin/organisation">
+                <Building2 aria-hidden="true" />
+                <span>Organisation</span>
+              </Link>
+            </DropdownMenuItem>
+            <DropdownMenuItem asChild>
+              <Link href="/admin/journal">
+                <ScrollText aria-hidden="true" />
+                <span>Journal d’audit</span>
+              </Link>
+            </DropdownMenuItem>
+          </>
+        )}
         <DropdownMenuSeparator />
         <DropdownMenuItem
           variant="destructive"

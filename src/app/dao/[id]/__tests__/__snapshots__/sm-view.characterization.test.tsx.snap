@@ -13,8 +13,7 @@ exports[`SmDaoView: documents and permissions > a project without documents: the
 {
   "details": "## Dossier
 <DaoDetails canEditDocuments=true project=Project#p1@VALIDATION_SM user=User#sm1(SM) callbacks=onDocumentsChange>
-  [DaoDetails.onDocumentsChange]
-<DocumentChecklist className="mt-6" currentStage="VALIDATION_SM" documents=[#doc-9] projectId="p1">",
+  [DaoDetails.onDocumentsChange]",
   "fetched": [
     "GET /api/documents/dao/p1",
   ],
@@ -58,7 +57,7 @@ Lancement prévu 01/04/2026
 Si vous transmettez au CE , le Contrôleur d’État examine le DAO, puis le Service Budget valide l’estimation ; le dossier vous revient ensuite pour la publication.
 Si vous retournez au ST , le Service Technique corrige le DAO avec vos remarques et vous le soumet à nouveau.
 Consultez encore 2 documents pour pouvoir décider.
-<ValidationActions blockedReason="Consultez encore 2 documents pour pouvoir décider." project=Project#p1@VALIDATION_SM callbacks=handleReturnToST,handleSendToCE>
+<ValidationActions answersCeRemarks=true blockedReason="Consultez encore 2 documents pour pouvoir décider." project=Project#p1@VALIDATION_SM callbacks=handleReturnToST,handleSendToCE>
   [ValidationActions.handleReturnToST]
   [ValidationActions.handleSendToCE]
 ### Documents à consulter
@@ -100,7 +99,8 @@ Clôturé
 ### Dossier clôturé
 Plus aucune action n’est attendue sur ce dossier.
 [button: Consulter le dossier]
-[button: Voir l’échéancier]"
+[button: Voir l’échéancier]
+[link: Mes autres tâches]"
 `;
 
 exports[`SmDaoView: the panel per stage > at CONTRACTING 1`] = `
@@ -136,7 +136,8 @@ Aucune action pour vous
 En ce moment Service technique : compléter et soumettre le brouillon .
 Votre prochaine intervention À l’étape « Validation SM » : valider le DAO et le transmettre au CE . Vous serez notifié quand ce sera à vous.
 [button: Consulter le dossier]
-[button: Voir l’échéancier]"
+[button: Voir l’échéancier]
+[link: Mes autres tâches]"
 `;
 
 exports[`SmDaoView: the panel per stage > at EXECUTION 1`] = `
@@ -233,7 +234,8 @@ Aucune action pour vous
 En ce moment Contrôleur d’État : examiner et valider le DAO .
 Votre prochaine intervention À l’étape « Prêt pour publication » : signer, publier et transmettre l’appel d’offres . Vous serez notifié quand ce sera à vous.
 [button: Consulter le dossier]
-[button: Voir l’échéancier]"
+[button: Voir l’échéancier]
+[link: Mes autres tâches]"
 `;
 
 exports[`SmDaoView: the panel per stage > at VALIDATION_ESTIMATION_SB 1`] = `
@@ -247,7 +249,8 @@ Aucune action pour vous
 En ce moment Service budget : valider l’estimation .
 Votre prochaine intervention À l’étape « Prêt pour publication » : signer, publier et transmettre l’appel d’offres . Vous serez notifié quand ce sera à vous.
 [button: Consulter le dossier]
-[button: Voir l’échéancier]"
+[button: Voir l’échéancier]
+[link: Mes autres tâches]"
 `;
 
 exports[`SmDaoView: the panel per stage > at VALIDATION_SM 1`] = `
@@ -272,7 +275,7 @@ Lancement prévu 01/04/2026
 Si vous transmettez au CE , le Contrôleur d’État examine le DAO, puis le Service Budget valide l’estimation ; le dossier vous revient ensuite pour la publication.
 Si vous retournez au ST , le Service Technique corrige le DAO avec vos remarques et vous le soumet à nouveau.
 Consultez encore 2 documents pour pouvoir décider.
-<ValidationActions blockedReason="Consultez encore 2 documents pour pouvoir décider." project=Project#p1@VALIDATION_SM callbacks=handleReturnToST,handleSendToCE>
+<ValidationActions answersCeRemarks=false blockedReason="Consultez encore 2 documents pour pouvoir décider." project=Project#p1@VALIDATION_SM callbacks=handleReturnToST,handleSendToCE>
   [ValidationActions.handleReturnToST]
   [ValidationActions.handleSendToCE]
 ### Documents à consulter
@@ -310,8 +313,7 @@ Faites avancer chaque marché à l’étape indiquée. Les étapes du ST (signat
 Une fois l’ordre de service notifié , le marché est contractualisé : c’est la dernière étape suivie dans SIGAO.",
   "Dossier": "## Dossier
 <DaoDetails canEditDocuments=true project=Project#p1@CONTRACTING user=User#sm1(SM) callbacks=onDocumentsChange>
-  [DaoDetails.onDocumentsChange]
-<DocumentChecklist className="mt-6" currentStage="CONTRACTING" documents=[#doc-1, #doc-2] projectId="p1">",
+  [DaoDetails.onDocumentsChange]",
   "Historique 2 événements": "## Historique
 <HistoryLog history=[#h1, #h2] markets=[#m-1, #m-2]>",
   "Échéancier": "## Échéancier
@@ -338,7 +340,7 @@ exports[`SmDaoView: what each handler sends > approve a market without a contrac
     },
   ],
   "toasts": [
-    "Marché approuvé — M-001/2026 est prêt pour la suite.",
+    "Marché approuvé — Marché M-001/2026 : il attend maintenant l’engagement budgétaire du Service Budget.",
   ],
 }
 `;
@@ -374,7 +376,7 @@ exports[`SmDaoView: what each handler sends > approve market 1`] = `
     },
   ],
   "toasts": [
-    "Marché approuvé — M-002/2026 est prêt pour la suite.",
+    "Marché approuvé — Marché M-002/2026 : il attend maintenant l’engagement budgétaire du Service Budget.",
   ],
 }
 `;
@@ -403,7 +405,7 @@ exports[`SmDaoView: what each handler sends > approve market looked up by refere
     },
   ],
   "toasts": [
-    "Marché approuvé — M-002/2026 est prêt pour la suite.",
+    "Marché approuvé — Marché M-002/2026 : il attend maintenant l’engagement budgétaire du Service Budget.",
   ],
 }
 `;
@@ -432,7 +434,7 @@ exports[`SmDaoView: what each handler sends > confirm final guarantee 1`] = `
     },
   ],
   "toasts": [
-    "Caution confirmée — Le dépôt de la caution pour M-001/2026 a été enregistré.",
+    "Caution confirmée — Marché M-001/2026 : dernière étape, notifier l’ordre de service.",
   ],
 }
 `;
@@ -461,7 +463,7 @@ exports[`SmDaoView: what each handler sends > confirm market handover 1`] = `
     },
   ],
   "toasts": [
-    "Remise confirmée — La remise de M-001/2026 au prestataire a été enregistrée.",
+    "Remise confirmée — Marché M-001/2026 : étape suivante, enregistrer le dépôt de la caution définitive.",
   ],
 }
 `;
@@ -489,7 +491,7 @@ exports[`SmDaoView: what each handler sends > end bidding 1`] = `
     },
   ],
   "toasts": [
-    "Étape suivante — Le projet est maintenant en phase d’attribution.",
+    "Appel d’offres clôturé — Le dossier passe à l’attribution : attribuez chaque lot ou déclarez-le infructueux.",
   ],
 }
 `;
@@ -518,7 +520,7 @@ exports[`SmDaoView: what each handler sends > handleConfirmFinalGuarantee looked
     },
   ],
   "toasts": [
-    "Caution confirmée — Le dépôt de la caution pour M-002/2026 a été enregistré.",
+    "Caution confirmée — Marché M-002/2026 : dernière étape, notifier l’ordre de service.",
   ],
 }
 `;
@@ -542,7 +544,7 @@ exports[`SmDaoView: what each handler sends > handleConfirmFinalGuarantee on a m
     },
   ],
   "toasts": [
-    "Caution confirmée — Le dépôt de la caution pour M-001/2026 a été enregistré.",
+    "Caution confirmée — Marché M-001/2026 : dernière étape, notifier l’ordre de service.",
   ],
 }
 `;
@@ -578,7 +580,7 @@ exports[`SmDaoView: what each handler sends > handleConfirmMarketHandover looked
     },
   ],
   "toasts": [
-    "Remise confirmée — La remise de M-002/2026 au prestataire a été enregistrée.",
+    "Remise confirmée — Marché M-002/2026 : étape suivante, enregistrer le dépôt de la caution définitive.",
   ],
 }
 `;
@@ -602,7 +604,7 @@ exports[`SmDaoView: what each handler sends > handleConfirmMarketHandover on a m
     },
   ],
   "toasts": [
-    "Remise confirmée — La remise de M-001/2026 au prestataire a été enregistrée.",
+    "Remise confirmée — Marché M-001/2026 : étape suivante, enregistrer le dépôt de la caution définitive.",
   ],
 }
 `;
@@ -638,7 +640,7 @@ exports[`SmDaoView: what each handler sends > handleNotifyApproval looked up by 
     },
   ],
   "toasts": [
-    "Approbation notifiée — Le prestataire de M-002/2026 a été notifié.",
+    "Approbation notifiée — Marché M-002/2026 : étape suivante, enregistrer la remise du marché au prestataire.",
   ],
 }
 `;
@@ -662,7 +664,7 @@ exports[`SmDaoView: what each handler sends > handleNotifyApproval on a market w
     },
   ],
   "toasts": [
-    "Approbation notifiée — Le prestataire de M-001/2026 a été notifié.",
+    "Approbation notifiée — Marché M-001/2026 : étape suivante, enregistrer la remise du marché au prestataire.",
   ],
 }
 `;
@@ -715,7 +717,7 @@ exports[`SmDaoView: what each handler sends > handleStartExecution looked up by 
     },
   ],
   "toasts": [
-    "Exécution démarrée ! — M-002/2026 est officiellement en phase d’exécution.",
+    "Ordre de service enregistré — Marché M-002/2026 : il est contractualisé. C’est la dernière étape suivie dans SIGAO.",
   ],
 }
 `;
@@ -740,7 +742,7 @@ exports[`SmDaoView: what each handler sends > handleStartExecution on a market w
     },
   ],
   "toasts": [
-    "Exécution démarrée ! — M-001/2026 est officiellement en phase d’exécution.",
+    "Ordre de service enregistré — Marché M-001/2026 : il est contractualisé. C’est la dernière étape suivie dans SIGAO.",
   ],
 }
 `;
@@ -776,7 +778,7 @@ exports[`SmDaoView: what each handler sends > handleVisaMarket looked up by refe
     },
   ],
   "toasts": [
-    "Marché visé — M-002/2026 est prêt pour la notification.",
+    "Visa enregistré — Marché M-002/2026 : étape suivante, notifier l’approbation au prestataire.",
   ],
 }
 `;
@@ -800,7 +802,7 @@ exports[`SmDaoView: what each handler sends > handleVisaMarket on a market witho
     },
   ],
   "toasts": [
-    "Marché visé — M-001/2026 est prêt pour la notification.",
+    "Visa enregistré — Marché M-001/2026 : étape suivante, notifier l’approbation au prestataire.",
   ],
 }
 `;
@@ -845,7 +847,7 @@ exports[`SmDaoView: what each handler sends > holder signature (market has a ref
     },
   ],
   "toasts": [
-    "Signature titulaire — Le titulaire a signé le marché M-001/2026.",
+    "Signature du titulaire enregistrée — Marché M-001/2026 : il attend maintenant la signature technique du Service Technique.",
   ],
 }
 `;
@@ -883,7 +885,7 @@ exports[`SmDaoView: what each handler sends > holder signature looked up by refe
     },
   ],
   "toasts": [
-    "Signature titulaire — Le titulaire a signé le marché M-001/2026.",
+    "Signature du titulaire enregistrée — Marché M-001/2026 : il attend maintenant la signature technique du Service Technique.",
   ],
 }
 `;
@@ -925,7 +927,7 @@ exports[`SmDaoView: what each handler sends > holder signature with a typed refe
     },
   ],
   "toasts": [
-    "Signature titulaire — Le titulaire a signé le marché M-099/2026.",
+    "Signature du titulaire enregistrée — Marché M-099/2026 : il attend maintenant la signature technique du Service Technique.",
   ],
 }
 `;
@@ -1050,7 +1052,7 @@ exports[`SmDaoView: what each handler sends > notify approval 1`] = `
     },
   ],
   "toasts": [
-    "Approbation notifiée — Le prestataire de M-001/2026 a été notifié.",
+    "Approbation notifiée — Marché M-001/2026 : étape suivante, enregistrer la remise du marché au prestataire.",
   ],
 }
 `;
@@ -1078,7 +1080,7 @@ exports[`SmDaoView: what each handler sends > publish the tender 1`] = `
     },
   ],
   "toasts": [
-    "Appel d’offres publié — Le projet est maintenant visible publiquement.",
+    "Publication enregistrée — Étape suivante : transmettre l’appel d’offres à la commission pour ouvrir la réception des offres.",
   ],
 }
 `;
@@ -1228,18 +1230,9 @@ exports[`SmDaoView: what each handler sends > return to ST with comments 1`] = `
         },
       ],
     },
-    {
-      "POST": "notifications",
-      "body": {
-        "actorId": "sm1",
-        "message": "Votre DAO "Nettoyage des chambres froides" a été retourné pour corrections.",
-        "projectId": "p1",
-        "userRole": "ST",
-      },
-    },
   ],
   "toasts": [
-    "[default] Retourné — DAO a été retourné au ST pour corrections.",
+    "[default] DAO retourné au Service Technique — Vos remarques sont transmises. Le Service Technique corrige le DAO puis vous le soumet à nouveau.",
   ],
 }
 `;
@@ -1274,18 +1267,42 @@ exports[`SmDaoView: what each handler sends > send to CE (reference already set)
         },
       ],
     },
+  ],
+  "toasts": [
+    "[default] DAO transmis au Contrôle d’État — Votre validation est enregistrée. Le Contrôleur d’État examine maintenant le DAO ; vous serez notifié de sa décision.",
+  ],
+}
+`;
+
+exports[`SmDaoView: what each handler sends > send to CE after its remarks, with a reply to them 1`] = `
+{
+  "sent": [
     {
-      "POST": "notifications",
-      "body": {
-        "actorId": "sm1",
-        "message": "L’appel d’offres "Nettoyage des chambres froides" vous a été soumis pour évaluation.",
-        "projectId": "p1",
-        "userRole": "CE",
+      "PATCH": "projects/p1",
+      "changed": {
+        "dao.revisions.0.treated": [
+          false,
+          true,
+        ],
+        "dao.stage": [
+          "VALIDATION_SM",
+          "VALIDATION_CE",
+        ],
       },
+      "history": [
+        {
+          "action": "DAO_SENT_TO_CE Référence: 12/2026",
+          "actionDate": "2026-03-20",
+          "details": "Réponse aux remarques : Article 12 revu",
+          "stage": "VALIDATION_CE",
+          "timestamp": "2026-04-15T10:00:00.000Z",
+          "userId": "sm1",
+        },
+      ],
     },
   ],
   "toasts": [
-    "[default] Transmis! — L’appel d’offres a été envoyé au Contrôleur d’État pour évaluation.",
+    "[default] DAO transmis au Contrôle d’État — Votre validation est enregistrée. Le Contrôleur d’État examine maintenant le DAO ; vous serez notifié de sa décision.",
   ],
 }
 `;
@@ -1324,18 +1341,9 @@ exports[`SmDaoView: what each handler sends > send to CE marks the latest untrea
         },
       ],
     },
-    {
-      "POST": "notifications",
-      "body": {
-        "actorId": "sm1",
-        "message": "L’appel d’offres "Nettoyage des chambres froides" vous a été soumis pour évaluation.",
-        "projectId": "p1",
-        "userRole": "CE",
-      },
-    },
   ],
   "toasts": [
-    "[default] Transmis! — L’appel d’offres a été envoyé au Contrôleur d’État pour évaluation.",
+    "[default] DAO transmis au Contrôle d’État — Votre validation est enregistrée. Le Contrôleur d’État examine maintenant le DAO ; vous serez notifié de sa décision.",
   ],
 }
 `;
@@ -1365,18 +1373,9 @@ exports[`SmDaoView: what each handler sends > send to CE with a typed reference 
         },
       ],
     },
-    {
-      "POST": "notifications",
-      "body": {
-        "actorId": "sm1",
-        "message": "L’appel d’offres "Nettoyage des chambres froides" vous a été soumis pour évaluation.",
-        "projectId": "p1",
-        "userRole": "CE",
-      },
-    },
   ],
   "toasts": [
-    "[default] Transmis! — L’appel d’offres a été envoyé au Contrôleur d’État pour évaluation.",
+    "[default] DAO transmis au Contrôle d’État — Votre validation est enregistrée. Le Contrôleur d’État examine maintenant le DAO ; vous serez notifié de sa décision.",
   ],
 }
 `;
@@ -1413,7 +1412,7 @@ exports[`SmDaoView: what each handler sends > sign the DAO 1`] = `
     },
   ],
   "toasts": [
-    "Signé! — L’appel d’offres a été signé par le Service Marché.",
+    "Appel d’offres signé — Étape suivante : publier l’appel d’offres (elle attend l’accord du DG).",
   ],
 }
 `;
@@ -1459,7 +1458,7 @@ exports[`SmDaoView: what each handler sends > start execution 1`] = `
     },
   ],
   "toasts": [
-    "Exécution démarrée ! — M-002/2026 est officiellement en phase d’exécution.",
+    "Ordre de service enregistré — Marché M-002/2026 : il est contractualisé. C’est la dernière étape suivie dans SIGAO.",
   ],
 }
 `;
@@ -1578,7 +1577,7 @@ exports[`SmDaoView: what each handler sends > transmit to commission 1`] = `
     },
   ],
   "toasts": [
-    "Transmis! — L’appel d’offres a été transmis à la commission.",
+    "Transmis à la commission — Le dossier passe à l’étape « Appel d’offres ». Clôturez-le à l’ouverture des plis.",
   ],
 }
 `;
@@ -1607,7 +1606,7 @@ exports[`SmDaoView: what each handler sends > visa market 1`] = `
     },
   ],
   "toasts": [
-    "Marché visé — M-001/2026 est prêt pour la notification.",
+    "Visa enregistré — Marché M-001/2026 : étape suivante, notifier l’approbation au prestataire.",
   ],
 }
 `;

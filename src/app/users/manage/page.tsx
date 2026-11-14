@@ -16,7 +16,7 @@ import { FormCardSkeleton, LoadingRegion } from '@/components/ui/loading-skeleto
 import { useDirectionStore } from '@/stores/direction-store';
 import { useDivisionStore } from '@/stores/division-store';
 import { FormField, FormFieldset } from '@/components/ui/form-field';
-import { PasswordInput, newPasswordErrors } from '@/components/ui/password-input';
+import { PasswordInput, NEW_PASSWORD_HINT, newPasswordErrors } from '@/components/ui/password-input';
 import { ErrorSummary, focusErrorSummary } from '@/components/ui/error-summary';
 import { EmptyState } from '@/components/ui/empty-state';
 import { checkboxBase } from '@/components/ui/field-styles';
@@ -29,6 +29,8 @@ import {
   hasUserPermission,
 } from '@/lib/user-permissions';
 import { getRoleFullName, getRoleLabel } from '@/lib/role-labels';
+import { logger } from '@/lib/logger';
+import { PAGE_STACK } from '@/lib/page-frames';
 
 const userRoles: UserRole[] = ['FunctionalAdmin', 'Consultant', 'ST', 'SM', 'CE', 'SB', 'SOR', 'TP'];
 /** Radix Select can't hold an empty value: "no division" is this one. */
@@ -97,7 +99,7 @@ function UserManagementPage() {
         await useDirectionStore.getState().fetchDirections();
         await useDivisionStore.getState().fetchDivisions();
       } catch (error) {
-        console.error('Error loading store data:', error);
+        logger.error('Error loading store data:', error);
       } finally {
         setIsDataLoading(false);
       }
@@ -329,7 +331,7 @@ function UserManagementPage() {
       router.push('/users');
     } catch (error) {
       // One message, with the API's reason (e-mail already used…); everything typed stays in the form
-      console.error('User management error:', error);
+      logger.error('User management error:', error);
       toast({
         variant: 'destructive',
         title: isEditMode ? 'Mise à jour impossible' : 'Création impossible',
@@ -359,7 +361,7 @@ function UserManagementPage() {
 
   if (isDataLoading) {
     return (
-      <div className="space-y-6">
+      <div className={PAGE_STACK}>
         {header}
         <LoadingRegion label="Chargement du formulaire utilisateur">
           <FormCardSkeleton fields={8} />
@@ -370,7 +372,7 @@ function UserManagementPage() {
 
   if (userNotFound) {
     return (
-      <div className="space-y-6">
+      <div className={PAGE_STACK}>
         {header}
         <EmptyState
           icon={UserX}
@@ -383,7 +385,7 @@ function UserManagementPage() {
   }
 
   return (
-    <div className="space-y-6">
+    <div className={PAGE_STACK}>
       {header}
 
       <form onSubmit={handleSave} noValidate aria-busy={isLoading}>
@@ -399,7 +401,8 @@ function UserManagementPage() {
           </CardHeader>
           {/* disabled while saving: what is sent is what is on screen */}
           <fieldset disabled={isReadOnly || isLoading} className="min-w-0">
-            <CardContent className="space-y-6">
+            {/* first inside the fieldset, but under the CardHeader: no top padding of its own */}
+            <CardContent className="space-y-6 first:pt-0 sm:first:pt-0">
               <div className="grid gap-6 md:grid-cols-2">
                 <FormField id="fullName" label="Nom complet" required error={visibleErrors.fullName}>
                   <Input
@@ -431,7 +434,7 @@ function UserManagementPage() {
                   <FormField
                     id="password"
                     label="Mot de passe"
-                    hint="Au moins 8 caractères. L’utilisateur pourra le changer."
+                    hint={`${NEW_PASSWORD_HINT} L’utilisateur pourra le changer.`}
                     required
                     error={visibleErrors.password}
                   >

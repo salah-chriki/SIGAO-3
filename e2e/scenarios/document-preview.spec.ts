@@ -119,6 +119,138 @@ for (const kind of KINDS) {
   });
 }
 
+// A zoomed-in document scrolls sideways in the reading area itself: its scrollbar at the bottom of the view (not after
+// the last page), the arrow keys move it, the toolbar stays in view, and "Ajuster" brings it back to the width.
+for (const kind of KINDS.filter(k => k.label !== 'excel')) {
+  test(`preview: zoomed-in ${kind.label} scrolls sideways in the reading area`, async ({ asRole }) => {
+    test.setTimeout(120_000);
+    const { page } = await asRole('ADMIN');
+    await page.route('**/api/documents/*/consultations', route =>
+      route.request().method() === 'POST' ? route.fulfill({ status: 200, body: '{"data":{}}' }) : route.continue()
+    );
+    const doc = (await findDocs(page)).find(d => kind.ext.test(d.name));
+    test.skip(!doc, `no ${kind.label} document on this stack`);
+
+    await page.setViewportSize({ width: 1280, height: 900 });
+    await page.goto(`/dao/${doc!.documentableId}`);
+    await page.getByRole('tab', { name: 'Dossier', exact: true }).click();
+    await page
+      .getByRole('button', { name: new RegExp(`^(Aperçu : |Lire )${doc!.name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`) })
+      .first()
+      .click();
+    const dialog = page.getByRole('dialog');
+    await kind.drawn(page);
+
+    const zoomIn = dialog.getByRole('button', { name: /^Agrandir/ });
+    while (await zoomIn.isEnabled()) await zoomIn.click();
+
+    const state = () =>
+      page.evaluate(() => {
+        const s = document.querySelector<HTMLElement>('[data-preview-scroller]')!;
+        const inner = Array.from(s.querySelectorAll<HTMLElement>('*')).filter(el => {
+          const o = getComputedStyle(el).overflowX;
+          return (o === 'auto' || o === 'scroll') && el.scrollWidth > el.clientWidth;
+        });
+        const zoom = s.querySelector<HTMLElement>('[role="group"][aria-label="Zoom"]')!.getBoundingClientRect();
+        const view = s.getBoundingClientRect();
+        return {
+          overflow: s.scrollWidth - s.clientWidth,
+          left: s.scrollLeft,
+          innerScrollers: inner.length,
+          toolbarInView: zoom.left >= view.left && zoom.right <= view.right,
+        };
+      });
+
+    const zoomed = await state();
+    expect(zoomed.overflow, 'the reading area itself is wider than its view').toBeGreaterThan(0);
+    expect(zoomed.innerScrollers, 'no nested sideways scroller').toBe(0);
+    // zooming keeps the middle of the document in the middle
+    expect(zoomed.left).toBeGreaterThan(0);
+
+    await page.evaluate(() => {
+      const s = document.querySelector<HTMLElement>('[data-preview-scroller]')!;
+      s.scrollLeft = 0;
+      s.focus();
+    });
+    await page.keyboard.press('ArrowRight');
+    await page.keyboard.press('ArrowRight');
+    await expect.poll(async () => (await state()).left, { message: 'arrow keys scroll sideways' }).toBeGreaterThan(0);
+    await page.evaluate(() => {
+      const s = document.querySelector<HTMLElement>('[data-preview-scroller]')!;
+      s.scrollLeft = s.scrollWidth;
+    });
+    expect((await state()).toolbarInView, 'toolbar stays in view').toBe(true);
+    fs.mkdirSync(SHOTS, { recursive: true });
+    await page.screenshot({ path: path.join(SHOTS, `${kind.label}-zoomed-scrolled-right.png`) });
+
+    await dialog.getByRole('button', { name: 'Ajuster' }).click();
+    await expect.poll(async () => (await state()).overflow, { message: 'fit to width' }).toBeLessThanOrEqual(0);
+  });
+}
+
+// A wide spreadsheet says which columns are in view and lets a plain mouse page across it; the grid scrolls in itself.
+test('preview: a wide spreadsheet can be paged across with the column buttons', async ({ asRole }) => {
+  test.setTimeout(120_000);
+  const { page } = await asRole('ADMIN');
+  await page.route('**/api/documents/*/consultations', route =>
+    route.request().method() === 'POST' ? route.fulfill({ status: 200, body: '{"data":{}}' }) : route.continue()
+  );
+  const doc = (await findDocs(page)).find(d => /\.xlsx$/i.test(d.name));
+  test.skip(!doc, 'no Excel document on this stack');
+
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.goto(`/dao/${doc!.documentableId}`);
+  await page.getByRole('tab', { name: 'Dossier', exact: true }).click();
+  await page
+    .getByRole('button', { name: new RegExp(`^(Aperçu : |Lire )${doc!.name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`) })
+    .first()
+    .click();
+  const dialog = page.getByRole('dialog');
+  await expect(dialog.locator('table')).toBeVisible({ timeout: 20_000 });
+  const columns = dialog.getByRole('group', { name: 'Colonnes' });
+  test.skip(!(await columns.isVisible()), 'this sheet fits the dialog');
+
+  const left = () => page.evaluate(() => document.getElementById('xl-panel')!.scrollLeft);
+  const next = columns.getByRole('button', { name: 'Colonnes suivantes' });
+  const previous = columns.getByRole('button', { name: 'Colonnes précédentes' });
+  await expect(previous).toBeDisabled();
+  const before = await columns.textContent();
+
+  await next.click();
+  await expect.poll(left, { message: 'the grid moved right' }).toBeGreaterThan(0);
+  await expect(columns).not.toHaveText(before!);
+  await expect(previous).toBeEnabled();
+  await page.screenshot({ path: path.join(SHOTS, 'excel-columns-paged.png') });
+
+  // to the last column, then back to the first; each step waits for the smooth scroll to end
+  const settle = async () => {
+    let last = -1;
+    await expect
+      .poll(async () => {
+        const now = await left();
+        const still = now === last;
+        last = now;
+        return still;
+      })
+      .toBe(true);
+  };
+  await settle();
+  for (let i = 0; i < 60 && (await next.isEnabled()); i++) {
+    await next.click();
+    await settle();
+  }
+  await expect(next).toBeDisabled();
+  for (let i = 0; i < 60 && (await previous.isEnabled()); i++) {
+    await previous.click();
+    await settle();
+  }
+  await expect.poll(left).toBe(0);
+  await expect(columns).toHaveText(before!);
+
+  // the page itself never scrolls sideways: the grid does
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
+});
+
 test('the proxy serves the preview as bytes only, sandboxed and never cached', async ({ asRole }) => {
   const { page } = await asRole('ADMIN');
   await page.goto('/');

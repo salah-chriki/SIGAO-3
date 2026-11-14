@@ -123,6 +123,17 @@ describe('withAuth on a hard load', () => {
     expect(screen.queryByText('protected page')).not.toBeInTheDocument();
   });
 
+  it('no token on a deep link: /login keeps the page to come back to', async () => {
+    window.history.pushState({}, '', '/daos?phase=publication');
+    useAuthStore.setState({ token: null });
+    const Protected = withAuth(Page);
+    render(<Protected />);
+    await waitFor(() =>
+      expect(router.replace).toHaveBeenCalledWith('/login?from=%2Fdaos%3Fphase%3Dpublication')
+    );
+    window.history.pushState({}, '', '/');
+  });
+
   it('token rejected by the backend: redirects to /login', async () => {
     backend.validate = { status: 401, body: { message: 'Invalid token' } };
     const Protected = withAuth(Page);

@@ -1,12 +1,14 @@
 import { cookies } from 'next/headers';
 import { NextRequest } from 'next/server';
 import { getApiBaseUrl } from '@/lib/api-config';
+import { requestLogger } from '@/lib/logger';
 
 /**
  * DAO documents API route
  * Retrieves and updates documents associated with a specific DAO ID
  */
 export async function GET(req: NextRequest, { params }: { params: Promise<{ daoId: string }> }) {
+  const { log, correlationHeaders } = requestLogger(req, '/api/documents/dao/[daoId]');
   const { daoId } = await params;
   const API_URL = getApiBaseUrl();
 
@@ -21,7 +23,7 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ daoI
       }),
       {
         status: 400,
-        headers: { 'content-type': 'application/json' },
+        headers: { ...correlationHeaders, 'content-type': 'application/json' },
       }
     );
   }
@@ -41,6 +43,7 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ daoI
 
     // Prepare request headers
     const requestHeaders: Record<string, string> = {
+      ...correlationHeaders,
       'content-type': 'application/json',
       'User-Agent': 'SIGAO-3-Frontend/1.0',
     };
@@ -57,7 +60,7 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ daoI
     });
 
     if (!upstream.ok) {
-      console.error(`[DAO Documents] Upstream error: ${upstream.status} ${upstream.statusText}`);
+      log.error(`[DAO Documents] Upstream error: ${upstream.status} ${upstream.statusText}`);
 
       const contentType = upstream.headers.get('content-type') || '';
 
@@ -66,7 +69,7 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ daoI
           const errorBody = await upstream.json();
           return new Response(JSON.stringify(errorBody), {
             status: upstream.status,
-            headers: { 'content-type': 'application/json' },
+            headers: { ...correlationHeaders, 'content-type': 'application/json' },
           });
         } catch {
           // Fallback if JSON parsing fails
@@ -79,7 +82,7 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ daoI
             }),
             {
               status: upstream.status,
-              headers: { 'content-type': 'application/json' },
+              headers: { ...correlationHeaders, 'content-type': 'application/json' },
             }
           );
         }
@@ -96,7 +99,7 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ daoI
         }),
         {
           status: upstream.status,
-          headers: { 'content-type': 'application/json' },
+          headers: { ...correlationHeaders, 'content-type': 'application/json' },
         }
       );
     }
@@ -109,12 +112,13 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ daoI
     return new Response(data, {
       status: 200,
       headers: {
+        ...correlationHeaders,
         'content-type': responseContentType,
         'cache-control': 'no-cache, no-store, must-revalidate',
       },
     });
   } catch (error) {
-    console.error(`[DAO Documents] Error fetching documents for DAO ${daoId}:`, error);
+    log.error(`[DAO Documents] Error fetching documents for DAO ${daoId}:`, error);
 
     // Handle different types of errors
     let errorMessage = 'Failed to fetch DAO documents';
@@ -142,7 +146,7 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ daoI
       }),
       {
         status: 500,
-        headers: { 'content-type': 'application/json' },
+        headers: { ...correlationHeaders, 'content-type': 'application/json' },
       }
     );
   }
@@ -152,6 +156,7 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ daoI
  * Update documents for a specific DAO
  */
 export async function PATCH(req: NextRequest, { params }: { params: Promise<{ daoId: string }> }) {
+  const { log, correlationHeaders } = requestLogger(req, '/api/documents/dao/[daoId]');
   const { daoId } = await params;
   const API_URL = getApiBaseUrl();
 
@@ -166,7 +171,7 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ da
       }),
       {
         status: 400,
-        headers: { 'content-type': 'application/json' },
+        headers: { ...correlationHeaders, 'content-type': 'application/json' },
       }
     );
   }
@@ -186,7 +191,7 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ da
         }),
         {
           status: 400,
-          headers: { 'content-type': 'application/json' },
+          headers: { ...correlationHeaders, 'content-type': 'application/json' },
         }
       );
     }
@@ -202,7 +207,7 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ da
         }),
         {
           status: 400,
-          headers: { 'content-type': 'application/json' },
+          headers: { ...correlationHeaders, 'content-type': 'application/json' },
         }
       );
     }
@@ -229,13 +234,14 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ da
         }),
         {
           status: 401,
-          headers: { 'content-type': 'application/json' },
+          headers: { ...correlationHeaders, 'content-type': 'application/json' },
         }
       );
     }
 
     // Prepare request headers
     const requestHeaders: Record<string, string> = {
+      ...correlationHeaders,
       'content-type': 'application/json',
       'User-Agent': 'SIGAO-3-Frontend/1.0',
       Authorization: `Bearer ${token}`,
@@ -249,7 +255,7 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ da
     });
 
     if (!upstream.ok) {
-      console.error(`[DAO Documents] Upstream update error: ${upstream.status} ${upstream.statusText}`);
+      log.error(`[DAO Documents] Upstream update error: ${upstream.status} ${upstream.statusText}`);
 
       const contentType = upstream.headers.get('content-type') || '';
 
@@ -258,7 +264,7 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ da
           const errorBody = await upstream.json();
           return new Response(JSON.stringify(errorBody), {
             status: upstream.status,
-            headers: { 'content-type': 'application/json' },
+            headers: { ...correlationHeaders, 'content-type': 'application/json' },
           });
         } catch {
           // Fallback if JSON parsing fails
@@ -271,7 +277,7 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ da
             }),
             {
               status: upstream.status,
-              headers: { 'content-type': 'application/json' },
+              headers: { ...correlationHeaders, 'content-type': 'application/json' },
             }
           );
         }
@@ -288,7 +294,7 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ da
         }),
         {
           status: upstream.status,
-          headers: { 'content-type': 'application/json' },
+          headers: { ...correlationHeaders, 'content-type': 'application/json' },
         }
       );
     }
@@ -301,12 +307,13 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ da
     return new Response(data, {
       status: 200,
       headers: {
+        ...correlationHeaders,
         'content-type': responseContentType,
         'cache-control': 'no-cache, no-store, must-revalidate',
       },
     });
   } catch (error) {
-    console.error(`[DAO Documents] Error updating documents for DAO ${daoId}:`, error);
+    log.error(`[DAO Documents] Error updating documents for DAO ${daoId}:`, error);
 
     // Handle different types of errors
     let errorMessage = 'Failed to update DAO documents';
@@ -337,7 +344,7 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ da
       }),
       {
         status: 500,
-        headers: { 'content-type': 'application/json' },
+        headers: { ...correlationHeaders, 'content-type': 'application/json' },
       }
     );
   }

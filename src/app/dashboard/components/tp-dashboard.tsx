@@ -6,6 +6,7 @@ import { ProjectCard } from '@/components/shared/project-card';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Landmark } from 'lucide-react';
 import { EmptyState } from '@/components/ui/empty-state';
+import { PAGE_STACK } from '@/lib/page-frames';
 
 interface TpDashboardProps {
   user: User;
@@ -18,7 +19,7 @@ export default function TpDashboard({ user }: TpDashboardProps) {
   );
 
   return (
-    <div className="space-y-8">
+    <div className={PAGE_STACK}>
       <div>
         <h2 className="text-xl font-semibold">Tableau de bord (Trésorier Payeur)</h2>
         <p className="text-muted-foreground">Examinez et approuvez les paiements finaux pour les marchés.</p>

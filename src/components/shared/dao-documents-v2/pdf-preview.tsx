@@ -4,7 +4,16 @@ import * as React from 'react';
 import { ExternalLink, RotateCw } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Preparing, ZoomControls, toPreviewError, useContentWidth, useZoomKeys, type PreviewError } from './preview-shared';
+import {
+  Preparing,
+  ZoomControls,
+  scrollerOf,
+  toPreviewError,
+  useHorizontalAnchor,
+  useViewportWidth,
+  useZoomKeys,
+  type PreviewError,
+} from './preview-shared';
 
 type PdfJs = typeof import('pdfjs-dist');
 type PdfDoc = import('pdfjs-dist').PDFDocumentProxy;
@@ -71,7 +80,7 @@ export function PdfPreview({
   const errorRef = React.useRef(onError);
   errorRef.current = onError;
 
-  const measured = useContentWidth(box);
+  const { viewport, content: measured } = useViewportWidth(box);
   // no measurable width (no layout yet): an A4 page at a readable size rather than nothing
   const fitWidth = measured > 0 ? measured : 800;
   const fitScale = firstBase ? Math.min(fitWidth / firstBase.w, MAX_FIT) : 1;
@@ -162,11 +171,12 @@ export function PdfPreview({
   const scrollerRef = React.useMemo(
     () => ({
       get current() {
-        return root.current?.closest<HTMLElement>('[data-preview-scroller]') ?? null;
+        return scrollerOf(root.current);
       },
     }),
     []
   );
+  useHorizontalAnchor(scrollerRef, effective);
   useZoomKeys(scrollerRef, effective, changeZoom, !!pdf);
 
   // R turns the pages, like the zoom keys: only while the reading area (not a field) has the keyboard
@@ -201,8 +211,14 @@ export function PdfPreview({
 
   const pages = pdf?.numPages ?? 0;
   return (
-    <div ref={root} className="flex min-h-full flex-col">
-      <div className="sticky top-0 z-10 flex flex-wrap items-center gap-x-2 gap-y-1 border-b bg-card px-2 py-1 text-xs text-muted-foreground">
+    // As wide as the widest page: the dialog's reading area is then the only scroller, so its horizontal scrollbar
+    // sits at the bottom of the view (not after the last page) and arrows, Shift+wheel and swipes all move sideways.
+    <div ref={root} className="flex min-h-full w-max min-w-full flex-col">
+      {/* pinned to the visible width, so the controls never scroll away sideways */}
+      <div
+        className="sticky left-0 top-0 z-10 flex flex-wrap items-center gap-x-2 gap-y-1 border-b bg-card px-2 py-1 text-xs text-muted-foreground"
+        style={viewport ? { width: viewport } : undefined}
+      >
         {pdf ? (
           <form
             className="flex items-center gap-1"
@@ -256,7 +272,7 @@ export function PdfPreview({
           </Button>
         </div>
       </div>
-      <div ref={box} className="flex-1 space-y-3 overflow-x-auto p-2 sm:p-3" aria-label={title}>
+      <div ref={box} className="flex-1 space-y-3 p-2 sm:p-3" aria-label={title}>
         {!pdf && <Preparing label="PDF" />}
         {pdf &&
           pdfjs &&

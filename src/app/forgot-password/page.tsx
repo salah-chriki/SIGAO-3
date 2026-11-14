@@ -1,34 +1,28 @@
 'use client';
 
-import { useDocumentTitle } from '@/hooks/use-document-title';
 import { useState } from 'react';
+import { useDocumentTitle } from '@/hooks/use-document-title';
 import { ForgotPasswordForm } from '@/components/auth/forgot-password-form';
-import { useErrorHandler } from '@/hooks/useErrorHandler';
+import { AuthShell } from '@/components/auth/auth-shell';
 import { categorizeError } from '@/lib/error-handling';
 import { passwordApiService } from '@/lib/password-api-service';
-import type { ForgotPasswordRequest } from '@/models/password';
+import { logger } from '@/lib/logger';
 
 export default function ForgotPasswordPage() {
   useDocumentTitle('Mot de passe oublié');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState(false);
-  const { showSuccess } = useErrorHandler();
+
   const handleSubmit = async (email: string) => {
     setLoading(true);
     setError(null);
-
     try {
-      const requestData: ForgotPasswordRequest = { email };
-      await passwordApiService.forgotPassword(requestData);
-
+      await passwordApiService.forgotPassword({ email });
+      // The card says it; no toast on top (it repeated the same sentence)
       setSuccess(true);
-
-      showSuccess('Succès', 'Un email de réinitialisation a été envoyé à votre adresse.');
-    } catch (err: any) {
-      console.error('Forgot password error:', err);
-
-      // One message, in the alert above the field (it was also shown in two toasts)
+    } catch (err) {
+      logger.error('Forgot password error:', err);
       setError(categorizeError(err).userMessage);
     } finally {
       setLoading(false);
@@ -36,10 +30,17 @@ export default function ForgotPasswordPage() {
   };
 
   return (
-    <div className="flex min-h-screen flex-col items-center justify-center bg-background p-4">
-      <div className="w-full max-w-md">
-        <ForgotPasswordForm onSubmit={handleSubmit} loading={loading} error={error} success={success} />
-      </div>
-    </div>
+    <AuthShell>
+      <ForgotPasswordForm
+        onSubmit={handleSubmit}
+        loading={loading}
+        error={error}
+        success={success}
+        onRetry={() => {
+          setSuccess(false);
+          setError(null);
+        }}
+      />
+    </AuthShell>
   );
 }

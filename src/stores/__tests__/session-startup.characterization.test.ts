@@ -20,7 +20,15 @@ const backend = vi.hoisted(() => ({
 }));
 
 // The full project list is not a start-up dataset (perf/adr/0002): `projects` is served but never requested
-const DATASETS = ['directions', 'divisions', 'users', 'projects', 'projectMasters', 'notifications/my-notifications'];
+// The bell reads the feed (latest notifications + counts), not every notification (SIGAO-API perf/round-4)
+const DATASETS = [
+  'directions',
+  'divisions',
+  'users',
+  'projects',
+  'projectMasters',
+  'notifications/my-notifications/feed',
+];
 
 function reply(path: string): Reply {
   return backend.routes.get(path.split('?')[0]) ?? { status: 404, body: { message: 'not found' } };
@@ -91,7 +99,10 @@ function healthyBackend() {
   backend.routes.set('users', { status: 200, body: fixtures.users });
   backend.routes.set('projects', { status: 200, body: fixtures.projects });
   backend.routes.set('projectMasters', { status: 200, body: fixtures.projectMasters });
-  backend.routes.set('notifications/my-notifications', { status: 200, body: fixtures.notifications });
+  backend.routes.set('notifications/my-notifications/feed', {
+    status: 200,
+    body: { items: fixtures.notifications, total: fixtures.notifications.length, unreadCount: 1 },
+  });
 }
 
 function resetStores() {
@@ -297,7 +308,7 @@ describe.each([
     });
 
     it('one dataset fails after login: that store stays empty, the others are filled', async () => {
-      backend.routes.set('notifications/my-notifications', { status: 500, body: { message: 'boom' } });
+      backend.routes.set('notifications/my-notifications/feed', { status: 500, body: { message: 'boom' } });
       await useAuthStore.getState().login({ email: 'sm@example.test', password: 'x' });
       expect(state()).toMatchObject({ isAuthenticated: true, ...loaded, notifications: [], unreadCount: 0 });
     });

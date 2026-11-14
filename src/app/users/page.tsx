@@ -43,6 +43,8 @@ import { Pagination } from '@/components/shared/pagination';
 import { useUrlFilters, ANY } from '@/hooks/use-url-filters';
 import { FilterBar, NoResults, ResultCount } from '@/components/shared/list-filters';
 import { LoadError } from '@/components/shared/load-error';
+import { logger } from '@/lib/logger';
+import { PAGE_STACK } from '@/lib/page-frames';
 
 /** Each filter's URL parameter */
 const USER_FILTER_PARAMS = {
@@ -79,7 +81,7 @@ function AccountStatusBadge({ status }: { status?: string }) {
 function UsersPage() {
   const router = useRouter();
   const { toast } = useToast();
-  const { handleApiError, showSuccess } = useErrorHandler();
+  const { showSuccess } = useErrorHandler();
   // only what the page reads: the background refresh of the full user list must not re-render it
   const user = useAuthStore(state => state.user);
   const fetchUsers = useAuthStore(state => state.fetchUsers);
@@ -145,7 +147,7 @@ function UsersPage() {
       router.replace('/unauthorized');
       return;
     }
-    fetchUsers().catch(error => console.error('Error fetching users:', error));
+    fetchUsers().catch(error => logger.error('Error fetching users:', error));
   }, [fetchUsers, hasHydrated, user, canManageUsers, router]);
 
   const handleDeleteConfirm = async () => {
@@ -159,7 +161,7 @@ function UsersPage() {
       showSuccess('Utilisateur supprimé', `${deletingUser.fullName} a été supprimé.`);
       return true;
     } catch (error) {
-      console.error('Error deleting user:', error);
+      logger.error('Error deleting user:', error);
       const errorDetails = categorizeError(error); // one toast, with the API's reason
       toast({
         variant: 'destructive',
@@ -199,7 +201,7 @@ function UsersPage() {
   }
 
   return (
-    <div className="space-y-6">
+    <div className={PAGE_STACK}>
       <PageHeader
         title="Utilisateurs"
         titleAddon={
@@ -224,7 +226,7 @@ function UsersPage() {
         }
       />
       <Card>
-        <CardContent className="pt-4 sm:pt-6">
+        <CardContent>
           <FilterBar label="Filtrer les utilisateurs" activeCount={activeCount} onReset={resetFilters} collapseOnPhone>
             <div className="grid gap-2 flex-1 md:min-w-56">
               <Label htmlFor="search-filter">Recherche</Label>
@@ -317,11 +319,7 @@ function UsersPage() {
           ) : (
             <>
               {/* Phones: one card per account instead of a five-column table in a small scrolling box */}
-              <ul
-                aria-label="Liste des utilisateurs"
-                className="space-y-3 md:hidden"
-                aria-busy={pageLoading}
-              >
+              <ul aria-label="Liste des utilisateurs" className="space-y-3 md:hidden" aria-busy={pageLoading}>
                 {pageUsers.map(u => {
                   const isSelf = user && u.id === user.id;
                   return (

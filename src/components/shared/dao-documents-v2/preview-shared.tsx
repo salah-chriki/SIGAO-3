@@ -268,22 +268,92 @@ export function useZoomKeys(
   }, [target, enabled]);
 }
 
-/** The width an element offers its content (padding excluded), kept up to date while the dialog is resized. */
-export function useContentWidth(ref: React.RefObject<HTMLElement | null>) {
-  const [width, setWidth] = React.useState(0);
+/** The dialog's reading area: the one element that scrolls a document, on both axes. */
+export const scrollerOf = (el: Element | null | undefined) =>
+  el?.closest<HTMLElement>('[data-preview-scroller]') ?? null;
+
+/**
+ * The visible width of the reading area (`viewport`), and what's left of it inside `ref`'s horizontal padding
+ * (`content`), kept up to date while the dialog is resized.
+ *
+ * Measured on the scroller, not on `ref`: a zoomed-in document makes its own box as wide as itself, so measuring the
+ * box would make "fit to width" fit the zoomed width.
+ */
+export function useViewportWidth(ref: React.RefObject<HTMLElement | null>) {
+  const [size, setSize] = React.useState({ viewport: 0, content: 0 });
   React.useLayoutEffect(() => {
     const el = ref.current;
-    if (!el) return;
+    const scroller = scrollerOf(el) ?? el?.parentElement;
+    if (!el || !scroller) return;
     const measure = () => {
       const style = getComputedStyle(el);
-      setWidth(Math.floor(el.clientWidth - (parseFloat(style.paddingLeft) || 0) - (parseFloat(style.paddingRight) || 0)));
+      const viewport = scroller.clientWidth;
+      const pad = (parseFloat(style.paddingLeft) || 0) + (parseFloat(style.paddingRight) || 0);
+      setSize(s => {
+        const next = { viewport, content: Math.max(0, Math.floor(viewport - pad)) };
+        return s.viewport === next.viewport && s.content === next.content ? s : next;
+      });
     };
     // measured once directly too: a background tab gets no ResizeObserver callbacks
     measure();
     if (typeof ResizeObserver === 'undefined') return;
+    // the scroller's content box also shrinks when its vertical scrollbar appears
     const observer = new ResizeObserver(measure);
-    observer.observe(el);
+    observer.observe(scroller);
     return () => observer.disconnect();
   }, [ref]);
-  return width;
+  return size;
+}
+
+/**
+ * Keeps the part of the document the reader was looking at horizontally in the middle of the reading area when the
+ * scale changes, instead of jumping back to the left edge. Call it after any layout effect that resizes the content.
+ */
+export function useHorizontalAnchor(scroller: React.RefObject<HTMLElement | null>, scale: number) {
+  const centre = React.useRef(0.5);
+  React.useEffect(() => {
+    const el = scroller.current;
+    if (!el) return;
+    const onScroll = () => {
+      centre.current = el.scrollWidth > el.clientWidth ? (el.scrollLeft + el.clientWidth / 2) / el.scrollWidth : 0.5;
+    };
+    el.addEventListener('scroll', onScroll, { passive: true });
+    return () => el.removeEventListener('scroll', onScroll);
+  }, [scroller]);
+  React.useLayoutEffect(() => {
+    const el = scroller.current;
+    if (el && el.scrollWidth > el.clientWidth) el.scrollLeft = centre.current * el.scrollWidth - el.clientWidth / 2;
+  }, [scroller, scale]);
+}
+
+/**
+ * Drag with the mouse to pan the reading area, like the hand tool of a picture viewer. Mouse only: touch already pans
+ * natively, and a pen may be selecting.
+ */
+export function useDragPan(enabled: boolean) {
+  const drag = React.useRef<{ x: number; y: number; left: number; top: number; scroller: HTMLElement } | null>(null);
+  const [panning, setPanning] = React.useState(false);
+  const onPointerDown = (e: React.PointerEvent<HTMLElement>) => {
+    if (!enabled || e.pointerType !== 'mouse' || e.button !== 0) return;
+    const scroller = scrollerOf(e.currentTarget);
+    if (!scroller) return;
+    e.preventDefault(); // no native image drag, no text selection
+    e.currentTarget.setPointerCapture(e.pointerId);
+    drag.current = { x: e.clientX, y: e.clientY, left: scroller.scrollLeft, top: scroller.scrollTop, scroller };
+    setPanning(true);
+  };
+  const onPointerMove = (e: React.PointerEvent<HTMLElement>) => {
+    const d = drag.current;
+    if (!d) return;
+    d.scroller.scrollLeft = d.left - (e.clientX - d.x);
+    d.scroller.scrollTop = d.top - (e.clientY - d.y);
+  };
+  const end = () => {
+    drag.current = null;
+    setPanning(false);
+  };
+  return {
+    panning,
+    handlers: enabled ? { onPointerDown, onPointerMove, onPointerUp: end, onPointerCancel: end } : {},
+  };
 }

@@ -1,12 +1,14 @@
 import { cookies } from 'next/headers';
 import { NextRequest } from 'next/server';
 import { getApiBaseUrl } from '@/lib/api-config';
+import { requestLogger } from '@/lib/logger';
 
 /**
  * Document download API route
  * Handles authenticated document downloads with proper streaming and error handling
  */
 export async function GET(req: NextRequest, { params }: { params: Promise<{ documentId: string }> }) {
+  const { log, correlationHeaders } = requestLogger(req, '/api/documents/[documentId]/download');
   const { documentId } = await params;
   const API_URL = getApiBaseUrl();
 
@@ -21,7 +23,7 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ docu
       }),
       {
         status: 400,
-        headers: { 'content-type': 'application/json' },
+        headers: { ...correlationHeaders, 'content-type': 'application/json' },
       }
     );
   }
@@ -41,6 +43,7 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ docu
 
     // Prepare request headers
     const requestHeaders: Record<string, string> = {
+      ...correlationHeaders,
       'User-Agent': 'SIGAO-3-Frontend/1.0',
     };
 
@@ -81,7 +84,7 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ docu
 
     // Handle non-successful responses
     if (!upstream.ok) {
-      console.error(`[Download] Upstream error: ${upstream.status} ${upstream.statusText}`);
+      log.error(`[Download] Upstream error: ${upstream.status} ${upstream.statusText}`);
 
       const contentType = upstream.headers.get('content-type') || '';
 
@@ -90,7 +93,7 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ docu
           const errorBody = await upstream.json();
           return new Response(JSON.stringify(errorBody), {
             status: upstream.status,
-            headers: { 'content-type': 'application/json' },
+            headers: { ...correlationHeaders, 'content-type': 'application/json' },
           });
         } catch {
           // Fallback if JSON parsing fails
@@ -103,7 +106,7 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ docu
             }),
             {
               status: upstream.status,
-              headers: { 'content-type': 'application/json' },
+              headers: { ...correlationHeaders, 'content-type': 'application/json' },
             }
           );
         }
@@ -120,7 +123,7 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ docu
         }),
         {
           status: upstream.status,
-          headers: { 'content-type': 'application/json' },
+          headers: { ...correlationHeaders, 'content-type': 'application/json' },
         }
       );
     }
@@ -166,7 +169,10 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ docu
       responseHeaders.delete('content-disposition');
     } else if (!responseHeaders.has('content-disposition')) {
       // If no content-disposition header, create one
-      responseHeaders.set('content-disposition', `attachment; filename="document-${documentId.replace(/[^\w.-]/g, '_')}"`);
+      responseHeaders.set(
+        'content-disposition',
+        `attachment; filename="document-${documentId.replace(/[^\w.-]/g, '_')}"`
+      );
     }
 
     return new Response(upstream.body, {
@@ -174,7 +180,7 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ docu
       headers: responseHeaders,
     });
   } catch (error) {
-    console.error(`[Download] Error downloading document ${documentId}:`, error);
+    log.error(`[Download] Error downloading document ${documentId}:`, error);
 
     // Handle different types of errors
     let errorMessage = 'Failed to download document';
@@ -202,7 +208,7 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ docu
       }),
       {
         status: 500,
-        headers: { 'content-type': 'application/json' },
+        headers: { ...correlationHeaders, 'content-type': 'application/json' },
       }
     );
   }

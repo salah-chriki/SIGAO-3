@@ -112,7 +112,7 @@ export function ConsultationChecklist({
 
   return (
     <Card>
-      <CardHeader className="space-y-1 pb-3">
+      <CardHeader className="pb-3">
         <CardTitle className="text-base">Documents à consulter</CardTitle>
         <CardDescription>
           {loadFailed

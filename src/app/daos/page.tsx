@@ -1,12 +1,15 @@
 'use client';
 
 import { Card, CardContent } from '@/components/ui/card';
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { EMPTY_CELL, Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { OrgUnit } from '@/components/shared/org-unit';
 import { Badge } from '@/components/ui/badge';
 import { PageHeader } from '@/components/ui/page-header';
+import { PAGE_STACK } from '@/lib/page-frames';
+import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
-import { FileText, AlertCircle, RefreshCw, PlusCircle, Download, List, Columns3, SlidersHorizontal } from 'lucide-react';
+import { AlertCircle, RefreshCw, PlusCircle, Download, List, Columns3, SlidersHorizontal } from 'lucide-react';
 import { TransitionLink } from '@/components/shared/transition-link';
 import type { ProjectStage, UserRole } from '@/lib/types';
 import { getRoleFullName, getRoleLabel } from '@/lib/role-labels';
@@ -46,6 +49,8 @@ import { transformAndValidateProjectSummaryArray } from '@/models/project';
 import { formatAmount } from '@/lib/format-amount';
 import { useDivisionStore } from '@/stores/division-store';
 import { useUrlFilters, ANY } from '@/hooks/use-url-filters';
+import { useUrlSort, sortParam } from '@/hooks/use-url-sort';
+import { SortableHead } from '@/components/shared/sortable-head';
 import { FilterBar, NoResults, ResultCount } from '@/components/shared/list-filters';
 import { SearchableSelect } from '@/components/ui/searchable-select';
 import {
@@ -161,14 +166,18 @@ const DaoRow = memo(function DaoRow({
   };
   return (
     <TableRow className="cursor-pointer" onClick={openRow}>
-      <TableCell className="font-mono whitespace-nowrap">{p.dao.reference || '—'}</TableCell>
+      <TableCell className="whitespace-nowrap font-mono text-muted-foreground">
+        {p.dao.reference || EMPTY_CELL}
+      </TableCell>
       {/* Long titles and project names are cut after two lines (full text on hover): one row used to take up to
-          seven lines, so a laptop screen showed two dossiers */}
-      <TableCell className="min-w-40 max-w-md font-medium">
+          seven lines, so a laptop screen showed two dossiers. The title is the row's main text: it carries the
+          weight, the reference beside it stays secondary. */}
+      <TableCell className="min-w-48 max-w-md font-medium">
         <TransitionLink href={`/dao/${p.id}`} className="line-clamp-2 hover:underline" title={p.name}>
           {p.name}
         </TransitionLink>
       </TableCell>
+      {/* from 2xl: below, it pushed the budget out of view (the initiator column's space went to the title) */}
       <TableCell className="hidden min-w-40 max-w-xs text-muted-foreground 2xl:table-cell">
         {p.projectMaster ? (
           <TransitionLink
@@ -179,23 +188,11 @@ const DaoRow = memo(function DaoRow({
             {p.projectMaster.title}
           </TransitionLink>
         ) : (
-          '—'
+          EMPTY_CELL
         )}
       </TableCell>
-      <TableCell className="max-w-36 2xl:max-w-52">
-        <div className="flex min-w-28 flex-col">
-          <span className="truncate" title={p.initiator.name}>
-            {p.initiator.name}
-          </span>
-          {p.initiator?.role && (
-            <span className="truncate text-xs text-muted-foreground">
-              {getRoleFullName(p.initiator.role as UserRole)}
-            </span>
-          )}
-        </div>
-      </TableCell>
       <TableCell className="whitespace-nowrap">
-        {p.directionAbbreviation} &gt; {p.divisionAbbreviation}
+        <OrgUnit direction={p.directionAbbreviation} division={p.divisionAbbreviation} />
       </TableCell>
       <TableCell>
         <StageBadge stage={p.stage} />
@@ -204,26 +201,19 @@ const DaoRow = memo(function DaoRow({
         <WaitingCell waiting={waiting} />
       </TableCell>
       <TableCell className="hidden whitespace-nowrap lg:table-cell">
-        {p.dao.expectedLaunchDate ? formatDateTime(p.dao.expectedLaunchDate, 'dd/MM/yyyy', false) : '—'}
+        {p.dao.expectedLaunchDate ? formatDateTime(p.dao.expectedLaunchDate, 'dd/MM/yyyy', false) : EMPTY_CELL}
       </TableCell>
-      <TableCell className="hidden 2xl:table-cell">
-        <span className="font-medium">{p.dao.lotsCount || 1}</span>
+      <TableCell numeric className="hidden 2xl:table-cell">
+        {p.dao.lotsCount || 1}
       </TableCell>
-      <TableCell className="hidden 2xl:table-cell">
-        {p.dao.documentsCount > 0 ? (
-          <div className="flex items-center gap-2">
-            <FileText className="h-4 w-4" />
-            <span>{p.dao.documentsCount}</span>
-          </div>
-        ) : (
-          '—'
-        )}
+      <TableCell numeric className="hidden 2xl:table-cell">
+        {p.dao.documentsCount > 0 ? p.dao.documentsCount : EMPTY_CELL}
       </TableCell>
-      <TableCell className="text-right font-semibold whitespace-nowrap tabular-nums">
+      <TableCell numeric className="font-semibold">
         {formatAmount(p.dao.estimatedBudget)}
       </TableCell>
-      <TableCell className="hidden whitespace-nowrap 2xl:table-cell">
-        {p.createdAt ? formatDateTime(p.createdAt, 'dd/MM/yyyy') : '—'}
+      <TableCell className="hidden whitespace-nowrap text-muted-foreground 2xl:table-cell">
+        {p.createdAt ? formatDateTime(p.createdAt, 'dd/MM/yyyy') : EMPTY_CELL}
       </TableCell>
     </TableRow>
   );
@@ -260,15 +250,22 @@ const DaoCard = memo(function DaoCard({ p, waiting }: { p: ProjectSummary; waiti
         <div>
           <dt className="text-xs text-muted-foreground">Direction / Division</dt>
           <dd>
-            {p.directionAbbreviation} &gt; {p.divisionAbbreviation}
+            <OrgUnit direction={p.directionAbbreviation} division={p.divisionAbbreviation} />
           </dd>
         </div>
         <div>
           <dt className="text-xs text-muted-foreground">Lancement prévu</dt>
-          <dd>{p.dao.expectedLaunchDate ? formatDateTime(p.dao.expectedLaunchDate, 'dd/MM/yyyy', false) : '—'}</dd>
+          <dd>
+            {p.dao.expectedLaunchDate ? formatDateTime(p.dao.expectedLaunchDate, 'dd/MM/yyyy', false) : EMPTY_CELL}
+          </dd>
         </div>
       </dl>
-      <p className="text-xs text-muted-foreground">Initié par {p.initiator.name}</p>
+      {/* The project, like the table's « Projet » column (the initiator was dropped from the list) */}
+      {p.projectMaster && (
+        <p className="line-clamp-2 text-xs text-muted-foreground" title={p.projectMaster.title}>
+          Projet : {p.projectMaster.title}
+        </p>
+      )}
     </li>
   );
 });
@@ -288,6 +285,47 @@ const DAO_FILTER_PARAMS = {
   priority: 'priorite',
 } as const;
 const DAO_TEXT_FILTERS = ['search'] as const;
+
+/**
+ * The sortable columns (SIGAO-API Utilities/SummarySort keys), with what each direction means. « En attente de »
+ * ascending puts the dossiers whose last activity is oldest first: those waiting the longest.
+ */
+const DAO_SORTS = {
+  reference: {
+    asc: 'par référence croissante',
+    desc: 'par référence décroissante',
+    menu: ['Référence croissante', 'Référence décroissante'],
+  },
+  titre: { asc: 'par titre, de A à Z', desc: 'par titre, de Z à A', menu: ['Titre, de A à Z', 'Titre, de Z à A'] },
+  etape: {
+    asc: 'par étape, des moins avancés aux plus avancés',
+    desc: 'par étape, des plus avancés aux moins avancés',
+    menu: ['Étape, les moins avancés d’abord', 'Étape, les plus avancés d’abord'],
+  },
+  attente: {
+    asc: 'par attente, les plus longues d’abord',
+    desc: 'par attente, les plus courtes d’abord',
+    menu: ['Attente, les plus longues d’abord', 'Attente, les plus courtes d’abord'],
+  },
+  lancement: {
+    asc: 'par date de lancement, la plus proche d’abord',
+    desc: 'par date de lancement, la plus lointaine d’abord',
+    menu: ['Lancement prévu, le plus tôt d’abord', 'Lancement prévu, le plus tard d’abord'],
+  },
+  budget: {
+    asc: 'par budget croissant',
+    desc: 'par budget décroissant',
+    menu: ['Budget croissant', 'Budget décroissant'],
+  },
+  creation: {
+    asc: 'du plus ancien au plus récent',
+    desc: 'du plus récent au plus ancien',
+    menu: ['Les plus anciens d’abord', 'Les plus récents d’abord'],
+  },
+} as const;
+const DAO_SORT_KEYS = Object.keys(DAO_SORTS) as (keyof typeof DAO_SORTS)[];
+/** The phone view's sort menu: "none" is the default order */
+const NO_SORT = 'defaut';
 /** The filters behind « Plus de filtres » */
 const DAO_MORE_FILTERS = ['launchYear', 'nature', 'passationMode', 'priority'] as const;
 
@@ -407,13 +445,19 @@ function ServerPagedDaosPage({ viewSwitch }: { viewSwitch?: ReactNode }) {
   }, [slim.loaded, slim.error, slim.projects, user]);
   const waitingFor = (id: string): Waiting => (waitingById ? waitingById.get(id) : slim.error ? undefined : null);
 
-  const { page, pageSize, setPage, setPageSize, settled } = useUrlPaging(appliedKey, result?.total ?? null);
+  // The column sort (?tri=): not a filter, but a new order starts again at page 1
+  const { sort, setSort, toggle: toggleSort } = useUrlSort(DAO_SORT_KEYS);
+  const sortValue = sortParam(sort);
+  const { page, pageSize, setPage, setPageSize, settled } = useUrlPaging(
+    `${appliedKey}|${sortValue}`,
+    result?.total ?? null
+  );
 
   useEffect(() => {
     if (!settled) return; // the URL is still catching up with the page (a fetch during a navigation can hang)
     const id = ++requestId.current;
     setLoading(true);
-    getProjectsSummaryPage({ ...query, page, pageSize })
+    getProjectsSummaryPage({ ...query, sort: sortValue || undefined, page, pageSize })
       .then(r => {
         if (id !== requestId.current) return; // a newer request superseded this one
         setResult({ items: toProjectSummaries(r.items), total: r.total });
@@ -425,7 +469,7 @@ function ServerPagedDaosPage({ viewSwitch }: { viewSwitch?: ReactNode }) {
       .finally(() => {
         if (id === requestId.current) setLoading(false);
       });
-  }, [query, page, pageSize, settled, reload]);
+  }, [query, sortValue, page, pageSize, settled, reload]);
 
   useEffect(() => {
     getProjectsSummaryFacets()
@@ -490,11 +534,12 @@ function ServerPagedDaosPage({ viewSwitch }: { viewSwitch?: ReactNode }) {
     if (exporting) return;
     setExporting(true);
     try {
-      const all = await getProjectsSummaryPage({ ...query, pageSize: 0 });
+      // in the order on screen
+      const all = await getProjectsSummaryPage({ ...query, sort: sortValue || undefined, pageSize: 0 });
       const rows = toProjectSummaries(all.items);
       const data = formatProjectDataForExport(rows);
-      if (format === 'csv') exportToCSV(data, 'appels-offres');
-      else exportToExcel(data, 'appels-offres');
+      if (format === 'csv') await exportToCSV(data, 'appels-offres');
+      else await exportToExcel(data, 'appels-offres');
       toast({
         title: 'Export réussi',
         description: `${rows.length} appel${rows.length > 1 ? 's' : ''} d’offres exporté${rows.length > 1 ? 's' : ''} au format ${
@@ -541,10 +586,10 @@ function ServerPagedDaosPage({ viewSwitch }: { viewSwitch?: ReactNode }) {
 
   if (error && !result) {
     return (
-      <div className="space-y-6">
+      <div className={PAGE_STACK}>
         <PageHeader title={pageTitle} description="Une erreur est survenue lors du chargement." />
         <Card>
-          <CardContent className="pt-4 sm:pt-6">
+          <CardContent>
             <AdminDaosError error={error} onRetry={() => setReload(n => n + 1)} />
           </CardContent>
         </Card>
@@ -555,7 +600,7 @@ function ServerPagedDaosPage({ viewSwitch }: { viewSwitch?: ReactNode }) {
   const total = result?.total ?? 0;
 
   return (
-    <div className="space-y-6">
+    <div className={PAGE_STACK}>
       {/* One page title for every role; ST users with project access also get the back button and "Nouveau DAO" */}
       <PageHeader
         title={pageTitle}
@@ -596,8 +641,13 @@ function ServerPagedDaosPage({ viewSwitch }: { viewSwitch?: ReactNode }) {
         }
       />
       <Card>
-        <CardContent className="pt-4 sm:pt-6">
-          <FilterBar label="Filtrer les appels d’offres" activeCount={activeCount} onReset={resetFilters} collapseOnPhone>
+        <CardContent>
+          <FilterBar
+            label="Filtrer les appels d’offres"
+            activeCount={activeCount}
+            onReset={resetFilters}
+            collapseOnPhone
+          >
             <div className="grid gap-2 flex-1 md:min-w-48">
               <Label htmlFor="search-filter">Recherche</Label>
               <Input
@@ -759,6 +809,39 @@ function ServerPagedDaosPage({ viewSwitch }: { viewSwitch?: ReactNode }) {
           {isFiltered && <ResultCount total={result?.total ?? null} loading={loading} />}
           {result && result.items.length > 0 ? (
             <>
+              {/* On a phone there are no column headers: the same sorts from a menu */}
+              <div className="mb-3 flex items-center gap-2 md:hidden">
+                <Label htmlFor="daos-sort-phone" className="shrink-0 text-sm">
+                  Trier
+                </Label>
+                <Select
+                  // newest first is the default order, whichever way it was chosen
+                  value={!sortValue || sortValue === '-creation' ? NO_SORT : sortValue}
+                  onValueChange={value =>
+                    setSort(
+                      value === NO_SORT
+                        ? null
+                        : { key: value.replace(/^-/, ''), direction: value.startsWith('-') ? 'desc' : 'asc' }
+                    )
+                  }
+                >
+                  <SelectTrigger id="daos-sort-phone" className="h-9">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value={NO_SORT}>Les plus récents d’abord (par défaut)</SelectItem>
+                    <SelectItem value="creation">{DAO_SORTS.creation.menu[0]}</SelectItem>
+                    {DAO_SORT_KEYS.filter(key => key !== 'creation').flatMap(key => [
+                      <SelectItem key={key} value={key}>
+                        {DAO_SORTS[key].menu[0]}
+                      </SelectItem>,
+                      <SelectItem key={`-${key}`} value={`-${key}`}>
+                        {DAO_SORTS[key].menu[1]}
+                      </SelectItem>,
+                    ])}
+                  </SelectContent>
+                </Select>
+              </div>
               <ul aria-label="Liste des appels d’offres" className="space-y-3 md:hidden" aria-busy={loading}>
                 {result.items.map((p: ProjectSummary) => (
                   <DaoCard key={p.id} p={p} waiting={waitingFor(p.id)} />
@@ -771,19 +854,82 @@ function ServerPagedDaosPage({ viewSwitch }: { viewSwitch?: ReactNode }) {
               >
                 <TableHeader className="sticky top-0 z-10 bg-card border-b">
                   <TableRow>
-                    <TableHead>Référence</TableHead>
-                    <TableHead>Titre</TableHead>
+                    <SortableHead
+                      sortKey="reference"
+                      sort={sort}
+                      onSort={toggleSort}
+                      ascending={DAO_SORTS.reference.asc}
+                      descending={DAO_SORTS.reference.desc}
+                    >
+                      Référence
+                    </SortableHead>
+                    <SortableHead
+                      sortKey="titre"
+                      sort={sort}
+                      onSort={toggleSort}
+                      ascending={DAO_SORTS.titre.asc}
+                      descending={DAO_SORTS.titre.desc}
+                    >
+                      Titre
+                    </SortableHead>
                     {/* from 2xl: on a laptop it pushed the budget out of view (the project is a filter above) */}
                     <TableHead className="hidden 2xl:table-cell">Projet</TableHead>
-                    <TableHead>Initiateur</TableHead>
-                    <TableHead>Direction / Division</TableHead>
-                    <TableHead>Étape</TableHead>
-                    <TableHead>En attente de</TableHead>
-                    <TableHead className="hidden whitespace-nowrap lg:table-cell">Lancement prévu</TableHead>
-                    <TableHead className="hidden 2xl:table-cell">Lots</TableHead>
-                    <TableHead className="hidden 2xl:table-cell">Documents</TableHead>
-                    <TableHead className="text-right">Budget (MAD)</TableHead>
-                    <TableHead className="hidden 2xl:table-cell">Créé le</TableHead>
+                    <TableHead className="whitespace-nowrap">Direction / Division</TableHead>
+                    <SortableHead
+                      sortKey="etape"
+                      sort={sort}
+                      onSort={toggleSort}
+                      ascending={DAO_SORTS.etape.asc}
+                      descending={DAO_SORTS.etape.desc}
+                    >
+                      Étape
+                    </SortableHead>
+                    <SortableHead
+                      sortKey="attente"
+                      sort={sort}
+                      onSort={toggleSort}
+                      ascending={DAO_SORTS.attente.asc}
+                      descending={DAO_SORTS.attente.desc}
+                    >
+                      En attente de
+                    </SortableHead>
+                    <SortableHead
+                      sortKey="lancement"
+                      sort={sort}
+                      onSort={toggleSort}
+                      ascending={DAO_SORTS.lancement.asc}
+                      descending={DAO_SORTS.lancement.desc}
+                      className="hidden whitespace-nowrap lg:table-cell"
+                    >
+                      Lancement prévu
+                    </SortableHead>
+                    <TableHead numeric className="hidden 2xl:table-cell">
+                      Lots
+                    </TableHead>
+                    <TableHead numeric className="hidden 2xl:table-cell">
+                      Documents
+                    </TableHead>
+                    <SortableHead
+                      sortKey="budget"
+                      sort={sort}
+                      onSort={toggleSort}
+                      ascending={DAO_SORTS.budget.asc}
+                      descending={DAO_SORTS.budget.desc}
+                      className="text-right"
+                      align="right"
+                    >
+                      Budget (MAD)
+                    </SortableHead>
+                    <SortableHead
+                      sortKey="creation"
+                      sort={sort}
+                      onSort={toggleSort}
+                      ascending={DAO_SORTS.creation.asc}
+                      descending={DAO_SORTS.creation.desc}
+                      className="hidden 2xl:table-cell"
+                    >
+                      Créé le
+                    </SortableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
@@ -826,15 +972,34 @@ function DaosViewSwitch({ view }: { view: 'liste' | 'etapes' }) {
     { id: 'etapes', label: 'Par étape', href: '/daos?vue=etapes', icon: Columns3 },
   ] as const;
   return (
-    <nav aria-label="Affichage des appels d’offres" className="flex gap-2">
-      {options.map(o => (
-        <Button key={o.id} asChild size="sm" variant={view === o.id ? 'default' : 'outline'}>
-          <TransitionLink href={o.href} aria-current={view === o.id ? 'page' : undefined}>
+    // A segmented control, not two buttons: one bordered 40 px box (the height of "Exporter" beside it), the current
+    // view raised on a card surface. A filled primary segment read as a call to action and outweighed the page's
+    // real actions; two 32 px buttons next to a 40 px one sat out of line.
+    <nav
+      aria-label="Affichage des appels d’offres"
+      className="flex h-10 w-full items-center gap-1 rounded-md border border-input bg-muted p-1 sm:w-auto"
+    >
+      {options.map(o => {
+        const current = view === o.id;
+        return (
+          <TransitionLink
+            key={o.id}
+            href={o.href}
+            aria-current={current ? 'page' : undefined}
+            className={cn(
+              'inline-flex h-full flex-1 items-center justify-center gap-2 whitespace-nowrap rounded-sm px-3 text-sm font-medium transition-colors sm:flex-none',
+              'ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2',
+              '[&>svg]:size-4 [&>svg]:shrink-0',
+              current
+                ? 'bg-card text-primary-text ring-1 ring-border'
+                : 'text-muted-foreground hover:bg-card/60 hover:text-foreground'
+            )}
+          >
             <o.icon aria-hidden="true" />
             {o.label}
           </TransitionLink>
-        </Button>
-      ))}
+        );
+      })}
     </nav>
   );
 }
@@ -842,7 +1007,7 @@ function DaosViewSwitch({ view }: { view: 'liste' | 'etapes' }) {
 /** The SM's board: every dossier by stage, from the slim dashboard list (not the paged summary). */
 function StageBoardView({ viewSwitch }: { viewSwitch: ReactNode }) {
   return (
-    <div className="space-y-6">
+    <div className={PAGE_STACK}>
       <PageHeader
         title="Supervision des appels d’offres"
         description="Tous les appels d’offres par étape, de l’élaboration à la contractualisation."

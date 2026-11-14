@@ -59,7 +59,7 @@ export function LotSection({ lots, onLotsChange, disabled, errors }: LotSectionP
 
       <div className="flex justify-center">
         <Button type="button" variant="outline" size="sm" onClick={handleAddLot} disabled={disabled}>
-          <Plus className="mr-2 h-4 w-4" aria-hidden="true" />
+          <Plus className="h-4 w-4" aria-hidden="true" />
           Ajouter un lot
         </Button>
       </div>

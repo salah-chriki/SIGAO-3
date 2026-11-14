@@ -5,22 +5,8 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import { Label } from '@/components/ui/label';
-import { SearchableSelect } from '@/components/ui/searchable-select';
 import { Input } from '@/components/ui/input';
-import {
-  FileSignature,
-  Send,
-  Save,
-  Check,
-  Users,
-  FileCheck2,
-  ShieldCheck,
-  AlertTriangle,
-  CalendarIcon,
-  FileText,
-  Plus,
-  Trash2,
-} from 'lucide-react';
+import { FileSignature, Send, Save, Check, Users, FileCheck2, ShieldCheck, AlertTriangle, FileText, Plus, Trash2 } from 'lucide-react';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { useFormDraft } from '@/hooks/use-form-draft';
 import { useUnsavedChangesWarning } from '@/hooks/use-unsaved-changes-warning';
@@ -43,10 +29,7 @@ import {
 } from '@/components/ui/dialog';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { useProjectMasterStore } from '@/stores/project-master-store';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
-import { Calendar } from '@/components/ui/calendar';
-import { cn, completePreviousStage } from '@/lib/utils';
+import { completePreviousStage } from '@/lib/utils';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -65,15 +48,17 @@ import { Tabs } from '@/components/ui/tabs';
 import { DaoTabPanel, DaoTabsList, useDaoTab, type DaoTab } from './dao-tabs';
 import { NoActionPanel } from './no-action-panel';
 import { ActionPanel, ReturnedRemarks } from './action-panel';
+import { responseDetails } from '@/lib/remark-responses';
 import { awaitsStSignature } from '@/lib/task-inbox';
 import { DaoDetails } from './dao-details';
 import { HistoryLog } from '@/components/shared/history-log';
 import { ProvisionalTimeline } from './provisional-timeline';
-import { PROJECT_STAGES, HISTORY_ACTIONS, isClosedUnsuccessful } from '@/lib/organization';
-import { formatDateTime, toApiDate, parseApiDate } from '@/lib/formatDateTime';
+import { PROJECT_STAGES, HISTORY_ACTIONS, isClosedUnsuccessful, CE_FULL_NAME } from '@/lib/organization';
+import { toApiDate, parseApiDate } from '@/lib/formatDateTime';
 import { DaoFormFields } from '@/app/dao/new/components/dao-form-fields';
 import { amountToFormText, getDaoFormErrors, toModelLots, type FormLot } from '@/lib/dao-form';
 import { ErrorSummary, focusErrorSummary } from '@/components/ui/error-summary';
+import { logger } from '@/lib/logger';
 import { hasUserPermission } from '@/lib/user-permissions';
 import { useDocumentConsultation } from '@/hooks/useDocumentConsultation';
 // import { useDocumentValidation } from '@/hooks/useDocumentValidation'; // Disabled — validation feature turned off
@@ -181,13 +166,6 @@ export default function StDaoView({ project: initialProject, user }: StDaoViewPr
     { firstName: '', lastName: '' },
   ]);
 
-  // Get awarded bids from lots (new architecture)
-  const awardedBids = useMemo(() => {
-    return project.dao.lots
-      .filter(lot => lot.awardedBidId)
-      .map(lot => lot.bids?.find(b => b.id === lot.awardedBidId))
-      .filter(Boolean);
-  }, [project.dao.lots]);
 
   const [initialState, setInitialState] = useState({
     title: project.name,
@@ -223,7 +201,6 @@ export default function StDaoView({ project: initialProject, user }: StDaoViewPr
     if (Array.isArray(d.lots) && d.lots.length) setLots(d.lots);
     setProjectMasterId(d.projectMasterId);
   };
-  const [isLaunchDatePickerOpen, setIsLaunchDatePickerOpen] = useState(false);
 
   const lastActionDate = useMemo(() => {
     if (project.history.length === 0) return new Date();
@@ -239,7 +216,15 @@ export default function StDaoView({ project: initialProject, user }: StDaoViewPr
       ? [...revisions].sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime())[0]
       : null;
   const returnedForCorrections = latestSmRevision !== null && latestSmRevision.treated === false;
-
+  // When the SM returned the DAO after the CE's own remarks, those remarks are still open (the SM marks them treated
+  // only when it transmits to the CE again): the ST sees them too, in the CE's words, not only the SM's summary
+  const relayedCeRemarks = useMemo(() => {
+    if (!returnedForCorrections || !latestSmRevision) return [];
+    const returnedAt = new Date(latestSmRevision.date).getTime();
+    return (project.dao.revisions ?? [])
+      .filter(r => r.from === 'CE' && r.treated === false && new Date(r.date).getTime() <= returnedAt)
+      .sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
+  }, [project.dao.revisions, returnedForCorrections, latestSmRevision]);
 
   useEffect(() => {
     const checkDirty = () => {
@@ -286,7 +271,7 @@ export default function StDaoView({ project: initialProject, user }: StDaoViewPr
       setPassationMode(pm.passationMode as PassationMode);
       changed.push('mode de passation');
     }
-    const pmLaunch = pm.expectedLaunchDate ? parseApiDate(pm.expectedLaunchDate) ?? undefined : undefined;
+    const pmLaunch = pm.expectedLaunchDate ? (parseApiDate(pm.expectedLaunchDate) ?? undefined) : undefined;
     if (pmLaunch && pmLaunch.getTime() !== launchDate?.getTime()) {
       setLaunchDate(pmLaunch);
       changed.push('date de lancement');
@@ -366,7 +351,10 @@ export default function StDaoView({ project: initialProject, user }: StDaoViewPr
       });
 
       elaborationDraft.clear();
-      showSuccess('Succès', 'Brouillon enregistré avec succès.');
+      showSuccess(
+        'Brouillon enregistré',
+        'Vos modifications sont enregistrées sur le serveur. Le DAO reste à soumettre au Service Marché.'
+      );
     } catch (error) {
       handleApiError(error, 'enregistrement du brouillon');
     } finally {
@@ -374,7 +362,7 @@ export default function StDaoView({ project: initialProject, user }: StDaoViewPr
     }
   };
 
-  const handleSubmitForValidation = async (submissionDate: Date): Promise<boolean> => {
+  const handleSubmitForValidation = async (submissionDate: Date, response?: string): Promise<boolean> => {
     // The fields are checked on the page, with the error summary (it used to be two toasts per error)
     if (!checkElaboration()) return false;
 
@@ -432,6 +420,8 @@ export default function StDaoView({ project: initialProject, user }: StDaoViewPr
             actionDate: toApiDate(submissionDate),
             userId: user.id,
             action: HISTORY_ACTIONS.DAO_SUBMITTED_SM,
+            // What the ST changed after a return, shown to the Service Marché with the dossier
+            ...(returnedForCorrections && responseDetails(response) ? { details: responseDetails(response) } : {}),
             stage: PROJECT_STAGES.VALIDATION_SM,
           },
         ],
@@ -454,16 +444,10 @@ export default function StDaoView({ project: initialProject, user }: StDaoViewPr
       });
       setIsDirty(false);
 
-      if (project.id) {
-        await addNotification({
-          userRole: 'SM',
-          actorId: user.id,
-          projectId: project.id,
-          message: `Le DAO "${project.name}" vous a été soumis pour validation.`,
-        });
-      }
-
-      showSuccess('Soumis!', 'Le projet a été envoyé au Service Marché pour validation.');
+      showSuccess(
+        'DAO soumis au Service Marché',
+        'Le Service Marché va le vérifier, puis le transmettre au Contrôle d’État ou vous le retourner avec ses remarques.'
+      );
       return true;
     } catch (error) {
       handleApiError(error, 'soumission du projet pour validation');
@@ -506,17 +490,9 @@ export default function StDaoView({ project: initialProject, user }: StDaoViewPr
       };
       await updateProject(updatedProject);
 
-      if (project.id) {
-        await addNotification({
-          userRole: 'SB',
-          actorId: user.id,
-          projectId: project.id,
-          message: `Le contrat pour le marché "${targetMarket.reference}" attend l’engagement budgétaire.`,
-        });
-      }
       showSuccess(
-        'Signé!',
-        `Signature technique appliquée pour ${targetMarket.reference}. Le contrat est transmis pour engagement budgétaire.`
+        'Signature technique enregistrée',
+        `Marché ${targetMarket.reference} : le Service Marché doit maintenant l’approuver, puis le Service Budget engager la dépense.`
       );
       return true;
     } catch (error) {
@@ -666,7 +642,7 @@ export default function StDaoView({ project: initialProject, user }: StDaoViewPr
   const handleReception = async () => {
     if (receptionStatus === 'Non validé' && !comments) {
       const errorDetails = handleApiError(
-        new Error("Les remarques sont obligatoires si la réception n’est pas validée."),
+        new Error('Les remarques sont obligatoires si la réception n’est pas validée.'),
         'validation de formulaire'
       );
       toast({ variant: 'destructive', title: 'Erreur', description: errorDetails.userMessage });
@@ -752,6 +728,7 @@ export default function StDaoView({ project: initialProject, user }: StDaoViewPr
 
       showSuccess('Facture certifiée', 'La facture est prête pour le processus de paiement.');
     } catch (error) {
+      logger.error('Invoice certification failed', error);
       toast({ variant: 'destructive', title: 'Erreur', description: 'Échec de la certification de la facture.' });
       return false;
     } finally {
@@ -781,6 +758,7 @@ export default function StDaoView({ project: initialProject, user }: StDaoViewPr
 
       showSuccess('Projet clôturé', 'La réception définitive a été prononcée.');
     } catch (error) {
+      logger.error('Project closing failed', error);
       toast({ variant: 'destructive', title: 'Erreur', description: 'Échec de la clôture du projet.' });
       return false;
     } finally {
@@ -816,22 +794,26 @@ export default function StDaoView({ project: initialProject, user }: StDaoViewPr
 
       showSuccess('Corrections soumises', 'Les corrections ont été transmises au Service Marché pour resoumission.');
     } catch (error) {
+      logger.error('Payment corrections submission failed', error);
       toast({ variant: 'destructive', title: 'Erreur', description: 'Échec de la soumission des corrections.' });
     } finally {
       setIsLoading(false);
     }
   };
 
-  const selectedProjectMaster = projectMasters.find(pm => pm.id === projectMasterId);
 
-  const pmDirectionAbbr = selectedProjectMaster ? directionAbbrMap.get(selectedProjectMaster.directionId) : '';
-  const pmDivisionAbbr = selectedProjectMaster ? divisionAbbrMap.get(selectedProjectMaster.divisionId) : '';
 
   // Why "Soumettre" is disabled: only the documents still to read or add. A field to fix no longer disables the
   // button: clicking it shows the error summary and leads to the field (a disabled button explained nothing).
   const submitBlockedReason = gateBlockedReason(
     // computed on every render, so guard against a documents value that isn't a list yet
-    checkPhaseGating(Array.isArray(documents) ? documents : [], PROJECT_STAGES.ELABORATION, getConsultedIds(), undefined, user.id)
+    checkPhaseGating(
+      Array.isArray(documents) ? documents : [],
+      PROJECT_STAGES.ELABORATION,
+      getConsultedIds(),
+      undefined,
+      user.id
+    )
   );
 
   const handleMemberChange = (index: number, field: 'firstName' | 'lastName', value: string) => {
@@ -909,7 +891,18 @@ export default function StDaoView({ project: initialProject, user }: StDaoViewPr
                     }
                     title="Soumettre le DAO au Service Marché ?"
                     description="Le DAO, avec vos dernières modifications, sera soumis au Service Marché pour validation."
-                    onConfirm={date => handleSubmitForValidation(date)}
+                    // After a return, the ST can say what it changed: the Service Marché reads it with the dossier
+                    comment={
+                      returnedForCorrections
+                        ? {
+                            label: 'Réponse aux remarques (facultatif)',
+                            hint: 'Indiquez ce que vous avez corrigé : le Service Marché le lira avant de revérifier le DAO.',
+                            placeholder: 'CPS article 12 reformulé, estimation du lot 2 mise à jour…',
+                          }
+                        : undefined
+                    }
+                    draftId={returnedForCorrections ? `st-response:${project.id}` : undefined}
+                    onConfirm={(date, comment) => handleSubmitForValidation(date, comment)}
                     lastActionDate={lastActionDate}
                     confirmButtonText="Soumettre au Service Marché"
                   />
@@ -917,8 +910,20 @@ export default function StDaoView({ project: initialProject, user }: StDaoViewPr
               }
             >
               {returnedForCorrections && latestSmRevision && (
-                <ReturnedRemarks from="du Service Marché" date={latestSmRevision.date} comment={latestSmRevision.comment} />
+                <ReturnedRemarks
+                  from="du Service Marché"
+                  date={latestSmRevision.date}
+                  comment={latestSmRevision.comment}
+                />
               )}
+              {relayedCeRemarks.map(remark => (
+                <ReturnedRemarks
+                  key={`${remark.userId}:${String(remark.date)}`}
+                  from={`du ${CE_FULL_NAME}, transmises par le Service Marché`}
+                  date={remark.date}
+                  comment={remark.comment}
+                />
+              ))}
               <DraftRestoreBanner draft={elaborationDraft} onRestore={restoreElaborationDraft} />
               <DraftSavedStatus savedAt={elaborationDraft.savedAt} />
               <ErrorSummary ref={elaborationSummaryRef} errors={visibleElaborationErrors} />
@@ -1031,7 +1036,9 @@ export default function StDaoView({ project: initialProject, user }: StDaoViewPr
                           <dt className="text-muted-foreground">Attributaires</dt>
                           <dd className="min-w-0 break-words">{awardedLine}</dd>
                           <dt className="text-muted-foreground">Montant attribué</dt>
-                          <dd className="font-semibold tabular-nums">{totalAwarded > 0 ? formatMAD(totalAwarded) : '—'}</dd>
+                          <dd className="font-semibold tabular-nums">
+                            {totalAwarded > 0 ? formatMAD(totalAwarded) : '—'}
+                          </dd>
                         </dl>
                       </ActionDialogWithDate>
                     </li>
@@ -1048,7 +1055,7 @@ export default function StDaoView({ project: initialProject, user }: StDaoViewPr
                 <CardDescription>Actions relatives à la phase d’exécution et de paiement du projet.</CardDescription>
               </CardHeader>
               <CardContent className="space-y-4">
-                <div className="bg-info-subtle border border-info-border rounded-lg p-4 flex items-start gap-4 mb-4">
+                <div className="bg-info-subtle border border-info-border rounded-lg p-4 flex items-start gap-4">
                   <div className="p-2 bg-info-subtle rounded-full flex-shrink-0">
                     <FileText className="h-5 w-5 text-info" />
                   </div>
@@ -1083,7 +1090,7 @@ export default function StDaoView({ project: initialProject, user }: StDaoViewPr
                   </Alert>
                 )}
                 {isPaymentRejected && !project.payment?.correctionsSubmitted && (
-                  <div className="mt-2">
+                  <div>
                     <Button className="w-full" loading={isLoading} onClick={handlePaymentCorrections}>
                       Soumettre les corrections
                     </Button>
@@ -1140,7 +1147,9 @@ export default function StDaoView({ project: initialProject, user }: StDaoViewPr
                           </AlertDialogHeader>
                           <AlertDialogFooter>
                             <AlertDialogCancel>Annuler</AlertDialogCancel>
-                            <AlertDialogAction onClick={handleRequestReception}>Demander la réception</AlertDialogAction>
+                            <AlertDialogAction onClick={handleRequestReception}>
+                              Demander la réception
+                            </AlertDialogAction>
                           </AlertDialogFooter>
                         </AlertDialogContent>
                       </AlertDialog>
@@ -1225,7 +1234,13 @@ export default function StDaoView({ project: initialProject, user }: StDaoViewPr
                             </div>
                           ))}
                         </div>
-                        <Button type="button" variant="outline" size="sm" onClick={addMember} className="mt-2 self-start">
+                        <Button
+                          type="button"
+                          variant="outline"
+                          size="sm"
+                          onClick={addMember}
+                          className="mt-2 self-start"
+                        >
                           <Plus aria-hidden="true" />
                           Ajouter un membre
                         </Button>
@@ -1299,11 +1314,11 @@ export default function StDaoView({ project: initialProject, user }: StDaoViewPr
                             onValueChange={(value: 'Validé' | 'Non validé') => setReceptionStatus(value)}
                             aria-label="Décision de la commission"
                           >
-                            <div className="flex items-center space-x-2">
+                            <div className="flex items-center gap-2">
                               <RadioGroupItem value="Validé" id="r-yes" />
                               <Label htmlFor="r-yes">Validé</Label>
                             </div>
-                            <div className="flex items-center space-x-2">
+                            <div className="flex items-center gap-2">
                               <RadioGroupItem value="Non validé" id="r-no" />
                               <Label htmlFor="r-no">Non validé (constatation des manquements)</Label>
                             </div>
@@ -1336,7 +1351,8 @@ export default function StDaoView({ project: initialProject, user }: StDaoViewPr
                                 <AlertDialogHeader>
                                   <AlertDialogTitle>Enregistrer la décision ?</AlertDialogTitle>
                                   <AlertDialogDescription>
-                                    Vous êtes sur le point d’enregistrer le statut de la réception comme « {receptionStatus}
+                                    Vous êtes sur le point d’enregistrer le statut de la réception comme «{' '}
+                                    {receptionStatus}
                                     ».
                                     {receptionStatus === 'Validé'
                                       ? ' Le projet passera à l’étape de Liquidation.'

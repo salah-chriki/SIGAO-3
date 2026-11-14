@@ -14,10 +14,10 @@ import type {
 } from '@/lib/document-upload-types';
 import { cn } from '@/lib/utils';
 import { useToast } from '@/hooks/use-toast';
-import { useErrorHandler } from '@/hooks/useErrorHandler';
 import { categorizeError, validateFiles, formatMultipleErrors, type ErrorDetails } from '@/lib/error-handling';
-import { useCurrentUser } from '@/lib/document-ownership-context';
+import { useOptionalCurrentUser } from '@/lib/document-ownership-context';
 import { FileDropZone, FileRow, FileRowList } from '@/components/shared/file-upload';
+import { logger } from '@/lib/logger';
 
 const CATEGORIES: DocumentCategory[] = [
   'CPS',
@@ -44,19 +44,11 @@ const detectCategoryFromFileName = (fileName: string): DocumentCategory => {
 };
 
 export const DocumentUploader = React.forwardRef<DocumentUploaderRef, DocumentUploaderProps>(
-  ({ documents, setDocuments, onError, preserveStateOnError = true }, ref) => {
+  ({ documents, setDocuments, onError }, ref) => {
     const { toast } = useToast();
-    const { handleApiError, showSuccess } = useErrorHandler();
 
-    // Try to get current user, but handle case where context is not available
-    let currentUser = undefined;
-    try {
-      currentUser = useCurrentUser();
-    } catch (error) {
-      // Context not available, continue without user context
-      // Set to undefined to indicate context is not available (different from null which means no user)
-      currentUser = undefined;
-    }
+    // Undefined outside a DocumentOwnershipProvider (null means no signed-in user)
+    const currentUser = useOptionalCurrentUser();
 
     const [errors, setErrors] = useState<ErrorDetails[]>([]);
     const [failedFiles, setFailedFiles] = useState<File[]>([]);
@@ -262,7 +254,7 @@ export const DocumentUploader = React.forwardRef<DocumentUploaderRef, DocumentUp
           });
         }
       } catch (error) {
-        console.error('Error processing files:', error);
+        logger.error('Error processing files:', error);
 
         // Handle cancellation
         if (error instanceof Error && error.message === 'Upload cancelled') {
@@ -300,9 +292,7 @@ export const DocumentUploader = React.forwardRef<DocumentUploaderRef, DocumentUp
         }));
 
         // one toast (handleApiError would have shown a second one with the same text)
-        const processingError = categorizeError(
-          new Error('Une erreur est survenue lors du traitement des fichiers.')
-        );
+        const processingError = categorizeError(new Error('Une erreur est survenue lors du traitement des fichiers.'));
         toast({
           variant: 'destructive',
           title: 'Erreur de traitement',
@@ -346,7 +336,7 @@ export const DocumentUploader = React.forwardRef<DocumentUploaderRef, DocumentUp
       return documentWithFile?.file;
     };
 
-    const getDocumentCategories = (): string[] => {
+    const getDocumentCategories = (): DocumentCategory[] => {
       // Ensure we're getting the most up-to-date categories by using the documents state
       // which is updated in sync with documentsWithFiles
       return documents.map(doc => doc.category || 'Autre');
@@ -407,8 +397,8 @@ export const DocumentUploader = React.forwardRef<DocumentUploaderRef, DocumentUp
         retryFailedUploads,
         cancelUpload,
         getUploadState: () => uploadState,
-      }),
-      [documentsWithFiles, failedFiles, uploadState]
+      })
+      // no dependency list: the handle is rebuilt every render, so the parent never calls a stale closure
     );
 
     const busy = isProcessing || uploadState.isUploading;

@@ -12,7 +12,7 @@ import type { PasswordStatus } from '@/models/password';
 import { cookies } from 'next/headers';
 import { getApiBaseUrl } from './api-config';
 import { fetchFromApi } from './api';
-import { getDirections, getDivisions, getNotifications, getProjectMasters } from './data';
+import { getDirections, getDivisions, getNotificationFeed, getProjectMasters } from './data';
 
 export type Outcome<T> = { ok: true; data: T } | { ok: false; error: string };
 
@@ -40,7 +40,7 @@ const loaders: Record<StartupDataset, () => Promise<unknown>> = {
   divisions: getDivisions,
   users: () => fetchFromApi('users'),
   projectMasters: getProjectMasters,
-  notifications: getNotifications,
+  notifications: getNotificationFeed,
 };
 
 /** Loads the requested start-up datasets in parallel */

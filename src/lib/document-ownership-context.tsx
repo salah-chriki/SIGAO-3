@@ -107,6 +107,14 @@ export function useCurrentUser(): User | null {
 }
 
 /**
+ * Same as useCurrentUser, for components that may render outside a DocumentOwnershipProvider:
+ * undefined when there is no provider (null still means "no signed-in user").
+ */
+export function useOptionalCurrentUser(): User | null | undefined {
+  return useContext(DocumentOwnershipContext)?.currentUser;
+}
+
+/**
  * Hook to check if current user is an admin
  * @returns Boolean indicating if current user has admin role
  */

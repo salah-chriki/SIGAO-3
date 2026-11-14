@@ -5,6 +5,7 @@
 
 import type { PrepareFormDataFunction } from '@/lib/document-upload-types';
 import { FORM_DATA_FIELDS } from '@/lib/document-upload-types';
+import { logger } from '@/lib/logger';
 
 /**
  * Prepares FormData object for multipart/form-data request
@@ -85,7 +86,7 @@ export function extractProjectFromFormData(formData: FormData): any | null {
     }
     return null;
   } catch (error) {
-    console.error('Error parsing project data from FormData:', error);
+    logger.error('Error parsing project data from FormData:', error);
     return null;
   }
 }
@@ -132,7 +133,7 @@ export function extractCategoriesFromFormData(formData: FormData): string[] {
     }
     return [];
   } catch (error) {
-    console.error('Error parsing categories from FormData:', error);
+    logger.error('Error parsing categories from FormData:', error);
     return [];
   }
 }

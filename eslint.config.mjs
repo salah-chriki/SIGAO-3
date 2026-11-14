@@ -33,6 +33,9 @@ const eslintConfig = [
       '@typescript-eslint/no-explicit-any': 'warn',
       // French UI copy uses literal quotes in JSX text; escaping them adds noise without catching bugs.
       'react/no-unescaped-entities': 'off',
+      // All logging goes through src/lib/logger.ts: it masks personal data and secrets, levels the output and,
+      // on the server, writes structured JSON carrying the correlation id.
+      'no-console': 'error',
     },
   },
   {
@@ -51,8 +54,9 @@ const eslintConfig = [
   },
   {
     // Tests, e2e and tooling scripts: relax rules that only matter for app code.
-    files: ['**/__tests__/**', '**/*.test.{ts,tsx}', '**/*.spec.{ts,tsx}', 'e2e/**', 'scripts/**', 'src/test/**'],
+    files: ['**/__tests__/**', '**/*.test.{ts,tsx}', '**/*.spec.{ts,tsx}', 'e2e/**', 'scripts/**', 'src/test/**', '**/*.stories.{ts,tsx}', '.storybook/**'],
     rules: {
+      'no-console': 'off',
       '@typescript-eslint/no-explicit-any': 'off',
       '@typescript-eslint/no-require-imports': 'off',
       '@next/next/no-img-element': 'off',

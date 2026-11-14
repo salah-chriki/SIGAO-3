@@ -12,4 +12,8 @@ export type Notification = {
   message: string;
   isRead?: boolean;
   createdAt?: Date | string;
+  /** The dossier's stage now (sent by GET my-notifications) */
+  projectStage?: string;
+  /** An action was recorded on the dossier after this notification: the task it announced may be done already */
+  projectChangedSince?: boolean;
 };

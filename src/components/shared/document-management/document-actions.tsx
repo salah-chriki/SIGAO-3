@@ -23,7 +23,6 @@ export function DocumentActions({
   permissions: providedPermissions,
   showAdminWarnings = true,
   loadingStates,
-  onView,
   onDownload,
   onEditMetadata,
   onUpdateFile,
@@ -226,9 +225,9 @@ export function DocumentActions({
                 }
               >
                 {loadingStates?.isPerformingAction && loadingStates?.actionType === 'download' ? (
-                  <Loader2 className="h-3 w-3 mr-2 animate-spin" aria-hidden="true" />
+                  <Loader2 className="h-3 w-3 animate-spin" aria-hidden="true" />
                 ) : (
-                  <Download className="h-3 w-3 mr-2" aria-hidden="true" />
+                  <Download className="h-3 w-3" aria-hidden="true" />
                 )}
                 Télécharger
               </DropdownMenuItem>
@@ -249,7 +248,7 @@ export function DocumentActions({
                   disabled={!permissions.canEdit}
                   className={!permissions.canEdit ? 'cursor-not-allowed' : ''}
                 >
-                  <Settings className="h-3 w-3 mr-2" aria-hidden="true" />
+                  <Settings className="h-3 w-3" aria-hidden="true" />
                   Paramètres du document
                   {permissions.isAdmin && !permissions.isOwner && permissions.canEdit && (
                     <AdminIndicator size="sm" className="ml-auto" />
@@ -272,7 +271,7 @@ export function DocumentActions({
                   disabled={!permissions.canEdit}
                   className={!permissions.canEdit ? 'cursor-not-allowed' : ''}
                 >
-                  <RotateCcw className="h-3 w-3 mr-2" aria-hidden="true" />
+                  <RotateCcw className="h-3 w-3" aria-hidden="true" />
                   Remplacer le fichier
                   {permissions.isAdmin && !permissions.isOwner && permissions.canEdit && (
                     <AdminIndicator size="sm" className="ml-auto" />
@@ -298,7 +297,7 @@ export function DocumentActions({
                   variant="destructive"
                   className={!permissions.canDelete ? 'cursor-not-allowed' : ''}
                 >
-                  <Trash2 className="h-3 w-3 mr-2" aria-hidden="true" />
+                  <Trash2 className="h-3 w-3" aria-hidden="true" />
                   Supprimer
                   {permissions.isAdmin && !permissions.isOwner && permissions.canDelete && (
                     <AdminIndicator size="sm" destructive className="ml-auto" />

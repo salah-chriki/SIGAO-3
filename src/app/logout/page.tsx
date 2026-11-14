@@ -1,16 +1,32 @@
 'use client';
 
+import { useEffect, useState } from 'react';
+import Link from 'next/link';
+import { useRouter } from 'next/navigation';
+import { ArrowLeft, LogOut } from 'lucide-react';
 import { useDocumentTitle } from '@/hooks/use-document-title';
-import { useState } from 'react';
 import { clearDrafts } from '@/lib/form-drafts';
 import { useAuthStore } from '@/stores/auth-store';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { LogOut } from 'lucide-react';
+import { AuthCard, AuthShell } from '@/components/auth/auth-shell';
+import { Button } from '@/components/ui/button';
+import { SplashSkeleton } from '@/components/ui/loading-skeletons';
+import { logger } from '@/lib/logger';
 
+/**
+ * Sign-out confirmation, reached from a link (the role home's fallback). The account menu signs out directly.
+ * Built from the same frame and Button as the other auth screens (it had its own hand-made button and spinner).
+ */
 export default function LogoutPage() {
   useDocumentTitle('Déconnexion');
-  const { logoutAction } = useAuthStore();
+  const router = useRouter();
+  const isAuthenticated = useAuthStore(s => s.isAuthenticated);
+  const logoutAction = useAuthStore(s => s.logoutAction);
   const [isLoggingOut, setIsLoggingOut] = useState(false);
+
+  // Nobody to sign out: straight to the sign-in page
+  useEffect(() => {
+    if (!isAuthenticated && !isLoggingOut) router.replace('/login');
+  }, [isAuthenticated, isLoggingOut, router]);
 
   const handleLogout = async () => {
     setIsLoggingOut(true);
@@ -21,47 +37,33 @@ export default function LogoutPage() {
       if (userId) clearDrafts(userId);
       await logoutAction();
     } catch (error) {
-      // Handle any logout errors if needed
-      console.error('Logout error:', error);
+      logger.error('Logout error:', error);
       setIsLoggingOut(false);
     }
   };
 
+  if (!isAuthenticated && !isLoggingOut) return <SplashSkeleton label="Redirection vers la page de connexion" />;
+
   return (
-    <div className="flex min-h-screen flex-col items-center justify-center p-4">
-      <Card className="w-full max-w-md shadow-lg">
-        <CardHeader className="text-center">
-          <div className="flex justify-center mb-4">
-            <div className="bg-primary-subtle p-3 rounded-full">
-              <LogOut className="h-6 w-6 text-primary" />
-            </div>
-          </div>
-          <CardTitle>Déconnexion</CardTitle>
-          <CardDescription>Vous allez être déconnecté et redirigé vers la page de connexion.</CardDescription>
-        </CardHeader>
-        <CardContent>
-          <div className="space-y-4">
-            <p className="text-center text-sm text-muted-foreground">
-              Cliquez sur le bouton ci-dessous pour confirmer la déconnexion.
-            </p>
-            <button
-              onClick={handleLogout}
-              disabled={isLoggingOut}
-              aria-busy={isLoggingOut}
-              className="w-full rounded-md bg-primary px-4 py-2 text-primary-foreground hover:bg-primary-hover disabled:opacity-50 disabled:cursor-not-allowed transition-colors flex items-center justify-center"
-            >
-              {isLoggingOut ? (
-                <>
-                  <span className="h-4 w-4 animate-spin rounded-full border-2 border-current border-t-transparent mr-2"></span>
-                  Déconnexion en cours…
-                </>
-              ) : (
-                'Se déconnecter maintenant'
-              )}
-            </button>
-          </div>
-        </CardContent>
-      </Card>
-    </div>
+    <AuthShell>
+      <AuthCard
+        icon={LogOut}
+        title="Se déconnecter de SIGAO ?"
+        description="Votre session sera fermée sur cet appareil. Les brouillons de formulaires enregistrés ici seront supprimés."
+        footer={
+          <Button asChild variant="ghost" className="w-full">
+            <Link href="/dashboard">
+              <ArrowLeft aria-hidden="true" />
+              Annuler et revenir à SIGAO
+            </Link>
+          </Button>
+        }
+      >
+        <Button className="w-full" onClick={handleLogout} loading={isLoggingOut}>
+          {!isLoggingOut && <LogOut aria-hidden="true" />}
+          {isLoggingOut ? 'Déconnexion en cours…' : 'Se déconnecter'}
+        </Button>
+      </AuthCard>
+    </AuthShell>
   );
 }

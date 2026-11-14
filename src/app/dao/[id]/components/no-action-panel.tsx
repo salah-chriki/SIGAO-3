@@ -1,7 +1,8 @@
 'use client';
 
 import { useMemo } from 'react';
-import { CalendarClock, CheckCircle2, FolderOpen, Hourglass } from 'lucide-react';
+import Link from 'next/link';
+import { CalendarClock, CheckCircle2, FolderOpen, Hourglass, ListTodo } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { StatusBadge } from '@/components/ui/status-badge';
 import type { Market, Project, ProjectStage, User, UserRole } from '@/lib/types';
@@ -9,6 +10,8 @@ import { PROJECT_STAGES, STAGES, STAGE_DISPLAY_NAMES, isClosedUnsuccessful } fro
 import { getRoleFullName } from '@/lib/role-labels';
 import { currentOwners } from './dao-status-strip';
 import type { DaoTab } from './dao-tabs';
+import { actionLabel } from '@/lib/history-labels';
+import { formatDateTime } from '@/lib/formatDateTime';
 
 /**
  * Where each role acts in the workflow (which ends at contractualisation), in stage order: the same steps as the
@@ -57,6 +60,15 @@ function laterAtThisStage(role: UserRole | undefined, project: Project) {
 
 const lowerFirst = (text: string) => text.charAt(0).toLowerCase() + text.slice(1);
 
+/** The user's own latest recorded action on the dossier: right after a decision, the confirmation that it is recorded */
+export function lastOwnAction(project: Project, userId: string | undefined) {
+  if (!userId) return null;
+  const mine = (project.history ?? []).filter(event => event.userId === userId);
+  if (mine.length === 0) return null;
+  const time = (event: (typeof mine)[number]) => new Date(event.timestamp).getTime();
+  return mine.reduce((latest, event) => (time(event) > time(latest) ? event : latest));
+}
+
 /**
  * The "Action" tab when the user has nothing to do on the dossier at this stage. Three short answers: nothing is
  * expected of you now; the dossier waits on whom, for what; when you will be needed next (or that you won't be).
@@ -68,7 +80,7 @@ export function NoActionPanel({
   onOpenTab,
 }: {
   project: Project;
-  user?: Pick<User, 'role'>;
+  user?: Pick<User, 'role'> & Partial<Pick<User, 'id'>>;
   onOpenTab?: (tab: DaoTab) => void;
 }) {
   const owners = useMemo(() => currentOwners(project), [project]);
@@ -77,6 +89,7 @@ export function NoActionPanel({
   const role = user?.role as UserRole | undefined;
   const next = closed ? null : nextInterventionFor(role, project.stage);
   const sameStage = closed ? null : laterAtThisStage(role, project);
+  const lastMine = useMemo(() => lastOwnAction(project, user?.id), [project, user?.id]);
 
   return (
     <section
@@ -84,7 +97,11 @@ export function NoActionPanel({
       className="flex flex-col items-start gap-4 rounded-lg border bg-card p-4 sm:flex-row sm:p-6"
     >
       <span className="rounded-full bg-muted p-3" aria-hidden="true">
-        {closed ? <CheckCircle2 className="h-6 w-6 text-success" /> : <Hourglass className="h-6 w-6 text-muted-foreground" />}
+        {closed ? (
+          <CheckCircle2 className="h-6 w-6 text-success" />
+        ) : (
+          <Hourglass className="h-6 w-6 text-muted-foreground" />
+        )}
       </span>
       <div className="min-w-0 flex-1 space-y-4">
         <div className="space-y-1">
@@ -107,6 +124,17 @@ export function NoActionPanel({
           )}
         </div>
 
+        {lastMine && (
+          <p className="flex flex-wrap items-baseline gap-x-2 text-sm">
+            <CheckCircle2 className="h-4 w-4 shrink-0 self-center text-success" aria-hidden="true" />
+            <span className="font-semibold">Votre dernière action :</span>
+            <span>
+              {actionLabel(lastMine.action)}, le{' '}
+              {formatDateTime(lastMine.actionDate ?? lastMine.timestamp, 'd MMMM yyyy', !lastMine.actionDate)}
+            </span>
+          </p>
+        )}
+
         {!closed && (
           <dl className="grid gap-3 text-sm sm:grid-cols-2">
             <div className="space-y-1">
@@ -127,13 +155,12 @@ export function NoActionPanel({
                 <dt className="font-semibold">Votre prochaine intervention</dt>
                 <dd className="text-muted-foreground">
                   {sameStage ? (
-                    <>
-                      Plus tard à cette étape : {sameStage.action}. Vous serez notifié quand ce sera à vous.
-                    </>
+                    <>Plus tard à cette étape : {sameStage.action}. Vous serez notifié quand ce sera à vous.</>
                   ) : next ? (
                     <>
-                      À l’étape <span className="font-medium text-foreground">« {STAGE_DISPLAY_NAMES[next.stage]} »</span>{' '}
-                      : {next.action}. Vous serez notifié quand ce sera à vous.
+                      À l’étape{' '}
+                      <span className="font-medium text-foreground">« {STAGE_DISPLAY_NAMES[next.stage]} »</span> :{' '}
+                      {next.action}. Vous serez notifié quand ce sera à vous.
                     </>
                   ) : (
                     'Aucune autre intervention n’est prévue pour vous sur ce dossier.'
@@ -154,6 +181,15 @@ export function NoActionPanel({
               <CalendarClock aria-hidden="true" />
               Voir l’échéancier
             </Button>
+            {/* Back to the task list, for the next dossier of a batch (roles that have tasks in the workflow) */}
+            {role && ROLE_STEPS[role] && (
+              <Button asChild variant="link" size="sm">
+                <Link href="/dashboard">
+                  <ListTodo aria-hidden="true" />
+                  Mes autres tâches
+                </Link>
+              </Button>
+            )}
           </div>
         )}
       </div>

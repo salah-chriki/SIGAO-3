@@ -7,17 +7,14 @@ import { useEffect, useState, useMemo } from 'react';
 import { useToast } from '@/hooks/use-toast';
 import { useErrorHandler } from '@/hooks/useErrorHandler';
 import { useProjectStore } from '@/stores/project-store';
-import { useNotificationStore } from '@/stores/notification-store';
-import { useProjectMasterStore } from '@/stores/project-master-store';
-import { useDirectionStore } from '@/stores/direction-store';
-import { useDivisionStore } from '@/stores/division-store';
 import { HISTORY_ACTIONS, PROJECT_STAGES } from '@/lib/organization';
 import { ActionDialogWithDate } from '@/components/shared/action-dialog-with-date';
 import { toApiDate } from '@/lib/formatDateTime';
 import { Tabs } from '@/components/ui/tabs';
 import { DaoTabPanel, DaoTabsList, useDaoTab, type DaoTab } from './dao-tabs';
 import { NoActionPanel } from './no-action-panel';
-import { ActionPanel } from './action-panel';
+import { ActionPanel, RemarkResponseNote } from './action-panel';
+import { latestRemarkResponse } from '@/lib/remark-responses';
 import { HistoryLog } from '@/components/shared/history-log';
 import { DaoDetails } from './dao-details';
 import { ProvisionalTimeline } from './provisional-timeline';
@@ -28,6 +25,7 @@ import { useDocumentValidation } from '@/hooks/useDocumentValidation';
 import { checkPhaseGating, gateBlockedReason, getPhaseGatingWarningMessage } from '@/lib/phase-gating';
 import { DecisionSummary } from './decision-summary';
 import { ConsultationChecklist } from './consultation-checklist';
+import { logger } from '@/lib/logger';
 
 interface CeDaoViewProps {
   project: Project;
@@ -36,16 +34,8 @@ interface CeDaoViewProps {
 
 export default function CeDaoView({ project, user }: CeDaoViewProps) {
   const { updateProject } = useProjectStore();
-  const { addNotification } = useNotificationStore();
-  const { projectMasters } = useProjectMasterStore();
-  const { directions } = useDirectionStore();
-  const { divisions } = useDivisionStore();
 
-  const directionAbbrMap = useMemo(() => new Map(directions.map(d => [d.id, d.abbreviation])), [directions]);
-  const divisionAbbrMap = useMemo(() => new Map(divisions.map(d => [d.id, d.abbreviation])), [divisions]);
 
-  const projectMaster = projectMasters.find(pm => pm.id === project.projectMasterId);
-  const [isLoading, setIsLoading] = useState(false);
   const canViewHistory = user.role === 'Admin' || hasUserPermission(user, 'AccessAOHistory');
   const tabs: DaoTab[] = canViewHistory ? ['actions', 'dao', 'timeline', 'history'] : ['actions', 'dao', 'timeline'];
   const [activeTab, setActiveTab] = useDaoTab(tabs);
@@ -53,6 +43,8 @@ export default function CeDaoView({ project, user }: CeDaoViewProps) {
   const { handleApiError, showSuccess, showErrorWithoutTitle } = useErrorHandler();
 
   const isValidationStage = project.stage === PROJECT_STAGES.VALIDATION_CE;
+  // The Service Marché's reply to the CE's remarks, when it transmitted the DAO again after them
+  const smResponse = useMemo(() => latestRemarkResponse(project, 'CE'), [project]);
 
   // Document consultation and validation hooks (must be at top level)
   const { getConsultedIds } = useDocumentConsultation(project.id || '');
@@ -90,7 +82,7 @@ export default function CeDaoView({ project, user }: CeDaoViewProps) {
         }
       })
       .catch(error => {
-        console.warn('Failed to prefetch DAO documents for gating:', error);
+        logger.warn('Failed to prefetch DAO documents for gating:', error);
         if (!cancelled) setDocumentsLoadFailed(true);
       });
 
@@ -105,7 +97,7 @@ export default function CeDaoView({ project, user }: CeDaoViewProps) {
       toast({
         title: 'Avertissement',
         description:
-          "Les documents n’ont pas pu être chargés : leur consultation ne peut pas être vérifiée. Veuillez recharger la page.",
+          'Les documents n’ont pas pu être chargés : leur consultation ne peut pas être vérifiée. Veuillez recharger la page.',
         duration: 10000,
       });
       return false;
@@ -149,7 +141,6 @@ export default function CeDaoView({ project, user }: CeDaoViewProps) {
 
   const handleValidate = async (submissionDate: Date, comments: string): Promise<boolean> => {
     if (!passesConsultationGate()) return false;
-    setIsLoading(true);
     try {
       // Mark the latest untreated revision as treated (sorted by date)
       const updatedRevisions = [...(project.dao.revisions || [])];
@@ -186,22 +177,14 @@ export default function CeDaoView({ project, user }: CeDaoViewProps) {
       };
       await updateProject(updatedProject);
 
-      if (project.id) {
-        await addNotification({
-          userRole: 'SB',
-          actorId: user.id,
-          projectId: project.id,
-          message: `L’appel d’offres "${project.name}" a été validé par le CE et attend la validation de l’estimation par le SB.`,
-        });
-      }
-
-      showSuccess('Validé!', "L’appel d’offres a été validé et transmis au SB pour validation de l’estimation.");
+      showSuccess(
+        'DAO validé',
+        'Votre validation est enregistrée. Le dossier passe au Service Budget, qui doit valider l’estimation ; il reviendra ensuite au Service Marché pour la publication.'
+      );
       return true;
     } catch (error) {
-      handleApiError(error, "validation de l’appel d’offres");
+      handleApiError(error, 'validation de l’appel d’offres');
       return false;
-    } finally {
-      setIsLoading(false);
     }
   };
 
@@ -215,7 +198,6 @@ export default function CeDaoView({ project, user }: CeDaoViewProps) {
       return false;
     }
     if (!passesConsultationGate()) return false;
-    setIsLoading(true);
     try {
       const updatedProject: Project = {
         ...project,
@@ -240,29 +222,17 @@ export default function CeDaoView({ project, user }: CeDaoViewProps) {
       };
       await updateProject(updatedProject);
 
-      if (project.id) {
-        await addNotification({
-          userRole: 'SM',
-          actorId: user.id,
-          projectId: project.id,
-          message: `La CE demande des révisions pour l’appel d’offres "${project.name}".`,
-        });
-      }
-
-      showSuccess('Révisions demandées', 'Le projet a été retourné au Service Marché pour traitement.');
+      showSuccess(
+        'DAO retourné au Service Marché',
+        'Vos remarques sont transmises. Le Service Marché les intègre (ou les relaie au Service Technique), puis vous soumet le DAO à nouveau.'
+      );
       return true;
     } catch (error) {
-      handleApiError(error, "demande de révisions pour l’appel d’offres");
+      handleApiError(error, 'demande de révisions pour l’appel d’offres');
       return false;
-    } finally {
-      setIsLoading(false);
     }
   };
 
-  const projectDirectionName = directionAbbrMap.get(project.directionId) || project.directionId;
-  const projectDivisionName = divisionAbbrMap.get(project.divisionId) || project.divisionId;
-  const pmDirectionName = projectMaster ? directionAbbrMap.get(projectMaster.directionId) : '';
-  const pmDivisionName = projectMaster ? divisionAbbrMap.get(projectMaster.divisionId) : '';
 
   return (
     <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
@@ -348,6 +318,9 @@ export default function CeDaoView({ project, user }: CeDaoViewProps) {
               </>
             }
           >
+            {smResponse && (
+              <RemarkResponseNote from="du Service Marché" date={smResponse.date} text={smResponse.text} />
+            )}
             <DecisionSummary project={project} />
           </ActionPanel>
         )}

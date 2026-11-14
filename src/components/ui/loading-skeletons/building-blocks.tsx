@@ -24,13 +24,21 @@ interface PageHeaderSkeletonProps {
   actions?: string[];
   /** The description line under the title */
   description?: boolean;
+  /** The breadcrumb line above the title; every page with a way back has one, so it follows `back` by default */
+  breadcrumbs?: boolean;
   className?: string;
 }
 
-/** The PageHeader of a page: optional back button, h1 (24 / 30 px), one-line description, actions */
-export function PageHeaderSkeleton({ back = false, actions = [], description = true, className }: PageHeaderSkeletonProps) {
-  return (
-    <div className={cn('flex flex-col gap-4 md:flex-row md:items-start md:justify-between', className)}>
+/** The PageHeader of a page: breadcrumbs, optional back button, h1 (24 / 30 px), one-line description, actions */
+export function PageHeaderSkeleton({
+  back = false,
+  actions = [],
+  description = true,
+  breadcrumbs = back,
+  className,
+}: PageHeaderSkeletonProps) {
+  const header = (
+    <div className={cn('flex flex-col gap-4 md:flex-row md:items-start md:justify-between', !breadcrumbs && className)}>
       <div className="flex min-w-0 flex-1 items-start gap-3 md:gap-4">
         {back && <Skeleton className="size-10 shrink-0" />}
         <div className="min-w-0 flex-1 space-y-1">
@@ -45,6 +53,14 @@ export function PageHeaderSkeleton({ back = false, actions = [], description = t
           ))}
         </div>
       )}
+    </div>
+  );
+  if (!breadcrumbs) return header;
+  // PageHeader's space-y-3 between the breadcrumb line (text-sm, 20 px) and the title row
+  return (
+    <div className={cn('space-y-3', className)}>
+      <Skeleton className="my-0.5 h-4 w-48 rounded-full" />
+      {header}
     </div>
   );
 }
@@ -79,15 +95,20 @@ interface FilterSkeletonProps {
   showExport?: boolean;
   /** No search field: only the select filters */
   search?: boolean;
+  /** The "Plus de filtres" button on its own row under the fields (/daos) */
+  more?: boolean;
 }
 
-/** The muted filter bar above a list (shared/list-filters FilterBar): search field, select filters, export buttons */
-export function FilterSkeleton({ filters = 3, showExport = true, search = true }: FilterSkeletonProps) {
+/**
+ * The muted filter bar above a list (shared/list-filters FilterBar): search field, select filters, export buttons.
+ * Laid out like FilterBar: the fields wrap onto a second row at their 160 px minimum rather than shrink.
+ */
+export function FilterSkeleton({ filters = 3, showExport = true, search = true, more = false }: FilterSkeletonProps) {
   const fields = filters + (search ? 1 : 0);
   return (
-    <div className="mb-4 flex flex-col gap-4 rounded-lg border bg-muted-subtle p-4 md:flex-row md:items-end">
+    <div className="mb-4 flex flex-col gap-4 rounded-lg border bg-muted-subtle p-4 md:flex-row md:flex-wrap md:items-end">
       {Array.from({ length: fields }).map((_, i) => (
-        <div key={i} className="grid flex-1 gap-2 md:min-w-56">
+        <div key={i} className="grid flex-1 gap-2 md:min-w-40">
           <LabelSkeleton className={i === 0 && search ? 'w-20' : 'w-16'} />
           <Skeleton className="h-10 w-full" />
         </div>
@@ -99,6 +120,11 @@ export function FilterSkeleton({ filters = 3, showExport = true, search = true }
             <Skeleton className="h-8 w-20" />
             <Skeleton className="h-8 w-20" />
           </div>
+        </div>
+      )}
+      {more && (
+        <div className="hidden basis-full md:block">
+          <Skeleton className="h-9 w-36" />
         </div>
       )}
     </div>

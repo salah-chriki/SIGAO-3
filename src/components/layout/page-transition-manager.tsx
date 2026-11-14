@@ -24,6 +24,7 @@ function RouteChangeListener() {
 
 export function PageTransitionManager({ children }: { children: React.ReactNode }) {
   const isLoggingOut = useLoadingStore(s => s.isLoggingOut);
+  const logoutLabel = useLoadingStore(s => s.logoutLabel);
 
   return (
     <>
@@ -36,7 +37,7 @@ export function PageTransitionManager({ children }: { children: React.ReactNode 
       {/* Opaque at once: the page under it falls back to its skeletons as the stores are cleared */}
       {isLoggingOut && (
         <div className="fixed inset-0 z-[100] bg-background">
-          <SplashSkeleton label="Déconnexion en cours" />
+          <SplashSkeleton label={logoutLabel} />
         </div>
       )}
     </>

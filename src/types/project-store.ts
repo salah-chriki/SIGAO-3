@@ -114,22 +114,22 @@ export type ProjectCreationResult = Project | undefined;
 /**
  * Type guard to check if a value is a valid Project
  */
-export function isProject(value: any): value is Project {
+export function isProject(value: unknown): value is Project {
+  if (!value || typeof value !== 'object') return false;
+  const v = value as Record<string, unknown>;
   return (
-    value &&
-    typeof value === 'object' &&
-    typeof value.id === 'string' &&
-    typeof value.name === 'string' &&
-    typeof value.initiatorId === 'string' &&
-    typeof value.stage === 'string' &&
-    value.dao &&
-    typeof value.dao === 'object'
+    typeof v.id === 'string' &&
+    typeof v.name === 'string' &&
+    typeof v.initiatorId === 'string' &&
+    typeof v.stage === 'string' &&
+    !!v.dao &&
+    typeof v.dao === 'object'
   );
 }
 
 /**
  * Type guard to check if a value is a valid ProjectCreationResult
  */
-export function isProjectCreationResult(value: any): value is ProjectCreationResult {
+export function isProjectCreationResult(value: unknown): value is ProjectCreationResult {
   return value === undefined || isProject(value);
 }

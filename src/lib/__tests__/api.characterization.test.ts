@@ -73,7 +73,13 @@ describe('the request', () => {
       method: 'PATCH',
       body: '{"a":1}',
       cache: 'no-store',
-      headers: { authorization: `Bearer ${valid}`, 'content-type': 'application/json', 'x-extra': '1' },
+      headers: {
+        authorization: `Bearer ${valid}`,
+        'content-type': 'application/json',
+        'x-extra': '1',
+        // each call carries its own correlation id to the API, which logs it on every event of the request
+        'x-correlation-id': expect.stringMatching(/^[A-Za-z0-9._:-]{8,64}$/),
+      },
     });
   });
 
@@ -166,8 +172,13 @@ describe('failures keep their status (B12: they used to all become one generic n
   it('logs the API error with its status, path and body, and nothing about the network', async () => {
     answer(404, 'gone', 'Not Found');
     await fetchFromApi('projects/zz').catch(() => undefined);
-    const logged = (console.error as unknown as ReturnType<typeof vi.fn>).mock.calls.map(c => c[0]);
-    expect(logged).toEqual(['API Error: 404 Not Found']);
+    // A 4xx is the API's normal refusal: a warning, with the correlation id sent to the API
+    const warned = (console.warn as unknown as ReturnType<typeof vi.fn>).mock.calls;
+    expect(warned).toHaveLength(1);
+    expect(warned[0][0]).toBe('API error response');
+    expect(warned[0][1]).toMatchObject({ path: 'projects/zz', correlationId: expect.any(String) });
+    expect(warned[0][2]).toEqual({ status: 404, errorBody: 'gone' });
+    expect((console.error as unknown as ReturnType<typeof vi.fn>).mock.calls).toHaveLength(0);
   });
 
   it('a rejected fetch is the generic network error, without a status', async () => {

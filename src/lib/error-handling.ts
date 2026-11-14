@@ -4,6 +4,7 @@
 
 import { ERROR_DICTIONARY } from '@/lib/error-dictionary';
 import { ApiError } from '@/lib/api-error';
+import { logger } from '@/lib/logger';
 
 export interface ErrorDetails {
   code: string;
@@ -192,7 +193,7 @@ export async function retryWithBackoff<T>(
       // Add some jitter to prevent thundering herd
       const jitteredDelay = delay + Math.random() * 1000;
 
-      console.warn(`Attempt ${attempt} failed, retrying in ${Math.round(jitteredDelay)}ms:`, errorDetails.message);
+      logger.warn(`Attempt ${attempt} failed, retrying in ${Math.round(jitteredDelay)}ms:`, errorDetails.message);
 
       await new Promise(resolve => setTimeout(resolve, jitteredDelay));
     }
@@ -344,7 +345,7 @@ export function mapToOwnershipError(errorResponse: any, documentId?: string, doc
         message,
         documentId,
         documentName,
-        userMessage: "Cette action nécessite des privilèges d’administrateur.",
+        userMessage: 'Cette action nécessite des privilèges d’administrateur.',
       };
 
     case 'AUTHENTICATION_REQUIRED':
@@ -378,7 +379,7 @@ export function mapToOwnershipError(errorResponse: any, documentId?: string, doc
         message,
         documentId,
         documentName,
-        userMessage: "Une erreur de permission est survenue. Veuillez réessayer ou contacter l’administrateur.",
+        userMessage: 'Une erreur de permission est survenue. Veuillez réessayer ou contacter l’administrateur.',
       };
   }
 }

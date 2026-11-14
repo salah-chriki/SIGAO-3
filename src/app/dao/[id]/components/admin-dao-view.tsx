@@ -12,7 +12,6 @@ import { DaoTabPanel, DaoTabsList, useDaoTab, type DaoTab } from './dao-tabs';
 import { ProvisionalTimeline } from './provisional-timeline';
 import { PROJECT_STAGES, CE_FULL_NAME, isClosedUnsuccessful } from '@/lib/organization';
 import { hasUserPermission } from '@/lib/user-permissions';
-import { formatMAD } from '@/lib/format-amount';
 
 interface AdminDaoViewProps {
   project: Project;

@@ -1,20 +1,42 @@
 'use client';
 
 import * as React from 'react';
-import { AlertCircle, CheckCircle2, ChevronLeft, ChevronRight, Download, Loader2, Maximize2, Minimize2, RefreshCw } from 'lucide-react';
+import {
+  AlertCircle,
+  CheckCircle2,
+  ChevronLeft,
+  ChevronRight,
+  Download,
+  Loader2,
+  Maximize2,
+  Minimize2,
+  RefreshCw,
+} from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { cn } from '@/lib/utils';
 import type { DossierDocument } from './use-dao-documents';
 import { KIND_LABEL, canPreview, formatDate, formatSize, kindOf, type FileKind } from './file-kinds';
-import { PreviewError, Preparing, fetchFile, isAbort, saveBlob, toPreviewError, type PreviewErrorKind } from './preview-shared';
+import {
+  PreviewError,
+  Preparing,
+  fetchFile,
+  isAbort,
+  saveBlob,
+  toPreviewError,
+  type PreviewErrorKind,
+} from './preview-shared';
 import { PdfPreview } from './pdf-preview';
 import { ExcelPreview, ImagePreview, WordPreview } from './office-preview';
+import { logger } from '@/lib/logger';
 
 export { fetchFile, saveBlob } from './preview-shared';
 
 /** What the reader should know, and can do, for each reason a preview failed. */
-function failureCopy(kind: PreviewErrorKind, label: string): { title: string; body: string; retry: boolean; download: boolean } {
+function failureCopy(
+  kind: PreviewErrorKind,
+  label: string
+): { title: string; body: string; retry: boolean; download: boolean } {
   switch (kind) {
     case 'unauthorized':
       return {
@@ -112,7 +134,9 @@ export function PreviewDialog(props: PreviewDialogProps) {
     <PreviewDialogBody
       key={`${props.doc.id}:${props.doc.fileVersion ?? 1}`}
       {...props}
-      navigation={navigation && { ...navigation, onPrevious: move(navigation.onPrevious), onNext: move(navigation.onNext) }}
+      navigation={
+        navigation && { ...navigation, onPrevious: move(navigation.onPrevious), onNext: move(navigation.onNext) }
+      }
       onCloseAutoFocus={e => {
         if (moving.current) {
           moving.current = false;
@@ -191,7 +215,7 @@ function PreviewDialogBody({
   function report(e: unknown) {
     const err = toPreviewError(e);
     // the reason never reaches the reader as a stack trace, but support can find it in the console
-    console.warn(`[aperçu] ${doc.name}: ${err.kind}`, err.cause ?? err.message);
+    logger.warn(`[aperçu] ${doc.name}: ${err.kind}`, err.cause ?? err.message);
     setError(err);
   }
 
@@ -300,14 +324,15 @@ function PreviewDialogBody({
         data-preview-scroller
         className={cn(
           'min-h-0 flex-1 rounded-md border bg-muted-subtle focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
-          // the spreadsheet scrolls inside its own grid, so its headers stay in view
-          kind === 'excel' && blob && !error ? 'overflow-hidden' : 'overflow-auto'
+          // the spreadsheet scrolls inside its own grid, so its headers stay in view. The others scroll here, on both
+          // axes; overscroll-contain stops a sideways swipe that reaches the edge from going "back" in the browser.
+          kind === 'excel' && blob && !error ? 'overflow-hidden' : 'overflow-auto overscroll-contain'
         )}
       >
         {failure && (
           <div role="alert" className="flex items-start gap-3 p-6 text-sm">
             <AlertCircle className="mt-1 h-5 w-5 shrink-0 text-destructive" aria-hidden />
-            <div className="space-y-1">
+            <div className="flex flex-col items-start gap-1">
               <p className="font-medium text-destructive">{failure.title}</p>
               <p className="text-muted-foreground">{failure.body}</p>
               {failure.retry && (
@@ -324,9 +349,11 @@ function PreviewDialogBody({
           <div className="p-6 text-sm">
             <p className="font-medium">Aperçu impossible pour le format {KIND_LABEL[kind]}.</p>
             <p className="mt-1 text-muted-foreground">
-              Téléchargez le fichier pour l’ouvrir dans {kind === 'legacy-excel' ? 'Excel' : kind === 'legacy-word' ? 'Word' : 'l’application adaptée'}
+              Téléchargez le fichier pour l’ouvrir dans{' '}
+              {kind === 'legacy-excel' ? 'Excel' : kind === 'legacy-word' ? 'Word' : 'l’application adaptée'}
               {readRequired && ' : le téléchargement l’enregistre comme lu'}.
-              {(kind === 'legacy-word' || kind === 'legacy-excel') && ' Pour éviter ce cas, demandez un .docx, un .xlsx ou un PDF.'}
+              {(kind === 'legacy-word' || kind === 'legacy-excel') &&
+                ' Pour éviter ce cas, demandez un .docx, un .xlsx ou un PDF.'}
             </p>
           </div>
         )}
@@ -346,7 +373,13 @@ function PreviewDialogBody({
             <span className="px-1 text-sm tabular-nums text-muted-foreground">
               {navigation.position} sur {navigation.total}
             </span>
-            <Button variant="ghost" size="sm" onClick={navigation.onNext} disabled={!navigation.onNext} aria-label="Document suivant">
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={navigation.onNext}
+              disabled={!navigation.onNext}
+              aria-label="Document suivant"
+            >
               <span className="hidden sm:inline">Suivant</span> <ChevronRight />
             </Button>
           </nav>
@@ -397,7 +430,11 @@ function Viewer({
 function ReadStatus({ state, shown, onRetry }: { state: ReadState; shown: boolean; onRetry: () => void }) {
   return (
     <p aria-live="polite" className="flex min-h-6 flex-wrap items-center gap-x-2 text-sm">
-      {state === 'idle' && !shown && <span className="text-muted-foreground">Lecture requise : elle est enregistrée dès que le document s’affiche.</span>}
+      {state === 'idle' && !shown && (
+        <span className="text-muted-foreground">
+          Lecture requise : elle est enregistrée dès que le document s’affiche.
+        </span>
+      )}
       {state === 'saving' && (
         <span className="flex items-center gap-2 text-muted-foreground">
           <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden /> Enregistrement de la lecture…

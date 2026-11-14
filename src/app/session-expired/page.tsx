@@ -1,51 +1,56 @@
 'use client';
 
+import { useEffect, useRef } from 'react';
+import { Clock, LogIn } from 'lucide-react';
 import { useDocumentTitle } from '@/hooks/use-document-title';
-import { useEffect } from 'react';
-import Image from 'next/image';
 import { useAuthStore } from '@/stores/auth-store';
-import { Card, CardContent } from '@/components/ui/card';
-import { Skeleton } from '@/components/ui/skeleton';
+import { AuthCard, AuthShell } from '@/components/auth/auth-shell';
+import { Button } from '@/components/ui/button';
 
+/** Time to read the card before the sign-in page */
+const REDIRECT_AFTER_MS = 4000;
+
+/**
+ * Where a server action sends the user when the session token has expired (lib/api.ts). It says what happened and
+ * why, then goes to sign-in (which repeats it in its banner). It used to show grey skeleton lines, as if a page were
+ * loading, and its timer was never cleared.
+ */
 export default function SessionExpiredPage() {
   useDocumentTitle('Session expirée');
-  const { logoutAction } = useAuthStore();
+  const logoutAction = useAuthStore(s => s.logoutAction);
+  const leaving = useRef(false);
+
+  const signInAgain = () => {
+    if (leaving.current) return;
+    leaving.current = true;
+    // Clears the cookie and the stores; drafts are kept (an expired session is not an explicit sign-out)
+    void logoutAction('expired');
+  };
 
   useEffect(() => {
-    setTimeout(() => {
-      logoutAction();
-    }, 2000);
-  }, [logoutAction]);
+    const timer = setTimeout(signInAgain, REDIRECT_AFTER_MS);
+    return () => clearTimeout(timer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- once, on arrival
+  }, []);
 
   return (
-    <div className="flex min-h-screen w-full flex-col items-center justify-center bg-gradient-to-br from-background to-muted p-4">
-      <Card className="w-full max-w-md shadow-lg border-primary-border">
-        <CardContent className="p-8">
-          <div className="flex flex-col items-center space-y-6">
-            <div className="relative">
-              <Image
-                src="/images/onssa.png"
-                alt="ONSSA"
-                width={120}
-                height={120}
-                className="relative mx-auto object-contain"
-                priority
-              />
-            </div>
-            <div className="text-center space-y-2">
-              <div className="text-2xl font-semibold text-primary">Session expirée</div>
-              <div className="text-muted-foreground">Déconnexion…</div>
-            </div>
-            <div className="w-full space-y-4 pt-4">
-              <div className="space-y-3">
-                <Skeleton className="h-3 w-full" />
-                <Skeleton className="h-3 w-5/6" />
-                <Skeleton className="h-3 w-4/6" />
-              </div>
-            </div>
-          </div>
-        </CardContent>
-      </Card>
-    </div>
+    <AuthShell>
+      <AuthCard
+        icon={Clock}
+        tone="warning"
+        title="Votre session a expiré"
+        description="Pour protéger votre compte, une session a une durée limitée. Les formulaires en cours restent enregistrés sur cet appareil."
+      >
+        <div className="space-y-4">
+          <p role="status" className="text-center text-sm text-muted-foreground">
+            Redirection vers la page de connexion dans quelques secondes…
+          </p>
+          <Button className="w-full" onClick={signInAgain}>
+            <LogIn aria-hidden="true" />
+            Se reconnecter maintenant
+          </Button>
+        </div>
+      </AuthCard>
+    </AuthShell>
   );
 }

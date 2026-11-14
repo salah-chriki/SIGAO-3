@@ -7,7 +7,8 @@ export default function ProfileLayout({ children }: { children: React.ReactNode 
       <Header />
       {/* The same frame as the other pages: the profile used to float in the middle of the window, without a title */}
       <main id="main-content" tabIndex={-1} className={APP_MAIN_FRAME}>
-        <div className="mx-auto w-full max-w-6xl">{children}</div>
+        {/* Capped for reading but left-aligned, so the title lines up with the logo like on every other page */}
+        <div className="w-full max-w-6xl">{children}</div>
       </main>
     </div>
   );

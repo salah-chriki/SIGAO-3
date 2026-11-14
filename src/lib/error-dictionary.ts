@@ -135,9 +135,9 @@ export const FILE_ERRORS = {
 export const SERVER_ERRORS = {
   INTERNAL_ERROR: {
     code: 'INTERNAL_ERROR',
-    message: 'Une erreur est survenue sur le serveur. Notre équipe technique a été notifiée.',
+    message: 'Le serveur n’a pas pu traiter la demande.',
     userMessage:
-      'Une erreur est survenue sur le serveur. Notre équipe technique a été notifiée. Veuillez réessayer dans quelques instants.',
+      'Le serveur n’a pas pu traiter la demande. Réessayez dans quelques instants ; si le problème persiste, contactez l’administrateur.',
     retryable: true,
   },
   SERVICE_UNAVAILABLE: {

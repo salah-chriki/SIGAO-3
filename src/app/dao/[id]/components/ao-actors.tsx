@@ -4,8 +4,10 @@ import React, { useEffect, useState } from 'react';
 import type { Project, User } from '@/lib/types';
 import { useProjectStore } from '@/stores/project-store';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { EMPTY_CELL, Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Badge } from '@/components/ui/badge';
+import { OrgUnit } from '@/components/shared/org-unit';
+import { getRoleFullName, getRoleLabel } from '@/lib/role-labels';
 
 const ROLE_PRIORITY: Record<string, number> = {
   ST: 1,
@@ -54,21 +56,21 @@ export function AoActors({ project }: AoActorsProps) {
     <Card>
       <CardHeader>
         <CardTitle>Les acteurs</CardTitle>
-        <CardDescription>
-          Liste des utilisateurs associés à cet Appel d’Offre (initiateur et contributeurs).
-        </CardDescription>
+        <CardDescription>Les utilisateurs associés à cet appel d’offres (initiateur et contributeurs).</CardDescription>
       </CardHeader>
       <CardContent>
         {loading ? (
-          <p className="text-muted-foreground text-center py-4">Chargement des acteurs…</p>
+          <p className="py-4 text-center text-muted-foreground" role="status">
+            Chargement des acteurs…
+          </p>
         ) : actors && actors.length > 0 ? (
-          <Table>
+          <Table containerClassName="rounded-md border" scrollLabel="Les acteurs">
             <TableHeader>
               <TableRow>
                 <TableHead>Acteur</TableHead>
                 <TableHead>Rôle</TableHead>
-                <TableHead>Direction / Division</TableHead>
-                <TableHead>Email</TableHead>
+                <TableHead className="hidden whitespace-nowrap sm:table-cell">Direction / Division</TableHead>
+                <TableHead className="hidden md:table-cell">E-mail</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -76,24 +78,29 @@ export function AoActors({ project }: AoActorsProps) {
                 <TableRow key={u.id}>
                   <TableCell className="font-medium">{u.fullName}</TableCell>
                   <TableCell>
-                    <Badge variant="secondary">{u.role}</Badge>
+                    {/* The role code alone (« SB ») meant nothing to most readers: full name on hover, like /daos */}
+                    <Badge variant="secondary" title={u.role ? getRoleFullName(u.role) : undefined}>
+                      {u.role ? getRoleLabel(u.role) : EMPTY_CELL}
+                    </Badge>
                   </TableCell>
-                  <TableCell>
-                    {u.directionAbbreviation}
-                    {u.divisionAbbreviation && (
-                      <span className="text-muted-foreground text-xs">
-                        {' '}
-                        {'>'} {u.divisionAbbreviation}
-                      </span>
+                  <TableCell className="hidden sm:table-cell">
+                    <OrgUnit direction={u.directionAbbreviation} division={u.divisionAbbreviation} />
+                  </TableCell>
+                  <TableCell className="hidden break-all md:table-cell">
+                    {u.email ? (
+                      <a href={`mailto:${u.email}`} className="text-primary-text hover:underline">
+                        {u.email}
+                      </a>
+                    ) : (
+                      EMPTY_CELL
                     )}
                   </TableCell>
-                  <TableCell>{u.email}</TableCell>
                 </TableRow>
               ))}
             </TableBody>
           </Table>
         ) : (
-          <p className="text-muted-foreground text-center py-4">Aucun acteur identifié pour cet appel d’offres.</p>
+          <p className="py-4 text-center text-muted-foreground">Aucun acteur identifié pour cet appel d’offres.</p>
         )}
       </CardContent>
     </Card>

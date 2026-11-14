@@ -6,6 +6,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { cookies } from 'next/headers';
 import { getApiBaseUrl } from '@/lib/api-config';
+import { requestLogger } from '@/lib/logger';
 
 const REQUIRED_FIELDS: ReadonlyArray<[field: string, message: string]> = [
   ['File', 'File is required'],
@@ -18,6 +19,7 @@ const errorResponse = (status: number, code: string, message: string) =>
   NextResponse.json({ error: { code, message } }, { status });
 
 export async function POST(request: NextRequest) {
+  const { log, correlationHeaders } = requestLogger(request, '/api/documents/upload');
   try {
     const token = (await cookies()).get('token')?.value;
     if (!token) return errorResponse(401, 'INVALID_USER_TOKEN', 'Authentication required');
@@ -30,7 +32,7 @@ export async function POST(request: NextRequest) {
 
     const response = await fetch(`${getApiBaseUrl()}/documents/upload`, {
       method: 'POST',
-      headers: { Authorization: `Bearer ${token}` },
+      headers: { ...correlationHeaders, Authorization: `Bearer ${token}` },
       body: formData,
     });
 
@@ -43,10 +45,10 @@ export async function POST(request: NextRequest) {
       responseData = { message: response.ok ? 'Upload successful' : 'Upload failed', success: response.ok };
     }
 
-    if (!response.ok) console.error('Backend upload error:', response.status, response.statusText);
+    if (!response.ok) log.error('Backend upload error:', response.status, response.statusText);
     return NextResponse.json(responseData, { status: response.status });
   } catch (error) {
-    console.error('Document upload proxy error:', error);
+    log.error('Document upload proxy error:', error);
     return errorResponse(
       500,
       'SERVER_ERROR',

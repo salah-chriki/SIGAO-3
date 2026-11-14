@@ -1,11 +1,13 @@
 import { NextResponse } from 'next/server';
 import { getApiBaseUrl } from '@/lib/api-config';
+import { requestLogger } from '@/lib/logger';
 
 /**
  * Reset-password-with-token proxy. The body carries the reset token and the new password in clear text: never log
  * it, nor the API's answer.
  */
 export async function POST(request: Request) {
+  const { log, correlationHeaders } = requestLogger(request, '/api/auth/reset-password-with-token');
   try {
     let body;
     try {
@@ -28,7 +30,7 @@ export async function POST(request: Request) {
 
     const backendResponse = await fetch(`${getApiBaseUrl()}/auth/reset-password-with-token`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: { ...correlationHeaders, 'Content-Type': 'application/json' },
       // field names the API expects
       body: JSON.stringify({ token, NewPassword: password }),
     });
@@ -70,7 +72,7 @@ export async function POST(request: Request) {
 
     return NextResponse.json(await backendResponse.json());
   } catch (error) {
-    console.error('Reset password error:', error instanceof Error ? error.message : 'unknown error');
+    log.error('Reset password error:', error instanceof Error ? error.message : 'unknown error');
     return NextResponse.json({ message: 'An error occurred while resetting the password' }, { status: 500 });
   }
 }

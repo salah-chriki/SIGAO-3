@@ -16,7 +16,8 @@ export function loginErrorMessage(error: unknown): string {
   if (status === 400 || status === 401) {
     return 'Adresse email ou mot de passe incorrect. Vérifiez votre saisie (majuscules, espaces) et réessayez.';
   }
-  if (status === 502 || status === 503 || status === 504) {
+  // The sign-in service did not answer as expected (route missing or not deployed): not the user’s mistake
+  if (status === 404 || status === 502 || status === 503 || status === 504) {
     return 'Le serveur est injoignable pour le moment. Réessayez dans quelques instants.';
   }
   if (status !== undefined && status >= 500) return 'Une erreur est survenue sur le serveur. Réessayez dans quelques instants.';

@@ -5,7 +5,7 @@ import { StageProgress } from '@/components/shared/stage-progress';
 import { DaoStatusStrip } from '@/app/dao/[id]/components/dao-status-strip';
 import { openHistoryAtStage } from '@/app/dao/[id]/components/dao-tabs';
 import { hasUserPermission } from '@/lib/user-permissions';
-import { DaoRouteSkeleton, DaoViewSkeleton } from '@/components/ui/loading-skeletons';
+import { DaoRouteSkeleton, DaoViewSkeleton, type DaoPanel } from '@/components/ui/loading-skeletons';
 import { DAO_PAGE_FRAME } from '@/lib/page-frames';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { AlertTriangle, ArrowLeft } from 'lucide-react';
@@ -29,27 +29,32 @@ import type { User } from '@/lib/types';
 // The page's frame in every state (loading, error, content), so nothing jumps when the dossier arrives
 const PAGE_FRAME = DAO_PAGE_FRAME;
 
+// Admin and Consultant open the dossier on its "Dossier" tab, every other role on "Action": each view's placeholder
+// draws the tab it opens on, at once since it takes over from the page skeleton
 const AdminDaoView = dynamic(() => import('@/app/dao/[id]/components/admin-dao-view'), {
-  loading: () => <DaoViewSkeleton />,
+  loading: () => <DaoViewSkeleton panel="dossier" immediate />,
 });
 const StDaoView = dynamic(() => import('@/app/dao/[id]/components/st-dao-view'), {
-  loading: () => <DaoViewSkeleton />,
+  loading: () => <DaoViewSkeleton immediate />,
 });
 const SmDaoView = dynamic(() => import('@/app/dao/[id]/components/sm-dao-view'), {
-  loading: () => <DaoViewSkeleton />,
+  loading: () => <DaoViewSkeleton immediate />,
 });
 const CeDaoView = dynamic(() => import('@/app/dao/[id]/components/ce-dao-view'), {
-  loading: () => <DaoViewSkeleton />,
+  loading: () => <DaoViewSkeleton immediate />,
 });
 const SbDaoView = dynamic(() => import('@/app/dao/[id]/components/sb-dao-view'), {
-  loading: () => <DaoViewSkeleton />,
+  loading: () => <DaoViewSkeleton immediate />,
 });
 const SorDaoView = dynamic(() => import('@/app/dao/[id]/components/sor-dao-view'), {
-  loading: () => <DaoViewSkeleton />,
+  loading: () => <DaoViewSkeleton immediate />,
 });
 const TpDaoView = dynamic(() => import('@/app/dao/[id]/components/tp-dao-view'), {
-  loading: () => <DaoViewSkeleton />,
+  loading: () => <DaoViewSkeleton immediate />,
 });
+
+/** The panel a role's view opens on, for the placeholders drawn before the view */
+const panelFor = (role?: string): DaoPanel => (role === 'Admin' || role === 'Consultant' ? 'dossier' : 'action');
 
 const DAO_LIST_PATH = '/daos';
 /** Roles that have the "Appels d’offres" list (app/daos/page.tsx); the others work from their dashboard. */
@@ -94,8 +99,6 @@ function NotFoundAlert() {
   );
 }
 
-// The same placeholder as the route's loading.tsx, so navigating in and loading the dossier show one skeleton
-const LoadingPage = DaoRouteSkeleton;
 
 // perf/adr/0002 step 3: only this project, from GET /projects/{id}/full (the same Project as its
 // element of the full list). A project outside the user's scope answers 403, shown as "access denied".
@@ -114,8 +117,9 @@ function DaoDetailsPage() {
   }, [fetchProjectDetail, user, id]);
 
   const current = detail?.id === id ? detail : null;
+  // The route's loading.tsx placeholder, with the panel this user's view opens on
   if (!user || !current) {
-    return <LoadingPage />;
+    return <DaoRouteSkeleton panel={panelFor(user?.role)} />;
   }
   if (current.project) {
     return <DaoDetailsContent project={current.project} user={user} />;
@@ -131,8 +135,11 @@ function DaoDetailsPage() {
     return <NotFoundAlert />;
   }
   return (
-    <PageAlert title="Erreur">
-      <p>L’appel d’offres n’a pas pu être chargé.</p>
+    <PageAlert title="Chargement impossible">
+      <p>
+        L’appel d’offres n’a pas pu être chargé : le serveur n’a pas répondu ou la connexion a été interrompue. Aucune
+        donnée n’a été modifiée. Vérifiez votre connexion, puis réessayez.
+      </p>
       <Button variant="outline" size="sm" onClick={() => fetchProjectDetail(id)}>
         Réessayer
       </Button>
@@ -258,7 +265,7 @@ function DaoDetailsContent({ project: displayProject, user }: { project: Project
       </div>
       {displayProject.stage && (
         <Card>
-          <CardContent className="p-4 md:p-6">
+          <CardContent>
             <StageProgress
               currentStage={displayProject.stage}
               history={displayProject.history ?? []}

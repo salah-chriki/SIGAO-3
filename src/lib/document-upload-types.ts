@@ -23,7 +23,7 @@ export interface DocumentWithFile {
 export interface DocumentUploaderRef {
   getFileObjects: () => File[];
   getFileByDocumentName: (documentName: string) => File | undefined;
-  getDocumentCategories: () => string[];
+  getDocumentCategories: () => DocumentCategory[];
   getDocumentsWithFiles: () => DocumentWithFile[];
   clearErrors: () => void;
   retryFailedUploads: () => void;
@@ -38,7 +38,6 @@ export interface DocumentUploaderProps {
   documents: Document[];
   setDocuments: (documents: Document[]) => void;
   onError?: (errors: ErrorDetails[]) => void;
-  preserveStateOnError?: boolean;
 }
 
 /**

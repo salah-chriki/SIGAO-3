@@ -1,100 +1,54 @@
 'use client';
 
-import { Check, X } from 'lucide-react';
+import { Check, Circle } from 'lucide-react';
+import { PASSWORD_RULES } from '@/lib/password-rules';
+import { cn } from '@/lib/utils';
 
-interface PasswordRequirement {
-  id: string;
-  text: string;
-  valid: boolean;
-}
-
-interface PasswordStrengthIndicatorProps {
+interface PasswordRequirementsProps {
   password: string;
+  id?: string;
+  className?: string;
 }
 
-export function PasswordStrengthIndicator({ password }: PasswordStrengthIndicatorProps) {
-  const requirements: PasswordRequirement[] = [
-    {
-      id: 'length',
-      text: 'Au moins 8 caractères',
-      valid: password.length >= 8,
-    },
-    {
-      id: 'uppercase',
-      text: 'Au moins une lettre majuscule',
-      valid: /[A-Z]/.test(password),
-    },
-    {
-      id: 'lowercase',
-      text: 'Au moins une lettre minuscule',
-      valid: /[a-z]/.test(password),
-    },
-    {
-      id: 'number',
-      text: 'Au moins un chiffre',
-      valid: /\d/.test(password),
-    },
-    {
-      id: 'special',
-      text: 'Au moins un caractère spécial (!@#$%^&* etc.)',
-      valid: /[!@#$%^&*()_+\-=\[\]{};':"\\|,.<>\/?]/.test(password),
-    },
-  ];
-
-  const validRequirements = requirements.filter(req => req.valid).length;
-  const strength = Math.floor((validRequirements / requirements.length) * 100);
-
-  let strengthText = '';
-  let strengthColor = '';
-  let strengthTextColor = '';
-
-  if (strength === 0) {
-    strengthText = '';
-    strengthColor = '';
-  } else if (strength < 40) {
-    strengthText = 'Faible';
-    strengthColor = 'bg-destructive';
-    strengthTextColor = 'text-destructive';
-  } else if (strength < 80) {
-    strengthText = 'Moyen';
-    strengthColor = 'bg-warning';
-    strengthTextColor = 'text-warning-text';
-  } else {
-    strengthText = 'Fort';
-    strengthColor = 'bg-success';
-    strengthTextColor = 'text-success';
-  }
+/**
+ * The API's password rules, ticked as the user types. Every rule listed is enforced, by the form before sending
+ * and by the server (lib/password-rules): the former strength meter showed five rules while the form checked only
+ * the length, so a « Moyen » password was sent and refused by the server.
+ *
+ * Each item says in words whether it is met (screen readers hear « respectée » / « à respecter »); nothing is
+ * announced while typing, the submit error names what is missing.
+ */
+export function PasswordRequirements({ password, id, className }: PasswordRequirementsProps) {
+  const met = PASSWORD_RULES.filter(rule => rule.test(password)).length;
 
   return (
-    <div className="space-y-3">
-      <div className="space-y-2">
-        <div className="flex justify-between text-sm">
-          <span className="text-muted-foreground">Force du mot de passe</span>
-          {strengthText && (
-            <span
-              className={`font-medium ${strengthTextColor}`}
-            >
-              {strengthText}
-            </span>
-          )}
-        </div>
-        <div className="h-2 w-full bg-muted rounded-full overflow-hidden">
-          <div className={`h-full ${strengthColor} transition-all duration-300`} style={{ width: `${strength}%` }} />
-        </div>
-      </div>
-
-      <div className="space-y-1">
-        {requirements.map(req => (
-          <div key={req.id} className="flex items-center text-sm">
-            {req.valid ? (
-              <Check className="h-4 w-4 text-success mr-2" />
-            ) : (
-              <X className="h-4 w-4 text-muted-foreground mr-2" />
-            )}
-            <span className={req.valid ? 'text-success' : 'text-muted-foreground'}>{req.text}</span>
-          </div>
-        ))}
-      </div>
+    <div id={id} className={cn('rounded-md border bg-muted-subtle p-3', className)}>
+      <p className="flex items-center justify-between gap-2 text-sm font-medium">
+        <span>Le mot de passe doit contenir</span>
+        <span className="text-xs font-normal tabular-nums text-muted-foreground">
+          {met}/{PASSWORD_RULES.length}
+          <span className="sr-only"> règles respectées</span>
+        </span>
+      </p>
+      <ul className="mt-2 space-y-1 text-sm">
+        {PASSWORD_RULES.map(rule => {
+          const ok = rule.test(password);
+          return (
+            <li key={rule.id} className={cn('flex items-center gap-2', ok ? 'text-success' : 'text-muted-foreground')}>
+              {ok ? (
+                <Check className="size-4 shrink-0" aria-hidden="true" />
+              ) : (
+                <Circle className="size-4 shrink-0" strokeWidth={1.5} aria-hidden="true" />
+              )}
+              <span>
+                {rule.label}
+                <span className="sr-only">{ok ? ' : respectée' : ' : à respecter'}</span>
+              </span>
+            </li>
+          );
+        })}
+      </ul>
     </div>
   );
 }
+

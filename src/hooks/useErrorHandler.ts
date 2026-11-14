@@ -5,6 +5,7 @@ import { toast } from '@/hooks/use-toast';
 import { ErrorDetails, categorizeError } from '@/lib/error-handling';
 import { isPermissionError } from '@/lib/error-handling';
 import { isRedirectError } from 'next/dist/client/components/redirect-error';
+import { logger } from '@/lib/logger';
 
 /**
  * Centralized error handling hook with consistent French error messages
@@ -16,15 +17,16 @@ export function useErrorHandler() {
    */
   const handleApiError = useCallback((error: unknown, context?: string) => {
     const errorDetails = categorizeError(error);
+    if (isRedirectError(error)) return errorDetails;
 
-    // Show toast notification with the error message
-    if (!isRedirectError(error))
-      toast({
-        variant: 'destructive',
-        title: getTitleForErrorType(errorDetails),
-        description: errorDetails.userMessage,
-        duration: 5000,
-      });
+    // The action and the error's category, never its text: the toast below is all the user gets, this is for support
+    logger.warn('Action failed', { action: context, code: errorDetails.code, retryable: errorDetails.retryable });
+    toast({
+      variant: 'destructive',
+      title: getTitleForErrorType(errorDetails),
+      description: errorDetails.userMessage,
+      duration: 5000,
+    });
 
     return errorDetails;
   }, []);

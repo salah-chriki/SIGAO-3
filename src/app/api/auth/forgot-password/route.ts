@@ -1,7 +1,9 @@
 import { NextResponse } from 'next/server';
 import { getApiBaseUrl } from '@/lib/api-config';
+import { requestLogger } from '@/lib/logger';
 
 export async function POST(request: Request) {
+  const { log, correlationHeaders } = requestLogger(request, '/api/auth/forgot-password');
   try {
     const { email } = await request.json();
 
@@ -15,6 +17,7 @@ export async function POST(request: Request) {
     const backendResponse = await fetch(`${API_URL}/auth/forgot-password`, {
       method: 'POST',
       headers: {
+        ...correlationHeaders,
         'Content-Type': 'application/json',
       },
       body: JSON.stringify({ email }),
@@ -22,7 +25,7 @@ export async function POST(request: Request) {
 
     // If the backend request fails, we still return success to prevent email enumeration
     if (!backendResponse.ok) {
-      console.error('Backend forgot password request failed:', await backendResponse.text());
+      log.error('Backend forgot password request failed:', await backendResponse.text());
       // We still return success to prevent email enumeration attacks
     }
 
@@ -31,7 +34,7 @@ export async function POST(request: Request) {
       message: 'If an account with that email exists, a password reset link has been sent.',
     });
   } catch (error) {
-    console.error('Forgot password error:', error);
+    log.error('Forgot password error:', error);
     // Always return success to prevent email enumeration
     return NextResponse.json({
       message: 'If an account with that email exists, a password reset link has been sent.',

@@ -1,4 +1,5 @@
 import type { Metadata, Viewport } from 'next';
+import { headers } from 'next/headers';
 import { Inter, JetBrains_Mono } from 'next/font/google';
 import './globals.css';
 import { Toaster } from '@/components/ui/toaster';
@@ -18,8 +19,7 @@ export const metadata: Metadata = {
   title: 'SIGAO',
   description: "Système informatique de gestion des appels d’offres",
   keywords: "Tenders Manager, appels d’offres, gestion, tenders, procurement",
-  authors: [{ name: 'Tenders Manager' }],
-  viewport: 'width=device-width, initial-scale=1, maximum-scale=5',
+  authors: [{ name: 'ONSSA' }],
   robots: 'noindex, nofollow', // Since this is internal
 };
 
@@ -40,6 +40,9 @@ export default async function RootLayout({
 }: Readonly<{
   children: React.ReactNode;
 }>) {
+  // Reading the request makes every page render per request, with the nonce of its Content-Security-Policy
+  // (src/middleware.ts): a page prerendered at build time would carry no nonce and its scripts would be blocked
+  await headers();
   const apiHost = getApiHost();
 
   return (

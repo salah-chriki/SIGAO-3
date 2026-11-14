@@ -4,6 +4,7 @@ import { cookies } from 'next/headers';
 import { getApiBaseUrl } from './api-config';
 import { isTokenExpired } from './auth-utils';
 import { redirect } from 'next/navigation';
+import { logger, newCorrelationId, CORRELATION_HEADER } from '@/lib/logger';
 
 /**
  * A centralized fetch wrapper to handle API requests, including authentication.
@@ -29,6 +30,10 @@ export async function fetchFromApi<T>(path: string, options: RequestInit = {}): 
   if (token) {
     headers.set('Authorization', `Bearer ${token}`);
   }
+  // Server actions do not pass through middleware.ts: each call gets its own id, sent to the API and logged here
+  const correlationId = newCorrelationId();
+  headers.set(CORRELATION_HEADER, correlationId);
+  const log = logger.child({ correlationId, path, method: options.method ?? 'GET' });
 
   // Only a failure to reach the API (or to read its answer) is a "network error". The errors below used to be
   // thrown inside this try and caught by its own catch, so every HTTP failure reached callers as the generic
@@ -42,13 +47,14 @@ export async function fetchFromApi<T>(path: string, options: RequestInit = {}): 
       headers,
     });
   } catch (error) {
-    console.error(`Network error fetching from API:`, { path, error });
+    log.error('Network error fetching from API', error);
     throw new Error(NETWORK_ERROR);
   }
 
   if (!response.ok) {
     const errorBody = await response.text().catch(() => '');
-    console.error(`API Error: ${response.status} ${response.statusText}`, { path, errorBody });
+    // 4xx are the API's normal refusals (expired session, scope, validation); only 5xx are server faults
+    (response.status >= 500 ? log.error : log.warn)('API error response', { status: response.status, errorBody });
 
     // Provide more specific error messages for common status codes
     if (response.status === 401) {
@@ -63,17 +69,17 @@ export async function fetchFromApi<T>(path: string, options: RequestInit = {}): 
       throw Object.assign(new Error(`Authentication required for ${path} (401)`), { status: 401 });
     } else if (response.status === 403) {
       // Enhanced 403 handling for ownership errors
-      let errorData;
+      let errorData: unknown;
       try {
         errorData = JSON.parse(errorBody);
       } catch {
         errorData = { message: errorBody };
       }
 
-      const error = new Error(`Access forbidden for ${path} (403)`);
-      (error as any).response = { status: 403, data: errorData };
-      (error as any).status = 403;
-      throw error;
+      throw Object.assign(new Error(`Access forbidden for ${path} (403)`), {
+        status: 403,
+        response: { status: 403, data: errorData },
+      });
     } else if (response.status === 404) {
       throw Object.assign(new Error(`Resource not found: ${path} (404)`), { status: 404 });
     } else {
@@ -86,7 +92,7 @@ export async function fetchFromApi<T>(path: string, options: RequestInit = {}): 
     const text = await response.text();
     return text ? JSON.parse(text) : ({} as T);
   } catch (error) {
-    console.error(`Network error fetching from API:`, { path, error });
+    log.error('Network error fetching from API', error);
     throw new Error(NETWORK_ERROR);
   }
 }
@@ -128,18 +134,21 @@ export async function mutateApi<T>(path: string, options: RequestInit = {}): Pro
   const headers = new Headers(options.headers || {});
   headers.set('Content-Type', 'application/json');
   if (token) headers.set('Authorization', `Bearer ${token}`);
+  const correlationId = newCorrelationId();
+  headers.set(CORRELATION_HEADER, correlationId);
+  const log = logger.child({ correlationId, path, method: options.method ?? 'GET' });
 
   let response: Response;
   try {
     response = await fetch(`${API_URL}/${path}`, { ...options, headers });
   } catch (error) {
-    console.error(`Network error writing to API:`, { path, error });
+    log.error('Network error writing to API', error);
     return { ok: false, status: 0, serverMessage: '' };
   }
 
   const text = await response.text().catch(() => '');
   if (!response.ok) {
-    console.error(`API Error: ${response.status} ${response.statusText}`, { path, errorBody: text });
+    (response.status >= 500 ? log.error : log.warn)('API error response', { status: response.status, errorBody: text });
     return { ok: false, status: response.status, serverMessage: serverReason(text) };
   }
   try {

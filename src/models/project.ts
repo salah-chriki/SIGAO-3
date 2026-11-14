@@ -1,4 +1,5 @@
 import type { UserRole, ProjectStage, DocumentCategory } from '@/lib/types';
+import { logger } from '@/lib/logger';
 
 export interface HistoryEvent {
   id?: string;
@@ -354,7 +355,7 @@ export function transformAndValidateProjectSummaryArray(obj: any): ProjectSummar
 
   const transformed = obj.map((item, index) => {
     if (!isProjectSummary(item)) {
-      console.error(`Invalid ProjectSummary at index ${index}:`, item);
+      logger.error(`Invalid ProjectSummary at index ${index}:`, item);
       throw new Error(`Invalid data format at index ${index} - data does not match ProjectSummary interface`);
     }
     return transformToProjectSummary(item);

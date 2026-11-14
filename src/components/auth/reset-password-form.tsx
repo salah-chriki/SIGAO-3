@@ -1,14 +1,15 @@
 'use client';
 
-import { useState, useEffect } from 'react';
-import { useRouter } from 'next/navigation';
-import { Card, CardContent, CardDescription, CardFooter, CardHeader } from '@/components/ui/card';
+import { useState } from 'react';
+import Link from 'next/link';
+import { AlertCircle, AlertTriangle, ArrowLeft, CheckCircle2, KeyRound, LogIn, LogOut } from 'lucide-react';
+import { AuthCard } from '@/components/auth/auth-shell';
+import { PasswordRequirements } from './password-strength-indicator';
+import { AUTH_TITLES } from '@/lib/auth-copy';
 import { Button } from '@/components/ui/button';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
-import { AlertCircle, KeyRound } from 'lucide-react';
-import { PasswordStrengthIndicator } from './password-strength-indicator';
 import { FormField } from '@/components/ui/form-field';
-import { PasswordInput, PASSWORD_MIN_LENGTH, newPasswordErrors } from '@/components/ui/password-input';
+import { PasswordInput, newPasswordErrors } from '@/components/ui/password-input';
 
 interface ResetPasswordFormProps {
   onSubmit: (data: { currentPassword?: string; newPassword: string; token?: string }) => Promise<void>;
@@ -17,6 +18,15 @@ interface ResetPasswordFormProps {
   success: boolean;
   token?: string;
   mode?: 'reset' | 'change';
+  /**
+   * change mode, when the password has expired or must be changed (first sign-in, reset by an administrator): the
+   * user can't go back into the app, so the way out is signing out rather than « Retour ».
+   */
+  forced?: boolean;
+  /** The way out, set by the page: back to the profile or to sign-in, or sign out (forced change) */
+  back?: { href: string; label: string } | { onClick: () => void; label: string };
+  /** On the success card: sign in now instead of waiting for the automatic redirect */
+  onContinue?: () => void;
 }
 
 type FieldErrors = { currentPassword?: string; password?: string; confirmPassword?: string };
@@ -28,16 +38,20 @@ export function ResetPasswordForm({
   success,
   token,
   mode = 'reset',
+  forced = false,
+  back,
+  onContinue,
 }: ResetPasswordFormProps) {
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [currentPassword, setCurrentPassword] = useState('');
   const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
-  const router = useRouter();
+  const copy = mode === 'change' ? AUTH_TITLES.change : AUTH_TITLES.reset;
 
-  // Errors on the fields themselves (they used to be toasts that vanished after a few seconds)
+  // Errors on the fields themselves, with the same rules as the server (lib/password-rules)
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (loading) return;
     const pw = newPasswordErrors(password, confirmPassword);
     const next: FieldErrors = {
       currentPassword: mode === 'change' && !currentPassword ? 'Saisissez votre mot de passe actuel.' : undefined,
@@ -56,127 +70,129 @@ export function ResetPasswordForm({
     }
 
     if (mode === 'reset') {
-      if (!token) return; // the page sends a link without token back to sign-in
+      if (!token) return; // the page shows « lien invalide » without a token
       await onSubmit({ newPassword: password, token });
     } else {
       await onSubmit({ currentPassword, newPassword: password });
     }
   };
 
-  const handleBackToLogin = () => {
-    // Check if the user came from the profile page by checking URL parameters
-    const fromProfile = new URLSearchParams(window.location.search).get('from') === 'profile';
-    router.push(fromProfile ? '/profile' : '/login');
-  };
-
-  // For reset mode, automatically redirect to login after success
-  useEffect(() => {
-    if (success && mode === 'reset') {
-      const timer = setTimeout(() => router.push('/login'), 2000);
-      return () => clearTimeout(timer);
-    }
-  }, [success, mode, router]);
+  const backControl = back ? (
+    'href' in back ? (
+      <Button asChild variant="ghost" className="w-full">
+        <Link href={back.href}>
+          <ArrowLeft aria-hidden="true" />
+          {back.label}
+        </Link>
+      </Button>
+    ) : (
+      <Button variant="ghost" className="w-full" onClick={back.onClick} disabled={loading}>
+        <LogOut aria-hidden="true" />
+        {back.label}
+      </Button>
+    )
+  ) : undefined;
 
   if (success) {
     return (
-      <Card className="shadow-sm">
-        <CardHeader className="text-center">
-          <KeyRound className="mx-auto size-10 text-primary" aria-hidden="true" />
-          <h1 className="mt-4 text-2xl font-semibold tracking-tight">Mot de passe mis à jour</h1>
-          <CardDescription>
-            {mode === 'change'
-              ? 'Votre mot de passe a été mis à jour avec succès.'
-              : 'Votre mot de passe a été réinitialisé avec succès.'}
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
-          <Alert role="status" className="border-primary-border">
-            <AlertTitle>Succès</AlertTitle>
-            <AlertDescription>
-              Vous allez être redirigé vers la page de connexion pour vous connecter avec votre nouveau mot de passe.
-            </AlertDescription>
-          </Alert>
-        </CardContent>
-      </Card>
+      <AuthCard
+        icon={CheckCircle2}
+        tone="success"
+        title="Mot de passe mis à jour"
+        description={
+          mode === 'change'
+            ? 'Votre nouveau mot de passe est enregistré. Pour votre sécurité, reconnectez-vous avec lui.'
+            : 'Votre nouveau mot de passe est enregistré. Connectez-vous avec lui.'
+        }
+      >
+        <div className="space-y-4">
+          <p role="status" className="text-center text-sm text-muted-foreground">
+            Redirection vers la page de connexion dans quelques secondes…
+          </p>
+          {onContinue && (
+            <Button className="w-full" onClick={onContinue}>
+              <LogIn aria-hidden="true" />
+              Se connecter maintenant
+            </Button>
+          )}
+        </div>
+      </AuthCard>
     );
   }
 
   return (
-    <Card className="shadow-sm">
-      <CardHeader className="text-center">
-        <KeyRound className="mx-auto size-10 text-primary" aria-hidden="true" />
-        <h1 className="mt-4 text-2xl font-semibold tracking-tight">
-          {mode === 'change' ? 'Changer le mot de passe' : 'Réinitialiser le mot de passe'}
-        </h1>
-        <CardDescription>
-          {mode === 'change'
-            ? 'Saisissez votre mot de passe actuel puis le nouveau.'
-            : 'Veuillez entrer un nouveau mot de passe pour votre compte.'}
-        </CardDescription>
-      </CardHeader>
-      <CardContent className="pt-6">
-        <form onSubmit={handleSubmit} className="space-y-6" noValidate>
-          {error && (
-            <Alert id="password-form-error" variant="destructive">
-              <AlertCircle className="h-4 w-4" aria-hidden="true" />
-              <AlertTitle>Le mot de passe n’a pas été modifié</AlertTitle>
-              <AlertDescription>{error}</AlertDescription>
-            </Alert>
-          )}
+    <AuthCard
+      icon={KeyRound}
+      tone={forced ? 'warning' : 'primary'}
+      title={copy.title}
+      description={copy.description}
+      footer={backControl}
+    >
+      <form
+        onSubmit={handleSubmit}
+        className="space-y-6"
+        noValidate
+        aria-describedby={error ? 'password-form-error' : undefined}
+      >
+        {forced && !error && (
+          <Alert variant="warning" role="status">
+            <AlertTriangle className="size-4" aria-hidden="true" />
+            <AlertTitle>Changement obligatoire</AlertTitle>
+            <AlertDescription>
+              Votre mot de passe a expiré ou doit être renouvelé. Choisissez-en un nouveau pour accéder à SIGAO.
+            </AlertDescription>
+          </Alert>
+        )}
+        {error && (
+          <Alert id="password-form-error" variant="destructive">
+            <AlertCircle className="size-4" aria-hidden="true" />
+            <AlertTitle>Le mot de passe n’a pas été modifié</AlertTitle>
+            <AlertDescription>{error}</AlertDescription>
+          </Alert>
+        )}
 
-          {/* lets a password manager attach the new password to the right account */}
-          <input type="text" name="username" autoComplete="username" hidden readOnly aria-hidden="true" />
+        {/* lets a password manager attach the new password to the right account */}
+        <input type="text" name="username" autoComplete="username" hidden readOnly aria-hidden="true" />
 
-          {mode === 'change' && (
-            <FormField id="currentPassword" label="Mot de passe actuel" required error={fieldErrors.currentPassword}>
-              <PasswordInput
-                name="current-password"
-                autoComplete="current-password"
-                value={currentPassword}
-                onChange={e => setCurrentPassword(e.target.value)}
-                disabled={loading}
-              />
-            </FormField>
-          )}
-
-          <FormField
-            id="password"
-            label="Nouveau mot de passe"
-            hint={`Au moins ${PASSWORD_MIN_LENGTH} caractères.`}
-            required
-            error={fieldErrors.password}
-          >
+        {mode === 'change' && (
+          <FormField id="currentPassword" label="Mot de passe actuel" required error={fieldErrors.currentPassword}>
             <PasswordInput
-              name="new-password"
-              autoComplete="new-password"
-              value={password}
-              onChange={e => setPassword(e.target.value)}
+              name="current-password"
+              autoComplete="current-password"
+              value={currentPassword}
+              onChange={e => setCurrentPassword(e.target.value)}
               disabled={loading}
             />
           </FormField>
+        )}
 
-          <PasswordStrengthIndicator password={password} />
+        <FormField id="password" label="Nouveau mot de passe" required error={fieldErrors.password}>
+          <PasswordInput
+            name="new-password"
+            autoComplete="new-password"
+            aria-describedby="password-rules"
+            value={password}
+            onChange={e => setPassword(e.target.value)}
+            disabled={loading}
+          />
+        </FormField>
 
-          <FormField id="confirmPassword" label="Confirmer le mot de passe" required error={fieldErrors.confirmPassword}>
-            <PasswordInput
-              name="confirm-password"
-              autoComplete="new-password"
-              value={confirmPassword}
-              onChange={e => setConfirmPassword(e.target.value)}
-              disabled={loading}
-            />
-          </FormField>
+        <PasswordRequirements id="password-rules" password={password} />
 
-          <Button type="submit" className="w-full" loading={loading}>
-            Mettre à jour le mot de passe
-          </Button>
-        </form>
-      </CardContent>
-      <CardFooter className="flex flex-col gap-2">
-        <Button onClick={handleBackToLogin} className="w-full" variant="outline">
-          Retour
+        <FormField id="confirmPassword" label="Confirmer le nouveau mot de passe" required error={fieldErrors.confirmPassword}>
+          <PasswordInput
+            name="confirm-password"
+            autoComplete="new-password"
+            value={confirmPassword}
+            onChange={e => setConfirmPassword(e.target.value)}
+            disabled={loading}
+          />
+        </FormField>
+
+        <Button type="submit" className="w-full" loading={loading}>
+          {loading ? 'Enregistrement…' : 'Enregistrer le nouveau mot de passe'}
         </Button>
-      </CardFooter>
-    </Card>
+      </form>
+    </AuthCard>
   );
 }

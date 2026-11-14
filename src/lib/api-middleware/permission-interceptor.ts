@@ -6,6 +6,7 @@
  */
 
 import { mapToOwnershipError, extractDocumentInfoFromError, type OwnershipError } from '@/lib/error-handling';
+import { logger } from '@/lib/logger';
 
 /**
  * Permission error event that can be listened to by UI components
@@ -61,7 +62,7 @@ class PermissionErrorHandler {
       try {
         listener(ownershipError);
       } catch (error) {
-        console.error('Error in permission error listener:', error);
+        logger.error('Error in permission error listener:', error);
       }
     });
 

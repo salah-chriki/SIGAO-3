@@ -112,7 +112,14 @@ describe('date and password fields', () => {
   });
   it('newPasswordErrors uses the API minimum', () => {
     expect(newPasswordErrors('short', 'short').password).toMatch(/au moins 8/);
-    expect(newPasswordErrors('longenough', 'different').confirmation).toMatch(/ne correspondent pas/);
-    expect(newPasswordErrors('longenough', 'longenough')).toEqual({});
+    expect(newPasswordErrors('Longenough1!', 'different').confirmation).toMatch(/ne correspondent pas/);
+    expect(newPasswordErrors('Longenough1!', 'Longenough1!')).toEqual({});
+  });
+  it('newPasswordErrors names the API complexity rules that are missing', () => {
+    expect(newPasswordErrors('longenough', 'longenough').password).toBe(
+      'Le mot de passe doit contenir une majuscule, un chiffre et un caractère spécial.'
+    );
+    // as on the server (.NET char.IsUpper / IsLetterOrDigit): an accented capital is upper case, a space is special
+    expect(newPasswordErrors('Élan 2026x', 'Élan 2026x')).toEqual({});
   });
 });

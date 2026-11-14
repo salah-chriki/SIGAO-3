@@ -11,13 +11,18 @@ interface LoadingRegionProps extends PropsWithChildren {
   /** What is loading, read to screen readers once, e.g. "Chargement des utilisateurs" */
   label: string;
   className?: string;
+  /**
+   * Shown at once, without the fade-in: for a placeholder that takes over from another one already on screen (a DAO
+   * view's, after the page skeleton), where the delay would blank that part of the page for a moment
+   */
+  immediate?: boolean;
 }
 
 /**
  * The one wrapper every loading state goes through: announces the load politely, marks the region busy, and fades
  * the skeleton in after a short delay so a fast load shows nothing rather than a flash.
  */
-export function LoadingRegion({ label, className, children }: LoadingRegionProps) {
+export function LoadingRegion({ label, className, immediate = false, children }: LoadingRegionProps) {
   const nested = useContext(InsideLoadingRegion);
 
   if (nested) return <div className={className}>{children}</div>;
@@ -28,7 +33,7 @@ export function LoadingRegion({ label, className, children }: LoadingRegionProps
         role="status"
         aria-live="polite"
         aria-busy="true"
-        className={cn('animate-skeleton-reveal motion-reduce:animate-none', className)}
+        className={cn(!immediate && 'animate-skeleton-reveal motion-reduce:animate-none', className)}
       >
         <span className="sr-only">{label}</span>
         {children}

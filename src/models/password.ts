@@ -38,7 +38,7 @@ export interface ResetPasswordWithTokenRequest {
 }
 
 // Standard API response wrapper
-export interface ApiResponse<T = any> {
+export interface ApiResponse<T = unknown> {
   message: string;
   data?: T;
 }

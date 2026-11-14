@@ -90,7 +90,8 @@ async function confirmAction(trigger: string | RegExp, confirm: string | RegExp,
 /** Everything the action sent: PATCH diffs against `before`, and the other writes as-is */
 async function sent(before: Project, expectedWrites: number) {
   await waitFor(() => expect(backend.writes().length).toBeGreaterThanOrEqual(expectedWrites));
-  // let trailing awaits (notifications, toasts) settle
+  // let trailing awaits (notifications, toasts) settle. In-scope workflow steps send one write: the API notifies
+  // whoever has a new step (SIGAO-API Services/WorkflowNotifier.cs)
   await act(async () => {
     await new Promise(r => setTimeout(r, 0));
   });
@@ -167,7 +168,7 @@ describe('CE actions (VALIDATION_CE)', () => {
     consult('p1', ce.id, ['doc-1', 'doc-2']);
     render(<CeDaoView project={p} user={ce} />);
     await confirmAction("Valider l’appel d’offres", "Valider l’appel d’offres");
-    expect(await sent(p, 2)).toMatchSnapshot();
+    expect(await sent(p, 1)).toMatchSnapshot();
     expect(toasts()).toMatchSnapshot();
   });
 
@@ -182,7 +183,7 @@ describe('CE actions (VALIDATION_CE)', () => {
     expect(backend.writes()).toEqual([]);
     await userEvent.type(dialog().getByRole('textbox'), 'Revoir le CPS');
     await userEvent.click(dialog().getByRole('button', { name: 'Demander des révisions' }));
-    expect(await sent(p, 2)).toMatchSnapshot();
+    expect(await sent(p, 1)).toMatchSnapshot();
   });
 });
 
@@ -207,7 +208,7 @@ describe('SB actions', () => {
     consult('p1', sb.id, ['doc-1', 'doc-2']);
     render(<SbDaoView project={p} user={sb} />);
     await confirmAction("Valider l’estimation", "Valider l’estimation");
-    expect(await sent(p, 2)).toMatchSnapshot();
+    expect(await sent(p, 1)).toMatchSnapshot();
   });
 
   it('reject the estimation needs a comment; with one it still moves to READY_FOR_PUBLICATION', async () => {
@@ -219,7 +220,7 @@ describe('SB actions', () => {
     expect(dialog().getByText('Un commentaire est obligatoire pour cette décision.')).toBeTruthy();
     await userEvent.type(dialog().getByRole('textbox'), 'Estimation trop haute');
     await userEvent.click(dialog().getByRole('button', { name: 'Émettre la réserve' }));
-    expect(await sent(p, 2)).toMatchSnapshot();
+    expect(await sent(p, 1)).toMatchSnapshot();
   });
 
   // The SB's turn on a market (lib/task-inbox awaitsSbBudget): signed by the holder and the ST, approved by the SM
@@ -248,7 +249,7 @@ describe('SB actions', () => {
     const p = signedBySt();
     show(SbDaoView as View, p, sb);
     await confirmAction('Approuver', 'Approuver le marché');
-    expect(await sent(p, 2)).toMatchSnapshot();
+    expect(await sent(p, 1)).toMatchSnapshot();
   });
 
   it('reject a market budget (needs a comment)', async () => {

@@ -14,16 +14,7 @@ import { PlusCircle } from 'lucide-react';
 import { FormField } from '@/components/ui/form-field';
 import { DateField } from '@/components/ui/date-field';
 import { categorizeError } from '@/lib/error-handling';
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-  DialogTrigger,
-  DialogClose,
-} from '@/components/ui/dialog';
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -33,7 +24,6 @@ import { PriorityBadge, YesNoBadge } from '@/components/ui/status-badge';
 import { PageHeader } from '@/components/ui/page-header';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { cn } from '@/lib/utils';
-import { useRouter } from 'next/navigation';
 import { TransitionLink } from '@/components/shared/transition-link';
 import { useDirectionStore } from '@/stores/direction-store';
 import { useDivisionStore } from '@/stores/division-store';
@@ -54,6 +44,8 @@ import { Pagination } from '@/components/shared/pagination';
 import { useUrlFilters, ANY } from '@/hooks/use-url-filters';
 import { FilterBar, NoResults, ResultCount } from '@/components/shared/list-filters';
 import { LoadError } from '@/components/shared/load-error';
+import { logger } from '@/lib/logger';
+import { PAGE_STACK } from '@/lib/page-frames';
 
 /** Each filter's URL parameter */
 const PM_FILTER_PARAMS = {
@@ -71,9 +63,8 @@ const passationModes: PassationMode[] = ['AO', 'BC'];
 function ProjectsCadresPage() {
   const { toast } = useToast();
   const { showSuccess } = useErrorHandler();
-  const router = useRouter();
   const { user: currentUser } = useAuthStore();
-  const { projectMasters, addProjectMaster, updateProjectMaster, deleteProjectMaster } = useProjectMasterStore();
+  const { addProjectMaster, updateProjectMaster } = useProjectMasterStore();
   const { directions } = useDirectionStore();
   const { divisions } = useDivisionStore();
 
@@ -81,7 +72,6 @@ function ProjectsCadresPage() {
   const [isDialogOpen, setIsDialogOpen] = useState(false);
 
   const [editingProject, setEditingProject] = useState<ProjectMaster | null>(null);
-  const [deletingProject, setDeletingProject] = useState<ProjectMaster | null>(null);
 
   // Form fields (identifier is now dynamically generated)
   const [title, setTitle] = useState('');
@@ -104,13 +94,6 @@ function ProjectsCadresPage() {
     return divisions.filter(d => d.directionId === directionId);
   }, [directionId, divisions]);
 
-  // const projectMastersForUser = useMemo(() => {
-  //     if (!currentUser) return [];
-  //     if (currentUser.role === 'Admin') {
-  //         return projectMasters;
-  //     }
-  //     return projectMasters.filter(pm => pm.directionId === currentUser.directionId);
-  // }, [projectMasters, currentUser]);
 
   // The filters live in the URL (?q=&direction=&division=&priorite=): back from a project, a refresh or a shared link
   // shows the same list. The list is filtered and paged on the server (the store keeps the full list, which other
@@ -261,7 +244,7 @@ function ProjectsCadresPage() {
       setIsDialogOpen(false);
       resetForm();
     } catch (error) {
-      console.error('Failed to save project:', error);
+      logger.error('Failed to save project:', error);
       if (isRedirectError(error)) return;
       toast({
         variant: 'destructive',
@@ -291,26 +274,12 @@ function ProjectsCadresPage() {
     if (typeof d.isPpm === 'boolean') setIsPpm(d.isPpm);
   };
 
-  const handleDeleteConfirm = async () => {
-    if (!deletingProject) return;
-
-    try {
-      await deleteProjectMaster(deletingProject.id);
-      reload();
-      showSuccess('Supprimé', 'Le projet a été supprimé.');
-    } catch (error) {
-      console.error('Error deleting project:', error);
-      toast({ variant: 'destructive', title: 'Suppression impossible', description: categorizeError(error).userMessage });
-    } finally {
-      setDeletingProject(null);
-    }
-  };
 
   const canCreateProject =
     currentUser?.role === 'ST' && currentUser.projectAccesses && currentUser.projectAccesses.length > 0;
 
   return (
-    <div className="space-y-6">
+    <div className={PAGE_STACK}>
       <PageHeader
         title="Projets"
         titleAddon={
@@ -333,7 +302,7 @@ function ProjectsCadresPage() {
             >
               <DialogTrigger asChild>
                 <Button onClick={() => openDialog(null)}>
-                  <PlusCircle className="mr-2 h-4 w-4" /> Créer un projet
+                  <PlusCircle className="h-4 w-4" /> Créer un projet
                 </Button>
               </DialogTrigger>
               <DialogContent className="sm:max-w-2xl">
@@ -506,7 +475,7 @@ function ProjectsCadresPage() {
         }
       />
       <Card>
-        <CardContent className="pt-4 sm:pt-6">
+        <CardContent>
           <FilterBar label="Filtrer les projets" activeCount={activeCount} onReset={resetFilters} collapseOnPhone>
             <div className="grid gap-2 flex-1 md:min-w-56">
               <Label htmlFor="search-filter">Recherche</Label>

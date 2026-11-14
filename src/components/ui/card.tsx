@@ -49,14 +49,20 @@ const CardDescription = React.forwardRef<HTMLParagraphElement, React.HTMLAttribu
 );
 CardDescription.displayName = 'CardDescription';
 
+/**
+ * 16 px inset on phones, 24 px from sm, on every side. Under a CardHeader the top padding is dropped (the header
+ * already gives it); as the card's first child it keeps it, so a card without a header needs no `pt-*` override.
+ */
+const CARD_BODY = 'p-4 pt-0 first:pt-4 sm:p-6 sm:pt-0 sm:first:pt-6';
+
 const CardContent = React.forwardRef<HTMLDivElement, React.HTMLAttributes<HTMLDivElement>>(
-  ({ className, ...props }, ref) => <div ref={ref} className={cn('p-4 pt-0 sm:p-6 sm:pt-0', className)} {...props} />
+  ({ className, ...props }, ref) => <div ref={ref} className={cn(CARD_BODY, className)} {...props} />
 );
 CardContent.displayName = 'CardContent';
 
 const CardFooter = React.forwardRef<HTMLDivElement, React.HTMLAttributes<HTMLDivElement>>(
   ({ className, ...props }, ref) => (
-    <div ref={ref} className={cn('flex flex-wrap items-center gap-2 p-4 pt-0 sm:p-6 sm:pt-0', className)} {...props} />
+    <div ref={ref} className={cn('flex flex-wrap items-center gap-2', CARD_BODY, className)} {...props} />
   )
 );
 CardFooter.displayName = 'CardFooter';

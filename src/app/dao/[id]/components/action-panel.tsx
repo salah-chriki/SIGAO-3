@@ -202,6 +202,27 @@ export function ReturnedRemarks({
 }
 
 /**
+ * The reply that came back with a DAO the user had returned: what its author says they changed, so the second reading
+ * starts from the changes. Neutral, not red: it is information, not a problem.
+ */
+export function RemarkResponseNote({ from, date, text }: { from: string; date: Date | string; text: string }) {
+  return (
+    <section
+      aria-label="Réponse aux remarques"
+      className="rounded-md border border-l-4 border-l-primary p-3 text-sm sm:p-4"
+    >
+      <p className="font-semibold">
+        Réponse {from} à vos remarques
+        <span className="font-normal text-muted-foreground"> · {formatDateTime(date, 'd MMM yyyy')}</span>
+      </p>
+      <blockquote className="mt-2 whitespace-pre-line break-words rounded-sm bg-muted-subtle p-3 text-foreground">
+        {text}
+      </blockquote>
+    </section>
+  );
+}
+
+/**
  * One thing the decision depends on (an opinion given, a document required), as a row of the card body: what it is,
  * its state as a badge, a sentence, then whatever settles it (a quote, an upload). Only an item that needs attention
  * is tinted; one that is fine stays plain, so it does not compete with the task.

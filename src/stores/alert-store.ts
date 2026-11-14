@@ -1,6 +1,7 @@
 import { create } from 'zustand';
 import { getAlerts } from '@/lib/data';
 import type { Alert } from '@/lib/alerts';
+import { logger } from '@/lib/logger';
 
 /**
  * The alert centre's list, shared by the header button, the /alertes page and the dashboard digest so they never
@@ -52,7 +53,7 @@ export const useAlertStore = create<AlertState>((set, get) => ({
       })
       .catch(error => {
         if (mine !== generation) return;
-        console.error(error);
+        logger.error(error);
         set({ loaded: true, error: true });
       })
       .finally(() => {

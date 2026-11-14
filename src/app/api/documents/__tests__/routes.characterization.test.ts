@@ -73,8 +73,12 @@ async function outcome(res: Response) {
   return { status: res.status, headers: Object.fromEntries(res.headers.entries()), body, forwarded };
 }
 
+// middleware.ts stamps every /api call with a correlation id; a fixed one keeps the snapshots stable
 const req = (url: string, init: { method?: string; headers?: Record<string, string>; body?: BodyInit } = {}) =>
-  new NextRequest(new URL(url, 'http://app.test'), init as never);
+  new NextRequest(new URL(url, 'http://app.test'), {
+    ...init,
+    headers: { 'x-correlation-id': 'test-correlation-id', ...init.headers },
+  } as never);
 
 function form(fields: Record<string, string | File>) {
   const f = new FormData();

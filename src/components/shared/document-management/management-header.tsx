@@ -72,7 +72,7 @@ export function ManagementHeader({ managementMode, documentsCount, onModeChange,
                 aria-label="Changer le mode de gestion"
               >
                 <MoreVertical className="h-4 w-4" aria-hidden="true" />
-                <span className="hidden sm:inline ml-2">Modes</span>
+                <span className="hidden sm:inline">Modes</span>
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end" className="w-56">
@@ -80,14 +80,14 @@ export function ManagementHeader({ managementMode, documentsCount, onModeChange,
                 onClick={() => onModeChange('overview')}
                 className={`${managementMode === 'overview' ? 'bg-primary-subtle' : ''} py-2`}
               >
-                <FolderOpen className="h-4 w-4 mr-2" aria-hidden="true" />
+                <FolderOpen className="h-4 w-4" aria-hidden="true" />
                 Vue générale
               </DropdownMenuItem>
               <DropdownMenuItem
                 onClick={() => onModeChange('add')}
                 className={`${managementMode === 'add' ? 'bg-primary-subtle' : ''} py-2`}
               >
-                <Plus className="h-4 w-4 mr-2" aria-hidden="true" />
+                <Plus className="h-4 w-4" aria-hidden="true" />
                 Ajouter des documents
               </DropdownMenuItem>
               {documentsCount > 0 && (
@@ -97,14 +97,14 @@ export function ManagementHeader({ managementMode, documentsCount, onModeChange,
                     onClick={() => onModeChange('edit')}
                     className={`${managementMode === 'edit' ? 'bg-primary-subtle' : ''} py-2`}
                   >
-                    <Edit className="h-4 w-4 mr-2" aria-hidden="true" />
+                    <Edit className="h-4 w-4" aria-hidden="true" />
                     Éditer des documents
                   </DropdownMenuItem>
                   <DropdownMenuItem
                     onClick={() => onModeChange('view')}
                     className={`${managementMode === 'view' ? 'bg-primary-subtle' : ''} py-2`}
                   >
-                    <Eye className="h-4 w-4 mr-2" aria-hidden="true" />
+                    <Eye className="h-4 w-4" aria-hidden="true" />
                     Consulter les documents
                   </DropdownMenuItem>
                   <DropdownMenuSeparator />
@@ -115,7 +115,7 @@ export function ManagementHeader({ managementMode, documentsCount, onModeChange,
                       managementMode === 'delete' ? 'bg-destructive-subtle' : ''
                     } py-2`}
                   >
-                    <Trash2 className="h-4 w-4 mr-2" aria-hidden="true" />
+                    <Trash2 className="h-4 w-4" aria-hidden="true" />
                     Supprimer des documents
                   </DropdownMenuItem>
                 </>

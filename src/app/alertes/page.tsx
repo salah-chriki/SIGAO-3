@@ -1,6 +1,6 @@
 'use client';
 
-import { Suspense, useEffect, useMemo } from 'react';
+import { Suspense, useEffect, useMemo, useState } from 'react';
 import { format, parseISO } from 'date-fns';
 import { RefreshCw, ShieldCheck } from 'lucide-react';
 import { withAuth } from '@/hooks/withAuth';
@@ -16,7 +16,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { FilterBar, NoResults, ResultCount } from '@/components/shared/list-filters';
 import { LoadError } from '@/components/shared/load-error';
 import { AlertItem, SEVERITY_STYLES } from '@/components/shared/alert-item';
-import { Skeleton } from '@/components/ui/skeleton';
+import { AlertsListSkeleton, AlertsPageSkeleton } from '@/components/ui/loading-skeletons';
 import { matchesSearch, searchWords } from '@/lib/search-text';
 import { getRoleFullName, getRoleLabel } from '@/lib/role-labels';
 import { cn } from '@/lib/utils';
@@ -32,20 +32,23 @@ import {
   type AlertCategory,
 } from '@/lib/alerts';
 import type { UserRole } from '@/lib/types';
+import { PAGE_STACK } from '@/lib/page-frames';
 
-const FILTER_PARAMS = { search: 'q', severity: 'gravite', category: 'type', role: 'role', direction: 'direction' } as const;
+const FILTER_PARAMS = {
+  search: 'q',
+  severity: 'gravite',
+  category: 'type',
+  role: 'role',
+  direction: 'direction',
+} as const;
 const TEXT_FILTERS = ['search'] as const;
 const ROLE_ORDER: UserRole[] = ['ST', 'SM', 'CE', 'SB', 'Admin', 'FunctionalAdmin'];
-
-function AlertsSkeleton() {
-  return (
-    <div className="space-y-3" role="status" aria-label="Chargement des alertes">
-      {[0, 1, 2, 3].map(i => (
-        <Skeleton key={i} className="h-24 w-full" />
-      ))}
-    </div>
-  );
-}
+/**
+ * Alerts drawn per severity group before "Afficher les N suivantes". Supervision can have thousands (5,188 for Admin on
+ * 5,000 dossiers): drawing them all took 3.5 s and 96,000 DOM nodes, and every keystroke in the search redrew them
+ * (SIGAO-API perf/round-4). The counts above each group stay the full ones.
+ */
+const ALERT_PAGE = 50;
 
 /** The five kinds of alert as filter buttons, each with its count: the page's summary. */
 function CategoryTiles({
@@ -140,7 +143,7 @@ function AlertsPage() {
     : 'Ce qui attend votre action, ce qui est en retard et ce qui arrive à échéance dans vos dossiers. Une alerte disparaît d’elle-même quand le dossier avance.';
 
   return (
-    <div className="space-y-6">
+    <div className={PAGE_STACK}>
       <PageHeader
         title="Alertes"
         description={description}
@@ -160,7 +163,7 @@ function AlertsPage() {
       />
 
       {!loaded ? (
-        <AlertsSkeleton />
+        <AlertsListSkeleton />
       ) : error && alerts.length === 0 ? (
         <LoadError title="Les alertes n’ont pas pu être chargées" onRetry={() => void refresh({ force: true })} />
       ) : alerts.length === 0 ? (
@@ -174,7 +177,11 @@ function AlertsPage() {
         />
       ) : (
         <>
-          <CategoryTiles counts={categoryCounts} active={applied.category} onSelect={value => setFilter('category', value)} />
+          <CategoryTiles
+            counts={categoryCounts}
+            active={applied.category}
+            onSelect={value => setFilter('category', value)}
+          />
 
           <FilterBar label="Filtrer les alertes" activeCount={activeCount} onReset={reset} collapseOnPhone>
             <div className="grid flex-1 gap-2 md:min-w-56">
@@ -257,32 +264,52 @@ function AlertsPage() {
             )}
           </FilterBar>
 
-          <ResultCount total={visible.length} />
-          {visible.length === 0 ? (
-            <NoResults
-              filtered={isFiltered}
-              onReset={reset}
-              emptyTitle="Aucune alerte"
-              noMatchDescription="Aucune alerte ne correspond à ces filtres."
-            />
-          ) : (
-            <div className="space-y-8">
-              {bySeverity
-                .filter(group => group.items.length > 0)
-                .map(group => (
-                  <AlertGroup key={group.severity} severity={group.severity} items={group.items} supervision={supervision} />
-                ))}
-            </div>
-          )}
+          {/* The count belongs to the list: 8 px above it (ResultCount's mb-2), not a page section's 24–32 px */}
+          <div>
+            <ResultCount total={visible.length} />
+            {visible.length === 0 ? (
+              <NoResults
+                filtered={isFiltered}
+                onReset={reset}
+                emptyTitle="Aucune alerte"
+                noMatchDescription="Aucune alerte ne correspond à ces filtres."
+              />
+            ) : (
+              <div className="space-y-8">
+                {bySeverity
+                  .filter(group => group.items.length > 0)
+                  .map(group => (
+                    <AlertGroup
+                      // a new filter starts each group again from its first alerts
+                      key={`${group.severity}|${JSON.stringify(applied)}`}
+                      severity={group.severity}
+                      items={group.items}
+                      supervision={supervision}
+                    />
+                  ))}
+              </div>
+            )}
+          </div>
         </>
       )}
     </div>
   );
 }
 
-function AlertGroup({ severity, items, supervision }: { severity: Alert['severity']; items: Alert[]; supervision: boolean }) {
+function AlertGroup({
+  severity,
+  items,
+  supervision,
+}: {
+  severity: Alert['severity'];
+  items: Alert[];
+  supervision: boolean;
+}) {
   const Icon = SEVERITY_STYLES[severity].icon;
   const headingId = `alertes-${severity}`;
+  const [shown, setShown] = useState(ALERT_PAGE);
+  const remaining = items.length - shown;
+  const next = Math.min(ALERT_PAGE, remaining);
   return (
     <section aria-labelledby={headingId} className="space-y-3">
       <h2 id={headingId} className="flex items-center gap-2 text-lg font-semibold">
@@ -291,12 +318,20 @@ function AlertGroup({ severity, items, supervision }: { severity: Alert['severit
         <span className="text-sm font-normal tabular-nums text-muted-foreground">({items.length})</span>
       </h2>
       <ul className="space-y-2">
-        {items.map(alert => (
+        {items.slice(0, shown).map(alert => (
           <li key={alert.id}>
             <AlertItem alert={alert} showActors={supervision || !alert.forMe} />
           </li>
         ))}
       </ul>
+      {remaining > 0 && (
+        <Button type="button" variant="outline" size="sm" onClick={() => setShown(n => n + ALERT_PAGE)}>
+          {next === 1 ? 'Afficher la dernière alerte' : `Afficher les ${next} suivantes`}
+          <span className="text-muted-foreground">
+            ({remaining} restante{remaining > 1 ? 's' : ''})
+          </span>
+        </Button>
+      )}
     </section>
   );
 }
@@ -306,7 +341,7 @@ const AuthedAlertsPage = withAuth(AlertsPage, ['Admin', 'Consultant', 'Functiona
 // useSearchParams (the filters live in the URL) needs a Suspense boundary
 export default function AlertsRoute() {
   return (
-    <Suspense fallback={<AlertsSkeleton />}>
+    <Suspense fallback={<AlertsPageSkeleton />}>
       <AuthedAlertsPage />
     </Suspense>
   );

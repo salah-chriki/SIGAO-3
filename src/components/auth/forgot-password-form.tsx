@@ -1,32 +1,51 @@
 'use client';
 
 import { useState } from 'react';
-import { useRouter } from 'next/navigation';
-import { Card, CardContent, CardDescription, CardFooter, CardHeader } from '@/components/ui/card';
+import Link from 'next/link';
+import { useSearchParams } from 'next/navigation';
+import { AlertCircle, ArrowLeft, Mail, MailCheck, Send } from 'lucide-react';
+import { AuthCard } from '@/components/auth/auth-shell';
+import { AUTH_TITLES } from '@/lib/auth-copy';
 import { Input } from '@/components/ui/input';
 import { FormField } from '@/components/ui/form-field';
 import { Button } from '@/components/ui/button';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
-import { AlertCircle, Mail } from 'lucide-react';
 
 interface ForgotPasswordFormProps {
   onSubmit: (email: string) => Promise<void>;
   loading: boolean;
   error: string | null;
   success: boolean;
+  /** Back to the empty form, to try another address */
+  onRetry?: () => void;
 }
 
-export function ForgotPasswordForm({ onSubmit, loading, error, success }: ForgotPasswordFormProps) {
+const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+/** The way back: to the profile when the user came from it, otherwise to sign-in. A link, not a scripted button. */
+function BackLink() {
+  const fromProfile = useSearchParams()?.get('from') === 'profile';
+  return (
+    <Button asChild variant="ghost" className="w-full">
+      <Link href={fromProfile ? '/profile' : '/login'}>
+        <ArrowLeft aria-hidden="true" />
+        {fromProfile ? 'Retour au profil' : 'Retour à la connexion'}
+      </Link>
+    </Button>
+  );
+}
+
+export function ForgotPasswordForm({ onSubmit, loading, error, success, onRetry }: ForgotPasswordFormProps) {
   const [email, setEmail] = useState('');
   const [fieldError, setFieldError] = useState<string>();
-  const router = useRouter();
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (loading) return;
     const typed = email.trim();
     const problem = !typed
       ? 'Saisissez votre adresse email.'
-      : !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(typed)
+      : !EMAIL_PATTERN.test(typed)
         ? 'Saisissez une adresse email valide, par exemple prenom.nom@onssa.gov.ma.'
         : undefined;
     setFieldError(problem);
@@ -34,92 +53,74 @@ export function ForgotPasswordForm({ onSubmit, loading, error, success }: Forgot
     await onSubmit(typed);
   };
 
-  const handleBackToLogin = () => {
-    // Check if the user came from the profile page by checking URL parameters
-    const urlParams = new URLSearchParams(window.location.search);
-    const fromProfile = urlParams.get('from') === 'profile';
-
-    if (fromProfile) {
-      // If coming from profile page, return to profile
-      router.push('/profile');
-    } else {
-      // Otherwise, go to login page
-      router.push('/login');
-    }
-  };
-
+  // The same answer whether or not the address has an account, so this page can't be used to find out who has one
   if (success) {
     return (
-      <Card className="shadow-sm">
-        <CardHeader className="text-center">
-          <Mail className="mx-auto size-10 text-primary" aria-hidden="true" />
-          <h1 className="mt-4 text-2xl font-semibold tracking-tight">Vérifiez votre email</h1>
-          <CardDescription>
-            Si un compte existe avec cette adresse email, vous recevrez un lien pour réinitialiser votre mot de passe.
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
-          <Alert className="border-primary-border">
-            <AlertTitle>Instructions envoyées</AlertTitle>
-            <AlertDescription>
-              Veuillez vérifier votre boîte de réception et suivez les instructions pour réinitialiser votre mot de
-              passe.
-            </AlertDescription>
-          </Alert>
-        </CardContent>
-        <CardFooter className="flex flex-col gap-2">
-          <Button onClick={handleBackToLogin} className="w-full" variant="outline">
-            Retour à la connexion
-          </Button>
-        </CardFooter>
-      </Card>
+      <AuthCard
+        icon={MailCheck}
+        tone="success"
+        title="Vérifiez votre messagerie"
+        description={
+          <>
+            Si un compte correspond à <strong className="break-all font-medium text-foreground">{email.trim()}</strong>,
+            un email contenant un lien de réinitialisation vient d’y être envoyé.
+          </>
+        }
+        footer={<BackLink />}
+      >
+        <div role="status" className="space-y-4 text-sm text-muted-foreground">
+          <ul className="list-disc space-y-1 pl-5">
+            <li>Ouvrez le lien depuis cet email pour choisir un nouveau mot de passe.</li>
+            <li>Rien reçu après quelques minutes ? Regardez dans les courriers indésirables.</li>
+            <li>Toujours rien ? Vérifiez l’adresse ou contactez votre administrateur fonctionnel.</li>
+          </ul>
+          {onRetry && (
+            <Button variant="outline" className="w-full" onClick={onRetry}>
+              <Send aria-hidden="true" />
+              Essayer une autre adresse
+            </Button>
+          )}
+        </div>
+      </AuthCard>
     );
   }
 
   return (
-    <Card className="shadow-sm">
-      <CardHeader className="text-center">
-        <Mail className="mx-auto size-10 text-primary" aria-hidden="true" />
-        <h1 className="mt-4 text-2xl font-semibold tracking-tight">Mot de passe oublié</h1>
-        <CardDescription>
-          Entrez votre adresse email et nous vous enverrons un lien pour réinitialiser votre mot de passe.
-        </CardDescription>
-      </CardHeader>
-      <CardContent className="pt-6">
-        <form onSubmit={handleSubmit} className="space-y-6" noValidate>
-          {error && (
-            <Alert id="forgot-error" variant="destructive">
-              <AlertCircle className="h-4 w-4" />
-              <AlertTitle>Erreur</AlertTitle>
-              <AlertDescription>{error}</AlertDescription>
-            </Alert>
-          )}
+    <AuthCard
+      icon={Mail}
+      title={AUTH_TITLES.forgot.title}
+      description={AUTH_TITLES.forgot.description}
+      footer={<BackLink />}
+    >
+      <form onSubmit={handleSubmit} className="space-y-6" noValidate aria-describedby={error ? 'forgot-error' : undefined}>
+        {error && (
+          <Alert id="forgot-error" variant="destructive">
+            <AlertCircle className="size-4" aria-hidden="true" />
+            <AlertTitle>L’email n’a pas pu être envoyé</AlertTitle>
+            <AlertDescription>{error}</AlertDescription>
+          </Alert>
+        )}
 
-          <FormField id="email" label="Adresse email" error={fieldError}>
-            <Input
-              name="email"
-              type="email"
-              inputMode="email"
-              autoComplete="email"
-              spellCheck={false}
-              placeholder="utilisateur@onssa.gov.ma"
-              value={email}
-              onChange={e => setEmail(e.target.value)}
-              disabled={loading}
-              aria-describedby={error ? 'forgot-error' : undefined}
-            />
-          </FormField>
+        <FormField id="email" label="Adresse email" error={fieldError}>
+          <Input
+            name="email"
+            type="email"
+            inputMode="email"
+            autoComplete="email"
+            autoCapitalize="none"
+            spellCheck={false}
+            placeholder="prenom.nom@onssa.gov.ma"
+            value={email}
+            onChange={e => setEmail(e.target.value)}
+            disabled={loading}
+          />
+        </FormField>
 
-          <Button type="submit" className="w-full" loading={loading}>
-            Envoyer le lien de réinitialisation
-          </Button>
-        </form>
-      </CardContent>
-      <CardFooter className="flex flex-col gap-2">
-        <Button onClick={handleBackToLogin} className="w-full" variant="outline">
-          Retour à la connexion
+        <Button type="submit" className="w-full" loading={loading}>
+          {!loading && <Send aria-hidden="true" />}
+          {loading ? 'Envoi en cours…' : 'Envoyer le lien'}
         </Button>
-      </CardFooter>
-    </Card>
+      </form>
+    </AuthCard>
   );
 }

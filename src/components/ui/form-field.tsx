@@ -73,16 +73,18 @@ export function FormField({ label, hint, error, required, id, className, childre
 
   return (
     <div className={cn('space-y-2', className)}>
-      <Label htmlFor={fieldId}>
+      {/* block: an inline label sits in a 24 px line box (16 px parent strut), 4 px lower than a fieldset legend */}
+      <Label htmlFor={fieldId} className="block">
         {label}
         {required && <RequiredMark />}
       </Label>
+      {control}
+      {/* hint under the control, so fields side by side in a grid keep their inputs on one line */}
       {hint && (
         <p id={hintId} className="text-sm text-muted-foreground">
           {hint}
         </p>
       )}
-      {control}
       <FieldError fieldId={fieldId} message={error} />
     </div>
   );
@@ -135,12 +137,12 @@ export function FormFieldset({
         {legend}
         {required && <RequiredMark />}
       </legend>
+      {children}
       {hint && (
         <p id={`${groupId}-hint`} className="text-sm text-muted-foreground">
           {hint}
         </p>
       )}
-      {children}
       <FieldError fieldId={groupId} message={error} />
     </fieldset>
   );

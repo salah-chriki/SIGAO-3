@@ -1,39 +1,47 @@
 'use client';
 
-import { useRouter, useSearchParams } from 'next/navigation';
-import { safeReturnPath } from '@/lib/return-path';
-import Image from 'next/image';
+import { useRef, useState, useTransition } from 'react';
+import { useRouter } from 'next/navigation';
+import Link from 'next/link';
+import { AlertCircle, LogIn } from 'lucide-react';
 import { useAuthStore } from '@/stores/auth-store';
-import { Card, CardContent, CardDescription, CardFooter, CardHeader } from '@/components/ui/card';
+import { safeReturnPath } from '@/lib/return-path';
+import { loginErrorMessage } from '@/lib/login-error';
+import { AUTH_TITLES } from '@/lib/auth-copy';
+import { logger } from '@/lib/logger';
+import { AuthCard } from '@/components/auth/auth-shell';
 import { Input } from '@/components/ui/input';
 import { FormField } from '@/components/ui/form-field';
 import { PasswordInput } from '@/components/ui/password-input';
 import { Button } from '@/components/ui/button';
-import { LogIn, AlertCircle } from 'lucide-react';
-import { useState, useTransition } from 'react';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
-import { loginErrorMessage } from '@/lib/login-error';
-import Link from 'next/link';
 import { SplashSkeleton } from '@/components/ui/loading-skeletons';
 
 interface LoginFormProps {
   from?: string | null;
 }
 
+/**
+ * The sign-in form. Once the credentials are accepted the whole screen becomes the ONSSA splash (« Ouverture de
+ * votre espace ») while the start-up data loads, then the user goes straight on: no artificial wait, and `replace`
+ * so the browser's Back button doesn't return to a sign-in form for a session that is open.
+ */
 export default function LoginForm({ from }: LoginFormProps) {
   const router = useRouter();
-  const searchParams = useSearchParams();
-  const { login, user } = useAuthStore();
+  const login = useAuthStore(s => s.login);
+  // On as soon as the API accepts the credentials, while login() still checks the password and loads the data
+  const signedIn = useAuthStore(s => s.isAuthenticated);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [fieldErrors, setFieldErrors] = useState<{ email?: string; password?: string }>({});
   const [isPending, startTransition] = useTransition();
-  const [showDashboardSkeleton, setShowDashboardSkeleton] = useState(false);
-  const [userRole, setUserRole] = useState<string | null>(null);
+  const [leaving, setLeaving] = useState<string | null>(null);
+  const passwordRef = useRef<HTMLInputElement>(null);
 
   const handleLogin = (e: React.FormEvent) => {
     e.preventDefault();
+    if (isPending) return; // a second Enter while signing in
     setError(null);
     // a pasted e-mail often carries a space; the password is sent exactly as typed
     const typedEmail = email.trim();
@@ -48,30 +56,26 @@ export default function LoginForm({ from }: LoginFormProps) {
     }
     startTransition(async () => {
       try {
-        const result = await login({ email: typedEmail, password });
-
-        // Set the user role for skeleton display
-        setUserRole(result.user.role);
-
-        // Show dashboard skeleton
-        setShowDashboardSkeleton(true);
-
-        // Small delay to show skeleton before redirect
-        setTimeout(() => {
-          // The login function now handles redirection to reset-password if needed
-          // If we reach this point, the password is not expired, so we can go to dashboard
-          // Back to the page the user was on when the session ended (and to its saved draft)
-          router.push(safeReturnPath(from ?? searchParams?.get('from')) ?? '/dashboard');
-        }, 1000);
+        await login({ email: typedEmail, password });
+        setLeaving('Ouverture de votre espace');
+        // Back to the page the user was on when the session ended (and to its saved draft)
+        router.replace(safeReturnPath(from) ?? '/dashboard');
       } catch (err) {
-        // Handle special case for expired password redirect
+        // The store is already loading /change-password (expired password): keep the screen covered meanwhile
         if (err instanceof Error && err.message === 'PASSWORD_EXPIRED_REDIRECT') {
-          // Redirect is already handled by the auth store, do nothing
+          setLeaving('Votre mot de passe doit être changé');
           return;
         }
 
-        console.error('Login error:', err);
-
+        const status = (err as { status?: number } | null)?.status;
+        if (status === 400 || status === 401) {
+          logger.warn('Login refused', { status });
+          // A refused password is not kept on screen: the user types it again
+          setPassword('');
+          requestAnimationFrame(() => passwordRef.current?.focus());
+        } else {
+          logger.error('Login error:', err);
+        }
         // One message, in one place: the alert above the form (role=alert, read out by screen readers). No toast on
         // top of it — the same error used to appear three times (alert + two toasts).
         setError(loginErrorMessage(err));
@@ -79,93 +83,73 @@ export default function LoginForm({ from }: LoginFormProps) {
     });
   };
 
-  // Determine the forgot password link with appropriate parameters
-  const getForgotPasswordLink = () => {
-    // Check if the user came from the profile page
-    const fromProfile = from === 'profile' || searchParams?.get('from') === 'profile';
-    return fromProfile ? '/forgot-password?from=profile' : '/forgot-password';
-  };
+  const forgotHref = from === 'profile' ? '/forgot-password?from=profile' : '/forgot-password';
 
-  // Show dashboard skeleton while transitioning
-  if (showDashboardSkeleton) {
+  // Credentials accepted: the screen is covered until the next page paints
+  const overlayLabel = leaving ?? (isPending && signedIn ? 'Connexion réussie, ouverture de votre espace' : null);
+  if (overlayLabel) {
     return (
-      <div className="flex min-h-screen w-full">
-        <SplashSkeleton label="Ouverture de votre espace" />
+      <div className="fixed inset-0 z-[100] bg-background">
+        <SplashSkeleton label={overlayLabel} />
       </div>
     );
   }
 
   return (
-    <Card className="shadow-sm">
-      <CardHeader className="text-center">
-        <h1 className="sr-only">Connexion à SIGAO</h1>
-        <Image
-          src="/images/onssa.png"
-          alt="Logo ONSSA"
-          width={150}
-          height={150}
-          className="mx-auto object-contain"
-          priority
-        />
-        <CardDescription className="pt-3">Système informatique de gestion des appels d’offres</CardDescription>
-      </CardHeader>
-      <CardContent className="pt-3">
-        <form onSubmit={handleLogin} className="space-y-6" noValidate>
-          {error && (
-            <Alert id="login-error" variant="destructive" className="animate-in fade-in-50">
-              <AlertCircle className="h-4 w-4" />
-              <AlertTitle>Échec de la connexion</AlertTitle>
-              <AlertDescription>{error}</AlertDescription>
-            </Alert>
-          )}
-          <FormField id="email" label="Email" error={fieldErrors.email}>
-            <Input
-              name="email"
-              type="email"
-              inputMode="email"
-              autoComplete="username"
-              spellCheck={false}
-              placeholder="utilisateur@onssa.gov.ma"
-              value={email}
-              onChange={e => setEmail(e.target.value)}
-              disabled={isPending}
-              aria-describedby={error ? 'login-error' : undefined}
-            />
-          </FormField>
-          <FormField id="password" label="Mot de passe" error={fieldErrors.password}>
-            <PasswordInput
-              name="password"
-              autoComplete="current-password"
-              value={password}
-              onChange={e => setPassword(e.target.value)}
-              disabled={isPending}
-              aria-describedby={error ? 'login-error' : undefined}
-            />
-          </FormField>
-          <Button
-            type="submit"
-            className="w-full"
-            variant="default"
-            loading={isPending}
-          >
-            <LogIn className="mr-2 h-4 w-4" />
-            Se connecter
-          </Button>
-        </form>
-      </CardContent>
-      <CardFooter className="flex flex-col items-center justify-center pt-4 border-t">
-        <div className="w-full flex flex-col gap-2">
+    <AuthCard
+      title={AUTH_TITLES.login.title}
+      description={AUTH_TITLES.login.description}
+      footer={
+        <>
           <Link
-            href={getForgotPasswordLink()}
-            className="inline-flex min-h-6 items-center justify-center rounded-sm text-sm text-primary hover:underline"
+            href={forgotHref}
+            className="mx-auto inline-flex min-h-6 items-center rounded-sm text-sm font-medium text-primary-text underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
           >
             Mot de passe oublié ?
           </Link>
-          <p className="text-sm text-muted-foreground text-center">
-            En cas de problème de connexion, veuillez contacter votre administrateur système.
+          <p className="text-pretty text-center text-sm text-muted-foreground">
+            Compte bloqué ou désactivé ? Contactez votre administrateur fonctionnel.
           </p>
-        </div>
-      </CardFooter>
-    </Card>
+        </>
+      }
+    >
+      <form onSubmit={handleLogin} className="space-y-6" noValidate aria-describedby={error ? 'login-error' : undefined}>
+        {error && (
+          <Alert id="login-error" variant="destructive" className="animate-in fade-in-50 motion-reduce:animate-none">
+            <AlertCircle className="size-4" aria-hidden="true" />
+            <AlertTitle>Connexion impossible</AlertTitle>
+            <AlertDescription>{error}</AlertDescription>
+          </Alert>
+        )}
+        <FormField id="email" label="Adresse email" error={fieldErrors.email}>
+          <Input
+            name="email"
+            type="email"
+            inputMode="email"
+            autoComplete="username"
+            autoCapitalize="none"
+            spellCheck={false}
+            placeholder="prenom.nom@onssa.gov.ma"
+            value={email}
+            onChange={e => setEmail(e.target.value)}
+            disabled={isPending}
+          />
+        </FormField>
+        <FormField id="password" label="Mot de passe" error={fieldErrors.password}>
+          <PasswordInput
+            ref={passwordRef}
+            name="password"
+            autoComplete="current-password"
+            value={password}
+            onChange={e => setPassword(e.target.value)}
+            disabled={isPending}
+          />
+        </FormField>
+        <Button type="submit" className="w-full" loading={isPending}>
+          {!isPending && <LogIn aria-hidden="true" />}
+          {isPending ? 'Vérification…' : 'Se connecter'}
+        </Button>
+      </form>
+    </AuthCard>
   );
 }

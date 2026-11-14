@@ -10,17 +10,8 @@ import { amountToFormText } from '@/lib/dao-form';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-  DialogTrigger,
-  DialogClose,
-} from '@/components/ui/dialog';
+import { EMPTY_CELL, Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogClose } from '@/components/ui/dialog';
 import { Label } from '@/components/ui/label';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
@@ -36,8 +27,7 @@ import { useProjectStore } from '@/stores/project-store';
 import { toast } from '@/hooks/use-toast';
 import { HISTORY_ACTIONS } from '@/lib/organization';
 import { useAuthStore } from '@/stores/auth-store';
-import { useNotificationStore } from '@/stores/notification-store';
-import { amountError, formatMAD, parseAmount } from '@/lib/format-amount';
+import { amountError, formatAmount, formatMAD, parseAmount } from '@/lib/format-amount';
 
 interface NewAwardActionsProps {
   project: Project;
@@ -84,7 +74,6 @@ function AmountCheck({ id, amount, estimate }: { id: string; amount: string; est
 export function NewAwardActions({ project }: NewAwardActionsProps) {
   const { user } = useAuthStore();
   const { updateProject } = useProjectStore(state => ({ updateProject: state.updateProject }));
-  const { addNotification } = useNotificationStore();
 
   const lots = project.dao?.lots ?? [];
 
@@ -286,7 +275,7 @@ export function NewAwardActions({ project }: NewAwardActionsProps) {
           {
             timestamp: new Date(),
             actionDate: toApiDate(actionDate),
-            userId: user?.id!,
+            userId: user?.id ?? '',
             action: HISTORY_ACTIONS.LOT_UNSUCCESSFUL,
             details: `Le lot n°${lotToMarkUnsuccessful.lotNumber} (${lotToMarkUnsuccessful.title}) a été déclaré infructueux.`,
             stage: project.stage,
@@ -332,7 +321,7 @@ export function NewAwardActions({ project }: NewAwardActionsProps) {
         {
           timestamp: new Date(),
           actionDate: toApiDate(actionDate),
-          userId: user?.id!,
+          userId: user?.id ?? '',
           action: HISTORY_ACTIONS.TENDER_UNSUCCESSFUL,
           stage: PROJECT_STAGES.CLOSED,
         },
@@ -348,13 +337,6 @@ export function NewAwardActions({ project }: NewAwardActionsProps) {
       });
       return false;
     }
-
-    await addNotification({
-      userRole: 'ST',
-      actorId: user?.id!,
-      projectId: project.id!,
-      message: `L’appel d’offres pour "${project.name}" a été déclaré infructueux.`,
-    });
 
     toast({
       variant: 'destructive',
@@ -386,7 +368,7 @@ export function NewAwardActions({ project }: NewAwardActionsProps) {
         {
           timestamp: new Date(),
           actionDate: toApiDate(actionDate),
-          userId: user?.id!,
+          userId: user?.id ?? '',
           action: HISTORY_ACTIONS.LOT_AWARDED,
           details: `Le marché du lot ${lot.lotNumber} a été attribué à ${newBid.companyName}.`,
           stage: PROJECT_STAGES.AWARDING,
@@ -422,7 +404,7 @@ export function NewAwardActions({ project }: NewAwardActionsProps) {
           timestamp: new Date(),
           // the correction is dated today: the award keeps its own date in the bid
           actionDate: toApiDate(new Date()),
-          userId: user?.id!,
+          userId: user?.id ?? '',
           action: HISTORY_ACTIONS.LOT_AWARD_UPDATED,
           details: `Attribution du lot ${lot.lotNumber} corrigée${changes.length ? ` : ${changes.join(', ')}` : ''}.`,
           stage: PROJECT_STAGES.AWARDING,
@@ -454,7 +436,7 @@ export function NewAwardActions({ project }: NewAwardActionsProps) {
       );
 
       // Create markets for each group
-      const newMarkets: Market[] = Object.entries(lotsByTaxId).map(([taxId, groupedLots]) => ({
+      const newMarkets: Market[] = Object.values(lotsByTaxId).map(groupedLots => ({
         stage: PROJECT_STAGES.CONTRACTING,
         lots: groupedLots,
       }));
@@ -470,14 +452,14 @@ export function NewAwardActions({ project }: NewAwardActionsProps) {
           {
             timestamp: new Date(),
             actionDate: toApiDate(actionDate),
-            userId: user?.id!,
+            userId: user?.id ?? '',
             action: HISTORY_ACTIONS.DEFINITIVE_JUDGEMENT,
             stage: PROJECT_STAGES.AWARDING,
           },
           {
             timestamp: new Date(),
             actionDate: toApiDate(contractDate),
-            userId: user?.id!,
+            userId: user?.id ?? '',
             action: HISTORY_ACTIONS.PASS_TO_CONTRACTING,
             details: `${newMarkets.length} marché(s) créé(s).`,
             stage: PROJECT_STAGES.CONTRACTING,
@@ -519,19 +501,24 @@ export function NewAwardActions({ project }: NewAwardActionsProps) {
     <div className="space-y-4">
       {/* The task and how to do it are the Action panel's title and instruction */}
       <Card>
-        <CardHeader className="pb-0">
+        <CardHeader>
           <CardTitle className="text-base">Lots et offres retenues</CardTitle>
         </CardHeader>
-        <CardContent className="pt-4">
-          <Table>
+        <CardContent>
+          {/* The budget was an outline badge, which read as a status beside the real one: it is a plain right-aligned
+              amount like in every other DAO table. The description (least needed to decide) comes in from xl, and
+              the action buttons never wrap under each other. */}
+          <Table containerClassName="rounded-md border" scrollLabel="Lots et offres retenues">
             <TableHeader>
               <TableRow>
-                <TableHead>Lot</TableHead>
+                <TableHead className="w-16">Lot</TableHead>
                 <TableHead>Titre</TableHead>
-                <TableHead>Budget estimé</TableHead>
-                <TableHead className="w-48">Description</TableHead>
+                <TableHead className="hidden xl:table-cell">Description</TableHead>
+                <TableHead numeric>Budget estimé (MAD)</TableHead>
                 <TableHead>Statut</TableHead>
-                <TableHead className="text-right">Action</TableHead>
+                <TableHead className="text-right">
+                  <span className="sr-only">Actions</span>
+                </TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -540,40 +527,40 @@ export function NewAwardActions({ project }: NewAwardActionsProps) {
 
                 return (
                   <TableRow key={lot.id ?? lot.lotNumber}>
-                    <TableCell className="font-semibold">{lot.lotNumber}</TableCell>
-                    <TableCell className="font-medium">{lot.title}</TableCell>
-                    <TableCell>
-                      <Badge variant="outline" className="font-normal">
-                        {formatMAD(lot.estimatedBudget)}
-                      </Badge>
-                    </TableCell>
-                    <TableCell className="max-w-48 w-48">
-                      <p className="text-sm text-muted-foreground line-clamp-2" title={lot.description}>
-                        {lot.description || '—'}
+                    <TableCell className="font-medium tabular-nums">{lot.lotNumber}</TableCell>
+                    <TableCell className="min-w-40 font-medium">{lot.title}</TableCell>
+                    <TableCell className="hidden max-w-64 xl:table-cell">
+                      <p className="line-clamp-2 text-muted-foreground" title={lot.description}>
+                        {lot.description || EMPTY_CELL}
                       </p>
                     </TableCell>
+                    <TableCell numeric>{formatAmount(lot.estimatedBudget)}</TableCell>
                     <TableCell>
                       {lotStatus === 'awarded' && (
-                        <Badge variant="success">
-                          <Trophy className="mr-1 h-3 w-3" />
+                        <Badge variant="success" className="whitespace-nowrap">
+                          <Trophy className="h-3 w-3" aria-hidden="true" />
                           Attribué
                         </Badge>
                       )}
                       {lotStatus === 'unsuccessful' && (
-                        <Badge variant="destructive">
-                          <XCircle className="mr-1 h-3 w-3" />
+                        <Badge variant="destructive" className="whitespace-nowrap">
+                          <XCircle className="h-3 w-3" aria-hidden="true" />
                           Infructueux
                         </Badge>
                       )}
-                      {lotStatus === 'waiting' && <Badge variant="secondary">En attente</Badge>}
+                      {lotStatus === 'waiting' && (
+                        <Badge variant="secondary" className="whitespace-nowrap">
+                          En attente
+                        </Badge>
+                      )}
                     </TableCell>
                     <TableCell className="text-right">
                       {lotStatus === 'unsuccessful' ? (
-                        <span className="text-muted-foreground text-sm">—</span>
+                        <span className="text-muted-foreground">{EMPTY_CELL}</span>
                       ) : lotStatus === 'awarded' ? (
-                        <div className="flex justify-end gap-2">
+                        <div className="flex justify-end gap-2 whitespace-nowrap">
                           <Button size="sm" variant="outline" onClick={() => handleAwardDialogOpen(true, lot, 'view')}>
-                            <Eye className="mr-2 h-4 w-4" />
+                            <Eye className="h-4 w-4" aria-hidden="true" />
                             Voir l’attributaire
                           </Button>
                           <Button
@@ -582,18 +569,18 @@ export function NewAwardActions({ project }: NewAwardActionsProps) {
                             onClick={() => handleAwardDialogOpen(true, lot, 'edit')}
                             aria-label={`Corriger l’attributaire du lot ${lot.lotNumber}`}
                           >
-                            <Pencil className="mr-2 h-4 w-4" aria-hidden="true" />
+                            <Pencil className="h-4 w-4" aria-hidden="true" />
                             Corriger
                           </Button>
                         </div>
                       ) : (
-                        <div className="flex gap-2 justify-end">
+                        <div className="flex justify-end gap-2 whitespace-nowrap">
                           <Button size="sm" onClick={() => handleAwardDialogOpen(true, lot, 'add')}>
-                            <Trophy className="mr-2 h-4 w-4" />
+                            <Trophy className="h-4 w-4" aria-hidden="true" />
                             Ajouter l’attributaire
                           </Button>
                           <Button size="sm" variant="destructive" onClick={() => openLotInfructueuxDialog(true, lot)}>
-                            <XCircle className="mr-2 h-4 w-4" />
+                            <XCircle className="h-4 w-4" aria-hidden="true" />
                             Infructueux
                           </Button>
                         </div>
@@ -647,7 +634,7 @@ export function NewAwardActions({ project }: NewAwardActionsProps) {
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <span className="min-w-0 break-words font-semibold text-lg">{awardedBid.companyName}</span>
                       <Badge variant="outline">
-                        <Trophy className="mr-1 h-3 w-3" />
+                        <Trophy className="h-3 w-3" />
                         Attributaire
                       </Badge>
                     </div>
@@ -721,7 +708,7 @@ export function NewAwardActions({ project }: NewAwardActionsProps) {
                           onClick={clearBidSuggestion}
                           className="h-7 text-xs"
                         >
-                          <XCircle className="mr-1 h-3 w-3" />
+                          <XCircle className="h-3 w-3" />
                           Saisie manuelle
                         </Button>
                       )}
@@ -901,7 +888,7 @@ export function NewAwardActions({ project }: NewAwardActionsProps) {
           className="w-full sm:w-auto"
           onClick={() => openContractualizationDialog(true)}
         >
-          <FileSignature className="mr-2 h-4 w-4" aria-hidden="true" />
+          <FileSignature className="h-4 w-4" aria-hidden="true" />
           Passer à la contractualisation
         </Button>
         <DecisionDialog
@@ -916,7 +903,7 @@ export function NewAwardActions({ project }: NewAwardActionsProps) {
         <ActionDialogWithDate
           triggerButton={
             <Button size="lg" variant="destructive" className="w-full sm:w-auto">
-              <OctagonX className="mr-2 h-4 w-4" />
+              <OctagonX className="h-4 w-4" />
               Marquer l’appel d’offres comme infructueux
             </Button>
           }

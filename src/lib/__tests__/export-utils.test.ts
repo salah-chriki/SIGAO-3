@@ -38,46 +38,47 @@ describe('export-utils', () => {
   });
 
   describe('exportToCSV', () => {
-    it('triggers a file download', () => {
-      exportToCSV([{ col1: 'val1', col2: 'val2' }], 'test-export');
+    it('triggers a file download and frees its URL', async () => {
+      await exportToCSV([{ col1: 'val1', col2: 'val2' }], 'test-export');
       expect(clickSpy).toHaveBeenCalled();
+      expect(URL.revokeObjectURL).toHaveBeenCalled();
     });
 
-    it('appends and removes the link from the DOM', () => {
-      exportToCSV([{ col1: 'val1' }], 'test');
+    it('appends and removes the link from the DOM', async () => {
+      await exportToCSV([{ col1: 'val1' }], 'test');
       expect(document.body.appendChild).toHaveBeenCalled();
       expect(document.body.removeChild).toHaveBeenCalled();
     });
 
-    it('throws when data cannot be converted', () => {
-      // exportToCSV uses require() internally — mock at the module level via spyOn
-      const json2csv = require('json-2-csv');
-      vi.spyOn(json2csv, 'json2csv').mockImplementationOnce(() => {
+    it('rejects when data cannot be converted', async () => {
+      mockJson2csv.mockImplementationOnce(() => {
         throw new Error('conversion failed');
       });
-      expect(() => exportToCSV([{}], 'test')).toThrow('Failed to export data to CSV');
+      await expect(exportToCSV([{}], 'test')).rejects.toThrow('Failed to export data to CSV');
     });
   });
 
   describe('exportToExcel', () => {
     it('triggers a file download', async () => {
-      exportToExcel([{ name: 'Test', value: 1 }], 'test-export');
-      await new Promise(resolve => setTimeout(resolve, 0));
+      await exportToExcel([{ name: 'Test', value: 1 }], 'test-export');
       expect(URL.createObjectURL).toHaveBeenCalled();
       expect(clickSpy).toHaveBeenCalled();
     });
 
     it('handles empty data without crashing', async () => {
-      expect(() => exportToExcel([], 'empty')).not.toThrow();
-      await new Promise(resolve => setTimeout(resolve, 0));
+      await expect(exportToExcel([], 'empty')).resolves.toBeUndefined();
     });
 
     it('sets the correct filename', async () => {
       const linkEl = { setAttribute: vi.fn(), click: vi.fn(), style: {}, href: '', download: '' };
       vi.spyOn(document, 'createElement').mockReturnValue(linkEl as any);
-      exportToExcel([{ name: 'Test' }], 'my-report');
-      await new Promise(resolve => setTimeout(resolve, 0));
-      expect(linkEl.download).toBe('my-report.xlsx');
+      await exportToExcel([{ name: 'Test' }], 'my-report');
+      expect(linkEl.setAttribute).toHaveBeenCalledWith('download', 'my-report.xlsx');
+    });
+
+    it('rejects when the workbook cannot be written, so the caller does not announce a success', async () => {
+      mockWriteBuffer.mockRejectedValueOnce(new Error('disk full'));
+      await expect(exportToExcel([{ name: 'Test' }], 'x')).rejects.toThrow('Failed to export data to Excel');
     });
   });
 
@@ -145,12 +146,10 @@ describe('neutralizeFormula (CSV injection)', () => {
     expect(neutralizeFormula(null)).toBeNull();
   });
 
-  it('reaches nested values and is applied by exportToCSV', () => {
+  it('reaches nested values and is applied by exportToCSV', async () => {
     expect(neutralizeFormula([{ a: { b: '=1' } }])).toEqual([{ a: { b: "'=1" } }]);
     vi.spyOn(URL, 'createObjectURL').mockReturnValue('blob:x');
-    // exportToCSV uses require(), which bypasses vi.mock: spy on the real module, as the test above does
-    const spy = vi.spyOn(require('json-2-csv'), 'json2csv');
-    exportToCSV([{ titre: '=1+1' }], 'f');
-    expect(spy).toHaveBeenCalledWith([{ titre: "'=1+1" }]);
+    await exportToCSV([{ titre: '=1+1' }], 'f');
+    expect(mockJson2csv).toHaveBeenCalledWith([{ titre: "'=1+1" }]);
   });
 });

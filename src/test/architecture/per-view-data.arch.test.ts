@@ -1,10 +1,10 @@
 /**
  * Fitness functions for perf/adr/0002 (SIGAO-API/perf/REPORT.md): the pages moved to per-view data must not go
- * back to the global project store’s full list. Only /reports/delais, /projects-cadres/[id] and /dao/new read it.
+ * back to the global project store’s full list. Only /reports, /projects-cadres/[id] and /dao/new read it.
  *
  * Module-level imports can’t express every rule (dashboard.tsx imports the store for its KPI datasets), so this
  * reads the source with the TypeScript parser: starting from a component, it follows the functions and constants
- * of the same file that it references, and looks for uses of the store there. A detector check on /reports/delais keeps
+ * of the same file that it references, and looks for uses of the store there. A detector check on /projects-cadres/[id] keeps
  * the detectors from passing vacuously.
  */
 import fs from 'node:fs';
@@ -106,9 +106,15 @@ function projectListReads(fns: { name: string; node: ts.Node }[]) {
 }
 
 describe('(detector check) the detectors find a page that does read the list', () => {
-  it('/reports/delais, which analyses every project', () => {
-    expect(storeUses(reachable('app/reports/delais/page.tsx', 'MilestoneDelayReportPage'))).not.toEqual([]);
-    expect(projectListReads(reachable('app/reports/delais/page.tsx', 'MilestoneDelayReportPage'))).not.toEqual([]);
+  it('/projects-cadres/[id], which analyses every project of a cadre', () => {
+    expect(storeUses(reachable('app/projects-cadres/[id]/page.tsx', 'ProjectCadreDetailPage'))).not.toEqual([]);
+    expect(projectListReads(reachable('app/projects-cadres/[id]/page.tsx', 'ProjectCadreDetailPage'))).not.toEqual([]);
+  });
+});
+
+describe('ADR 0002: /reports/delais', () => {
+  it('reads its own rows (GET /projects/delay-report), not the project store', () => {
+    expect(storeUses(reachable('app/reports/delais/page.tsx', 'MilestoneDelayReportPage'))).toEqual([]);
   });
 });
 

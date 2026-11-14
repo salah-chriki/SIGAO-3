@@ -15,11 +15,7 @@ import { useErrorHandler } from '@/hooks/useErrorHandler';
 import { format } from 'date-fns';
 import { fr } from 'date-fns/locale';
 import { ProvisionalTimeline } from './provisional-timeline';
-import { useProjectMasterStore } from '@/stores/project-master-store';
-import { useAuthStore } from '@/stores/auth-store';
 import { useDocumentStore } from '@/stores/document-store';
-import { useDirectionStore } from '@/stores/direction-store';
-import { useDivisionStore } from '@/stores/division-store';
 import { Skeleton } from '@/components/ui/skeleton';
 import { LoadingRegion } from '@/components/ui/loading-skeletons';
 import { PROJECT_STAGES, HISTORY_ACTIONS, CE_FULL_NAME } from '@/lib/organization';
@@ -29,12 +25,13 @@ import { hasUserPermission } from '@/lib/user-permissions';
 import { useDocumentConsultation } from '@/hooks/useDocumentConsultation';
 import { useDocumentValidation } from '@/hooks/useDocumentValidation';
 import { checkPhaseGating, gateBlockedReason, getPhaseGatingWarningMessage } from '@/lib/phase-gating';
-import { DocumentChecklist } from '@/components/shared/document-checklist';
 import { ConsultationChecklist } from './consultation-checklist';
 import { DecisionSummary } from './decision-summary';
 import { NoActionPanel } from './no-action-panel';
-import { ActionPanel, ReturnedRemarks, type ActionOutcome } from './action-panel';
+import { ActionPanel, RemarkResponseNote, ReturnedRemarks, type ActionOutcome } from './action-panel';
+import { latestRemarkResponse, responseDetails } from '@/lib/remark-responses';
 import { mapCategoryToFrontend } from '@/lib/document-category-mapping';
+import { logger } from '@/lib/logger';
 
 // Placeholder of a lazily loaded action panel, at its usual height; held back briefly like every loading state
 const panelSkeleton = (height: string) =>
@@ -84,26 +81,16 @@ export default function SmDaoView({ project, user }: SmDaoViewProps) {
   const { updateProject } = useProjectStore(state => ({
     updateProject: state.updateProject,
   }));
-  const { projectMasters } = useProjectMasterStore();
-  const { allUsers } = useAuthStore();
   const { addNotification } = useNotificationStore();
-  const { directions } = useDirectionStore();
-  const { divisions } = useDivisionStore();
   const fetchDocuments = useDocumentStore(state => state.fetchDocuments);
   const storedDocuments = useDocumentStore(state => state.getDocuments(project.id || ''));
 
-  const directionAbbrMap = useMemo(() => new Map(directions.map(d => [d.id, d.abbreviation])), [directions]);
-  const divisionAbbrMap = useMemo(() => new Map(divisions.map(d => [d.id, d.abbreviation])), [divisions]);
 
-  const projectDirectionName = directionAbbrMap.get(project.directionId) || project.directionId;
-  const projectDivisionName = divisionAbbrMap.get(project.divisionId) || project.divisionId;
 
-  const projectMaster = projectMasters.find(pm => pm.id === project.projectMasterId);
 
   const [comments, setComments] = useState('');
   const { toast } = useToast();
   const { handleApiError, showSuccess } = useErrorHandler();
-  const [selectedBidId, setSelectedBidId] = useState<string | null>(null);
   const [isActionLoading, setIsActionLoading] = useState(false);
   const canViewHistory = user.role === 'Admin' || hasUserPermission(user, 'AccessAOHistory');
   const tabs: DaoTab[] = canViewHistory ? ['actions', 'dao', 'timeline', 'history'] : ['actions', 'dao', 'timeline'];
@@ -146,7 +133,7 @@ export default function SmDaoView({ project, user }: SmDaoViewProps) {
         }
       })
       .catch(error => {
-        console.warn('Failed to prefetch DAO documents for gating:', error);
+        logger.warn('Failed to prefetch DAO documents for gating:', error);
         if (!cancelled) setDocumentsLoadFailed(true);
       });
 
@@ -164,14 +151,6 @@ export default function SmDaoView({ project, user }: SmDaoViewProps) {
         )
       : null;
 
-  // Get awarded bids from lots (new architecture)
-  const awardedBids = useMemo(() => {
-    return project.dao.lots
-      .filter(lot => lot.awardedBidId)
-      .map(lot => lot.bids?.find(b => b.id === lot.awardedBidId))
-      .filter(Boolean);
-  }, [project.dao.lots]);
-  const awardedBid = awardedBids[0]; // For backwards compatibility
 
   const isValidationSmStage = project.stage === PROJECT_STAGES.VALIDATION_SM;
   const isReadyToPublish = project.stage === PROJECT_STAGES.READY_FOR_PUBLICATION;
@@ -182,13 +161,16 @@ export default function SmDaoView({ project, user }: SmDaoViewProps) {
     ? ([PROJECT_STAGES.EXECUTION, PROJECT_STAGES.RECEPTION] as ProjectStage[]).includes(project.stage)
     : false;
   const isLiquidationStage = project.stage === PROJECT_STAGES.LIQUIDATION;
-  const currentStage = project.stage || PROJECT_STAGES.ELABORATION;
   const revisions = project.dao.revisions?.filter(r => r.from === 'CE') || [];
   // Get the latest CE revision for displaying the alert (sorted by date)
   const latestCeRevision =
     revisions.length > 0
       ? [...revisions].sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime())[0]
       : null;
+  // Transmitting again after the CE's remarks: the SM may reply to them (and the CE reads the reply)
+  const answersCeRemarks = latestCeRevision !== null && latestCeRevision.treated === false;
+  // The ST's reply to the SM's own remarks, when it submitted again after a return
+  const stResponse = useMemo(() => latestRemarkResponse(project, 'SM'), [project]);
 
   /** Runs an action; true when it was recorded (the action returns false when it stopped before saving). */
   const runAction = async (action: () => Promise<unknown>): Promise<boolean> => {
@@ -203,7 +185,7 @@ export default function SmDaoView({ project, user }: SmDaoViewProps) {
     }
   };
 
-  const handleSendToCE = async (actionDate: Date, reference?: string) => {
+  const handleSendToCE = async (actionDate: Date, reference?: string, response?: string) => {
     return runAction(async () => {
       // Check document requirements and consultation before sending to CE
       if (documentsLoadFailed) {
@@ -273,22 +255,18 @@ export default function SmDaoView({ project, user }: SmDaoViewProps) {
             actionDate: toApiDate(actionDate),
             userId: user.id,
             action: `${HISTORY_ACTIONS.DAO_SENT_TO_CE}${updatedDao.reference ? ` Référence: ${updatedDao.reference}` : ''}`,
+            // What the SM changed after the CE's remarks, shown to the CE with the dossier
+            ...(answersCeRemarks && responseDetails(response) ? { details: responseDetails(response) } : {}),
             stage: PROJECT_STAGES.VALIDATION_CE,
           },
         ],
       };
       await updateProject(updatedProject);
 
-      if (project.id) {
-        await addNotification({
-          userRole: 'CE',
-          actorId: user.id,
-          projectId: project.id,
-          message: `L’appel d’offres "${project.name}" vous a été soumis pour évaluation.`,
-        });
-      }
-
-      showSuccess('Transmis!', `L’appel d’offres a été envoyé au ${CE_FULL_NAME} pour évaluation.`);
+      showSuccess(
+        'DAO transmis au Contrôle d’État',
+        `Votre validation est enregistrée. Le ${CE_FULL_NAME} examine maintenant le DAO ; vous serez notifié de sa décision.`
+      );
     });
   };
 
@@ -349,16 +327,10 @@ export default function SmDaoView({ project, user }: SmDaoViewProps) {
       };
       await updateProject(updatedProject);
 
-      if (project.id) {
-        await addNotification({
-          userRole: 'ST',
-          actorId: user.id,
-          projectId: project.id,
-          message: `Votre DAO "${project.name}" a été retourné pour corrections.`,
-        });
-      }
-
-      showSuccess('Retourné', 'DAO a été retourné au ST pour corrections.');
+      showSuccess(
+        'DAO retourné au Service Technique',
+        'Vos remarques sont transmises. Le Service Technique corrige le DAO puis vous le soumet à nouveau.'
+      );
     });
   };
 
@@ -378,7 +350,10 @@ export default function SmDaoView({ project, user }: SmDaoViewProps) {
         ],
       };
       await updateProject(updatedProject);
-      toast({ title: 'Signé!', description: 'L’appel d’offres a été signé par le Service Marché.' });
+      toast({
+        title: 'Appel d’offres signé',
+        description: 'Étape suivante : publier l’appel d’offres (elle attend l’accord du DG).',
+      });
     });
   };
 
@@ -433,7 +408,11 @@ export default function SmDaoView({ project, user }: SmDaoViewProps) {
       //   message: `Votre DAO "${project.name}" a été publié et est maintenant en phase d'attribution.`,
       // });
 
-      toast({ title: 'Appel d’offres publié', description: 'Le projet est maintenant visible publiquement.' });
+      toast({
+        title: 'Publication enregistrée',
+        description:
+          'Étape suivante : transmettre l’appel d’offres à la commission pour ouvrir la réception des offres.',
+      });
     });
   };
 
@@ -453,7 +432,10 @@ export default function SmDaoView({ project, user }: SmDaoViewProps) {
         ],
       };
       await updateProject(updatedProject);
-      toast({ title: 'Transmis!', description: 'L’appel d’offres a été transmis à la commission.' });
+      toast({
+        title: 'Transmis à la commission',
+        description: 'Le dossier passe à l’étape « Appel d’offres ». Clôturez-le à l’ouverture des plis.',
+      });
     });
   };
 
@@ -473,7 +455,10 @@ export default function SmDaoView({ project, user }: SmDaoViewProps) {
         ],
       };
       await updateProject(updatedProject);
-      toast({ title: 'Étape suivante', description: 'Le projet est maintenant en phase d’attribution.' });
+      toast({
+        title: 'Appel d’offres clôturé',
+        description: 'Le dossier passe à l’attribution : attribuez chaque lot ou déclarez-le infructueux.',
+      });
     });
   };
 
@@ -528,7 +513,10 @@ export default function SmDaoView({ project, user }: SmDaoViewProps) {
           message: `Le marché ${generatedReference} a été signé par le titulaire.`,
         });
       }
-      toast({ title: 'Signature titulaire', description: `Le titulaire a signé le marché ${generatedReference}.` });
+      toast({
+        title: 'Signature du titulaire enregistrée',
+        description: `Marché ${generatedReference} : il attend maintenant la signature technique du Service Technique.`,
+      });
     });
   };
 
@@ -561,7 +549,10 @@ export default function SmDaoView({ project, user }: SmDaoViewProps) {
         ],
       };
       await updateProject(updatedProject);
-      toast({ title: 'Marché approuvé', description: `${targetMarket.reference} est prêt pour la suite.` });
+      toast({
+        title: 'Marché approuvé',
+        description: `Marché ${targetMarket.reference} : il attend maintenant l’engagement budgétaire du Service Budget.`,
+      });
     });
   };
 
@@ -594,7 +585,10 @@ export default function SmDaoView({ project, user }: SmDaoViewProps) {
         ],
       };
       await updateProject(updatedProject);
-      toast({ title: 'Marché visé', description: `${targetMarket.reference} est prêt pour la notification.` });
+      toast({
+        title: 'Visa enregistré',
+        description: `Marché ${targetMarket.reference} : étape suivante, notifier l’approbation au prestataire.`,
+      });
     });
   };
 
@@ -629,7 +623,7 @@ export default function SmDaoView({ project, user }: SmDaoViewProps) {
       await updateProject(updatedProject);
       toast({
         title: 'Approbation notifiée',
-        description: `Le prestataire de ${targetMarket.reference} a été notifié.`,
+        description: `Marché ${targetMarket.reference} : étape suivante, enregistrer la remise du marché au prestataire.`,
       });
     });
   };
@@ -665,7 +659,7 @@ export default function SmDaoView({ project, user }: SmDaoViewProps) {
       await updateProject(updatedProject);
       toast({
         title: 'Remise confirmée',
-        description: `La remise de ${targetMarket.reference} au prestataire a été enregistrée.`,
+        description: `Marché ${targetMarket.reference} : étape suivante, enregistrer le dépôt de la caution définitive.`,
       });
     });
   };
@@ -701,7 +695,7 @@ export default function SmDaoView({ project, user }: SmDaoViewProps) {
       await updateProject(updatedProject);
       toast({
         title: 'Caution confirmée',
-        description: `Le dépôt de la caution pour ${targetMarket.reference} a été enregistré.`,
+        description: `Marché ${targetMarket.reference} : dernière étape, notifier l’ordre de service.`,
       });
     });
   };
@@ -749,8 +743,8 @@ export default function SmDaoView({ project, user }: SmDaoViewProps) {
       await updateProject(updatedProject);
 
       toast({
-        title: 'Exécution démarrée !',
-        description: `${targetMarket.reference} est officiellement en phase d’exécution.`,
+        title: 'Ordre de service enregistré',
+        description: `Marché ${targetMarket.reference} : il est contractualisé. C’est la dernière étape suivie dans SIGAO.`,
       });
     });
   };
@@ -952,6 +946,7 @@ export default function SmDaoView({ project, user }: SmDaoViewProps) {
           handleSendToCE={handleSendToCE}
           handleReturnToST={handleReturnToST}
           blockedReason={validationBlockedReason}
+          answersCeRemarks={answersCeRemarks}
         />
       );
     }
@@ -1095,7 +1090,8 @@ export default function SmDaoView({ project, user }: SmDaoViewProps) {
           },
         ],
       };
-    if (isExecutionPhase) return { title: 'Suivi de l’exécution', instruction: 'Actions relatives à l’exécution du marché.' };
+    if (isExecutionPhase)
+      return { title: 'Suivi de l’exécution', instruction: 'Actions relatives à l’exécution du marché.' };
     if (isLiquidationStage) return { title: 'Liquidation', instruction: 'Dossier de paiement du marché.' };
     return null;
   })();
@@ -1133,6 +1129,9 @@ export default function SmDaoView({ project, user }: SmDaoViewProps) {
                 Intégrez les corrections (ou retournez le DAO au Service Technique) avant de le transmettre à nouveau.
               </ReturnedRemarks>
             )}
+            {stResponse && (
+              <RemarkResponseNote from="du Service Technique" date={stResponse.date} text={stResponse.text} />
+            )}
             <DecisionSummary project={project} />
           </ActionPanel>
         ) : (
@@ -1161,13 +1160,7 @@ export default function SmDaoView({ project, user }: SmDaoViewProps) {
           }
           onDocumentsChange={setDocuments}
         />
-        {/* Document Checklist for current phase */}
-        <DocumentChecklist
-          documents={documents}
-          currentStage={currentStage}
-          projectId={project.id || ''}
-          className="mt-6"
-        />
+        {/* The required pieces and what is read are in « Documents du DAO » itself: no second checklist here */}
       </DaoTabPanel>
       <DaoTabPanel value="timeline">
         <ProvisionalTimeline project={project} />

@@ -127,7 +127,6 @@ export function usePermissionValidation() {
  */
 export function useOptimisticDocumentOperations() {
   const { setActionLoading, clearLoading } = usePermissionLoading();
-  const { clearError } = usePermissionErrors();
 
   const handlePermissionError = useCallback((error: Error, documentId?: string) => {
     // Extract document info from error if available
@@ -172,7 +171,7 @@ export function useOptimisticDocumentOperations() {
         clearLoading(documentId);
       }
     },
-    [setActionLoading, clearLoading, handlePermissionError, clearError]
+    [setActionLoading, clearLoading, handlePermissionError]
   );
 
   return {

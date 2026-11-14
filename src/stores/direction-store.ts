@@ -1,6 +1,7 @@
 import { create } from 'zustand';
 import type { Direction } from '@/lib/types';
 import { getDirections } from '@/lib/data';
+import { logger } from '@/lib/logger';
 
 interface DirectionState {
   directions: Direction[];
@@ -24,10 +25,10 @@ export const useDirectionStore = create<DirectionState>((set, get) => ({
       const directions = await (preloaded ?? getDirections());
       set({ directions, _hydrated: true });
     } catch (error) {
-      console.error('Error in fetchDirections:', error);
+      logger.error('Error in fetchDirections:', error);
       // If it's an authentication error, don't mark as hydrated so it can retry later
       if (error instanceof Error && error.message.includes('401')) {
-        console.warn('Authentication required for directions. Will retry when authenticated.');
+        logger.warn('Authentication required for directions. Will retry when authenticated.');
         return;
       }
       // For other errors, still mark as hydrated to prevent infinite retries

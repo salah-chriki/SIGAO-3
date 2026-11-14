@@ -1,7 +1,6 @@
 'use client';
 
 import { useEffect, useMemo, useState } from 'react';
-import { useAuthStore } from '@/stores/auth-store';
 import { useDirectionStore } from '@/stores/direction-store';
 import { useDivisionStore } from '@/stores/division-store';
 import { useProjectStore } from '@/stores/project-store';
@@ -21,7 +20,8 @@ import { Switch } from '@/components/ui/switch';
 import { EmptyState } from '@/components/ui/empty-state';
 import { cn } from '@/lib/utils';
 import { useToast } from '@/hooks/use-toast';
-import { exportToCSV, exportToExcel } from '@/lib/export-utils';
+import { exportToCSV, exportToExcel, type ExportRow } from '@/lib/export-utils';
+import { PAGE_STACK } from '@/lib/page-frames';
 
 type SortConfig = {
   key: string | null;
@@ -53,7 +53,6 @@ const getCountBadge = (count: number) => {
 };
 
 export function ProcessOverview({ description, exportFileName }: ProcessOverviewProps) {
-  const { user } = useAuthStore();
   const { directions } = useDirectionStore();
   const { divisions } = useDivisionStore();
   const { summaryProjects, fetchSummary, _summaryHydrated, _summaryError } = useProjectStore();
@@ -187,11 +186,11 @@ export function ProcessOverview({ description, exportFileName }: ProcessOverview
   const dossierCount = processedData.reduce((sum, group) => sum + group.totalProjects, 0);
 
   const exportData = useMemo(() => {
-    const data: any[] = [];
+    const data: ExportRow[] = [];
 
     processedData.forEach(group => {
       group.divisions.forEach(division => {
-        const row: any = {
+        const row: ExportRow = {
           Direction: group.name,
           Division: division.name,
           'Total projets': division.totalProjects,
@@ -208,9 +207,9 @@ export function ProcessOverview({ description, exportFileName }: ProcessOverview
     return data;
   }, [processedData]);
 
-  const handleExportCSV = () => {
+  const handleExportCSV = async () => {
     try {
-      exportToCSV(exportData, exportFileName);
+      await exportToCSV(exportData, exportFileName);
       toast({
         title: 'Export réussi',
         description: 'Les données ont été exportées au format CSV.',
@@ -224,9 +223,9 @@ export function ProcessOverview({ description, exportFileName }: ProcessOverview
     }
   };
 
-  const handleExportExcel = () => {
+  const handleExportExcel = async () => {
     try {
-      exportToExcel(exportData, exportFileName);
+      await exportToExcel(exportData, exportFileName);
       toast({
         title: 'Export réussi',
         description: 'Les données ont été exportées au format Excel.',
@@ -279,10 +278,10 @@ export function ProcessOverview({ description, exportFileName }: ProcessOverview
   };
 
   return (
-    <div className="space-y-6">
+    <div className={PAGE_STACK}>
       <PageHeader title="Suivi des processus" description={description} />
       <Card>
-        <CardContent className="space-y-6 pt-4 sm:pt-6">
+        <CardContent className="space-y-6">
           <div className="flex flex-col flex-wrap gap-4 rounded-lg border bg-muted-subtle p-4 md:flex-row md:items-center md:justify-between">
             <div className="flex w-full min-w-0 items-center gap-4 md:w-auto">
               <SlidersHorizontal className="size-5 shrink-0 text-muted-foreground" aria-hidden="true" />

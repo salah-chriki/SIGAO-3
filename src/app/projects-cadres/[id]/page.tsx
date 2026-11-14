@@ -1,17 +1,33 @@
 'use client';
 
-import { useParams } from 'next/navigation';
+import { useParams, useRouter } from 'next/navigation';
 import { useProjectMasterStore } from '@/stores/project-master-store';
 import { useProjectStore } from '@/stores/project-store';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { ArrowLeft, FileQuestion, Building2, PlusCircle, Calendar, FileText, ListChecks, Shapes, Handshake, CheckSquare } from 'lucide-react';
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
-import { useMemo } from 'react';
+import {
+  ArrowLeft,
+  FileQuestion,
+  Building2,
+  PlusCircle,
+  Calendar,
+  FileText,
+  ListChecks,
+  Shapes,
+  Handshake,
+  CheckSquare,
+} from 'lucide-react';
+import { EMPTY_CELL, Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { OrgUnit } from '@/components/shared/org-unit';
+import { useMemo, type MouseEvent as ReactMouseEvent } from 'react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { TransitionLink } from '@/components/shared/transition-link';
 import { DaoDocumentList } from '@/components/shared/dao-document-list';
-import { AssociatedDaosTableSkeleton, LoadingRegion, ProjectCadreDetailSkeleton } from '@/components/ui/loading-skeletons';
+import {
+  AssociatedDaosTableSkeleton,
+  LoadingRegion,
+  ProjectCadreDetailSkeleton,
+} from '@/components/ui/loading-skeletons';
 import { useDirectionStore } from '@/stores/direction-store';
 import { useDivisionStore } from '@/stores/division-store';
 import { withAuth } from '@/hooks/withAuth';
@@ -23,7 +39,7 @@ import { PriorityBadge, StageBadge } from '@/components/ui/status-badge';
 import { PageHeader } from '@/components/ui/page-header';
 import { EmptyState } from '@/components/ui/empty-state';
 import { LoadError } from '@/components/shared/load-error';
-import { getRoleFullName } from '@/lib/role-labels';
+import { PAGE_STACK } from '@/lib/page-frames';
 
 function ProjectCadreDetailPage() {
   const { loaded: projectsLoaded, failed: projectsFailed } = useProjectsDataset();
@@ -31,11 +47,21 @@ function ProjectCadreDetailPage() {
   const id = params.id as string;
   const { projectMasters, _hydrated: projectMastersLoaded, _loading: projectMastersLoading } = useProjectMasterStore();
   const { projects } = useProjectStore();
-  const { user, allUsers } = useAuthStore();
+  const { user } = useAuthStore();
   const { directions } = useDirectionStore();
   const { divisions } = useDivisionStore();
+  const router = useRouter();
 
-  const userMap = useMemo(() => new Map(allUsers.map(u => [u.id, u])), [allUsers]);
+  // The whole row opens the DAO with the mouse, like on /daos; the title stays the link for the keyboard and screen
+  // readers. Clicks on the row's own links and buttons, inside the documents dialog (a portal, whose events still
+  // bubble through React) or that end a text selection are left alone.
+  const openRow = (event: ReactMouseEvent<HTMLTableRowElement>, daoId: string) => {
+    const target = event.target as HTMLElement;
+    if (!event.currentTarget.contains(target) || target.closest('a, button')) return;
+    if (window.getSelection()?.toString()) return;
+    router.push(`/dao/${daoId}`);
+  };
+
   const directionMap = useMemo(() => new Map(directions.map(d => [d.id, d.abbreviation])), [directions]);
   const divisionMap = useMemo(() => new Map(divisions.map(d => [d.id, d.abbreviation])), [divisions]);
 
@@ -53,7 +79,7 @@ function ProjectCadreDetailPage() {
 
   if (!projectMaster) {
     return (
-      <div className="space-y-6">
+      <div className={PAGE_STACK}>
         <PageHeader
           title="Projet introuvable"
           breadcrumbs={[{ label: 'Projets', href: '/projects-cadres' }, { label: 'Introuvable' }]}
@@ -81,7 +107,7 @@ function ProjectCadreDetailPage() {
   const divisionName = divisionMap.get(projectMaster.divisionId) || projectMaster.divisionId;
 
   return (
-    <div className="space-y-6">
+    <div className={PAGE_STACK}>
       <PageHeader
         back={{ href: '/projects-cadres', label: 'Retour aux projets' }}
         breadcrumbs={[{ label: 'Projets', href: '/projects-cadres' }, { label: projectMaster.identifier || 'Projet' }]}
@@ -110,7 +136,7 @@ function ProjectCadreDetailPage() {
                 <Building2 className="h-4 w-4" aria-hidden="true" /> Direction et division
               </p>
               <p>
-                {directionName} &gt; {divisionName}
+                <OrgUnit direction={directionName} division={divisionName} />
               </p>
             </div>
             <div className="space-y-1">
@@ -181,37 +207,33 @@ function ProjectCadreDetailPage() {
               onRetry={() => window.location.reload()}
             />
           ) : associatedProjects.length > 0 ? (
+            // The same columns, in the same order and style, as the /daos list (no initiator there either)
             <Table containerClassName="rounded-md border" scrollLabel="Appels d’offres associés">
               <TableHeader>
                 <TableRow>
                   <TableHead>Référence</TableHead>
                   <TableHead>Titre</TableHead>
-                  <TableHead>Initiateur</TableHead>
-                  <TableHead>Documents</TableHead>
                   <TableHead>Étape</TableHead>
-                  <TableHead className="text-right">Budget (MAD)</TableHead>
+                  <TableHead className="hidden sm:table-cell">Documents</TableHead>
+                  <TableHead numeric>Budget (MAD)</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
                 {associatedProjects.map(p => {
-                  const initiator = userMap.get(p.initiatorId);
                   return (
-                    <TableRow key={p.id}>
-                      <TableCell className="whitespace-nowrap font-mono">{p.dao.reference || '—'}</TableCell>
-                      <TableCell>
-                        <TransitionLink href={`/dao/${p.id}`} className="font-medium hover:underline">
+                    <TableRow key={p.id} className="cursor-pointer" onClick={event => p.id && openRow(event, p.id)}>
+                      <TableCell className="whitespace-nowrap font-mono text-muted-foreground">
+                        {p.dao.reference || EMPTY_CELL}
+                      </TableCell>
+                      <TableCell className="min-w-48 max-w-md font-medium">
+                        <TransitionLink href={`/dao/${p.id}`} className="line-clamp-2 hover:underline" title={p.name}>
                           {p.name}
                         </TransitionLink>
                       </TableCell>
                       <TableCell>
-                        <div className="flex flex-col">
-                          <span>{p.initiatorName}</span>
-                          {initiator && (
-                            <span className="text-xs text-muted-foreground">{getRoleFullName(initiator.role)}</span>
-                          )}
-                        </div>
+                        <StageBadge stage={p.stage} />
                       </TableCell>
-                      <TableCell>
+                      <TableCell className="hidden sm:table-cell">
                         {p.dao.documents && p.dao.documents.length > 0 ? (
                           <Dialog>
                             <DialogTrigger asChild>
@@ -230,13 +252,10 @@ function ProjectCadreDetailPage() {
                             </DialogContent>
                           </Dialog>
                         ) : (
-                          '—'
+                          EMPTY_CELL
                         )}
                       </TableCell>
-                      <TableCell>
-                        <StageBadge stage={p.stage} />
-                      </TableCell>
-                      <TableCell className="whitespace-nowrap text-right tabular-nums">
+                      <TableCell numeric className="font-semibold">
                         {formatAmount(p.dao.estimatedBudget ?? 0)}
                       </TableCell>
                     </TableRow>

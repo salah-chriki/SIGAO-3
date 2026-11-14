@@ -20,6 +20,9 @@ import { isFlagOn } from '@/lib/feature-flags';
 import { homeReadsDashboardProjects } from '@/lib/per-view-data';
 import { prefetchDashboardProjects } from '@/lib/dashboard-projects';
 import { getSessionBootstrap, getStartupData, type StartupData, type StartupDataset } from '@/lib/session-bootstrap';
+import { logger } from '@/lib/logger';
+import { loginUrlFor } from '@/lib/return-path';
+import type { LoginReason } from '@/lib/auth-copy';
 
 const API_URL = getApiBaseUrl();
 
@@ -39,10 +42,7 @@ function pendingStartupDatasets(): StartupDataset[] {
 // after the dashboard mounts was slower (SM login 0.73 -> 1.28 s, perf/migration/step1-journeys-off-vs-on.md).
 
 // Hands each dataset's outcome to its store's usual fetch, so success and error handling stay the stores' own
-function applyStartupData(
-  data: StartupData,
-  fetchUsers: (preloaded?: Promise<User[]>) => Promise<void>
-) {
+function applyStartupData(data: StartupData, fetchUsers: (preloaded?: Promise<User[]>) => Promise<void>) {
   const preloaded = <T>(name: StartupDataset): Promise<T> | undefined => {
     const outcome = data[name];
     if (!outcome) return undefined;
@@ -67,7 +67,11 @@ interface AuthState {
   passwordStatus: PasswordStatus | null;
   login: (credentials: { email: string; password: string }) => Promise<{ user: User; token: string }>;
   logout: () => void;
-  logoutAction: () => Promise<void>;
+  /**
+   * Signs out with the page covered, then loads /login in full. `reason` sets the banner there (signed out,
+   * password changed, session expired); the overlay says what is happening meanwhile.
+   */
+  logoutAction: (reason?: LoginReason) => Promise<void>;
   /**
    * Validates the stored token, then loads the start-up datasets. `onReady` is called as soon as the user is
    * validated and the password check has passed, before the datasets: the app can render while they load.
@@ -112,7 +116,7 @@ export const useAuthStore = create<AuthState>()(
             set({ allUsers: users });
           }
         } catch (error) {
-          console.error('Error fetching users:', error);
+          logger.error('Error fetching users:', error);
         }
       },
 
@@ -143,7 +147,7 @@ export const useAuthStore = create<AuthState>()(
           set({ passwordStatus });
           return passwordStatus;
         } catch (error) {
-          console.error('Failed to check password status:', error);
+          logger.error('Failed to check password status:', error);
           return null;
         }
       },
@@ -200,7 +204,7 @@ export const useAuthStore = create<AuthState>()(
           if (error instanceof Error && error.message === 'PASSWORD_EXPIRED_REDIRECT') {
             throw error;
           }
-          console.warn('Failed to check password status:', error);
+          logger.warn('Failed to check password status:', error);
         }
 
         // Fetch user-specific and global data after login
@@ -224,7 +228,7 @@ export const useAuthStore = create<AuthState>()(
             ]);
           }
         } catch (error) {
-          console.warn('Some data fetching failed after login:', error);
+          logger.warn('Some data fetching failed after login:', error);
         }
 
         // Return user and token for the login form to access
@@ -237,14 +241,16 @@ export const useAuthStore = create<AuthState>()(
         clearClientSession();
       },
 
-      async logoutAction() {
+      async logoutAction(reason = 'signed-out') {
         // Cover the page first: once the stores are cleared, the page under it falls back to its skeletons
-        useLoadingStore.getState().startLogout();
+        useLoadingStore
+          .getState()
+          .startLogout(reason === 'signed-out' ? 'Déconnexion en cours' : 'Redirection vers la page de connexion');
         // Wait for the server to clear the cookie, or /login would still find a session and send the user back
         await fetch('/api/auth/logout', { method: 'POST', credentials: 'include' }).catch(() => {});
         clearClientSession();
         // A full load leaves nothing of the signed-out session behind, and the overlay stays until /login paints
-        window.location.replace('/login');
+        window.location.replace(loginUrlFor('', reason));
       },
 
       reset: () => {
@@ -257,7 +263,7 @@ export const useAuthStore = create<AuthState>()(
 
         // Check if token has expired before attempting to validate
         if (isTokenExpired(token)) {
-          console.warn('Session token has expired. Logging out.');
+          logger.warn('Session token has expired. Logging out.');
           get().logout();
           return false;
         }
@@ -268,13 +274,13 @@ export const useAuthStore = create<AuthState>()(
           try {
             boot = await getSessionBootstrap(token, pendingStartupDatasets());
           } catch (error) {
-            console.error('Failed to restore session due to network error:', error);
+            logger.error('Failed to restore session due to network error:', error);
             get().logout();
             return false;
           }
           const { validate } = boot;
           if (!validate) {
-            console.error('Failed to restore session due to network error: backend unreachable');
+            logger.error('Failed to restore session due to network error: backend unreachable');
             get().logout();
             return false;
           }
@@ -287,13 +293,13 @@ export const useAuthStore = create<AuthState>()(
               window.location.assign('/change-password');
               return false;
             }
-            console.warn('Session token is invalid. Logging out.');
+            logger.warn('Session token is invalid. Logging out.');
             get().logout();
             return false;
           }
           const validationResult = validate.body as { valid?: boolean; user?: User } | null;
           if (!validationResult?.valid) {
-            console.warn('Session token is invalid. Logging out.');
+            logger.warn('Session token is invalid. Logging out.');
             get().logout();
             return false;
           }
@@ -307,14 +313,14 @@ export const useAuthStore = create<AuthState>()(
               return true;
             }
           } else {
-            console.warn('Failed to check password status during session restore:', boot.passwordStatus?.error);
+            logger.warn('Failed to check password status during session restore:', boot.passwordStatus?.error);
           }
           options?.onReady?.();
 
           try {
             await applyStartupData(boot.data ?? {}, get().fetchUsers);
           } catch (error) {
-            console.warn('Some data fetching failed during session restore:', error);
+            logger.warn('Some data fetching failed during session restore:', error);
           }
           return true;
         }
@@ -339,7 +345,7 @@ export const useAuthStore = create<AuthState>()(
                 // If we can't parse the error, treat as invalid token
               }
             }
-            console.warn('Session token is invalid. Logging out.');
+            logger.warn('Session token is invalid. Logging out.');
             get().logout();
             return false;
           }
@@ -348,7 +354,7 @@ export const useAuthStore = create<AuthState>()(
 
           // Check if token is valid
           if (!validationResult.valid) {
-            console.warn('Session token is invalid. Logging out.');
+            logger.warn('Session token is invalid. Logging out.');
             get().logout();
             return false;
           }
@@ -367,7 +373,7 @@ export const useAuthStore = create<AuthState>()(
               return true;
             }
           } catch (error) {
-            console.warn('Failed to check password status during session restore:', error);
+            logger.warn('Failed to check password status during session restore:', error);
           }
           options?.onReady?.();
 
@@ -382,12 +388,12 @@ export const useAuthStore = create<AuthState>()(
               useNotificationStore.getState().fetchNotifications(),
             ]);
           } catch (error) {
-            console.warn('Some data fetching failed during session restore:', error);
+            logger.warn('Some data fetching failed during session restore:', error);
           }
 
           return true;
         } catch (error) {
-          console.error('Failed to restore session due to network error:', error);
+          logger.error('Failed to restore session due to network error:', error);
           get().logout(); // Clear invalid session
           return false;
         }

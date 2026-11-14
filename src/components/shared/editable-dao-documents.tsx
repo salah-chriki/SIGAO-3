@@ -3,7 +3,7 @@
 import { formatDateTime } from '@/lib/formatDateTime';
 import React, { useEffect, useMemo, useState, useCallback } from 'react';
 import { useParams } from 'next/navigation';
-import type { Project, Document, DocumentCategory } from '@/lib/types';
+import type { Document, DocumentCategory } from '@/lib/types';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Separator } from '@/components/ui/separator';
@@ -35,18 +35,17 @@ import {
   Replace,
   RotateCcw,
 } from 'lucide-react';
-import { useProjectStore } from '@/stores/project-store';
 import { useAuthStore } from '@/stores/auth-store';
 import { useDocumentStore } from '@/stores/document-store';
 import { useToast } from '@/hooks/use-toast';
 import { useErrorHandler } from '@/hooks/useErrorHandler';
 import { DaoDocumentList } from '@/components/shared/dao-document-list';
+import { DocumentRowsSkeleton, LoadingRegion } from '@/components/ui/loading-skeletons';
 import { StandaloneDocumentUploader } from '@/components/shared/standalone-document-uploader';
 import { FileDropZone, FileRow, FileRowList } from '@/components/shared/file-upload';
 import { downloadFile, createAuthHeaders } from '@/lib/auth-utils';
 import { getApiBaseUrl } from '@/lib/api-config';
 import { mapCategoryToFrontend, mapCategoryToBackend } from '@/lib/document-category-mapping';
-import type { ErrorDetails } from '@/lib/error-handling';
 import { cn } from '@/lib/utils';
 import { replaceDocumentFile, validateFileForReplacement } from '@/lib/document-replace-api';
 
@@ -63,6 +62,7 @@ import { DocumentChecklist } from '@/components/shared/document-checklist';
 import { PROJECT_STAGES } from '@/lib/types';
 import { isFlagOn } from '@/lib/feature-flags';
 import { DocumentsSection } from './dao-documents-v2/documents-section';
+import { logger } from '@/lib/logger';
 
 /**
  * "Documents du DAO": v2 (ux-audit phase 3) behind the DAO_DOCUMENTS_V2 flag, else the original component. Same
@@ -84,9 +84,7 @@ function EditableDaoDocumentsV1({
   onDocumentsChange,
 }: EditableDaoDocumentsProps) {
   const { toast } = useToast();
-  const { handleApiError, handleNetworkError, handleAuthError, handlePermissionError, handleGenericError } =
-    useErrorHandler();
-  const updateProject = useProjectStore(state => state.updateProject);
+  const { handleApiError, handleAuthError, handlePermissionError, handleGenericError } = useErrorHandler();
   const params = useParams<{ id: string }>();
   const daoId = params?.id;
   const setDocsInStore = useDocumentStore(state => state.setDocuments);
@@ -96,8 +94,6 @@ function EditableDaoDocumentsV1({
 
   // Document state management
   const [documents, setDocuments] = useState<Document[]>([]);
-  const [isDirty, setIsDirty] = useState(false);
-  const [isSaving, setIsSaving] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [lastRefresh, setLastRefresh] = useState<Date>(new Date());
 
@@ -163,7 +159,7 @@ function EditableDaoDocumentsV1({
 
       const success = await downloadFile(downloadUrl, filename, {
         onError: error => {
-          console.error('Download error:', error);
+          logger.error('Download error:', error);
           handleApiError(error, 'téléchargement du document');
         },
       });
@@ -196,7 +192,6 @@ function EditableDaoDocumentsV1({
         );
         const normalizedUpdatedDocuments = normalizeDocumentCategories(updatedDocuments);
         setDocuments(normalizedUpdatedDocuments);
-        setIsDirty(true);
 
         toast({
           title: 'Document mis à jour',
@@ -208,7 +203,6 @@ function EditableDaoDocumentsV1({
       try {
         // Get token from auth store for better synchronization
         const authToken = useAuthStore.getState().token;
-        const authHeaders = authToken ? { Authorization: `Bearer ${authToken}` } : {};
         const apiBaseUrl = getApiBaseUrl();
 
         // Prepare request payload with proper format for C# API
@@ -279,7 +273,7 @@ function EditableDaoDocumentsV1({
             } else {
               errorMessage = `HTTP ${response.status}: ${response.statusText}`;
             }
-          } catch (parseError) {
+          } catch {
             errorMessage = `HTTP ${response.status}: ${response.statusText}`;
           }
 
@@ -295,7 +289,7 @@ function EditableDaoDocumentsV1({
             result = { success: true }; // Empty response is OK for updates
           }
         } catch (parseError) {
-          console.warn('Failed to parse successful response as JSON:', parseError);
+          logger.warn('Failed to parse successful response as JSON:', parseError);
           result = { success: true }; // Treat as successful update without response data
         }
 
@@ -330,7 +324,6 @@ function EditableDaoDocumentsV1({
         });
 
         setDocuments(updatedDocuments);
-        setIsDirty(true); // Mark as dirty to trigger project save
 
         // Show success message (use API message if available)
         const successMessage =
@@ -341,18 +334,13 @@ function EditableDaoDocumentsV1({
           description: successMessage,
         });
       } catch (error) {
-        console.error('Update error:', error);
+        logger.error('Update error:', error);
         handleGenericError(error, 'mise à jour du document');
       }
     },
     [documents, toast, normalizeDocumentCategories, handleAuthError, handlePermissionError, handleGenericError]
   );
 
-  // Handle file upload errors from DocumentUploader
-  const handleUploadError = useCallback((errors: ErrorDetails[]) => {
-    console.error('Upload errors:', errors);
-    // DocumentUploader already shows toast notifications for errors
-  }, []);
 
   // Enhanced document viewing - opens in new tab with proper authentication
   const handleViewDocument = useCallback(
@@ -365,7 +353,7 @@ function EditableDaoDocumentsV1({
         // Use the same download utility which handles authentication properly
         downloadFile(viewUrl, filename, {
           onError: error => {
-            console.error('View document error:', error);
+            logger.error('View document error:', error);
             handleApiError(error, 'ouverture du document');
           },
         }).then(success => {
@@ -523,7 +511,6 @@ function EditableDaoDocumentsV1({
       });
 
       setDocuments(updatedDocuments);
-      setIsDirty(true); // Mark as dirty for project save
 
       // Close dialog and reset state
       setIsReplaceDialogOpen(false);
@@ -537,7 +524,7 @@ function EditableDaoDocumentsV1({
           response.message || `Le fichier du document "${documentToReplace.name}" a été remplacé avec succès.`,
       });
     } catch (error) {
-      console.error('File replacement error:', error);
+      logger.error('File replacement error:', error);
       const errorMessage = error instanceof Error ? error.message : 'Erreur inconnue lors du remplacement';
 
       toast({
@@ -566,7 +553,6 @@ function EditableDaoDocumentsV1({
         setDocuments(normalizedUpdatedDocuments);
         setDocumentToDelete(null);
         setIsDeleteDialogOpen(false);
-        setIsDirty(true);
 
         toast({
           title: 'Document supprimé',
@@ -628,7 +614,7 @@ function EditableDaoDocumentsV1({
                 );
                 return;
               }
-            } catch (parseError) {
+            } catch {
               handleGenericError(
                 new Error('Le document ne peut pas être supprimé pour le moment. Veuillez réessayer.'),
                 'suppression du document'
@@ -657,7 +643,7 @@ function EditableDaoDocumentsV1({
             } else {
               errorMessage = `Une erreur ${response.status} est survenue. Veuillez réessayer.`;
             }
-          } catch (parseError) {
+          } catch {
             errorMessage = `Une erreur ${response.status} est survenue. Veuillez réessayer.`;
           }
 
@@ -674,7 +660,7 @@ function EditableDaoDocumentsV1({
             result = { success: true }; // Empty response is OK for deletions
           }
         } catch (parseError) {
-          console.warn('Failed to parse successful response as JSON:', parseError);
+          logger.warn('Failed to parse successful response as JSON:', parseError);
           result = { success: true }; // Treat as successful deletion without response data
         }
 
@@ -684,7 +670,6 @@ function EditableDaoDocumentsV1({
         setDocuments(normalizedUpdatedDocuments);
         setDocumentToDelete(null);
         setIsDeleteDialogOpen(false);
-        setIsDirty(true);
 
         // Enhanced success message using C# controller response data
         const successMessage =
@@ -698,7 +683,7 @@ function EditableDaoDocumentsV1({
           description: deletionTimestamp ? `${successMessage} (${deletionTimestamp})` : successMessage,
         });
       } catch (error) {
-        console.error('Delete error:', error);
+        logger.error('Delete error:', error);
         handleGenericError(error, 'suppression du document');
       }
     },
@@ -736,7 +721,7 @@ function EditableDaoDocumentsV1({
 
         if (!response.ok) {
           // If API fails, fallback to project documents
-          console.warn(`Failed to fetch documents from API: ${response.status}`);
+          logger.warn(`Failed to fetch documents from API: ${response.status}`);
           return;
         }
 
@@ -751,7 +736,7 @@ function EditableDaoDocumentsV1({
           if (targetId) setDocsInStore(targetId, normalizedData);
         }
       } catch (error) {
-        console.warn('Failed to fetch documents:', error);
+        logger.warn('Failed to fetch documents:', error);
         // Fallback to project documents on error
       } finally {
         if (isMounted) {
@@ -765,7 +750,7 @@ function EditableDaoDocumentsV1({
     return () => {
       isMounted = false;
     };
-  }, [daoId, normalizeDocumentCategories]);
+  }, [daoId, normalizeDocumentCategories, project.id, setDocsInStore]);
 
   // Refresh documents from API with improved error handling
   const refreshDocuments = useCallback(async () => {
@@ -788,7 +773,6 @@ function EditableDaoDocumentsV1({
         const data: Document[] = Array.isArray(json) ? json : (json?.data ?? []);
         const normalizedData = normalizeDocumentCategories(data);
         setDocuments(normalizedData);
-        setIsDirty(false);
         setLastRefresh(new Date());
         toast({
           title: 'Documents actualisés',
@@ -798,7 +782,7 @@ function EditableDaoDocumentsV1({
         throw new Error(`Failed to refresh: ${res.status}`);
       }
     } catch (error) {
-      console.warn('Failed to refresh documents:', error);
+      logger.warn('Failed to refresh documents:', error);
       toast({
         variant: 'destructive',
         title: 'Erreur de rechargement',
@@ -809,84 +793,6 @@ function EditableDaoDocumentsV1({
     }
   }, [daoId, toast, normalizeDocumentCategories]);
 
-  // Enhanced save handler with separate document update API
-  const handleSave = useCallback(async () => {
-    setIsSaving(true);
-    try {
-      // First try to update documents via dedicated API if daoId exists
-      if (daoId) {
-        try {
-          const authHeaders = createAuthHeaders();
-          const response = await fetch(`/api/documents/dao/${daoId}`, {
-            method: 'PATCH',
-            credentials: 'include',
-            headers: {
-              'content-type': 'application/json',
-              ...authHeaders,
-            },
-            body: JSON.stringify({ documents }),
-          });
-
-          if (response.ok) {
-            toast({
-              title: 'Enregistré avec succès',
-              description: `${documents.length} document${documents.length > 1 ? 's' : ''} mis à jour.`,
-            });
-            setIsDirty(false);
-
-            // Optionally refresh the project data to ensure consistency
-            if (updateProject) {
-              const updated: Project = {
-                ...project,
-                dao: {
-                  ...project.dao,
-                  documents,
-                },
-              };
-              updateProject(updated).catch(console.warn);
-            }
-            return;
-          }
-        } catch (error) {
-          console.warn('Document API update error, falling back to project update:', error);
-        }
-      }
-
-      // Fallback to updating entire project (adds history entry)
-      const updated: Project = {
-        ...project,
-        dao: {
-          ...project.dao,
-          documents,
-        },
-        history: [
-          ...project.history,
-          {
-            timestamp: new Date(),
-            actionDate: new Date(),
-            userId: user.id,
-            action: 'Documents de l’appel d’offres mis à jour',
-            stage: project.stage,
-          },
-        ],
-      };
-      await updateProject(updated);
-      toast({
-        title: 'Enregistré avec succès',
-        description: `${documents.length} document${documents.length > 1 ? 's' : ''} mis à jour.`,
-      });
-      setIsDirty(false);
-    } catch (error) {
-      console.error('Save error:', error);
-      toast({
-        variant: 'destructive',
-        title: 'Erreur d’enregistrement',
-        description: 'Échec de la mise à jour des documents. Veuillez réessayer.',
-      });
-    } finally {
-      setIsSaving(false);
-    }
-  }, [daoId, documents, project, user.id, updateProject, toast]);
 
   // Enhanced save metadata with comprehensive validation and loading states
   const handleSaveMetadata = useCallback(async () => {
@@ -945,7 +851,7 @@ function EditableDaoDocumentsV1({
       setDocumentToEdit(null);
       setMetadataErrors({});
     } catch (error) {
-      console.error('Metadata save error:', error);
+      logger.error('Metadata save error:', error);
 
       let errorMessage = 'Impossible de sauvegarder les métadonnées. Veuillez réessayer.';
 
@@ -973,21 +879,10 @@ function EditableDaoDocumentsV1({
     }
   }, [documentToEdit, editForm, validateMetadataForm, handleUpdateDocumentMetadata, toast]);
 
-  // Monitor document changes for dirty state
-  useEffect(() => {
-    const projectDocs = project.dao.documents || [];
-    const currentDocsString = JSON.stringify(
-      documents.map((d: Document) => ({ name: d.name, category: d.category, url: d.url, id: d.id }))
-    );
-    const projectDocsString = JSON.stringify(
-      projectDocs.map((d: Document) => ({ name: d.name, category: d.category, url: d.url, id: d.id }))
-    );
-    setIsDirty(currentDocsString !== projectDocsString);
-  }, [documents, project.dao.documents]);
 
   // Early return for non-editable view
   if (!canEdit) {
-    return <DaoDocumentList title={title} documents={documents} showValidation={true} />;
+    return <DaoDocumentList title={title} documents={documents} />;
   }
 
   return (
@@ -1032,12 +927,12 @@ function EditableDaoDocumentsV1({
                       variant="ghost"
                       size="sm"
                       onClick={refreshDocuments}
-                      disabled={isLoading || isSaving}
+                      disabled={isLoading}
                       className="text-muted-foreground hover:text-foreground focus:text-foreground"
                       aria-label="Actualiser les documents"
                     >
                       <RefreshCw className={cn('h-4 w-4', isLoading && 'animate-spin')} aria-hidden="true" />
-                      <span className="hidden sm:inline ml-2">Actualiser</span>
+                      <span className="hidden sm:inline">Actualiser</span>
                     </Button>
                     <div className="text-xs text-muted-foreground" aria-live="polite">
                       Dernière mise à jour: {lastRefresh.toLocaleTimeString()}
@@ -1098,7 +993,7 @@ function EditableDaoDocumentsV1({
               {/* Document Uploader - only show in add mode */}
               {managementMode === 'add' && (
                 <>
-                  <Separator className="my-6" />
+                  <Separator />
                   <section className="space-y-4" aria-labelledby="upload-section-heading">
                     <div className="space-y-3">
                       <h2 id="upload-section-heading" className="text-lg font-semibold text-foreground">
@@ -1124,7 +1019,6 @@ function EditableDaoDocumentsV1({
                           category: newDocument.category ? mapCategoryToFrontend(newDocument.category) : undefined,
                         };
                         setDocuments(prev => [...prev, normalizedDoc]);
-                        setIsDirty(true);
 
                         // Stay in add mode to allow consecutive uploads
                         // Users can manually switch to overview mode if they want
@@ -1135,7 +1029,7 @@ function EditableDaoDocumentsV1({
                         });
                       }}
                       onError={error => {
-                        console.error('Standalone upload error:', error);
+                        logger.error('Standalone upload error:', error);
                         toast({
                           variant: 'destructive',
                           title: 'Erreur de téléversement',
@@ -1168,18 +1062,20 @@ function EditableDaoDocumentsV1({
           {/* Default simple document display when management is not visible */}
           {!isDocumentManagementVisible && (
             <>
-              <Separator className="my-6" />
+              <Separator />
               <section className="space-y-4" aria-labelledby="documents-simple-list">
                 <h4 id="documents-simple-list" className="text-sm font-medium text-muted-foreground">
                   Documents attachés
                 </h4>
 
                 {isLoading ? (
-                  <p className="text-sm text-muted-foreground mt-2">Chargement…</p>
+                  <LoadingRegion label="Chargement des documents">
+                    <DocumentRowsSkeleton count={3} />
+                  </LoadingRegion>
                 ) : documents.length === 0 ? (
-                  <p className="text-sm text-muted-foreground mt-2">Aucun document attaché.</p>
+                  <p className="text-sm text-muted-foreground">Aucun document attaché.</p>
                 ) : (
-                  <div className="mt-2 space-y-2 rounded-md border p-2">
+                  <div className="space-y-2 rounded-md border p-2">
                     {documents.map(doc => (
                       <div
                         key={`${doc.name}-${doc.id || 'local'}`}
@@ -1235,7 +1131,7 @@ function EditableDaoDocumentsV1({
             documents={documents}
             currentStage={project.stage || PROJECT_STAGES.ELABORATION}
             projectId={daoId || project.id || ''}
-            className="mt-6 border-none bg-muted"
+            className="border-none bg-muted"
             currentUserId={user.id}
           />
         </CardContent>
@@ -1326,7 +1222,7 @@ function EditableDaoDocumentsV1({
                     onClick={() => handleDocumentSettings(selectedDocument)}
                     title="Paramètres du document"
                   >
-                    <Edit className="h-4 w-4 mr-2" />
+                    <Edit className="h-4 w-4" />
                     Paramètres
                   </Button>
                   <Button
@@ -1334,7 +1230,7 @@ function EditableDaoDocumentsV1({
                     onClick={() => handleUpdateDocument(selectedDocument)}
                     title="Remplacer le fichier"
                   >
-                    <RotateCcw className="h-4 w-4 mr-2" />
+                    <RotateCcw className="h-4 w-4" />
                     Remplacer
                   </Button>
                   <Button
@@ -1342,7 +1238,7 @@ function EditableDaoDocumentsV1({
                     disabled={!selectedDocument.id && (!selectedDocument.url || selectedDocument.url === '#')}
                     title="Télécharger le document"
                   >
-                    <Download className="h-4 w-4 mr-2" />
+                    <Download className="h-4 w-4" />
                     Télécharger
                   </Button>
                 </div>
@@ -1531,12 +1427,12 @@ function EditableDaoDocumentsV1({
                   >
                     {isMetadataSaving ? (
                       <>
-                        <Loader2 className="h-3 w-3 mr-1 animate-spin" />
+                        <Loader2 className="h-3 w-3 animate-spin" />
                         <span className="text-xs">Sauvegarde…</span>
                       </>
                     ) : (
                       <>
-                        <Save className="h-3 w-3 mr-1" />
+                        <Save className="h-3 w-3" />
                         <span className="text-xs">Enregistrer</span>
                       </>
                     )}
@@ -1653,12 +1549,12 @@ function EditableDaoDocumentsV1({
                   >
                     {isReplacingFile ? (
                       <>
-                        <Loader2 className="h-3 w-3 mr-1 animate-spin" />
+                        <Loader2 className="h-3 w-3 animate-spin" />
                         <span className="text-xs">Remplacement…</span>
                       </>
                     ) : (
                       <>
-                        <Replace className="h-3 w-3 mr-1" />
+                        <Replace className="h-3 w-3" />
                         <span className="text-xs">Remplacer</span>
                       </>
                     )}

@@ -12,6 +12,7 @@ import { LoadError } from '@/components/shared/load-error';
 import { getTasksForUser } from '@/lib/task-inbox';
 import { TaskInboxSkeleton } from '@/components/ui/loading-skeletons';
 import { DirectionFilter, SupervisionProvider, useSupervision } from '@/components/admin/dashboard/supervision-context';
+import { PAGE_STACK } from '@/lib/page-frames';
 
 const SUPERVISION_ROLES = ['Admin', 'Consultant'];
 
@@ -29,7 +30,7 @@ function MyTasks({ user }: { user: User }) {
   return (
     <TaskInbox
       title="Dossiers en attente de votre action"
-      description="Les dossiers retournés d’abord, puis les plus anciens. Cliquez sur une référence pour ouvrir le dossier."
+      description="Les dossiers retournés d’abord, puis les plus anciens. Ouvrez une ligne pour agir sur le dossier."
       tasks={tasks}
     />
   );
@@ -64,7 +65,7 @@ export function RoleHome({ user, actions, children }: { user: User; actions?: Re
   if (supervision) {
     return (
       <SupervisionProvider>
-        <div className="space-y-8">
+        <div className={PAGE_STACK}>
           <PageHeader
             title="Tableau de bord"
             description={`${greeting(user)} Voici les actions en attente dans tous les services.`}
@@ -79,7 +80,7 @@ export function RoleHome({ user, actions, children }: { user: User; actions?: Re
   }
 
   return (
-    <div className="space-y-8">
+    <div className={PAGE_STACK}>
       <PageHeader
         title="Tableau de bord"
         description={`${greeting(user)} Voici ce qui attend votre action aujourd’hui.`}

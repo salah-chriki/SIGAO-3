@@ -1,0 +1,5 @@
+# Triaged 2026-11-14 (SIGAO-API/audit/REPORT-2026-11-14.md, A14-17): false positives. A fake test JWT whose
+# signature is the word "sig", and a configuration flag name in a comment.
+05b58bcf3135b3b2cf30cad4ac946d30fa871fab:e2e/scenarios/dao-documents-v2.spec.ts:generic-api-key:11
+78b655cb9159d846d7a254cd7680e350305afd86:src/hooks/__tests__/withAuth.characterization.test.tsx:generic-api-key:60
+fa76ea8ba064c8d12c193fedd42faa64498af8ef:src/hooks/__tests__/withAuth.characterization.test.tsx:generic-api-key:69

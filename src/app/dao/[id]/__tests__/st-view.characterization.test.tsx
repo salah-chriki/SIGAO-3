@@ -106,6 +106,42 @@ describe('StDaoView: outline per stage', () => {
     view(p);
     expect(outline()).toMatchSnapshot();
   });
+
+  it('a return relayed after CE remarks shows the CE’s own words too, not a CE remark already dealt with', () => {
+    const p = projectAt('ELABORATION');
+    p.dao.revisions = [
+      {
+        userId: 'ce1',
+        from: 'CE',
+        comment: 'Ancienne remarque traitée',
+        date: '2026-01-20T10:00:00Z' as never,
+        treated: true,
+      },
+      {
+        userId: 'ce1',
+        from: 'CE',
+        comment: 'Article 12 du CPS à revoir',
+        date: '2026-02-04T10:00:00Z' as never,
+        treated: false,
+      },
+      {
+        userId: 'sm1',
+        from: 'SM',
+        comment: 'Voir les remarques du CE',
+        date: '2026-02-05T10:00:00Z' as never,
+        treated: false,
+      },
+    ];
+    prepare(p);
+    view(p);
+    const remarks = screen.getAllByRole('region', { name: 'Remarques à traiter' });
+    expect(remarks.map(r => r.textContent)).toEqual([
+      expect.stringContaining('Voir les remarques du CE'),
+      expect.stringContaining('Article 12 du CPS à revoir'),
+    ]);
+    expect(remarks[1].textContent).toContain('transmises par le Service Marché');
+    expect(screen.queryByText('Ancienne remarque traitée')).toBeNull();
+  });
 });
 
 describe('StDaoView: every button (crawler)', () => {
@@ -220,6 +256,53 @@ describe('StDaoView: the draft form', () => {
     await userEvent.click(confirm);
     await settle();
     expect({ sent: sent(p), toasts: [...toastLog] }).toMatchSnapshot();
+  });
+
+  it('resubmitting after a return sends the optional reply with the submission, for the Service Marché', async () => {
+    const p = projectAt('ELABORATION');
+    p.dao.documents.push({
+      id: 'doc-3',
+      name: 'Avis.pdf',
+      url: '#',
+      category: 'Avis de l’appel d’offre',
+      uploadedBy: 'st1',
+    });
+    p.dao.revisions = [
+      { userId: 'sm1', from: 'SM', comment: 'Compléter le CPS', date: '2026-02-05T10:00:00Z' as never, treated: false },
+    ];
+    prepare(p);
+    view(p);
+    await userEvent.click(screen.getAllByRole('button').find(b => /Soumettre/.test(b.textContent || ''))!);
+    await userEvent.type(dialog().getByLabelText(/Réponse aux remarques/), 'CPS complété (article 12)');
+    const confirm = dialog()
+      .getAllByRole('button')
+      .filter(b => !/Annuler|Close|Fermer/.test(b.textContent || '') && !(b as HTMLButtonElement).disabled)
+      .pop()!;
+    await userEvent.click(confirm);
+    await settle();
+    const patch = backend.writes().find(w => w.method === 'PATCH')!.body as {
+      history: { action: string; details?: string }[];
+    };
+    expect(patch.history[0]).toMatchObject({
+      action: 'DAO_SUBMITTED_SM',
+      details: 'Réponse aux remarques : CPS complété (article 12)',
+    });
+  });
+
+  it('a first submission has no reply field', async () => {
+    const p = projectAt('ELABORATION');
+    p.dao.documents.push({
+      id: 'doc-3',
+      name: 'Avis.pdf',
+      url: '#',
+      category: 'Avis de l’appel d’offre',
+      uploadedBy: 'st1',
+    });
+    p.dao.revisions = [];
+    prepare(p);
+    view(p);
+    await userEvent.click(screen.getAllByRole('button').find(b => /Soumettre/.test(b.textContent || ''))!);
+    expect(dialog().queryByLabelText(/Réponse aux remarques/)).toBeNull();
   });
 
   it.each([

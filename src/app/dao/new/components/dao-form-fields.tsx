@@ -4,17 +4,11 @@ import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { FormField } from '@/components/ui/form-field';
 import { DateField } from '@/components/ui/date-field';
+import { isBefore, startOfDay } from 'date-fns';
 import { SearchableSelect, type SearchableOption } from '@/components/ui/searchable-select';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import type { Nature, PassationMode, Priority } from '@/lib/types';
-import {
-  DAO_TITLE_MAX,
-  NATURES,
-  PASSATION_MODES,
-  PRIORITIES,
-  type DaoFormValues,
-  type FormLot,
-} from '@/lib/dao-form';
+import { DAO_TITLE_MAX, NATURES, PASSATION_MODES, PRIORITIES, type DaoFormValues, type FormLot } from '@/lib/dao-form';
 import { LotSection } from './lot-section';
 
 interface DaoFormFieldsProps {
@@ -113,7 +107,20 @@ export function DaoFormFields({
             </Select>
           )}
         </FormField>
-        <FormField id="launch-date" label="Date prévue pour le lancement" required error={errors['launch-date']}>
+        <FormField
+          id="launch-date"
+          label="Date prévue pour le lancement"
+          required
+          error={errors['launch-date']}
+          // Not blocked (paper dossiers are recorded after the fact), but the Échéancier is computed from this date
+          hint={
+            !disabled && values.launchDate && isBefore(startOfDay(values.launchDate), startOfDay(new Date())) ? (
+              <span className="font-medium text-warning-text">
+                Date déjà passée : les jalons de l’échéancier calculés à partir d’elle seront affichés en retard.
+              </span>
+            ) : undefined
+          }
+        >
           <DateField value={values.launchDate} onChange={setLaunchDate} disabled={disabled} />
         </FormField>
       </div>

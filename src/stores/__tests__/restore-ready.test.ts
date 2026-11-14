@@ -19,7 +19,7 @@ const ok: Record<string, unknown> = {
   users: [],
   projects: [{ id: 'p-1', title: 'Projet 1', history: [] }],
   projectMasters: [],
-  'notifications/my-notifications': [],
+  'notifications/my-notifications/feed': { items: [], total: 0, unreadCount: 0 },
 };
 
 vi.mock('@/lib/api', () => ({

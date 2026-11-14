@@ -10,8 +10,9 @@ import { useToast } from '@/hooks/use-toast';
 import { useErrorHandler } from '@/hooks/useErrorHandler';
 import { validateFiles, formatMultipleErrors } from '@/lib/error-handling';
 import { uploadMultipleDocumentsToDao, type StandaloneUploadRequest } from '@/lib/standalone-document-upload-api';
-import { useCurrentUser } from '@/lib/document-ownership-context';
+import { useOptionalCurrentUser } from '@/lib/document-ownership-context';
 import { FileDropZone, FileRow, FileRowList } from '@/components/shared/file-upload';
+import { logger } from '@/lib/logger';
 
 const CATEGORIES: DocumentCategory[] = [
   'CPS',
@@ -63,15 +64,8 @@ export function StandaloneDocumentUploader({
   const { toast } = useToast();
   const { handleApiError, showSuccess } = useErrorHandler();
 
-  // Try to get current user, but handle case where context is not available
-  let currentUser = undefined;
-  try {
-    currentUser = useCurrentUser();
-  } catch (error) {
-    // Context not available, continue without user context
-    // Set to undefined to indicate context is not available (different from null which means no user)
-    currentUser = undefined;
-  }
+  // Undefined outside a DocumentOwnershipProvider (null means no signed-in user)
+  const currentUser = useOptionalCurrentUser();
 
   const [pendingUploads, setPendingUploads] = useState<PendingUpload[]>([]);
   const [isProcessing, setIsProcessing] = useState(false);
@@ -137,7 +131,7 @@ export function StandaloneDocumentUploader({
         showSuccess('Fichier ajouté', description);
       }
     },
-    [toast, onError, currentUser, showSuccess]
+    [toast, onError, currentUser, showSuccess, defaultCategory]
   );
 
   const updatePendingUpload = useCallback((index: number, updates: Partial<PendingUpload>) => {
@@ -192,7 +186,7 @@ export function StandaloneDocumentUploader({
         }
 
         // Log detailed error information for debugging
-        console.error('Document upload failed:', {
+        logger.error('Document upload failed:', {
           fileName: request.file.name,
           fileSize: request.file.size,
           fileType: request.file.type,
@@ -221,14 +215,14 @@ export function StandaloneDocumentUploader({
         });
       }
     } catch (error) {
-      console.error('Upload error:', error);
+      logger.error('Upload error:', error);
       handleApiError(error, 'téléversement des documents');
       onError?.(error instanceof Error ? error.message : 'Erreur inconnue');
     } finally {
       setIsProcessing(false);
       setUploadProgress(null);
     }
-  }, [pendingUploads, daoId, updatePendingUpload, onDocumentAdded, onError, toast, handleApiError]);
+  }, [pendingUploads, daoId, updatePendingUpload, onDocumentAdded, onError, toast, handleApiError, currentUser, showSuccess]);
 
   const clearCompletedUploads = useCallback(() => {
     setPendingUploads(prev => prev.filter(upload => upload.status !== 'success' && upload.status !== 'error'));

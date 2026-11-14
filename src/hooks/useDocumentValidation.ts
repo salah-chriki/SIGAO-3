@@ -5,6 +5,7 @@
  */
 
 import { useCallback, useState, useEffect } from 'react';
+import { logger } from '@/lib/logger';
 
 export type DocumentValidationStatus = 'validated' | 'rejected' | 'pending';
 
@@ -41,7 +42,7 @@ export function useDocumentValidation(projectId: string) {
         const map = new Map(records.map(r => [r.documentId, r]));
         setValidations(map);
       } catch (error) {
-        console.warn('Failed to parse validation records:', error);
+        logger.warn('Failed to parse validation records:', error);
       }
     }
   }, [getStorageKey]);

@@ -139,6 +139,24 @@
     min-width: 0;
   }
 
+  /*
+   * Browser autofill (Chrome, Brave, Edge) paints filled fields grey/blue with its own text colour, so a field the
+   * user typed in looked disabled. Keep the field's own surface and text: the background change is delayed out of
+   * sight (box-shadow is left alone, the focus and error rings use it).
+   */
+  input:-webkit-autofill,
+  input:-webkit-autofill:hover,
+  input:-webkit-autofill:focus,
+  textarea:-webkit-autofill,
+  select:-webkit-autofill {
+    -webkit-text-fill-color: hsl(var(--foreground));
+    caret-color: hsl(var(--foreground));
+    transition: background-color 600000s 0s, color 600000s 0s;
+  }
+  input:autofill {
+    background-color: hsl(var(--card));
+  }
+
   /* The browser's bold is 700, outside the 3-weight scale */
   b,
   strong {
@@ -160,33 +178,51 @@
   /*
    * A slim scrollbar that follows the theme: always visible (users see that there is more to scroll to), not
    * heavier than the content, with a transparent track and a rounded thumb.
+   * It is the default for every scroll box inside the page (panels, dialogs, lists, previews, textareas), not an
+   * opt-in class: a box added later gets it too. `:where()` keeps it at zero specificity, so a component can still
+   * override it. The page's own scrollbar (html) stays the browser's, wide enough to grab.
    * The standard properties cover Firefox and Chromium 121+; the -webkit rules are the fallback for older Safari
-   * and also darken the thumb on hover.
+   * and also darken the thumb on hover. `.scrollbar-themed` is kept as a name for the same thing.
    */
+  :where(body *),
   .scrollbar-themed {
     scrollbar-width: thin;
     scrollbar-color: hsl(var(--muted-foreground) / 0.75) transparent; /* thumb 3.3:1 on muted, 3.5:1 on white (WCAG 1.4.11) */
   }
 
   @supports not (scrollbar-color: auto) {
+    :where(body *)::-webkit-scrollbar,
     .scrollbar-themed::-webkit-scrollbar {
       width: 12px;
       height: 12px;
     }
+    :where(body *)::-webkit-scrollbar-track,
+    :where(body *)::-webkit-scrollbar-corner,
     .scrollbar-themed::-webkit-scrollbar-track,
     .scrollbar-themed::-webkit-scrollbar-corner {
       background: transparent;
     }
+    :where(body *)::-webkit-scrollbar-thumb,
     .scrollbar-themed::-webkit-scrollbar-thumb {
       background-color: hsl(var(--muted-foreground) / 0.75);
       border: 3px solid transparent;
       border-radius: 9999px;
       background-clip: content-box;
     }
+    :where(body *)::-webkit-scrollbar-thumb:hover,
+    :where(body *)::-webkit-scrollbar-thumb:active,
     .scrollbar-themed::-webkit-scrollbar-thumb:hover,
     .scrollbar-themed::-webkit-scrollbar-thumb:active {
       background-color: hsl(var(--muted-foreground));
     }
+  }
+
+  /*
+   * The scroll box of a header panel (Notifications, Alertes): the same height for both, never taller than most of
+   * the screen, so the panel's header stays in view on a phone.
+   */
+  .header-panel-scroll {
+    max-height: min(28rem, 60vh);
   }
 
   .container-responsive {

@@ -68,8 +68,55 @@ export const getUsersPage = (query: UsersPageQuery): Promise<PagedResult<User>> 
 export const getProjectMastersPage = (query: ProjectMastersPageQuery): Promise<PagedResult<ProjectMaster>> =>
   fetchFromApi<PagedResult<ProjectMaster>>(`projectMasters/page?${pageQueryString(query)}`, { cache: 'no-store' });
 
+/** One line of the audit journal (SIGAO-API Controllers/AuditLogsController.cs, Admin only). */
+export interface AuditLogEntry {
+  id: string;
+  timestamp: string;
+  userId: string;
+  userName?: string | null;
+  userEmail?: string | null;
+  userRole?: string | null;
+  operation: string;
+  category: string;
+  resourceType: string;
+  resourceId: string;
+  resourceName?: string | null;
+  result: string;
+  severity: string;
+  clientIpAddress?: string | null;
+  metadata?: string | null;
+}
+
+export interface AuditLogQuery {
+  category?: string;
+  operation?: string;
+  search?: string;
+  from?: string;
+  to?: string;
+  page: number;
+  pageSize: number;
+}
+
+export const getAuditLogs = (query: AuditLogQuery): Promise<PagedResult<AuditLogEntry>> =>
+  fetchFromApi<PagedResult<AuditLogEntry>>(`audit-logs?${pageQueryString(query)}`, { cache: 'no-store' });
+
+export const getAuditOperations = (): Promise<string[]> =>
+  fetchFromApi<string[]>('audit-logs/operations', { cache: 'no-store' });
+
 export const getNotifications = (): Promise<Notification[]> =>
   fetchFromApi<Notification[]>(`notifications/my-notifications`);
+
+/** The header bell's data: the latest notifications (30, the API's default) and the counts of all of them */
+export interface NotificationFeed {
+  items: Notification[];
+  total: number;
+  unreadCount: number;
+}
+
+// The bell used to download every notification ever received (15 MB for a reviewer with 27,000) on each refresh to
+// show 30 and count the unread ones; the API now does both (SIGAO-API perf/round-4)
+export const getNotificationFeed = (): Promise<NotificationFeed> =>
+  fetchFromApi<NotificationFeed>('notifications/my-notifications/feed', { cache: 'no-store' });
 
 export const getUser = (id: string): Promise<User | null> => fetchFromApi<User | null>(`users/${id}`);
 
@@ -92,6 +139,8 @@ export interface ProjectsSummaryQuery {
   nature?: string;
   passationMode?: string;
   priority?: string;
+  /** Column sort (SIGAO-API Utilities/SummarySort): a key, '-' first for descending. Absent: newest first. */
+  sort?: string;
   page?: number;
   /** 0: every matching row (Export) */
   pageSize?: number;
@@ -131,6 +180,27 @@ export const getPendingActionProjects = (): Promise<Project[]> =>
 // Every project in the user's scope with only the fields those views read (same values as GET /projects).
 export const getDashboardProjects = (): Promise<Project[]> =>
   fetchFromApi<Project[]>('projects/dashboard-projects', { cache: 'no-store' });
+
+/** One appel d'offres of /reports/delais (GET /projects/delay-report): only what the milestone delay report reads. */
+export interface DelayReportRow {
+  id: string;
+  name: string;
+  reference?: string | null;
+  directionId: string;
+  divisionId: string;
+  expectedLaunchDate: string;
+  /** Sum of the lots' estimated budgets */
+  estimatedBudget: number;
+  lotCount: number;
+  /** CE validation and milestone entries only, newest first (as in the full project's history) */
+  history: Pick<HistoryEvent, 'action' | 'timestamp' | 'actionDate' | 'marketId'>[];
+  /** The DAO's markets that are not closed, in lot order */
+  markets: { id: string; reference: string; stage: string; awardedAmount: number }[];
+}
+
+// perf/adr/0002: the input of /reports/delais, instead of the full project list
+export const getDelayReport = (): Promise<DelayReportRow[]> =>
+  fetchFromApi<DelayReportRow[]>('projects/delay-report', { cache: 'no-store' });
 
 // The latest events of the user's scope; directionId keeps one direction's (filtered on the server, so a quiet
 // direction still gets its own latest events)

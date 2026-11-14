@@ -1,11 +1,20 @@
-import { KeyRound, Lock, Mail } from 'lucide-react';
-import { DAO_PAGE_FRAME, NEW_DAO_PAGE_FRAME } from '@/lib/page-frames';
+import { KeyRound, Mail } from 'lucide-react';
+import { DAO_PAGE_FRAME, NEW_DAO_PAGE_FRAME, PAGE_STACK } from '@/lib/page-frames';
+import { AUTH_TITLES } from '@/lib/auth-copy';
+import { cn } from '@/lib/utils';
+import { Skeleton } from '@/components/ui/skeleton';
+import { LoadingRegion } from './loading-region';
+import { PageHeaderSkeleton } from './building-blocks';
 import {
+  AlertsPageSkeleton,
+  AuditJournalPageSkeleton,
   AuthCardSkeleton,
   DaoDetailSkeleton,
   DaosPageSkeleton,
   DashboardPageSkeleton,
+  FormCardSkeleton,
   FormPageSkeleton,
+  OrganisationPageSkeleton,
   OverviewPageSkeleton,
   ProfilePageSkeleton,
   ProjectCadreDetailSkeleton,
@@ -14,6 +23,7 @@ import {
   ReportsPageSkeleton,
   SplashSkeleton,
   UsersPageSkeleton,
+  type DaoPanel,
 } from './page-skeletons';
 
 // The skeleton of each route, in one module that both the server (each route's loading.tsx) and the client (withAuth,
@@ -31,10 +41,11 @@ export function NewDaoRouteSkeleton() {
   );
 }
 
-export function DaoRouteSkeleton() {
+/** Without the user (route loading, session check) the Action panel, which most roles open on */
+export function DaoRouteSkeleton({ panel }: { panel?: DaoPanel }) {
   return (
     <main className={DAO_PAGE_FRAME}>
-      <DaoDetailSkeleton />
+      <DaoDetailSkeleton panel={panel} />
     </main>
   );
 }
@@ -46,23 +57,68 @@ export function UserFormRouteSkeleton() {
 // Full-screen pages
 
 export function LoginRouteSkeleton() {
-  return <AuthCardSkeleton label="Chargement de la connexion" fields={2} footer />;
+  return (
+    <AuthCardSkeleton
+      label="Chargement de la connexion"
+      title={AUTH_TITLES.login.title}
+      description={AUTH_TITLES.login.description}
+      fields={2}
+      footer={2}
+    />
+  );
 }
 
 export function ForgotPasswordRouteSkeleton() {
-  return <AuthCardSkeleton label="Chargement de la page" icon={Mail} fields={1} />;
+  return (
+    <AuthCardSkeleton
+      label="Chargement de la page"
+      icon={Mail}
+      title={AUTH_TITLES.forgot.title}
+      description={AUTH_TITLES.forgot.description}
+      fields={1}
+      footer={1}
+    />
+  );
 }
 
 export function ResetPasswordRouteSkeleton() {
-  return <AuthCardSkeleton label="Chargement de la page" icon={Lock} fields={2} />;
+  return (
+    <AuthCardSkeleton
+      label="Chargement de la page"
+      icon={KeyRound}
+      title={AUTH_TITLES.reset.title}
+      description={AUTH_TITLES.reset.description}
+      fields={2}
+      rules
+      footer={1}
+    />
+  );
 }
 
 export function ChangePasswordRouteSkeleton() {
-  return <AuthCardSkeleton label="Chargement de la page" icon={Lock} fields={3} />;
+  return (
+    <AuthCardSkeleton
+      label="Chargement de la page"
+      icon={KeyRound}
+      title={AUTH_TITLES.change.title}
+      description={AUTH_TITLES.change.description}
+      fields={3}
+      rules
+      footer={1}
+    />
+  );
 }
 
+/** In the app frame like the page itself: header with the way back, then the form card (not a sign-in card) */
 export function AdminResetPasswordRouteSkeleton() {
-  return <AuthCardSkeleton label="Chargement de la réinitialisation" icon={KeyRound} fields={2} trailingButton />;
+  return (
+    <LoadingRegion label="Chargement de la réinitialisation" className={PAGE_STACK}>
+      <PageHeaderSkeleton back />
+      <div className="max-w-2xl">
+        <FormCardSkeleton fields={3} />
+      </div>
+    </LoadingRegion>
+  );
 }
 
 /**
@@ -77,7 +133,33 @@ export interface RouteSkeletonEntry {
   match: RegExp;
   frame: RouteFrame;
   render: () => React.ReactNode;
+  /**
+   * What the route's segment layout draws around the page inside <main> (the reports' sub-navigation, the profile's
+   * width), for the session restore, which draws the frame itself before any layout has mounted. withAuth and
+   * loading.tsx render inside the real layout and don't need it.
+   */
+  layout?: (page: React.ReactNode) => React.ReactNode;
 }
+
+/** The reports' sub-navigation (ReportsNav): two links over a bottom border, the current one underlined */
+function ReportsNavSkeleton() {
+  return (
+    <div className="flex gap-1 border-b">
+      {['w-28', 'w-32'].map((width, i) => (
+        <div key={width} className={cn('flex min-h-10 items-center border-b-2 border-transparent px-3', i === 0 && 'border-border')}>
+          <Skeleton className={cn('h-4 rounded-full', width)} />
+        </div>
+      ))}
+    </div>
+  );
+}
+
+const reportsLayout = (page: React.ReactNode) => (
+  <>
+    <ReportsNavSkeleton />
+    {page}
+  </>
+);
 
 // The single map of route → loading skeleton, used by withAuth and the session restore (each loading.tsx renders
 // the same component directly). First match wins, so a child route comes before its parent.
@@ -91,10 +173,18 @@ export const ROUTE_SKELETONS: RouteSkeletonEntry[] = [
   { match: /^\/users\/manage\/?$/, frame: 'main', render: () => <UserFormRouteSkeleton /> },
   { match: /^\/users\/reset-password\/?$/, frame: 'main', render: () => <AdminResetPasswordRouteSkeleton /> },
   { match: /^\/users\/?$/, frame: 'main', render: () => <UsersPageSkeleton /> },
-  { match: /^\/reports\/?$/, frame: 'main', render: () => <ReportsOverviewSkeleton /> },
-  { match: /^\/reports\/delais\/?$/, frame: 'main', render: () => <ReportsPageSkeleton /> },
+  { match: /^\/reports\/?$/, frame: 'main', render: () => <ReportsOverviewSkeleton />, layout: reportsLayout },
+  { match: /^\/reports\/delais\/?$/, frame: 'main', render: () => <ReportsPageSkeleton />, layout: reportsLayout },
   { match: /^\/overview\/?$/, frame: 'main', render: () => <OverviewPageSkeleton /> },
-  { match: /^\/profile\/?$/, frame: 'main', render: () => <ProfilePageSkeleton /> },
+  {
+    match: /^\/profile\/?$/,
+    frame: 'main',
+    render: () => <ProfilePageSkeleton />,
+    layout: page => <div className="w-full max-w-6xl">{page}</div>,
+  },
+  { match: /^\/alertes\/?$/, frame: 'main', render: () => <AlertsPageSkeleton /> },
+  { match: /^\/admin\/journal\/?$/, frame: 'main', render: () => <AuditJournalPageSkeleton /> },
+  { match: /^\/admin\/organisation\/?$/, frame: 'main', render: () => <OrganisationPageSkeleton /> },
   { match: /^\/login\/?$/, frame: 'standalone', render: () => <LoginRouteSkeleton /> },
   { match: /^\/forgot-password\/?$/, frame: 'standalone', render: () => <ForgotPasswordRouteSkeleton /> },
   { match: /^\/reset-password\/?$/, frame: 'standalone', render: () => <ResetPasswordRouteSkeleton /> },

@@ -214,7 +214,12 @@ describe('/daos', () => {
   });
 
   it('« Plus de filtres » shows the year, nature, mode and priority, from the facets, and stays open while one is on', async () => {
-    Object.assign(backend.facets, { natures: ['Fournitures', 'Travaux'], passationModes: ['AO', 'BC'], priorities: ['Moyenne'], launchYears: [2027, 2026] });
+    Object.assign(backend.facets, {
+      natures: ['Fournitures', 'Travaux'],
+      passationModes: ['AO', 'BC'],
+      priorities: ['Moyenne'],
+      launchYears: [2027, 2026],
+    });
     const user = userEvent.setup();
     render(<DaosPage />);
     await screen.findByRole('table');
@@ -310,6 +315,53 @@ describe('/daos', () => {
     await waitFor(() => expect(exports.csv).toHaveBeenCalled());
     expect(exports.csv.mock.calls[0][0]).toHaveLength(120);
     expect(backend.queries.at(-1)).toMatchObject({ pageSize: '0', directionId: 'all' });
+  });
+
+  it('a column header sorts on the server: ascending, descending, then the default order, back to page 1 each time', async () => {
+    const user = userEvent.setup();
+    render(<DaosPage />);
+    await screen.findByRole('table');
+    await user.click(screen.getByRole('button', { name: 'Suivant' }));
+    await waitFor(() => expect(screen.getByText('Page 2 sur 6')).toBeInTheDocument());
+    // the first request has no sort: the default order (newest first)
+    expect(backend.queries[0].sort).toBeUndefined();
+
+    const header = () => within(screen.getByRole('table')).getByRole('columnheader', { name: /Budget/ });
+    const button = () => within(header()).getByRole('button');
+    expect(header()).not.toHaveAttribute('aria-sort');
+    expect(button()).toHaveAttribute('title', 'Trier par budget croissant');
+
+    await user.click(button());
+    await waitFor(() => expect(backend.queries.at(-1)).toMatchObject({ sort: 'budget', page: '1' }));
+    expect(header()).toHaveAttribute('aria-sort', 'ascending');
+
+    await user.click(button());
+    await waitFor(() => expect(backend.queries.at(-1)).toMatchObject({ sort: '-budget', page: '1' }));
+    expect(header()).toHaveAttribute('aria-sort', 'descending');
+
+    await user.click(button());
+    await waitFor(() => expect(header()).not.toHaveAttribute('aria-sort'));
+    expect(backend.queries.at(-1)?.sort).toBeUndefined();
+  });
+
+  it('the sort is read from the URL, kept by « Réinitialiser », and used by Export', async () => {
+    setUrl('/daos?tri=-lancement&direction=dir-b');
+    const user = userEvent.setup();
+    render(<DaosPage />);
+    await screen.findByRole('table');
+    await waitFor(() => expect(backend.queries.at(-1)).toMatchObject({ sort: '-lancement', directionId: 'dir-b' }));
+    expect(within(screen.getByRole('table')).getByRole('columnheader', { name: /Lancement prévu/ })).toHaveAttribute(
+      'aria-sort',
+      'descending'
+    );
+
+    await user.click(screen.getAllByRole('button', { name: /Réinitialiser/ })[0]);
+    await waitFor(() => expect(backend.queries.at(-1)).toMatchObject({ directionId: 'all', sort: '-lancement' }));
+
+    await user.click(screen.getByRole('button', { name: /Exporter/ }));
+    await user.click(await screen.findByRole('menuitem', { name: /CSV/ }));
+    await waitFor(() => expect(exports.csv).toHaveBeenCalled());
+    expect(backend.queries.at(-1)).toMatchObject({ pageSize: '0', sort: '-lancement' });
   });
 
   it('projects without a project master (projectMasterId null) are shown, not an error', async () => {
@@ -414,9 +466,19 @@ describe('the SM’s "Par étape" view', () => {
   });
 
   beforeEach(() => {
-    useAuthStore.setState({ user: { id: 'sm', fullName: 'SM', email: 'sm@x', role: 'SM' } as never, isAuthenticated: true });
+    useAuthStore.setState({
+      user: { id: 'sm', fullName: 'SM', email: 'sm@x', role: 'SM' } as never,
+      isAuthenticated: true,
+    });
     if (!('ResizeObserver' in globalThis))
-      vi.stubGlobal('ResizeObserver', class { observe() {} unobserve() {} disconnect() {} });
+      vi.stubGlobal(
+        'ResizeObserver',
+        class {
+          observe() {}
+          unobserve() {}
+          disconnect() {}
+        }
+      );
   });
 
   it('the list offers the switch to the SM only', async () => {
@@ -426,7 +488,11 @@ describe('the SM’s "Par étape" view', () => {
   });
 
   it('?vue=etapes shows the board from the slim dashboard list, not the paged summary', async () => {
-    backend.board = [boardProject('a', 'VALIDATION_SM'), boardProject('b', 'TENDERING'), boardProject('c', 'EXECUTION')];
+    backend.board = [
+      boardProject('a', 'VALIDATION_SM'),
+      boardProject('b', 'TENDERING'),
+      boardProject('c', 'EXECUTION'),
+    ];
     setUrl('/daos?vue=etapes');
     render(<DaosPage />);
     expect(await screen.findByRole('heading', { name: /Appels d’offres par étape/ })).toBeInTheDocument();

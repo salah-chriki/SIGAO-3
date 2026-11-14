@@ -225,6 +225,18 @@ const CASES: Case[] = [
     true,
   ],
   [
+    'send to CE after its remarks, with a reply to them',
+    'VALIDATION_SM',
+    'ValidationActions.handleSendToCE',
+    [ACTION_DATE, undefined, 'Article 12 revu'],
+    p => {
+      p.dao.revisions = [
+        { userId: 'ce1', from: 'CE', comment: 'Article 12', date: '2026-02-20T10:00:00Z' as never, treated: false },
+      ];
+    },
+    true,
+  ],
+  [
     'return to ST with comments',
     'VALIDATION_SM',
     'ValidationActions.handleReturnToST',

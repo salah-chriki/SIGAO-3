@@ -5,6 +5,7 @@ import { ArrowRight } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { TransitionLink } from '@/components/shared/transition-link';
 import { AlertItem } from '@/components/shared/alert-item';
+import { AlertsDigestSkeleton } from '@/components/ui/loading-skeletons';
 import { useAlertStore } from '@/stores/alert-store';
 import { SUPERVISION_ROLES, type Alert } from '@/lib/alerts';
 import type { User, UserRole } from '@/lib/types';
@@ -35,7 +36,9 @@ export function AlertsDigest({ user }: { user: User }) {
     [alerts, supervision]
   );
 
-  if (!loaded || priority.length === 0) return null;
+  // While loading, the section's shape: the inbox under it used to jump down when the alerts arrived
+  if (!loaded) return <AlertsDigestSkeleton />;
+  if (priority.length === 0) return null;
 
   const headingId = 'alertes-prioritaires';
   return (

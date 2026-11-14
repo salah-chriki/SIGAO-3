@@ -46,11 +46,38 @@ describe('login route', () => {
 });
 
 describe('logout route', () => {
+  afterEach(() => vi.unstubAllGlobals());
+  const signOut = (cookie?: string) =>
+    logout(request('http://app.test/api/auth/logout', { method: 'POST', headers: cookie ? { cookie } : {} }));
+
   it('expires the cookie', async () => {
-    const cookie = (await logout()).headers.get('set-cookie')!;
+    vi.stubGlobal('fetch', vi.fn(async () => Response.json({})));
+    const cookie = (await signOut(`token=${REAL}`)).headers.get('set-cookie')!;
     expect(cookie).toMatch(/token=;/);
     expect(cookie).toMatch(/Max-Age=0/i);
     expect(cookie).toMatch(/HttpOnly/i);
+  });
+
+  // security audit 2026-11-14 (A14-04): the API ends the token's session, it does not live on until it expires
+  it('ends the session on the API with the cookie token', async () => {
+    const fetchMock = vi.fn(async () => Response.json({}));
+    vi.stubGlobal('fetch', fetchMock);
+    await signOut(`token=${REAL}`);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    const [url, init] = fetchMock.mock.calls[0] as unknown as [string, RequestInit];
+    expect(url).toMatch(/\/auth\/logout$/);
+    expect((init.headers as Record<string, string>).Authorization).toBe(`Bearer ${REAL}`);
+  });
+
+  it('still clears the cookie when the API is unreachable, and does not call it without a session', async () => {
+    const failing = vi.fn(async () => {
+      throw new TypeError('fetch failed');
+    });
+    vi.stubGlobal('fetch', failing);
+    expect((await signOut(`token=${REAL}`)).headers.get('set-cookie')).toMatch(/Max-Age=0/i);
+    failing.mockClear();
+    expect((await signOut()).headers.get('set-cookie')).toMatch(/Max-Age=0/i);
+    expect(failing).not.toHaveBeenCalled();
   });
 });
 

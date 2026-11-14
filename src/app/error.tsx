@@ -5,12 +5,14 @@ import Link from 'next/link';
 import { RefreshCw, TriangleAlert } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { StatusPage } from '@/components/layout/status-page';
+import { logger } from '@/lib/logger';
 
 // A page that fails while rendering used to leave a blank screen. This keeps the user in SIGAO with a retry and a
 // way back; what they typed in forms is kept by the local drafts.
 export default function RouteError({ error, reset }: { error: Error & { digest?: string }; reset: () => void }) {
   useEffect(() => {
-    console.error('Page error:', error);
+    // The digest is the id Next.js logs on the server for the same failure: shown to the user, logged here
+    logger.error('Page render failed', { digest: error.digest, path: window.location.pathname }, error);
     document.title = 'Erreur · SIGAO';
   }, [error]);
 

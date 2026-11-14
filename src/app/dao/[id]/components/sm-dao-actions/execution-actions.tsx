@@ -1,7 +1,6 @@
 'use client';
 
 import { Button } from '@/components/ui/button';
-import { CE_FULL_NAME } from '@/lib/organization';
 import { actionDateDisabled } from '@/lib/action-date';
 import {
   Dialog,
@@ -53,15 +52,6 @@ export function ExecutionActions({
     return dates[0];
   }, [project.history]);
 
-  // Find the most recent CE comment from history
-  const recentCeComment = useMemo(() => {
-    // Look for the most recent CE validation with details
-    const ceEvents = project.history
-      .filter(h => h.action.includes('DAO_VALIDATED_CE') && h.details)
-      .sort((a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime());
-
-    return ceEvents.length > 0 ? ceEvents[0] : null;
-  }, [project.history]);
 
   const handleDialogOpen = (open: boolean) => {
     if (!open) {
@@ -77,18 +67,6 @@ export function ExecutionActions({
 
   return (
     <div className="flex flex-col gap-4">
-      {/* {recentCeComment && (
-        <Alert variant="default" className="border-l-4 border-l-info">
-          <AlertTitle>Commentaire du {CE_FULL_NAME}</AlertTitle>
-          <AlertDescription>
-            <p className="font-medium">{recentCeComment.userName} ({recentCeComment.role})</p>
-            <p className="mt-2 italic">"{recentCeComment.details}"</p>
-            <p className="text-xs mt-2 text-muted-foreground">
-              Posté le {formatDateTime(recentCeComment.timestamp, 'd MMMM yyyy')}
-            </p>
-          </AlertDescription>
-        </Alert>
-      )} */}
 
       {suspensionRequested && (
         <Alert variant="warning">
@@ -96,7 +74,7 @@ export function ExecutionActions({
           <Dialog onOpenChange={handleDialogOpen}>
             <DialogTrigger asChild>
               <Button variant="destructive">
-                <Pause className="mr-2" />
+                <Pause />
                 Émettre un Ordre d’Arrêt
               </Button>
             </DialogTrigger>
@@ -119,7 +97,7 @@ export function ExecutionActions({
                           !actionDate && 'text-muted-foreground'
                         )}
                       >
-                        <CalendarIcon className="mr-2 h-4 w-4" />
+                        <CalendarIcon className="h-4 w-4" />
                         {actionDate ? format(actionDate, 'd MMMM yyyy', { locale: fr }) : <span>Choisir une date</span>}
                       </Button>
                     </PopoverTrigger>
@@ -161,7 +139,7 @@ export function ExecutionActions({
           <Dialog onOpenChange={handleDialogOpen}>
             <DialogTrigger asChild>
               <Button variant="success">
-                <Play className="mr-2" />
+                <Play />
                 Reprendre l’Exécution
               </Button>
             </DialogTrigger>
@@ -183,7 +161,7 @@ export function ExecutionActions({
                         !actionDate && 'text-muted-foreground'
                       )}
                     >
-                      <CalendarIcon className="mr-2 h-4 w-4" />
+                      <CalendarIcon className="h-4 w-4" />
                       {actionDate ? format(actionDate, 'd MMMM yyyy', { locale: fr }) : <span>Choisir une date</span>}
                     </Button>
                   </PopoverTrigger>
@@ -219,7 +197,7 @@ export function ExecutionActions({
           <Dialog onOpenChange={handleDialogOpen}>
             <DialogTrigger asChild>
               <Button variant="destructive">
-                <AlertTriangle className="mr-2" />
+                <AlertTriangle />
                 Élaborer une Mise en Demeure
               </Button>
             </DialogTrigger>
@@ -251,7 +229,7 @@ export function ExecutionActions({
                           !actionDate && 'text-muted-foreground'
                         )}
                       >
-                        <CalendarIcon className="mr-2 h-4 w-4" />
+                        <CalendarIcon className="h-4 w-4" />
                         {actionDate ? format(actionDate, 'd MMMM yyyy', { locale: fr }) : <span>Choisir une date</span>}
                       </Button>
                     </PopoverTrigger>

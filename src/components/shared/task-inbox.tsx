@@ -1,7 +1,7 @@
 'use client';
 
 import { useId, useMemo, useState } from 'react';
-import { CheckCircle2, Search, X } from 'lucide-react';
+import { CheckCircle2, ChevronRight, Search, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -41,6 +41,42 @@ const plural = (n: number, one: string, many: string) => `${n} ${n > 1 ? many : 
 
 /** The dossier opened on its Action tab: that is where the task is done. */
 const taskHref = (t: InboxTask) => `/dao/${t.projectId}?tab=action`;
+
+/**
+ * The dossier link, stretched over its whole row or card (the row is `relative`): one destination per row, so the
+ * whole row opens it, while it stays a real link (new tab, copy link) with one tab stop per row. The focus ring is
+ * drawn on the stretched area so it outlines the row. Anything interactive added to a row needs `relative z-10`.
+ */
+const ROW_LINK =
+  'block min-h-6 font-medium text-foreground focus-visible:outline-none after:absolute after:inset-0 after:rounded-md focus-visible:after:ring-2 focus-visible:after:ring-inset focus-visible:after:ring-ring';
+
+/** Below this many tasks the list fits on one screen: no search box, it would only add noise. */
+const SEARCH_FROM = 6;
+
+/**
+ * The dossier's name, the same on every row whether or not it has a reference yet: the reference (muted, mono) then
+ * the title, on at most `lines` lines. Hovering anywhere on the row underlines the title (the row is a `group`).
+ */
+function DossierLink({ task: t, clamp = 'line-clamp-2' }: { task: InboxTask; clamp?: string }) {
+  return (
+    <TransitionLink href={taskHref(t)} className={ROW_LINK}>
+      <span className={clamp} title={t.title}>
+        {t.reference && (
+          <span data-reference className="mr-2 font-mono font-normal text-muted-foreground">
+            {t.reference}
+          </span>
+        )}
+        <span className="underline-offset-4 group-hover:text-primary group-hover:underline">{t.title}</span>
+      </span>
+    </TransitionLink>
+  );
+}
+
+function KindBadge({ task: t }: { task: InboxTask }) {
+  if (t.kind === 'correction') return <StatusBadge tone="danger">Retourné</StatusBadge>;
+  if (t.kind === 'draft') return <StatusBadge tone="neutral">Brouillon</StatusBadge>;
+  return null;
+}
 
 type Filter = 'all' | 'correction' | 'long' | 'draft';
 
@@ -89,8 +125,13 @@ export function TaskInbox({
     () => Object.fromEntries(FILTERS.map(f => [f.id, tasks.filter(f.test).length])) as Record<Filter, number>,
     [tasks]
   );
-  // Only the filters that would show something, so no button leads to an empty list
+  // Only the filters that would show something, so no button leads to an empty list; "Tous" alone filters nothing
   const availableFilters = FILTERS.filter(f => f.id === 'all' || counts[f.id] > 0);
+  const showFilterButtons = availableFilters.length > 1;
+  const showSearch = tasks.length >= SEARCH_FROM || query !== '';
+  const showRoleFilter = showWaitingFor && (roleOptions.length > 1 || role !== 'all');
+  const showDirectionFilter = showWaitingFor && (directionOptions.length > 1 || direction !== 'all');
+  const showToolbar = showFilterButtons || showSearch || showRoleFilter || showDirectionFilter;
 
   const visibleTasks = useMemo(() => {
     const test = FILTERS.find(f => f.id === filter)?.test ?? (() => true);
@@ -126,18 +167,8 @@ export function TaskInbox({
         header: 'Dossier',
         sortValue: t => t.reference ?? t.title,
         cell: t => (
-          <div className="min-w-44 max-w-xl space-y-1">
-            <TransitionLink
-              href={taskHref(t)}
-              className="inline-flex min-h-6 items-center font-medium text-primary underline-offset-4 hover:underline"
-            >
-              {t.reference ? <span className="font-mono">{t.reference}</span> : t.title}
-            </TransitionLink>
-            {t.reference && (
-              <p className="line-clamp-2 font-normal text-muted-foreground" title={t.title}>
-                {t.title}
-              </p>
-            )}
+          <div className="min-w-44 max-w-xl">
+            <DossierLink task={t} />
           </div>
         ),
       },
@@ -149,8 +180,7 @@ export function TaskInbox({
           <div className="min-w-40 space-y-1">
             <div className="flex flex-wrap items-center gap-2">
               <span className="font-medium">{t.action}</span>
-              {t.kind === 'correction' && <StatusBadge tone="danger">Retourné</StatusBadge>}
-              {t.kind === 'draft' && <StatusBadge tone="neutral">Brouillon</StatusBadge>}
+              <KindBadge task={t} />
             </div>
             {t.note && <p className="text-muted-foreground">{t.note}</p>}
           </div>
@@ -166,7 +196,8 @@ export function TaskInbox({
           className: 'whitespace-nowrap',
           cell: t => (
             <p className="font-medium">
-              <abbr title={getRoleFullName(t.waitingFor)} className="no-underline">
+              {/* Above the row link, so its tooltip still shows where the full name is hidden */}
+              <abbr title={getRoleFullName(t.waitingFor)} className="relative z-10 cursor-help no-underline">
                 {getRoleLabel(t.waitingFor)}
               </abbr>
               <span className="block font-normal text-muted-foreground max-2xl:sr-only">
@@ -207,6 +238,19 @@ export function TaskInbox({
           </div>
         ),
     });
+    // A visible sign that the row opens the dossier; the row link itself is the dossier name
+    cols.push({
+      id: 'open',
+      header: <span className="sr-only">Ouvrir</span>,
+      headerLabel: 'Ouvrir',
+      className: 'w-10 px-2',
+      cell: () => (
+        <ChevronRight
+          className="h-4 w-4 text-muted-foreground transition-transform group-hover:translate-x-0.5 group-hover:text-foreground"
+          aria-hidden="true"
+        />
+      ),
+    });
     return cols;
   }, [showWaitingFor, directionNames]);
 
@@ -219,31 +263,33 @@ export function TaskInbox({
           </h2>
           {description && <CardDescription>{description}</CardDescription>}
         </div>
-        {tasks.length > 0 && (
+        {tasks.length > 0 && showToolbar && (
           <div className="flex flex-col gap-3 md:flex-row md:items-end md:justify-between">
-            <div role="group" aria-label="Filtrer les dossiers" className="flex flex-wrap gap-2">
-              {availableFilters.map(f => (
-                <Button
-                  key={f.id}
-                  type="button"
-                  size="sm"
-                  variant={filter === f.id ? 'default' : 'outline'}
-                  aria-pressed={filter === f.id}
-                  onClick={() => setFilter(f.id)}
-                >
-                  {f.label}
-                  <span
-                    className={cn(
-                      'rounded-full px-2 text-xs font-semibold',
-                      filter === f.id ? 'bg-primary-foreground text-primary' : 'bg-muted text-foreground'
-                    )}
+            {showFilterButtons && (
+              <div role="group" aria-label="Filtrer les dossiers" className="flex flex-wrap gap-2">
+                {availableFilters.map(f => (
+                  <Button
+                    key={f.id}
+                    type="button"
+                    size="sm"
+                    variant={filter === f.id ? 'default' : 'outline'}
+                    aria-pressed={filter === f.id}
+                    onClick={() => setFilter(f.id)}
                   >
-                    {counts[f.id]}
-                  </span>
-                </Button>
-              ))}
-            </div>
-            {showWaitingFor && (roleOptions.length > 1 || role !== 'all') && (
+                    {f.label}
+                    <span
+                      className={cn(
+                        'rounded-full px-2 text-xs font-semibold',
+                        filter === f.id ? 'bg-primary-foreground text-primary' : 'bg-muted text-foreground'
+                      )}
+                    >
+                      {counts[f.id]}
+                    </span>
+                  </Button>
+                ))}
+              </div>
+            )}
+            {showRoleFilter && (
               <div className="w-full space-y-1 md:w-48">
                 <Label htmlFor={roleId}>En attente de</Label>
                 <Select value={role} onValueChange={setRole}>
@@ -261,7 +307,7 @@ export function TaskInbox({
                 </Select>
               </div>
             )}
-            {showWaitingFor && (directionOptions.length > 1 || direction !== 'all') && (
+            {showDirectionFilter && (
               <div className="w-full space-y-1 md:w-40">
                 <Label htmlFor={directionId}>Direction</Label>
                 <Select value={direction} onValueChange={setDirection}>
@@ -279,26 +325,28 @@ export function TaskInbox({
                 </Select>
               </div>
             )}
-            <div className="w-full space-y-1 md:w-72">
-              <label htmlFor={searchId} className="text-sm font-medium">
-                Rechercher
-              </label>
-              <div className="relative">
-                <Search
-                  className="pointer-events-none absolute left-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground"
-                  aria-hidden="true"
-                />
-                <Input
-                  id={searchId}
-                  type="search"
-                  value={query}
-                  onChange={e => setQuery(e.target.value)}
-                  placeholder="Référence, intitulé, action…"
-                  className="pl-8"
-                  autoComplete="off"
-                />
+            {showSearch && (
+              <div className="w-full space-y-1 md:ml-auto md:w-72">
+                <label htmlFor={searchId} className="text-sm font-medium">
+                  Rechercher
+                </label>
+                <div className="relative">
+                  <Search
+                    className="pointer-events-none absolute left-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground"
+                    aria-hidden="true"
+                  />
+                  <Input
+                    id={searchId}
+                    type="search"
+                    value={query}
+                    onChange={e => setQuery(e.target.value)}
+                    placeholder="Référence, intitulé, action…"
+                    className="pl-8"
+                    autoComplete="off"
+                  />
+                </div>
               </div>
-            </div>
+            )}
           </div>
         )}
         {filtered && (
@@ -314,23 +362,20 @@ export function TaskInbox({
           pageSize={pageSize}
           renderCard={t => (
             <div className="space-y-2">
-              <div className="flex flex-wrap items-start justify-between gap-2">
-                <TransitionLink
-                  href={taskHref(t)}
-                  className="inline-flex min-h-6 items-center font-medium text-primary underline-offset-4 hover:underline"
-                >
-                  {t.reference ? <span className="font-mono">{t.reference}</span> : t.title}
-                </TransitionLink>
-                <StageBadge stage={t.stage} />
+              <div className="flex items-start gap-2">
+                <div className="min-w-0 flex-1">
+                  <DossierLink task={t} clamp="line-clamp-3" />
+                </div>
+                <ChevronRight className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />
               </div>
-              {t.reference && <p className="text-muted-foreground">{t.title}</p>}
               <p className="flex flex-wrap items-center gap-2 font-medium">
                 {t.action}
-                {t.kind === 'correction' && <StatusBadge tone="danger">Retourné</StatusBadge>}
-                {t.kind === 'draft' && <StatusBadge tone="neutral">Brouillon</StatusBadge>}
+                <KindBadge task={t} />
               </p>
               {t.note && <p className="text-muted-foreground">{t.note}</p>}
-              <p className="text-muted-foreground">
+              <div className="flex flex-wrap items-center gap-x-3 gap-y-2 border-t pt-2 text-muted-foreground">
+                <StageBadge stage={t.stage} />
+                <p>
                 {showWaitingFor && (
                   <>
                     En attente du <span className="font-medium text-foreground">{getRoleFullName(t.waitingFor)}</span>
@@ -349,12 +394,18 @@ export function TaskInbox({
                 ) : (
                   `En attente depuis ${days(t.waitingDays)}`
                 )}
-              </p>
+                </p>
+              </div>
             </div>
           )}
           getRowId={t => t.id}
           caption={title}
-          rowClassName={t => cn(isLongWait(t) && 'bg-warning-subtle')}
+          rowClassName={t =>
+            cn(
+              'group relative cursor-pointer transition-colors hover:bg-muted-subtle',
+              isLongWait(t) && 'bg-warning-subtle hover:bg-warning/20'
+            )
+          }
           emptyState={
             filtered ? (
               <EmptyState

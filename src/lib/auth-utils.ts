@@ -1,3 +1,4 @@
+import { logger } from '@/lib/logger';
 /**
  * Authentication utilities for consistent token handling across the application
  */
@@ -38,7 +39,7 @@ export const getAuthToken = (): string | undefined => {
       return cookieToken;
     }
   } catch (error) {
-    console.warn('Failed to retrieve auth token:', error);
+    logger.warn('Failed to retrieve auth token:', error);
   }
 
   return undefined;
@@ -229,7 +230,7 @@ export function isTokenExpired(token: string): boolean {
     return currentTime >= expirationTime;
   } catch (error) {
     // If we can't parse the token, consider it expired
-    console.warn('Failed to parse token for expiration check:', error);
+    logger.warn('Failed to parse token for expiration check:', error);
     return true;
   }
 }

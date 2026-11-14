@@ -14,7 +14,6 @@ vi.mock('@/stores/auth-store', () => ({
 }));
 
 vi.mock('next/image', () => ({
-  // eslint-disable-next-line @next/next/no-img-element
   default: ({ alt, src }: { alt: string; src: string }) => <img alt={alt} src={src} />,
 }));
 
@@ -46,7 +45,7 @@ describe('StoreProvider', () => {
     renderProvider();
     await act(async () => vi.advanceTimersByTimeAsync(200));
     expect(screen.getByRole('status')).toHaveTextContent('Chargement de votre session…');
-    expect(screen.getByAltText('ONSSA')).toBeInTheDocument();
+    expect(screen.getByAltText(/^ONSSA/)).toBeInTheDocument();
     expect(screen.queryByText("Contenu de l’application")).not.toBeInTheDocument();
   });
 

@@ -103,7 +103,7 @@ export function PublicationActions({
         <ActionDialogWithDate
           triggerButton={
             <Button>
-              <FileSignature className="mr-2 h-4 w-4" />
+              <FileSignature className="h-4 w-4" />
               Signer l’appel d’offres
             </Button>
           }
@@ -120,7 +120,7 @@ export function PublicationActions({
           <ActionDialogWithDate
             triggerButton={
               <Button variant="success" disabled={!hasDgApproval} aria-describedby={!hasDgApproval ? 'publish-blocked' : undefined}>
-                <Megaphone className="mr-2 h-4 w-4" />
+                <Megaphone className="h-4 w-4" />
                 Publier l’appel d’offres
               </Button>
             }
@@ -173,7 +173,7 @@ export function PublicationActions({
         <ActionDialogWithDate
           triggerButton={
             <Button>
-              <Send className="mr-2 h-4 w-4" />
+              <Send className="h-4 w-4" />
               Transmettre à la commission
             </Button>
           }

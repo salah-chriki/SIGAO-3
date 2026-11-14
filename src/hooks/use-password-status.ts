@@ -4,6 +4,7 @@ import { useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { useAuthStore } from '@/stores/auth-store';
 import { getApiBaseUrl } from '@/lib/api-config';
+import { logger } from '@/lib/logger';
 
 export function usePasswordStatus() {
   const router = useRouter();
@@ -26,7 +27,7 @@ export function usePasswordStatus() {
           }
         }
       } catch (error) {
-        console.warn('Failed to check password status:', error);
+        logger.warn('Failed to check password status:', error);
       }
     };
 
