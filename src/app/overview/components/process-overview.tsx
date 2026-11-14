@@ -62,7 +62,7 @@ export function ProcessOverview({ description, exportFileName }: ProcessOverview
   const [sortConfig, setSortConfig] = useState<SortConfig>({ key: 'direction', direction: 'asc' });
   // Most divisions have no dossier at a given time: their rows of zeros (40 of 41 on the audit data) buried the
   // ones that matter. Hidden by default; the switch brings them back, and the export always has every row.
-  const [onlyActive, setOnlyActive] = useState(true);
+  const [onlyActive, setOnlyActive] = useState(false);
 
   useEffect(() => {
     if (!_summaryHydrated) {
@@ -282,7 +282,7 @@ export function ProcessOverview({ description, exportFileName }: ProcessOverview
       <PageHeader title="Suivi des processus" description={description} />
       <Card>
         <CardContent className="space-y-6">
-          <div className="flex flex-col flex-wrap gap-4 rounded-lg border bg-muted-subtle p-4 md:flex-row md:items-center md:justify-between">
+          <div className="flex flex-col flex-wrap gap-4 rounded-md border bg-muted-subtle p-4 md:flex-row md:items-center md:justify-between">
             <div className="flex w-full min-w-0 items-center gap-4 md:w-auto">
               <SlidersHorizontal className="size-5 shrink-0 text-muted-foreground" aria-hidden="true" />
               <div className="flex min-w-0 flex-1 items-center gap-2">
@@ -347,7 +347,7 @@ export function ProcessOverview({ description, exportFileName }: ProcessOverview
                 </>
               )}
             </p>
-            <Table containerClassName="rounded-lg border" scrollLabel="Dossiers par direction, division et étape">
+            <Table containerClassName="rounded-md border" scrollLabel="Dossiers par direction, division et étape">
               <TableHeader>
                 <TableRow>
                   <SortableHeader sortKey="direction">Direction</SortableHeader>

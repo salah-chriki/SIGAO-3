@@ -64,7 +64,7 @@ export function RecentActivity({ history, onShowMore, loadingMore, filtered }: R
                     <p className="text-muted-foreground">
                       <TransitionLink
                         href={`/dao/${event.projectId}`}
-                        className="text-primary underline underline-offset-4"
+                        className="text-primary-text underline underline-offset-4"
                       >
                         {event.projectName || 'Ouvrir le dossier'}
                       </TransitionLink>

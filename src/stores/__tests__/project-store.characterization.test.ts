@@ -132,7 +132,7 @@ describe('reads and their hydration flags', () => {
     expect(store()._summaryError).toBe('Invalid data format at index 1 - data does not match ProjectSummary interface');
   });
 
-  it('fetchProjectActors: cached per project id; a failure gives []', async () => {
+  it('fetchProjectActors: cached per project id; a failure is passed on', async () => {
     backend.responses['projects/p1/access'] = [{ id: 'u1' }];
     backend.responses['projects/p2/access'] = [{ id: 'u2' }];
     expect(await store().fetchProjectActors('p1')).toEqual([{ id: 'u1' }]);
@@ -140,7 +140,7 @@ describe('reads and their hydration flags', () => {
     expect(await store().fetchProjectActors('p2')).toEqual([{ id: 'u2' }]);
     expect(reads()).toEqual(['projects/p1/access', 'projects/p2/access']);
     backend.failWith['projects/p3/access'] = GENERIC();
-    expect(await store().fetchProjectActors('p3')).toEqual([]);
+    await expect(store().fetchProjectActors('p3')).rejects.toBeDefined();
     expect(store()._projectActorsId).toBe('p2');
   });
 });

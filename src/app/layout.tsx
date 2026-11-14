@@ -52,9 +52,9 @@ export default async function RootLayout({
         <link rel="preconnect" href={apiHost} />
         <link rel="dns-prefetch" href={apiHost} />
         {/* Optimize rendering */}
-        <meta name="color-scheme" content="light dark" />
-        {/* design-token-ignore: a meta tag needs a literal colour (browser chrome) */}
-        <meta name="theme-color" content="#1a2332" />
+        <meta name="color-scheme" content="light" />
+        {/* design-token-ignore: a meta tag needs a literal colour (browser chrome), same as --background */}
+        <meta name="theme-color" content="#fcfdff" />
       </head>
       <body className={cn('font-body antialiased', inter.variable, jetbrainsMono.variable)} suppressHydrationWarning>
         <StoreProvider>

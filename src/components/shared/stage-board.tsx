@@ -8,6 +8,7 @@ import { useDirectionStore } from '@/stores/direction-store';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { EmptyState } from '@/components/ui/empty-state';
 import { StatusBadge } from '@/components/ui/status-badge';
 import { DashboardSectionSkeleton } from '@/components/ui/loading-skeletons';
@@ -103,12 +104,12 @@ function BoardColumn({ stage, items, abbr }: { stage: ProjectStage; items: Board
           {items.length}
         </span>
         {forSm > 0 && (
-          <span className="rounded-full bg-primary-subtle px-2 text-xs font-semibold text-primary-text">
+          <span className="rounded-sm bg-primary-subtle px-2 text-xs font-semibold text-primary-text">
             {forSm} pour vous
           </span>
         )}
       </div>
-      <div className="flex-1 space-y-3 rounded-lg bg-muted-subtle p-3">
+      <div className="flex-1 space-y-3 rounded-md bg-muted-subtle p-3">
         {items.length === 0 ? (
           <p className="py-6 text-center text-sm text-muted-foreground">Aucun dossier à cette étape</p>
         ) : (
@@ -142,10 +143,12 @@ export function StageBoard() {
   const { directions } = useDirectionStore();
   const [query, setQuery] = useState('');
   const [onlyMine, setOnlyMine] = useState(false);
+  const [directionFilter, setDirectionFilter] = useState('all');
   const scroller = useRef<HTMLDivElement>(null);
   const [canPrev, setCanPrev] = useState(false);
   const [canNext, setCanNext] = useState(false);
   const searchId = useId();
+  const directionId = useId();
 
   const abbr = useMemo(() => new Map(directions.map(d => [d.id, d.abbreviation || d.name])), [directions]);
 
@@ -167,6 +170,7 @@ export function StageBoard() {
     const words = searchWords(query);
     return items.filter(({ project, waitingOn }) => {
       if (onlyMine && !waitingOn.includes('SM')) return false;
+      if (directionFilter !== 'all' && project.directionId !== directionFilter) return false;
       return matchesSearch(words, [
         project.dao?.reference,
         project.dao?.title,
@@ -174,7 +178,16 @@ export function StageBoard() {
         abbr.get(project.directionId),
       ]);
     });
-  }, [items, query, onlyMine, abbr]);
+  }, [items, query, onlyMine, directionFilter, abbr]);
+
+  // Only the directions that have a dossier on the board
+  const directionOptions = useMemo(
+    () =>
+      [...new Set(items.map(i => i.project.directionId).filter((id): id is string => !!id))]
+        .map(id => ({ id, label: abbr.get(id) ?? id }))
+        .sort((a, b) => a.label.localeCompare(b.label, 'fr')),
+    [items, abbr]
+  );
 
   const mineCount = useMemo(() => items.filter(i => i.waitingOn.includes('SM')).length, [items]);
 
@@ -205,6 +218,12 @@ export function StageBoard() {
   if (!loaded) return <DashboardSectionSkeleton variant="board" />;
 
   const filteredOut = filtered.length !== items.length;
+  const isFiltered = onlyMine || directionFilter !== 'all' || query.trim() !== '';
+  const resetFilters = () => {
+    setOnlyMine(false);
+    setDirectionFilter('all');
+    setQuery('');
+  };
 
   return (
     <section aria-labelledby="sm-board">
@@ -254,6 +273,26 @@ export function StageBoard() {
                 </Button>
               ))}
             </div>
+            {directionOptions.length > 1 && (
+              <div className="w-full space-y-1 md:w-48">
+                <label htmlFor={directionId} className="text-sm font-medium">
+                  Direction
+                </label>
+                <Select value={directionFilter} onValueChange={setDirectionFilter}>
+                  <SelectTrigger id={directionId}>
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="all">Toutes les directions</SelectItem>
+                    {directionOptions.map(d => (
+                      <SelectItem key={d.id} value={d.id}>
+                        {d.label}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+            )}
             <div className="w-full space-y-1 md:w-72">
               <label htmlFor={searchId} className="text-sm font-medium">
                 Rechercher dans le tableau
@@ -275,10 +314,15 @@ export function StageBoard() {
               </div>
             </div>
           </div>
-          {filteredOut && (
+          {(filteredOut || isFiltered) && (
             <p className="text-sm text-muted-foreground" aria-live="polite">
               {filtered.length} dossier{filtered.length > 1 ? 's' : ''} affiché{filtered.length > 1 ? 's' : ''} sur{' '}
               {items.length}
+              {isFiltered && (
+                <Button type="button" variant="ghost" size="sm" className="ml-2" onClick={resetFilters}>
+                  Réinitialiser les filtres
+                </Button>
+              )}
             </p>
           )}
         </CardHeader>

@@ -9,6 +9,7 @@ import { categorizeError } from '@/lib/error-handling';
 import { amountToFormText } from '@/lib/dao-form';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
+import { StatusBadge } from '@/components/ui/status-badge';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { EMPTY_CELL, Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogClose } from '@/components/ui/dialog';
@@ -528,7 +529,11 @@ export function NewAwardActions({ project }: NewAwardActionsProps) {
                 return (
                   <TableRow key={lot.id ?? lot.lotNumber}>
                     <TableCell className="font-medium tabular-nums">{lot.lotNumber}</TableCell>
-                    <TableCell className="min-w-40 font-medium">{lot.title}</TableCell>
+                    <TableCell className="min-w-40 max-w-sm font-medium">
+                      <span className="line-clamp-2" title={lot.title}>
+                        {lot.title}
+                      </span>
+                    </TableCell>
                     <TableCell className="hidden max-w-64 xl:table-cell">
                       <p className="line-clamp-2 text-muted-foreground" title={lot.description}>
                         {lot.description || EMPTY_CELL}
@@ -536,23 +541,14 @@ export function NewAwardActions({ project }: NewAwardActionsProps) {
                     </TableCell>
                     <TableCell numeric>{formatAmount(lot.estimatedBudget)}</TableCell>
                     <TableCell>
+                      {/* StatusBadge like every workflow status: text, icon and tone (« En attente » had no icon) */}
                       {lotStatus === 'awarded' && (
-                        <Badge variant="success" className="whitespace-nowrap">
-                          <Trophy className="h-3 w-3" aria-hidden="true" />
+                        <StatusBadge tone="success" icon={Trophy}>
                           Attribué
-                        </Badge>
+                        </StatusBadge>
                       )}
-                      {lotStatus === 'unsuccessful' && (
-                        <Badge variant="destructive" className="whitespace-nowrap">
-                          <XCircle className="h-3 w-3" aria-hidden="true" />
-                          Infructueux
-                        </Badge>
-                      )}
-                      {lotStatus === 'waiting' && (
-                        <Badge variant="secondary" className="whitespace-nowrap">
-                          En attente
-                        </Badge>
-                      )}
+                      {lotStatus === 'unsuccessful' && <StatusBadge tone="danger">Infructueux</StatusBadge>}
+                      {lotStatus === 'waiting' && <StatusBadge tone="pending">En attente</StatusBadge>}
                     </TableCell>
                     <TableCell className="text-right">
                       {lotStatus === 'unsuccessful' ? (
@@ -630,7 +626,7 @@ export function NewAwardActions({ project }: NewAwardActionsProps) {
 
                   <Separator />
 
-                  <div className="bg-primary-subtle p-4 rounded-lg space-y-3">
+                  <div className="bg-primary-subtle p-4 rounded-md space-y-3">
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <span className="min-w-0 break-words font-semibold text-lg">{awardedBid.companyName}</span>
                       <Badge variant="outline">

@@ -207,7 +207,7 @@ export default function TpDaoView({ project, user }: TpDaoViewProps) {
               <Card className="overflow-hidden">
                 <CardHeader>
                   <div className="flex items-center gap-3">
-                    <div className="p-2 bg-primary-subtle rounded-lg">
+                    <div className="p-2 bg-primary-subtle rounded-md">
                       <MessageSquare className="h-5 w-5 text-primary" />
                     </div>
                     <div className="space-y-1">
@@ -220,7 +220,7 @@ export default function TpDaoView({ project, user }: TpDaoViewProps) {
                   <div className="space-y-2">
                     <Label htmlFor="comments" className="text-sm font-semibold flex items-center justify-between">
                       <span>Raison du rejet (si applicable)</span>
-                      <span className="text-xs uppercase tracking-wide text-muted-foreground font-semibold bg-muted px-2 py-1 rounded">
+                      <span className="text-xs uppercase tracking-wide text-muted-foreground font-semibold bg-muted px-2 py-1 rounded-sm">
                         Obligatoire pour le rejet
                       </span>
                     </Label>

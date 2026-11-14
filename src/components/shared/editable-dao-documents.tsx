@@ -999,7 +999,7 @@ function EditableDaoDocumentsV1({
                       <h2 id="upload-section-heading" className="text-lg font-semibold text-foreground">
                         Ajouter des documents à l’appel d’offres
                       </h2>
-                      <div className="flex items-start gap-3 text-sm text-primary-text bg-primary-subtle p-4 rounded-lg border border-primary-border">
+                      <div className="flex items-start gap-3 text-sm text-primary-text bg-primary-subtle p-4 rounded-md border border-primary-border">
                         <Settings className="h-5 w-5 flex-shrink-0 mt-1" aria-hidden="true" />
                         <div className="flex-1">
                           <p className="font-medium mb-1">Information importante</p>
@@ -1151,7 +1151,7 @@ function EditableDaoDocumentsV1({
             {selectedDocument && (
               <div className="space-y-6">
                 {/* Document Header */}
-                <div className="flex items-start gap-4 p-4 bg-muted-subtle rounded-lg">
+                <div className="flex items-start gap-4 p-4 bg-muted-subtle rounded-md">
                   <div className="flex-shrink-0">
                     {React.createElement(getFileIcon(selectedDocument.name), {
                       className: 'h-6 w-6 text-muted-foreground',
@@ -1201,14 +1201,14 @@ function EditableDaoDocumentsV1({
                   {selectedDocument.id && (
                     <div>
                       <label className="text-sm font-medium text-muted-foreground">ID du document</label>
-                      <p className="mt-1 text-sm font-mono bg-muted-subtle px-2 py-1 rounded">{selectedDocument.id}</p>
+                      <p className="mt-1 text-sm font-mono bg-muted-subtle px-2 py-1 rounded-sm">{selectedDocument.id}</p>
                     </div>
                   )}
 
                   {selectedDocument.url && selectedDocument.url !== '#' && (
                     <div>
                       <label className="text-sm font-medium text-muted-foreground">URL</label>
-                      <p className="mt-1 text-sm font-mono bg-muted-subtle px-2 py-1 rounded break-all">
+                      <p className="mt-1 text-sm font-mono bg-muted-subtle px-2 py-1 rounded-sm break-all">
                         {selectedDocument.url}
                       </p>
                     </div>
@@ -1510,7 +1510,7 @@ function EditableDaoDocumentsV1({
                 </div>
 
                 {/* Important Notice */}
-                <div className="p-2 bg-warning-subtle border border-warning-border rounded">
+                <div className="p-2 bg-warning-subtle border border-warning-border rounded-md">
                   <div className="flex items-start gap-2">
                     <AlertTriangle className="h-3 w-3 text-warning-text mt-1" />
                     <div className="text-xs text-warning-text">

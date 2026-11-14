@@ -82,7 +82,7 @@ export function AdminOverrideDialog({
           </AlertDialogDescription>
 
           <div className="space-y-4">
-            <div className="flex items-start gap-2 p-3 bg-warning-subtle rounded-lg border border-warning-border">
+            <div className="flex items-start gap-2 p-3 bg-warning-subtle rounded-md border border-warning-border">
               <AlertTriangle className="h-4 w-4 text-warning-text mt-1 flex-shrink-0" />
               <div className="text-sm">
                 <div className="font-medium text-warning-text mb-1">Action d’administrateur requise</div>

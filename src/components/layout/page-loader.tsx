@@ -85,7 +85,7 @@ export function PageLoader() {
     >
       <div
         className={cn(
-          'relative h-full origin-left bg-primary shadow-[0_0_8px_hsl(var(--primary)/0.6)]',
+          'relative h-full origin-left bg-primary',
           // No width animation when resetting to 0, so the next load starts from the left, not backwards
           phase === 'idle' ? 'transition-none' : 'transition-[width] ease-out motion-reduce:transition-none'
         )}
@@ -94,7 +94,7 @@ export function PageLoader() {
           transitionDuration: phase === 'finishing' ? `${FINISH_MS}ms` : `${TRICKLE_MS}ms`,
         }}
       >
-        {/* The bright tip, so a slow load still reads as moving */}
+        {/* The bright tip, so a slow load still reads as moving. design-token-ignore: a see-through fade needs alpha */}
         <span className="absolute right-0 top-0 h-full w-24 bg-gradient-to-r from-transparent to-primary-foreground/50 motion-reduce:hidden" />
       </div>
     </div>

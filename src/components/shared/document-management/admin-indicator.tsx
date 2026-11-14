@@ -50,7 +50,7 @@ export function AdminIndicator({
           <TooltipTrigger asChild>
             <div
               className={cn(
-                'inline-flex items-center gap-1 px-2 py-1 rounded-full text-xs font-medium',
+                'inline-flex items-center gap-1 px-2 py-1 rounded-sm text-xs font-medium',
                 destructive
                   ? 'bg-destructive-subtle text-destructive border border-destructive-border'
                   : 'bg-warning-subtle text-warning-text border border-warning-border',

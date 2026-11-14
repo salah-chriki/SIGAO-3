@@ -45,7 +45,7 @@ export function SortableHead({
         onClick={() => onSort(sortKey)}
         title={next}
         className={cn(
-          '-mx-1 inline-flex items-center gap-1 rounded-sm px-1 py-1 font-medium hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
+          '-mx-1 inline-flex items-center gap-1 whitespace-nowrap rounded-sm px-1 py-1 font-medium hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
           align === 'right' && 'flex-row-reverse',
           active && 'text-foreground'
         )}

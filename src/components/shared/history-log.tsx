@@ -6,6 +6,7 @@ import { ArrowDownUp, History, Package, Search, X } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { StageBadge, StatusBadge } from '@/components/ui/status-badge';
 import { EmptyState } from '@/components/ui/empty-state';
 import type { HistoryEvent, ProjectStage, Market, UserRole } from '@/lib/types';
@@ -65,6 +66,7 @@ export const HistoryLog = React.memo(function HistoryLog({
 
   const [scope, setScope] = useState<string>(ALL);
   const [query, setQuery] = useState('');
+  const [actor, setActor] = useState(ALL);
   const [newestFirst, setNewestFirst] = useState(true);
   const [shown, setShown] = useState(PAGE);
 
@@ -106,6 +108,7 @@ export const HistoryLog = React.memo(function HistoryLog({
     const words = searchWords(query);
     const filtered = history.filter(event => {
       if (stage && event.stage !== stage) return false;
+      if (actor !== ALL && event.userId !== actor) return false;
       if (scope === AO && event.marketId) return false;
       if (scope !== ALL && scope !== AO && event.marketId !== scope) return false;
       return matchesSearch(words, [
@@ -119,7 +122,14 @@ export const HistoryLog = React.memo(function HistoryLog({
       const diff = new Date(a.timestamp).getTime() - new Date(b.timestamp).getTime();
       return newestFirst ? -diff : diff;
     });
-  }, [history, scope, query, newestFirst, marketNames, stage]);
+  }, [history, scope, query, newestFirst, marketNames, stage, actor]);
+
+  // Who acted in this dossier (shown when more than one person did)
+  const actors = useMemo(() => {
+    const byId = new Map<string, string>();
+    for (const h of history) if (h.userId && !byId.has(h.userId)) byId.set(h.userId, who(h));
+    return [...byId].map(([id, label]) => ({ id, label })).sort((a, b) => a.label.localeCompare(b.label, 'fr'));
+  }, [history]);
 
   const days = useMemo(() => {
     const groups: { key: string; date: Date | string; events: HistoryEvent[] }[] = [];
@@ -136,7 +146,7 @@ export const HistoryLog = React.memo(function HistoryLog({
     return null;
   }
 
-  const filtering = query.trim() !== '' || scope !== ALL || !!stage;
+  const filtering = query.trim() !== '' || scope !== ALL || actor !== ALL || !!stage;
 
   return (
     <Card>
@@ -174,7 +184,30 @@ export const HistoryLog = React.memo(function HistoryLog({
                   ))}
                 </div>
               )}
-              <div className="flex gap-2 lg:ml-auto">
+              <div className="flex flex-wrap gap-2 lg:ml-auto">
+                {actors.length > 1 && (
+                  <div className="w-full sm:w-56">
+                    <Select
+                      value={actor}
+                      onValueChange={value => {
+                        setActor(value);
+                        setShown(PAGE);
+                      }}
+                    >
+                      <SelectTrigger aria-label="Filtrer par personne">
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value={ALL}>Toutes les personnes</SelectItem>
+                        {actors.map(a => (
+                          <SelectItem key={a.id} value={a.id}>
+                            {a.label}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </div>
+                )}
                 <div className="relative min-w-0 flex-1 lg:w-80 lg:flex-none">
                   <label htmlFor={searchId} className="sr-only">
                     Rechercher dans l’historique
@@ -239,6 +272,7 @@ export const HistoryLog = React.memo(function HistoryLog({
                     onClick={() => {
                       setQuery('');
                       setScope(ALL);
+                      setActor(ALL);
                       if (stage) clearStage();
                     }}
                   >

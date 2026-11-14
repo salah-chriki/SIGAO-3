@@ -56,7 +56,7 @@ const ROW =
 function MilestoneList({ milestones, label }: { milestones: ScheduleMilestone[]; label: string }) {
   const nextIndex = milestones.findIndex(m => m.status !== 'not_required' && !m.actualDate);
   return (
-    <div className="rounded-lg border">
+    <div className="rounded-md border">
       <div
         className={cn(ROW, 'hidden border-b bg-muted px-4 py-2 text-xs font-semibold text-muted-foreground md:grid')}
         aria-hidden="true"
@@ -143,7 +143,7 @@ function ScheduleSummary({ milestones }: { milestones: ScheduleMilestone[] }) {
     .filter(m => !m.actualDate && m.plannedDate)
     .sort((a, b) => a.plannedDate!.getTime() - b.plannedDate!.getTime())[0];
 
-  const tile = 'rounded-lg border bg-card p-3';
+  const tile = 'rounded-md border bg-card p-3';
   return (
     <dl className="grid grid-cols-2 gap-3 sm:grid-cols-3">
       <div className={tile}>

@@ -165,8 +165,9 @@ export const useProjectStore = create<ProjectState>((set, get) => ({
       set({ projectActors: actors || [], _projectActorsHydrated: true, _projectActorsId: projectId });
       return actors || [];
     } catch (error) {
+      // Passed on: the actors table says it failed (an empty list read « Aucun acteur identifié »)
       logger.error('Error fetching project actors:', error);
-      return [];
+      throw error;
     }
   },
   fetchRecentHistory: async () => {

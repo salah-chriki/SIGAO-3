@@ -44,13 +44,13 @@ export function ManagementHeader({ managementMode, documentsCount, onModeChange,
 
   return (
     <header
-      className={`space-y-3 p-3 rounded-lg ${content.bgColor}`}
+      className={`space-y-3 p-3 rounded-md ${content.bgColor}`}
       role="banner"
       aria-labelledby="management-header-title"
     >
       <div className="flex items-center justify-between gap-3 flex-wrap">
         <div className="flex items-center gap-3 min-w-0 flex-1">
-          <div className={`p-2 rounded-lg bg-card shadow-sm ${content.color}`}>
+          <div className={`p-2 rounded-md bg-card shadow-sm ${content.color}`}>
             <IconComponent className="h-5 w-5" aria-hidden="true" />
           </div>
           <div className="min-w-0 flex-1">

@@ -22,6 +22,11 @@ export interface TableProps extends React.HTMLAttributes<HTMLTableElement> {
    * Pair it with the `table-fit-screen` class, the CSS fallback used before the first measurement.
    */
   fitScreen?: boolean;
+  /**
+   * A new page, sort or filter is loading: the rows on screen are the previous ones. They stay (no jump in height or
+   * column widths) but are dimmed, and `aria-busy` tells screen readers they are about to change.
+   */
+  busy?: boolean;
 }
 
 /** Never shorter than this, so the table stays usable on small screens and at 200 % zoom (WCAG 1.4.10). */
@@ -93,7 +98,7 @@ function useOverflowing(ref: React.RefObject<HTMLDivElement | null>) {
 }
 
 const Table = React.forwardRef<HTMLTableElement, TableProps>(
-  ({ className, containerClassName, scrollLabel, fitScreen = false, ...props }, ref) => {
+  ({ className, containerClassName, scrollLabel, fitScreen = false, busy, ...props }, ref) => {
     const containerRef = React.useRef<HTMLDivElement>(null);
     useFitScreen(containerRef, fitScreen);
     const overflowing = useOverflowing(containerRef);
@@ -112,7 +117,16 @@ const Table = React.forwardRef<HTMLTableElement, TableProps>(
         {...(focusable ? { role: 'region', 'aria-label': scrollLabel ?? 'Tableau défilant', tabIndex: 0 } : {})}
       >
         {/* tabular-nums: digits keep the same width, so amounts and dates line up down a column */}
-        <table ref={ref} className={cn('w-full caption-bottom text-sm tabular-nums', className)} {...props} />
+        <table
+          ref={ref}
+          aria-busy={busy || undefined}
+          className={cn(
+            'w-full caption-bottom text-sm tabular-nums [&>tbody]:transition-opacity',
+            busy && '[&>tbody]:opacity-60',
+            className
+          )}
+          {...props}
+        />
       </div>
     );
   }

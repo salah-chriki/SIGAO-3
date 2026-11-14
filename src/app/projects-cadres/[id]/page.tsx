@@ -1,6 +1,6 @@
 'use client';
 
-import { useParams, useRouter } from 'next/navigation';
+import { useParams } from 'next/navigation';
 import { useProjectMasterStore } from '@/stores/project-master-store';
 import { useProjectStore } from '@/stores/project-store';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -19,7 +19,8 @@ import {
 } from 'lucide-react';
 import { EMPTY_CELL, Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { OrgUnit } from '@/components/shared/org-unit';
-import { useMemo, type MouseEvent as ReactMouseEvent } from 'react';
+import { useMemo } from 'react';
+import { LaunchDate, LinkRow, Reference, WaitingCell, waitingOf } from '@/components/shared/dao-table-cells';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { TransitionLink } from '@/components/shared/transition-link';
 import { DaoDocumentList } from '@/components/shared/dao-document-list';
@@ -50,17 +51,6 @@ function ProjectCadreDetailPage() {
   const { user } = useAuthStore();
   const { directions } = useDirectionStore();
   const { divisions } = useDivisionStore();
-  const router = useRouter();
-
-  // The whole row opens the DAO with the mouse, like on /daos; the title stays the link for the keyboard and screen
-  // readers. Clicks on the row's own links and buttons, inside the documents dialog (a portal, whose events still
-  // bubble through React) or that end a text selection are left alone.
-  const openRow = (event: ReactMouseEvent<HTMLTableRowElement>, daoId: string) => {
-    const target = event.target as HTMLElement;
-    if (!event.currentTarget.contains(target) || target.closest('a, button')) return;
-    if (window.getSelection()?.toString()) return;
-    router.push(`/dao/${daoId}`);
-  };
 
   const directionMap = useMemo(() => new Map(directions.map(d => [d.id, d.abbreviation])), [directions]);
   const divisionMap = useMemo(() => new Map(divisions.map(d => [d.id, d.abbreviation])), [divisions]);
@@ -71,6 +61,7 @@ function ProjectCadreDetailPage() {
 
   const projectMaster = projectMasters.find(pm => pm.id === id);
   const associatedProjects = projects.filter(p => p.projectMasterId === id);
+  const now = new Date();
 
   // The projects are loaded at session start: until they are, "not found" would be a guess
   if (!projectMaster && !projectMastersLoaded && projectMastersLoading) {
@@ -207,13 +198,16 @@ function ProjectCadreDetailPage() {
               onRetry={() => window.location.reload()}
             />
           ) : associatedProjects.length > 0 ? (
-            // The same columns, in the same order and style, as the /daos list (no initiator there either)
+            // The /daos columns that matter within one project, in the same order and style: who the dossier waits
+            // on and the planned launch included (the project and its direction are the page's own)
             <Table containerClassName="rounded-md border" scrollLabel="Appels d’offres associés">
               <TableHeader>
                 <TableRow>
                   <TableHead>Référence</TableHead>
                   <TableHead>Titre</TableHead>
                   <TableHead>Étape</TableHead>
+                  <TableHead className="whitespace-nowrap">En attente de</TableHead>
+                  <TableHead className="hidden whitespace-nowrap lg:table-cell">Lancement prévu</TableHead>
                   <TableHead className="hidden sm:table-cell">Documents</TableHead>
                   <TableHead numeric>Budget (MAD)</TableHead>
                 </TableRow>
@@ -221,9 +215,10 @@ function ProjectCadreDetailPage() {
               <TableBody>
                 {associatedProjects.map(p => {
                   return (
-                    <TableRow key={p.id} className="cursor-pointer" onClick={event => p.id && openRow(event, p.id)}>
-                      <TableCell className="whitespace-nowrap font-mono text-muted-foreground">
-                        {p.dao.reference || EMPTY_CELL}
+                    // Clicks inside the documents dialog (a portal) are left alone by LinkRow
+                    <LinkRow key={p.id} href={`/dao/${p.id}`}>
+                      <TableCell className="min-w-28 max-w-44 text-muted-foreground">
+                        <Reference value={p.dao.reference} />
                       </TableCell>
                       <TableCell className="min-w-48 max-w-md font-medium">
                         <TransitionLink href={`/dao/${p.id}`} className="line-clamp-2 hover:underline" title={p.name}>
@@ -232,6 +227,12 @@ function ProjectCadreDetailPage() {
                       </TableCell>
                       <TableCell>
                         <StageBadge stage={p.stage} />
+                      </TableCell>
+                      <TableCell className="min-w-28">
+                        <WaitingCell waiting={waitingOf(p, user.role, now)} />
+                      </TableCell>
+                      <TableCell className="hidden lg:table-cell">
+                        <LaunchDate stage={p.stage} date={p.dao.expectedLaunchDate} />
                       </TableCell>
                       <TableCell className="hidden sm:table-cell">
                         {p.dao.documents && p.dao.documents.length > 0 ? (
@@ -258,7 +259,7 @@ function ProjectCadreDetailPage() {
                       <TableCell numeric className="font-semibold">
                         {formatAmount(p.dao.estimatedBudget ?? 0)}
                       </TableCell>
-                    </TableRow>
+                    </LinkRow>
                   );
                 })}
               </TableBody>

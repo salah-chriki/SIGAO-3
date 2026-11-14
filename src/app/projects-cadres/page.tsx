@@ -19,11 +19,12 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { EMPTY_CELL, Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { OrgUnit } from '@/components/shared/org-unit';
+import { LinkRow, Reference } from '@/components/shared/dao-table-cells';
 import { PriorityBadge, YesNoBadge } from '@/components/ui/status-badge';
 import { PageHeader } from '@/components/ui/page-header';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { cn } from '@/lib/utils';
 import { TransitionLink } from '@/components/shared/transition-link';
 import { useDirectionStore } from '@/stores/direction-store';
 import { useDivisionStore } from '@/stores/division-store';
@@ -53,6 +54,10 @@ const PM_FILTER_PARAMS = {
   directionId: 'direction',
   divisionId: 'division',
   priority: 'priorite',
+  nature: 'nature',
+  passationMode: 'mode',
+  ppm: 'ppm',
+  launchYear: 'annee',
 } as const;
 const PM_TEXT_FILTERS = ['search'] as const;
 
@@ -60,11 +65,47 @@ const priorities: Priority[] = ['Faible', 'Moyenne', 'Élevée'];
 const natures: Nature[] = ['Fournitures', 'Services', 'Travaux'];
 const passationModes: PassationMode[] = ['AO', 'BC'];
 
+/** One « all or a value » select of the project filters */
+function ProjectOptionFilter({
+  id,
+  label,
+  value,
+  allLabel,
+  options,
+  onChange,
+}: {
+  id: string;
+  label: string;
+  value: string;
+  allLabel: string;
+  options: readonly { value: string; label: string }[];
+  onChange: (value: string) => void;
+}) {
+  return (
+    <div className="grid flex-1 gap-2">
+      <Label htmlFor={id}>{label}</Label>
+      <Select value={value} onValueChange={onChange}>
+        <SelectTrigger id={id}>
+          <SelectValue />
+        </SelectTrigger>
+        <SelectContent>
+          <SelectItem value="all">{allLabel}</SelectItem>
+          {options.map(o => (
+            <SelectItem key={o.value} value={o.value}>
+              {o.label}
+            </SelectItem>
+          ))}
+        </SelectContent>
+      </Select>
+    </div>
+  );
+}
+
 function ProjectsCadresPage() {
   const { toast } = useToast();
   const { showSuccess } = useErrorHandler();
   const { user: currentUser } = useAuthStore();
-  const { addProjectMaster, updateProjectMaster } = useProjectMasterStore();
+  const { projectMasters: allProjectMasters, addProjectMaster, updateProjectMaster } = useProjectMasterStore();
   const { directions } = useDirectionStore();
   const { divisions } = useDivisionStore();
 
@@ -122,6 +163,16 @@ function ProjectsCadresPage() {
     setFilters(keepDivision ? { directionId: value } : { directionId: value, divisionId: ANY });
   };
 
+  // PPM planning is annual: the years of the projects the user can see (the store holds the full list), plus the
+  // one the URL asks for, so the control always shows what the list is filtered by
+  const launchYears = useMemo(() => {
+    const years = new Set(
+      allProjectMasters.map(pm => (pm.expectedLaunchDate ? String(new Date(pm.expectedLaunchDate).getFullYear()) : ''))
+    );
+    if (filters.launchYear !== ANY) years.add(filters.launchYear);
+    return [...years].filter(y => y && y !== 'NaN').sort();
+  }, [allProjectMasters, filters.launchYear]);
+
   const [total, setTotal] = useState<number | null>(null);
   const { page, pageSize, setPage, setPageSize, settled } = useUrlPaging(appliedKey, total);
   const fetchPage = useCallback(
@@ -131,6 +182,10 @@ function ProjectsCadresPage() {
         directionId: applied.directionId,
         divisionId: applied.divisionId,
         priority: applied.priority,
+        nature: applied.nature,
+        passationMode: applied.passationMode,
+        ppm: applied.ppm,
+        launchYear: applied.launchYear,
         page,
         pageSize,
       }),
@@ -539,6 +594,44 @@ function ProjectsCadresPage() {
                 </SelectContent>
               </Select>
             </div>
+            <ProjectOptionFilter
+              id="nature-filter"
+              label="Nature"
+              value={filters.nature}
+              allLabel="Toutes les natures"
+              options={natures.map(n => ({ value: n, label: n }))}
+              onChange={value => setFilter('nature', value)}
+            />
+            <ProjectOptionFilter
+              id="mode-filter"
+              label="Mode de passation"
+              value={filters.passationMode}
+              allLabel="Tous les modes"
+              options={passationModes.map(m => ({
+                value: m,
+                label: m === 'AO' ? 'AO – Appel d’offres' : 'BC – Bon de commande',
+              }))}
+              onChange={value => setFilter('passationMode', value)}
+            />
+            <ProjectOptionFilter
+              id="ppm-filter"
+              label="Inscrit au PPM"
+              value={filters.ppm}
+              allLabel="Tous"
+              options={[
+                { value: 'yes', label: 'Oui' },
+                { value: 'no', label: 'Non' },
+              ]}
+              onChange={value => setFilter('ppm', value)}
+            />
+            <ProjectOptionFilter
+              id="year-filter"
+              label="Année de lancement"
+              value={filters.launchYear}
+              allLabel="Toutes les années"
+              options={launchYears.map(y => ({ value: y, label: y }))}
+              onChange={value => setFilter('launchYear', value)}
+            />
           </FilterBar>
           {pageError ? (
             <div className="mb-4">
@@ -555,18 +648,20 @@ function ProjectsCadresPage() {
                 {pageProjectMasters.map((project: ProjectMaster) => (
                   <li key={project.id} className="space-y-2 rounded-md border p-4 text-sm">
                     <div className="flex flex-wrap items-start justify-between gap-2">
-                      <span className="break-all font-mono text-muted-foreground">{project.identifier}</span>
+                      <Reference value={project.identifier} className="text-muted-foreground" />
                       <PriorityBadge priority={project.priority} />
                     </div>
                     <TransitionLink
                       href={`/projects-cadres/${project.id}`}
-                      className="block font-medium text-primary underline-offset-4 hover:underline"
+                      className="block font-medium text-primary-text underline-offset-4 hover:underline"
                     >
                       {project.title}
                     </TransitionLink>
                     <p className="text-muted-foreground">
-                      {directionMap.get(project.directionId) || project.directionId} &gt;{' '}
-                      {divisionMap.get(project.divisionId) || project.divisionId}
+                      <OrgUnit
+                        direction={directionMap.get(project.directionId) || project.directionId}
+                        division={divisionMap.get(project.divisionId) || project.divisionId}
+                      />
                       {project.expectedLaunchDate &&
                         ` · Lancement prévu le ${formatDateTime(project.expectedLaunchDate, 'dd/MM/yyyy', false)}`}
                     </p>
@@ -580,59 +675,61 @@ function ProjectsCadresPage() {
               </ul>
               <Table
                 fitScreen
-                containerClassName={cn(
-                  'table-fit-screen hidden rounded-md border md:block',
-                  pageLoading && 'opacity-60 transition-opacity'
-                )}
+                busy={pageLoading}
+                containerClassName="table-fit-screen hidden rounded-md border md:block"
                 scrollLabel="Liste des projets"
               >
                 <TableHeader className="sticky top-0 z-10 bg-card border-b">
                   <TableRow>
+                    {/* Left-aligned like every DAO table: badges and dates used to be centred here only */}
                     <TableHead>Identifiant</TableHead>
                     <TableHead>Titre</TableHead>
-                    <TableHead>Direction / Division</TableHead>
-                    <TableHead className="text-center">Priorité</TableHead>
-                    <TableHead className="whitespace-nowrap text-center">Lancement prévu</TableHead>
+                    <TableHead className="whitespace-nowrap">Direction / Division</TableHead>
+                    <TableHead>Priorité</TableHead>
+                    <TableHead className="whitespace-nowrap">Lancement prévu</TableHead>
                     <TableHead className="hidden xl:table-cell">Nature des travaux</TableHead>
-                    <TableHead className="hidden text-center xl:table-cell">Mode de passation</TableHead>
-                    <TableHead className="whitespace-nowrap text-center">Inscrit au PPM</TableHead>
-                    <TableHead className="hidden text-center 2xl:table-cell">Créé le</TableHead>
+                    <TableHead className="hidden xl:table-cell">Mode de passation</TableHead>
+                    <TableHead className="whitespace-nowrap">Inscrit au PPM</TableHead>
+                    <TableHead className="hidden 2xl:table-cell">Créé le</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
                   {pageProjectMasters.map((project: ProjectMaster) => (
-                    <TableRow key={project.id}>
-                      <TableCell className="min-w-36 max-w-60 font-mono">{project.identifier}</TableCell>
-                      <TableCell className="min-w-64 font-medium">
+                    // The whole row opens the project, like the DAO lists; the title stays the link
+                    <LinkRow key={project.id} href={`/projects-cadres/${project.id}`}>
+                      <TableCell className="min-w-28 max-w-48 text-muted-foreground">
+                        <Reference value={project.identifier} />
+                      </TableCell>
+                      <TableCell className="min-w-56 max-w-md font-medium">
                         <TransitionLink
                           href={`/projects-cadres/${project.id}`}
-                          className="line-clamp-2 text-primary underline-offset-4 hover:underline"
+                          className="line-clamp-2 underline-offset-4 hover:underline"
                           title={project.title}
                         >
                           {project.title}
                         </TransitionLink>
                       </TableCell>
-                      <TableCell className="min-w-40">
-                        {directionMap.get(project.directionId) || project.directionId} &gt;{' '}
-                        {divisionMap.get(project.divisionId) || project.divisionId}
+                      <TableCell>
+                        <OrgUnit
+                          direction={directionMap.get(project.directionId) || project.directionId}
+                          division={divisionMap.get(project.divisionId) || project.divisionId}
+                        />
                       </TableCell>
-                      <TableCell className="text-center">
-                        <PriorityBadge priority={project.priority} />
-                      </TableCell>
-                      <TableCell className="whitespace-nowrap text-center">
+                      <TableCell>{project.priority ? <PriorityBadge priority={project.priority} /> : EMPTY_CELL}</TableCell>
+                      <TableCell className="whitespace-nowrap">
                         {project.expectedLaunchDate
                           ? formatDateTime(project.expectedLaunchDate, 'dd/MM/yyyy', false)
-                          : ''}
+                          : EMPTY_CELL}
                       </TableCell>
-                      <TableCell className="hidden xl:table-cell">{project.nature}</TableCell>
-                      <TableCell className="hidden text-center xl:table-cell">{project.passationMode}</TableCell>
-                      <TableCell className="text-center">
+                      <TableCell className="hidden xl:table-cell">{project.nature || EMPTY_CELL}</TableCell>
+                      <TableCell className="hidden xl:table-cell">{project.passationMode || EMPTY_CELL}</TableCell>
+                      <TableCell>
                         <YesNoBadge value={!!project.isPpm} />
                       </TableCell>
-                      <TableCell className="hidden whitespace-nowrap text-center 2xl:table-cell">
-                        {project.createdAt ? formatDateTime(project.createdAt, 'dd/MM/yyyy') : ''}
+                      <TableCell className="hidden whitespace-nowrap text-muted-foreground 2xl:table-cell">
+                        {project.createdAt ? formatDateTime(project.createdAt, 'dd/MM/yyyy') : EMPTY_CELL}
                       </TableCell>
-                    </TableRow>
+                    </LinkRow>
                   ))}
                 </TableBody>
               </Table>

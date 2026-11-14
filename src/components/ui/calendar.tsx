@@ -37,7 +37,7 @@ function Calendar({
         nav_button_next: 'absolute right-1',
         table: 'w-full border-collapse space-y-1',
         head_row: 'flex',
-        head_cell: 'text-muted-foreground rounded-md w-9 font-normal text-sm',
+        head_cell: 'text-muted-foreground w-9 font-normal text-sm',
         row: 'flex w-full mt-2',
         // as tall as its day button (h-7 let the 36 px days overlap the next row)
         cell: 'h-9 w-9 p-0',

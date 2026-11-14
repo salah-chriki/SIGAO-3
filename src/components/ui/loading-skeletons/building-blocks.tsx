@@ -106,7 +106,7 @@ interface FilterSkeletonProps {
 export function FilterSkeleton({ filters = 3, showExport = true, search = true, more = false }: FilterSkeletonProps) {
   const fields = filters + (search ? 1 : 0);
   return (
-    <div className="mb-4 flex flex-col gap-4 rounded-lg border bg-muted-subtle p-4 md:flex-row md:flex-wrap md:items-end">
+    <div className="mb-4 flex flex-col gap-4 rounded-md border bg-muted-subtle p-4 md:flex-row md:flex-wrap md:items-end">
       {Array.from({ length: fields }).map((_, i) => (
         <div key={i} className="grid flex-1 gap-2 md:min-w-40">
           <LabelSkeleton className={i === 0 && search ? 'w-20' : 'w-16'} />
@@ -343,7 +343,7 @@ export function DocumentRowsSkeleton({ count = 5 }: { count?: number }) {
   return (
     <div className="space-y-2">
       {Array.from({ length: count }).map((_, i) => (
-        <div key={i} className="flex items-center justify-between gap-4 rounded border p-3">
+        <div key={i} className="flex items-center justify-between gap-4 rounded-md border p-3">
           <div className="flex min-w-0 items-center gap-3">
             <Skeleton className="size-8 shrink-0 rounded-full" />
             <div className="space-y-1">

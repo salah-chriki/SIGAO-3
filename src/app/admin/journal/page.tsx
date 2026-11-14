@@ -1,16 +1,18 @@
 'use client';
 
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { Suspense, useCallback, useEffect, useMemo, useState } from 'react';
 import { ScrollText } from 'lucide-react';
 import { withAuth } from '@/hooks/withAuth';
 import { useServerPage } from '@/hooks/use-server-page';
+import { useUrlFilters, ANY } from '@/hooks/use-url-filters';
+import { useUrlPaging } from '@/hooks/use-url-paging';
+import { FilterBar, NoResults, ResultCount } from '@/components/shared/list-filters';
 import { PageHeader } from '@/components/ui/page-header';
 import { Card, CardContent } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { FormField } from '@/components/ui/form-field';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
-import { EmptyState } from '@/components/ui/empty-state';
 import { Pagination } from '@/components/shared/pagination';
 import { LoadError } from '@/components/shared/load-error';
 import { getAuditLogs, getAuditOperations, type AuditLogEntry } from '@/lib/data';
@@ -66,36 +68,59 @@ function summary(entry: AuditLogEntry): string {
 
 const dateTime = new Intl.DateTimeFormat('fr-FR', { dateStyle: 'short', timeStyle: 'short' });
 
+/** Each filter's URL parameter, like the other lists: back from a dossier, a refresh or a shared link keeps them */
+const JOURNAL_FILTER_PARAMS = {
+  category: 'domaine',
+  operation: 'operation',
+  search: 'q',
+  from: 'du',
+  to: 'au',
+} as const;
+const JOURNAL_TEXT_FILTERS = ['search'] as const;
+
 function JournalPage() {
-  const [category, setCategory] = useState('all');
-  const [operation, setOperation] = useState('all');
-  const [search, setSearch] = useState('');
-  const [debounced, setDebounced] = useState('');
-  const [from, setFrom] = useState('');
-  const [to, setTo] = useState('');
-  const [page, setPage] = useState(1);
-  const [pageSize, setPageSize] = useState(20);
+  const {
+    values: filters,
+    applied,
+    appliedKey,
+    setFilter,
+    setFilters,
+    reset: resetFilters,
+    activeCount,
+    isFiltered,
+  } = useUrlFilters({ params: JOURNAL_FILTER_PARAMS, text: JOURNAL_TEXT_FILTERS });
   const [operations, setOperations] = useState<string[]>([]);
+  const [total, setTotal] = useState<number | null>(null);
+  // the date inputs are not selects: an unset one is the empty string, not 'all'
+  const from = filters.from === ANY ? '' : filters.from;
+  const to = filters.to === ANY ? '' : filters.to;
 
   useEffect(() => {
     getAuditOperations().then(setOperations).catch(() => setOperations([]));
   }, []);
-  useEffect(() => {
-    const t = setTimeout(() => setDebounced(search.trim()), 300);
-    return () => clearTimeout(t);
-  }, [search]);
-  // a new filter starts again from the first page
-  useEffect(() => setPage(1), [category, operation, debounced, from, to, pageSize]);
 
+  // A new filter starts again from the first page, in the same render (no fetch with the old page number)
+  const { page, pageSize, setPage, setPageSize, settled } = useUrlPaging(appliedKey, total);
   const fetchPage = useCallback(
-    () => getAuditLogs({ category, operation, search: debounced, from, to, page, pageSize }),
-    [category, operation, debounced, from, to, page, pageSize]
+    () =>
+      getAuditLogs({
+        category: applied.category,
+        operation: applied.operation,
+        search: applied.search,
+        from: applied.from === ANY ? '' : applied.from,
+        to: applied.to === ANY ? '' : applied.to,
+        page,
+        pageSize,
+      }),
+    [applied, page, pageSize]
   );
-  const { result, loading, error, reload } = useServerPage(fetchPage);
+  const { result, loading, error, reload } = useServerPage(fetchPage, settled);
+  useEffect(() => setTotal(result?.total ?? null), [result]);
 
   const visibleOperations = useMemo(
-    () => operations.filter(op => category === 'all' || (category === 'Document' ? op.startsWith('Document.') : op.startsWith('User.'))),
-    [operations, category]
+    () => operations.filter(op =>
+        filters.category === ANY || (filters.category === 'Document' ? op.startsWith('Document.') : op.startsWith('User.'))),
+    [operations, filters.category]
   );
 
   return (
@@ -106,53 +131,71 @@ function JournalPage() {
       />
 
       <Card>
-        <CardContent className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
-          <FormField label="Domaine">
-            {control => (
-              <Select value={category} onValueChange={v => { setCategory(v); setOperation('all'); }}>
-                <SelectTrigger {...control}>
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="all">Tous</SelectItem>
-                  <SelectItem value="Document">Documents</SelectItem>
-                  <SelectItem value="Security">Comptes utilisateurs</SelectItem>
-                </SelectContent>
-              </Select>
-            )}
-          </FormField>
-          <FormField label="Opération">
-            {control => (
-              <Select value={operation} onValueChange={setOperation}>
-                <SelectTrigger {...control}>
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="all">Toutes</SelectItem>
-                  {visibleOperations.map(op => (
-                    <SelectItem key={op} value={op}>
-                      {operationLabel(op)}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            )}
-          </FormField>
-          {/* As on the list pages: a placeholder, not a hint above the field (it pushed this input below the others in the row) */}
-          <FormField label="Recherche">
-            <Input
-              type="search"
-              placeholder="E-mail de l’auteur, nom ou identifiant…"
-              value={search}
-              onChange={e => setSearch(e.target.value)}
-            />
-          </FormField>
-          <FormField label="Du">
-            <Input type="date" value={from} max={to || undefined} onChange={e => setFrom(e.target.value)} />
-          </FormField>
-          <FormField label="Au">
-            <Input type="date" value={to} min={from || undefined} onChange={e => setTo(e.target.value)} />
-          </FormField>
+        <CardContent>
+          <FilterBar label="Filtrer le journal" activeCount={activeCount} onReset={resetFilters} collapseOnPhone>
+            {/* As on the list pages: a placeholder, not a hint above the field (it pushed this input below the others in the row) */}
+            <FormField label="Recherche" className="flex-1 md:min-w-56">
+              <Input
+                type="search"
+                placeholder="E-mail de l’auteur, nom ou identifiant…"
+                value={filters.search}
+                onChange={e => setFilter('search', e.target.value)}
+              />
+            </FormField>
+            <FormField label="Domaine" className="flex-1">
+              {control => (
+                <Select
+                  value={filters.category}
+                  // the operations on offer follow the domain: the one chosen before may not belong to the new one
+                  onValueChange={v => setFilters({ category: v, operation: ANY })}
+                >
+                  <SelectTrigger {...control}>
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value={ANY}>Tous</SelectItem>
+                    <SelectItem value="Document">Documents</SelectItem>
+                    <SelectItem value="Security">Comptes utilisateurs</SelectItem>
+                  </SelectContent>
+                </Select>
+              )}
+            </FormField>
+            <FormField label="Opération" className="flex-1">
+              {control => (
+                <Select value={filters.operation} onValueChange={v => setFilter('operation', v)}>
+                  <SelectTrigger {...control}>
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value={ANY}>Toutes</SelectItem>
+                    {/* the one the URL asks for stays offered while the list of operations is loading */}
+                    {filters.operation !== ANY && !visibleOperations.includes(filters.operation) && (
+                      <SelectItem value={filters.operation}>{operationLabel(filters.operation)}</SelectItem>
+                    )}
+                    {visibleOperations.map(op => (
+                      <SelectItem key={op} value={op}>
+                        {operationLabel(op)}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              )}
+            </FormField>
+            <FormField label="Du" className="flex-1">
+              <Input
+                type="date"
+                value={from}
+                max={to || undefined}
+                onChange={e => setFilter('from', e.target.value)}
+              />
+            </FormField>
+            <FormField label="Au" className="flex-1">
+              <Input type="date" value={to} min={from || undefined} onChange={e => setFilter('to', e.target.value)} />
+            </FormField>
+          </FilterBar>
+          {!result || result.items.length === 0 ? null : (
+            <ResultCount total={result.total} loading={loading} />
+          )}
         </CardContent>
       </Card>
 
@@ -167,13 +210,17 @@ function JournalPage() {
           </CardContent>
         </Card>
       ) : result.items.length === 0 ? (
-        <EmptyState icon={ScrollText} title="Aucun événement" description="Aucun événement ne correspond à ces critères." />
+        <NoResults
+          filtered={isFiltered}
+          onReset={resetFilters}
+          icon={ScrollText}
+          emptyTitle="Aucun événement"
+          emptyDescription="Les événements apparaîtront ici dès qu’un document ou un compte sera modifié."
+          noMatchDescription="Aucun événement ne correspond à ces critères. Modifiez-les ou réinitialisez-les."
+        />
       ) : (
         <Card>
           <CardContent>
-            <p className="mb-3 text-sm text-muted-foreground" aria-live="polite">
-              {`${result.total} événement${result.total > 1 ? 's' : ''}`}
-            </p>
             <div className="overflow-x-auto">
               <Table aria-busy={loading}>
                 <TableHeader>
@@ -224,4 +271,13 @@ function JournalPage() {
   );
 }
 
-export default withAuth(JournalPage, ['Admin']);
+const AuthedJournalPage = withAuth(JournalPage, ['Admin']);
+
+// useSearchParams (the filters and the page live in the URL) needs a Suspense boundary
+export default function JournalRoute() {
+  return (
+    <Suspense fallback={<AuditTableSkeleton />}>
+      <AuthedJournalPage />
+    </Suspense>
+  );
+}

@@ -439,3 +439,28 @@ moved from Élaboration with 16 lots to Validation SM with 4 lots), so a few bef
 | Button `h-7` overrides (28 px controls) | 36 elements still pass a height through `className`; worth a lint rule on `<Button className="h-…">` |
 | `AUDIT.md` and `FIVE-SECOND-TEST.md` are not tracked | the repo's `.gitignore` ignores `*.md` (except README): add them with `git add -f`, or add an exception |
 | Flagged items B–H, L, P, Q (§4) | behaviour or layout, as agreed |
+
+## Colour palette audit (2026-11-14)
+
+Method: every `--token` pair in `globals.css` measured for WCAG contrast (text on page / card / muted / each `-subtle`
+tint over each of them; fills with their foreground; field border and ring; chart and phase colours as graphics), in both
+themes, plus a scan of `src/` for raw palette classes, hex/rgb/hsl literals and opacity modifiers.
+
+Findings: the light theme was already token-driven and passes (text ≥ 4.5:1, field border 3.3:1, focus ring 5.3:1). No raw palette
+classes outside the document-paper preview. The identity (ONSSA blue, navy text) is unchanged. Problems fixed:
+
+| Problem | Evidence | Fix |
+|---|---|---|
+| Dark theme: white text on filled destructive / success | 3.8:1 / 3.1:1 | Fill lightened, foreground made dark (as `warning` already did): 6.7:1 / 8.7:1 |
+| Dark theme: destructive / success text on `muted` | 3.7:1 / 4.1:1 | Same lightening: ≥ 4.5:1 |
+| Dark theme: card identical to page | contrast 1.00 | `--card` / `--popover` one step lighter |
+| `text-primary` used for links (dark: 3.7:1, light: 4.5:1 on a tint) | 8 link sites | `text-primary-text` (the token made for text) |
+| Phase "Préparation" dot (amber fill) | 2.1:1 as a graphic, below 1.4.11 | `--phase-preparation` darkened to 3.4:1 |
+| `<meta color-scheme="light dark">` while no dark mode is wired | native controls could render dark on a light page | `light` |
+| `theme-color` navy on a light app | browser chrome mismatch | same as `--background` |
+| Opacity modifiers on tokens (6) | token-lint | `bg-input` for pending steps, `bg-warning-subtle-hover` (new token), `hover:bg-card`; the glow on the page loader removed; two see-through fades marked as reviewed exceptions |
+
+Not changed: dark mode is declared but not switched on anywhere (no `.dark` class is ever applied), so the dark tokens are
+kept sound for when it is. Remaining dark gaps (raw `primary` as an icon on `muted` 2.6:1, destructive on its tint over
+`muted` 4.2:1) are listed for that day. Status is never colour alone: StatusBadge/Alert/Badge all carry an icon or label.
+The 12 remaining `lint:tokens` hits are spacing / arbitrary-size, not colour.

@@ -65,7 +65,7 @@ export function DaoDetails({ project, user, canEditDocuments = false, children, 
       <CardContent className="space-y-8">
         <dl className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-5">
           {keyFacts.map(fact => (
-            <div key={fact.label} className="min-w-0 rounded-lg border bg-muted-subtle p-3">
+            <div key={fact.label} className="min-w-0 rounded-md border bg-muted-subtle p-3">
               <dt className="text-xs text-muted-foreground">{fact.label}</dt>
               <dd className="mt-1 break-words text-sm font-semibold">{fact.value}</dd>
             </div>

@@ -118,14 +118,14 @@ export function DaoTabsList({ tabs, project, user }: { tabs: readonly DaoTab[]; 
             )}
             {tab === 'timeline' && !!hints.late && ' '}
             {tab === 'timeline' && !!hints.late && (
-              <span className="rounded-sm bg-destructive-subtle px-2 text-xs font-semibold text-destructive tabular-nums">
+              <span className="rounded-full bg-destructive-subtle px-2 text-xs font-semibold text-destructive tabular-nums">
                 {hints.late}
                 <span className="sr-only"> {hints.late > 1 ? 'jalons en retard' : 'jalon en retard'}</span>
               </span>
             )}
             {tab === 'history' && !!hints.events && ' '}
             {tab === 'history' && !!hints.events && (
-              <span className="hidden rounded-sm bg-muted-subtle px-2 text-xs text-muted-foreground tabular-nums ring-1 ring-border sm:inline">
+              <span className="hidden rounded-full bg-muted-subtle px-2 text-xs text-muted-foreground tabular-nums ring-1 ring-border sm:inline">
                 {hints.events}
                 <span className="sr-only"> événements</span>
               </span>

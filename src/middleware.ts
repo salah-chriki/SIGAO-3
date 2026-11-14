@@ -41,7 +41,7 @@ export function middleware(req: NextRequest) {
 export const config = {
   matcher: [
     '/api/:path*',
-    // pages: not the build's static files, the PDF.js worker or public images (no HTML, nothing to protect)
-    '/((?!_next/static|_next/image|favicon.ico|images/|pdf\\.worker\\.min\\.mjs).*)',
+    // pages: not the build's static files, the app icons, the PDF.js worker or public images (no HTML, nothing to protect)
+    '/((?!_next/static|_next/image|favicon.ico|icon.svg|apple-icon.png|images/|pdf\\.worker\\.min\\.mjs).*)',
   ],
 };

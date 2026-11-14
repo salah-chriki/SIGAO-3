@@ -226,7 +226,7 @@ function AlertsPage() {
                 </SelectContent>
               </Select>
             </div>
-            {supervision && roleOptions.length > 1 && (
+            {supervision && (roleOptions.length > 1 || values.role !== ANY) && (
               <div className="grid flex-1 gap-2">
                 <Label htmlFor="alert-role">À faire par</Label>
                 <Select value={values.role} onValueChange={value => setFilter('role', value)}>
@@ -235,7 +235,10 @@ function AlertsPage() {
                   </SelectTrigger>
                   <SelectContent>
                     <SelectItem value={ANY}>Tous les rôles</SelectItem>
-                    {roleOptions.map(role => (
+                    {(values.role === ANY || roleOptions.includes(values.role as UserRole)
+                      ? roleOptions
+                      : [...roleOptions, values.role as UserRole]
+                    ).map(role => (
                       <SelectItem key={role} value={role}>
                         {getRoleLabel(role)}
                       </SelectItem>
@@ -244,7 +247,7 @@ function AlertsPage() {
                 </Select>
               </div>
             )}
-            {supervision && directionOptions.length > 1 && (
+            {supervision && (directionOptions.length > 1 || values.direction !== ANY) && (
               <div className="grid flex-1 gap-2">
                 <Label htmlFor="alert-direction">Direction</Label>
                 <Select value={values.direction} onValueChange={value => setFilter('direction', value)}>
@@ -253,7 +256,10 @@ function AlertsPage() {
                   </SelectTrigger>
                   <SelectContent>
                     <SelectItem value={ANY}>Toutes les directions</SelectItem>
-                    {directionOptions.map(d => (
+                    {(values.direction === ANY || directionOptions.some(d => d.id === values.direction)
+                      ? directionOptions
+                      : [...directionOptions, { id: values.direction, label: directionNames.get(values.direction) ?? values.direction }]
+                    ).map(d => (
                       <SelectItem key={d.id} value={d.id}>
                         {d.label}
                       </SelectItem>

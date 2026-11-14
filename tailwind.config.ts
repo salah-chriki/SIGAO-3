@@ -33,10 +33,10 @@ export default {
     // 3 radii (+ full for avatars and dots)
     borderRadius: {
       none: '0',
-      sm: 'calc(var(--radius) - 8px)', // 4 px: badge, chip, checkbox
-      DEFAULT: 'calc(var(--radius) - 8px)',
-      md: 'calc(var(--radius) - 4px)', // 8 px: button, field, select, tab
-      lg: 'var(--radius)', // 12 px: card, dialog, table frame, alert
+      sm: 'calc(var(--radius) - 8px)', // 4 px: badge, text chip, checkbox, menu/tab item, inline focus ring
+      DEFAULT: 'calc(var(--radius) - 8px)', // kept so nothing renders square, but token-lint bans bare `rounded`
+      md: 'calc(var(--radius) - 4px)', // 8 px: controls, floating layers, anything nested in a 12 px surface
+      lg: 'var(--radius)', // 12 px: surfaces on the page background only (card, dialog, status strip, page tiles)
       full: '9999px',
     },
     // 3 elevations: flat (in-page content keeps a 1 px border), raised (clickable cards), overlay
@@ -93,6 +93,7 @@ export default {
           hover: 'hsl(var(--warning-hover))',
           text: 'hsl(var(--warning-text))',
           subtle: 'hsl(var(--warning) / 0.12)',
+          'subtle-hover': 'hsl(var(--warning) / 0.2)',
           border: 'hsl(var(--warning) / 0.45)',
         },
         success: {

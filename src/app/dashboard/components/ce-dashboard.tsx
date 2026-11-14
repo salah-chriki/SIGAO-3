@@ -66,7 +66,7 @@ export default function CeDashboard(_props: CeDashboardProps) {
           <div className="min-w-56 max-w-xl space-y-1">
             <TransitionLink
               href={`/dao/${d.project.id}`}
-              className="inline-flex min-h-6 items-center font-medium text-primary underline-offset-4 hover:underline"
+              className="inline-flex min-h-6 items-center font-medium text-primary-text underline-offset-4 hover:underline"
             >
               {d.project.dao?.reference ? <span className="font-mono">{d.project.dao.reference}</span> : d.project.name}
             </TransitionLink>
@@ -127,7 +127,7 @@ export default function CeDashboard(_props: CeDashboardProps) {
                 <div className="flex flex-wrap items-start justify-between gap-2">
                   <TransitionLink
                     href={`/dao/${d.project.id}`}
-                    className="inline-flex min-h-6 items-center font-medium text-primary underline-offset-4 hover:underline"
+                    className="inline-flex min-h-6 items-center font-medium text-primary-text underline-offset-4 hover:underline"
                   >
                     {d.project.dao?.reference ? <span className="font-mono">{d.project.dao.reference}</span> : d.project.name}
                   </TransitionLink>

@@ -203,7 +203,7 @@ function BoardColumnSkeleton({ cards }: { cards: number }) {
         <Skeleton className="my-1 h-4 w-32 rounded-full" />
         <Skeleton className="h-6 w-6 rounded-full" />
       </div>
-      <div className="flex-1 space-y-3 rounded-lg bg-muted-subtle p-3">
+      <div className="flex-1 space-y-3 rounded-md bg-muted-subtle p-3">
         {Array.from({ length: cards }).map((_, i) => (
           <div key={i} className="space-y-2 rounded-md border bg-card p-3">
             <Skeleton className="h-3 w-24 rounded-full" />
@@ -342,13 +342,13 @@ const DAO_COLUMNS: SkeletonColumn[] = [
 const PROJECT_COLUMNS: SkeletonColumn[] = [
   {}, // Identifiant
   {}, // Titre
-  { twoLines: true }, // Direction / Division
-  { badge: true, align: 'center' }, // Priorité
-  { align: 'center' }, // Date prévue
+  {}, // Direction / Division
+  { badge: true }, // Priorité
+  {}, // Lancement prévu
   { className: HIDDEN_BELOW_XL }, // Nature des travaux
-  { className: HIDDEN_BELOW_XL, align: 'center' }, // Mode de passation
-  { badge: true, align: 'center' }, // Projet PPM
-  { className: HIDDEN_BELOW_2XL, align: 'center' }, // Créé le
+  { className: HIDDEN_BELOW_XL }, // Mode de passation
+  { badge: true }, // Inscrit au PPM
+  { className: HIDDEN_BELOW_2XL }, // Créé le
 ];
 
 const USER_COLUMNS: SkeletonColumn[] = [{}, { badge: true }, {}, {}, { align: 'right' }];
@@ -443,7 +443,7 @@ export function OverviewPageSkeleton() {
       <PageHeaderSkeleton />
       <Card>
         <CardContent className="space-y-6">
-          <div className="flex flex-col items-center justify-between gap-4 rounded-lg border bg-muted-subtle p-4 md:flex-row">
+          <div className="flex flex-col items-center justify-between gap-4 rounded-md border bg-muted-subtle p-4 md:flex-row">
             <div className="flex w-full min-w-0 items-center gap-4 md:w-auto">
               <Skeleton className="size-5 shrink-0" />
               <div className="flex min-w-0 flex-1 items-center gap-2">
@@ -484,7 +484,7 @@ export function ReportsPageSkeleton() {
       <Card>
         <CardTitleSkeleton title="w-72" />
         <CardContent>
-          <div className="mb-4 flex flex-col justify-between gap-4 rounded-lg border bg-muted-subtle p-4 md:flex-row">
+          <div className="mb-4 flex flex-col justify-between gap-4 rounded-md border bg-muted-subtle p-4 md:flex-row">
             <div className="flex w-full flex-col gap-4 md:w-auto md:flex-row md:items-end">
               {['w-56', 'w-72', 'w-56'].map((width, i) => (
                 <div key={i} className="grid gap-2">
@@ -614,7 +614,7 @@ function DossierPanelSkeleton() {
       <CardContent className="space-y-6">
         <div className="grid grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-5">
           {Array.from({ length: 5 }).map((_, i) => (
-            <div key={i} className="space-y-2 rounded-lg border bg-muted-subtle p-3">
+            <div key={i} className="space-y-2 rounded-md border bg-muted-subtle p-3">
               <Skeleton className="h-3 w-20 rounded-full" />
               <Skeleton className="my-0.5 h-4 w-28 max-w-full rounded-full" />
             </div>
@@ -685,7 +685,7 @@ function LifecycleTrackerSkeleton() {
       </div>
       <div className="grid gap-2 md:grid-cols-2">
         {PHASE_STAGE_COUNTS.map((stages, phase) => (
-          <div key={phase} className="min-w-0 rounded-lg border px-3 py-2">
+          <div key={phase} className="min-w-0 rounded-md border px-3 py-2">
             <div className="flex h-5 items-center gap-2">
               <Skeleton className="size-5 shrink-0 rounded-full" />
               <Skeleton className="h-4 w-44 max-w-full rounded-full" />
@@ -776,7 +776,16 @@ export function FormCardSkeleton({ fields = 8 }: { fields?: number }) {
 export function AssociatedDaosTableSkeleton() {
   return (
     <TableSkeleton
-      columns={[{}, {}, { badge: true }, { className: 'hidden sm:table-cell' }, { align: 'right' }]}
+      // Référence, Titre, Étape, En attente de, Lancement prévu, Documents, Budget
+      columns={[
+        {},
+        {},
+        { badge: true },
+        { twoLines: true },
+        { className: HIDDEN_BELOW_LG },
+        { className: 'hidden sm:table-cell' },
+        { align: 'right' },
+      ]}
       rows={4}
       header="card"
     />

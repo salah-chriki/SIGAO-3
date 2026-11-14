@@ -3,16 +3,16 @@
 import { Card, CardContent } from '@/components/ui/card';
 import { EMPTY_CELL, Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { OrgUnit } from '@/components/shared/org-unit';
-import { Badge } from '@/components/ui/badge';
 import { PageHeader } from '@/components/ui/page-header';
 import { PAGE_STACK } from '@/lib/page-frames';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
-import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
-import { AlertCircle, RefreshCw, PlusCircle, Download, List, Columns3, SlidersHorizontal } from 'lucide-react';
+import { RefreshCw, PlusCircle, Download, List, Columns3, SlidersHorizontal } from 'lucide-react';
 import { TransitionLink } from '@/components/shared/transition-link';
 import type { ProjectStage, UserRole } from '@/lib/types';
 import { getRoleFullName, getRoleLabel } from '@/lib/role-labels';
+import { LaunchDate, LinkRow, Reference, WaitingCell, waitingOf, type Waiting } from '@/components/shared/dao-table-cells';
+import { LoadError } from '@/components/shared/load-error';
 import type { ProjectSummary } from '@/models/project';
 import { useAuthStore } from '@/stores/auth-store';
 import { useProjectMasterStore } from '@/stores/project-master-store';
@@ -34,10 +34,8 @@ import { StageBadge } from '@/components/ui/status-badge';
 import { useDirectionStore } from '@/stores/direction-store';
 import { withAuth } from '@/hooks/withAuth';
 import { useToast } from '@/hooks/use-toast';
-import { useRouter, useSearchParams } from 'next/navigation';
+import { useSearchParams } from 'next/navigation';
 import { DashboardProjectsProvider, useDashboardProjects } from '@/hooks/use-dashboard-projects';
-import { LONG_WAIT_DAYS, lastActivity, rolesWaitedOn } from '@/lib/task-inbox';
-import { differenceInCalendarDays } from 'date-fns';
 import { StageBoard } from '@/components/shared/stage-board';
 import { DaosPageSkeleton } from '@/components/ui/loading-skeletons';
 import { exportToCSV, exportToExcel, formatProjectDataForExport } from '@/lib/export-utils';
@@ -60,28 +58,6 @@ import {
   DropdownMenuLabel,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
-
-// Error display component
-interface AdminDaosErrorProps {
-  error: string;
-  onRetry: () => void;
-}
-
-function AdminDaosError({ error, onRetry }: AdminDaosErrorProps) {
-  return (
-    <Alert variant="destructive" className="my-6">
-      <AlertCircle className="h-4 w-4" />
-      <AlertTitle>Erreur de chargement</AlertTitle>
-      <AlertDescription className="mt-2">
-        <p className="mb-3">{error}</p>
-        <Button variant="outline" size="sm" onClick={onRetry} className="gap-2">
-          <RefreshCw className="h-4 w-4" />
-          Réessayer
-        </Button>
-      </AlertDescription>
-    </Alert>
-  );
-}
 
 /**
  * The "Projet" filter: up to thousands of options (2,658 for Admin on the perf data), so it can be searched. The
@@ -113,61 +89,12 @@ const ProjectFilter = memo(function ProjectFilter({
 
 // One table row, memoized: typing in the search box re-renders the page, and without this every row
 // re-rendered on each keystroke (search INP ~1.9 s at 500 rows; perf/FIXES.md, L4)
-/** Who the dossier waits on and since how long, from the dashboards' slim list (null while it loads) */
-type Waiting = { roles: UserRole[]; mine: boolean; days?: number } | undefined | null;
-
-function WaitingCell({ waiting }: { waiting: Waiting }) {
-  if (waiting === null) return <span className="text-muted-foreground">…</span>;
-  if (!waiting || waiting.roles.length === 0) return <span className="text-muted-foreground">—</span>;
-  const long = waiting.days !== undefined && waiting.days >= LONG_WAIT_DAYS;
+const DaoRow = memo(function DaoRow({ p, waiting }: { p: ProjectSummary; waiting: Waiting }) {
+  // The whole row opens the dossier with the mouse; the title stays the link for the keyboard and screen readers
   return (
-    <div className="flex flex-col gap-1">
-      <span className={waiting.mine ? 'font-semibold text-primary' : undefined}>
-        {waiting.mine
-          ? 'Vous'
-          : waiting.roles.map((role, i) => (
-              <span key={role}>
-                {i > 0 && ', '}
-                <abbr title={getRoleFullName(role)} className="no-underline">
-                  {getRoleLabel(role)}
-                </abbr>
-              </span>
-            ))}
-      </span>
-      {waiting.days !== undefined &&
-        (long ? (
-          <Badge variant="warning" className="w-fit whitespace-nowrap">
-            depuis {waiting.days} j
-          </Badge>
-        ) : (
-          <span className="whitespace-nowrap text-xs text-muted-foreground">
-            {waiting.days === 0 ? 'depuis aujourd’hui' : `depuis ${waiting.days} j`}
-          </span>
-        ))}
-    </div>
-  );
-}
-
-const DaoRow = memo(function DaoRow({
-  p,
-  onOpen,
-  waiting,
-}: {
-  p: ProjectSummary;
-  onOpen: (id: string) => void;
-  waiting: Waiting;
-}) {
-  // The whole row opens the dossier with the mouse; the title stays the link for the keyboard and screen readers.
-  // Clicks on the row's own links, or that end a text selection, are left alone.
-  const openRow = (event: React.MouseEvent<HTMLTableRowElement>) => {
-    if ((event.target as HTMLElement).closest('a, button')) return;
-    if (window.getSelection()?.toString()) return;
-    onOpen(p.id);
-  };
-  return (
-    <TableRow className="cursor-pointer" onClick={openRow}>
-      <TableCell className="whitespace-nowrap font-mono text-muted-foreground">
-        {p.dao.reference || EMPTY_CELL}
+    <LinkRow href={`/dao/${p.id}`}>
+      <TableCell className="min-w-28 max-w-44 text-muted-foreground">
+        <Reference value={p.dao.reference} />
       </TableCell>
       {/* Long titles and project names are cut after two lines (full text on hover): one row used to take up to
           seven lines, so a laptop screen showed two dossiers. The title is the row's main text: it carries the
@@ -200,8 +127,8 @@ const DaoRow = memo(function DaoRow({
       <TableCell className="min-w-28">
         <WaitingCell waiting={waiting} />
       </TableCell>
-      <TableCell className="hidden whitespace-nowrap lg:table-cell">
-        {p.dao.expectedLaunchDate ? formatDateTime(p.dao.expectedLaunchDate, 'dd/MM/yyyy', false) : EMPTY_CELL}
+      <TableCell className="hidden lg:table-cell">
+        <LaunchDate stage={p.stage} date={p.dao.expectedLaunchDate} />
       </TableCell>
       <TableCell numeric className="hidden 2xl:table-cell">
         {p.dao.lotsCount || 1}
@@ -215,7 +142,7 @@ const DaoRow = memo(function DaoRow({
       <TableCell className="hidden whitespace-nowrap text-muted-foreground 2xl:table-cell">
         {p.createdAt ? formatDateTime(p.createdAt, 'dd/MM/yyyy') : EMPTY_CELL}
       </TableCell>
-    </TableRow>
+    </LinkRow>
   );
 });
 
@@ -227,12 +154,12 @@ const DaoCard = memo(function DaoCard({ p, waiting }: { p: ProjectSummary; waiti
   return (
     <li className="space-y-2 rounded-md border p-4 text-sm">
       <div className="flex flex-wrap items-start justify-between gap-2">
-        <span className="font-mono text-muted-foreground">{p.dao.reference || 'Sans référence'}</span>
+        <Reference value={p.dao.reference} className="text-muted-foreground" />
         <StageBadge stage={p.stage} />
       </div>
       <TransitionLink
         href={`/dao/${p.id}`}
-        className="block font-medium text-primary underline-offset-4 hover:underline"
+        className="block font-medium text-primary-text underline-offset-4 hover:underline"
       >
         {p.name}
       </TransitionLink>
@@ -256,7 +183,7 @@ const DaoCard = memo(function DaoCard({ p, waiting }: { p: ProjectSummary; waiti
         <div>
           <dt className="text-xs text-muted-foreground">Lancement prévu</dt>
           <dd>
-            {p.dao.expectedLaunchDate ? formatDateTime(p.dao.expectedLaunchDate, 'dd/MM/yyyy', false) : EMPTY_CELL}
+            <LaunchDate stage={p.stage} date={p.dao.expectedLaunchDate} />
           </dd>
         </div>
       </dl>
@@ -396,7 +323,6 @@ function ServerPagedDaosPage({ viewSwitch }: { viewSwitch?: ReactNode }) {
   const { user } = useAuthStore();
   const { projectMasters } = useProjectMasterStore();
   const { directions } = useDirectionStore();
-  const router = useRouter();
   const { toast } = useToast();
 
   // The filters live in the URL (?q=&direction=&division=&etape=&projet=), like the page number: coming back from a
@@ -420,10 +346,6 @@ function ServerPagedDaosPage({ viewSwitch }: { viewSwitch?: ReactNode }) {
   const [reload, setReload] = useState(0);
   const requestId = useRef(0);
 
-  // Page and size live in the URL; a new query starts at page 1 in the same render, so it is fetched once
-  // (resetting in an effect fetched the old page number first)
-  const openDao = useCallback((id: string) => router.push(`/dao/${id}`), [router]);
-
   // "En attente de" and "depuis": the inbox rules (lib/task-inbox) run on the dashboards' slim list, which covers the
   // same scope as this list and is already fetched at sign-in. Joined by id; rows show "…" until it arrives.
   const slim = useDashboardProjects();
@@ -432,14 +354,7 @@ function ServerPagedDaosPage({ viewSwitch }: { viewSwitch?: ReactNode }) {
     const now = new Date();
     const map = new Map<string, NonNullable<Waiting>>();
     for (const project of slim.projects) {
-      if (!project.id) continue;
-      const roles = rolesWaitedOn(project);
-      const since = lastActivity(project);
-      map.set(project.id, {
-        roles,
-        mine: !!user && roles.includes(user.role as UserRole),
-        days: roles.length > 0 && since ? Math.max(0, differenceInCalendarDays(now, since)) : undefined,
-      });
+      if (project.id) map.set(project.id, waitingOf(project, user?.role, now));
     }
     return map;
   }, [slim.loaded, slim.error, slim.projects, user]);
@@ -588,11 +503,10 @@ function ServerPagedDaosPage({ viewSwitch }: { viewSwitch?: ReactNode }) {
     return (
       <div className={PAGE_STACK}>
         <PageHeader title={pageTitle} description="Une erreur est survenue lors du chargement." />
-        <Card>
-          <CardContent>
-            <AdminDaosError error={error} onRetry={() => setReload(n => n + 1)} />
-          </CardContent>
-        </Card>
+        <LoadError
+          title="La liste des appels d’offres n’a pas pu être chargée"
+          onRetry={() => setReload(n => n + 1)}
+        />
       </div>
     );
   }
@@ -800,8 +714,9 @@ function ServerPagedDaosPage({ viewSwitch }: { viewSwitch?: ReactNode }) {
           </FilterBar>
           {error && result && (
             <div className="mb-4">
-              <AdminDaosError
-                error="La liste n’a pas pu être mise à jour : les lignes affichées correspondent aux filtres précédents."
+              <LoadError
+                title="La liste n’a pas pu être mise à jour"
+                description="Les lignes affichées correspondent aux filtres, au tri ou à la page précédents. Réessayez."
                 onRetry={() => setReload(n => n + 1)}
               />
             </div>
@@ -849,6 +764,7 @@ function ServerPagedDaosPage({ viewSwitch }: { viewSwitch?: ReactNode }) {
               </ul>
               <Table
                 fitScreen
+                busy={loading}
                 containerClassName="table-fit-screen hidden rounded-md border md:block"
                 scrollLabel="Liste des appels d’offres"
               >
@@ -934,7 +850,7 @@ function ServerPagedDaosPage({ viewSwitch }: { viewSwitch?: ReactNode }) {
                 </TableHeader>
                 <TableBody>
                   {result.items.map((p: ProjectSummary) => (
-                    <DaoRow key={p.id} p={p} onOpen={openDao} waiting={waitingFor(p.id)} />
+                    <DaoRow key={p.id} p={p} waiting={waitingFor(p.id)} />
                   ))}
                 </TableBody>
               </Table>
@@ -992,7 +908,7 @@ function DaosViewSwitch({ view }: { view: 'liste' | 'etapes' }) {
               '[&>svg]:size-4 [&>svg]:shrink-0',
               current
                 ? 'bg-card text-primary-text ring-1 ring-border'
-                : 'text-muted-foreground hover:bg-card/60 hover:text-foreground'
+                : 'text-muted-foreground hover:bg-card hover:text-foreground'
             )}
           >
             <o.icon aria-hidden="true" />

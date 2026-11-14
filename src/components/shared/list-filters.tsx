@@ -34,7 +34,7 @@ export function FilterBar({
   const [open, setOpen] = useState(false);
   const panelId = useId();
   return (
-    <div role="search" aria-label={label} className="mb-4 rounded-lg border bg-muted-subtle p-4">
+    <div role="search" aria-label={label} className="mb-4 rounded-md border bg-muted-subtle p-4">
       <div
         id={panelId}
         className={cn(

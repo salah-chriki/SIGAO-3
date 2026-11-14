@@ -1,6 +1,7 @@
 'use client';
 
 import { useId } from 'react';
+import { ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { PAGE_SIZE_OPTIONS, needsPager, pageCount, pageRange } from '@/lib/pagination';
@@ -46,10 +47,26 @@ export function Pagination({ page, pageSize, total, onPageChange, onPageSizeChan
           </Select>
         </div>
         <nav aria-label="Pagination" className="flex items-center gap-2">
+          {/* First and last page from three pages on: a long list (thousands of DAOs for the Admin) was only
+              reachable one page at a time */}
+          {count > 2 && (
+            <Button
+              variant="outline"
+              size="icon-sm"
+              className="hidden sm:inline-flex"
+              disabled={page <= 1 || loading}
+              onClick={() => onPageChange(1)}
+              aria-label="Première page"
+              title="Première page"
+            >
+              <ChevronsLeft aria-hidden="true" />
+            </Button>
+          )}
           <Button variant="outline" size="sm" disabled={page <= 1 || loading} onClick={() => onPageChange(page - 1)}>
+            <ChevronLeft aria-hidden="true" />
             Précédent
           </Button>
-          <span>
+          <span className="whitespace-nowrap">
             Page {page} sur {count}
           </span>
           <Button
@@ -59,7 +76,21 @@ export function Pagination({ page, pageSize, total, onPageChange, onPageSizeChan
             onClick={() => onPageChange(page + 1)}
           >
             Suivant
+            <ChevronRight aria-hidden="true" />
           </Button>
+          {count > 2 && (
+            <Button
+              variant="outline"
+              size="icon-sm"
+              className="hidden sm:inline-flex"
+              disabled={page >= count || loading}
+              onClick={() => onPageChange(count)}
+              aria-label="Dernière page"
+              title="Dernière page"
+            >
+              <ChevronsRight aria-hidden="true" />
+            </Button>
+          )}
         </nav>
       </div>
     </div>

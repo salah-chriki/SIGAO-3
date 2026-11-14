@@ -280,7 +280,7 @@ export function DocumentsSection({
     // files over it still outlines it)
     <section
       aria-labelledby="dao-docs-title"
-      className={cn('rounded-lg', dropOn === 'section' && 'ring-2 ring-primary ring-offset-4 ring-offset-card')}
+      className={cn('rounded-md', dropOn === 'section' && 'ring-2 ring-primary ring-offset-4 ring-offset-card')}
       data-testid="dao-documents-v2"
       {...dropHandlers('section')}
     >
@@ -585,7 +585,7 @@ export function DocumentsSection({
             <Button
               variant="ghost"
               size="sm"
-              className="h-8 px-2 text-primary"
+              className="h-8 px-2 text-primary-text"
               onClick={() => pick({ category: piece.category })}
               aria-label={`Ajouter un fichier : ${piece.label}`}
             >

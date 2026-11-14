@@ -66,7 +66,7 @@ function DossierLink({ task: t, clamp = 'line-clamp-2' }: { task: InboxTask; cla
             {t.reference}
           </span>
         )}
-        <span className="underline-offset-4 group-hover:text-primary group-hover:underline">{t.title}</span>
+        <span className="underline-offset-4 group-hover:text-primary-text group-hover:underline">{t.title}</span>
       </span>
     </TransitionLink>
   );
@@ -403,7 +403,7 @@ export function TaskInbox({
           rowClassName={t =>
             cn(
               'group relative cursor-pointer transition-colors hover:bg-muted-subtle',
-              isLongWait(t) && 'bg-warning-subtle hover:bg-warning/20'
+              isLongWait(t) && 'bg-warning-subtle hover:bg-warning-subtle-hover'
             )
           }
           emptyState={

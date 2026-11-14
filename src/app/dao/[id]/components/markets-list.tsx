@@ -3,6 +3,8 @@
 import { EMPTY_CELL, Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Badge } from '@/components/ui/badge';
 import type { Market } from '@/models/project';
+import { StageBadge, StatusBadge, type StatusTone } from '@/components/ui/status-badge';
+import { Reference } from '@/components/shared/dao-table-cells';
 import { DossierSection } from './dossier-section';
 import { formatDateTime } from '@/lib/formatDateTime';
 import { formatMAD, formatAmount } from '@/lib/format-amount';
@@ -35,22 +37,12 @@ export function MarketsList({ markets, title, defaultCollapsed = false }: Market
     return sum + marketTotal;
   }, 0);
 
-  const getStageLabel = (stage: string) => {
-    const stageLabels: Record<string, string> = {
-      CONTRACTING: 'Contractualisation',
-      EXECUTION: 'Exécution',
-      RECEPTION: 'Réception',
-      LIQUIDATION: 'Liquidation',
-      CLOSED: 'Clôturé',
-    };
-    return stageLabels[stage] || stage;
-  };
-
-  const getContractStatus = (market: Market) => {
-    if (!market.contract) return 'Non démarré';
-    if (market.contract.budgetApproved && market.contract.signedByST) return 'Approuvé';
-    if (market.contract.signedByST) return 'Signé par ST';
-    return 'En cours';
+  // The contract's progress, with a tone like every workflow status (it was plain text beside a grey stage badge)
+  const getContractStatus = (market: Market): { label: string; tone: StatusTone } => {
+    if (!market.contract) return { label: 'Non démarré', tone: 'neutral' };
+    if (market.contract.budgetApproved && market.contract.signedByST) return { label: 'Approuvé', tone: 'success' };
+    if (market.contract.signedByST) return { label: 'Signé par ST', tone: 'info' };
+    return { label: 'En cours', tone: 'pending' };
   };
 
   const getAwardedBidInfo = (market: Market) => {
@@ -101,7 +93,8 @@ export function MarketsList({ markets, title, defaultCollapsed = false }: Market
             <TableHead>Référence</TableHead>
             <TableHead>Lots</TableHead>
             <TableHead>Attributaire</TableHead>
-            <TableHead>Stade</TableHead>
+            {/* « Étape », with the DAO's stage badge, like every other DAO table (it was « Stade », a grey badge) */}
+            <TableHead>Étape</TableHead>
             <TableHead className="hidden lg:table-cell">Statut du contrat</TableHead>
             <TableHead className="hidden xl:table-cell">Notification de l’OS</TableHead>
             <TableHead className="hidden xl:table-cell">Commencement des travaux</TableHead>
@@ -111,9 +104,12 @@ export function MarketsList({ markets, title, defaultCollapsed = false }: Market
         <TableBody>
           {markets.map((market, index) => {
             const awardedBidInfo = getAwardedBidInfo(market);
+            const contractStatus = getContractStatus(market);
             return (
               <TableRow key={market.id || index}>
-                <TableCell className="whitespace-nowrap font-mono">{market.reference || EMPTY_CELL}</TableCell>
+                <TableCell className="min-w-28 max-w-44">
+                  <Reference value={market.reference} />
+                </TableCell>
                 <TableCell>
                   <div className="flex flex-wrap gap-1">
                     {market.lots.map(lot => (
@@ -123,21 +119,29 @@ export function MarketsList({ markets, title, defaultCollapsed = false }: Market
                     ))}
                   </div>
                 </TableCell>
-                <TableCell className="min-w-36 font-medium">{awardedBidInfo?.companyName || EMPTY_CELL}</TableCell>
-                <TableCell>
-                  <Badge variant="secondary" className="whitespace-nowrap">
-                    {getStageLabel(market.stage)}
-                  </Badge>
+                <TableCell className="min-w-36 max-w-xs font-medium">
+                  {awardedBidInfo?.companyName ? (
+                    <span className="line-clamp-2" title={awardedBidInfo.companyName}>
+                      {awardedBidInfo.companyName}
+                    </span>
+                  ) : (
+                    EMPTY_CELL
+                  )}
                 </TableCell>
-                <TableCell className="hidden lg:table-cell">{getContractStatus(market)}</TableCell>
+                <TableCell>
+                  <StageBadge stage={market.stage} />
+                </TableCell>
+                <TableCell className="hidden lg:table-cell">
+                  <StatusBadge tone={contractStatus.tone}>{contractStatus.label}</StatusBadge>
+                </TableCell>
                 <TableCell className="hidden whitespace-nowrap xl:table-cell">
                   {market.contract?.osNotificationDate
-                    ? formatDateTime(market.contract.osNotificationDate, 'd MMMM yyyy', false)
+                    ? formatDateTime(market.contract.osNotificationDate, 'dd/MM/yyyy', false)
                     : EMPTY_CELL}
                 </TableCell>
                 <TableCell className="hidden whitespace-nowrap xl:table-cell">
                   {market.contract?.osEffectiveDate
-                    ? formatDateTime(market.contract.osEffectiveDate, 'd MMMM yyyy', false)
+                    ? formatDateTime(market.contract.osEffectiveDate, 'dd/MM/yyyy', false)
                     : EMPTY_CELL}
                 </TableCell>
                 <TableCell numeric className="font-semibold">

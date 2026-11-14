@@ -66,7 +66,7 @@ export default function SbDashboard(_props: SbDashboardProps) {
           <div className="min-w-56 max-w-xl space-y-1">
             <TransitionLink
               href={`/dao/${e.project.id}?tab=action`}
-              className="inline-flex min-h-6 items-center font-medium text-primary underline-offset-4 hover:underline"
+              className="inline-flex min-h-6 items-center font-medium text-primary-text underline-offset-4 hover:underline"
             >
               {e.project.dao?.reference ? <span className="font-mono">{e.project.dao.reference}</span> : e.project.name}
             </TransitionLink>
@@ -133,7 +133,7 @@ export default function SbDashboard(_props: SbDashboardProps) {
               <div className="space-y-2">
                 <TransitionLink
                   href={`/dao/${e.project.id}?tab=action`}
-                  className="inline-flex min-h-6 items-center font-medium text-primary underline-offset-4 hover:underline"
+                  className="inline-flex min-h-6 items-center font-medium text-primary-text underline-offset-4 hover:underline"
                 >
                   {e.project.dao?.reference ? <span className="font-mono">{e.project.dao.reference}</span> : e.project.name}
                 </TransitionLink>

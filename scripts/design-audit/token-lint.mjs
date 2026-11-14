@@ -83,7 +83,8 @@ for (const file of walk(SRC)) {
       else if (!inUi && CHART_TEXT.test(base)) rule = 'chart-colour-as-text';
       else if (!inUi && HALF.test(base)) rule = 'off-grid-spacing';
       // not in the scale (theme replaces Tailwind defaults): these classes would silently render nothing
-      else if (/^(shadow|shadow-(md|xl|2xl|inner)|text-([4-9]xl)|font-(bold|extrabold|black|light|thin)|rounded-(xl|2xl|3xl))$/.test(base)) rule = 'off-scale';
+      // (bare `rounded` renders 4 px but hides the choice: name the step, rounded-sm/md/lg, so the role is readable)
+      else if (/^(shadow|shadow-(md|xl|2xl|inner)|text-([4-9]xl)|font-(bold|extrabold|black|light|thin)|rounded(-[trblse]{1,2})?|rounded(-[trblse]{1,2})?-(xl|2xl|3xl))$/.test(base)) rule = 'off-scale';
       if (rule) violations.push({ rule, value: word, at });
     }
     if (!/globals\.css$/.test(rel)) {

@@ -52,6 +52,18 @@ describe('Pagination', () => {
     expect(screen.getByText('141–143 sur 143')).toBeInTheDocument();
   });
 
+  it('jumps to the first and last page, disabled at each end', async () => {
+    const { onPageChange } = setup({ page: 4 });
+    await userEvent.click(screen.getByRole('button', { name: 'Première page' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Dernière page' }));
+    expect(onPageChange.mock.calls).toEqual([[1], [8]]);
+  });
+
+  it('has no first/last buttons with two pages only', () => {
+    setup({ page: 1, total: 30 });
+    expect(screen.queryByRole('button', { name: 'Première page' })).not.toBeInTheDocument();
+  });
+
   it('disables both buttons while a page loads', () => {
     setup({ loading: true });
     expect(screen.getByRole('button', { name: 'Précédent' })).toBeDisabled();

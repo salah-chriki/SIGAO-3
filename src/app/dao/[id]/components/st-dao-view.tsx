@@ -1055,7 +1055,7 @@ export default function StDaoView({ project: initialProject, user }: StDaoViewPr
                 <CardDescription>Actions relatives à la phase d’exécution et de paiement du projet.</CardDescription>
               </CardHeader>
               <CardContent className="space-y-4">
-                <div className="bg-info-subtle border border-info-border rounded-lg p-4 flex items-start gap-4">
+                <div className="bg-info-subtle border border-info-border rounded-md p-4 flex items-start gap-4">
                   <div className="p-2 bg-info-subtle rounded-full flex-shrink-0">
                     <FileText className="h-5 w-5 text-info" />
                   </div>

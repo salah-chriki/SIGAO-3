@@ -47,6 +47,11 @@ export interface ProjectMastersPageQuery {
   directionId?: string;
   divisionId?: string;
   priority?: string;
+  nature?: string;
+  passationMode?: string;
+  /** « yes » (inscrit au PPM) or « no » */
+  ppm?: string;
+  launchYear?: string;
   page: number;
   pageSize: number;
 }

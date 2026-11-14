@@ -19,6 +19,28 @@ P1 is implemented (not committed):
 - Tests: `tests/Sigao.Api.Tests/Projects/FollowUpFilterTests.cs`, the three web unit test files, and
   `e2e/scenarios/list-filters.spec.ts`.
 
+## 0b. Audit pass 2026-11-14
+
+Fixed / added (not committed):
+
+- **Audit journal (`/admin/journal`)**: filters were plain `useState` and a hand-made card. Now `useUrlFilters` +
+  `FilterBar` (`domaine`, `operation`, `q`, `du`, `au`), `useUrlPaging` (a filter change no longer fetches once with the
+  old page number, then again), result count, « Réinitialiser », and the filtered-empty vs. empty distinction (`NoResults`).
+- **`/projects-cadres`**: nature, mode de passation, « Inscrit au PPM » (`ppm=yes|no`) and année de lancement (`annee`).
+  Server rules in `ProjectMasterService.GetPageAsync`; test `ProjectMasters_nature_mode_ppm_and_launch_year_…`.
+- **`/reports/delais`**: search (title / reference), division, année de lancement; the « Appel d'offres » select is now
+  searchable (it listed every AO as a plain `Select`); direction → division → AO cascade without dead combinations.
+- **`/alertes`**: « À faire par » and « Direction » stayed hidden when a link had them on and fewer than two options
+  remained, so an active filter could not be seen or cleared on its own; they are shown while on.
+- **Supervision board (SM « Par étape »)**: « Direction » select and a « Réinitialiser » on the count line.
+- **Dossier › Historique**: « Toutes les personnes » select (shown when several people acted); « Effacer les filtres »
+  also clears it.
+- Test fix: `projects-cadres-page.paging.test.tsx` counted rows by text that the identifier's `<wbr>` split.
+
+Still open from §3: P2 #8 (search by market reference / attributaire), #9 budget band, #10 « sans activité depuis »,
+#14 contract-step filter; P3 #15 notifications (« Non lues »), #17 documents by category. The stage board and the
+dossier history keep their filters in component state (no URL): they are panels inside a page, not lists.
+
 ## 1. What exists today
 
 | Screen | Filters | Search covers | Sort |

@@ -75,7 +75,8 @@ const identifiers = () =>
     .getAllByRole('row')
     .slice(1)
     .map(r => within(r).getAllByRole('cell')[0].textContent);
-const realRows = () => screen.queryAllByText(/^PM-\d{3}$/).length; // the loading skeleton is a table too
+// the identifier is split in two spans (a line break may fall after the hyphen): read its title; the loading skeleton is a table too
+const realRows = () => screen.queryAllByTitle(/^PM-\d{3}$/).length
 const next = () => screen.getByRole('button', { name: 'Suivant' });
 
 async function renderPage() {
@@ -149,6 +150,18 @@ describe('/projects-cadres paging', () => {
     await waitFor(() => expect(backend.pageQueries.at(-1)).toMatchObject({ priority: 'Faible', page: '1' }));
     await waitFor(() => expect(screen.getByText('(22)')).toBeInTheDocument());
     expect(window.location.search).toBe('?priorite=Faible');
+  });
+
+  it('the nature, mode and PPM filters are sent to the server, in French in the URL', async () => {
+    await renderPage();
+    const user = userEvent.setup();
+    await user.click(screen.getByRole('combobox', { name: 'Nature' }));
+    await user.click(await screen.findByRole('option', { name: 'Travaux' }));
+    await waitFor(() => expect(backend.pageQueries.at(-1)).toMatchObject({ nature: 'Travaux', page: '1' }));
+    await user.click(screen.getByRole('combobox', { name: 'Inscrit au PPM' }));
+    await user.click(await screen.findByRole('option', { name: 'Oui' }));
+    await waitFor(() => expect(backend.pageQueries.at(-1)).toMatchObject({ nature: 'Travaux', ppm: 'yes' }));
+    expect(window.location.search).toBe('?nature=Travaux&ppm=yes');
   });
 
   it('shows the empty state when nothing matches, and no pager', async () => {

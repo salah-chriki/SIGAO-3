@@ -39,7 +39,7 @@ export function DocumentItem({
   return (
     <article
       className={cn(
-        'group relative p-2 border rounded transition-all duration-200',
+        'group relative p-2 border rounded-md transition-all duration-200',
         'hover:shadow-sm hover:border-primary-border focus-within:ring-1 focus-within:ring-primary-border',
         status.status === 'draft' && 'border-dashed border-warning-border bg-warning-subtle',
         status.status === 'uploaded' && 'border-success-border bg-success-subtle',
@@ -50,7 +50,7 @@ export function DocumentItem({
       <div className="flex items-start gap-2">
         {/* File Icon with status indicator */}
         <div className="relative flex-shrink-0">
-          <div className="flex items-center justify-center w-8 h-8 rounded bg-card shadow-sm border">
+          <div className="flex items-center justify-center w-8 h-8 rounded-md bg-card shadow-sm border">
             {React.createElement(getFileIcon(document.name), {
               className: 'h-4 w-4 text-muted-foreground',
               'aria-hidden': true,
@@ -129,7 +129,7 @@ export function DocumentItem({
           {/* Document Category Display */}
           {document.category && (
             <div
-              className="text-xs text-muted-foreground bg-muted-subtle rounded px-2 py-1 max-w-fit mt-1"
+              className="text-xs text-muted-foreground bg-muted-subtle rounded-sm px-2 py-1 max-w-fit mt-1"
               aria-label={`Catégorie complète: ${document.category}`}
             >
               {document.category}

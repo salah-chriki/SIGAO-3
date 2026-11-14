@@ -66,8 +66,18 @@ Calculé en direct à partir de `globals.css` : si un token change, ce tableau c
 
 - **Espacement** : grille de 4 px — `1, 2, 3, 4, 5, 6, 8, 10, 12, 16`. Pas de demi-pas (`1.5`, `2.5`) dans les pages.
   8 px dans un composant, 16 px entre champs, 24 px entre sections d'une carte, 32 px entre sections de page.
-- **Rayons** : `rounded-sm` 4 px (badge, puce) · `rounded-md` 8 px (bouton, champ, onglet) · `rounded-lg` 12 px
-  (carte, dialogue, tableau) · `rounded-full` pour avatars et pastilles.
+- **Rayons** — le rayon suit le **rôle** et la **profondeur**, jamais le goût du moment :
+  - `rounded-lg` 12 px : surfaces posées directement sur le fond de page — `Card`, dialogue, bandeau d'état du DAO,
+    panneau Action, tuiles et liens cliquables de premier niveau (`/alertes`, tableau de bord).
+  - `rounded-md` 8 px : contrôles (bouton, champ, select, liste d'onglets, zone de dépôt) ; couches flottantes
+    (menu, popover, info-bulle, toast) ; **tout ce qui est imbriqué dans une surface 12 px** : `Alert` et encadrés,
+    cadres de tableau et de liste, sous-cartes, filtres, tuiles, état vide, colonnes du tableau de suivi.
+  - `rounded-sm` 4 px : petits éléments en ligne — `Badge`, puce de texte (« Lot 1 », « 3 pour vous »), code, case à
+    cocher, élément de menu ou d'onglet (dans un conteneur 8 px avec `p-1`), citation dans un encadré 8 px, anneau
+    de focus d'un lien texte.
+  - `rounded-full` : avatars, points d'état, interrupteurs, barres de progression et **compteurs numériques**.
+  - Un enfant ne prend jamais un rayon plus grand que son parent. `rounded` seul est interdit (token-lint) : nommez le
+    pas.
 - **Ombres** : aucune dans la page (une carte a une bordure de 1 px) · `shadow-sm` pour une carte cliquable
   (`<Card interactive>`) · `shadow-lg` pour les couches flottantes (dialogue, menu, popover, toast). Jamais
   d'ombre au survol.

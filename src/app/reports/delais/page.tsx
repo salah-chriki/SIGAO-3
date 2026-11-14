@@ -11,6 +11,9 @@ import { PageHeader } from '@/components/ui/page-header';
 import { differenceInDays } from 'date-fns';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Label } from '@/components/ui/label';
+import { Input } from '@/components/ui/input';
+import { SearchableSelect } from '@/components/ui/searchable-select';
+import { matchesSearch, searchWords } from '@/lib/search-text';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
 import { useDirectionStore } from '@/stores/direction-store';
@@ -35,7 +38,7 @@ import { useUrlPaging } from '@/hooks/use-url-paging';
 import { Pagination } from '@/components/shared/pagination';
 import { paginate } from '@/lib/pagination';
 import { formatMAD } from '@/lib/format-amount';
-import { useUrlFilters } from '@/hooks/use-url-filters';
+import { useUrlFilters, ANY } from '@/hooks/use-url-filters';
 import { FilterBar, ResultCount } from '@/components/shared/list-filters';
 import { PAGE_STACK } from '@/lib/page-frames';
 
@@ -90,7 +93,15 @@ const STATUS_OPTIONS: { value: MilestoneStatus; label: string }[] = [
 ];
 
 /** Each filter's URL parameter */
-const REPORT_FILTER_PARAMS = { directionId: 'direction', daoId: 'ao', status: 'statut' } as const;
+const REPORT_FILTER_PARAMS = {
+  search: 'q',
+  directionId: 'direction',
+  divisionId: 'division',
+  daoId: 'ao',
+  launchYear: 'annee',
+  status: 'statut',
+} as const;
+const REPORT_TEXT_FILTERS = ['search'] as const;
 
 /** A report row as the launch-date rule reads a project */
 const launchDateSource = (row: DelayReportRow): LaunchDateSource => ({
@@ -139,12 +150,13 @@ function MilestoneDelayReportPage() {
     reset: resetFilters,
     activeCount,
     isFiltered,
-  } = useUrlFilters({ params: REPORT_FILTER_PARAMS });
+  } = useUrlFilters({ params: REPORT_FILTER_PARAMS, text: REPORT_TEXT_FILTERS });
   const directionFilter = applied.directionId;
   const daoFilter = applied.daoId;
   const statusFilter = applied.status;
   // A new direction clears the appel d'offres, which belongs to the old one, in the same navigation
-  const setDirectionFilter = (value: string) => setFilters({ directionId: value, daoId: 'all' });
+  const setDirectionFilter = (value: string) => setFilters({ directionId: value, divisionId: ANY, daoId: ANY });
+  const setDivisionFilter = (value: string) => setFilters({ divisionId: value, daoId: ANY });
 
   const projectsWithLaunchDate = useMemo(() => {
     const filtered = projects.filter(p => !!getProjectLaunchDateInfo(launchDateSource(p)).launchDate);
@@ -156,14 +168,26 @@ function MilestoneDelayReportPage() {
     return allDirections.filter(d => usedDirectionIds.has(d.id));
   }, [projectsWithLaunchDate, allDirections]);
 
+  // Divisions of the chosen direction that have a report, plus the one the URL asks for
+  const divisionsForFilter = useMemo(() => {
+    const used = new Set(
+      projectsWithLaunchDate
+        .filter(p => directionFilter === ANY || p.directionId === directionFilter)
+        .map(p => p.divisionId)
+    );
+    return allDivisions.filter(d => used.has(d.id) || d.id === applied.divisionId);
+  }, [projectsWithLaunchDate, allDivisions, directionFilter, applied.divisionId]);
+
+  // The AO select follows the direction and the division, so no combination ends in an empty report
   const availableDaos = useMemo(() => {
-    const filtered =
-      directionFilter === 'all'
-        ? projectsWithLaunchDate
-        : projectsWithLaunchDate.filter(p => p.directionId === directionFilter);
+    const filtered = projectsWithLaunchDate.filter(
+      p =>
+        (directionFilter === ANY || p.directionId === directionFilter) &&
+        (applied.divisionId === ANY || p.divisionId === applied.divisionId)
+    );
     const ids = Array.from(new Set(filtered.map(p => p.id).filter((id): id is string => !!id)));
-    return ['all', ...ids];
-  }, [projectsWithLaunchDate, directionFilter]);
+    return ids;
+  }, [projectsWithLaunchDate, directionFilter, applied.divisionId]);
 
   const daoMap = useMemo(() => new Map(projectsWithLaunchDate.map(p => [p.id, p.name])), [projectsWithLaunchDate]);
 
@@ -295,11 +319,22 @@ function MilestoneDelayReportPage() {
       .filter((r): r is DaoReport => r !== null);
   }, [projectsWithLaunchDate, directionMap, divisionMap]);
 
-  // Filter and sort the reports
+  // Planning is annual: the years of the launch dates, plus the one the URL asks for
+  const launchYears = useMemo(() => {
+    const years = new Set(daoReports.map(r => String(r.launchDate.getFullYear())));
+    if (applied.launchYear !== ANY) years.add(applied.launchYear);
+    return [...years].sort();
+  }, [daoReports, applied.launchYear]);
+
+  // Filter the reports
   const filteredReports = useMemo(() => {
+    const words = searchWords(applied.search);
     const filtered = daoReports.filter(report => {
-      if (directionFilter !== 'all' && report.project.directionId !== directionFilter) return false;
-      if (daoFilter !== 'all' && report.project.id !== daoFilter) return false;
+      if (directionFilter !== ANY && report.project.directionId !== directionFilter) return false;
+      if (applied.divisionId !== ANY && report.project.divisionId !== applied.divisionId) return false;
+      if (daoFilter !== ANY && report.project.id !== daoFilter) return false;
+      if (applied.launchYear !== ANY && String(report.launchDate.getFullYear()) !== applied.launchYear) return false;
+      if (!matchesSearch(words, [report.project.name, report.project.reference])) return false;
 
       // A report is kept when at least one of its milestones has the chosen status (as its badge shows it)
       if (statusFilter !== 'all') {
@@ -311,7 +346,7 @@ function MilestoneDelayReportPage() {
       return true;
     });
     return filtered;
-  }, [daoReports, directionFilter, daoFilter, statusFilter]);
+  }, [daoReports, directionFilter, daoFilter, statusFilter, applied.divisionId, applied.launchYear, applied.search]);
 
   // Paging is over appels d'offres (a DAO's rows stay together); the KPIs above cover every filtered report
   const { page, pageSize, setPage, setPageSize } = useUrlPaging(
@@ -418,6 +453,16 @@ function MilestoneDelayReportPage() {
             onReset={resetFilters}
             className="no-print md:flex-wrap"
           >
+            <div className="grid gap-2 md:w-64">
+              <Label htmlFor="report-search">Recherche</Label>
+              <Input
+                id="report-search"
+                type="search"
+                placeholder="Titre ou référence…"
+                value={filters.search}
+                onChange={e => setFilter('search', e.target.value)}
+              />
+            </div>
             <div className="grid gap-2 md:w-56">
               <Label htmlFor="direction-filter">Direction</Label>
               <Select value={filters.directionId} onValueChange={setDirectionFilter}>
@@ -434,20 +479,48 @@ function MilestoneDelayReportPage() {
                 </SelectContent>
               </Select>
             </div>
+            {(divisionsForFilter.length > 1 || filters.divisionId !== ANY) && (
+              <div className="grid gap-2 md:w-48">
+                <Label htmlFor="division-filter">Division</Label>
+                <Select value={filters.divisionId} onValueChange={setDivisionFilter}>
+                  <SelectTrigger id="division-filter">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="all">Toutes les divisions</SelectItem>
+                    {divisionsForFilter.map(d => (
+                      <SelectItem key={d.id} value={d.id}>
+                        {d.abbreviation || d.name}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+            )}
             <div className="grid gap-2 md:w-72">
               <Label htmlFor="dao-filter">Appel d’offres</Label>
-              <Select
+              {/* Up to thousands of options on the full data: searchable, and mounted in batches */}
+              <SearchableSelect
+                id="dao-filter"
                 value={filters.daoId}
-                onValueChange={value => setFilter('daoId', value)}
-                disabled={availableDaos.length <= 1 && filters.daoId === 'all'}
-              >
-                <SelectTrigger id="dao-filter">
+                onChange={value => setFilter('daoId', value)}
+                disabled={availableDaos.length === 0 && filters.daoId === ANY}
+                options={availableDaos.map(id => ({ value: id, label: daoMap.get(id) || id }))}
+                leading={{ value: ANY, label: 'Tous les appels d’offres' }}
+                searchPlaceholder="Rechercher un appel d’offres…"
+              />
+            </div>
+            <div className="grid gap-2 md:w-44">
+              <Label htmlFor="year-filter">Année de lancement</Label>
+              <Select value={filters.launchYear} onValueChange={value => setFilter('launchYear', value)}>
+                <SelectTrigger id="year-filter">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  {availableDaos.map(pId => (
-                    <SelectItem key={pId} value={pId}>
-                      {pId === 'all' ? 'Tous les appels d’offres' : daoMap.get(pId) || pId}
+                  <SelectItem value="all">Toutes les années</SelectItem>
+                  {launchYears.map(y => (
+                    <SelectItem key={y} value={y}>
+                      {y}
                     </SelectItem>
                   ))}
                 </SelectContent>
@@ -520,7 +593,7 @@ function MilestoneDelayReportPage() {
                               <div className="space-y-2">
                                 <TransitionLink
                                   href={`/dao/${report.project.id}`}
-                                  className="text-primary hover:underline font-semibold"
+                                  className="text-primary-text hover:underline font-semibold"
                                 >
                                   {report.project.name}
                                 </TransitionLink>

@@ -65,7 +65,7 @@ export function LotSection({ lots, onLotsChange, disabled, errors }: LotSectionP
       </div>
 
       <div className="flex items-center justify-end border-t pt-4">
-        <div className="flex items-center gap-4 rounded-lg bg-primary-subtle px-4 py-3" aria-live="polite">
+        <div className="flex items-center gap-4 rounded-md bg-primary-subtle px-4 py-3" aria-live="polite">
           <span className="text-sm font-medium text-muted-foreground">Montant total estimé :</span>
           <span className="text-lg font-semibold text-primary-text">{formatMAD(totalBudget)}</span>
         </div>

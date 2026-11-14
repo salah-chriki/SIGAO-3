@@ -536,7 +536,7 @@ function UserManagementPage() {
                   <FormFieldset
                     legend="Accès aux projets"
                     hint="Les directions (et, si besoin, les divisions) dont l’utilisateur voit les projets."
-                    className="space-y-3 rounded-lg border p-4"
+                    className="space-y-3 rounded-md border p-4"
                   >
                     <div className="max-h-80 space-y-2 overflow-y-auto rounded-md border bg-muted-subtle p-2">
                       {directions.map(direction => {

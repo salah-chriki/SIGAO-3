@@ -25,7 +25,7 @@ export function EmptyState({ title, description, icon: Icon = Inbox, action, com
       role="status"
       className={cn(
         'flex flex-col items-center justify-center gap-2 text-center',
-        compact ? 'px-4 py-8' : 'rounded-lg border border-dashed px-6 py-12',
+        compact ? 'px-4 py-8' : 'rounded-md border border-dashed px-6 py-12',
         className
       )}
     >

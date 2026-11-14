@@ -240,7 +240,7 @@ function PhaseCard({
     <li
       aria-labelledby={headingId}
       data-active-phase={phase.status === 'current' ? 'true' : undefined}
-      className={cn('min-w-0 rounded-lg border px-3 py-2', PHASE_STYLE[phase.status])}
+      className={cn('min-w-0 rounded-md border px-3 py-2', PHASE_STYLE[phase.status])}
     >
       <div className="flex items-start gap-2">
         <span className="shrink-0">{marker}</span>

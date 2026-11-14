@@ -426,7 +426,7 @@ export function ExcelPreview({
               tabIndex={i === active ? 0 : -1}
               onClick={() => setActive(i)}
               className={cn(
-                'whitespace-nowrap rounded px-3 py-2 text-sm',
+                'whitespace-nowrap rounded-md px-3 py-2 text-sm',
                 i === active ? 'bg-info-subtle font-medium text-info-text' : 'hover:bg-muted',
                 s.hidden && 'italic'
               )}
@@ -511,7 +511,7 @@ export function ExcelPreview({
         <div
           aria-hidden
           className={cn(
-            'pointer-events-none absolute top-0 z-30 w-4 bg-gradient-to-r from-foreground/15 to-transparent transition-opacity',
+            'pointer-events-none absolute top-0 z-30 w-4 bg-gradient-to-r from-foreground/15 to-transparent transition-opacity', // design-token-ignore: a see-through edge shadow needs alpha
             columns.canLeft ? 'opacity-100' : 'opacity-0'
           )}
           // beside the scrollbars, never over them
@@ -520,7 +520,7 @@ export function ExcelPreview({
         <div
           aria-hidden
           className={cn(
-            'pointer-events-none absolute top-0 z-30 w-4 bg-gradient-to-l from-foreground/15 to-transparent transition-opacity',
+            'pointer-events-none absolute top-0 z-30 w-4 bg-gradient-to-l from-foreground/15 to-transparent transition-opacity', // design-token-ignore: a see-through edge shadow needs alpha
             columns.canRight ? 'opacity-100' : 'opacity-0'
           )}
           style={{ right: columns.barRight, bottom: columns.barBottom }}
