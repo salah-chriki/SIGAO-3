@@ -64,10 +64,14 @@ test.describe('List filters', () => {
     const all = await total('stage=all');
     const preparation = await total('stage=PHASE_PREPARATION');
     expect(preparation).toBe(
-      await sum(['ELABORATION', 'VALIDATION_SM', 'VALIDATION_CE', 'VALIDATION_ESTIMATION_SB'].map(s => `stage=${s}`))
+      await sum(
+        ['ELABORATION', 'VALIDATION_SM', 'VALIDATION_CE', 'VALIDATION_ESTIMATION_SB', 'READY_FOR_PUBLICATION'].map(
+          s => `stage=${s}`
+        )
+      )
     );
     expect(await total('stage=PHASE_PASSATION')).toBe(
-      await sum(['READY_FOR_PUBLICATION', 'TENDERING', 'AWARDING'].map(s => `stage=${s}`))
+      await sum(['TENDERING', 'AWARDING', 'CONTRACTING'].map(s => `stage=${s}`))
     );
     const sm = await total('waitingFor=SM');
     expect(sm).toBeLessThanOrEqual(all);
@@ -86,13 +90,18 @@ test.describe('List filters', () => {
     await expect.poll(() => resultCount(page)).toBe(preparation);
     await pick('Étape', 'Toutes les étapes');
 
-    await pick('En attente de', /^SM —/);
-    await expect(page).toHaveURL(/[?&]attente=SM/);
-    await expect.poll(() => resultCount(page)).toBe(sm);
+    // one « Chez » filter: the holder (?chez=); the Admin has no « Vous (à traiter) » of its own
+    const smHeld = await total('holder=SM');
+    const smHeldLate = await total('holder=SM&situation=late');
+    await pick('Chez', /^Service des marchés/);
+    await expect(page).toHaveURL(/[?&]chez=SM/);
+    await expect.poll(() => resultCount(page)).toBe(smHeld);
+    // the situation is under « Plus de filtres »
+    await page.getByRole('button', { name: 'Plus de filtres' }).click();
     await pick('Situation', 'Lancement en retard');
     await expect(page).toHaveURL(/[?&]situation=late/);
-    await expect(page).toHaveURL(/[?&]attente=SM/); // added to the previous filter, not instead of it
-    await expect.poll(() => resultCount(page)).toBe(smLate);
+    await expect(page).toHaveURL(/[?&]chez=SM/); // added to the previous filter, not instead of it
+    await expect.poll(() => resultCount(page)).toBe(smHeldLate);
     await page.screenshot({ path: `${SHOTS}/daos-follow-up.png`, fullPage: true });
 
     // « Plus de filtres » opens by itself when the URL holds one of its filters
@@ -134,7 +143,12 @@ test.describe('List filters', () => {
     const divisionBox = page.getByRole('combobox', { name: 'Division' });
     const optionCount = async () => {
       // wait for a real division, not only « Toutes les divisions »: the list can open before the divisions load
-      await expect(page.getByRole('option').filter({ hasNotText: /^Toutes les/ }).first()).toBeVisible();
+      await expect(
+        page
+          .getByRole('option')
+          .filter({ hasNotText: /^Toutes les/ })
+          .first()
+      ).toBeVisible();
       const n = await page
         .getByRole('option')
         .filter({ hasNotText: /^Toutes les/ })

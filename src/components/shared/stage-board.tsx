@@ -15,7 +15,9 @@ import { DashboardSectionSkeleton } from '@/components/ui/loading-skeletons';
 import { TransitionLink } from '@/components/shared/transition-link';
 import { LoadError } from '@/components/shared/load-error';
 import { PROJECT_STAGES, STAGE_DISPLAY_NAMES } from '@/lib/organization';
-import { lastActivity, LONG_WAIT_DAYS, rolesWaitedOn } from '@/lib/task-inbox';
+import { lastActivity, rolesWaitedOn } from '@/lib/task-inbox';
+import { CONTRACTED_LABEL, isContracted } from '@/lib/dao-follow-up';
+import { type Hold, LEVEL_LABELS, LEVEL_RANK, holdDuration, thresholdText, workingDaysText } from '@/lib/follow-up';
 import { getRoleLabel } from '@/lib/role-labels';
 import { formatMAD } from '@/lib/format-amount';
 import { differenceInCalendarDays } from 'date-fns';
@@ -40,12 +42,15 @@ const COLUMN_PAGE = 5;
 interface BoardItem {
   project: Project;
   waitingOn: ReturnType<typeof rolesWaitedOn>;
+  /** Calendar days since the latest event, only when the API's follow-up is missing */
   days?: number;
+  /** The longest current wait, from the API's follow-up: its level is the list's and the dossier page's */
+  hold?: Hold;
 }
 
 /** A compact card for the board: reference, title, who acts, since when. The full card is on the dossier page. */
 function BoardCard({ item, directionAbbr }: { item: BoardItem; directionAbbr?: string }) {
-  const { project, waitingOn, days } = item;
+  const { project, waitingOn, days, hold } = item;
   const forSm = waitingOn.includes('SM');
   const title = project.dao?.title || project.name || 'Sans titre';
   return (
@@ -76,14 +81,29 @@ function BoardCard({ item, directionAbbr }: { item: BoardItem; directionAbbr?: s
             {forSm ? 'À vous' : waitingOn.map(getRoleLabel).join(', ')}
           </span>
         )}
-        {days !== undefined &&
-          (days >= LONG_WAIT_DAYS ? (
-            <StatusBadge tone="warning" className="text-xs">
-              {days} j
-            </StatusBadge>
+        {isContracted(project) ? (
+          <StatusBadge tone="success" className="text-xs">
+            {CONTRACTED_LABEL}
+          </StatusBadge>
+        ) : hold ? (
+          hold.level === 'normal' ? (
+            <span className="text-muted-foreground">{holdDuration(hold)}</span>
           ) : (
-            <span className="text-muted-foreground">{days === 0 ? 'Aujourd’hui' : `${days} j`}</span>
-          ))}
+            <StatusBadge
+              tone={hold.level === 'critical' ? 'danger' : 'warning'}
+              className="text-xs"
+              title={thresholdText(hold)}
+            >
+              {LEVEL_LABELS[hold.level]} · {workingDaysText(hold.workingDays)}
+            </StatusBadge>
+          )
+        ) : (
+          days !== undefined && (
+            <span className="text-muted-foreground">
+              {days === 0 ? 'Aujourd’hui' : `${days} jour${days > 1 ? 's' : ''}`}
+            </span>
+          )
+        )}
       </div>
     </TransitionLink>
   );
@@ -158,10 +178,14 @@ export function StageBoard() {
       .filter(p => COLUMNS.includes(p.stage as ProjectStage))
       .map(project => {
         const since = lastActivity(project);
+        const hold = (project.followUp?.holders ?? [])
+          .filter(h => h.kind !== 'legal')
+          .sort((a, b) => LEVEL_RANK[a.level] - LEVEL_RANK[b.level] || b.workingDays - a.workingDays)[0];
         return {
           project,
           waitingOn: rolesWaitedOn(project),
-          days: since ? Math.max(0, differenceInCalendarDays(now, since)) : undefined,
+          hold,
+          days: !hold && since ? Math.max(0, differenceInCalendarDays(now, since)) : undefined,
         };
       });
   }, [projects]);

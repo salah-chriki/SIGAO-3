@@ -28,6 +28,7 @@ import {
   SEVERITY_ORDER,
   SUPERVISION_ROLES,
   countBy,
+  visibleAlerts,
   type Alert,
   type AlertCategory,
 } from '@/lib/alerts';
@@ -90,7 +91,9 @@ function CategoryTiles({
 
 function AlertsPage() {
   const user = useAuthStore(state => state.user);
-  const { alerts, loaded, error, loading, generatedAt, refresh } = useAlertStore();
+  const { alerts: received, loaded, error, loading, generatedAt, refresh } = useAlertStore();
+  // the list the header's badge and the dashboard count too (lib/alerts visibleAlerts)
+  const alerts = useMemo(() => visibleAlerts(received), [received]);
   const { directions } = useDirectionStore();
   const supervision = SUPERVISION_ROLES.includes(user?.role as UserRole);
   const { values, applied, setFilter, reset, activeCount, isFiltered } = useUrlFilters({
@@ -140,7 +143,7 @@ function AlertsPage() {
 
   const description = supervision
     ? 'Ce qui retarde ou bloque les dossiers, dans tous les services : jalons dépassés, dossiers sans acteur, attentes longues, pièces manquantes.'
-    : 'Ce qui attend votre action, ce qui est en retard et ce qui arrive à échéance dans vos dossiers. Une alerte disparaît d’elle-même quand le dossier avance.';
+    : 'Ce qui est en retard, attend depuis trop longtemps ou arrive à échéance dans vos dossiers. Vos tâches courantes sont dans la liste du tableau de bord. Une alerte disparaît d’elle-même quand le dossier avance.';
 
   return (
     <div className={PAGE_STACK}>
@@ -258,7 +261,10 @@ function AlertsPage() {
                     <SelectItem value={ANY}>Toutes les directions</SelectItem>
                     {(values.direction === ANY || directionOptions.some(d => d.id === values.direction)
                       ? directionOptions
-                      : [...directionOptions, { id: values.direction, label: directionNames.get(values.direction) ?? values.direction }]
+                      : [
+                          ...directionOptions,
+                          { id: values.direction, label: directionNames.get(values.direction) ?? values.direction },
+                        ]
                     ).map(d => (
                       <SelectItem key={d.id} value={d.id}>
                         {d.label}

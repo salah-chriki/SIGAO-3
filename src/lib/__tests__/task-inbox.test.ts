@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Project } from '@/lib/types';
+import type { FollowUp, Hold, HoldLevel } from '@/lib/follow-up';
 import {
   getAllPendingTasks,
   getTasksForUser,
@@ -10,6 +11,22 @@ import {
 } from '@/lib/task-inbox';
 
 const NOW = new Date(2026, 10, 4, 12);
+
+const HOLD: Hold = {
+  party: 'CE',
+  kind: 'service',
+  label: 'Holder',
+  step: 'Step',
+  since: '2026-10-20T00:00:00',
+  workingDays: 0,
+  calendarDays: 0,
+  level: 'normal',
+  warningDays: 7,
+  criticalDays: 14,
+  defaultThresholds: true,
+  draft: false,
+  marketIds: [],
+};
 
 let seq = 0;
 function project(overrides: Partial<Project> & { daysAgo?: number } = {}): Project {
@@ -154,14 +171,58 @@ describe('getTasksForUser', () => {
     expect(getTasksForUser([project({ stage: 'CLOSED' })], user('ST'), NOW)).toEqual([]);
   });
 
-  it('sorts by the longest wait within a kind and flags long waits', () => {
+  it('without the API follow-up: days since the latest event, never judged late', () => {
     const projects = [
       project({ stage: 'VALIDATION_CE', daysAgo: 2 }),
       project({ stage: 'VALIDATION_CE', daysAgo: 10 }),
     ];
     const tasks = getTasksForUser(projects, user('CE'), NOW);
     expect(tasks.map(t => t.waitingDays)).toEqual([10, 2]);
-    expect(tasks.map(isLongWait)).toEqual([true, false]);
+    expect(tasks.map(t => t.waitUnit)).toEqual(['calendar', 'calendar']);
+    // 10 calendar days is no longer « Attente longue » by itself: only the API's level judges a wait
+    expect(tasks.map(isLongWait)).toEqual([false, false]);
+  });
+
+  it('with the API follow-up: working days and the stage level, worst level first', () => {
+    const followUp = (level: HoldLevel, workingDays: number, party = 'CE', recordedBy: string | null = null) =>
+      ({
+        holders: [
+          { ...HOLD, party, recordedBy, level, workingDays, since: '2026-10-20T00:00:00' },
+        ],
+        level,
+        finished: false,
+        stageEnteredReconstructed: false,
+        stageEnteredInferred: false,
+      }) as FollowUp;
+    const projects = [
+      // 12 calendar days ago but only 3 working days at the CE: on time
+      project({ stage: 'VALIDATION_CE', daysAgo: 12, followUp: followUp('normal', 3) }),
+      project({ stage: 'VALIDATION_CE', daysAgo: 1, followUp: followUp('critical', 15) }),
+      project({ stage: 'VALIDATION_CE', daysAgo: 1, followUp: followUp('warning', 8) }),
+    ];
+    const tasks = getTasksForUser(projects, user('CE'), NOW);
+    expect(tasks.map(t => t.level)).toEqual(['critical', 'warning', 'normal']);
+    expect(tasks.map(t => t.waitingDays)).toEqual([15, 8, 3]);
+    expect(tasks.map(t => t.waitUnit)).toEqual(['working', 'working', 'working']);
+    expect(tasks.map(isLongWait)).toEqual([true, true, false]);
+    // the wait counts from the holder's arrival, not from the latest event
+    expect(tasks[0].since?.getDate()).toBe(20);
+  });
+
+  it('an outside party’s wait belongs to the role that records its step', () => {
+    const awarding = project({
+      stage: 'AWARDING',
+      followUp: {
+        holders: [{ ...HOLD, party: 'COMMISSION', kind: 'outside', recordedBy: 'SM', level: 'warning', workingDays: 9 }],
+        level: 'warning',
+        finished: false,
+        stageEnteredReconstructed: false,
+        stageEnteredInferred: false,
+      } as FollowUp,
+    });
+    const [task] = getTasksForUser([awarding], user('SM'), NOW);
+    expect(task.level).toBe('warning');
+    expect(task.waitingDays).toBe(9);
   });
 });
 

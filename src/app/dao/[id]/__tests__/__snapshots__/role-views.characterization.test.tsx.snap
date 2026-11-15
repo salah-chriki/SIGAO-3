@@ -21,7 +21,7 @@ exports[`Admin view > Actions tab at CLOSED 1`] = `
 ## Dossier
 <DaoDetails canEditDocuments=false project=Project#p1@CLOSED user=User#admin1(Admin)>
   children:
-Action en attente
+Aucune action en attente
 Ce projet est terminé et archivé."
 `;
 
@@ -163,7 +163,7 @@ exports[`Admin view > a CLOSED project 1`] = `
 ## Dossier
 <DaoDetails canEditDocuments=false project=Project#p1@CLOSED user=User#admin1(Admin)>
   children:
-Action en attente
+Aucune action en attente
 Ce projet est terminé et archivé."
 `;
 

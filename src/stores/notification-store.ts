@@ -39,10 +39,13 @@ let inFlight: Promise<void> | null = null;
 /** Bumped by reset (sign-out): an answer for the previous session is dropped */
 let generation = 0;
 
+/** Unread and still current: a passed « À vous » turn is not something left to read (the API's unread count agrees) */
+export const isUnreadNow = (n: Notification) => !n.isRead && !n.turnPassed;
+
 // An array is the full list (GET my-notifications, still accepted from older callers)
 const toFeed = (data: NotificationFeed | Notification[]): NotificationFeed =>
   Array.isArray(data)
-    ? { items: data, total: data.length, unreadCount: data.filter(n => !n.isRead).length }
+    ? { items: data, total: data.length, unreadCount: data.filter(isUnreadNow).length }
     : { items: data?.items ?? [], total: data?.total ?? 0, unreadCount: data?.unreadCount ?? 0 };
 
 export const useNotificationStore = create<NotificationState>((set, get) => ({
@@ -93,7 +96,8 @@ export const useNotificationStore = create<NotificationState>((set, get) => ({
       });
       set(state => {
         // the count covers notifications beyond the list: one fewer when this one was unread
-        const wasUnread = state.notifications.some(n => n.id === notificationId && !n.isRead);
+        // (a passed turn was never in the count: the API leaves it out)
+        const wasUnread = state.notifications.some(n => n.id === notificationId && isUnreadNow(n));
         return {
           notifications: state.notifications.map(n => (n.id === notificationId ? { ...n, isRead: true } : n)),
           unreadCount: wasUnread ? Math.max(0, state.unreadCount - 1) : state.unreadCount,

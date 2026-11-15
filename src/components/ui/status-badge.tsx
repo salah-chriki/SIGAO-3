@@ -60,8 +60,23 @@ export const stageTones: Record<ProjectStage, StatusTone> = {
 };
 
 /** The stage of a DAO, with the same label and tone everywhere. */
-export function StageBadge({ stage, className }: { stage: ProjectStage | undefined; className?: string }) {
+export function StageBadge({
+  stage,
+  contracted = false,
+  className,
+}: {
+  stage: ProjectStage | undefined;
+  /** Every market has its ordre de service (lib/dao-follow-up isContracted): « Contractualisé », the circuit's end */
+  contracted?: boolean;
+  className?: string;
+}) {
   if (!stage) return null;
+  if (contracted)
+    return (
+      <StatusBadge tone="success" className={className}>
+        Contractualisé
+      </StatusBadge>
+    );
   return (
     <StatusBadge tone={stageTones[stage] ?? 'neutral'} className={className}>
       {STAGE_DISPLAY_NAMES[stage] ?? stage}
@@ -81,7 +96,13 @@ export function RoleBadge({ children, className }: { children: React.ReactNode; 
 const priorityTones: Record<Priority, StatusTone> = { Élevée: 'warning', Moyenne: 'neutral', Faible: 'neutral' };
 
 /** A project/DAO priority. High priority is a warning, not an error: nothing is wrong with the dossier. */
-export function PriorityBadge({ priority, className }: { priority: Priority | string | undefined; className?: string }) {
+export function PriorityBadge({
+  priority,
+  className,
+}: {
+  priority: Priority | string | undefined;
+  className?: string;
+}) {
   if (!priority) return null;
   const tone = priorityTones[priority as Priority] ?? 'neutral';
   return (
@@ -92,7 +113,17 @@ export function PriorityBadge({ priority, className }: { priority: Priority | st
 }
 
 /** Oui / Non, Actif / Inactif. */
-export function YesNoBadge({ value, yes = 'Oui', no = 'Non', className }: { value: boolean; yes?: string; no?: string; className?: string }) {
+export function YesNoBadge({
+  value,
+  yes = 'Oui',
+  no = 'Non',
+  className,
+}: {
+  value: boolean;
+  yes?: string;
+  no?: string;
+  className?: string;
+}) {
   return (
     <StatusBadge tone={value ? 'success' : 'neutral'} className={className}>
       {value ? yes : no}

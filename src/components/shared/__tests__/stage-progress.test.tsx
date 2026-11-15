@@ -59,4 +59,19 @@ describe('StageProgress', () => {
     expect(detail).toHaveTextContent('Appel d’offres, arrêtée : appel d’offres infructueux');
     expect(detail).toHaveTextContent('Attribution, non atteinte');
   });
+
+  it('folded (the DAO page): heading and summary only, the stages open on demand', () => {
+    render(<StageProgress currentStage="AWARDING" history={[]} collapsible />);
+    const toggle = screen.getByRole('button', { name: 'Étapes du dossier' });
+    expect(toggle).toHaveAttribute('aria-expanded', 'false');
+    // the stages are there for the toggle to show, hidden until then
+    expect(
+      screen.getByRole('region', { name: 'Détail des étapes du dossier' }).querySelector('ol')?.closest('[hidden]')
+    ).not.toBeNull();
+    fireEvent.click(toggle);
+    expect(toggle).toHaveAttribute('aria-expanded', 'true');
+    expect(
+      screen.getByRole('region', { name: 'Détail des étapes du dossier' }).querySelector('[aria-current="step"]')
+    ).toBeVisible();
+  });
 });

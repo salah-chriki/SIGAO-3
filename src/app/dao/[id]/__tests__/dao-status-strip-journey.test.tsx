@@ -88,7 +88,14 @@ describe('DaoStatusStrip with the journey', () => {
     expect(within(region).getByText('9 j. ouvrés')).toBeInTheDocument();
     expect(within(region).getByText('Attente longue')).toBeInTheDocument();
     expect(within(region).getByText('bloqué à partir du 09/11/2026')).toBeInTheDocument();
-    expect(within(region).getByText(/Seuils : 7 et 14 j\. ouvrés \(par défaut\)/)).toBeInTheDocument();
+    // the thresholds are on the level's tooltip, not a line of their own on every dossier
+    expect(within(region).getByText('Attente longue')).toHaveAttribute(
+      'title',
+      expect.stringMatching(/Attente longue à partir de 7 j\. ouvrés, bloqué à partir de 14 \(seuils par défaut\)/)
+    );
+    expect(within(region).queryByText(/^Seuils/)).not.toBeInTheDocument();
+    // one line per holder: no « Traitement en cours depuis » repeating the wait while the dossier is open
+    expect(within(region).queryByText(/Traitement en cours depuis/)).not.toBeInTheDocument();
     expect(within(region).getByRole('link', { name: /Voir le parcours/ })).toHaveAttribute('href', '/dao/p1/parcours');
     // the holder already says who acts: the inbox line is not repeated
     expect(within(region).queryByText(/En attente de/)).not.toBeInTheDocument();
@@ -100,9 +107,28 @@ describe('DaoStatusStrip with the journey', () => {
     ]);
     render(<DaoStatusStrip project={project} user={{ id: 'u', role: 'SM', permissions: [] } as unknown as User} />);
     expect(screen.getByText('Vous')).toBeInTheDocument();
+    expect(screen.getByText('Délai de traitement :')).toBeInTheDocument();
     expect(screen.getByText('Dans les délais')).toBeInTheDocument();
     expect(screen.getByText('attente longue à partir du 29/10/2026')).toBeInTheDocument();
     expect(screen.getByText(/jour férié provisoire/)).toBeInTheDocument();
     expect(screen.queryByRole('link', { name: /Voir le parcours/ })).not.toBeInTheDocument();
+  });
+
+  it('says « Contractualisé » once every market has its ordre de service, with the date and the whole duration', () => {
+    const base = withJourney([]);
+    journey = {
+      ...base,
+      followUp: { ...base.followUp, finished: true, contracted: true, contractedAt: '2026-11-14T00:00:00' },
+    };
+    const contracting = { ...project, stage: 'CONTRACTING', markets: [{ stage: 'EXECUTION' }] } as unknown as Project;
+    render(<DaoStatusStrip project={contracting} user={{ id: 'u', role: 'ST', permissions: [] } as unknown as User} />);
+    const region = screen.getByRole('region', { name: 'Où en est le dossier' });
+    expect(within(region).getByText('Contractualisé')).toBeInTheDocument();
+    expect(within(region).queryByText('Contractualisation')).not.toBeInTheDocument();
+    expect(within(region).getByText('le 14/11/2026')).toBeInTheDocument();
+    expect(
+      within(region).getByText(/le dossier est contractualisé, le suivi dans SIGAO est terminé/)
+    ).toBeInTheDocument();
+    expect(within(region).getByText('Durée du traitement :')).toBeInTheDocument();
   });
 });

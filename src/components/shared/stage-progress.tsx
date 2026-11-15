@@ -14,12 +14,18 @@ export function StageProgress({
   history,
   onSelectStage,
   moves,
+  collapsible,
+  contracted,
 }: {
   currentStage: ProjectStage;
   history: HistoryEvent[];
   onSelectStage?: (stage: ProjectStage) => void;
   /** The server-recorded stage moves (GET projects/{id}/journey), when loaded */
   moves?: JourneyStep[];
+  /** Folded to its heading and summary until opened (the DAO page: the task comes first) */
+  collapsible?: boolean;
+  /** « Contractualisé » by the markets (lib/dao-follow-up isContracted), until the journey's follow-up says it */
+  contracted?: boolean;
 }) {
   // inside the DAO page, the recorded moves of its journey
   const journey = useJourney();
@@ -30,6 +36,9 @@ export function StageProgress({
       variant="full"
       onSelectStage={onSelectStage}
       moves={moves ?? journey?.steps}
+      collapsible={collapsible}
+      contracted={journey?.followUp.contracted ?? contracted}
+      contractedAt={journey?.followUp.contractedAt}
     />
   );
 }

@@ -30,13 +30,14 @@ describe('currentOwners', () => {
 });
 
 describe('DaoStatusStrip', () => {
-  it('tells the role that holds the dossier that it is their turn, with the wait since the last activity', () => {
+  it('tells the role that holds the dossier that it is their turn, with the wait since the last activity (not judged without the journey)', () => {
     render(<DaoStatusStrip project={project()} user={user('SM')} now={now} />);
     expect(screen.getByRole('region', { name: 'Où en est le dossier' })).toBeInTheDocument();
     expect(screen.getByText('Validation SM')).toBeInTheDocument();
     expect(screen.getByText('À vous : Valider le DAO')).toBeInTheDocument();
     expect(screen.getByText(/Dernière activité le 20 octobre 2026 \(il y a 15 j\)/)).toBeInTheDocument();
-    expect(screen.getByText('Attente longue')).toBeInTheDocument();
+    // 15 calendar days alone is not « Attente longue »: that level comes from the journey (stage thresholds, working days)
+    expect(screen.queryByText('Attente longue')).not.toBeInTheDocument();
   });
 
   it('tells everyone else who holds it', () => {

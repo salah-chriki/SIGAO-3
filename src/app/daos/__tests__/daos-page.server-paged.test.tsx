@@ -99,11 +99,13 @@ function row(i: number, dir: string, masterId: string | null = 'm1') {
 }
 
 function names() {
-  return within(screen.getByRole('table'))
-    .getAllByRole('row')
-    .slice(1)
-    // the title link (the project sits under it in the same cell)
-    .map(r => within(r).getAllByRole('cell')[1].querySelector('a')?.textContent);
+  return (
+    within(screen.getByRole('table'))
+      .getAllByRole('row')
+      .slice(1)
+      // the title link (the project sits under it in the same cell)
+      .map(r => within(r).getAllByRole('cell')[1].querySelector('a')?.textContent)
+  );
 }
 
 beforeEach(async () => {
@@ -191,22 +193,55 @@ describe('/daos', () => {
     expect(backend.queries.at(-1)).toMatchObject({ directionId: 'dir-b', page: '1' });
   });
 
-  it('follow-up filters: a phase, whose turn it is and the situation are sent to the server', async () => {
+  it('follow-up filters: a phase, who holds it, the delay and the situation are sent to the server', async () => {
     const user = userEvent.setup();
     render(<DaosPage />);
     await screen.findByRole('table');
 
     await user.click(screen.getByRole('combobox', { name: 'Étape' }));
-    await user.click(await screen.findByRole('option', { name: /^Passation/ }));
+    // the tracker's phases, said with their first and last stage
+    expect(
+      await screen.findByRole('option', { name: /^Préparation.*Élaboration → Prêt pour publication/ })
+    ).toBeInTheDocument();
+    await user.click(await screen.findByRole('option', { name: /^Passation.*Appel d’offres → Contractualisation/ }));
     await waitFor(() => expect(backend.queries.at(-1)).toMatchObject({ stage: 'PHASE_PASSATION', page: '1' }));
 
-    await user.click(screen.getByRole('combobox', { name: 'En attente de' }));
-    await user.click(await screen.findByRole('option', { name: /^CE —/ }));
-    await waitFor(() => expect(backend.queries.at(-1)).toMatchObject({ waitingFor: 'CE', stage: 'PHASE_PASSATION' }));
+    // one « Chez » filter (no « En attente de » beside it): the holder, the bottleneck report's ?chez=
+    expect(screen.queryByRole('combobox', { name: 'En attente de' })).not.toBeInTheDocument();
+    await user.click(screen.getByRole('combobox', { name: 'Chez' }));
+    // the Admin has no turn of its own: holders only
+    expect(screen.queryByRole('option', { name: 'Vous (à traiter)' })).not.toBeInTheDocument();
+    await user.click(await screen.findByRole('option', { name: /^Contrôleur d’État/ }));
+    await waitFor(() => expect(backend.queries.at(-1)).toMatchObject({ holder: 'CE', stage: 'PHASE_PASSATION' }));
 
+    // « Délai de traitement » on the main row too
+    await user.click(screen.getByRole('combobox', { name: 'Délai de traitement' }));
+    await user.click(await screen.findByRole('option', { name: 'Bloqué' }));
+    await waitFor(() => expect(backend.queries.at(-1)).toMatchObject({ wait: 'critical', holder: 'CE' }));
+
+    // the situation (launch, returns) is under « Plus de filtres »
+    expect(screen.queryByRole('combobox', { name: 'Situation' })).not.toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Plus de filtres' }));
     await user.click(screen.getByRole('combobox', { name: 'Situation' }));
     await user.click(await screen.findByRole('option', { name: 'Lancement en retard' }));
-    await waitFor(() => expect(backend.queries.at(-1)).toMatchObject({ situation: 'late', waitingFor: 'CE' }));
+    await waitFor(() => expect(backend.queries.at(-1)).toMatchObject({ situation: 'late', holder: 'CE' }));
+  });
+
+  it('« Chez » › « Vous (à traiter) » is the user’s own turn; picking a holder replaces it', async () => {
+    useAuthStore.setState({ user: { id: 'me', fullName: 'Moi', email: 'me@x', role: 'SM' } as never });
+    const user = userEvent.setup();
+    render(<DaosPage />);
+    await screen.findByRole('table');
+
+    await user.click(screen.getByRole('combobox', { name: 'Chez' }));
+    await user.click(await screen.findByRole('option', { name: 'Vous (à traiter)' }));
+    await waitFor(() => expect(backend.queries.at(-1)).toMatchObject({ waitingFor: 'SM', page: '1' }));
+    expect(backend.queries.at(-1)?.holder).toBeUndefined();
+
+    await user.click(screen.getByRole('combobox', { name: 'Chez' }));
+    await user.click(await screen.findByRole('option', { name: /^Commission/ }));
+    await waitFor(() => expect(backend.queries.at(-1)).toMatchObject({ holder: 'COMMISSION' }));
+    expect(backend.queries.at(-1)?.waitingFor).toBeUndefined();
   });
 
   it('« Plus de filtres » shows the year, nature, mode and priority, from the facets, and stays open while one is on', async () => {
@@ -523,7 +558,7 @@ describe('who each dossier waits on (from the dashboards’ slim list)', () => {
     ...extra,
   });
 
-  it('shows the role waited on and since when, "Vous" for the user’s own, and the long waits', async () => {
+  it('shows the role waited on and since when, "Vous" for the user’s own, never judged late without the API level', async () => {
     useAuthStore.setState({ user: { id: 'me', fullName: 'Moi', email: 'me@x', role: 'SM' } as never });
     backend.board = [slim('p1', 'VALIDATION_SM', 10), slim('p2', 'VALIDATION_CE', 2)];
     render(<DaosPage />);
@@ -532,12 +567,14 @@ describe('who each dossier waits on (from the dashboards’ slim list)', () => {
     const rowOf = (name: string) =>
       within(screen.getByRole('table')).getByRole('link', { name }).closest('tr') as HTMLElement;
     await waitFor(() => expect(within(rowOf('DAO 001')).getByText('Vous')).toBeInTheDocument());
-    expect(within(rowOf('DAO 001')).getByText('depuis 10 j')).toBeInTheDocument();
+    // calendar days since the latest event, said in full: only the API's follow-up says « Attente longue »
+    expect(within(rowOf('DAO 001')).getByText('depuis 10 jours')).toBeInTheDocument();
+    expect(within(rowOf('DAO 001')).queryByText(/Attente longue/)).not.toBeInTheDocument();
     expect(within(rowOf('DAO 002')).getByText('CE')).toBeInTheDocument();
-    expect(within(rowOf('DAO 002')).getByText('depuis 2 j')).toBeInTheDocument();
+    expect(within(rowOf('DAO 002')).getByText('depuis 2 jours')).toBeInTheDocument();
     // a dossier the slim list doesn't carry shows a dash, not a guess
     expect(within(rowOf('DAO 003')).getAllByText('—').length).toBeGreaterThan(0);
-    // the filter bar has no « À traiter par moi » shortcut: « En attente de » filters the list instead
+    // the filter bar has no « À traiter par moi » shortcut: « Chez » › « Vous (à traiter) » filters the list instead
     expect(screen.queryByRole('link', { name: /À traiter par moi/ })).not.toBeInTheDocument();
   });
 });

@@ -59,7 +59,8 @@ export interface AlertsResponse {
   alerts: Alert[];
 }
 
-export const SEVERITY_ORDER: AlertSeverity[] = ['critical', 'warning', 'info'];
+/** The levels the alert centre shows: the API never sends an info-level alert to a viewer (AlertRules.ForViewer). */
+export const SEVERITY_ORDER: AlertSeverity[] = ['critical', 'warning'];
 
 export const SEVERITY_LABELS: Record<AlertSeverity, string> = {
   critical: 'Critique',
@@ -73,7 +74,7 @@ export const CATEGORY_ORDER: AlertCategory[] = ['overdue', 'workflow', 'deadline
 export const CATEGORY_LABELS: Record<AlertCategory, string> = {
   overdue: 'En retard',
   workflow: 'Blocages',
-  action: 'Actions en attente',
+  action: 'Attentes longues',
   document: 'Documents',
   deadline: 'Échéances proches',
 };
@@ -81,7 +82,7 @@ export const CATEGORY_LABELS: Record<AlertCategory, string> = {
 export const CATEGORY_DESCRIPTIONS: Record<AlertCategory, string> = {
   overdue: 'Lancement ou jalon de l’échéancier dépassé',
   workflow: 'Un dossier que personne ne peut faire avancer',
-  action: 'C’est au tour de quelqu’un d’agir',
+  action: 'Chez un service au-delà du seuil de l’étape',
   document: 'Pièce obligatoire manquante, attendue ou à lire',
   deadline: 'Lancement ou jalon dans les 7 prochains jours',
 };
@@ -96,12 +97,12 @@ export const hasAlertCentre = (role: string | undefined): boolean =>
   !!role && !ROLES_WITHOUT_ALERTS.includes(role as UserRole);
 
 /**
- * The alerts that count on the header's badge: the critical and warning ones the viewer must act on; for
- * supervision, every critical one (what blocks a dossier somewhere).
+ * One count everywhere: the header's badge, the dashboard's « Alertes prioritaires », the panel and /alertes all count
+ * the same list, the alerts the API sends this viewer (only late, blocked, due soon or anomalies: routine turns stay
+ * in the inbox). Kept as a function so a stale info-level alert from an older API never counts.
  */
-export function isBadgeAlert(alert: Alert, role: string | undefined): boolean {
-  if (SUPERVISION_ROLES.includes(role as UserRole)) return alert.severity === 'critical';
-  return alert.forMe && alert.severity !== 'info';
+export function visibleAlerts(alerts: Alert[]): Alert[] {
+  return alerts.filter(alert => alert.severity !== 'info');
 }
 
 export function countBy<K extends string>(alerts: Alert[], key: (a: Alert) => K): Record<K, number> {

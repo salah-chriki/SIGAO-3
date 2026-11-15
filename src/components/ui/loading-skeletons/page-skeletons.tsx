@@ -689,14 +689,21 @@ export function DaoViewSkeleton({
  */
 const PHASE_STAGE_COUNTS = [5, 3];
 
-/** The stage tracker card (LifecycleTracker, full): heading and summary, the phase boxes, the notes under them */
-function LifecycleTrackerSkeleton() {
+/**
+ * The stage tracker card (LifecycleTracker, full): heading and summary, then, unless `collapsed` (the DAO page folds
+ * it to its heading), the phase boxes and the notes under them
+ */
+function LifecycleTrackerSkeleton({ collapsed = false }: { collapsed?: boolean }) {
+  const heading = (
+    <div className="flex flex-col gap-1 sm:flex-row sm:items-baseline sm:justify-between sm:gap-4">
+      <Skeleton className="my-1 h-4 w-44" />
+      <Skeleton className="my-0.5 h-4 w-64 max-w-full rounded-full" />
+    </div>
+  );
+  if (collapsed) return heading;
   return (
     <div className="space-y-2">
-      <div className="flex flex-col gap-1 sm:flex-row sm:items-baseline sm:justify-between sm:gap-4">
-        <Skeleton className="my-1 h-4 w-36" />
-        <Skeleton className="my-0.5 h-4 w-64 max-w-full rounded-full" />
-      </div>
+      {heading}
       <div className="grid gap-2 md:grid-cols-2">
         {PHASE_STAGE_COUNTS.map((stages, phase) => (
           <div key={phase} className="min-w-0 rounded-md border px-3 py-2">
@@ -742,17 +749,25 @@ export function DaoDetailSkeleton({ panel = 'action' }: { panel?: DaoPanel }) {
             </div>
           </div>
         </div>
-        <div className="flex flex-col gap-3 rounded-lg border bg-card p-4 md:flex-row md:items-start md:justify-between md:gap-6">
-          <div className="flex min-w-0 flex-col gap-2 sm:flex-row sm:items-start sm:gap-3">
-            <Skeleton className="h-6 w-28 shrink-0 rounded-full" />
-            <Skeleton className="my-0.5 h-4 w-64 max-w-full rounded-full" />
+        {/* the status strip: its heading line, one holder per line, the last action */}
+        <div className="rounded-lg border bg-card">
+          <div className="flex flex-wrap items-center gap-3 border-b px-4 py-3">
+            <Skeleton className="my-0.5 h-5 w-40" />
+            <Skeleton className="h-6 w-28 rounded-full" />
+            <Skeleton className="h-4 w-48 max-w-full rounded-full" />
           </div>
-          <Skeleton className="my-0.5 h-4 w-64 max-w-full rounded-full" />
+          <div className="space-y-3 p-4">
+            <div className="flex flex-wrap items-center gap-2">
+              <Skeleton className="h-4 w-80 max-w-full rounded-full" />
+              <Skeleton className="h-6 w-28 rounded-full" />
+            </div>
+            <Skeleton className="h-4 w-96 max-w-full rounded-full" />
+          </div>
         </div>
       </div>
       <Card>
         <CardContent>
-          <LifecycleTrackerSkeleton />
+          <LifecycleTrackerSkeleton collapsed />
         </CardContent>
       </Card>
       <DaoViewSkeleton panel={panel} />

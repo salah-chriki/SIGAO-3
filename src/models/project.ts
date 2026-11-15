@@ -183,6 +183,11 @@ export interface Project {
    */
   rowVersion?: string;
   delayNotificationsSent?: { [key: string]: boolean };
+  /**
+   * Who holds the dossier, since how many working days, and how late against the stage's thresholds (lib/follow-up).
+   * Sent with the dashboards' and the supervision inbox's lists, so the inbox's « Attente longue » is the API's level.
+   */
+  followUp?: FollowUp | null;
 }
 
 export interface ProjectSummary {

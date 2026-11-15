@@ -8,9 +8,7 @@
 import { differenceInCalendarDays } from 'date-fns';
 import type { Market, Project, ProjectStage, User, UserRole } from '@/lib/types';
 import { HISTORY_ACTIONS, PROJECT_STAGES } from '@/lib/organization';
-
-/** Above this many days without activity a task is flagged "Attente longue". A UI hint, not a legal deadline. */
-export const LONG_WAIT_DAYS = 7;
+import { type Hold, type HoldLevel, LEVEL_RANK, isHeldBy } from '@/lib/follow-up';
 
 export type TaskKind = 'action' | 'correction' | 'draft';
 
@@ -30,9 +28,23 @@ export interface InboxTask {
   kind: TaskKind;
   /** Extra context shown under the action, e.g. an SB reservation */
   note?: string;
-  /** Date of the dossier's latest recorded event; undefined when the history is not loaded */
+  /**
+   * Since when the task waits: the start of the holder's current wait (API follow-up), or, when the follow-up is not
+   * there, the dossier's latest recorded event. Undefined when neither is known.
+   */
   since?: Date;
+  /** How long it has waited, in `waitUnit` */
   waitingDays?: number;
+  /**
+   * `working`: working days from the API's follow-up (weekends and holidays excluded), the unit of every wait in
+   * SIGAO. `calendar`: days since the latest event, only when the follow-up did not load.
+   */
+  waitUnit?: 'working' | 'calendar';
+  /**
+   * The wait against the stage's thresholds, as the API judges it for the list, the dossier page and the alerts
+   * (Dans les délais / Attente longue / Bloqué). Undefined without the follow-up: the browser never judges a wait.
+   */
+  level?: HoldLevel;
 }
 
 type Rule = { role: UserRole; action: string; kind?: TaskKind; note?: string };
@@ -211,8 +223,24 @@ export function rolesWaitedOn(project: Project): UserRole[] {
   return [...new Set(rulesFor(project).map(r => r.role))];
 }
 
+/**
+ * The role's wait on this dossier, from the API's follow-up: its holds (or an outside party's whose step it records),
+ * the worst one first, the legal bid window left out (nobody is late on it).
+ */
+export function holdOf(project: Project, role: string): Hold | undefined {
+  return (project.followUp?.holders ?? [])
+    .filter(hold => hold.kind !== 'legal' && isHeldBy(hold, role))
+    .sort((a, b) => LEVEL_RANK[a.level] - LEVEL_RANK[b.level] || b.workingDays - a.workingDays)[0];
+}
+
 function toTask(project: Project, rule: Rule, now: Date): InboxTask {
-  const since = lastActivity(project);
+  const hold = holdOf(project, rule.role);
+  const since = hold ? toDate(hold.since) : lastActivity(project);
+  const wait: Pick<InboxTask, 'waitingDays' | 'waitUnit' | 'level'> = hold
+    ? { waitingDays: hold.workingDays, waitUnit: 'working', level: hold.level }
+    : since
+      ? { waitingDays: Math.max(0, differenceInCalendarDays(now, since)), waitUnit: 'calendar' }
+      : {};
   return {
     id: `${project.id}:${rule.role}:${rule.action}`,
     projectId: project.id ?? '',
@@ -225,7 +253,7 @@ function toTask(project: Project, rule: Rule, now: Date): InboxTask {
     kind: rule.kind ?? 'action',
     note: rule.note,
     since,
-    waitingDays: since ? Math.max(0, differenceInCalendarDays(now, since)) : undefined,
+    ...wait,
   };
 }
 
@@ -258,12 +286,17 @@ export function getAllPendingTasks(projects: Project[], now = new Date()) {
   return sortTasks(tasks);
 }
 
-/** Corrections first (someone is blocked on them), drafts last, then the longest wait first. */
+/** Corrections first (someone is blocked on them), drafts last, then « Bloqué », « Attente longue », then the longest wait. */
 export function sortTasks(tasks: InboxTask[]) {
   const kindOrder: Record<TaskKind, number> = { correction: 0, action: 1, draft: 2 };
+  const levelOrder = (t: InboxTask) => LEVEL_RANK[t.level ?? 'normal'];
   return [...tasks].sort(
-    (a, b) => kindOrder[a.kind] - kindOrder[b.kind] || (b.waitingDays ?? -1) - (a.waitingDays ?? -1)
+    (a, b) =>
+      kindOrder[a.kind] - kindOrder[b.kind] ||
+      levelOrder(a) - levelOrder(b) ||
+      (b.waitingDays ?? -1) - (a.waitingDays ?? -1)
   );
 }
 
-export const isLongWait = (task: InboxTask) => (task.waitingDays ?? 0) >= LONG_WAIT_DAYS;
+/** « Attente longue » or « Bloqué »: the API's level, past the stage's thresholds in working days. */
+export const isLongWait = (task: InboxTask) => task.level === 'warning' || task.level === 'critical';

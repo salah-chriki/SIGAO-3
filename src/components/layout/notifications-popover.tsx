@@ -4,7 +4,7 @@ import { useEffect } from 'react';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Button } from '@/components/ui/button';
 import { Bell, History, Loader2, MailCheck, RefreshCw } from 'lucide-react';
-import { useNotificationStore } from '@/stores/notification-store';
+import { isUnreadNow, useNotificationStore } from '@/stores/notification-store';
 import { useAuthStore } from '@/stores/auth-store';
 import { TransitionLink } from '@/components/shared/transition-link';
 import { formatDistanceToNow } from 'date-fns';
@@ -138,6 +138,8 @@ export function NotificationsPopover() {
 }
 
 const upperFirst = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
+/** « À vous : … »: the notification announces a turn (SIGAO-API NotificationTurns) */
+const isTurn = (message: string) => /^:?\s*À vous/.test(message);
 
 /**
  * One notification, in reading order: which dossier, what happened (the message, as the server wrote it), who did it
@@ -145,7 +147,9 @@ const upperFirst = (text: string) => text.charAt(0).toUpperCase() + text.slice(1
  * because the step it announced may be done already.
  */
 function NotificationItem({ notification, onOpen }: { notification: Notification; onOpen: (id: string) => void }) {
-  const unread = !notification.isRead;
+  // a passed turn is no longer news: no dot or tint, and opening it records nothing
+  const passed = !!notification.turnPassed;
+  const unread = isUnreadNow(notification);
   const stage = notification.projectStage ? STAGE_DISPLAY_NAMES[notification.projectStage as ProjectStage] : undefined;
   // The stored name often carries the role already ("Nom (Service Technique)"), like the history (history-log who())
   const actorRole =
@@ -160,9 +164,13 @@ function NotificationItem({ notification, onOpen }: { notification: Notification
     for (const quoted of [`"${title}"`, `« ${title} »`, `«${title}»`]) message = message.replace(quoted, '');
     message = message
       .replace(/\s{2,}/g, ' ')
+      // the server writes « À vous : X — « titre ». »: without the title, the dash before it is left alone
+      .replace(/\s*[—–]\s*(?=[.,]?$)/, '')
       .replace(/\s+([.,])/g, '$1')
       .trim();
   }
+  // the turn is over: say so instead of « À vous », which would send the user to a step that is done
+  if (passed) message = message.replace(/^À vous\s*:\s*/, 'Plus à votre tour : ');
   return (
     <TransitionLink
       href={`/dao/${notification.projectId}`}
@@ -191,12 +199,18 @@ function NotificationItem({ notification, onOpen }: { notification: Notification
           {notification.createdAt &&
             formatDistanceToNow(new Date(notification.createdAt), { addSuffix: true, locale: fr })}
         </span>
-        {notification.projectChangedSince && (
-          <span className="flex items-start gap-1 text-xs font-medium text-warning-text">
-            <History className="mt-1 h-3 w-3 shrink-0" aria-hidden="true" />
-            <span className="break-words">Le dossier a évolué depuis{stage && ` · étape actuelle « ${stage} »`}</span>
-          </span>
-        )}
+        {passed
+          ? stage && <span className="block text-xs text-muted-foreground">Étape actuelle : {stage}</span>
+          : // a turn still open is still to do, whatever else happened on the dossier: no « a évolué » warning on it
+            notification.projectChangedSince &&
+            !isTurn(notification.message) && (
+              <span className="flex items-start gap-1 text-xs font-medium text-warning-text">
+                <History className="mt-1 h-3 w-3 shrink-0" aria-hidden="true" />
+                <span className="break-words">
+                  Le dossier a évolué depuis{stage && ` · étape actuelle « ${stage} »`}
+                </span>
+              </span>
+            )}
       </span>
     </TransitionLink>
   );

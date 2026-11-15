@@ -51,6 +51,18 @@ beforeEach(() => {
         projectStage: 'VALIDATION_CE',
         projectChangedSince: true,
       },
+      {
+        id: 'n4',
+        actorId: 'ce1',
+        actorName: 'Agent CE',
+        projectId: 'p3',
+        projectName: 'Réseau',
+        message: 'Le DAO a été validé par le CE.',
+        isRead: true,
+        createdAt: new Date().toISOString(),
+        projectStage: 'TENDERING',
+        projectChangedSince: true,
+      },
     ],
     fetchNotifications: vi.fn(async () => {}),
   });
@@ -61,12 +73,47 @@ describe('NotificationsPopover', () => {
   it('names the dossier, and flags the notification whose dossier has moved on, with its stage now', () => {
     render(<NotificationsPopover />);
     fireEvent.click(screen.getByRole('button', { name: /Notifications/ }));
-    const [current, moved] = screen.getAllByRole('link');
+    const [current, , moved] = screen.getAllByRole('link');
     expect(within(current).getByText('Nettoyage des locaux')).toBeInTheDocument();
     expect(within(current).queryByText(/a évolué/)).toBeNull();
-    expect(
-      within(moved).getByText('Le dossier a évolué depuis · étape actuelle « Validation CE »')
-    ).toBeInTheDocument();
+    expect(within(moved).getByText(/^Le dossier a évolué depuis · étape actuelle/)).toHaveTextContent(/Appel d’offres/);
+  });
+
+  it('an « À vous » whose dossier moved on but still waits on the user is still to do: no « a évolué » on it', () => {
+    render(<NotificationsPopover />);
+    fireEvent.click(screen.getByRole('button', { name: /Notifications/ }));
+    const turn = screen.getAllByRole('link')[1];
+    expect(within(turn).getByText('À vous : Valider le DAO')).toBeInTheDocument();
+    expect(within(turn).queryByText(/a évolué/)).toBeNull();
+  });
+
+  it('a passed turn says so, without the unread dot, and drops the stray dash the server message leaves', () => {
+    useNotificationStore.setState({
+      unreadCount: 0,
+      notifications: [
+        {
+          id: 'n5',
+          actorId: 'st1',
+          actorName: 'Agent ST',
+          projectId: 'p5',
+          projectName: 'Nettoyage des locaux',
+          message: 'À vous : Valider le DAO — « Nettoyage des locaux ».',
+          isRead: false,
+          createdAt: new Date().toISOString(),
+          projectStage: 'VALIDATION_CE',
+          projectChangedSince: true,
+          turnPassed: true,
+        },
+      ],
+    });
+    render(<NotificationsPopover />);
+    // not counted: the bell shows no unread badge
+    fireEvent.click(screen.getByRole('button', { name: 'Notifications' }));
+    const item = screen.getAllByRole('link')[0];
+    expect(within(item).getByText('Plus à votre tour : Valider le DAO.')).toBeInTheDocument();
+    expect(within(item).getByText('Étape actuelle : Validation CE')).toBeInTheDocument();
+    expect(within(item).queryByText(/Non lue/)).toBeNull();
+    expect(item.textContent).not.toMatch(/—/);
   });
 
   it('reads dossier → message → who and when, without repeating the dossier name or the role', () => {

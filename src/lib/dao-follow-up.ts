@@ -51,3 +51,25 @@ export function launchDaysLate(
 /** Back with the ST after remarks from the SM, CE or SB (DaoFollowUp.IsReturnedForCorrection) */
 export const isReturnedForCorrection = (stage: ProjectStage | string | undefined, revisionCount: number) =>
   stage === PROJECT_STAGES.ELABORATION && revisionCount > 0;
+
+/** The end of SIGAO's circuit, said instead of the CONTRACTING stage once every market has its ordre de service */
+export const CONTRACTED_LABEL = 'Contractualisé';
+
+/**
+ * « Contractualisé »: still at CONTRACTING, but every market has had its ordre de service (the market then moves to
+ * EXECUTION). The API says so in the follow-up (SIGAO-API DossierHold.IsContracted); without it, the same rule on the
+ * markets. A dossier with no market yet is not contracted.
+ */
+export function isContracted(project: {
+  stage?: ProjectStage | string;
+  markets?: { stage?: ProjectStage | string }[];
+  followUp?: { contracted?: boolean } | null;
+}): boolean {
+  if (project.followUp?.contracted !== undefined) return project.followUp.contracted;
+  const markets = project.markets ?? [];
+  return (
+    project.stage === PROJECT_STAGES.CONTRACTING &&
+    markets.length > 0 &&
+    markets.every(m => m.stage !== PROJECT_STAGES.CONTRACTING)
+  );
+}

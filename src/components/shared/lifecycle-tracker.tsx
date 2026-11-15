@@ -13,9 +13,10 @@
 
 'use client';
 
-import React, { useMemo } from 'react';
+import React, { useId, useMemo, useState } from 'react';
 import {
   CheckCircle,
+  ChevronDown,
   ChevronRight,
   Circle,
   CircleDot,
@@ -50,6 +51,15 @@ interface LifecycleTrackerProps {
   now?: Date;
   /** The server-recorded stage moves (lib/follow-up): real visits and working days */
   moves?: JourneyStep[];
+  /**
+   * Full variant: folded to its heading and summary (« Étape 3 sur 8 · … ») until opened, so the page's task comes
+   * first (the DAO page). The status strip above already says the current stage, who holds it and since when.
+   */
+  collapsible?: boolean;
+  /** « Contractualisé »: every market has its ordre de service (lib/dao-follow-up isContracted) */
+  contracted?: boolean;
+  /** The day the last ordre de service was notified */
+  contractedAt?: string | Date | null;
 }
 
 const day = (date: Date) => format(date, 'd MMM yyyy', { locale: fr });
@@ -303,6 +313,11 @@ function summary(journey: StageJourney, now: Date): string {
   if (journey.closed) {
     return journey.closedAt ? `Clôturé le ${day(journey.closedAt)}${age(journey.closedAt)}` : 'Dossier clôturé';
   }
+  if (journey.contracted) {
+    return journey.contractedAt
+      ? `Contractualisé le ${day(journey.contractedAt)}${age(journey.contractedAt)}`
+      : 'Contractualisé : tous les marchés ont leur ordre de service';
+  }
   const parts = [
     journey.current
       ? `Étape ${journey.current.position} sur ${total}`
@@ -327,15 +342,32 @@ export function LifecycleTracker({
   onSelectStage,
   now: nowProp,
   moves,
+  collapsible = false,
+  contracted = false,
+  contractedAt,
 }: LifecycleTrackerProps) {
   const now = useMemo(() => nowProp ?? new Date(), [nowProp]);
+  const [open, setOpen] = useState(!collapsible);
+  const contentId = useId();
   const journey = useMemo(
-    () => buildStageJourney(currentStage, history, now, moves),
-    [currentStage, history, now, moves]
+    () =>
+      buildStageJourney(currentStage, history, now, moves, {
+        contracted,
+        at: contractedAt ? new Date(contractedAt) : null,
+      }),
+    [currentStage, history, now, moves, contracted, contractedAt]
   );
 
   // ─── COMPACT VARIANT ─────────────────────────────────────────────────
   if (variant === 'compact') {
+    if (journey.contracted) {
+      return (
+        <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground w-full overflow-hidden">
+          <CheckCircle className="h-4 w-4 text-success shrink-0" aria-hidden="true" />
+          <span className="font-semibold text-success truncate">Contractualisé</span>
+        </div>
+      );
+    }
     if (journey.closed) {
       return (
         <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground w-full overflow-hidden">
@@ -387,13 +419,32 @@ export function LifecycleTracker({
   return (
     <section aria-label="Détail des étapes du dossier" className="space-y-2">
       <div className="flex flex-col gap-1 sm:flex-row sm:items-baseline sm:justify-between sm:gap-4">
-        <h2 className="text-base font-semibold">Étapes du dossier</h2>
+        <h2 className="text-base font-semibold">
+          {collapsible ? (
+            // the whole heading opens and closes it, not a small chevron (as the Dossier tab's sections)
+            <button
+              type="button"
+              className="inline-flex items-center gap-2 rounded-md text-left hover:text-primary-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              aria-expanded={open}
+              aria-controls={contentId}
+              onClick={() => setOpen(v => !v)}
+            >
+              <ChevronDown
+                className={cn('h-4 w-4 shrink-0 text-muted-foreground transition-transform', !open && '-rotate-90')}
+                aria-hidden="true"
+              />
+              Étapes du dossier
+            </button>
+          ) : (
+            'Étapes du dossier'
+          )}
+        </h2>
         <p
           className={cn(
             'text-sm tabular-nums',
             journey.unsuccessful
               ? 'font-medium text-destructive'
-              : journey.closed
+              : journey.closed || journey.contracted
                 ? 'font-medium text-success'
                 : 'text-muted-foreground'
           )}
@@ -402,40 +453,42 @@ export function LifecycleTracker({
         </p>
       </div>
 
-      <ol className={cn('grid gap-2', GRID[journey.phases.length] ?? 'md:grid-cols-2')}>
-        {journey.phases.map((phase, index) => (
-          <PhaseCard key={phase.title} phase={phase} index={index} journey={journey} onSelectStage={onSelectStage} />
-        ))}
-      </ol>
+      <div id={contentId} hidden={!open} className="space-y-2">
+        <ol className={cn('grid gap-2', GRID[journey.phases.length] ?? 'md:grid-cols-2')}>
+          {journey.phases.map((phase, index) => (
+            <PhaseCard key={phase.title} phase={phase} index={index} journey={journey} onSelectStage={onSelectStage} />
+          ))}
+        </ol>
 
-      {(reworked > 0 || onSelectStage || (journey.endsAtContracting && !journey.closed)) && (
-        <ul className="space-y-0.5 text-xs text-muted-foreground">
-          {reworked > 0 && (
-            <li className="flex items-start gap-2">
-              <RotateCcw className="mt-px h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-              <span>
-                {reworked > 1 ? `${reworked} étapes ont été reprises` : 'Une étape a été reprise'} après un retour pour
-                corrections : les durées cumulent tous les passages.
-              </span>
-            </li>
-          )}
-          {onSelectStage && (
-            <li className="flex items-start gap-2">
-              <History className="mt-px h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-              <span>Sélectionnez une étape pour voir les actions enregistrées dans l’historique.</span>
-            </li>
-          )}
-          {journey.endsAtContracting && !journey.closed && (
-            <li className="flex items-start gap-2">
-              <Info className="mt-px h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-              <span>
-                Le circuit SIGAO s’arrête à la contractualisation : l’exécution et le paiement sont suivis hors de
-                l’application.
-              </span>
-            </li>
-          )}
-        </ul>
-      )}
+        {(reworked > 0 || onSelectStage || (journey.endsAtContracting && !journey.closed)) && (
+          <ul className="space-y-0.5 text-xs text-muted-foreground">
+            {reworked > 0 && (
+              <li className="flex items-start gap-2">
+                <RotateCcw className="mt-px h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                <span>
+                  {reworked > 1 ? `${reworked} étapes ont été reprises` : 'Une étape a été reprise'} après un retour
+                  pour corrections : les durées cumulent tous les passages.
+                </span>
+              </li>
+            )}
+            {onSelectStage && (
+              <li className="flex items-start gap-2">
+                <History className="mt-px h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                <span>Sélectionnez une étape pour voir les actions enregistrées dans l’historique.</span>
+              </li>
+            )}
+            {journey.endsAtContracting && !journey.closed && (
+              <li className="flex items-start gap-2">
+                <Info className="mt-px h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                <span>
+                  Le circuit SIGAO s’arrête à la contractualisation : l’exécution et le paiement sont suivis hors de
+                  l’application.
+                </span>
+              </li>
+            )}
+          </ul>
+        )}
+      </div>
     </section>
   );
 }

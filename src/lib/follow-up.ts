@@ -49,6 +49,10 @@ export interface FollowUp {
   totalCalendarDays?: number | null;
   level: HoldLevel;
   finished: boolean;
+  /** « Contractualisé »: every market has had its ordre de service, the end of the circuit (lib/dao-follow-up isContracted) */
+  contracted?: boolean;
+  /** The day the last ordre de service was notified */
+  contractedAt?: string | null;
 }
 
 export interface JourneyStep {

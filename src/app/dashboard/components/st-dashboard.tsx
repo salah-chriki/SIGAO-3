@@ -1,5 +1,6 @@
 'use client';
 
+import { isContracted } from '@/lib/dao-follow-up';
 import { useMemo, useState } from 'react';
 import type { User } from '@/lib/types';
 import { useDashboardProjects } from '@/hooks/use-dashboard-projects';
@@ -41,7 +42,8 @@ export default function StDashboard({ user }: StDashboardProps) {
     const withOthers = [];
     const done = [];
     for (const p of projects) {
-      if (AFTER_CONTRACTING.includes(p.stage as string)) done.push(p);
+      // « Contractualisés »: past contractualisation, or every market with its ordre de service (the circuit's end)
+      if (AFTER_CONTRACTING.includes(p.stage as string) || isContracted(p)) done.push(p);
       else if (!rolesWaitedOn(p).includes('ST')) withOthers.push(p);
     }
     return { withOthers, done };

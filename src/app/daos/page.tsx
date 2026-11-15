@@ -10,7 +10,7 @@ import { Button } from '@/components/ui/button';
 import { RefreshCw, PlusCircle, Download, List, Columns3, SlidersHorizontal } from 'lucide-react';
 import { TransitionLink } from '@/components/shared/transition-link';
 import type { ProjectStage, UserRole } from '@/lib/types';
-import { getRoleFullName, getRoleLabel } from '@/lib/role-labels';
+import { getRoleLabel } from '@/lib/role-labels';
 import { workingDaysText } from '@/lib/follow-up';
 import {
   ArrivalCell,
@@ -41,6 +41,7 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { STAGES, STAGE_DISPLAY_NAMES } from '@/lib/organization';
+import { PHASES as LIFECYCLE_PHASES } from '@/lib/lifecycle-phases';
 import { StageBadge } from '@/components/ui/status-badge';
 import { useDirectionStore } from '@/stores/direction-store';
 import { withAuth } from '@/hooks/withAuth';
@@ -129,7 +130,7 @@ const DaoRow = memo(function DaoRow({ p, waiting, role }: { p: ProjectSummary; w
         <OrgUnit direction={p.directionAbbreviation} division={p.divisionAbbreviation} />
       </TableCell>
       <TableCell>
-        <StageBadge stage={p.stage} />
+        <StageBadge stage={p.stage} contracted={!!p.followUp?.contracted} />
       </TableCell>
       <TableCell className="min-w-28">
         {p.followUp ? <HolderCell followUp={p.followUp} role={role} /> : <WaitingCell waiting={waiting} />}
@@ -166,7 +167,7 @@ const DaoCard = memo(function DaoCard({ p, waiting, role }: { p: ProjectSummary;
     <li className="space-y-2 rounded-md border p-4 text-sm">
       <div className="flex flex-wrap items-start justify-between gap-2">
         <Reference value={p.dao.reference} className="text-muted-foreground" />
-        <StageBadge stage={p.stage} />
+        <StageBadge stage={p.stage} contracted={!!p.followUp?.contracted} />
       </div>
       <TransitionLink
         href={`/dao/${p.id}`}
@@ -176,7 +177,7 @@ const DaoCard = memo(function DaoCard({ p, waiting, role }: { p: ProjectSummary;
       </TransitionLink>
       <dl className="grid grid-cols-2 gap-x-4 gap-y-2">
         <div>
-          <dt className="text-xs text-muted-foreground">En attente de</dt>
+          <dt className="text-xs text-muted-foreground">Chez</dt>
           <dd>{p.followUp ? <HolderCell followUp={p.followUp} role={role} /> : <WaitingCell waiting={waiting} />}</dd>
         </div>
         <div>
@@ -279,9 +280,9 @@ const DAO_SORT_KEYS = Object.keys(DAO_SORTS) as (keyof typeof DAO_SORTS)[];
 /** The phone view's sort menu: "none" is the default order */
 const NO_SORT = 'defaut';
 /** The filters behind « Plus de filtres » */
+// « Chez » and « Délai de traitement » are on the main row: the questions every role asks of the list
 const DAO_MORE_FILTERS = [
-  'holder',
-  'wait',
+  'situation',
   'minDays',
   'arrivedFrom',
   'arrivedTo',
@@ -307,13 +308,30 @@ const WAITS = [
   { value: 'warning', label: 'Attente longue ou bloqué' },
   { value: 'critical', label: 'Bloqué' },
 ];
+
+/**
+ * One « Chez » select for two URL parameters: « Vous (à traiter) » is the inbox rule (?attente=: what the user's role
+ * must act on, steps it records for an outside party included), every other option the holder (?chez=, the bottleneck
+ * report links here with it). Choosing one clears the other.
+ */
+const MINE_PREFIX = 'attente:';
 const MIN_DAYS = [5, 10, 20, 40].map(n => ({ value: String(n), label: `${n} j. ouvrés ou plus` }));
 
-/** Phases offered in the stage filter, besides each stage (SIGAO-API Utilities/DaoFollowUp.PhaseStages) */
-const PHASES = [
-  { value: 'PHASE_PREPARATION', label: 'Préparation', hint: 'de l’élaboration à l’estimation SB' },
-  { value: 'PHASE_PASSATION', label: 'Passation', hint: 'de la publication à l’attribution' },
-] as const;
+/**
+ * Phases offered in the stage filter, besides each stage: the stage tracker's phases (lib/lifecycle-phases, the same
+ * stages as SIGAO-API DaoFollowUp.PhaseStages), with their first and last stage as the hint.
+ */
+const PHASES = LIFECYCLE_PHASES.flatMap(phase =>
+  phase.filter
+    ? [
+        {
+          value: phase.filter.value,
+          label: phase.filter.label,
+          hint: `${STAGE_DISPLAY_NAMES[phase.stages[0]]} → ${STAGE_DISPLAY_NAMES[phase.stages[phase.stages.length - 1]]}`,
+        },
+      ]
+    : []
+);
 
 /** The roles a dossier can wait on, in workflow order (lib/task-inbox, up to contractualisation) */
 const WAITING_ROLES: UserRole[] = ['ST', 'SM', 'CE', 'SB'];
@@ -341,7 +359,8 @@ function OptionFilter({
   onChange: (value: string) => void;
 }) {
   return (
-    <div className="grid gap-2 flex-1">
+    // capped: a select that wraps onto its own row stays the size of a field instead of spanning the bar
+    <div className="grid flex-1 gap-2 md:max-w-64">
       <Label htmlFor={id}>{label}</Label>
       <Select value={value} onValueChange={onChange}>
         <SelectTrigger id={id}>
@@ -481,10 +500,23 @@ function ServerPagedDaosPage({ viewSwitch }: { viewSwitch?: ReactNode }) {
   }));
   const priorityOptions = withCurrent(facets?.priorities, filters.priority);
   const yearOptions = withCurrent(facets?.launchYears?.map(String), filters.launchYear);
-  const waitingOptions = WAITING_ROLES.map(role => ({
-    value: role,
-    label: role === user?.role ? `Moi (${getRoleLabel(role)})` : `${getRoleLabel(role)} — ${getRoleFullName(role)}`,
-  }));
+  // the user's own turn first, then every holder; a link with another role's ?attente= keeps its option
+  const ownTurn = WAITING_ROLES.includes(user?.role as UserRole) ? (user?.role as UserRole) : null;
+  const turnRoles = [ownTurn, filters.waitingFor !== ANY ? (filters.waitingFor as UserRole) : null].filter(
+    (role, i, all): role is UserRole => !!role && all.indexOf(role) === i
+  );
+  const holderOptions = [
+    ...turnRoles.map(role => ({
+      value: `${MINE_PREFIX}${role}`,
+      label: role === ownTurn ? 'Vous (à traiter)' : `À traiter par le ${getRoleLabel(role)}`,
+    })),
+    ...HOLDERS,
+  ];
+  const holderValue = filters.waitingFor !== ANY ? `${MINE_PREFIX}${filters.waitingFor}` : filters.holder;
+  const setHolder = (value: string) =>
+    value.startsWith(MINE_PREFIX)
+      ? setFilters({ waitingFor: value.slice(MINE_PREFIX.length), holder: ANY })
+      : setFilters({ holder: value, waitingFor: ANY });
   // « Plus de filtres » stays open while one of its filters is on (a link, back from a dossier)
   // a select is off at ANY, a date field when empty
   const moreActive = DAO_MORE_FILTERS.filter(k => query[k] !== ANY && query[k] !== '').length;
@@ -697,42 +729,34 @@ function ServerPagedDaosPage({ viewSwitch }: { viewSwitch?: ReactNode }) {
               />
             </div>
             <OptionFilter
-              id="waiting-filter"
-              label="En attente de"
-              value={filters.waitingFor}
+              id="holder-filter"
+              label="Chez"
+              value={holderValue}
               allLabel="Tout le monde"
-              options={waitingOptions}
-              onChange={value => setFilter('waitingFor', value)}
+              options={holderOptions}
+              onChange={setHolder}
             />
             <OptionFilter
-              id="situation-filter"
-              label="Situation"
-              value={filters.situation}
-              allLabel="Toutes les situations"
-              options={SITUATIONS}
-              onChange={value => setFilter('situation', value)}
+              id="wait-filter"
+              label="Délai de traitement"
+              value={filters.wait}
+              allLabel="Tous les délais"
+              options={WAITS}
+              onChange={value => setFilter('wait', value)}
             />
             {showMore && (
               <>
                 <OptionFilter
-                  id="holder-filter"
-                  label="Chez"
-                  value={filters.holder}
-                  allLabel="Tous les détenteurs"
-                  options={HOLDERS}
-                  onChange={value => setFilter('holder', value)}
-                />
-                <OptionFilter
-                  id="wait-filter"
-                  label="Délai à l’étape"
-                  value={filters.wait}
-                  allLabel="Tous les délais"
-                  options={WAITS}
-                  onChange={value => setFilter('wait', value)}
+                  id="situation-filter"
+                  label="Situation"
+                  value={filters.situation}
+                  allLabel="Toutes les situations"
+                  options={SITUATIONS}
+                  onChange={value => setFilter('situation', value)}
                 />
                 <OptionFilter
                   id="days-filter"
-                  label="Attente"
+                  label="Attente chez le détenteur"
                   value={filters.minDays}
                   allLabel="Toutes les durées"
                   options={MIN_DAYS}
@@ -900,7 +924,7 @@ function ServerPagedDaosPage({ viewSwitch }: { viewSwitch?: ReactNode }) {
                       ascending={DAO_SORTS.attente.asc}
                       descending={DAO_SORTS.attente.desc}
                     >
-                      En attente de
+                      Chez
                     </SortableHead>
                     <SortableHead
                       sortKey="arrivee"

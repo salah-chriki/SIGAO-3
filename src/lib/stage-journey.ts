@@ -65,6 +65,10 @@ export interface StageJourney {
   stages: JourneyStage[];
   unsuccessful: boolean;
   closed: boolean;
+  /** Every market has its ordre de service: contractualisation is done, the circuit's end (lib/dao-follow-up) */
+  contracted: boolean;
+  /** The day the last ordre de service was notified */
+  contractedAt?: Date;
   /** The stage being worked on now (undefined once closed) */
   current?: JourneyStage;
   /** Stages passed among those shown */
@@ -100,9 +104,12 @@ export function buildStageJourney(
   currentStage: ProjectStage,
   history: HistoryEvent[],
   now: Date = new Date(),
-  moves?: JourneyStep[]
+  moves?: JourneyStep[],
+  /** « Contractualisé » (lib/dao-follow-up isContracted): the current CONTRACTING stage is done, not in progress */
+  contractedOn?: { contracted: boolean; at?: Date | null }
 ): StageJourney {
   const closed = currentStage === PROJECT_STAGES.CLOSED;
+  const contracted = !!contractedOn?.contracted && currentStage === PROJECT_STAGES.CONTRACTING;
   const unsuccessful = closed && isClosedUnsuccessful(history);
   const currentIndex = STAGES.indexOf(currentStage);
 
@@ -160,7 +167,7 @@ export function buildStageJourney(
       return 'not_reached';
     }
     if (index < currentIndex) return 'done';
-    if (index === currentIndex) return closed ? 'done' : 'current';
+    if (index === currentIndex) return closed || contracted ? 'done' : 'current';
     return 'upcoming';
   };
 
@@ -241,6 +248,8 @@ export function buildStageJourney(
     stages,
     unsuccessful,
     closed,
+    contracted,
+    contractedAt: contracted ? (contractedOn?.at ?? undefined) : undefined,
     current: stages.find(s => s.status === 'current'),
     doneCount: stages.filter(s => s.status === 'done').length,
     openedAt: firstMove ? new Date(firstMove.at) : firstEvent ? eventDate(firstEvent) : undefined,

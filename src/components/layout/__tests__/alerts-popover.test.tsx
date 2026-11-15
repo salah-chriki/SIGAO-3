@@ -29,7 +29,7 @@ import { AlertsPopover } from '../alerts-popover';
 import { AlertsDigest } from '@/components/shared/alerts-digest';
 import { useAuthStore } from '@/stores/auth-store';
 import { invalidateAlerts, useAlertStore } from '@/stores/alert-store';
-import { isBadgeAlert, hasAlertCentre, waitingText } from '@/lib/alerts';
+import { visibleAlerts, hasAlertCentre, waitingText } from '@/lib/alerts';
 
 const alert = (id: string, extra: Partial<Alert>): Alert => ({
   id,
@@ -56,6 +56,9 @@ const ALERTS: Alert[] = [
   alert('watch', { type: 'NO_ACTOR', category: 'workflow', severity: 'critical', forMe: false, actorRoles: ['Admin', 'FunctionalAdmin'] }),
 ];
 
+/** What the API sends an SM (AlertRules.ForViewer): its own alerts, not the access managers' */
+const FOR_SM = ALERTS.filter(a => a.id !== 'watch');
+
 function signIn(role: string) {
   useAuthStore.setState({ user: { id: `u-${role}`, fullName: `${role} User`, email: 'x@x', role } as never });
 }
@@ -70,11 +73,9 @@ beforeEach(() => {
 afterEach(() => cleanup());
 
 describe('alert helpers', () => {
-  it('counts on the badge what the viewer must handle now', () => {
-    // an operational role: its own critical and warning alerts
-    expect(ALERTS.filter(a => isBadgeAlert(a, 'SM')).map(a => a.id)).toEqual(['late', 'soon']);
-    // supervision: every critical one, whoever has to act
-    expect(ALERTS.filter(a => isBadgeAlert(a, 'Admin')).map(a => a.id)).toEqual(['late', 'watch']);
+  it('counts one list everywhere: every alert the API sent, never a routine (info) turn', () => {
+    // the API already scopes alerts to the viewer; an info-level one (from an older API) never counts
+    expect(visibleAlerts(ALERTS).map(a => a.id)).toEqual(['late', 'soon', 'watch']);
   });
 
   it('has nothing for the roles outside the workflow', () => {
@@ -93,12 +94,15 @@ describe('alert helpers', () => {
 
 describe('header alert button', () => {
   it('shows the count and, opened, the most urgent alerts with a way to the centre', async () => {
+    backend.alerts = FOR_SM;
     signIn('SM');
     render(<AlertsPopover />);
     const button = await screen.findByRole('button', { name: 'Alertes, 2 à traiter dont des critiques' });
     fireEvent.click(button);
     expect(await screen.findByText('Lancement prévu dépassé de 9 jours')).toBeTruthy();
-    expect(screen.getByText('Valider le DAO')).toBeTruthy();
+    // a routine turn is in the inbox, never in the panel: the panel's list is the badge's count
+    expect(screen.queryByText('Valider le DAO')).toBeNull();
+    expect(screen.getByText('2 au total')).toBeTruthy();
     expect(screen.getByRole('link', { name: /Lancement prévu dépassé/ }).getAttribute('href')).toBe('/dao/p-late');
     expect(screen.getByRole('link', { name: 'Ouvrir le centre d’alertes' }).getAttribute('href')).toBe('/alertes');
   });
@@ -131,14 +135,26 @@ describe('header alert button', () => {
 
 describe('dashboard digest', () => {
   it('lists what is late, blocked or close, not the routine turns the inbox shows', async () => {
+    backend.alerts = FOR_SM;
     signIn('SM');
     render(<AlertsDigest user={useAuthStore.getState().user!} />);
     await screen.findByText('Alertes prioritaires');
     expect(screen.getByText('Lancement prévu dépassé de 9 jours')).toBeTruthy();
     expect(screen.getByText('Approbation : échéance dans 3 jours')).toBeTruthy();
     expect(screen.queryByText('Valider le DAO')).toBeNull();
-    // the SM doesn't act on access problems
-    expect(screen.queryByText('Message watch')).toBeNull();
+    // the same number as the header's badge
+    expect(screen.getByText('(2)')).toBeTruthy();
+  });
+
+  it('says when it shows only the most urgent, with the same total as the badge', async () => {
+    backend.alerts = Array.from({ length: 6 }, (_, i) =>
+      alert(`w${i}`, { type: 'MILESTONE_SOON', category: 'deadline', severity: 'warning', message: `Échéance ${i}` })
+    );
+    signIn('SM');
+    render(<AlertsDigest user={useAuthStore.getState().user!} />);
+    await screen.findByText('(les 4 plus urgentes sur 6)');
+    expect(screen.getAllByText(/^Échéance \d$/)).toHaveLength(4);
+    expect(screen.getByRole('link', { name: /Voir les 6 alertes/ }).getAttribute('href')).toBe('/alertes');
   });
 
   it('supervision sees every service’s, with who has to act', async () => {

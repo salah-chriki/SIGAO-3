@@ -8,7 +8,7 @@ import { TransitionLink } from '@/components/shared/transition-link';
 import { AlertItem } from '@/components/shared/alert-item';
 import { useAuthStore } from '@/stores/auth-store';
 import { useAlertStore } from '@/stores/alert-store';
-import { hasAlertCentre, isBadgeAlert, SUPERVISION_ROLES } from '@/lib/alerts';
+import { hasAlertCentre, visibleAlerts, SUPERVISION_ROLES } from '@/lib/alerts';
 import { cn } from '@/lib/utils';
 import type { UserRole } from '@/lib/types';
 
@@ -17,8 +17,8 @@ const ALERTS_REFRESH_MS = 2 * 60 * 1000;
 const ALERTS_SHOWN = 6;
 
 /**
- * The header's alert button: the number of alerts that need the user now (critical and warning ones they must act
- * on; for supervision, the critical ones), and the most urgent in a panel. The bell next to it keeps the events
+ * The header's alert button: the number of alerts, the same as on the dashboard and /alertes (lib/alerts
+ * visibleAlerts), and the most urgent in a panel. The bell next to it keeps the events
  * ("X a validé…"); this one is the state of the dossiers, and empties itself as they move on.
  */
 export function AlertsPopover() {
@@ -43,13 +43,13 @@ export function AlertsPopover() {
     };
   }, [enabled, refresh]);
 
-  const urgent = useMemo(() => alerts.filter(a => isBadgeAlert(a, user?.role)), [alerts, user?.role]);
+  const visible = useMemo(() => visibleAlerts(alerts), [alerts]);
   if (!user || !enabled) return null;
 
   const supervision = SUPERVISION_ROLES.includes(user.role as UserRole);
-  const critical = urgent.some(a => a.severity === 'critical');
-  const shown = alerts.slice(0, ALERTS_SHOWN);
-  const count = urgent.length;
+  const critical = visible.some(a => a.severity === 'critical');
+  const shown = visible.slice(0, ALERTS_SHOWN);
+  const count = visible.length;
 
   return (
     <Popover
@@ -64,7 +64,11 @@ export function AlertsPopover() {
           variant="ghost"
           size="icon"
           className="relative"
-          aria-label={count > 0 ? `Alertes, ${count} à traiter${critical ? ' dont des critiques' : ''}` : 'Alertes'}
+          aria-label={
+            count > 0
+              ? `Alertes, ${count} ${supervision ? 'en cours' : 'à traiter'}${critical ? ' dont des critiques' : ''}`
+              : 'Alertes'
+          }
         >
           <ShieldAlert className="size-5" aria-hidden="true" />
           {count > 0 && (
@@ -88,19 +92,17 @@ export function AlertsPopover() {
               {supervision ? 'Ce qui bloque ou retarde les dossiers' : 'Ce qui demande votre attention'}
             </p>
           </div>
-          {alerts.length > 0 && (
-            <span className="text-xs tabular-nums text-muted-foreground">{alerts.length} au total</span>
-          )}
+          {count > 0 && <span className="text-xs tabular-nums text-muted-foreground">{count} au total</span>}
         </div>
         {!loaded ? (
           <p className="p-6 text-center text-sm text-muted-foreground" role="status">
             Chargement des alertes…
           </p>
-        ) : error && alerts.length === 0 ? (
+        ) : error && count === 0 ? (
           <p className="p-6 text-center text-sm text-muted-foreground" role="status">
             Les alertes n’ont pas pu être chargées. Réessayez dans un instant.
           </p>
-        ) : alerts.length === 0 ? (
+        ) : count === 0 ? (
           <div className="flex flex-col items-center gap-1 p-8 text-center" role="status">
             <ShieldCheck className="size-8 text-success" aria-hidden="true" />
             <p className="mt-2 font-medium">Aucune alerte</p>
@@ -124,7 +126,7 @@ export function AlertsPopover() {
         <div className="border-t p-2">
           <Button asChild variant="ghost" className="w-full">
             <TransitionLink href="/alertes" onClick={() => setOpen(false)}>
-              {alerts.length > ALERTS_SHOWN ? `Voir les ${alerts.length} alertes` : 'Ouvrir le centre d’alertes'}
+              {count > ALERTS_SHOWN ? `Voir les ${count} alertes` : 'Ouvrir le centre d’alertes'}
             </TransitionLink>
           </Button>
         </div>

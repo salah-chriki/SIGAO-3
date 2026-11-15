@@ -6,7 +6,7 @@ import { EMPTY_CELL, TableRow } from '@/components/ui/table';
 import { StatusBadge } from '@/components/ui/status-badge';
 import { getRoleFullName, getRoleLabel } from '@/lib/role-labels';
 import { formatDateTime } from '@/lib/formatDateTime';
-import { LONG_WAIT_DAYS, lastActivity, rolesWaitedOn } from '@/lib/task-inbox';
+import { lastActivity, rolesWaitedOn } from '@/lib/task-inbox';
 import { isReturnedForCorrection, launchDaysLate } from '@/lib/dao-follow-up';
 import { useLoadingStore } from '@/stores/loading-store';
 import { differenceInCalendarDays } from 'date-fns';
@@ -143,7 +143,9 @@ export function waitingOf(project: Project, role: string | undefined, now: Date 
 /**
  * « En attente de »: « Vous » in the primary colour when it is the user's turn (the dossiers to act on stand out from
  * those waiting on another service), the role codes otherwise (full name on hover and for screen readers), then
- * since when; past LONG_WAIT_DAYS the delay becomes a badge. A dossier returned for correction says so.
+ * since when. Used only where the API's follow-up is missing (HolderCell otherwise): it says how long, in calendar
+ * days, and never judges the wait (« Attente longue » is the API's level, against the stage's thresholds). A dossier
+ * returned for correction says so.
  */
 export function WaitingCell({ waiting }: { waiting: Waiting }) {
   if (waiting === null)
@@ -153,7 +155,6 @@ export function WaitingCell({ waiting }: { waiting: Waiting }) {
       </span>
     );
   if (!waiting || waiting.roles.length === 0) return <span className="text-muted-foreground">{EMPTY_CELL}</span>;
-  const long = waiting.days !== undefined && waiting.days >= LONG_WAIT_DAYS;
   return (
     <div className="flex flex-col items-start gap-1">
       <span className={waiting.mine ? 'font-semibold text-primary-text' : undefined}>
@@ -169,16 +170,11 @@ export function WaitingCell({ waiting }: { waiting: Waiting }) {
             ))}
         {waiting.correction && <span className="font-normal text-muted-foreground"> · à corriger</span>}
       </span>
-      {waiting.days !== undefined &&
-        (long ? (
-          <StatusBadge tone="warning" icon={null} className="text-xs">
-            depuis {waiting.days} j
-          </StatusBadge>
-        ) : (
-          <span className="whitespace-nowrap text-xs text-muted-foreground">
-            {waiting.days === 0 ? 'depuis aujourd’hui' : `depuis ${waiting.days} j`}
-          </span>
-        ))}
+      {waiting.days !== undefined && (
+        <span className="whitespace-nowrap text-xs text-muted-foreground">
+          {waiting.days === 0 ? 'depuis aujourd’hui' : `depuis ${waiting.days} jour${waiting.days > 1 ? 's' : ''}`}
+        </span>
+      )}
     </div>
   );
 }

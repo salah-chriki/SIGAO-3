@@ -153,7 +153,7 @@ function ScheduleSummary({ milestones }: { milestones: ScheduleMilestone[] }) {
         </dd>
       </div>
       <div className={cn(tile, overdue > 0 && 'border-destructive-border bg-destructive-subtle')}>
-        <dt className="text-xs text-muted-foreground">En retard</dt>
+        <dt className="text-xs text-muted-foreground">Jalons en retard sur le planning</dt>
         <dd className={cn('mt-1 text-lg font-semibold tabular-nums', overdue > 0 && 'text-destructive')}>
           {overdue}
           {late > 0 && (

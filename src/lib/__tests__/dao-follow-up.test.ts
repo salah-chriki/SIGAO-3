@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { isReturnedForCorrection, launchDaysLate } from '../dao-follow-up';
+import { isReturnedForCorrection, launchDaysLate, isContracted } from '../dao-follow-up';
 
 // Same cases as SIGAO-API DaoFollowUp.IsLaunchLate / IsReturnedForCorrection
 const today = new Date(2026, 10, 14, 15, 30); // 14/11/2026, afternoon
@@ -37,5 +37,23 @@ describe('isReturnedForCorrection', () => {
     expect(isReturnedForCorrection('ELABORATION', 2)).toBe(true);
     expect(isReturnedForCorrection('ELABORATION', 0)).toBe(false);
     expect(isReturnedForCorrection('VALIDATION_SM', 1)).toBe(false);
+  });
+});
+
+describe('isContracted', () => {
+  const market = (stage: string) => ({ stage });
+  it('every market past contracting, at CONTRACTING: the circuit is over', () => {
+    expect(isContracted({ stage: 'CONTRACTING', markets: [market('EXECUTION'), market('EXECUTION')] })).toBe(true);
+  });
+  it('a market still in contracting, or no market yet: not over', () => {
+    expect(isContracted({ stage: 'CONTRACTING', markets: [market('EXECUTION'), market('CONTRACTING')] })).toBe(false);
+    expect(isContracted({ stage: 'CONTRACTING', markets: [] })).toBe(false);
+    expect(isContracted({ stage: 'AWARDING', markets: [market('EXECUTION')] })).toBe(false);
+  });
+  it('the API follow-up decides when it says so', () => {
+    expect(isContracted({ stage: 'CONTRACTING', markets: [], followUp: { contracted: true } })).toBe(true);
+    expect(
+      isContracted({ stage: 'CONTRACTING', markets: [market('EXECUTION')], followUp: { contracted: false } })
+    ).toBe(false);
   });
 });

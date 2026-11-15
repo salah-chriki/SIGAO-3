@@ -6,6 +6,7 @@ import { Badge } from '@/components/ui/badge';
 import type { Project } from '@/lib/types';
 import { cn } from '@/lib/utils';
 import { LifecycleTracker } from './lifecycle-tracker';
+import { isContracted } from '@/lib/dao-follow-up';
 import { Banknote, Calendar, UserCheck, Layers } from 'lucide-react';
 import React, { useMemo } from 'react';
 import { useDirectionStore } from '@/stores/direction-store';
@@ -55,9 +56,7 @@ export const ProjectCard = React.memo(function ProjectCard({ project, highlight 
             <div className="space-y-2 text-sm">
               <div className="flex items-center gap-2 text-muted-foreground">
                 <Banknote className="h-4 w-4 shrink-0" />
-                <span className="font-semibold text-foreground">
-                  {formatMAD(project.dao.estimatedBudget)}
-                </span>
+                <span className="font-semibold text-foreground">{formatMAD(project.dao.estimatedBudget)}</span>
               </div>
               {project.dao.lots && project.dao.lots.length > 0 && (
                 <div className="flex items-center gap-2 text-muted-foreground">
@@ -76,15 +75,18 @@ export const ProjectCard = React.memo(function ProjectCard({ project, highlight 
                 </div>
               )}
             </div>
-            <LifecycleTracker currentStage={project.stage!} history={project.history} variant="compact" />
+            <LifecycleTracker
+              currentStage={project.stage!}
+              history={project.history}
+              variant="compact"
+              contracted={isContracted(project)}
+            />
             {waitingOn.length > 0 && (
               <div className="flex items-center gap-2 text-xs text-muted-foreground">
                 <UserCheck className="h-3 w-3 shrink-0" aria-hidden="true" />
                 <span>
                   Action requise de :{' '}
-                  <span className="font-semibold text-foreground">
-                    {waitingOn.map(getRoleFullName).join(', ')}
-                  </span>
+                  <span className="font-semibold text-foreground">{waitingOn.map(getRoleFullName).join(', ')}</span>
                 </span>
               </div>
             )}

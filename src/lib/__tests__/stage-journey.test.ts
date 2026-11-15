@@ -88,4 +88,16 @@ describe('buildStageJourney', () => {
     expect(journey.phases.at(-1)?.title).toBe('Clôture');
     expect(journey.phases[1].status).toBe('stopped');
   });
+
+  it('contracted: contractualisation is done, nothing is current, the date is kept', () => {
+    const at = new Date(2026, 10, 14);
+    const journey = buildStageJourney('CONTRACTING', [], new Date(2026, 10, 15), undefined, { contracted: true, at });
+    expect(journey.contracted).toBe(true);
+    expect(journey.current).toBeUndefined();
+    expect(journey.stages.find(s => s.stage === 'CONTRACTING')?.status).toBe('done');
+    expect(journey.phases.find(p => p.title === 'Passation du marché')?.status).toBe('done');
+    expect(journey.contractedAt).toEqual(at);
+    // only at CONTRACTING
+    expect(buildStageJourney('AWARDING', [], new Date(), undefined, { contracted: true }).contracted).toBe(false);
+  });
 });

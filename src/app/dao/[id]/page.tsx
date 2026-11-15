@@ -2,6 +2,7 @@
 
 import { useProjectStore } from '@/stores/project-store';
 import { StageProgress } from '@/components/shared/stage-progress';
+import { isContracted } from '@/lib/dao-follow-up';
 import { DaoStatusStrip } from '@/app/dao/[id]/components/dao-status-strip';
 import { JourneyProvider } from '@/components/shared/journey-context';
 import { openHistoryAtStage } from '@/app/dao/[id]/components/dao-tabs';
@@ -268,7 +269,11 @@ function DaoDetailsContent({ project: displayProject, user }: { project: Project
         {displayProject.stage && (
           <Card>
             <CardContent>
+              {/* folded to « Étapes du dossier · Étape 3 sur 8 … »: the strip above says where it is, the task comes
+                  next; the full stage-by-stage view opens on demand */}
               <StageProgress
+                collapsible
+                contracted={isContracted(displayProject)}
                 currentStage={displayProject.stage}
                 history={displayProject.history ?? []}
                 // Same rule as the role views' history tab: without it, the stages are not links

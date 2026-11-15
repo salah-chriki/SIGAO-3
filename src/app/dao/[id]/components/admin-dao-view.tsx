@@ -1,5 +1,6 @@
 'use client';
 
+import { isContracted } from '@/lib/dao-follow-up';
 import type { Project, User, UserRole } from '@/lib/types';
 import { HistoryLog } from '@/components/shared/history-log';
 import { UserCheck } from 'lucide-react';
@@ -23,14 +24,22 @@ export default function AdminDaoView({ project, user }: AdminDaoViewProps) {
     if (project.stage === PROJECT_STAGES.CLOSED) {
       return {
         actionDescription: isClosedUnsuccessful(project.history)
-          ? "Appel d’offres déclaré infructueux : le dossier est clôturé sans attribution."
+          ? 'Appel d’offres déclaré infructueux : le dossier est clôturé sans attribution.'
           : 'Ce projet est terminé et archivé.',
+        responsibleUser: null,
+      };
+    }
+    // every market has its ordre de service: the circuit's end, not « en attente d'une action » (lib/dao-follow-up)
+    if (isContracted(project)) {
+      return {
+        actionDescription:
+          'Tous les marchés ont leur ordre de service : le dossier est contractualisé, le suivi dans SIGAO est terminé.',
         responsibleUser: null,
       };
     }
 
     let responsibleRole: UserRole | undefined;
-    let actionDescription = "Le projet est en attente d’une action.";
+    let actionDescription = 'Le projet est en attente d’une action.';
 
     switch (project.stage) {
       case PROJECT_STAGES.ELABORATION:
@@ -111,7 +120,7 @@ export default function AdminDaoView({ project, user }: AdminDaoViewProps) {
         }
         break;
       default:
-        actionDescription = "Aucune action n’est requise pour le moment.";
+        actionDescription = 'Aucune action n’est requise pour le moment.';
     }
 
     return { actionDescription, responsibleRole };
@@ -129,7 +138,10 @@ export default function AdminDaoView({ project, user }: AdminDaoViewProps) {
         <DaoDetails project={project} user={user} canEditDocuments={false}>
           <Alert variant="default" className="bg-primary-subtle border-primary-border mt-6">
             <UserCheck className="h-4 w-4" />
-            <AlertTitle>Action en attente</AlertTitle>
+            {/* « Action en attente » only when someone has to act: a contracted or closed dossier says it is done */}
+            <AlertTitle>
+              {pendingActionInfo.responsibleRole ? 'Action en attente' : 'Aucune action en attente'}
+            </AlertTitle>
             <AlertDescription>
               {pendingActionInfo.actionDescription}
               {pendingActionInfo.responsibleRole && (

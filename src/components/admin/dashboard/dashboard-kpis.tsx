@@ -1,5 +1,6 @@
 'use client';
 
+import { PHASES } from '@/lib/lifecycle-phases';
 import type { ProjectKpis } from '@/lib/types';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { FolderKanban, Banknote, Gavel, AlertTriangle } from 'lucide-react';
@@ -7,7 +8,7 @@ import { useMemo } from 'react';
 import { cn } from '@/lib/utils';
 import { PROJECT_STAGES } from '@/lib/organization';
 import { formatMAD } from '@/lib/format-amount';
-import { isLongWait, LONG_WAIT_DAYS, type InboxTask } from '@/lib/task-inbox';
+import { isLongWait, type InboxTask } from '@/lib/task-inbox';
 
 interface DashboardKpisProps {
   projects: ProjectKpis[];
@@ -32,7 +33,10 @@ const KpiCard = ({
   <Card>
     <CardHeader className="flex flex-row items-center justify-between gap-2 pb-2">
       <CardTitle className="text-sm font-medium text-muted-foreground">{title}</CardTitle>
-      <Icon className={cn('size-4 shrink-0', alert ? 'text-warning-text' : 'text-muted-foreground')} aria-hidden="true" />
+      <Icon
+        className={cn('size-4 shrink-0', alert ? 'text-warning-text' : 'text-muted-foreground')}
+        aria-hidden="true"
+      />
     </CardHeader>
     <CardContent>
       <div className="text-2xl font-semibold tabular-nums">{value}</div>
@@ -42,7 +46,8 @@ const KpiCard = ({
 );
 
 /** Stages where the tender is out: published, being awarded or being contracted. */
-const PASSATION: string[] = [PROJECT_STAGES.TENDERING, PROJECT_STAGES.AWARDING, PROJECT_STAGES.CONTRACTING];
+// « En passation »: the tracker's Passation phase (lib/lifecycle-phases), the same stages as the /daos phase filter
+const PASSATION: string[] = PHASES.find(phase => phase.filter?.value === 'PHASE_PASSATION')?.stages ?? [];
 
 export function DashboardKpis({ projects, tasks }: DashboardKpisProps) {
   const kpis = useMemo(() => {
@@ -80,11 +85,7 @@ export function DashboardKpis({ projects, tasks }: DashboardKpisProps) {
         value={tasks ? tasks.length : '…'}
         icon={AlertTriangle}
         alert={longWaits > 0}
-        description={
-          tasks
-            ? `dont ${longWaits} en attente depuis ${LONG_WAIT_DAYS} jours ou plus`
-            : 'Chargement…'
-        }
+        description={tasks ? `dont ${longWaits} en attente longue ou bloqué${longWaits > 1 ? 's' : ''}` : 'Chargement…'}
       />
     </div>
   );

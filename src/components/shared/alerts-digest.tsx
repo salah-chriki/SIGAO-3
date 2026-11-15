@@ -7,15 +7,16 @@ import { TransitionLink } from '@/components/shared/transition-link';
 import { AlertItem } from '@/components/shared/alert-item';
 import { AlertsDigestSkeleton } from '@/components/ui/loading-skeletons';
 import { useAlertStore } from '@/stores/alert-store';
-import { SUPERVISION_ROLES, type Alert } from '@/lib/alerts';
+import { SUPERVISION_ROLES, visibleAlerts } from '@/lib/alerts';
 import type { User, UserRole } from '@/lib/types';
 
 const DIGEST_SIZE = 4;
 
 /**
- * The dashboard's "Alertes prioritaires": the critical and warning alerts that are not plain turns (the task inbox
- * below already lists those), i.e. what is late, blocked or incomplete. Nothing is shown when there is none: the
- * dashboard then goes straight to the inbox.
+ * The dashboard's "Alertes prioritaires": the most urgent of the alerts the header's badge and /alertes count (the
+ * same list and the same number), i.e. what is late, blocked, due soon or out of the workflow. Routine turns are not
+ * alerts: the task inbox below lists them. Nothing is shown when there is none: the dashboard goes straight to the
+ * inbox.
  */
 export function AlertsDigest({ user }: { user: User }) {
   const { alerts, loaded, refresh } = useAlertStore();
@@ -25,16 +26,7 @@ export function AlertsDigest({ user }: { user: User }) {
     void refresh();
   }, [refresh]);
 
-  const priority = useMemo(
-    () =>
-      alerts.filter(
-        (a: Alert) =>
-          a.severity !== 'info' &&
-          (supervision || a.forMe) &&
-          !(a.category === 'action' && a.severity !== 'critical')
-      ),
-    [alerts, supervision]
-  );
+  const priority = useMemo(() => visibleAlerts(alerts), [alerts]);
 
   // While loading, the section's shape: the inbox under it used to jump down when the alerts arrived
   if (!loaded) return <AlertsDigestSkeleton />;
@@ -47,7 +39,11 @@ export function AlertsDigest({ user }: { user: User }) {
         <div>
           <h2 id={headingId} className="text-lg font-semibold">
             Alertes prioritaires
-            <span className="ml-2 text-sm font-normal tabular-nums text-muted-foreground">({priority.length})</span>
+            <span className="ml-2 text-sm font-normal tabular-nums text-muted-foreground">
+              {priority.length > DIGEST_SIZE
+                ? `(les ${DIGEST_SIZE} plus urgentes sur ${priority.length})`
+                : `(${priority.length})`}
+            </span>
           </h2>
           <p className="text-sm text-muted-foreground">
             {supervision
@@ -57,7 +53,7 @@ export function AlertsDigest({ user }: { user: User }) {
         </div>
         <Button asChild variant="link" className="h-auto px-0">
           <TransitionLink href="/alertes">
-            Toutes les alertes
+            {priority.length > DIGEST_SIZE ? `Voir les ${priority.length} alertes` : 'Toutes les alertes'}
             <ArrowRight aria-hidden="true" />
           </TransitionLink>
         </Button>

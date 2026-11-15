@@ -12,7 +12,8 @@ import { StageBadge, StatusBadge } from '@/components/ui/status-badge';
 import { Card, CardContent, CardDescription, CardHeader } from '@/components/ui/card';
 import { format } from 'date-fns';
 import { getRoleFullName, getRoleLabel } from '@/lib/role-labels';
-import { isLongWait, LONG_WAIT_DAYS, type InboxTask } from '@/lib/task-inbox';
+import { isLongWait, type InboxTask } from '@/lib/task-inbox';
+import { LEVEL_LABELS, workingDaysText } from '@/lib/follow-up';
 import { cn } from '@/lib/utils';
 import { EmptyState } from '@/components/ui/empty-state';
 import { matchesSearch, searchWords } from '@/lib/search-text';
@@ -36,7 +37,15 @@ export interface TaskInboxProps {
   pageSize?: number;
 }
 
-const days = (n: number) => `${n} jour${n > 1 ? 's' : ''}`;
+/** The wait with its unit: « 4 j. ouvrés » from the API's follow-up, « 4 jours » only when it did not load. */
+const waitText = (t: InboxTask, n: number) =>
+  t.waitUnit === 'working' ? workingDaysText(n) : `${n} jour${n > 1 ? 's' : ''}`;
+
+/** « Attente longue » / « Bloqué »: the level the list and the dossier page show, with the stage's thresholds. */
+function LevelBadge({ task: t }: { task: InboxTask }) {
+  if (!isLongWait(t) || !t.level) return null;
+  return <StatusBadge tone={t.level === 'critical' ? 'danger' : 'warning'}>{LEVEL_LABELS[t.level]}</StatusBadge>;
+}
 const plural = (n: number, one: string, many: string) => `${n} ${n > 1 ? many : one}`;
 
 /** The dossier opened on its Action tab: that is where the task is done. */
@@ -83,7 +92,7 @@ type Filter = 'all' | 'correction' | 'long' | 'draft';
 const FILTERS: { id: Filter; label: string; test: (t: InboxTask) => boolean }[] = [
   { id: 'all', label: 'Tous', test: () => true },
   { id: 'correction', label: 'Retournés', test: t => t.kind === 'correction' },
-  { id: 'long', label: `Attente ≥ ${LONG_WAIT_DAYS} jours`, test: isLongWait },
+  { id: 'long', label: 'Attente longue ou bloqué', test: isLongWait },
   { id: 'draft', label: 'Brouillons', test: t => t.kind === 'draft' },
 ];
 
@@ -224,14 +233,20 @@ export function TaskInbox({
           '—'
         ) : (
           <div className="space-y-1 whitespace-nowrap">
-            {isLongWait(t) ? (
-              <StatusBadge tone="warning">{days(t.waitingDays)}</StatusBadge>
-            ) : (
-              <span>{t.waitingDays === 0 ? 'Aujourd’hui' : days(t.waitingDays)}</span>
-            )}
-            {/* The age counts from the dossier's latest recorded action, so say which date that is */}
+            <span className="flex flex-wrap items-center gap-2">
+              {t.waitingDays === 0 ? 'Aujourd’hui' : waitText(t, t.waitingDays)}
+              <LevelBadge task={t} />
+            </span>
+            {/* Say which date the wait counts from: the arrival at this service, or the latest recorded action */}
             {t.since && t.waitingDays > 0 && (
-              <p className="text-muted-foreground" title="Date de la dernière action enregistrée sur le dossier">
+              <p
+                className="text-muted-foreground"
+                title={
+                  t.waitUnit === 'working'
+                    ? 'Date d’arrivée du dossier chez ce service'
+                    : 'Date de la dernière action enregistrée sur le dossier'
+                }
+              >
                 depuis le {format(t.since, 'dd/MM/yyyy')}
               </p>
             )}
@@ -376,24 +391,21 @@ export function TaskInbox({
               <div className="flex flex-wrap items-center gap-x-3 gap-y-2 border-t pt-2 text-muted-foreground">
                 <StageBadge stage={t.stage} />
                 <p>
-                {showWaitingFor && (
-                  <>
-                    En attente du <span className="font-medium text-foreground">{getRoleFullName(t.waitingFor)}</span>
-                    {t.directionId && directionNames?.get(t.directionId) && ` (${directionNames.get(t.directionId)})`}
-                    {' · '}
-                  </>
-                )}
-                {t.waitingDays === undefined ? (
-                  'Date inconnue'
-                ) : isLongWait(t) ? (
-                  <>
-                    En attente depuis <StatusBadge tone="warning">{days(t.waitingDays)}</StatusBadge>
-                  </>
-                ) : t.waitingDays === 0 ? (
-                  'Dernière action aujourd’hui'
-                ) : (
-                  `En attente depuis ${days(t.waitingDays)}`
-                )}
+                  {showWaitingFor && (
+                    <>
+                      En attente du <span className="font-medium text-foreground">{getRoleFullName(t.waitingFor)}</span>
+                      {t.directionId && directionNames?.get(t.directionId) && ` (${directionNames.get(t.directionId)})`}
+                      {' · '}
+                    </>
+                  )}
+                  {t.waitingDays === undefined ? (
+                    'Date inconnue'
+                  ) : (
+                    <>
+                      {`En attente depuis ${t.waitingDays === 0 ? 'aujourd’hui' : waitText(t, t.waitingDays)}`}{' '}
+                      <LevelBadge task={t} />
+                    </>
+                  )}
                 </p>
               </div>
             </div>
@@ -403,7 +415,8 @@ export function TaskInbox({
           rowClassName={t =>
             cn(
               'group relative cursor-pointer transition-colors hover:bg-muted-subtle',
-              isLongWait(t) && 'bg-warning-subtle hover:bg-warning-subtle-hover'
+              t.level === 'warning' && 'bg-warning-subtle hover:bg-warning-subtle-hover',
+              t.level === 'critical' && 'bg-destructive-subtle hover:bg-destructive-subtle'
             )
           }
           emptyState={

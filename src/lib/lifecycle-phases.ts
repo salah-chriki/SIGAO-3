@@ -15,9 +15,15 @@ import { PROJECT_STAGES } from '@/lib/organization';
 export const PHASES: {
   title: string;
   stages: ProjectStage[];
+  /**
+   * The phase's id in the /daos stage filter (SIGAO-API DaoFollowUp.PhaseStages holds the same stages: change both)
+   * and its short name there. Only the phases of SIGAO's circuit have one.
+   */
+  filter?: { value: 'PHASE_PREPARATION' | 'PHASE_PASSATION'; label: string };
 }[] = [
   {
     title: 'Préparation de l’appel d’offres',
+    filter: { value: 'PHASE_PREPARATION', label: 'Préparation' },
     stages: [
       PROJECT_STAGES.ELABORATION,
       PROJECT_STAGES.VALIDATION_SM,
@@ -28,6 +34,7 @@ export const PHASES: {
   },
   {
     title: 'Passation du marché',
+    filter: { value: 'PHASE_PASSATION', label: 'Passation' },
     stages: [PROJECT_STAGES.TENDERING, PROJECT_STAGES.AWARDING, PROJECT_STAGES.CONTRACTING],
   },
   {

@@ -188,4 +188,25 @@ describe('TaskInbox', () => {
     expect(within(cards).getAllByRole('listitem')).toHaveLength(10);
     expect(within(cards).getAllByRole('link')[0]).toHaveTextContent(refs()[0]!);
   });
+
+  it('says how late from the API level, with the working-day unit, and filters on it', async () => {
+    const tasks = [
+      task(1, { level: 'critical', waitingDays: 15, waitUnit: 'working' }),
+      task(2, { level: 'warning', waitingDays: 8, waitUnit: 'working' }),
+      task(3, { level: 'normal', waitingDays: 3, waitUnit: 'working' }),
+      // no follow-up: a duration in plain days, never a lateness badge
+      task(4, { waitingDays: 12, waitUnit: 'calendar' }),
+    ];
+    render(<TaskInbox title="Dossiers en attente de votre action" tasks={tasks} />);
+    const table = within(screen.getByRole('table'));
+    expect(table.getByText('Bloqué')).toBeInTheDocument();
+    expect(table.getByText('Attente longue')).toBeInTheDocument();
+    expect(table.getByText('15 j. ouvrés')).toBeInTheDocument();
+    expect(table.getByText('3 j. ouvrés')).toBeInTheDocument();
+    expect(table.getByText('12 jours')).toBeInTheDocument();
+    expect(table.queryByText('Dans les délais')).not.toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole('button', { name: /Attente longue ou bloqué/ }));
+    expect(screen.getAllByRole('rowheader')).toHaveLength(2);
+  });
 });

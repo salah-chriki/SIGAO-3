@@ -9,7 +9,8 @@ import { cn } from '@/lib/utils';
 import type { Project, User, UserRole } from '@/lib/types';
 import { PROJECT_STAGES, STAGE_DISPLAY_NAMES, isClosedUnsuccessful } from '@/lib/organization';
 import { StatusBadge, stageTones } from '@/components/ui/status-badge';
-import { LONG_WAIT_DAYS, lastActivity, rulesFor, type TaskKind } from '@/lib/task-inbox';
+import { lastActivity, rulesFor, type TaskKind } from '@/lib/task-inbox';
+import { CONTRACTED_LABEL, isContracted } from '@/lib/dao-follow-up';
 import { getRoleFullName, getRoleLabel } from '@/lib/role-labels';
 import { useJourney } from '@/components/shared/journey-context';
 import { TransitionLink } from '@/components/shared/transition-link';
@@ -21,6 +22,7 @@ import {
   formatDay,
   isRoleParty,
   LEVEL_LABELS,
+  thresholdText,
   workingDaysText,
 } from '@/lib/follow-up';
 import { actionLabel } from '@/lib/history-labels';
@@ -43,14 +45,17 @@ function holderName(hold: Hold, role: string) {
   return isRoleParty(hold.party) ? getRoleFullName(hold.party) : hold.label;
 }
 
-/** Is it late? The level, and the day it changes: a date answers « when », a count of days alone does not. */
+/**
+ * Is it late? The level, and the day it changes: a date answers « when », a count of days alone does not. The
+ * thresholds behind the level are on the badge's tooltip (and on the Parcours page), not on every dossier.
+ */
 function Lateness({ hold }: { hold: Hold }) {
   if (hold.kind === 'legal')
     return (
-      <span>
+      <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
         <StatusBadge tone="neutral" icon={null} className="text-xs">
           Délai légal
-        </StatusBadge>{' '}
+        </StatusBadge>
         <span className="text-muted-foreground">
           {hold.until ? `ouverture des plis possible le ${formatDay(hold.until)}` : 'en cours'}
         </span>
@@ -64,64 +69,66 @@ function Lateness({ hold }: { hold: Hold }) {
         : hold.criticalAt && `depuis le ${formatDay(hold.criticalAt)}`;
   return (
     <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
+      {/* « Délai de traitement »: the holder's wait against the stage's thresholds. « En retard » is kept for the
+          Échéancier's planned dates, a different question */}
+      <span className="sr-only">Délai de traitement :</span>
       <StatusBadge
         tone={hold.level === 'critical' ? 'danger' : hold.level === 'warning' ? 'warning' : 'success'}
         className="text-xs"
+        title={thresholdText(hold)}
       >
         {LEVEL_LABELS[hold.level]}
       </StatusBadge>
       {next && <span className="text-muted-foreground">{next}</span>}
-      <span className="block w-full text-xs text-muted-foreground">
-        Seuils : {hold.warningDays} et {hold.criticalDays} j. ouvrés{hold.defaultThresholds ? ' (par défaut)' : ''}
-        {hold.provisionalHolidays &&
-          ' · un jour férié provisoire compte dans ce délai : la date peut avancer d’un jour'}
-      </span>
+      {hold.provisionalHolidays && (
+        <span className="w-full text-xs text-muted-foreground">
+          Un jour férié provisoire compte dans ce délai : la date peut avancer d’un jour.
+        </span>
+      )}
     </span>
   );
 }
 
-/** One holder of the dossier: who, since when, and whether that is late. */
+/**
+ * One holder of the dossier, on one line: who, doing what, since when, and whether that is late. The arrival date and
+ * the calendar days are on hover: the working days are the unit every wait is judged in.
+ */
 function HolderRow({ hold, role }: { hold: Hold; role: string }) {
+  const own = hold.party === role;
   const records = hold.recordedBy && !isRoleParty(hold.party) && hold.kind !== 'legal';
   return (
-    <dl className="grid gap-x-6 gap-y-2 py-3 first:pt-0 last:pb-0 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,1.4fr)]">
-      <div className="min-w-0">
-        <dt className="text-xs text-muted-foreground">Chez</dt>
-        <dd className="break-words">
-          <span className={cn('font-semibold', hold.party === role && 'text-primary-text')}>
-            {holderName(hold, role)}
+    // phones: one fact per line (separators would dangle at line ends); wider: one line, separated by dots
+    <p className="flex flex-col items-start gap-x-2 gap-y-1 py-2 text-sm first:pt-0 last:pb-0 sm:flex-row sm:flex-wrap sm:items-center">
+      <span className="break-words">
+        <span className="text-muted-foreground">Chez </span>
+        <span className={cn('font-semibold', own && 'text-primary-text')}>{holderName(hold, role)}</span>
+        {/* « hors ONSSA » tells the others who the outside body is; the CE does not need it about itself */}
+        {hold.kind === 'outside' && !own && <span className="text-muted-foreground"> (hors ONSSA)</span>}
+      </span>
+      <span aria-hidden="true" className="hidden text-muted-foreground sm:inline">
+        ·
+      </span>
+      <span className="break-words">
+        {hold.step}
+        {records && (
+          <span className="text-muted-foreground">
+            {' '}
+            (saisie {hold.recordedBy === role ? 'par vous' : `par le ${hold.recordedBy}`})
           </span>
-          {hold.kind === 'outside' && <span className="text-muted-foreground"> (hors ONSSA)</span>}
-          <span className="block text-sm text-muted-foreground">{hold.step}</span>
-          {records && (
-            <span className="block text-xs text-muted-foreground">
-              Saisie {hold.recordedBy === role ? 'par vous' : `par le ${hold.recordedBy}`}
-            </span>
-          )}
-        </dd>
-      </div>
-      <div className="min-w-0">
-        <dt className="text-xs text-muted-foreground">Depuis</dt>
-        <dd>
-          {hold.kind === 'legal' ? (
-            <span>le {formatDay(hold.since)}</span>
-          ) : (
-            <>
-              <span className="font-semibold tabular-nums">{workingDaysText(hold.workingDays)}</span>
-              <span className="block text-sm text-muted-foreground">
-                le {formatDay(hold.since)} · {calendarDaysText(hold.calendarDays)}
-              </span>
-            </>
-          )}
-        </dd>
-      </div>
-      <div className="min-w-0">
-        <dt className="text-xs text-muted-foreground">En retard ?</dt>
-        <dd className="text-sm">
-          <Lateness hold={hold} />
-        </dd>
-      </div>
-    </dl>
+        )}
+      </span>
+      <span aria-hidden="true" className="hidden text-muted-foreground sm:inline">
+        ·
+      </span>
+      {hold.kind === 'legal' ? (
+        <span>depuis le {formatDay(hold.since)}</span>
+      ) : (
+        <span title={`Arrivé le ${formatDay(hold.since)} · ${calendarDaysText(hold.calendarDays)}`}>
+          depuis <span className="font-semibold tabular-nums">{workingDaysText(hold.workingDays)}</span>
+        </span>
+      )}
+      <Lateness hold={hold} />
+    </p>
   );
 }
 
@@ -144,12 +151,24 @@ function JourneyFacts({ journey }: { journey: Journey }) {
           </dd>
         </div>
       )}
-      {f.totalWorkingDays != null && f.totalCalendarDays != null && (
+      {/* while the dossier is open, its holder's wait says « since when »: the whole treatment is on the Parcours page */}
+      {f.finished && f.totalWorkingDays != null && f.totalCalendarDays != null && (
         <div>
-          <dt className="inline">{f.finished ? 'Durée du traitement : ' : 'Traitement en cours depuis '}</dt>
+          <dt className="inline">Durée du traitement : </dt>
           <dd className="inline">
-            {workingDaysText(f.totalWorkingDays)} ({calendarDaysText(f.totalCalendarDays)})
+            {/* a duration, not a day: « aujourd'hui (0 jour) » read as nonsense for a same-day treatment */}
+            {f.totalCalendarDays === 0
+              ? 'moins d’un jour'
+              : `${workingDaysText(f.totalWorkingDays)} (${calendarDaysText(f.totalCalendarDays)})`}
             {journey.returns > 0 && ` · ${journey.returns} retour${journey.returns > 1 ? 's' : ''} pour corrections`}
+          </dd>
+        </div>
+      )}
+      {!f.finished && journey.returns > 0 && (
+        <div>
+          <dt className="sr-only">Retours : </dt>
+          <dd>
+            {journey.returns} retour{journey.returns > 1 ? 's' : ''} pour corrections
           </dd>
         </div>
       )}
@@ -172,13 +191,18 @@ export function DaoStatusStrip({ project, user, now = new Date() }: { project: P
   const stage = project.stage;
   const closed = stage === PROJECT_STAGES.CLOSED;
   const unsuccessful = closed && isClosedUnsuccessful(project.history);
+  // every market has its ordre de service: the end of SIGAO's circuit, said as such (lib/dao-follow-up)
+  const contracted = isContracted({ ...project, followUp: journey?.followUp ?? project.followUp });
+  const contractedAt = journey?.followUp.contractedAt;
   const stageLabel = closed
     ? unsuccessful
       ? 'Infructueux'
       : 'Terminé'
-    : stage
-      ? STAGE_DISPLAY_NAMES[stage] || stage
-      : 'Étape inconnue';
+    : contracted
+      ? CONTRACTED_LABEL
+      : stage
+        ? STAGE_DISPLAY_NAMES[stage] || stage
+        : 'Étape inconnue';
   const waitingDays = since ? Math.max(0, differenceInCalendarDays(now, since)) : undefined;
   const isMine = owners.some(owner => owner.role === user.role);
 
@@ -195,9 +219,15 @@ export function DaoStatusStrip({ project, user, now = new Date() }: { project: P
         <h2 id="dao-status-heading" className="text-base font-semibold">
           Où en est le dossier
         </h2>
-        <StatusBadge tone={unsuccessful ? 'danger' : (stage && stageTones[stage]) || 'neutral'} className="w-fit">
+        <StatusBadge
+          tone={unsuccessful ? 'danger' : contracted ? 'success' : (stage && stageTones[stage]) || 'neutral'}
+          className="w-fit"
+        >
           {stageLabel}
         </StatusBadge>
+        {contracted && contractedAt && (
+          <span className="text-sm text-muted-foreground">le {formatDay(contractedAt)}</span>
+        )}
         {holders.length > 0 && owners.some(o => o.kind === 'correction') && (
           <Badge variant="destructive">Retourné pour corrections</Badge>
         )}
@@ -236,7 +266,11 @@ export function DaoStatusStrip({ project, user, now = new Date() }: { project: P
           <ul className="space-y-1 text-sm">
             {owners.length === 0 && (
               <li className="text-muted-foreground">
-                {closed ? 'Dossier clôturé : aucune action en attente.' : 'Aucune action en attente pour le moment.'}
+                {closed
+                  ? 'Dossier clôturé : aucune action en attente.'
+                  : contracted
+                    ? 'Tous les marchés ont leur ordre de service : le dossier est contractualisé, le suivi dans SIGAO est terminé.'
+                    : 'Aucune action en attente pour le moment.'}
               </li>
             )}
             {owners.map(owner => {
@@ -276,9 +310,6 @@ export function DaoStatusStrip({ project, user, now = new Date() }: { project: P
                 Dernière activité le {format(since, 'd MMMM yyyy', { locale: fr })}
                 {waitingDays !== undefined && waitingDays > 0 && ` (il y a ${waitingDays} j)`}
               </span>
-              {waitingDays !== undefined && waitingDays >= LONG_WAIT_DAYS && owners.length > 0 && (
-                <Badge variant="warning">Attente longue</Badge>
-              )}
             </p>
           )
         )}
