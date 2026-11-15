@@ -11,7 +11,18 @@ import { RefreshCw, PlusCircle, Download, List, Columns3, SlidersHorizontal } fr
 import { TransitionLink } from '@/components/shared/transition-link';
 import type { ProjectStage, UserRole } from '@/lib/types';
 import { getRoleFullName, getRoleLabel } from '@/lib/role-labels';
-import { LaunchDate, LinkRow, Reference, WaitingCell, waitingOf, type Waiting } from '@/components/shared/dao-table-cells';
+import { workingDaysText } from '@/lib/follow-up';
+import {
+  ArrivalCell,
+  HolderCell,
+  LastActionCell,
+  LaunchDate,
+  LinkRow,
+  Reference,
+  WaitingCell,
+  waitingOf,
+  type Waiting,
+} from '@/components/shared/dao-table-cells';
 import { LoadError } from '@/components/shared/load-error';
 import type { ProjectSummary } from '@/models/project';
 import { useAuthStore } from '@/stores/auth-store';
@@ -89,7 +100,7 @@ const ProjectFilter = memo(function ProjectFilter({
 
 // One table row, memoized: typing in the search box re-renders the page, and without this every row
 // re-rendered on each keystroke (search INP ~1.9 s at 500 rows; perf/FIXES.md, L4)
-const DaoRow = memo(function DaoRow({ p, waiting }: { p: ProjectSummary; waiting: Waiting }) {
+const DaoRow = memo(function DaoRow({ p, waiting, role }: { p: ProjectSummary; waiting: Waiting; role?: string }) {
   // The whole row opens the dossier with the mouse; the title stays the link for the keyboard and screen readers
   return (
     <LinkRow href={`/dao/${p.id}`}>
@@ -103,19 +114,15 @@ const DaoRow = memo(function DaoRow({ p, waiting }: { p: ProjectSummary; waiting
         <TransitionLink href={`/dao/${p.id}`} className="line-clamp-2 hover:underline" title={p.name}>
           {p.name}
         </TransitionLink>
-      </TableCell>
-      {/* from 2xl: below, it pushed the budget out of view (the initiator column's space went to the title) */}
-      <TableCell className="hidden min-w-40 max-w-xs text-muted-foreground 2xl:table-cell">
-        {p.projectMaster ? (
+        {/* the project under the title: its own column left room for the arrival and the last action */}
+        {p.projectMaster && (
           <TransitionLink
             href={`/projects-cadres/${p.projectMaster.id}`}
-            className="line-clamp-2 hover:underline"
+            className="mt-1 line-clamp-1 text-xs font-normal text-muted-foreground hover:underline"
             title={p.projectMaster.title}
           >
             {p.projectMaster.title}
           </TransitionLink>
-        ) : (
-          EMPTY_CELL
         )}
       </TableCell>
       <TableCell className="whitespace-nowrap">
@@ -125,22 +132,26 @@ const DaoRow = memo(function DaoRow({ p, waiting }: { p: ProjectSummary; waiting
         <StageBadge stage={p.stage} />
       </TableCell>
       <TableCell className="min-w-28">
-        <WaitingCell waiting={waiting} />
+        {p.followUp ? <HolderCell followUp={p.followUp} role={role} /> : <WaitingCell waiting={waiting} />}
+      </TableCell>
+      <TableCell className="hidden whitespace-nowrap xl:table-cell">
+        <ArrivalCell followUp={p.followUp} />
+      </TableCell>
+      <TableCell className="hidden min-w-40 max-w-56 xl:table-cell">
+        <LastActionCell action={p.lastAction} />
       </TableCell>
       <TableCell className="hidden lg:table-cell">
         <LaunchDate stage={p.stage} date={p.dao.expectedLaunchDate} />
       </TableCell>
-      <TableCell numeric className="hidden 2xl:table-cell">
-        {p.dao.lotsCount || 1}
-      </TableCell>
-      <TableCell numeric className="hidden 2xl:table-cell">
-        {p.dao.documentsCount > 0 ? p.dao.documentsCount : EMPTY_CELL}
-      </TableCell>
       <TableCell numeric className="font-semibold">
         {formatAmount(p.dao.estimatedBudget)}
       </TableCell>
-      <TableCell className="hidden whitespace-nowrap text-muted-foreground 2xl:table-cell">
-        {p.createdAt ? formatDateTime(p.createdAt, 'dd/MM/yyyy') : EMPTY_CELL}
+      {/* time since creation, the creation date under it: on very wide screens only (2xl had no room left) */}
+      <TableCell className="hidden whitespace-nowrap text-muted-foreground 3xl:table-cell">
+        {p.followUp?.totalWorkingDays != null && !p.followUp.finished
+          ? workingDaysText(p.followUp.totalWorkingDays)
+          : EMPTY_CELL}
+        {p.createdAt && <span className="block text-xs">créé le {formatDateTime(p.createdAt, 'dd/MM/yyyy')}</span>}
       </TableCell>
     </LinkRow>
   );
@@ -150,7 +161,7 @@ const DaoRow = memo(function DaoRow({ p, waiting }: { p: ProjectSummary; waiting
  * The same dossier as a card, for phones: a 12-column table there showed two columns inside a small scrolling box.
  * The title is the link; the stage, who it waits on and the budget are what people scan the list for.
  */
-const DaoCard = memo(function DaoCard({ p, waiting }: { p: ProjectSummary; waiting: Waiting }) {
+const DaoCard = memo(function DaoCard({ p, waiting, role }: { p: ProjectSummary; waiting: Waiting; role?: string }) {
   return (
     <li className="space-y-2 rounded-md border p-4 text-sm">
       <div className="flex flex-wrap items-start justify-between gap-2">
@@ -166,9 +177,7 @@ const DaoCard = memo(function DaoCard({ p, waiting }: { p: ProjectSummary; waiti
       <dl className="grid grid-cols-2 gap-x-4 gap-y-2">
         <div>
           <dt className="text-xs text-muted-foreground">En attente de</dt>
-          <dd>
-            <WaitingCell waiting={waiting} />
-          </dd>
+          <dd>{p.followUp ? <HolderCell followUp={p.followUp} role={role} /> : <WaitingCell waiting={waiting} />}</dd>
         </div>
         <div>
           <dt className="text-xs text-muted-foreground">Budget (MAD)</dt>
@@ -210,8 +219,14 @@ const DAO_FILTER_PARAMS = {
   nature: 'nature',
   passationMode: 'mode',
   priority: 'priorite',
+  // who holds the dossier now and for how long (SIGAO-API DossierHold): the bottleneck report links here with them
+  holder: 'chez',
+  wait: 'delai',
+  minDays: 'jours',
+  arrivedFrom: 'arrive_du',
+  arrivedTo: 'arrive_au',
 } as const;
-const DAO_TEXT_FILTERS = ['search'] as const;
+const DAO_TEXT_FILTERS = ['search', 'arrivedFrom', 'arrivedTo'] as const;
 
 /**
  * The sortable columns (SIGAO-API Utilities/SummarySort keys), with what each direction means. « En attente de »
@@ -234,6 +249,16 @@ const DAO_SORTS = {
     desc: 'par attente, les plus courtes d’abord',
     menu: ['Attente, les plus longues d’abord', 'Attente, les plus courtes d’abord'],
   },
+  arrivee: {
+    asc: 'par arrivée à l’étape, la plus ancienne d’abord',
+    desc: 'par arrivée à l’étape, la plus récente d’abord',
+    menu: ['Arrivée à l’étape, la plus ancienne d’abord', 'Arrivée à l’étape, la plus récente d’abord'],
+  },
+  age: {
+    asc: 'par durée du traitement, les plus longs d’abord',
+    desc: 'par durée du traitement, les plus courts d’abord',
+    menu: ['Traitement, les plus longs d’abord', 'Traitement, les plus courts d’abord'],
+  },
   lancement: {
     asc: 'par date de lancement, la plus proche d’abord',
     desc: 'par date de lancement, la plus lointaine d’abord',
@@ -254,7 +279,35 @@ const DAO_SORT_KEYS = Object.keys(DAO_SORTS) as (keyof typeof DAO_SORTS)[];
 /** The phone view's sort menu: "none" is the default order */
 const NO_SORT = 'defaut';
 /** The filters behind « Plus de filtres » */
-const DAO_MORE_FILTERS = ['launchYear', 'nature', 'passationMode', 'priority'] as const;
+const DAO_MORE_FILTERS = [
+  'holder',
+  'wait',
+  'minDays',
+  'arrivedFrom',
+  'arrivedTo',
+  'launchYear',
+  'nature',
+  'passationMode',
+  'priority',
+] as const;
+
+/** « Chez »: who holds the dossier now, ONSSA services and outside parties (lib/follow-up) */
+const HOLDERS = [
+  { value: 'ST', label: 'Service technique (ST)' },
+  { value: 'SM', label: 'Service des marchés (SM)' },
+  { value: 'SB', label: 'Service budget (SB)' },
+  { value: 'CE', label: 'Contrôleur d’État (CE)' },
+  { value: 'COMMISSION', label: 'Commission d’appel d’offres' },
+  { value: 'TITULAIRE', label: 'Titulaire du marché' },
+  { value: 'CONTROLE', label: 'Organe de contrôle (visa)' },
+  { value: 'DELAI_LEGAL', label: 'Délai légal de remise des offres' },
+];
+/** The wait against the stage's thresholds (Calendrier et seuils) */
+const WAITS = [
+  { value: 'warning', label: 'Attente longue ou bloqué' },
+  { value: 'critical', label: 'Bloqué' },
+];
+const MIN_DAYS = [5, 10, 20, 40].map(n => ({ value: String(n), label: `${n} j. ouvrés ou plus` }));
 
 /** Phases offered in the stage filter, besides each stage (SIGAO-API Utilities/DaoFollowUp.PhaseStages) */
 const PHASES = [
@@ -268,6 +321,7 @@ const WAITING_ROLES: UserRole[] = ['ST', 'SM', 'CE', 'SB'];
 const SITUATIONS = [
   { value: 'late', label: 'Lancement en retard' },
   { value: 'correction', label: 'Retourné pour correction' },
+  { value: 'rework', label: 'Retourné au moins deux fois' },
 ] as const;
 
 /** One « all or a value » select of the follow-up filters */
@@ -432,7 +486,8 @@ function ServerPagedDaosPage({ viewSwitch }: { viewSwitch?: ReactNode }) {
     label: role === user?.role ? `Moi (${getRoleLabel(role)})` : `${getRoleLabel(role)} — ${getRoleFullName(role)}`,
   }));
   // « Plus de filtres » stays open while one of its filters is on (a link, back from a dossier)
-  const moreActive = DAO_MORE_FILTERS.filter(k => query[k] !== ANY).length;
+  // a select is off at ANY, a date field when empty
+  const moreActive = DAO_MORE_FILTERS.filter(k => query[k] !== ANY && query[k] !== '').length;
   const [moreOpen, setMoreOpen] = useState(false);
   const showMore = moreOpen || moreActive > 0;
   // A new direction clears a division that belongs to another one, in the same navigation
@@ -503,10 +558,7 @@ function ServerPagedDaosPage({ viewSwitch }: { viewSwitch?: ReactNode }) {
     return (
       <div className={PAGE_STACK}>
         <PageHeader title={pageTitle} description="Une erreur est survenue lors du chargement." />
-        <LoadError
-          title="La liste des appels d’offres n’a pas pu être chargée"
-          onRetry={() => setReload(n => n + 1)}
-        />
+        <LoadError title="La liste des appels d’offres n’a pas pu être chargée" onRetry={() => setReload(n => n + 1)} />
       </div>
     );
   }
@@ -663,6 +715,48 @@ function ServerPagedDaosPage({ viewSwitch }: { viewSwitch?: ReactNode }) {
             {showMore && (
               <>
                 <OptionFilter
+                  id="holder-filter"
+                  label="Chez"
+                  value={filters.holder}
+                  allLabel="Tous les détenteurs"
+                  options={HOLDERS}
+                  onChange={value => setFilter('holder', value)}
+                />
+                <OptionFilter
+                  id="wait-filter"
+                  label="Délai à l’étape"
+                  value={filters.wait}
+                  allLabel="Tous les délais"
+                  options={WAITS}
+                  onChange={value => setFilter('wait', value)}
+                />
+                <OptionFilter
+                  id="days-filter"
+                  label="Attente"
+                  value={filters.minDays}
+                  allLabel="Toutes les durées"
+                  options={MIN_DAYS}
+                  onChange={value => setFilter('minDays', value)}
+                />
+                <div className="grid flex-1 gap-2">
+                  <Label htmlFor="arrived-from">Arrivé à l’étape du</Label>
+                  <Input
+                    id="arrived-from"
+                    type="date"
+                    value={filters.arrivedFrom}
+                    onChange={e => setFilter('arrivedFrom', e.target.value)}
+                  />
+                </div>
+                <div className="grid flex-1 gap-2">
+                  <Label htmlFor="arrived-to">au</Label>
+                  <Input
+                    id="arrived-to"
+                    type="date"
+                    value={filters.arrivedTo}
+                    onChange={e => setFilter('arrivedTo', e.target.value)}
+                  />
+                </div>
+                <OptionFilter
                   id="year-filter"
                   label="Année de lancement"
                   value={filters.launchYear}
@@ -759,7 +853,7 @@ function ServerPagedDaosPage({ viewSwitch }: { viewSwitch?: ReactNode }) {
               </div>
               <ul aria-label="Liste des appels d’offres" className="space-y-3 md:hidden" aria-busy={loading}>
                 {result.items.map((p: ProjectSummary) => (
-                  <DaoCard key={p.id} p={p} waiting={waitingFor(p.id)} />
+                  <DaoCard key={p.id} p={p} waiting={waitingFor(p.id)} role={user?.role} />
                 ))}
               </ul>
               <Table
@@ -789,7 +883,6 @@ function ServerPagedDaosPage({ viewSwitch }: { viewSwitch?: ReactNode }) {
                       Titre
                     </SortableHead>
                     {/* from 2xl: on a laptop it pushed the budget out of view (the project is a filter above) */}
-                    <TableHead className="hidden 2xl:table-cell">Projet</TableHead>
                     <TableHead className="whitespace-nowrap">Direction / Division</TableHead>
                     <SortableHead
                       sortKey="etape"
@@ -810,6 +903,17 @@ function ServerPagedDaosPage({ viewSwitch }: { viewSwitch?: ReactNode }) {
                       En attente de
                     </SortableHead>
                     <SortableHead
+                      sortKey="arrivee"
+                      sort={sort}
+                      onSort={toggleSort}
+                      ascending={DAO_SORTS.arrivee.asc}
+                      descending={DAO_SORTS.arrivee.desc}
+                      className="hidden whitespace-nowrap xl:table-cell"
+                    >
+                      Arrivé à l’étape
+                    </SortableHead>
+                    <TableHead className="hidden xl:table-cell">Dernière action</TableHead>
+                    <SortableHead
                       sortKey="lancement"
                       sort={sort}
                       onSort={toggleSort}
@@ -819,12 +923,8 @@ function ServerPagedDaosPage({ viewSwitch }: { viewSwitch?: ReactNode }) {
                     >
                       Lancement prévu
                     </SortableHead>
-                    <TableHead numeric className="hidden 2xl:table-cell">
-                      Lots
-                    </TableHead>
-                    <TableHead numeric className="hidden 2xl:table-cell">
-                      Documents
-                    </TableHead>
+                    {/* Lots and documents left the table for the arrival and the last action (on the dossier page and
+                        in the export) */}
                     <SortableHead
                       sortKey="budget"
                       sort={sort}
@@ -837,20 +937,20 @@ function ServerPagedDaosPage({ viewSwitch }: { viewSwitch?: ReactNode }) {
                       Budget (MAD)
                     </SortableHead>
                     <SortableHead
-                      sortKey="creation"
+                      sortKey="age"
                       sort={sort}
                       onSort={toggleSort}
-                      ascending={DAO_SORTS.creation.asc}
-                      descending={DAO_SORTS.creation.desc}
-                      className="hidden 2xl:table-cell"
+                      ascending={DAO_SORTS.age.asc}
+                      descending={DAO_SORTS.age.desc}
+                      className="hidden whitespace-nowrap 3xl:table-cell"
                     >
-                      Créé le
+                      Traitement
                     </SortableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
                   {result.items.map((p: ProjectSummary) => (
-                    <DaoRow key={p.id} p={p} waiting={waitingFor(p.id)} />
+                    <DaoRow key={p.id} p={p} waiting={waitingFor(p.id)} role={user?.role} />
                   ))}
                 </TableBody>
               </Table>

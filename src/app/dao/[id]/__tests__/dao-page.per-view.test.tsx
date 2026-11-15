@@ -47,7 +47,8 @@ describe('/dao/[id] (the project from /projects/{id}/full)', () => {
     expect(screen.getByText('DAO nettoyage')).toBeTruthy();
     expect(screen.getByTestId('tracker').textContent).toBe('VALIDATION_SM');
     expect((await screen.findByTestId('view')).textContent).toBe('SM view: p1 VALIDATION_SM');
-    expect(backend.gets).toEqual(['projects/p1/full']);
+    // the dossier, and its journey (holders, waits, recorded stage moves) for the status strip and the tracker
+    expect(backend.gets).toEqual(['projects/p1/full', 'projects/p1/journey']);
   });
 
   it.each([
@@ -88,7 +89,12 @@ describe('/dao/[id] (the project from /projects/{id}/full)', () => {
     expect(screen.getByTestId('tracker').textContent).toBe('VALIDATION_CE');
     expect(backend.patches).toEqual([{ id: 'p1', stage: 'VALIDATION_CE' }]);
     // the saved project is re-read, and the alert centre re-reads the moved dossier's alerts
-    expect(backend.gets.filter(path => path !== 'alerts')).toEqual(['projects/p1/full', 'projects/p1/full']);
+    // (the journey is read again only when the saved dossier comes back with a new version)
+    expect(backend.gets.filter(path => path !== 'alerts' && path !== 'projects/p1/journey')).toEqual([
+      'projects/p1/full',
+      'projects/p1/full',
+    ]);
+    expect(backend.gets).toContain('projects/p1/journey');
     expect(backend.gets).toContain('alerts');
     // every other dataset is re-fetched by the next page that reads it
     expect(useProjectStore.getState()).toMatchObject({

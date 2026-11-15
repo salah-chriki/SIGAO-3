@@ -427,7 +427,9 @@ export default function SmDaoView({ project, user }: SmDaoViewProps) {
             actionDate: toApiDate(actionDate),
             userId: user.id,
             action: HISTORY_ACTIONS.DAO_TRANSMITTED_COMMISSION,
-            stage: project.stage,
+            // the stage the dossier enters (consultation), like every other move: tagged with the stage it left, the
+            // consultation never appeared in the tracker and the bid window counted as « Prêt à publier »
+            stage: PROJECT_STAGES.TENDERING,
           },
         ],
       };

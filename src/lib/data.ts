@@ -11,6 +11,7 @@ import type {
 } from './types';
 import { fetchFromApi } from './api';
 import type { AlertsResponse } from './alerts';
+import type { BottleneckReport, HolidayProposal, Journey, WorkCalendar } from './follow-up';
 
 // Cache static data that doesn't change often
 export const getUsers = (): Promise<User[]> => fetchFromApi<User[]>('users');
@@ -144,6 +145,15 @@ export interface ProjectsSummaryQuery {
   nature?: string;
   passationMode?: string;
   priority?: string;
+  /** Who holds the dossier now: ST, SM, SB, CE, COMMISSION, TITULAIRE, CONTROLE, DELAI_LEGAL (SIGAO-API DossierHold) */
+  holder?: string;
+  /** 'warning' (attente longue or bloqué) or 'critical' (bloqué), against the stage's thresholds */
+  wait?: string;
+  /** At least this many working days with the current holder */
+  minDays?: string;
+  /** Arrived at the current stage between these days (yyyy-MM-dd) */
+  arrivedFrom?: string;
+  arrivedTo?: string;
   /** Column sort (SIGAO-API Utilities/SummarySort): a key, '-' first for descending. Absent: newest first. */
   sort?: string;
   page?: number;
@@ -155,7 +165,8 @@ export interface ProjectsSummaryQuery {
 export const getProjectsSummaryPage = (query: ProjectsSummaryQuery): Promise<{ items: unknown[]; total: number }> => {
   const params = new URLSearchParams();
   for (const [key, value] of Object.entries(query)) {
-    if (value !== undefined && value !== '') params.set(key, String(value));
+    // 'all' (useUrlFilters' ANY) is no filter: numeric and date parameters would refuse it
+    if (value !== undefined && value !== '' && value !== 'all') params.set(key, String(value));
   }
   if ([...params.keys()].length === 0) params.set('pageSize', '0'); // any parameter selects the paged form
   return fetchFromApi(`projects/summary?${params.toString()}`, { cache: 'no-store' });
@@ -231,3 +242,24 @@ export const getAlerts = (projectId?: string): Promise<AlertsResponse> =>
   fetchFromApi<AlertsResponse>(projectId ? `alerts?projectId=${encodeURIComponent(projectId)}` : 'alerts', {
     cache: 'no-store',
   });
+
+// Where the dossier stands and its journey (SIGAO-API GET projects/{id}/journey, Services/DossierHoldService)
+export const getProjectJourney = (id: string): Promise<Journey> =>
+  fetchFromApi<Journey>(`projects/${encodeURIComponent(id)}/journey`, { cache: 'no-store' });
+
+// The working-day calendar and the per-stage wait thresholds (SIGAO-API WorkCalendarController)
+export const getWorkCalendar = (): Promise<WorkCalendar> =>
+  fetchFromApi<WorkCalendar>('work-calendar', { cache: 'no-store' });
+
+/** What the calendar proposes for a year (legal list + estimated feasts) against what it holds (Admin, FunctionalAdmin). */
+export const getHolidayProposal = (year: number): Promise<HolidayProposal> =>
+  fetchFromApi<HolidayProposal>(`work-calendar/holidays/proposal/${year}`, { cache: 'no-store' });
+
+// « Délais et goulets » (SIGAO-API GET projects/bottlenecks, Services/BottleneckService)
+export const getBottlenecks = (from?: string, to?: string): Promise<BottleneckReport> => {
+  const params = new URLSearchParams();
+  if (from) params.set('from', from);
+  if (to) params.set('to', to);
+  const query = params.toString();
+  return fetchFromApi<BottleneckReport>(`projects/bottlenecks${query ? `?${query}` : ''}`, { cache: 'no-store' });
+};

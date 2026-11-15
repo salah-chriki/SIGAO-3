@@ -3,6 +3,7 @@
 import { useProjectStore } from '@/stores/project-store';
 import { StageProgress } from '@/components/shared/stage-progress';
 import { DaoStatusStrip } from '@/app/dao/[id]/components/dao-status-strip';
+import { JourneyProvider } from '@/components/shared/journey-context';
 import { openHistoryAtStage } from '@/app/dao/[id]/components/dao-tabs';
 import { hasUserPermission } from '@/lib/user-permissions';
 import { DaoRouteSkeleton, DaoViewSkeleton, type DaoPanel } from '@/components/ui/loading-skeletons';
@@ -98,7 +99,6 @@ function NotFoundAlert() {
     </PageAlert>
   );
 }
-
 
 // perf/adr/0002 step 3: only this project, from GET /projects/{id}/full (the same Project as its
 // element of the full list). A project outside the user's scope answers 403, shown as "access denied".
@@ -225,62 +225,65 @@ function DaoDetailsContent({ project: displayProject, user }: { project: Project
     displayProject.dao.title && displayProject.dao.title !== displayProject.name ? displayProject.dao.title : null;
 
   return (
-    <main className={PAGE_FRAME}>
-      <div className="space-y-4">
-        {/* Long DAO names are clamped to 3 lines (full name in the title attribute); the reference and the DAO title
+    // the journey (holders, waits, recorded moves) is fetched again with each new version of the dossier
+    <JourneyProvider projectId={displayProject.id} version={displayProject.rowVersion}>
+      <main className={PAGE_FRAME}>
+        <div className="space-y-4">
+          {/* Long DAO names are clamped to 3 lines (full name in the title attribute); the reference and the DAO title
             when it differs from the project name sit under it */}
-        <PageHeader
-          back={{ onClick: goBack }}
-          breadcrumbs={[{ label: home.label, href: home.href }, { label: displayProject.dao.reference || 'Dossier' }]}
-          documentTitle={[displayProject.dao.reference, displayProject.name].filter(Boolean).join(' – ')}
-          title={displayProject.name}
-          description={
-            displayProject.dao.reference || subtitle ? (
-              <span className="flex flex-wrap items-center gap-x-3 gap-y-1">
-                {displayProject.dao.reference && (
-                  <Badge variant="outline" className="font-mono">
-                    {displayProject.dao.reference}
-                  </Badge>
-                )}
-                {subtitle && <span className="min-w-0 break-words">{subtitle}</span>}
-              </span>
-            ) : undefined
-          }
-          actions={
-            process.env.NODE_ENV === 'development' ? (
-              // Dev only: never rendered in a production build
-              <Button
-                variant="destructive"
-                size="sm"
-                onClick={handleDevGoBack}
-                title="Mode dev : retourner à l’étape précédente"
-              >
-                <RefreshCw aria-hidden="true" />
-                Dev : étape précédente
-              </Button>
-            ) : undefined
-          }
-        />
-        {user && <DaoStatusStrip project={displayProject} user={user} />}
-      </div>
-      {displayProject.stage && (
-        <Card>
-          <CardContent>
-            <StageProgress
-              currentStage={displayProject.stage}
-              history={displayProject.history ?? []}
-              // Same rule as the role views' history tab: without it, the stages are not links
-              onSelectStage={
-                user && (user.role === 'Admin' || hasUserPermission(user, 'AccessAOHistory'))
-                  ? openHistoryAtStage
-                  : undefined
-              }
-            />
-          </CardContent>
-        </Card>
-      )}
-      {renderView()}
-    </main>
+          <PageHeader
+            back={{ onClick: goBack }}
+            breadcrumbs={[{ label: home.label, href: home.href }, { label: displayProject.dao.reference || 'Dossier' }]}
+            documentTitle={[displayProject.dao.reference, displayProject.name].filter(Boolean).join(' – ')}
+            title={displayProject.name}
+            description={
+              displayProject.dao.reference || subtitle ? (
+                <span className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                  {displayProject.dao.reference && (
+                    <Badge variant="outline" className="font-mono">
+                      {displayProject.dao.reference}
+                    </Badge>
+                  )}
+                  {subtitle && <span className="min-w-0 break-words">{subtitle}</span>}
+                </span>
+              ) : undefined
+            }
+            actions={
+              process.env.NODE_ENV === 'development' ? (
+                // Dev only: never rendered in a production build
+                <Button
+                  variant="destructive"
+                  size="sm"
+                  onClick={handleDevGoBack}
+                  title="Mode dev : retourner à l’étape précédente"
+                >
+                  <RefreshCw aria-hidden="true" />
+                  Dev : étape précédente
+                </Button>
+              ) : undefined
+            }
+          />
+          {user && <DaoStatusStrip project={displayProject} user={user} />}
+        </div>
+        {displayProject.stage && (
+          <Card>
+            <CardContent>
+              <StageProgress
+                currentStage={displayProject.stage}
+                history={displayProject.history ?? []}
+                // Same rule as the role views' history tab: without it, the stages are not links
+                onSelectStage={
+                  user && (user.role === 'Admin' || hasUserPermission(user, 'AccessAOHistory'))
+                    ? openHistoryAtStage
+                    : undefined
+                }
+              />
+            </CardContent>
+          </Card>
+        )}
+        {renderView()}
+      </main>
+    </JourneyProvider>
   );
 }
 

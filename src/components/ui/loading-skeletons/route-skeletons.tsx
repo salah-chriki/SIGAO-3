@@ -4,7 +4,8 @@ import { AUTH_TITLES } from '@/lib/auth-copy';
 import { cn } from '@/lib/utils';
 import { Skeleton } from '@/components/ui/skeleton';
 import { LoadingRegion } from './loading-region';
-import { PageHeaderSkeleton } from './building-blocks';
+import { CardTitleSkeleton, PageHeaderSkeleton, TableSkeleton } from './building-blocks';
+import { Card, CardContent } from '@/components/ui/card';
 import {
   AlertsPageSkeleton,
   AuditJournalPageSkeleton,
@@ -15,6 +16,8 @@ import {
   FormCardSkeleton,
   FormPageSkeleton,
   OrganisationPageSkeleton,
+  WorkCalendarPageSkeleton,
+  BottlenecksPageSkeleton,
   OverviewPageSkeleton,
   ProfilePageSkeleton,
   ProjectCadreDetailSkeleton,
@@ -46,6 +49,32 @@ export function DaoRouteSkeleton({ panel }: { panel?: DaoPanel }) {
   return (
     <main className={DAO_PAGE_FRAME}>
       <DaoDetailSkeleton panel={panel} />
+    </main>
+  );
+}
+
+/** /dao/[id]/parcours: header, the holders card (totals + swimlane), the table of stays */
+export function JourneyPageSkeleton() {
+  return (
+    <main className={DAO_PAGE_FRAME}>
+      <LoadingRegion label="Chargement du parcours" className={PAGE_STACK}>
+        <PageHeaderSkeleton />
+        <Card>
+          <CardTitleSkeleton title="w-80" />
+          <CardContent className="space-y-6">
+            {[0, 1, 2].map(i => (
+              <Skeleton key={i} className="h-3 w-full max-w-xl" />
+            ))}
+            <Skeleton className="h-56 w-full rounded-md" />
+          </CardContent>
+        </Card>
+        <Card>
+          <CardTitleSkeleton title="w-40" />
+          <CardContent>
+            <TableSkeleton columns={7} rows={6} />
+          </CardContent>
+        </Card>
+      </LoadingRegion>
     </main>
   );
 }
@@ -146,7 +175,10 @@ function ReportsNavSkeleton() {
   return (
     <div className="flex gap-1 border-b">
       {['w-28', 'w-32'].map((width, i) => (
-        <div key={width} className={cn('flex min-h-10 items-center border-b-2 border-transparent px-3', i === 0 && 'border-border')}>
+        <div
+          key={width}
+          className={cn('flex min-h-10 items-center border-b-2 border-transparent px-3', i === 0 && 'border-border')}
+        >
           <Skeleton className={cn('h-4 rounded-full', width)} />
         </div>
       ))}
@@ -167,6 +199,7 @@ export const ROUTE_SKELETONS: RouteSkeletonEntry[] = [
   { match: /^\/dashboard\/?$/, frame: 'main', render: () => <DashboardPageSkeleton /> },
   { match: /^\/daos\/?$/, frame: 'main', render: () => <DaosPageSkeleton /> },
   { match: /^\/dao\/new\/?$/, frame: 'page', render: () => <NewDaoRouteSkeleton /> },
+  { match: /^\/dao\/[^/]+\/parcours\/?$/, frame: 'page', render: () => <JourneyPageSkeleton /> },
   { match: /^\/dao\/[^/]+\/?$/, frame: 'page', render: () => <DaoRouteSkeleton /> },
   { match: /^\/projects-cadres\/[^/]+\/?$/, frame: 'main', render: () => <ProjectCadreDetailSkeleton /> },
   { match: /^\/projects-cadres\/?$/, frame: 'main', render: () => <ProjectsCadresPageSkeleton /> },
@@ -175,6 +208,7 @@ export const ROUTE_SKELETONS: RouteSkeletonEntry[] = [
   { match: /^\/users\/?$/, frame: 'main', render: () => <UsersPageSkeleton /> },
   { match: /^\/reports\/?$/, frame: 'main', render: () => <ReportsOverviewSkeleton />, layout: reportsLayout },
   { match: /^\/reports\/delais\/?$/, frame: 'main', render: () => <ReportsPageSkeleton />, layout: reportsLayout },
+  { match: /^\/reports\/goulets\/?$/, frame: 'main', render: () => <BottlenecksPageSkeleton />, layout: reportsLayout },
   { match: /^\/overview\/?$/, frame: 'main', render: () => <OverviewPageSkeleton /> },
   {
     match: /^\/profile\/?$/,
@@ -185,6 +219,7 @@ export const ROUTE_SKELETONS: RouteSkeletonEntry[] = [
   { match: /^\/alertes\/?$/, frame: 'main', render: () => <AlertsPageSkeleton /> },
   { match: /^\/admin\/journal\/?$/, frame: 'main', render: () => <AuditJournalPageSkeleton /> },
   { match: /^\/admin\/organisation\/?$/, frame: 'main', render: () => <OrganisationPageSkeleton /> },
+  { match: /^\/admin\/calendrier\/?$/, frame: 'main', render: () => <WorkCalendarPageSkeleton /> },
   { match: /^\/login\/?$/, frame: 'standalone', render: () => <LoginRouteSkeleton /> },
   { match: /^\/forgot-password\/?$/, frame: 'standalone', render: () => <ForgotPasswordRouteSkeleton /> },
   { match: /^\/reset-password\/?$/, frame: 'standalone', render: () => <ResetPasswordRouteSkeleton /> },

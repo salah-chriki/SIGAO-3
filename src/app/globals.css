@@ -253,6 +253,16 @@
 }
 
 @layer utilities {
+  /* « reconstitué » stays in the parcours swimlane (components/shared/journey-swimlane.tsx): diagonal stripes over the bar's tint */
+  .bg-stripes {
+    background-image: repeating-linear-gradient(135deg, transparent 0 5px, hsl(var(--foreground) / 0.08) 5px 10px);
+  }
+
+  /* the swimlane keeps a readable time axis on phones: it scrolls sideways inside its frame instead of shrinking */
+  .min-w-swimlane {
+    min-width: 44rem;
+  }
+
   .gpu-accelerated {
     transform: translateZ(0);
     will-change: transform;

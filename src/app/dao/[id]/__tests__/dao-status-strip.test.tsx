@@ -32,7 +32,7 @@ describe('currentOwners', () => {
 describe('DaoStatusStrip', () => {
   it('tells the role that holds the dossier that it is their turn, with the wait since the last activity', () => {
     render(<DaoStatusStrip project={project()} user={user('SM')} now={now} />);
-    expect(screen.getByRole('region', { name: 'Statut du dossier' })).toBeInTheDocument();
+    expect(screen.getByRole('region', { name: 'Où en est le dossier' })).toBeInTheDocument();
     expect(screen.getByText('Validation SM')).toBeInTheDocument();
     expect(screen.getByText('À vous : Valider le DAO')).toBeInTheDocument();
     expect(screen.getByText(/Dernière activité le 20 octobre 2026 \(il y a 15 j\)/)).toBeInTheDocument();

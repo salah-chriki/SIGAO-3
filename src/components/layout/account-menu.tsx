@@ -12,7 +12,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
-import { Building2, LogOut, ScrollText, User as UserIcon } from 'lucide-react';
+import { Building2, CalendarClock, LogOut, ScrollText, User as UserIcon } from 'lucide-react';
 import { Skeleton } from '../ui/skeleton';
 import { getRoleFullName, getRoleLabel } from '@/lib/role-labels';
 import { cn } from '@/lib/utils';
@@ -88,6 +88,18 @@ export function AccountMenu({ nameClassName }: { nameClassName?: string }) {
               <Link href="/admin/journal">
                 <ScrollText aria-hidden="true" />
                 <span>Journal d’audit</span>
+              </Link>
+            </DropdownMenuItem>
+          </>
+        )}
+        {/* The working-day calendar and the wait thresholds: the functional administrator maintains them */}
+        {(user.role === 'Admin' || user.role === 'FunctionalAdmin') && (
+          <>
+            {user.role === 'FunctionalAdmin' && <DropdownMenuSeparator />}
+            <DropdownMenuItem asChild>
+              <Link href="/admin/calendrier">
+                <CalendarClock aria-hidden="true" />
+                <span>Calendrier et seuils</span>
               </Link>
             </DropdownMenuItem>
           </>

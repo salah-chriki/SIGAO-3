@@ -2,6 +2,7 @@ import { differenceInCalendarDays } from 'date-fns';
 import type { HistoryEvent, ProjectStage } from '@/lib/types';
 import { PROJECT_STAGES, STAGES, isClosedUnsuccessful } from '@/lib/organization';
 import { PHASES } from '@/lib/lifecycle-phases';
+import type { JourneyStep } from '@/lib/follow-up';
 
 /**
  * The dossier's path through its stages, read from its history: when each stage was entered and left, how long it
@@ -23,6 +24,10 @@ export interface StageVisit {
   start: Date;
   /** Undefined while the dossier is still in this stage */
   end?: Date;
+  /** Working days of the stay, from the server-recorded moves (absent when read from the history tags) */
+  workingDays?: number;
+  /** The move into the stage was rebuilt from older history (« reconstitué ») or its date inferred */
+  reconstructed?: boolean;
 }
 
 export interface JourneyStage {
@@ -37,6 +42,10 @@ export interface JourneyStage {
   leftAt?: Date;
   /** Calendar days spent in the stage over all its visits, up to `now` for the current one */
   days?: number;
+  /** Working days over all its visits, when the server-recorded moves are known */
+  workingDays?: number;
+  /** One of its visits was rebuilt from older history */
+  reconstructed?: boolean;
   /** Actions recorded with this stage (AO and markets) */
   eventCount: number;
 }
@@ -82,10 +91,16 @@ const eventDate = (event: HistoryEvent) => new Date(event.actionDate ?? event.ti
 /** Calendar days between two dates, at least 0 */
 const daysBetween = (start: Date, end: Date) => Math.max(0, differenceInCalendarDays(end, start));
 
+/**
+ * `moves`: the stage moves the server recorded (GET projects/{id}/journey). When given they are the source of the
+ * visits, their dates and their working days: the history's stage tags disagree between views (the move into
+ * consultation used to be tagged with the stage it left). Without them the visits are read from the tags, as before.
+ */
 export function buildStageJourney(
   currentStage: ProjectStage,
   history: HistoryEvent[],
-  now: Date = new Date()
+  now: Date = new Date(),
+  moves?: JourneyStep[]
 ): StageJourney {
   const closed = currentStage === PROJECT_STAGES.CLOSED;
   const unsuccessful = closed && isClosedUnsuccessful(history);
@@ -97,7 +112,18 @@ export function buildStageJourney(
   // The AO's own events trace its stages; a market's events follow that market, not the dossier
   const visits = new Map<ProjectStage, StageVisit[]>();
   let previous: { stage: ProjectStage; visit: StageVisit } | undefined;
-  for (const event of ordered) {
+  for (const move of moves ?? []) {
+    const stage = move.toStage as ProjectStage;
+    if (!STAGES.includes(stage)) continue;
+    const visit: StageVisit = {
+      start: new Date(move.at),
+      end: move.leftAt ? new Date(move.leftAt) : undefined,
+      workingDays: move.workingDays,
+      reconstructed: move.reconstructed || move.inferred,
+    };
+    visits.set(stage, [...(visits.get(stage) ?? []), visit]);
+  }
+  for (const event of moves?.length ? [] : ordered) {
     if (!event.stage || event.marketId || !STAGES.includes(event.stage)) continue;
     if (previous?.stage === event.stage) continue;
     const date = eventDate(event);
@@ -160,6 +186,10 @@ export function buildStageJourney(
         ? stageVisits.reduce((sum, v) => sum + daysBetween(v.start, v.end ?? now), 0)
         : undefined;
     const last = stageVisits.at(-1);
+    const workingDays =
+      stageVisits.length && !isClosure && stageVisits.every(v => v.workingDays !== undefined)
+        ? stageVisits.reduce((sum, v) => sum + (v.workingDays ?? 0), 0)
+        : undefined;
     return {
       stage,
       position: i + 1,
@@ -168,6 +198,8 @@ export function buildStageJourney(
       enteredAt: stageVisits[0]?.start ?? (isClosure ? closedAt : undefined),
       leftAt: status === 'current' || isClosure ? undefined : last?.end,
       days: status === 'upcoming' || status === 'not_reached' ? undefined : days,
+      workingDays: status === 'upcoming' || status === 'not_reached' ? undefined : workingDays,
+      reconstructed: stageVisits.some(v => v.reconstructed),
       eventCount: eventCounts.get(stage) ?? 0,
     };
   });
@@ -203,6 +235,7 @@ export function buildStageJourney(
   }).filter(phase => phase.stages.length > 0);
 
   const firstEvent = ordered[0];
+  const firstMove = moves?.[0];
   return {
     phases,
     stages,
@@ -210,7 +243,7 @@ export function buildStageJourney(
     closed,
     current: stages.find(s => s.status === 'current'),
     doneCount: stages.filter(s => s.status === 'done').length,
-    openedAt: firstEvent ? eventDate(firstEvent) : undefined,
+    openedAt: firstMove ? new Date(firstMove.at) : firstEvent ? eventDate(firstEvent) : undefined,
     closedAt,
     endsAtContracting,
   };

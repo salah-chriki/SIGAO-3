@@ -12,6 +12,16 @@ import { useLoadingStore } from '@/stores/loading-store';
 import { differenceInCalendarDays } from 'date-fns';
 import type { Project, ProjectStage, UserRole } from '@/lib/types';
 import { cn } from '@/lib/utils';
+import {
+  type FollowUp,
+  type Hold,
+  formatDay,
+  holdDuration,
+  isRoleParty,
+  thresholdText,
+  LEVEL_LABELS,
+} from '@/lib/follow-up';
+import { actionLabel } from '@/lib/history-labels';
 
 // The cells the DAO tables share (/daos, a project's DAOs, the DAO's markets), so a reference, a planned launch or
 // « who it waits on » reads the same wherever a dossier is listed.
@@ -170,5 +180,117 @@ export function WaitingCell({ waiting }: { waiting: Waiting }) {
           </span>
         ))}
     </div>
+  );
+}
+
+/**
+ * One holder: « Vous » when it is the user's own turn, else the role code (full name on hover) or the outside party's
+ * name; for an outside party, who records its step in SIGAO.
+ */
+function HolderName({ hold, role }: { hold: Hold; role?: string }) {
+  const own = !!role && hold.party === role;
+  const records = !!role && hold.recordedBy === role;
+  const outside = !isRoleParty(hold.party) && hold.kind !== 'legal';
+  return (
+    <span className={own || records ? 'font-semibold text-primary-text' : undefined}>
+      {own ? (
+        'Vous'
+      ) : isRoleParty(hold.party) ? (
+        <abbr title={getRoleFullName(hold.party)} className="no-underline">
+          {getRoleLabel(hold.party)}
+        </abbr>
+      ) : (
+        hold.label
+      )}
+      {outside && hold.recordedBy && (
+        <span className="font-normal text-muted-foreground"> · saisie {records ? 'par vous' : hold.recordedBy}</span>
+      )}
+      {hold.party === 'ST' && hold.step.startsWith('Corriger') && (
+        <span className="font-normal text-muted-foreground"> · à corriger</span>
+      )}
+    </span>
+  );
+}
+
+/**
+ * « En attente de », from the API's follow-up (lib/follow-up): who really holds the dossier (an ONSSA service, an
+ * outside party, or the legal bid window), since how many working days, and whether that is past the stage's
+ * thresholds. « Vous » when it is the user's turn. The date the dossier arrived at its stage is on hover, marked
+ * « reconstitué » when it was rebuilt from older history.
+ */
+export function HolderCell({ followUp, role }: { followUp: FollowUp; role?: string }) {
+  if (followUp.finished || followUp.holders.length === 0)
+    return <span className="text-muted-foreground">{EMPTY_CELL}</span>;
+  const arrived = followUp.stageEnteredAt
+    ? `Arrivé à cette étape le ${formatDay(followUp.stageEnteredAt)}${
+        followUp.stageEnteredInferred ? ' (date déduite)' : followUp.stageEnteredReconstructed ? ' (reconstitué)' : ''
+      }`
+    : undefined;
+  // the longest wait judges the dossier
+  const longest = [...followUp.holders].sort((a, b) => b.workingDays - a.workingDays)[0];
+  return (
+    <div className="flex flex-col items-start gap-1" title={arrived}>
+      <span>
+        {/* one name per party: two markets waiting on the holder for different steps name it once */}
+        {followUp.holders
+          .filter((hold, i, all) => all.findIndex(h => h.party === hold.party) === i)
+          .map((hold, i) => (
+            <span key={`${hold.party}-${hold.step}`}>
+              {i > 0 && ', '}
+              <HolderName hold={hold} role={role} />
+            </span>
+          ))}
+      </span>
+      {longest.kind === 'legal' ? (
+        <span className="whitespace-nowrap text-xs text-muted-foreground">{holdDuration(longest)}</span>
+      ) : longest.level !== 'normal' ? (
+        <StatusBadge
+          tone={longest.level === 'critical' ? 'danger' : 'warning'}
+          icon={null}
+          className="text-xs"
+          title={`${LEVEL_LABELS[longest.level]} · ${thresholdText(longest)}`}
+        >
+          {holdDuration(longest)}
+        </StatusBadge>
+      ) : (
+        <span className="whitespace-nowrap text-xs text-muted-foreground">{holdDuration(longest)}</span>
+      )}
+    </div>
+  );
+}
+
+/** When the dossier reached its current stage (« reconstitué » when rebuilt from older history). */
+export function ArrivalCell({ followUp }: { followUp?: FollowUp | null }) {
+  if (!followUp?.stageEnteredAt || followUp.finished)
+    return <span className="text-muted-foreground">{EMPTY_CELL}</span>;
+  return (
+    <span className="tabular-nums">
+      {formatDay(followUp.stageEnteredAt)}
+      {(followUp.stageEnteredInferred || followUp.stageEnteredReconstructed) && (
+        <span className="block text-xs text-muted-foreground">
+          {followUp.stageEnteredInferred ? 'date déduite' : 'reconstitué'}
+        </span>
+      )}
+    </span>
+  );
+}
+
+/** The latest recorded action: what, when, by which role. */
+export function LastActionCell({
+  action,
+}: {
+  action?: { action: string; at: string; userName?: string | null; role?: string | null } | null;
+}) {
+  if (!action) return <span className="text-muted-foreground">{EMPTY_CELL}</span>;
+  return (
+    <span className="block text-sm">
+      <span className="line-clamp-2" title={actionLabel(action.action)}>
+        {actionLabel(action.action)}
+      </span>
+      <span className="block text-xs text-muted-foreground">
+        {formatDay(action.at)}
+        {action.role ? ` · ${action.role}` : ''}
+      </span>
+    </span>
   );
 }

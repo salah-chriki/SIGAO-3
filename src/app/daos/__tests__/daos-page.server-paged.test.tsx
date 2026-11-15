@@ -102,7 +102,8 @@ function names() {
   return within(screen.getByRole('table'))
     .getAllByRole('row')
     .slice(1)
-    .map(r => within(r).getAllByRole('cell')[1].textContent);
+    // the title link (the project sits under it in the same cell)
+    .map(r => within(r).getAllByRole('cell')[1].querySelector('a')?.textContent);
 }
 
 beforeEach(async () => {
@@ -149,13 +150,8 @@ describe('/daos', () => {
     expect(screen.getByRole('heading', { level: 1, name: /Appels d’offres/ })).toBeInTheDocument();
     expect(screen.getByText('(120)')).toBeInTheDocument();
     expect(screen.getByText('Page 1 sur 6')).toBeInTheDocument();
-    expect(backend.queries[0]).toMatchObject({
-      page: '1',
-      pageSize: '20',
-      directionId: 'all',
-      stage: 'all',
-      projectMaster: 'all',
-    });
+    // filters left at « all » are not sent (lib/data getProjectsSummaryPage)
+    expect(backend.queries[0]).toEqual({ page: '1', pageSize: '20' });
   });
 
   it('pages through the results', async () => {
@@ -314,7 +310,7 @@ describe('/daos', () => {
     await user.click(await screen.findByRole('menuitem', { name: /CSV/ }));
     await waitFor(() => expect(exports.csv).toHaveBeenCalled());
     expect(exports.csv.mock.calls[0][0]).toHaveLength(120);
-    expect(backend.queries.at(-1)).toMatchObject({ pageSize: '0', directionId: 'all' });
+    expect(backend.queries.at(-1)).toEqual({ pageSize: '0' });
   });
 
   it('a column header sorts on the server: ascending, descending, then the default order, back to page 1 each time', async () => {
@@ -356,7 +352,8 @@ describe('/daos', () => {
     );
 
     await user.click(screen.getAllByRole('button', { name: /Réinitialiser/ })[0]);
-    await waitFor(() => expect(backend.queries.at(-1)).toMatchObject({ directionId: 'all', sort: '-lancement' }));
+    await waitFor(() => expect(backend.queries.at(-1)).toMatchObject({ sort: '-lancement' }));
+    expect(backend.queries.at(-1)).not.toHaveProperty('directionId');
 
     await user.click(screen.getByRole('button', { name: /Exporter/ }));
     await user.click(await screen.findByRole('menuitem', { name: /CSV/ }));

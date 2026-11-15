@@ -24,11 +24,13 @@ const NAV = {
   daos: { href: '/daos', label: 'Appels d’offres', icon: FolderKanban },
   overview: { href: '/overview', label: 'Suivi processus', icon: Network },
   reports: { href: '/reports', label: 'Rapports', icon: AreaChart },
+  // the bottleneck report, for FunctionalAdmin, who has no « Rapports » (Admin and Consultant reach it from there)
+  bottlenecks: { href: '/reports/goulets', label: 'Délais et goulets', icon: AreaChart },
 } satisfies Record<string, NavItem>;
 
 const navItemsByRole: Record<string, NavItem[]> = {
   Admin: [NAV.dashboard, NAV.users, NAV.projects, NAV.daos, NAV.overview, NAV.reports],
-  FunctionalAdmin: [NAV.users],
+  FunctionalAdmin: [NAV.users, NAV.bottlenecks],
   Consultant: [NAV.dashboard, NAV.projects, NAV.daos, NAV.overview, NAV.reports],
   ST: [NAV.dashboard, NAV.projects, NAV.daos],
   SM: [NAV.dashboard, NAV.daos, NAV.overview],
@@ -77,7 +79,10 @@ function DaoQuickSearch({ className }: { className: string }) {
       }}
     >
       <div className="relative">
-        <Search className="pointer-events-none absolute left-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
+        <Search
+          className="pointer-events-none absolute left-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground"
+          aria-hidden="true"
+        />
         <Input
           type="search"
           value={text}

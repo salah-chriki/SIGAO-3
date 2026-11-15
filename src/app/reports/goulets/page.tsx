@@ -1,0 +1,588 @@
+'use client';
+
+import { useCallback, useEffect, useState, type ReactNode } from 'react';
+import { format, subMonths } from 'date-fns';
+import { withAuth } from '@/hooks/withAuth';
+import { useAuthStore } from '@/stores/auth-store';
+import { PageHeader } from '@/components/ui/page-header';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow, EMPTY_CELL } from '@/components/ui/table';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Alert, AlertDescription } from '@/components/ui/alert';
+import { StageBadge, StatusBadge } from '@/components/ui/status-badge';
+import { LoadError } from '@/components/shared/load-error';
+import { TransitionLink } from '@/components/shared/transition-link';
+import { getBottlenecks } from '@/lib/data';
+import { formatDay, LEVEL_LABELS, workingDaysText, type BottleneckReport } from '@/lib/follow-up';
+import { STAGE_DISPLAY_NAMES } from '@/lib/organization';
+import { getRoleLabel } from '@/lib/role-labels';
+import type { ProjectStage, UserRole } from '@/lib/types';
+import { PAGE_STACK } from '@/lib/page-frames';
+import { BottlenecksPageSkeleton } from '@/components/ui/loading-skeletons';
+
+/**
+ * « Délais et goulets » (business-alignment plan, phase 6): where the dossiers wait now, and where the time went over a
+ * period — from the recorded stage moves (SIGAO-API BottleneckService), never estimated. Every figure links to the
+ * dossiers behind it (the /daos filters). Durations are working days; a median or 90th percentile needs at least
+ * `minSample` stays, and every figure says how many it rests on.
+ */
+
+const BUCKETS = ['0 à 4 j.', '5 à 9 j.', '10 à 19 j.', '20 j. et plus'];
+const KIND_LABELS = { service: 'ONSSA', outside: 'hors ONSSA', legal: 'délai légal', mixed: 'plusieurs' } as const;
+
+const daos = (params: Record<string, string>) => `/daos?${new URLSearchParams(params).toString()}`;
+const stageName = (stage: string) => STAGE_DISPLAY_NAMES[stage as ProjectStage] ?? stage;
+const days = (n: number | null | undefined) => (n == null ? EMPTY_CELL : `${n.toLocaleString('fr-FR')} j.`);
+
+/**
+ * FunctionalAdmin reads the report without the DAO list or the dossiers (they give accesses and set the thresholds,
+ * they don't work the dossiers): for them the figures and titles stay plain text instead of links they cannot open.
+ */
+function useOpensDossiers() {
+  return useAuthStore(state => state.user?.role) !== 'FunctionalAdmin';
+}
+
+/** A link to a dossier, or its plain text for a role that cannot open it. */
+function DossierLink({ href, className, title, children }: { href: string; className: string; title?: string; children: ReactNode }) {
+  if (!useOpensDossiers()) return <span className={className.replace('hover:underline', '')} title={title}>{children}</span>;
+  return (
+    <TransitionLink href={href} className={className} title={title}>
+      {children}
+    </TransitionLink>
+  );
+}
+
+/** A count that opens the dossiers it counts; a zero, or a count for a role without the DAO list, stays plain text. */
+function CountLink({ count, href, label }: { count: number; href: string; label: string }) {
+  const opens = useOpensDossiers();
+  if (count === 0) return <span className="text-muted-foreground">0</span>;
+  if (!opens) return <span className="font-medium tabular-nums">{count}</span>;
+  return (
+    <TransitionLink href={href} className="font-medium text-primary-text underline-offset-4 hover:underline" aria-label={label}>
+      {count}
+    </TransitionLink>
+  );
+}
+
+interface DurationRow {
+  key: string;
+  name: string;
+  holder: string;
+  holderKind: 'service' | 'outside' | 'mixed';
+  current?: number;
+  currentAccumulatedDays?: number;
+  stage?: string;
+  completed: number;
+  median?: number | null;
+  p90?: number | null;
+  max?: number | null;
+  share?: number | null;
+  reconstructed: number;
+  values: number[];
+}
+
+/**
+ * Every stay as a dot on one shared scale (the longest stay of the table), the median as a bar and the 90th
+ * percentile as a ring: where most stays fall and how far the long ones go, at a glance. Decorative: the same values
+ * are in the row's cells.
+ */
+function DotStrip({ values, median, p90, scaleMax }: { values: number[]; median?: number | null; p90?: number | null; scaleMax: number }) {
+  if (values.length === 0) return <span className="text-muted-foreground">{EMPTY_CELL}</span>;
+  const x = (v: number) => 4 + (v / Math.max(scaleMax, 1)) * 152;
+  return (
+    <svg viewBox="0 0 160 24" className="h-6 w-40" aria-hidden="true" focusable="false">
+      <line x1="4" x2="156" y1="12" y2="12" className="stroke-border" strokeWidth="1" />
+      {values.map((v, i) => (
+        <circle key={i} cx={x(v)} cy={12} r={3} className="fill-primary" fillOpacity={0.45} />
+      ))}
+      {median != null && <line x1={x(median)} x2={x(median)} y1="4" y2="20" className="stroke-foreground" strokeWidth="2" />}
+      {p90 != null && <circle cx={x(p90)} cy={12} r={5} className="fill-none stroke-destructive" strokeWidth="1.5" />}
+    </svg>
+  );
+}
+
+/** The sample behind a figure, said every time; « trop peu » when no percentile is drawn from it. */
+function SampleCell({ n, reconstructed, minSample }: { n: number; reconstructed: number; minSample: number }) {
+  return (
+    <span className="tabular-nums">
+      {n}
+      {n > 0 && n < minSample && (
+        <StatusBadge tone="neutral" icon={null} className="ml-2 text-xs">
+          trop peu
+        </StatusBadge>
+      )}
+      {reconstructed > 0 && (
+        <span className="block text-xs text-muted-foreground">
+          dont {reconstructed} reconstitué{reconstructed > 1 ? 's' : ''}
+        </span>
+      )}
+    </span>
+  );
+}
+
+const pct = (n: number | null | undefined, completed: number, minSample: number) =>
+  n != null ? days(n) : completed > 0 && completed < minSample ? `n < ${minSample}` : EMPTY_CELL;
+
+function DurationTable({
+  rows,
+  minSample,
+  first,
+  holderLabel = 'Détenteur',
+  current = false,
+}: {
+  rows: DurationRow[];
+  minSample: number;
+  first: string;
+  holderLabel?: string;
+  current?: boolean;
+}) {
+  const scaleMax = Math.max(1, ...rows.map(r => r.max ?? 0));
+  return (
+    <>
+      {/* phones: one card per row */}
+      <ul className="divide-y rounded-md border md:hidden">
+        {rows.map(r => (
+          <li key={r.key} className="space-y-2 p-3 text-sm">
+            <p className="font-medium">{r.name}</p>
+            <p className="text-xs text-muted-foreground">
+              {r.holder} · {KIND_LABELS[r.holderKind]}
+            </p>
+            <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 gap-y-1">
+              {current && r.current != null && r.stage && (
+                <>
+                  <dt className="text-muted-foreground">En cours</dt>
+                  <dd>
+                    <CountLink count={r.current} href={daos({ etape: r.stage, tri: 'arrivee' })} label={`${r.current} dossiers à l’étape ${r.name}`} />
+                  </dd>
+                </>
+              )}
+              <dt className="text-muted-foreground">Séjours terminés</dt>
+              <dd>
+                <SampleCell n={r.completed} reconstructed={r.reconstructed} minSample={minSample} />
+              </dd>
+              <dt className="text-muted-foreground">Médiane</dt>
+              <dd className="tabular-nums">{pct(r.median, r.completed, minSample)}</dd>
+              <dt className="text-muted-foreground">90e centile</dt>
+              <dd className="tabular-nums">{pct(r.p90, r.completed, minSample)}</dd>
+              <dt className="text-muted-foreground">Maximum</dt>
+              <dd className="tabular-nums">{days(r.max)}</dd>
+              <dt className="text-muted-foreground">Part du temps</dt>
+              <dd className="tabular-nums">{r.share == null ? EMPTY_CELL : `${r.share.toLocaleString('fr-FR')} %`}</dd>
+            </dl>
+            <DotStrip values={r.values} median={r.median} p90={r.p90} scaleMax={scaleMax} />
+          </li>
+        ))}
+      </ul>
+      <div className="hidden md:block">
+        <Table>
+          <TableHeader>
+            <TableRow>
+              <TableHead>{first}</TableHead>
+              <TableHead className="hidden xl:table-cell">{holderLabel}</TableHead>
+              {current && <TableHead numeric>En cours</TableHead>}
+              <TableHead numeric>Séjours terminés</TableHead>
+              <TableHead numeric>Médiane</TableHead>
+              <TableHead numeric>90e centile</TableHead>
+              <TableHead numeric className="hidden lg:table-cell">
+                Maximum
+              </TableHead>
+              <TableHead>
+                Répartition<span className="sr-only"> (graphique, valeurs dans les autres colonnes)</span>
+              </TableHead>
+              <TableHead numeric>Part du temps</TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {rows.map(r => (
+              <TableRow key={r.key}>
+                <TableCell className="font-medium">
+                  {r.name}
+                  <span className="block text-xs font-normal text-muted-foreground xl:hidden">{r.holder}</span>
+                </TableCell>
+                <TableCell className="hidden text-sm xl:table-cell">
+                  {r.holder}
+                  <span className="block text-xs text-muted-foreground">{KIND_LABELS[r.holderKind]}</span>
+                </TableCell>
+                {current && (
+                  <TableCell numeric>
+                    {r.stage && r.current != null ? (
+                      <CountLink count={r.current} href={daos({ etape: r.stage, tri: 'arrivee' })} label={`${r.current} dossiers à l’étape ${r.name}`} />
+                    ) : (
+                      EMPTY_CELL
+                    )}
+                  </TableCell>
+                )}
+                <TableCell numeric>
+                  <SampleCell n={r.completed} reconstructed={r.reconstructed} minSample={minSample} />
+                </TableCell>
+                <TableCell numeric className="tabular-nums">
+                  {pct(r.median, r.completed, minSample)}
+                </TableCell>
+                <TableCell numeric className="tabular-nums">
+                  {pct(r.p90, r.completed, minSample)}
+                </TableCell>
+                <TableCell numeric className="hidden tabular-nums lg:table-cell">
+                  {days(r.max)}
+                </TableCell>
+                <TableCell>
+                  <DotStrip values={r.values} median={r.median} p90={r.p90} scaleMax={scaleMax} />
+                </TableCell>
+                <TableCell numeric className="tabular-nums">
+                  {r.share == null ? EMPTY_CELL : `${r.share.toLocaleString('fr-FR')} %`}
+                </TableCell>
+              </TableRow>
+            ))}
+          </TableBody>
+        </Table>
+      </div>
+      <p className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted-foreground">
+        <span className="inline-flex items-center gap-2">
+          <svg viewBox="0 0 10 10" className="h-2.5 w-2.5" aria-hidden="true">
+            <circle cx="5" cy="5" r="4" className="fill-primary" fillOpacity={0.45} />
+          </svg>
+          un séjour
+        </span>
+        <span className="inline-flex items-center gap-2">
+          <span className="inline-block h-3 border-l-2 border-foreground" aria-hidden="true" /> médiane
+        </span>
+        <span className="inline-flex items-center gap-2">
+          <svg viewBox="0 0 12 12" className="h-3 w-3" aria-hidden="true">
+            <circle cx="6" cy="6" r="4.5" className="fill-none stroke-destructive" strokeWidth="1.5" />
+          </svg>
+          90e centile
+        </span>
+        <span>Échelle commune : de 0 à {scaleMax} j. ouvrés.</span>
+      </p>
+    </>
+  );
+}
+
+function BottlenecksPage() {
+  const today = new Date();
+  const [from, setFrom] = useState(format(subMonths(today, 12), 'yyyy-MM-dd'));
+  const [to, setTo] = useState(format(today, 'yyyy-MM-dd'));
+  const [report, setReport] = useState<BottleneckReport | null>(null);
+  const [failed, setFailed] = useState(false);
+
+  const load = useCallback(async () => {
+    setFailed(false);
+    try {
+      setReport(await getBottlenecks(from, to));
+    } catch {
+      setFailed(true);
+    }
+  }, [from, to]);
+
+  useEffect(() => {
+    void load();
+  }, [load]);
+
+  if (failed) return <LoadError title="Le rapport n’a pas pu être chargé" onRetry={() => void load()} />;
+  if (!report) return <BottlenecksPageSkeleton />;
+
+  return (
+    <div className={PAGE_STACK}>
+      <PageHeader
+        title="Délais et goulets"
+        description="Où les dossiers attendent maintenant, et où le temps est passé sur la période, d’après les changements d’étape enregistrés. Durées en jours ouvrés (samedis, dimanches et jours fériés exclus)."
+        actions={
+          <div className="flex flex-wrap items-end gap-3">
+            <div className="grid gap-1">
+              <Label htmlFor="period-from">Du</Label>
+              <Input id="period-from" type="date" value={from} max={to} onChange={e => e.target.value && setFrom(e.target.value)} />
+            </div>
+            <div className="grid gap-1">
+              <Label htmlFor="period-to">Au</Label>
+              <Input id="period-to" type="date" value={to} min={from} onChange={e => e.target.value && setTo(e.target.value)} />
+            </div>
+          </div>
+        }
+      />
+
+      {report.reconstructedVisits > 0 && (
+        <Alert>
+          <AlertDescription>
+            {report.reconstructedVisits} des {report.visits} séjours terminés sur la période viennent de dossiers antérieurs au
+            suivi des changements d’étape : leurs dates sont reconstituées à partir de l’historique et peuvent être moins
+            précises.
+          </AlertDescription>
+        </Alert>
+      )}
+
+      <Card>
+        <CardHeader>
+          <CardTitle>Où attendent les dossiers maintenant</CardTitle>
+          <CardDescription>
+            {report.dossiers} dossier{report.dossiers > 1 ? 's' : ''} dans le circuit, groupés par qui les détient. Les jours
+            cumulés additionnent les attentes en cours ; le délai légal de remise des offres n’y est pas compté.
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          {report.backlog.length === 0 ? (
+            <p className="text-sm text-muted-foreground">Aucun dossier en attente.</p>
+          ) : (
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Chez</TableHead>
+                  <TableHead numeric>Dossiers</TableHead>
+                  {BUCKETS.map(b => (
+                    <TableHead key={b} numeric className="hidden whitespace-nowrap lg:table-cell">
+                      {b}
+                    </TableHead>
+                  ))}
+                  <TableHead numeric>Attente longue</TableHead>
+                  <TableHead numeric>Bloqués</TableHead>
+                  <TableHead numeric>Jours cumulés</TableHead>
+                  <TableHead>Le plus ancien</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {report.backlog.map(row => (
+                  <TableRow key={row.party}>
+                    <TableCell>
+                      <span className="font-medium">{row.label}</span>
+                      <span className="block text-xs text-muted-foreground">{KIND_LABELS[row.kind]}</span>
+                    </TableCell>
+                    <TableCell numeric>
+                      <CountLink count={row.dossiers} href={daos({ chez: row.party })} label={`${row.dossiers} dossiers chez ${row.label}`} />
+                    </TableCell>
+                    {row.buckets.map((n, i) => (
+                      <TableCell key={i} numeric className="hidden tabular-nums lg:table-cell">
+                        {n}
+                      </TableCell>
+                    ))}
+                    <TableCell numeric>
+                      <CountLink
+                        count={row.warning}
+                        href={daos({ chez: row.party, delai: 'warning' })}
+                        label={`${row.warning} dossiers en attente longue chez ${row.label}`}
+                      />
+                    </TableCell>
+                    <TableCell numeric>
+                      <CountLink
+                        count={row.critical}
+                        href={daos({ chez: row.party, delai: 'critical' })}
+                        label={`${row.critical} dossiers bloqués chez ${row.label}`}
+                      />
+                    </TableCell>
+                    <TableCell numeric className="tabular-nums">
+                      {row.kind === 'legal' ? EMPTY_CELL : row.accumulatedDays.toLocaleString('fr-FR')}
+                    </TableCell>
+                    <TableCell>
+                      {row.oldest ? (
+                        <DossierLink
+                          href={`/dao/${row.oldest.projectId}`}
+                          className="line-clamp-2 max-w-xs text-sm hover:underline"
+                          title={row.oldest.title}
+                        >
+                          {row.oldest.reference || row.oldest.title}
+                          <span className="text-muted-foreground"> · {workingDaysText(row.oldest.workingDays)}</span>
+                        </DossierLink>
+                      ) : (
+                        EMPTY_CELL
+                      )}
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          )}
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader>
+          <CardTitle>Les dossiers qui attendent depuis le plus longtemps</CardTitle>
+          <CardDescription>Les dix plus longues attentes en cours, délai légal exclu.</CardDescription>
+        </CardHeader>
+        <CardContent>
+          {report.oldest.length === 0 ? (
+            <p className="text-sm text-muted-foreground">Aucun dossier en attente.</p>
+          ) : (
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Dossier</TableHead>
+                  <TableHead>Étape</TableHead>
+                  <TableHead>Chez</TableHead>
+                  <TableHead>Depuis</TableHead>
+                  <TableHead>Délai</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {report.oldest.map(o => (
+                  <TableRow key={o.dossier.projectId}>
+                    <TableCell className="max-w-xs">
+                      <DossierLink href={`/dao/${o.dossier.projectId}`} className="line-clamp-2 font-medium hover:underline">
+                        {o.dossier.title}
+                      </DossierLink>
+                      {o.dossier.reference && <span className="text-xs text-muted-foreground">{o.dossier.reference}</span>}
+                    </TableCell>
+                    <TableCell>
+                      <StageBadge stage={o.stage as ProjectStage} />
+                    </TableCell>
+                    <TableCell>{o.holderLabel}</TableCell>
+                    <TableCell className="whitespace-nowrap tabular-nums">
+                      {formatDay(o.since)} · {workingDaysText(o.dossier.workingDays)}
+                    </TableCell>
+                    <TableCell>
+                      {o.level === 'normal' ? (
+                        <span className="text-muted-foreground">{LEVEL_LABELS.normal}</span>
+                      ) : (
+                        <StatusBadge tone={o.level === 'critical' ? 'danger' : 'warning'} icon={null}>
+                          {LEVEL_LABELS[o.level]}
+                        </StatusBadge>
+                      )}
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          )}
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader>
+          <CardTitle>Temps passé par étape</CardTitle>
+          <CardDescription>
+            Séjours terminés du {formatDay(report.from)} au {formatDay(report.to)}, en jours ouvrés : un séjour va de
+            l’arrivée à l’étape au départ et compte dans la période où le dossier en est parti. Médiane : la moitié des
+            séjours a duré autant ou moins. 90e centile : 9 séjours sur 10 ont duré autant ou moins (rang le plus
+            proche). Sous {report.minSample} séjours, ces deux valeurs ne sont pas calculées : un ou deux dossiers ne
+            font pas une tendance. Chaque point de la répartition est un séjour.
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          <DurationTable
+            rows={report.stageDurations.map(s => ({ ...s, key: s.stage, name: stageName(s.stage) }))}
+            minSample={report.minSample}
+            first="Étape"
+            current
+          />
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader>
+          <CardTitle>Temps passé par détenteur</CardTitle>
+          <CardDescription>
+            Les mêmes séjours, groupés par qui détient le dossier à l’étape : le service des marchés détient la validation
+            et la préparation de la publication ; l’appel à concurrence mêle le délai légal et le service des marchés.
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          <DurationTable
+            rows={report.holderDurations.map(h => ({
+              ...h,
+              key: h.holder,
+              name: h.holder,
+              holder: h.stages.map(stageName).join(', '),
+            }))}
+            minSample={report.minSample}
+            first="Détenteur"
+            holderLabel="Étapes"
+          />
+        </CardContent>
+      </Card>
+
+      <div className="grid gap-4 lg:grid-cols-2">
+        <Card>
+          <CardHeader>
+            <CardTitle>Retours pour corrections</CardTitle>
+            <CardDescription>
+              Sur la période, à quelle étape et par qui.{' '}
+              <CountLink
+                count={report.reworkedDossiers}
+                href={daos({ situation: 'rework' })}
+                label={`${report.reworkedDossiers} dossiers retournés au moins deux fois`}
+              />{' '}
+              dossier{report.reworkedDossiers > 1 ? 's' : ''} retourné{report.reworkedDossiers > 1 ? 's' : ''} au moins deux fois
+              depuis leur création.
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            {report.returns.length === 0 ? (
+              <p className="text-sm text-muted-foreground">Aucun retour sur la période.</p>
+            ) : (
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>Depuis l’étape</TableHead>
+                    <TableHead>Renvoyé vers</TableHead>
+                    <TableHead>Par</TableHead>
+                    <TableHead numeric>Retours</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {report.returns.map((r, i) => (
+                    <TableRow key={i}>
+                      <TableCell>{stageName(r.fromStage)}</TableCell>
+                      <TableCell>{stageName(r.toStage)}</TableCell>
+                      <TableCell className="text-sm">
+                        {r.reviewer ?? EMPTY_CELL}
+                        {/* the account name often already says its service */}
+                        {r.reviewerRole && !r.reviewer?.includes('(') && (
+                          <span className="text-muted-foreground"> ({getRoleLabel(r.reviewerRole as UserRole)})</span>
+                        )}
+                      </TableCell>
+                      <TableCell numeric className="tabular-nums">
+                        {r.count}
+                      </TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            )}
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader>
+            <CardTitle>Durée de bout en bout</CardTitle>
+            <CardDescription>
+              De la création du dossier à son arrivée en contractualisation, par mois d’arrivée. Médiane calculée à partir
+              de {report.minSample} dossiers.
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            {report.trend.length === 0 ? (
+              <p className="text-sm text-muted-foreground">Aucun dossier arrivé en contractualisation sur la période.</p>
+            ) : (
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>Mois</TableHead>
+                    <TableHead numeric>Dossiers</TableHead>
+                    <TableHead numeric>Médiane</TableHead>
+                    <TableHead numeric>Maximum</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {report.trend.map(m => (
+                    <TableRow key={m.month}>
+                      <TableCell className="tabular-nums">{`${m.month.slice(5, 7)}/${m.month.slice(0, 4)}`}</TableCell>
+                      <TableCell numeric className="tabular-nums">
+                        {m.count}
+                      </TableCell>
+                      <TableCell numeric className="tabular-nums">
+                        {days(m.median)}
+                      </TableCell>
+                      <TableCell numeric className="tabular-nums">
+                        {days(m.max)}
+                      </TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            )}
+          </CardContent>
+        </Card>
+      </div>
+    </div>
+  );
+}
+
+export default withAuth(BottlenecksPage, ['Admin', 'Consultant', 'FunctionalAdmin']);

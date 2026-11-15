@@ -44,7 +44,15 @@ interface AuthCardSkeletonProps {
 }
 
 /** The sign-in and password pages while their code loads: the same AuthShell and card header as the real page */
-export function AuthCardSkeleton({ label, title, description, icon, fields, rules = false, footer = 0 }: AuthCardSkeletonProps) {
+export function AuthCardSkeleton({
+  label,
+  title,
+  description,
+  icon,
+  fields,
+  rules = false,
+  footer = 0,
+}: AuthCardSkeletonProps) {
   return (
     <LoadingRegion label={label}>
       <AuthShell landmark={false}>
@@ -87,7 +95,10 @@ export function AuthCardSkeleton({ label, title, description, icon, fields, rule
  */
 export function SplashSkeleton({ label = 'Chargement de SIGAO' }: { label?: string }) {
   return (
-    <LoadingRegion label={label} className="flex min-h-dvh w-full flex-col items-center justify-center bg-muted-subtle p-4">
+    <LoadingRegion
+      label={label}
+      className="flex min-h-dvh w-full flex-col items-center justify-center bg-muted-subtle p-4"
+    >
       <div className="flex flex-col items-center gap-6" aria-hidden="true">
         <AuthBrand />
         <p className="flex items-center gap-2 text-sm text-muted-foreground">
@@ -563,7 +574,10 @@ function DaoTabsSkeleton({ tabs }: { tabs: number }) {
       {Array.from({ length: tabs }).map((_, i) => (
         <div
           key={i}
-          className={cn('flex h-8 items-center justify-center rounded-sm', i === 0 && 'bg-card shadow-sm ring-1 ring-input')}
+          className={cn(
+            'flex h-8 items-center justify-center rounded-sm',
+            i === 0 && 'bg-card shadow-sm ring-1 ring-input'
+          )}
         >
           {/* Darker than a plain bar: the strip itself is bg-muted, which would hide the labels of the other tabs */}
           <Skeleton className={cn('h-3 rounded-full', i > 0 && 'bg-border', ['w-16', 'w-20', 'w-24', 'w-20'][i % 4])} />
@@ -828,7 +842,11 @@ function ProfileField({ value = 'w-40', pill = false }: { value?: string; pill?:
   return (
     <div className="space-y-1">
       <Skeleton className="my-0.5 h-4 w-20 rounded-full" />
-      {pill ? <Skeleton className="h-6 w-16 rounded-full" /> : <Skeleton className={cn('my-0.5 h-4 rounded-full', value)} />}
+      {pill ? (
+        <Skeleton className="h-6 w-16 rounded-full" />
+      ) : (
+        <Skeleton className={cn('my-0.5 h-4 rounded-full', value)} />
+      )}
     </div>
   );
 }
@@ -1012,6 +1030,33 @@ export function OrganisationPageSkeleton() {
     <LoadingRegion label="Chargement de l’organisation" className={PAGE_STACK}>
       <PageHeaderSkeleton actions={['w-44']} />
       <DirectionCardsSkeleton />
+    </LoadingRegion>
+  );
+}
+
+/** /admin/calendrier: header, then the thresholds and holidays cards */
+export function WorkCalendarPageSkeleton() {
+  return (
+    <LoadingRegion label="Chargement du calendrier" className={PAGE_STACK}>
+      <PageHeaderSkeleton />
+      <DirectionCardsSkeleton count={2} />
+    </LoadingRegion>
+  );
+}
+
+/** /reports/goulets: header with the period, then the report's table cards */
+export function BottlenecksPageSkeleton() {
+  return (
+    <LoadingRegion label="Chargement du rapport" className={PAGE_STACK}>
+      <PageHeaderSkeleton actions={['w-40', 'w-40']} />
+      {[6, 5, 8].map((rows, i) => (
+        <Card key={i}>
+          <CardTitleSkeleton title="w-72" />
+          <CardContent>
+            <TableSkeleton columns={6} rows={rows} />
+          </CardContent>
+        </Card>
+      ))}
     </LoadingRegion>
   );
 }

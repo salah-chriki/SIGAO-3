@@ -1,0 +1,215 @@
+'use client';
+
+import { useCallback, useEffect, useState } from 'react';
+import { RotateCcw } from 'lucide-react';
+import { withAuth } from '@/hooks/withAuth';
+import { PageHeader } from '@/components/ui/page-header';
+import { Button } from '@/components/ui/button';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Input } from '@/components/ui/input';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { StatusBadge } from '@/components/ui/status-badge';
+import { LoadError } from '@/components/shared/load-error';
+import { useToast } from '@/hooks/use-toast';
+import { mutateApi } from '@/lib/api';
+import { unwrap } from '@/lib/api-error';
+import { categorizeError } from '@/lib/error-handling';
+import { getWorkCalendar } from '@/lib/data';
+import { type WorkCalendar } from '@/lib/follow-up';
+import { STAGE_DISPLAY_NAMES } from '@/lib/organization';
+import { HolidaysSection } from './holidays-section';
+import { PAGE_STACK } from '@/lib/page-frames';
+import { WorkCalendarPageSkeleton } from '@/components/ui/loading-skeletons';
+
+/**
+ * The working-day calendar and the wait thresholds (business-alignment plan, phase 3). Service waits are counted in
+ * working days: Saturdays, Sundays and the holidays below are not counted. Each stage's thresholds decide when a
+ * dossier waiting at it is shown as « Attente longue » or « Bloqué » in the lists, on the dossier page and in the
+ * alerts. A stage nobody has set uses the defaults, and the screens say so. Every change is written to the audit
+ * journal (SIGAO-API WorkCalendarService).
+ */
+
+type ThresholdRow = WorkCalendar['thresholds'][number];
+
+function ThresholdEditor({ row, onSaved }: { row: ThresholdRow; onSaved: () => Promise<void> }) {
+  const { toast } = useToast();
+  const [warning, setWarning] = useState(String(row.warningDays));
+  const [critical, setCritical] = useState(String(row.criticalDays));
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    setWarning(String(row.warningDays));
+    setCritical(String(row.criticalDays));
+  }, [row.warningDays, row.criticalDays]);
+
+  const w = Number(warning);
+  const c = Number(critical);
+  const invalid =
+    !Number.isInteger(w) || !Number.isInteger(c) || w < 1 || c > 365 || c <= w
+      ? 'Il faut 1 ≤ attente longue < bloqué ≤ 365.'
+      : null;
+  const changed = w !== row.warningDays || c !== row.criticalDays;
+  const stage = STAGE_DISPLAY_NAMES[row.stage as keyof typeof STAGE_DISPLAY_NAMES] ?? row.stage;
+
+  const save = async () => {
+    if (invalid) {
+      setError(invalid);
+      return;
+    }
+    setSaving(true);
+    setError(null);
+    try {
+      unwrap(
+        await mutateApi(`work-calendar/thresholds/${row.stage}`, {
+          method: 'PUT',
+          body: JSON.stringify({ warningDays: w, criticalDays: c }),
+        })
+      );
+      await onSaved();
+      toast({ title: 'Seuils enregistrés', description: stage });
+    } catch (e) {
+      setError(categorizeError(e).userMessage);
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const reset = async () => {
+    setSaving(true);
+    setError(null);
+    try {
+      unwrap(await mutateApi(`work-calendar/thresholds/${row.stage}`, { method: 'DELETE' }));
+      await onSaved();
+      toast({ title: 'Seuils par défaut rétablis', description: stage });
+    } catch (e) {
+      setError(categorizeError(e).userMessage);
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  return (
+    <TableRow>
+      <TableCell className="font-medium">
+        {stage}
+        {row.isDefault && (
+          <StatusBadge tone="neutral" icon={null} className="ml-2 text-xs">
+            par défaut
+          </StatusBadge>
+        )}
+        {error && (
+          <p role="alert" className="mt-1 text-xs font-normal text-destructive">
+            {error}
+          </p>
+        )}
+      </TableCell>
+      <TableCell>
+        <Input
+          type="number"
+          min={1}
+          max={364}
+          inputMode="numeric"
+          className="w-24"
+          value={warning}
+          onChange={e => setWarning(e.target.value)}
+          aria-label={`Attente longue à partir de (jours ouvrés), ${stage}`}
+        />
+      </TableCell>
+      <TableCell>
+        <Input
+          type="number"
+          min={2}
+          max={365}
+          inputMode="numeric"
+          className="w-24"
+          value={critical}
+          onChange={e => setCritical(e.target.value)}
+          aria-label={`Bloqué à partir de (jours ouvrés), ${stage}`}
+        />
+      </TableCell>
+      <TableCell className="whitespace-nowrap text-right">
+        <Button size="sm" onClick={save} disabled={saving || !changed} aria-busy={saving}>
+          Enregistrer
+        </Button>
+        {!row.isDefault && (
+          <Button
+            size="sm"
+            variant="ghost"
+            onClick={reset}
+            disabled={saving}
+            aria-label={`Rétablir les seuils par défaut, ${stage}`}
+            className="ml-1"
+          >
+            <RotateCcw />
+          </Button>
+        )}
+      </TableCell>
+    </TableRow>
+  );
+}
+
+function WorkCalendarPage() {
+  const [calendar, setCalendar] = useState<WorkCalendar | null>(null);
+  const [failed, setFailed] = useState(false);
+
+  const load = useCallback(async () => {
+    try {
+      setCalendar(await getWorkCalendar());
+      setFailed(false);
+    } catch {
+      setFailed(true);
+    }
+  }, []);
+
+  useEffect(() => {
+    void load();
+  }, [load]);
+
+  if (failed) return <LoadError title="Le calendrier n’a pas pu être chargé" onRetry={() => void load()} />;
+  if (!calendar) return <WorkCalendarPageSkeleton />;
+
+  return (
+    <div className={PAGE_STACK}>
+      <PageHeader
+        title="Calendrier et seuils"
+        description="Les attentes des services se comptent en jours ouvrés : samedis, dimanches et jours fériés ci-dessous exclus. Les délais légaux restent en jours calendaires."
+      />
+
+      <Card>
+        <CardHeader>
+          <CardTitle className="text-base">Seuils d’attente par étape</CardTitle>
+          <CardDescription>
+            À partir de ces durées, en jours ouvrés depuis l’arrivée du dossier chez celui qui le détient, le dossier
+            est signalé « Attente longue » puis « Bloqué ». Sans réglage, les seuils par défaut s’appliquent (
+            {calendar.defaultWarningDays} et {calendar.defaultCriticalDays} jours ouvrés) : ils ne reposent sur aucune
+            règle de l’ONSSA et sont à fixer par étape. Le délai légal de remise des offres n’est jamais signalé.
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead>Étape</TableHead>
+                <TableHead>Attente longue (j. ouvrés)</TableHead>
+                <TableHead>Bloqué (j. ouvrés)</TableHead>
+                <TableHead>
+                  <span className="sr-only">Actions</span>
+                </TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {calendar.thresholds.map(row => (
+                <ThresholdEditor key={row.stage} row={row} onSaved={load} />
+              ))}
+            </TableBody>
+          </Table>
+        </CardContent>
+      </Card>
+
+      <HolidaysSection calendar={calendar} reload={load} />
+    </div>
+  );
+}
+
+export default withAuth(WorkCalendarPage, ['Admin', 'FunctionalAdmin']);

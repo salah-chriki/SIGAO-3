@@ -1,0 +1,108 @@
+import { render, screen, within } from '@testing-library/react';
+import { describe, expect, it, vi } from 'vitest';
+import type { Project, User } from '@/lib/types';
+import type { Hold, Journey } from '@/lib/follow-up';
+
+const hold = (overrides: Partial<Hold> = {}): Hold => ({
+  party: 'CE',
+  kind: 'service',
+  label: 'Contrôleur d’État',
+  step: 'Viser le DAO',
+  since: '2026-10-20',
+  workingDays: 9,
+  calendarDays: 15,
+  level: 'warning',
+  warningDays: 7,
+  criticalDays: 14,
+  warningAt: '2026-10-29',
+  criticalAt: '2026-11-09',
+  defaultThresholds: true,
+  provisionalHolidays: false,
+  draft: false,
+  marketIds: [],
+  ...overrides,
+});
+
+let journey: Journey | null = null;
+vi.mock('@/components/shared/journey-context', () => ({ useJourney: () => journey }));
+vi.mock('@/components/shared/transition-link', () => ({
+  TransitionLink: ({ href, children, ...props }: { href: string; children: React.ReactNode }) => (
+    <a href={href} {...props}>
+      {children}
+    </a>
+  ),
+}));
+
+const { DaoStatusStrip } = await import('../components/dao-status-strip');
+
+const project = {
+  id: 'p1',
+  name: 'Nettoyage',
+  stage: 'VALIDATION_CE',
+  dao: { revisions: [] },
+  history: [],
+  markets: [],
+} as unknown as Project;
+const withJourney = (holders: Hold[]): Journey => ({
+  followUp: {
+    holders,
+    stageEnteredAt: '2026-10-20',
+    stageEnteredReconstructed: false,
+    stageEnteredInferred: false,
+    totalWorkingDays: 30,
+    totalCalendarDays: 44,
+    level: holders[0]?.level ?? 'normal',
+    finished: false,
+  },
+  steps: [
+    {
+      id: 's1',
+      toStage: 'ELABORATION',
+      at: '2026-09-20',
+      recordedAt: '2026-09-20',
+      kind: 'creation',
+      reconstructed: false,
+      inferred: false,
+      visit: 1,
+      workingDays: 3,
+      calendarDays: 5,
+      current: false,
+    },
+  ],
+  returns: 0,
+});
+
+describe('DaoStatusStrip with the journey', () => {
+  it('answers where, who, since when and whether it is late, with the day it becomes blocked', () => {
+    journey = withJourney([hold()]);
+    render(
+      <DaoStatusStrip
+        project={project}
+        user={{ id: 'u', role: 'SM', permissions: ['AccessAOHistory'] } as unknown as User}
+      />
+    );
+    const region = screen.getByRole('region', { name: 'Où en est le dossier' });
+    expect(within(region).getByText('Validation CE')).toBeInTheDocument();
+    expect(within(region).getByText('Chez')).toBeInTheDocument();
+    expect(within(region).getByText('Contrôleur d’État')).toBeInTheDocument();
+    expect(within(region).getByText('9 j. ouvrés')).toBeInTheDocument();
+    expect(within(region).getByText('Attente longue')).toBeInTheDocument();
+    expect(within(region).getByText('bloqué à partir du 09/11/2026')).toBeInTheDocument();
+    expect(within(region).getByText(/Seuils : 7 et 14 j\. ouvrés \(par défaut\)/)).toBeInTheDocument();
+    expect(within(region).getByRole('link', { name: /Voir le parcours/ })).toHaveAttribute('href', '/dao/p1/parcours');
+    // the holder already says who acts: the inbox line is not repeated
+    expect(within(region).queryByText(/En attente de/)).not.toBeInTheDocument();
+  });
+
+  it('says « Vous » to the holder and warns when an estimated holiday is counted', () => {
+    journey = withJourney([
+      hold({ party: 'SM', label: 'Service des marchés', level: 'normal', provisionalHolidays: true }),
+    ]);
+    render(<DaoStatusStrip project={project} user={{ id: 'u', role: 'SM', permissions: [] } as unknown as User} />);
+    expect(screen.getByText('Vous')).toBeInTheDocument();
+    expect(screen.getByText('Dans les délais')).toBeInTheDocument();
+    expect(screen.getByText('attente longue à partir du 29/10/2026')).toBeInTheDocument();
+    expect(screen.getByText(/jour férié provisoire/)).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: /Voir le parcours/ })).not.toBeInTheDocument();
+  });
+});

@@ -1,3 +1,4 @@
+import type { FollowUp } from '@/lib/follow-up';
 import type { UserRole, ProjectStage, DocumentCategory } from '@/lib/types';
 import { logger } from '@/lib/logger';
 
@@ -235,6 +236,11 @@ export interface ProjectSummary {
 
   // Project master reference
   projectMasterId?: string;
+
+  /** Who holds the dossier now, since when, and its total duration (computed by the API, lib/follow-up) */
+  followUp?: FollowUp | null;
+  /** The latest recorded action (draft saves excluded) */
+  lastAction?: { action: string; at: string; userName?: string | null; role?: string | null } | null;
 }
 
 // Type guard for ProjectSummary

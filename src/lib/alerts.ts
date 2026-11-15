@@ -47,6 +47,11 @@ export interface Alert {
   /** Days late (overdue), days left (deadline) or days waiting (action) */
   days?: number | null;
   since?: string | null;
+  /** « ouvrés » when `days` counts working days (waits since the dossier reached its holder) */
+  dayUnit?: 'ouvrés' | 'calendaires' | null;
+  /** Who really holds the dossier when it is not the role that records the step (Titulaire, Commission…) */
+  holderLabel?: string | null;
+  holderKind?: 'service' | 'outside' | 'legal' | null;
 }
 
 export interface AlertsResponse {
@@ -108,6 +113,9 @@ export function countBy<K extends string>(alerts: Alert[], key: (a: Alert) => K)
 /** "il y a 3 jours" style wording for an action alert's wait, or nothing. */
 export function waitingText(alert: Alert): string | undefined {
   if (alert.category !== 'action' || alert.days == null) return undefined;
-  if (alert.days === 0) return 'Arrivé aujourd’hui';
-  return `En attente depuis ${alert.days} jour${alert.days > 1 ? 's' : ''}`;
+  const holder = alert.holderLabel ? ` chez ${alert.holderLabel}` : '';
+  if (alert.days === 0) return `Arrivé${holder} aujourd’hui`;
+  // waits are counted in working days since the dossier reached its holder (SIGAO-API DossierHold)
+  const unit = alert.dayUnit === 'ouvrés' ? `j. ouvré${alert.days > 1 ? 's' : ''}` : `jour${alert.days > 1 ? 's' : ''}`;
+  return `En attente${holder} depuis ${alert.days} ${unit}`;
 }

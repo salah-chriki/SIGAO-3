@@ -1,6 +1,9 @@
 import type { NextConfig } from 'next';
 
 const nextConfig: NextConfig = {
+  // A second dev server beside the usual one (another API build, another port) needs its own build folder:
+  // NEXT_DIST_DIR=.next-alt. Unset, the default .next.
+  distDir: process.env.NEXT_DIST_DIR || '.next',
   // Type errors fail the build (CI has no separate tsc step). Lint runs separately via `npm run lint` (eslint.config.mjs).
   eslint: {
     ignoreDuringBuilds: true,

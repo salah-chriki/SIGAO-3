@@ -171,10 +171,27 @@ export function DecisionDialog({
     .filter(Boolean)
     .join(' ');
 
+  // Opened from state, not from a Radix trigger: Radix would send the focus back to a trigger it does not have, and the
+  // keyboard user would land on the page top. Remember what had the focus when the dialog opened (layout effect: before
+  // the dialog moves the focus into itself) and give it back on close (WCAG 2.4.3).
+  const opener = React.useRef<HTMLElement | null>(null);
+  React.useLayoutEffect(() => {
+    if (open && typeof document !== 'undefined') opener.current = document.activeElement as HTMLElement | null;
+  }, [open]);
+
   return (
     <Dialog open={open} onOpenChange={next => !submitting && onOpenChange(next)}>
       {/* Without a description, tell Radix there is none rather than leave a dangling aria-describedby */}
-      <DialogContent {...(description ? {} : { 'aria-describedby': undefined })}>
+      <DialogContent
+        {...(description ? {} : { 'aria-describedby': undefined })}
+        onCloseAutoFocus={event => {
+          const target = opener.current;
+          if (target && target !== document.body && document.contains(target)) {
+            event.preventDefault();
+            target.focus();
+          }
+        }}
+      >
         <DialogHeader>
           <DialogTitle>{title}</DialogTitle>
           {description && <DialogDescription>{description}</DialogDescription>}

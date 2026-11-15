@@ -38,6 +38,7 @@ import {
   type StageJourney,
   type StageStatus,
 } from '@/lib/stage-journey';
+import { workingDaysText, type JourneyStep } from '@/lib/follow-up';
 
 interface LifecycleTrackerProps {
   currentStage: ProjectStage;
@@ -47,6 +48,8 @@ interface LifecycleTrackerProps {
   onSelectStage?: (stage: ProjectStage) => void;
   /** For tests: the day durations are counted to */
   now?: Date;
+  /** The server-recorded stage moves (lib/follow-up): real visits and working days */
+  moves?: JourneyStep[];
 }
 
 const day = (date: Date) => format(date, 'd MMM yyyy', { locale: fr });
@@ -88,7 +91,13 @@ const STATUS: Record<StageStatus, { icon: LucideIcon; iconClass: string; text: s
 
 /** The line under a stage's name: its dates and duration, or why it has none */
 function stageMeta(stage: JourneyStage, journey: StageJourney): React.ReactNode {
-  const duration = stage.days !== undefined ? ` · ${days(stage.days)}` : '';
+  // working days when the recorded moves give them (the unit is said), else calendar days from the history
+  const duration =
+    stage.workingDays !== undefined
+      ? ` · ${stage.workingDays === 0 ? '< 1 j. ouvré' : workingDaysText(stage.workingDays)}`
+      : stage.days !== undefined
+        ? ` · ${days(stage.days)}`
+        : '';
   if (stage.stage === PROJECT_STAGES.CLOSED) {
     if (!stage.enteredAt) return null;
     return journey.unsuccessful ? `Déclaré le ${day(stage.enteredAt)}` : `Le ${day(stage.enteredAt)}`;
@@ -317,9 +326,13 @@ export function LifecycleTracker({
   variant = 'full',
   onSelectStage,
   now: nowProp,
+  moves,
 }: LifecycleTrackerProps) {
   const now = useMemo(() => nowProp ?? new Date(), [nowProp]);
-  const journey = useMemo(() => buildStageJourney(currentStage, history, now), [currentStage, history, now]);
+  const journey = useMemo(
+    () => buildStageJourney(currentStage, history, now, moves),
+    [currentStage, history, now, moves]
+  );
 
   // ─── COMPACT VARIANT ─────────────────────────────────────────────────
   if (variant === 'compact') {
@@ -389,7 +402,7 @@ export function LifecycleTracker({
         </p>
       </div>
 
-      <ol className={cn('grid gap-2',GRID[journey.phases.length] ?? 'md:grid-cols-2')}>
+      <ol className={cn('grid gap-2', GRID[journey.phases.length] ?? 'md:grid-cols-2')}>
         {journey.phases.map((phase, index) => (
           <PhaseCard key={phase.title} phase={phase} index={index} journey={journey} onSelectStage={onSelectStage} />
         ))}

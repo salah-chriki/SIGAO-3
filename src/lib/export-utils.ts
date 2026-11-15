@@ -1,3 +1,5 @@
+import { formatDay, LEVEL_LABELS } from '@/lib/follow-up';
+import { actionLabel } from '@/lib/history-labels';
 import { ProjectSummary } from '@/models/project';
 import { formatDateTime } from '@/lib/formatDateTime';
 import { STAGE_DISPLAY_NAMES } from '@/lib/organization';
@@ -99,6 +101,16 @@ export function formatProjectDataForExport(projects: ProjectSummary[]): ExportRo
     Direction: project.directionAbbreviation || '-',
     Division: project.divisionAbbreviation || '-',
     'Étape actuelle': STAGE_DISPLAY_NAMES[project.stage as ProjectStage] ?? project.stage,
+    // who holds it now and for how long (SIGAO-API DossierHold): working days, the legal window by its end
+    Chez: project.followUp?.holders.map(h => h.label).join(', ') || '-',
+    'Attente (jours ouvrés)': project.followUp?.holders.length
+      ? Math.max(...project.followUp.holders.filter(h => h.kind !== 'legal').map(h => h.workingDays), 0)
+      : '-',
+    'Délai à l’étape': project.followUp?.holders.length ? LEVEL_LABELS[project.followUp.level] : '-',
+    'Arrivé à l’étape le': project.followUp?.stageEnteredAt ? formatDay(project.followUp.stageEnteredAt) : '-',
+    'Dernière action': project.lastAction
+      ? `${actionLabel(project.lastAction.action)} (${formatDay(project.lastAction.at)})`
+      : '-',
     'Date prévue pour le lancement': project.dao.expectedLaunchDate
       ? formatDateTime(project.dao.expectedLaunchDate, 'dd/MM/yyyy', false)
       : '-',

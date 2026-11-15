@@ -3,19 +3,25 @@
 import { usePathname } from 'next/navigation';
 import { TransitionLink } from '@/components/shared/transition-link';
 import { cn } from '@/lib/utils';
+import { useAuthStore } from '@/stores/auth-store';
 
+// Each report and the roles that may open it (the pages' withAuth)
 const REPORTS = [
-  { href: '/reports', label: 'Vue d’ensemble' },
-  { href: '/reports/delais', label: 'Délais des jalons' },
+  { href: '/reports', label: 'Vue d’ensemble', roles: ['Admin', 'Consultant'] },
+  { href: '/reports/goulets', label: 'Délais et goulets', roles: ['Admin', 'Consultant', 'FunctionalAdmin'] },
+  { href: '/reports/delais', label: 'Délais des jalons', roles: ['Admin', 'Consultant'] },
 ];
 
-/** The reports' sub-navigation, above each report's own header. */
+/** The reports' sub-navigation, above each report's own header: the reports this role may open. */
 export function ReportsNav() {
   const pathname = usePathname()?.replace(/\/$/, '') || '/reports';
+  const role = useAuthStore(state => state.user?.role);
+  const reports = REPORTS.filter(r => !role || r.roles.includes(role));
+  if (reports.length < 2) return null;
   return (
     <nav aria-label="Rapports" className="no-print border-b">
       <ul className="flex gap-1 overflow-x-auto">
-        {REPORTS.map(r => {
+        {reports.map(r => {
           const current = pathname === r.href;
           return (
             <li key={r.href}>
