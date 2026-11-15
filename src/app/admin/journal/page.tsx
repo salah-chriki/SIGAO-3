@@ -38,9 +38,18 @@ const OPERATION_LABELS: Record<string, string> = {
   'User.Delete': 'Compte supprimé',
   'User.PasswordReset': 'Mot de passe réinitialisé',
   'User.AccessChange': 'Droits d’accès modifiés',
+  'Consultation.Submit': 'Contribution envoyée',
+  'Consultation.Review': 'Contribution examinée',
+  'Consultation.Export': 'Contributions exportées',
+  'Consultation.AttachmentDownload': 'Pièce jointe de contribution téléchargée',
+  'Consultation.Delete': 'Contribution supprimée',
 };
 
-const CATEGORY_LABELS: Record<string, string> = { Document: 'Documents', Security: 'Comptes utilisateurs' };
+const CATEGORY_LABELS: Record<string, string> = {
+  Document: 'Documents',
+  Security: 'Comptes utilisateurs',
+  Consultation: 'Consultation SIGAO',
+};
 
 const operationLabel = (op: string) => OPERATION_LABELS[op] ?? op;
 
@@ -57,6 +66,12 @@ function summary(entry: AuditLogEntry): string {
     };
     change('role', 'rôle');
     change('isActive', 'actif');
+    change('status', 'statut');
+    change('reviewPriority', 'priorité');
+    change('requirementRef', 'exigence');
+    if (typeof m.reference === 'string') parts.push(String(m.reference));
+    if (typeof m.items === 'number') parts.push(`${m.items} point(s)`);
+    if (typeof m.count === 'number') parts.push(`${m.count} point(s)`);
     if (typeof m.role === 'string') parts.push(`rôle : ${getRoleLabel(m.role as UserRole)}`);
     if (typeof m.stage === 'string') parts.push(`étape : ${m.stage}`);
     if (typeof m.fileVersion === 'number') parts.push(`version ${m.fileVersion}`);
@@ -119,7 +134,8 @@ function JournalPage() {
 
   const visibleOperations = useMemo(
     () => operations.filter(op =>
-        filters.category === ANY || (filters.category === 'Document' ? op.startsWith('Document.') : op.startsWith('User.'))),
+        filters.category === ANY ||
+        op.startsWith(filters.category === 'Document' ? 'Document.' : filters.category === 'Consultation' ? 'Consultation.' : 'User.')),
     [operations, filters.category]
   );
 
@@ -127,7 +143,7 @@ function JournalPage() {
     <div className={PAGE_STACK}>
       <PageHeader
         title="Journal d’audit"
-        description="Qui a fait quoi sur les documents et les comptes utilisateurs. Les décisions du circuit de validation sont dans l’onglet Historique de chaque dossier."
+        description="Qui a fait quoi sur les documents, les comptes utilisateurs et la consultation SIGAO. Les décisions du circuit de validation sont dans l’onglet Historique de chaque dossier."
       />
 
       <Card>
@@ -156,6 +172,7 @@ function JournalPage() {
                     <SelectItem value={ANY}>Tous</SelectItem>
                     <SelectItem value="Document">Documents</SelectItem>
                     <SelectItem value="Security">Comptes utilisateurs</SelectItem>
+                    <SelectItem value="Consultation">Consultation SIGAO</SelectItem>
                   </SelectContent>
                 </Select>
               )}

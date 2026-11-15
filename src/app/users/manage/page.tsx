@@ -635,6 +635,15 @@ function UserManagementPage() {
                       />
                       Accéder à l’historique des AO
                     </label>
+                    <label className="flex min-h-8 cursor-pointer items-center gap-3 text-sm">
+                      <input
+                        type="checkbox"
+                        checked={permissionGrants.ReviewFeedback}
+                        onChange={e => setPermissionGrants(prev => ({ ...prev, ReviewFeedback: e.target.checked }))}
+                        className={checkboxBase}
+                      />
+                      Examiner les contributions à la consultation
+                    </label>
                   </div>
                 </FormFieldset>
               )}

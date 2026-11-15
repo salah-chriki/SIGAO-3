@@ -12,16 +12,24 @@ export const ALL_USER_ROLES: UserRole[] = [
   'SB',
 ];
 
-export const MANAGEABLE_PERMISSIONS: UserPermission[] = ['ManageUsers', 'AccessAOHistory'];
+// The API stores the difference with the role's defaults (UserPermissionService.SyncPermissionsForRoleAsync): every
+// permission it knows must be listed here, or saving an account would revoke the ones this list leaves out.
+export const MANAGEABLE_PERMISSIONS: UserPermission[] = ['ManageUsers', 'AccessAOHistory', 'ReviewFeedback'];
 
 export const DEFAULT_PERMISSION_GRANTS: Record<UserPermission, boolean> = {
   ManageUsers: false,
   AccessAOHistory: true,
+  ReviewFeedback: false,
 };
 
 function roleHasDefaultPermission(role: UserRole, permission: UserPermission): boolean {
   if (permission === 'ManageUsers') {
     return role === 'FunctionalAdmin';
+  }
+
+  // Reviewing the user consultation (SIGAO-API Models/Permissions.cs: FunctionalAdmin by default, Admin always)
+  if (permission === 'ReviewFeedback') {
+    return role === 'FunctionalAdmin' || role === 'Admin';
   }
 
   if (permission === 'AccessAOHistory' && role === 'FunctionalAdmin') {
@@ -47,12 +55,14 @@ export function getPermissionGrantsForRole(
     return {
       ManageUsers: Boolean(user.permissions?.includes('ManageUsers')),
       AccessAOHistory: Boolean(user.permissions?.includes('AccessAOHistory')),
+      ReviewFeedback: Boolean(user.permissions?.includes('ReviewFeedback')),
     };
   }
 
   return {
     ManageUsers: roleHasDefaultPermission(role, 'ManageUsers'),
     AccessAOHistory: roleHasDefaultPermission(role, 'AccessAOHistory'),
+    ReviewFeedback: roleHasDefaultPermission(role, 'ReviewFeedback'),
   };
 }
 

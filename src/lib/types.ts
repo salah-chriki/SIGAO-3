@@ -17,7 +17,7 @@ export * from '@/types/project-store';
 
 export type UserRole = 'Admin' | 'FunctionalAdmin' | 'Consultant' | 'ST' | 'SM' | 'CE' | 'SOR' | 'TP' | 'SB';
 
-export type UserPermission = 'ManageUsers' | 'AccessAOHistory';
+export type UserPermission = 'ManageUsers' | 'AccessAOHistory' | 'ReviewFeedback';
 
 export const PROJECT_STAGES = {
   ELABORATION: 'ELABORATION',

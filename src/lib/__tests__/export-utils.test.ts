@@ -1,9 +1,9 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { exportToCSV, exportToExcel, formatProjectDataForExport, neutralizeFormula } from '../export-utils';
+import { exportSheetsToExcel, exportToCSV, exportToExcel, formatProjectDataForExport, neutralizeFormula } from '../export-utils';
 
 const mockWriteBuffer = vi.fn().mockResolvedValue(new ArrayBuffer(8));
 const mockAddRow = vi.fn();
-const mockAddWorksheet = vi.fn(() => ({ columns: [], addRow: mockAddRow }));
+const mockAddWorksheet = vi.fn(() => ({ columns: [], addRow: mockAddRow, getRow: vi.fn(() => ({})) }));
 
 vi.mock('exceljs', () => ({
   default: {
@@ -151,5 +151,20 @@ describe('neutralizeFormula (CSV injection)', () => {
     vi.spyOn(URL, 'createObjectURL').mockReturnValue('blob:x');
     await exportToCSV([{ titre: '=1+1' }], 'f');
     expect(mockJson2csv).toHaveBeenCalledWith([{ titre: "'=1+1" }]);
+  });
+  describe('exportSheetsToExcel', () => {
+    it('writes one sheet per entry, with neutralised text cells', async () => {
+      mockAddWorksheet.mockClear();
+      mockAddRow.mockClear();
+      await exportSheetsToExcel(
+        [
+          { name: 'Points', rows: [{ Titre: '=HYPERLINK(1)' }] },
+          { name: 'Réponses', rows: [{ Contribution: 'CONS-2026-0001' }] },
+        ],
+        'consultation'
+      );
+      expect(mockAddWorksheet.mock.calls.map(c => (c as unknown[])[0])).toEqual(['Points', 'Réponses']);
+      expect(mockAddRow).toHaveBeenCalledWith({ Titre: "'=HYPERLINK(1)" });
+    });
   });
 });

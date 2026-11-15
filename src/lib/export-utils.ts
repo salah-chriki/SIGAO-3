@@ -40,6 +40,11 @@ function downloadBlob(blob: Blob, fileName: string): void {
   URL.revokeObjectURL(url);
 }
 
+/** A text file (Markdown, JSON…) handed to the browser as a download. */
+export function downloadText(text: string, fileName: string, type = 'text/markdown;charset=utf-8'): void {
+  downloadBlob(new Blob([text], { type }), fileName);
+}
+
 /**
  * Export data to CSV format. Resolves once the download has been handed to the browser; rejects (so the caller can
  * say so) when the file could not be built.
@@ -65,14 +70,24 @@ export async function exportToCSV(data: ExportRow[], filename: string): Promise<
  * @param filename - Name of the exported file (without extension)
  */
 export async function exportToExcel(data: ExportRow[], filename: string): Promise<void> {
+  return exportSheetsToExcel([{ name: 'Data', rows: data }], filename);
+}
+
+/**
+ * Several sheets in one workbook (one per entry, in order), each with its own columns: the keys of its first row,
+ * in bold. Text cells are neutralised like the CSV export, in case the file is converted or opened elsewhere.
+ */
+export async function exportSheetsToExcel(sheets: { name: string; rows: ExportRow[] }[], filename: string): Promise<void> {
   try {
     const { default: ExcelJS } = await import('exceljs');
     const wb = new ExcelJS.Workbook();
-    const ws = wb.addWorksheet('Data');
-
-    if (data.length > 0) {
-      ws.columns = Object.keys(data[0]).map(key => ({ header: key, key }));
-      data.forEach(row => ws.addRow(row));
+    for (const sheet of sheets) {
+      const ws = wb.addWorksheet(sheet.name.slice(0, 31));
+      if (sheet.rows.length > 0) {
+        ws.columns = Object.keys(sheet.rows[0]).map(key => ({ header: key, key, width: Math.min(Math.max(key.length + 4, 14), 60) }));
+        ws.getRow(1).font = { bold: true };
+        sheet.rows.forEach(row => ws.addRow(neutralizeFormula(row)));
+      }
     }
 
     const buffer = await wb.xlsx.writeBuffer();

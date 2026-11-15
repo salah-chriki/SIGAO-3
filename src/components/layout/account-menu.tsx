@@ -12,7 +12,8 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
-import { Building2, CalendarClock, LogOut, ScrollText, User as UserIcon } from 'lucide-react';
+import { Building2, CalendarClock, ClipboardList, LogOut, MessageSquareText, ScrollText, User as UserIcon } from 'lucide-react';
+import { hasUserPermission } from '@/lib/user-permissions';
 import { Skeleton } from '../ui/skeleton';
 import { getRoleFullName, getRoleLabel } from '@/lib/role-labels';
 import { cn } from '@/lib/utils';
@@ -74,6 +75,21 @@ export function AccountMenu({ nameClassName }: { nameClassName?: string }) {
             <span>Mon profil</span>
           </Link>
         </DropdownMenuItem>
+        {/* The user consultation before production: everyone answers; reviewers also reach the contributions */}
+        <DropdownMenuItem asChild>
+          <Link href="/consultation">
+            <MessageSquareText aria-hidden="true" />
+            <span>Consultation SIGAO</span>
+          </Link>
+        </DropdownMenuItem>
+        {(user.role === 'Admin' || hasUserPermission(user, 'ReviewFeedback')) && (
+          <DropdownMenuItem asChild>
+            <Link href="/admin/consultation">
+              <ClipboardList aria-hidden="true" />
+              <span>Contributions reçues</span>
+            </Link>
+          </DropdownMenuItem>
+        )}
         {/* Administration screens: kept out of the main navigation, which is already full for the Admin */}
         {user.role === 'Admin' && (
           <>
