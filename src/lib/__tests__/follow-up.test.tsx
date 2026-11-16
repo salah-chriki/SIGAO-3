@@ -11,7 +11,7 @@ const hold = (over: Partial<Hold> = {}): Hold => ({
   party: 'SM',
   kind: 'service',
   label: 'Service des marchés',
-  step: 'Valider le DAO',
+  step: 'Examiner le DAO',
   recordedBy: null,
   since: '2026-11-02T00:00:00',
   until: null,
@@ -271,7 +271,7 @@ describe('list cells', () => {
   it('shows the last action in words, with its day and role', async () => {
     const { LastActionCell } = await import('@/components/shared/dao-table-cells');
     render(<LastActionCell action={{ action: 'DAO_SUBMITTED_SM', at: '2026-11-09T00:00:00', role: 'ST' }} />);
-    expect(screen.getByText('DAO soumis pour validation SM')).toBeInTheDocument();
+    expect(screen.getByText('DAO soumis pour examen SM')).toBeInTheDocument();
     expect(screen.getByText('09/11/2026 · ST')).toBeInTheDocument();
   });
 });

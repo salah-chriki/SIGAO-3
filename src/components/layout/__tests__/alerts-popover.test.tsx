@@ -52,7 +52,7 @@ const alert = (id: string, extra: Partial<Alert>): Alert => ({
 const ALERTS: Alert[] = [
   alert('late', { type: 'LAUNCH_LATE', category: 'overdue', severity: 'critical', message: 'Lancement prévu dépassé de 9 jours', days: 9, dueDate: '2026-11-03T00:00:00' }),
   alert('soon', { type: 'MILESTONE_SOON', category: 'deadline', severity: 'warning', message: 'Approbation : échéance dans 3 jours', days: 3 }),
-  alert('turn', { severity: 'info', message: 'Valider le DAO', days: 1 }),
+  alert('turn', { severity: 'info', message: 'Examiner le DAO', days: 1 }),
   alert('watch', { type: 'NO_ACTOR', category: 'workflow', severity: 'critical', forMe: false, actorRoles: ['Admin', 'FunctionalAdmin'] }),
 ];
 
@@ -101,7 +101,7 @@ describe('header alert button', () => {
     fireEvent.click(button);
     expect(await screen.findByText('Lancement prévu dépassé de 9 jours')).toBeTruthy();
     // a routine turn is in the inbox, never in the panel: the panel's list is the badge's count
-    expect(screen.queryByText('Valider le DAO')).toBeNull();
+    expect(screen.queryByText('Examiner le DAO')).toBeNull();
     expect(screen.getByText('2 au total')).toBeTruthy();
     expect(screen.getByRole('link', { name: /Lancement prévu dépassé/ }).getAttribute('href')).toBe('/dao/p-late');
     expect(screen.getByRole('link', { name: 'Ouvrir le centre d’alertes' }).getAttribute('href')).toBe('/alertes');
@@ -141,7 +141,7 @@ describe('dashboard digest', () => {
     await screen.findByText('Alertes prioritaires');
     expect(screen.getByText('Lancement prévu dépassé de 9 jours')).toBeTruthy();
     expect(screen.getByText('Approbation : échéance dans 3 jours')).toBeTruthy();
-    expect(screen.queryByText('Valider le DAO')).toBeNull();
+    expect(screen.queryByText('Examiner le DAO')).toBeNull();
     // the same number as the header's badge
     expect(screen.getByText('(2)')).toBeTruthy();
   });

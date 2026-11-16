@@ -265,7 +265,7 @@ export default function SmDaoView({ project, user }: SmDaoViewProps) {
 
       showSuccess(
         'DAO transmis au Contrôle d’État',
-        `Votre validation est enregistrée. Le ${CE_FULL_NAME} examine maintenant le DAO ; vous serez notifié de sa décision.`
+        `Votre examen est enregistré. Le ${CE_FULL_NAME} examine maintenant le DAO ; vous serez notifié de sa décision.`
       );
     });
   };
@@ -1032,9 +1032,9 @@ export default function SmDaoView({ project, user }: SmDaoViewProps) {
   const panelCopy = ((): { title: string; instruction: string; outcomes?: ActionOutcome[] } | null => {
     if (isValidationSmStage)
       return {
-        title: 'Valider le DAO',
+        title: 'Examiner le DAO',
         instruction:
-          'Vérifiez ce que vous validez et consultez les pièces requises, puis transmettez le DAO au CE ou retournez-le au ST.',
+          'Examinez le dossier et consultez les pièces requises, puis transmettez le DAO au CE ou retournez-le au ST.',
         outcomes: [
           {
             when: 'Si vous transmettez au CE',
@@ -1134,7 +1134,7 @@ export default function SmDaoView({ project, user }: SmDaoViewProps) {
             {stResponse && (
               <RemarkResponseNote from="du Service Technique" date={stResponse.date} text={stResponse.text} />
             )}
-            <DecisionSummary project={project} />
+            <DecisionSummary project={project} title="Ce que vous examinez" />
           </ActionPanel>
         ) : (
           <ActionPanel
@@ -1169,7 +1169,7 @@ export default function SmDaoView({ project, user }: SmDaoViewProps) {
       </DaoTabPanel>
       {canViewHistory && (
         <DaoTabPanel value="history">
-          <HistoryLog history={project.history} markets={project.markets} />
+          <HistoryLog history={project.history} markets={project.markets} lots={project.dao.lots} />
         </DaoTabPanel>
       )}
     </Tabs>

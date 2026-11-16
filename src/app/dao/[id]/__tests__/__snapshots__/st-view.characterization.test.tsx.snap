@@ -1377,7 +1377,7 @@ exports[`StDaoView: outline per stage > at AWARDING 1`] = `
 ## Action
 Aucune action pour vous
 ### Rien à faire pour vous à cette étape
-Votre dernière action : DAO soumis pour validation SM , le 3 février 2026
+Votre dernière action : DAO soumis pour examen SM , le 3 février 2026
 En ce moment Service des marchés : attribuer les lots .
 Votre prochaine intervention À l’étape « Contractualisation » : signer le(s) marché(s) (signature technique) . Vous serez notifié quand ce sera à vous.
 [button: Consulter le dossier]
@@ -1523,7 +1523,7 @@ exports[`StDaoView: outline per stage > at READY_FOR_PUBLICATION 1`] = `
 ## Action
 Aucune action pour vous
 ### Rien à faire pour vous à cette étape
-Votre dernière action : DAO soumis pour validation SM , le 3 février 2026
+Votre dernière action : DAO soumis pour examen SM , le 3 février 2026
 En ce moment Service des marchés : signer, publier et transmettre l’appel d’offres .
 Votre prochaine intervention À l’étape « Contractualisation » : signer le(s) marché(s) (signature technique) . Vous serez notifié quand ce sera à vous.
 [button: Consulter le dossier]
@@ -1553,7 +1553,7 @@ exports[`StDaoView: outline per stage > at TENDERING 1`] = `
 ## Action
 Aucune action pour vous
 ### Rien à faire pour vous à cette étape
-Votre dernière action : DAO soumis pour validation SM , le 3 février 2026
+Votre dernière action : DAO soumis pour examen SM , le 3 février 2026
 En ce moment Service des marchés : clôturer l’appel d’offres et passer à l’attribution .
 Votre prochaine intervention À l’étape « Contractualisation » : signer le(s) marché(s) (signature technique) . Vous serez notifié quand ce sera à vous.
 [button: Consulter le dossier]
@@ -1569,7 +1569,7 @@ exports[`StDaoView: outline per stage > at VALIDATION_CE 1`] = `
 ## Action
 Aucune action pour vous
 ### Rien à faire pour vous à cette étape
-Votre dernière action : DAO soumis pour validation SM , le 3 février 2026
+Votre dernière action : DAO soumis pour examen SM , le 3 février 2026
 En ce moment Contrôleur d’État : examiner et valider le DAO .
 Votre prochaine intervention À l’étape « Contractualisation » : signer le(s) marché(s) (signature technique) . Vous serez notifié quand ce sera à vous.
 [button: Consulter le dossier]
@@ -1585,7 +1585,7 @@ exports[`StDaoView: outline per stage > at VALIDATION_ESTIMATION_SB 1`] = `
 ## Action
 Aucune action pour vous
 ### Rien à faire pour vous à cette étape
-Votre dernière action : DAO soumis pour validation SM , le 3 février 2026
+Votre dernière action : DAO soumis pour examen SM , le 3 février 2026
 En ce moment Service budget : valider l’estimation .
 Votre prochaine intervention À l’étape « Contractualisation » : signer le(s) marché(s) (signature technique) . Vous serez notifié quand ce sera à vous.
 [button: Consulter le dossier]
@@ -1601,8 +1601,8 @@ exports[`StDaoView: outline per stage > at VALIDATION_SM 1`] = `
 ## Action
 Aucune action pour vous
 ### Rien à faire pour vous à cette étape
-Votre dernière action : DAO soumis pour validation SM , le 3 février 2026
-En ce moment Service des marchés : valider le DAO .
+Votre dernière action : DAO soumis pour examen SM , le 3 février 2026
+En ce moment Service des marchés : examiner le DAO .
 Votre prochaine intervention À l’étape « Contractualisation » : signer le(s) marché(s) (signature technique) . Vous serez notifié quand ce sera à vous.
 [button: Consulter le dossier]
 [button: Voir l’échéancier]

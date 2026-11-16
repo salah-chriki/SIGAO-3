@@ -33,7 +33,7 @@ beforeEach(() => {
         actorName: 'Agent ST',
         projectId: 'p1',
         projectName: 'Nettoyage des locaux',
-        message: 'À vous : Valider le DAO',
+        message: 'À vous : Examiner le DAO',
         isRead: false,
         createdAt: new Date().toISOString(),
         projectStage: 'VALIDATION_SM',
@@ -45,7 +45,7 @@ beforeEach(() => {
         actorName: 'Agent ST',
         projectId: 'p2',
         projectName: 'Gardiennage',
-        message: 'À vous : Valider le DAO',
+        message: 'À vous : Examiner le DAO',
         isRead: true,
         createdAt: new Date().toISOString(),
         projectStage: 'VALIDATION_CE',
@@ -83,7 +83,7 @@ describe('NotificationsPopover', () => {
     render(<NotificationsPopover />);
     fireEvent.click(screen.getByRole('button', { name: /Notifications/ }));
     const turn = screen.getAllByRole('link')[1];
-    expect(within(turn).getByText('À vous : Valider le DAO')).toBeInTheDocument();
+    expect(within(turn).getByText('À vous : Examiner le DAO')).toBeInTheDocument();
     expect(within(turn).queryByText(/a évolué/)).toBeNull();
   });
 
@@ -97,7 +97,7 @@ describe('NotificationsPopover', () => {
           actorName: 'Agent ST',
           projectId: 'p5',
           projectName: 'Nettoyage des locaux',
-          message: 'À vous : Valider le DAO — « Nettoyage des locaux ».',
+          message: 'À vous : Examiner le DAO — « Nettoyage des locaux ».',
           isRead: false,
           createdAt: new Date().toISOString(),
           projectStage: 'VALIDATION_CE',
@@ -110,7 +110,7 @@ describe('NotificationsPopover', () => {
     // not counted: the bell shows no unread badge
     fireEvent.click(screen.getByRole('button', { name: 'Notifications' }));
     const item = screen.getAllByRole('link')[0];
-    expect(within(item).getByText('Plus à votre tour : Valider le DAO.')).toBeInTheDocument();
+    expect(within(item).getByText('Plus à votre tour : Examiner le DAO.')).toBeInTheDocument();
     expect(within(item).getByText('Étape actuelle : Validation CE')).toBeInTheDocument();
     expect(within(item).queryByText(/Non lue/)).toBeNull();
     expect(item.textContent).not.toMatch(/—/);
@@ -138,7 +138,7 @@ describe('NotificationsPopover', () => {
           actorRole: 'ST',
           projectId: 'p4',
           projectName: 'Gardiennage',
-          message: 'À vous : Valider le DAO',
+          message: 'À vous : Examiner le DAO',
           isRead: true,
           createdAt: new Date().toISOString(),
         },
@@ -150,7 +150,7 @@ describe('NotificationsPopover', () => {
     expect(within(quoted).getByText('Le DAO vous a été soumis pour validation.')).toBeInTheDocument();
     // the role once, not « (Service Technique) (Service technique) »
     expect(quoted.textContent?.match(/Service Technique/gi)).toHaveLength(1);
-    expect(within(plain).getByText('À vous : Valider le DAO')).toBeInTheDocument();
+    expect(within(plain).getByText('À vous : Examiner le DAO')).toBeInTheDocument();
     expect(plain.textContent).toContain(`Agent ST (${getRoleFullName('ST')})`);
   });
 

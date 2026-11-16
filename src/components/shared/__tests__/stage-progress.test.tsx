@@ -37,8 +37,8 @@ describe('StageProgress', () => {
     render(<StageProgress currentStage="VALIDATION_SM" history={NOW_HISTORY} onSelectStage={onSelectStage} />);
     const detail = screen.getByRole('region', { name: 'Détail des étapes du dossier' });
     const buttons = within(detail).getAllByRole('button');
-    expect(buttons).toHaveLength(2); // Élaboration and Validation SM have actions, the rest none
-    fireEvent.click(within(detail).getByRole('button', { name: /Validation SM\s*, en cours/ }));
+    expect(buttons).toHaveLength(2); // Élaboration and Examen SM have actions, the rest none
+    fireEvent.click(within(detail).getByRole('button', { name: /Examen SM\s*, en cours/ }));
     expect(onSelectStage).toHaveBeenCalledWith('VALIDATION_SM');
   });
 

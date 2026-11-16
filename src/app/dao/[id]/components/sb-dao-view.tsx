@@ -500,7 +500,7 @@ export default function SbDaoView({ project, user }: SbDaoViewProps) {
 
       {canViewHistory && (
         <DaoTabPanel value="history">
-          <HistoryLog history={project.history} markets={project.markets} />
+          <HistoryLog history={project.history} markets={project.markets} lots={project.dao.lots} />
         </DaoTabPanel>
       )}
     </Tabs>

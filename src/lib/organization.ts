@@ -21,7 +21,7 @@ export const STAGES: ProjectStage[] = Object.values(PROJECT_STAGES);
 
 export const STAGE_DISPLAY_NAMES: Record<ProjectStage, string> = {
   [PROJECT_STAGES.ELABORATION]: 'Élaboration',
-  [PROJECT_STAGES.VALIDATION_SM]: 'Validation SM',
+  [PROJECT_STAGES.VALIDATION_SM]: 'Examen SM',
   [PROJECT_STAGES.VALIDATION_CE]: 'Validation CE',
   [PROJECT_STAGES.VALIDATION_ESTIMATION_SB]: 'Validation estimation SB',
   [PROJECT_STAGES.READY_FOR_PUBLICATION]: 'Prêt pour publication',
@@ -119,7 +119,7 @@ export const CE_FULL_NAME = "Contrôleur d’État";
 export const HISTORY_ACTION_DISPLAY_NAMES: Record<keyof typeof HISTORY_ACTIONS, string> = {
   [HISTORY_ACTIONS.DAO_CREATED]: "DAO créé et en cours d’élaboration",
   [HISTORY_ACTIONS.DAO_DRAFT_SAVED]: 'Brouillon du DAO enregistré',
-  [HISTORY_ACTIONS.DAO_SUBMITTED_SM]: 'DAO soumis pour validation SM',
+  [HISTORY_ACTIONS.DAO_SUBMITTED_SM]: 'DAO soumis pour examen SM',
   [HISTORY_ACTIONS.DAO_RETURNED_TO_ST]: 'Retourné au ST pour corrections',
   [HISTORY_ACTIONS.DAO_SENT_TO_CE]: "Appel d’offres transmis au CE pour validation",
   [HISTORY_ACTIONS.DAO_REVISION_REQUEST_CE]: 'Demande de révision (CE)',

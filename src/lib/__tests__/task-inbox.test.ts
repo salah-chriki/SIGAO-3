@@ -112,7 +112,7 @@ describe('getTasksForUser', () => {
         'Clôturer l’appel d’offres et passer à l’attribution',
         'Enregistrer la signature du titulaire',
         'Signer, publier et transmettre l’appel d’offres',
-        'Valider le DAO',
+        'Examiner le DAO',
       ].sort()
     );
     expect(tasks.find(t => t.stage === 'READY_FOR_PUBLICATION')?.note).toBe('Réserve du SB sur l’estimation');

@@ -5,6 +5,7 @@ import { differenceInCalendarDays, format } from 'date-fns';
 import { fr } from 'date-fns/locale';
 import { Clock, Route } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
+import { Skeleton } from '@/components/ui/skeleton';
 import { cn } from '@/lib/utils';
 import type { Project, User, UserRole } from '@/lib/types';
 import { PROJECT_STAGES, STAGE_DISPLAY_NAMES, isClosedUnsuccessful } from '@/lib/organization';
@@ -187,6 +188,9 @@ export function DaoStatusStrip({ project, user, now = new Date() }: { project: P
   const owners = useMemo(() => currentOwners(project), [project]);
   const since = useMemo(() => lastActivity(project), [project]);
   const journey = useJourney();
+  // `undefined` while the journey loads, `null` if it failed: the history fallback only for a failure, or the strip
+  // would show one answer (inbox rules, last activity) and then swap it for another (holders, waits, last action)
+  const loading = journey === undefined;
 
   const stage = project.stage;
   const closed = stage === PROJECT_STAGES.CLOSED;
@@ -252,68 +256,76 @@ export function DaoStatusStrip({ project, user, now = new Date() }: { project: P
         )}
       </div>
 
-      <div className="space-y-3 p-4">
-        {holders.length > 0 && (
-          <div className="divide-y">
-            {holders.map(hold => (
-              <HolderRow key={`${hold.party}:${hold.step}`} hold={hold} role={user.role} />
-            ))}
-          </div>
-        )}
+      {loading ? (
+        <div role="status" className="space-y-2 p-4">
+          <span className="sr-only">Chargement du suivi du dossier…</span>
+          <Skeleton variant="text" className="w-3/4" />
+          <Skeleton variant="text" className="w-1/2" />
+        </div>
+      ) : (
+        <div className="space-y-3 p-4">
+          {holders.length > 0 && (
+            <div className="divide-y">
+              {holders.map(hold => (
+                <HolderRow key={`${hold.party}:${hold.step}`} hold={hold} role={user.role} />
+              ))}
+            </div>
+          )}
 
-        {/* the holders already say who acts and what: the inbox rules stand in only without them */}
-        {holders.length === 0 && (
-          <ul className="space-y-1 text-sm">
-            {owners.length === 0 && (
-              <li className="text-muted-foreground">
-                {closed
-                  ? 'Dossier clôturé : aucune action en attente.'
-                  : contracted
-                    ? 'Tous les marchés ont leur ordre de service : le dossier est contractualisé, le suivi dans SIGAO est terminé.'
-                    : 'Aucune action en attente pour le moment.'}
-              </li>
-            )}
-            {owners.map(owner => {
-              const mine = owner.role === user.role;
-              return (
-                <li key={`${owner.role}:${owner.action}`} className="break-words">
-                  {owner.kind === 'correction' && (
-                    <Badge variant="destructive" className="mr-2 align-middle">
-                      Retourné pour corrections
-                    </Badge>
-                  )}
-                  {mine ? (
-                    <span className="font-semibold text-primary-text">À vous : {owner.action}</span>
-                  ) : (
-                    <span>
-                      <span className="text-muted-foreground">En attente de </span>
-                      <span className="font-semibold">{getRoleLabel(owner.role)}</span>
-                      <span className="text-muted-foreground"> : </span>
-                      {owner.action}
-                    </span>
-                  )}
-                  {owner.note && <span className="block text-xs text-muted-foreground">{owner.note}</span>}
+          {/* the holders already say who acts and what: the inbox rules stand in only without them */}
+          {holders.length === 0 && (
+            <ul className="space-y-1 text-sm">
+              {owners.length === 0 && (
+                <li className="text-muted-foreground">
+                  {closed
+                    ? 'Dossier clôturé : aucune action en attente.'
+                    : contracted
+                      ? 'Tous les marchés ont leur ordre de service : le dossier est contractualisé, le suivi dans SIGAO est terminé.'
+                      : 'Aucune action en attente pour le moment.'}
                 </li>
-              );
-            })}
-          </ul>
-        )}
+              )}
+              {owners.map(owner => {
+                const mine = owner.role === user.role;
+                return (
+                  <li key={`${owner.role}:${owner.action}`} className="break-words">
+                    {owner.kind === 'correction' && (
+                      <Badge variant="destructive" className="mr-2 align-middle">
+                        Retourné pour corrections
+                      </Badge>
+                    )}
+                    {mine ? (
+                      <span className="font-semibold text-primary-text">À vous : {owner.action}</span>
+                    ) : (
+                      <span>
+                        <span className="text-muted-foreground">En attente de </span>
+                        <span className="font-semibold">{getRoleLabel(owner.role)}</span>
+                        <span className="text-muted-foreground"> : </span>
+                        {owner.action}
+                      </span>
+                    )}
+                    {owner.note && <span className="block text-xs text-muted-foreground">{owner.note}</span>}
+                  </li>
+                );
+              })}
+            </ul>
+          )}
 
-        {journey ? (
-          <JourneyFacts journey={journey} />
-        ) : (
-          since &&
-          !closed && (
-            <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-muted-foreground">
-              <Clock className="h-4 w-4 shrink-0" aria-hidden="true" />
-              <span>
-                Dernière activité le {format(since, 'd MMMM yyyy', { locale: fr })}
-                {waitingDays !== undefined && waitingDays > 0 && ` (il y a ${waitingDays} j)`}
-              </span>
-            </p>
-          )
-        )}
-      </div>
+          {journey ? (
+            <JourneyFacts journey={journey} />
+          ) : (
+            since &&
+            !closed && (
+              <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-muted-foreground">
+                <Clock className="h-4 w-4 shrink-0" aria-hidden="true" />
+                <span>
+                  Dernière activité le {format(since, 'd MMMM yyyy', { locale: fr })}
+                  {waitingDays !== undefined && waitingDays > 0 && ` (il y a ${waitingDays} j)`}
+                </span>
+              </p>
+            )
+          )}
+        </div>
+      )}
     </section>
   );
 }

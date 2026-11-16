@@ -1467,7 +1467,7 @@ export default function StDaoView({ project: initialProject, user }: StDaoViewPr
       </DaoTabPanel>
       {canViewHistory && (
         <DaoTabPanel value="history">
-          <HistoryLog history={project.history} markets={project.markets} />
+          <HistoryLog history={project.history} markets={project.markets} lots={project.dao.lots} />
         </DaoTabPanel>
       )}
     </Tabs>

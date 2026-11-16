@@ -9,7 +9,7 @@ import { Button } from '@/components/ui/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { StageBadge, StatusBadge } from '@/components/ui/status-badge';
 import { EmptyState } from '@/components/ui/empty-state';
-import type { HistoryEvent, ProjectStage, Market, UserRole } from '@/lib/types';
+import type { HistoryEvent, ProjectStage, Market, UserRole, Lot } from '@/lib/types';
 import { STAGES, STAGE_DISPLAY_NAMES } from '@/lib/organization';
 import { formatDateTime } from '@/lib/formatDateTime';
 import { useAuthStore } from '@/stores/auth-store';
@@ -51,6 +51,20 @@ function who(event: HistoryEvent) {
   return `${name} (${getRoleFullName(event.role as UserRole)})`;
 }
 
+/**
+ * An action's comment without its lot number when the AO has a single lot: « Le marché du lot 1 a été attribué à X »
+ * reads « Le marché a été attribué à X ». Applied on display, so entries recorded earlier read the same.
+ */
+export function withoutSingleLot(details: string, lots?: Pick<Lot, 'lotNumber'>[]): string {
+  if (lots?.length !== 1) return details;
+  const number = (lots[0].lotNumber ?? '').trim().replace(/^lot\s*/i, '') || '1';
+  const n = `(?:n°\\s*)?${number.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?![\\w])`;
+  return details
+    .replace(new RegExp(`\\s+du lot ${n}`, 'gi'), '')
+    .replace(new RegExp(`^lot ${n}\\s*:\\s*`, 'gi'), '')
+    .replace(new RegExp(`\\b(lot) ${n}`, 'gi'), '$1');
+}
+
 interface Scope {
   value: string;
   label: string;
@@ -65,9 +79,12 @@ interface Scope {
 export const HistoryLog = React.memo(function HistoryLog({
   history,
   markets,
+  lots,
 }: {
   history: HistoryEvent[];
   markets?: Market[];
+  /** The AO's lots: with a single one, the action comments drop its number */
+  lots?: Lot[];
 }) {
   const { user } = useAuthStore();
   const canAccessHistory = hasUserPermission(user, 'AccessAOHistory');
@@ -122,7 +139,7 @@ export const HistoryLog = React.memo(function HistoryLog({
       if (scope !== ALL && scope !== AO && event.marketId !== scope) return false;
       return matchesSearch(words, [
         actionLabel(event.action),
-        event.details,
+        event.details && withoutSingleLot(event.details, lots),
         who(event),
         event.marketId ? marketNames.get(event.marketId) : undefined,
       ]);
@@ -131,7 +148,7 @@ export const HistoryLog = React.memo(function HistoryLog({
       const diff = new Date(a.timestamp).getTime() - new Date(b.timestamp).getTime();
       return newestFirst ? -diff : diff;
     });
-  }, [history, scope, query, newestFirst, marketNames, stage, actor]);
+  }, [history, scope, query, newestFirst, marketNames, stage, actor, lots]);
 
   // Who acted in this dossier (shown when more than one person did)
   const actors = useMemo(() => {
@@ -355,7 +372,7 @@ export const HistoryLog = React.memo(function HistoryLog({
                               )}
                               {event.details && (
                                 <blockquote className="mt-2 max-w-prose whitespace-pre-line break-words rounded-md border-l-2 border-primary-border bg-muted-subtle px-3 py-2 text-sm">
-                                  {event.details}
+                                  {withoutSingleLot(event.details, lots)}
                                 </blockquote>
                               )}
                             </li>

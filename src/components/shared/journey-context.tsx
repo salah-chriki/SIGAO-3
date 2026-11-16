@@ -9,9 +9,10 @@ import { logger } from '@/lib/logger';
  * The dossier's journey (GET projects/{id}/journey): where it stands, who holds it, since when, and every recorded
  * stage move with its duration. Fetched once per version of the dossier (`version` changes with every save) and shared
  * by the status strip, the stage tracker and the « Historique » tab. `undefined` while loading, `null` if it failed:
- * the screens then fall back to what the history alone says.
+ * the screens then fall back to what the history alone says. Outside a provider it is `null`: nothing is coming, so
+ * the screens fall back at once instead of waiting.
  */
-const JourneyContext = createContext<Journey | null | undefined>(undefined);
+const JourneyContext = createContext<Journey | null | undefined>(null);
 
 export function JourneyProvider({
   projectId,

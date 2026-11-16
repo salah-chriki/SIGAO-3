@@ -203,7 +203,7 @@ Action en attente
 Le projet est en attente des actions de contractualisation.
 Responsable: SM",
   "Historique 2 événements": "## Historique
-<HistoryLog history=[#h1, #h2] markets=[#m-1, #m-2]>",
+<HistoryLog history=[#h1, #h2] lots=[#lot-1, #lot-2] markets=[#m-1, #m-2]>",
   "Échéancier": "## Échéancier
 <ProvisionalTimeline project=Project#p1@CONTRACTING>",
 }
@@ -490,7 +490,7 @@ exports[`CE view > Actions tab at VALIDATION_SM 1`] = `
 ## Action
 Aucune action pour vous
 ### Rien à faire pour vous à cette étape
-En ce moment Service des marchés : valider le DAO .
+En ce moment Service des marchés : examiner le DAO .
 Votre prochaine intervention À l’étape « Validation CE » : examiner et valider le DAO . Vous serez notifié quand ce sera à vous.
 [button: Consulter le dossier]
 [button: Voir l’échéancier]
@@ -547,7 +547,7 @@ Votre prochaine intervention Aucune autre intervention n’est prévue pour vous
   "Dossier": "## Dossier
 <DaoDetails canEditDocuments=false project=Project#p1@CONTRACTING user=User#ce1(CE)>",
   "Historique 2 événements": "## Historique
-<HistoryLog history=[#h1, #h2] markets=[#m-1, #m-2]>",
+<HistoryLog history=[#h1, #h2] lots=[#lot-1, #lot-2] markets=[#m-1, #m-2]>",
   "Échéancier": "## Échéancier
 <ProvisionalTimeline project=Project#p1@CONTRACTING>",
 }
@@ -906,7 +906,7 @@ exports[`SB view > Actions tab at VALIDATION_SM 1`] = `
 ## Action
 Aucune action pour vous
 ### Rien à faire pour vous à cette étape
-En ce moment Service des marchés : valider le DAO .
+En ce moment Service des marchés : examiner le DAO .
 Votre prochaine intervention À l’étape « Validation estimation SB » : valider l’estimation . Vous serez notifié quand ce sera à vous.
 [button: Consulter le dossier]
 [button: Voir l’échéancier]
@@ -920,7 +920,7 @@ exports[`SB view > is not affected by the viewer’s role field (SB view rendere
 ## Action
 Aucune action pour vous
 ### Rien à faire pour vous à cette étape
-Votre dernière action : DAO soumis pour validation SM , le 3 février 2026
+Votre dernière action : DAO soumis pour examen SM , le 3 février 2026
 En ce moment Contrôleur d’État : examiner et valider le DAO .
 Votre prochaine intervention À l’étape « Contractualisation » : signer le(s) marché(s) (signature technique) . Vous serez notifié quand ce sera à vous.
 [button: Consulter le dossier]
@@ -941,7 +941,7 @@ Votre prochaine intervention Plus tard à cette étape : approuver l’engagemen
   "Dossier": "## Dossier
 <DaoDetails canEditDocuments=false project=Project#p1@CONTRACTING user=User#sb1(SB)>",
   "Historique 2 événements": "## Historique
-<HistoryLog history=[#h1, #h2] markets=[#m-1, #m-2]>",
+<HistoryLog history=[#h1, #h2] lots=[#lot-1, #lot-2] markets=[#m-1, #m-2]>",
   "Échéancier": "## Échéancier
 <ProvisionalTimeline project=Project#p1@CONTRACTING>",
 }
@@ -1214,7 +1214,7 @@ exports[`SOR view > Actions tab at VALIDATION_SM 1`] = `
 ## Action
 Aucune action pour vous
 ### Rien à faire pour vous à cette étape
-En ce moment Service des marchés : valider le DAO .
+En ce moment Service des marchés : examiner le DAO .
 Votre prochaine intervention Aucune autre intervention n’est prévue pour vous sur ce dossier.
 [button: Consulter le dossier]
 [button: Voir l’échéancier]"
@@ -1227,7 +1227,7 @@ exports[`SOR view > is not affected by the viewer’s role field (SOR view rende
 ## Action
 Aucune action pour vous
 ### Rien à faire pour vous à cette étape
-Votre dernière action : DAO soumis pour validation SM , le 3 février 2026
+Votre dernière action : DAO soumis pour examen SM , le 3 février 2026
 En ce moment Contrôleur d’État : examiner et valider le DAO .
 Votre prochaine intervention À l’étape « Contractualisation » : signer le(s) marché(s) (signature technique) . Vous serez notifié quand ce sera à vous.
 [button: Consulter le dossier]
@@ -1247,7 +1247,7 @@ Votre prochaine intervention Aucune autre intervention n’est prévue pour vous
   "Dossier": "## Dossier
 <DaoDetails canEditDocuments=false project=Project#p1@CONTRACTING user=User#sor1(SOR)>",
   "Historique 2 événements": "## Historique
-<HistoryLog history=[#h1, #h2] markets=[#m-1, #m-2]>",
+<HistoryLog history=[#h1, #h2] lots=[#lot-1, #lot-2] markets=[#m-1, #m-2]>",
   "Échéancier": "## Échéancier
 <ProvisionalTimeline project=Project#p1@CONTRACTING>",
 }
@@ -1519,7 +1519,7 @@ exports[`TP view > Actions tab at VALIDATION_SM 1`] = `
 ## Action
 Aucune action pour vous
 ### Rien à faire pour vous à cette étape
-En ce moment Service des marchés : valider le DAO .
+En ce moment Service des marchés : examiner le DAO .
 Votre prochaine intervention Aucune autre intervention n’est prévue pour vous sur ce dossier.
 [button: Consulter le dossier]
 [button: Voir l’échéancier]"
@@ -1532,7 +1532,7 @@ exports[`TP view > is not affected by the viewer’s role field (TP view rendere
 ## Action
 Aucune action pour vous
 ### Rien à faire pour vous à cette étape
-Votre dernière action : DAO soumis pour validation SM , le 3 février 2026
+Votre dernière action : DAO soumis pour examen SM , le 3 février 2026
 En ce moment Contrôleur d’État : examiner et valider le DAO .
 Votre prochaine intervention À l’étape « Contractualisation » : signer le(s) marché(s) (signature technique) . Vous serez notifié quand ce sera à vous.
 [button: Consulter le dossier]
@@ -1552,7 +1552,7 @@ Votre prochaine intervention Aucune autre intervention n’est prévue pour vous
   "Dossier": "## Dossier
 <DaoDetails canEditDocuments=false project=Project#p1@CONTRACTING user=User#tp1(TP)>",
   "Historique 2 événements": "## Historique
-<HistoryLog history=[#h1, #h2] markets=[#m-1, #m-2]>",
+<HistoryLog history=[#h1, #h2] lots=[#lot-1, #lot-2] markets=[#m-1, #m-2]>",
   "Échéancier": "## Échéancier
 <ProvisionalTimeline project=Project#p1@CONTRACTING>",
 }

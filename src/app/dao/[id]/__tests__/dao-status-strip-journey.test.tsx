@@ -23,7 +23,7 @@ const hold = (overrides: Partial<Hold> = {}): Hold => ({
   ...overrides,
 });
 
-let journey: Journey | null = null;
+let journey: Journey | null | undefined = null;
 vi.mock('@/components/shared/journey-context', () => ({ useJourney: () => journey }));
 vi.mock('@/components/shared/transition-link', () => ({
   TransitionLink: ({ href, children, ...props }: { href: string; children: React.ReactNode }) => (
@@ -130,5 +130,13 @@ describe('DaoStatusStrip with the journey', () => {
       within(region).getByText(/le dossier est contractualisé, le suivi dans SIGAO est terminé/)
     ).toBeInTheDocument();
     expect(within(region).getByText('Durée du traitement :')).toBeInTheDocument();
+  });
+  it('shows a placeholder while the journey loads, not the history fallback it would then replace', () => {
+    journey = undefined;
+    render(<DaoStatusStrip project={project} user={{ id: 'u', role: 'ST', permissions: [] } as unknown as User} />);
+    const region = screen.getByRole('region', { name: 'Où en est le dossier' });
+    expect(within(region).getByRole('status')).toHaveTextContent('Chargement du suivi du dossier');
+    expect(within(region).queryByText(/En attente de/)).not.toBeInTheDocument();
+    expect(within(region).queryByText(/Dernière activité/)).not.toBeInTheDocument();
   });
 });

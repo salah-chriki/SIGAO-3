@@ -40,12 +40,12 @@ exports[`SmDaoView: the panel per stage > an untreated CE revision shows the cor
 ## Action
 Retourné pour corrections
 [button: Documents du dossier]
-### Valider le DAO
-Vérifiez ce que vous validez et consultez les pièces requises, puis transmettez le DAO au CE ou retournez-le au ST.
+### Examiner le DAO
+Examinez le dossier et consultez les pièces requises, puis transmettez le DAO au CE ou retournez-le au ST.
 Remarques du Contrôleur d’État · 20 févr. 2026
 Revoir le RC
 Intégrez les corrections (ou retournez le DAO au Service Technique) avant de le transmettre à nouveau.
-### Ce que vous validez
+### Ce que vous examinez
 Estimation totale 300 000,00 MAD ( 2 lots)
 Lot 1 : Chambres froides A 200 000,00 MAD
 Lot 2 : Chambres froides B 100 000,00 MAD
@@ -134,7 +134,7 @@ exports[`SmDaoView: the panel per stage > at ELABORATION 1`] = `
 Aucune action pour vous
 ### Rien à faire pour vous à cette étape
 En ce moment Service technique : compléter et soumettre le brouillon .
-Votre prochaine intervention À l’étape « Validation SM » : valider le DAO et le transmettre au CE . Vous serez notifié quand ce sera à vous.
+Votre prochaine intervention À l’étape « Examen SM » : valider le DAO et le transmettre au CE . Vous serez notifié quand ce sera à vous.
 [button: Consulter le dossier]
 [button: Voir l’échéancier]
 [link: Mes autres tâches]"
@@ -261,9 +261,9 @@ exports[`SmDaoView: the panel per stage > at VALIDATION_SM 1`] = `
 ## Action
 À vous d’agir
 [button: Documents du dossier]
-### Valider le DAO
-Vérifiez ce que vous validez et consultez les pièces requises, puis transmettez le DAO au CE ou retournez-le au ST.
-### Ce que vous validez
+### Examiner le DAO
+Examinez le dossier et consultez les pièces requises, puis transmettez le DAO au CE ou retournez-le au ST.
+### Ce que vous examinez
 Estimation totale 300 000,00 MAD ( 2 lots)
 Lot 1 : Chambres froides A 200 000,00 MAD
 Lot 2 : Chambres froides B 100 000,00 MAD
@@ -315,7 +315,7 @@ Une fois l’ordre de service notifié , le marché est contractualisé : c’es
 <DaoDetails canEditDocuments=true project=Project#p1@CONTRACTING user=User#sm1(SM) callbacks=onDocumentsChange>
   [DaoDetails.onDocumentsChange]",
   "Historique 2 événements": "## Historique
-<HistoryLog history=[#h1, #h2] markets=[#m-1, #m-2]>",
+<HistoryLog history=[#h1, #h2] lots=[#lot-1, #lot-2] markets=[#m-1, #m-2]>",
   "Échéancier": "## Échéancier
 <ProvisionalTimeline project=Project#p1@CONTRACTING>",
 }
@@ -1269,7 +1269,7 @@ exports[`SmDaoView: what each handler sends > send to CE (reference already set)
     },
   ],
   "toasts": [
-    "[default] DAO transmis au Contrôle d’État — Votre validation est enregistrée. Le Contrôleur d’État examine maintenant le DAO ; vous serez notifié de sa décision.",
+    "[default] DAO transmis au Contrôle d’État — Votre examen est enregistré. Le Contrôleur d’État examine maintenant le DAO ; vous serez notifié de sa décision.",
   ],
 }
 `;
@@ -1302,7 +1302,7 @@ exports[`SmDaoView: what each handler sends > send to CE after its remarks, with
     },
   ],
   "toasts": [
-    "[default] DAO transmis au Contrôle d’État — Votre validation est enregistrée. Le Contrôleur d’État examine maintenant le DAO ; vous serez notifié de sa décision.",
+    "[default] DAO transmis au Contrôle d’État — Votre examen est enregistré. Le Contrôleur d’État examine maintenant le DAO ; vous serez notifié de sa décision.",
   ],
 }
 `;
@@ -1343,7 +1343,7 @@ exports[`SmDaoView: what each handler sends > send to CE marks the latest untrea
     },
   ],
   "toasts": [
-    "[default] DAO transmis au Contrôle d’État — Votre validation est enregistrée. Le Contrôleur d’État examine maintenant le DAO ; vous serez notifié de sa décision.",
+    "[default] DAO transmis au Contrôle d’État — Votre examen est enregistré. Le Contrôleur d’État examine maintenant le DAO ; vous serez notifié de sa décision.",
   ],
 }
 `;
@@ -1375,7 +1375,7 @@ exports[`SmDaoView: what each handler sends > send to CE with a typed reference 
     },
   ],
   "toasts": [
-    "[default] DAO transmis au Contrôle d’État — Votre validation est enregistrée. Le Contrôleur d’État examine maintenant le DAO ; vous serez notifié de sa décision.",
+    "[default] DAO transmis au Contrôle d’État — Votre examen est enregistré. Le Contrôleur d’État examine maintenant le DAO ; vous serez notifié de sa décision.",
   ],
 }
 `;

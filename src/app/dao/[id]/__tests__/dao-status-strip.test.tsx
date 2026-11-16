@@ -18,7 +18,7 @@ const user = (role: string) => ({ id: 'u1', role }) as User;
 
 describe('currentOwners', () => {
   it('follows the inbox rules', () => {
-    expect(currentOwners(project())).toEqual([{ role: 'SM', action: 'Valider le DAO', kind: 'action' }]);
+    expect(currentOwners(project())).toEqual([{ role: 'SM', action: 'Examiner le DAO', kind: 'action' }]);
   });
 
   it('names the SM during the tender period and the award', () => {
@@ -33,8 +33,8 @@ describe('DaoStatusStrip', () => {
   it('tells the role that holds the dossier that it is their turn, with the wait since the last activity (not judged without the journey)', () => {
     render(<DaoStatusStrip project={project()} user={user('SM')} now={now} />);
     expect(screen.getByRole('region', { name: 'Où en est le dossier' })).toBeInTheDocument();
-    expect(screen.getByText('Validation SM')).toBeInTheDocument();
-    expect(screen.getByText('À vous : Valider le DAO')).toBeInTheDocument();
+    expect(screen.getByText('Examen SM')).toBeInTheDocument();
+    expect(screen.getByText('À vous : Examiner le DAO')).toBeInTheDocument();
     expect(screen.getByText(/Dernière activité le 20 octobre 2026 \(il y a 15 j\)/)).toBeInTheDocument();
     // 15 calendar days alone is not « Attente longue »: that level comes from the journey (stage thresholds, working days)
     expect(screen.queryByText('Attente longue')).not.toBeInTheDocument();
@@ -44,7 +44,7 @@ describe('DaoStatusStrip', () => {
     render(<DaoStatusStrip project={project()} user={user('Consultant')} now={now} />);
     expect(screen.queryByText(/À vous/)).not.toBeInTheDocument();
     expect(screen.getByText('SM')).toBeInTheDocument();
-    expect(screen.getByText('Valider le DAO')).toBeInTheDocument();
+    expect(screen.getByText('Examiner le DAO')).toBeInTheDocument();
   });
 
   it('flags a dossier sent back for corrections', () => {
