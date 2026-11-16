@@ -6,7 +6,7 @@
  */
 
 import * as React from 'react';
-import { AlertCircle, RefreshCw } from 'lucide-react';
+import { AlertCircle, Download, Loader2, RefreshCw } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -17,6 +17,10 @@ import { STAGE_DISPLAY_NAMES } from '@/lib/organization';
 import type { ProjectStage } from '@/lib/types';
 import type { DocumentEvent, DossierDocument } from './use-dao-documents';
 import { formatDate, formatSize } from './file-kinds';
+import { fetchVersionFile, fetchVersions, type DocumentVersions } from '@/hooks/use-dao-reviews';
+import type { VersionReview } from '@/lib/document-review';
+import { ReviewBadge } from './review-parts';
+import { saveBlob } from './preview-dialog';
 
 const text = (value: unknown): string | undefined => (typeof value === 'string' && value ? value : undefined);
 const number = (value: unknown): number | undefined => (typeof value === 'number' ? value : undefined);
@@ -68,10 +72,13 @@ export function describeEvent(event: DocumentEvent, currentVersion: number): { t
 export function HistoryDialog({
   doc,
   load,
+  decisions = [],
   onCloseAutoFocus,
 }: {
   doc: DossierDocument;
   load: (doc: DossierDocument) => Promise<DocumentEvent[]>;
+  /** every review decision on the document, any version (document versions, step 5) */
+  decisions?: VersionReview[];
   onCloseAutoFocus: (e: Event) => void;
 }) {
   const [events, setEvents] = React.useState<DocumentEvent[] | 'loading' | 'error'>('loading');
@@ -104,10 +111,12 @@ export function HistoryDialog({
       <DialogHeader>
         <DialogTitle className="break-words [overflow-wrap:anywhere]">Historique de « {doc.name} »</DialogTitle>
         <DialogDescription>
-          Version actuelle : {currentVersion}. Dépôt, remplacements, modifications et lectures, du plus récent au plus
-          ancien.
+          {currentVersion > 1 ? `${currentVersion} versions du fichier. ` : 'Une seule version du fichier. '}
+          Puis chaque dépôt, remplacement, modification et lecture, du plus récent au plus ancien.
         </DialogDescription>
       </DialogHeader>
+      <VersionsSection doc={doc} decisions={decisions} />
+      <h3 className="text-sm font-semibold">Événements</h3>
       {events === 'loading' && (
         <LoadingRegion label="Chargement de l’historique" className="space-y-2">
           {[0, 1, 2].map(i => (
@@ -137,7 +146,8 @@ export function HistoryDialog({
                 {detail && <p className="break-words text-muted-foreground [overflow-wrap:anywhere]">{detail}</p>}
                 <p className="text-xs text-muted-foreground">
                   {event.userName ?? 'Utilisateur inconnu'}
-                  {event.userRole && ` (${event.userRole})`}
+                  {/* the name usually carries the service already: « (Service Technique) (ST) » said it twice */}
+                  {event.userRole && !event.userName?.includes('(') && ` (${event.userRole})`}
                   {formatDate(event.at) && ` · ${formatDate(event.at)}`}
                 </p>
               </li>
@@ -146,5 +156,139 @@ export function HistoryDialog({
         </ol>
       )}
     </DialogContent>
+  );
+}
+
+/**
+ * Every file the document has had, with its SHA-256, who put it there, the decisions on it, and its download. Files
+ * replaced before 16/11/2026 were deleted by the old replace: the list says where it starts.
+ */
+function VersionsSection({ doc, decisions }: { doc: DossierDocument; decisions: VersionReview[] }) {
+  const [data, setData] = React.useState<DocumentVersions | 'loading' | 'error'>('loading');
+  const [busy, setBusy] = React.useState<number | null>(null);
+  const [failed, setFailed] = React.useState<{ version: number; message: string } | null>(null);
+
+  const fetchData = React.useCallback(() => {
+    let current = true;
+    setData('loading');
+    fetchVersions(doc.id).then(
+      d => current && setData(d),
+      () => current && setData('error')
+    );
+    return () => {
+      current = false;
+    };
+  }, [doc.id]);
+  React.useEffect(fetchData, [fetchData]);
+
+  return (
+    <section aria-labelledby="doc-versions-title" className="grid gap-2">
+      <h3 id="doc-versions-title" className="text-sm font-semibold">
+        Versions
+      </h3>
+      {data === 'loading' && (
+        <LoadingRegion label="Chargement des versions">
+          <Skeleton className="h-12 w-full" />
+        </LoadingRegion>
+      )}
+      {data === 'error' && (
+        <div role="alert" className="flex flex-wrap items-center gap-3 rounded-md bg-destructive-subtle px-3 py-2 text-sm">
+          <span className="min-w-0 flex-1">Impossible de charger les versions.</span>
+          <Button size="sm" variant="outline" onClick={fetchData}>
+            <RefreshCw /> Recharger les versions
+          </Button>
+        </div>
+      )}
+      {typeof data === 'object' && (
+        <>
+          {data.earliestKept !== null && data.earliestKept > 1 && (
+            <p className="text-sm text-muted-foreground">
+              {data.earliestKept === 2 ? 'La version 1 n’a' : `Les versions 1 à ${data.earliestKept - 1} n’ont`} pas été
+              conservée{data.earliestKept > 2 ? 's' : ''} : elle{data.earliestKept > 2 ? 's ont' : ' a'} été remplacée
+              {data.earliestKept > 2 ? 's' : ''} avant la mise en place des versions (16/11/2026).
+            </p>
+          )}
+          <ol className="divide-y rounded-md border">
+            {[...data.versions].reverse().map(v => {
+              const onThis = decisions.filter(r => r.version === v.number);
+              return (
+                <li key={v.number} className="px-3 py-2 text-sm leading-5">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <p className="flex flex-wrap items-center gap-2 font-medium">
+                      Version {v.number}
+                      {v.current ? (
+                        <span className="text-xs font-normal text-muted-foreground">(actuelle)</span>
+                      ) : (
+                        <ReviewBadge state="superseded" />
+                      )}
+                    </p>
+                    <Button
+                      size="sm"
+                      variant="ghost"
+                      className="h-8 px-2"
+                      disabled={busy === v.number}
+                      aria-label={`Télécharger la version ${v.number}`}
+                      onClick={async () => {
+                        setBusy(v.number);
+                        setFailed(null);
+                        try {
+                          saveBlob(await fetchVersionFile(doc.id, v.number), v.fileName);
+                        } catch (e) {
+                          setFailed({
+                            version: v.number,
+                            message:
+                              (e as Error)?.message === '404'
+                                ? 'Le fichier de cette version est introuvable sur le serveur.'
+                                : 'Le téléchargement a échoué (connexion ou serveur). Réessayez.',
+                          });
+                        } finally {
+                          setBusy(null);
+                        }
+                      }}
+                    >
+                      {busy === v.number ? <Loader2 className="animate-spin" /> : <Download />} Télécharger
+                    </Button>
+                  </div>
+                  <p className="break-words text-muted-foreground [overflow-wrap:anywhere]">
+                    {v.fileName} · {formatSize(v.size)}
+                  </p>
+                  <p className="text-xs text-muted-foreground">
+                    {v.uploadedByName ?? 'Auteur inconnu'}
+                    {formatDate(v.recordedAt) && ` · ${formatDate(v.recordedAt)}`}
+                    {v.backfilled && ' · reconstituée'}
+                  </p>
+                  {v.sha256 && (
+                    // proof that the file is unchanged: useful in a dispute, noise otherwise, so folded
+                    <details className="text-xs text-muted-foreground">
+                      <summary className="w-fit cursor-pointer rounded-sm hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+                        Empreinte SHA-256
+                      </summary>
+                      <p className="mt-1 select-all break-all font-mono">{v.sha256}</p>
+                    </details>
+                  )}
+                  {onThis.length > 0 && (
+                    <ul className="mt-1 space-y-1">
+                      {onThis.map(r => (
+                        <li key={r.id} className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
+                          <ReviewBadge state={r.decision} />
+                          {STAGE_DISPLAY_NAMES[r.stage as ProjectStage] ?? r.stage}
+                          {r.reviewerName && ` · ${r.reviewerName}`}
+                          {formatDate(r.at) && ` · ${formatDate(r.at)}`}
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                  {failed?.version === v.number && (
+                    <p role="alert" className="text-xs text-destructive">
+                      {failed.message}
+                    </p>
+                  )}
+                </li>
+              );
+            })}
+          </ol>
+        </>
+      )}
+    </section>
   );
 }

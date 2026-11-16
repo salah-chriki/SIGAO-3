@@ -26,6 +26,8 @@ import { DecisionSummary } from './decision-summary';
 import { useDocumentStore } from '@/stores/document-store';
 import { ProvisionalTimeline } from './provisional-timeline';
 import { hasUserPermission } from '@/lib/user-permissions';
+import { useDaoReviews } from '@/hooks/use-dao-reviews';
+import { forwardBlockedByReviews } from '@/lib/document-review';
 import { logger } from '@/lib/logger';
 
 interface SbDaoViewProps {
@@ -80,11 +82,14 @@ export default function SbDaoView({ project, user }: SbDaoViewProps) {
   // The server refuses the estimation decision until the SB has read the required pieces (DossierPolicy,
   // VALIDATION_ESTIMATION_SB → READY_FOR_PUBLICATION): the buttons wait for the same rule, with the reason beside them
   const { getConsultedIds } = useDocumentConsultation(project.id || '');
+  // per-version reviews (document versions, step 5): the SB decides on the CPS and the note before either decision
+  const { reviews } = useDaoReviews(project.id || '', isEstimationStage);
+  const uploaders = useMemo(() => new Map(documents.map(d => [d.id || '', d.uploadedBy || ''])), [documents]);
   const estimationBlockedReason = isEstimationStage
-    ? gateBlockedReason(
+    ? (gateBlockedReason(
         checkPhaseGating(documents, PROJECT_STAGES.VALIDATION_ESTIMATION_SB, getConsultedIds()),
         documentsLoadFailed
-      )
+      ) ?? forwardBlockedByReviews(reviews, user.id, uploaders))
     : null;
   const passesConsultationGate = (): boolean => {
     if (!estimationBlockedReason) return true;

@@ -1,446 +1,260 @@
 'use client';
 
-import React, { useState, useRef } from 'react';
-import { X, AlertCircle, RefreshCw } from 'lucide-react';
+/**
+ * The files of a DAO being created (« Créer un DAO »): kept in the form and sent with the dossier when it is saved.
+ * Same pieces, same filing from the file name and same file checks as the dossier's « Documents » section
+ * (lib/document-categories.ts, dao-documents-v2/file-kinds.ts), so a file lands in the same piece before and after
+ * creation. The required pieces are listed under the files with Fourni / Manquant, like the section's slots.
+ */
+
+import React, { useState } from 'react';
+import { AlertCircle, CircleDashed, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Alert, AlertDescription } from '@/components/ui/alert';
+import { StatusBadge } from '@/components/ui/status-badge';
 import type { Document, DocumentCategory } from '@/lib/types';
-import type {
-  DocumentWithFile,
-  DocumentUploaderRef,
-  DocumentUploaderProps,
-  UploadState,
-} from '@/lib/document-upload-types';
-import { cn } from '@/lib/utils';
-import { useToast } from '@/hooks/use-toast';
-import { categorizeError, validateFiles, formatMultipleErrors, type ErrorDetails } from '@/lib/error-handling';
+import type { DocumentWithFile, DocumentUploaderRef, DocumentUploaderProps, UploadState } from '@/lib/document-upload-types';
+import { DOSSIER_PIECES, guessCategory, pieceOf } from '@/lib/document-categories';
+import { fileProblem } from '@/components/shared/dao-documents-v2/file-kinds';
 import { useOptionalCurrentUser } from '@/lib/document-ownership-context';
 import { FileDropZone, FileRow, FileRowList } from '@/components/shared/file-upload';
-import { logger } from '@/lib/logger';
+import { cn } from '@/lib/utils';
 
-const CATEGORIES: DocumentCategory[] = [
-  'CPS',
-  'RC',
-  'Note de présentation',
-  'Avis de l’appel d’offre',
-  'Marché',
-  'OS',
-  'Autre',
-];
-
-// DocumentUploaderProps is now imported from document-upload-types
-
-const detectCategoryFromFileName = (fileName: string): DocumentCategory => {
-  const lowerName = fileName.toLowerCase();
-  if (lowerName.includes('cps')) return 'CPS';
-  if (lowerName.includes('rc')) return 'RC';
-  // Use the exact string from CATEGORIES including the curly apostrophe
-  if (lowerName.includes('avis')) return 'Avis de l’appel d’offre';
-  if (lowerName.includes('note') || lowerName.includes('presentat')) return 'Note de présentation';
-  if (lowerName.includes('march')) return 'Marché';
-  if (lowerName.includes('os')) return 'OS';
-  return 'Autre';
+/** The pieces a new dossier can hold: the required ones and « Autres documents » (the others come at later stages). */
+const CREATION_PIECES = DOSSIER_PIECES.filter(p => p.requiredToSubmit || p.category === 'Autre');
+/** The name's piece when a new dossier can hold it, else « Autres documents » (a « marché » comes much later). */
+const creationPieceOf = (fileName: string): DocumentCategory => {
+  const guess = guessCategory(fileName);
+  return CREATION_PIECES.some(p => p.category === guess) ? guess : 'Autre';
 };
 
-export const DocumentUploader = React.forwardRef<DocumentUploaderRef, DocumentUploaderProps>(
-  ({ documents, setDocuments, onError }, ref) => {
-    const { toast } = useToast();
+export const REQUIRED_AT_CREATION = DOSSIER_PIECES.filter(p => p.requiredToSubmit);
 
-    // Undefined outside a DocumentOwnershipProvider (null means no signed-in user)
-    const currentUser = useOptionalCurrentUser();
+/** Required pieces with no file yet, in dossier order. */
+export function missingAtCreation(documents: Pick<Document, 'category'>[]) {
+  return REQUIRED_AT_CREATION.filter(p => !documents.some(d => d.category === p.category));
+}
 
-    const [errors, setErrors] = useState<ErrorDetails[]>([]);
-    const [failedFiles, setFailedFiles] = useState<File[]>([]);
-    const [isProcessing, setIsProcessing] = useState(false);
+/** Id of the add button: where the form's error summary sends the user for a missing piece. */
+export const DOCUMENTS_ADD_ID = 'dao-new-documents-add';
 
-    // Upload progress state
-    const [uploadState, setUploadState] = useState<UploadState>({
-      isUploading: false,
-      progress: undefined,
-      errors: [],
-      completedFiles: [],
-      failedFiles: [],
-    });
+const NO_UPLOAD: UploadState = { isUploading: false, progress: undefined, errors: [], completedFiles: [], failedFiles: [] };
 
-    // Abort controller for cancelling uploads
-    const abortControllerRef = useRef<AbortController | null>(null);
+export const DocumentUploader = React.forwardRef<
+  DocumentUploaderRef,
+  DocumentUploaderProps & { disabled?: boolean; showMissing?: boolean }
+>(({ documents, setDocuments, onError, disabled, showMissing }, ref) => {
+  // Undefined outside a DocumentOwnershipProvider (null means no signed-in user)
+  const currentUser = useOptionalCurrentUser();
+  /** Files refused when picked, with the reason: shown until the next pick or until dismissed. */
+  const [refused, setRefused] = useState<{ name: string; reason: string }[]>([]);
+  const [files, setFiles] = useState<DocumentWithFile[]>([]);
+  const [announce, setAnnounce] = useState('');
 
-    // Internal state to maintain File objects alongside Document metadata
-    const [documentsWithFiles, setDocumentsWithFiles] = useState<DocumentWithFile[]>([]);
+  // keep only the files whose document is still listed (the parent may reset the list)
+  React.useEffect(() => {
+    const kept = files.filter(f => documents.some(d => d.name === f.document.name));
+    if (kept.length !== files.length) setFiles(kept);
+  }, [documents, files]);
 
-    // Sync external documents with internal state (for backward compatibility)
-    React.useEffect(() => {
-      // If documents were set externally without files, we need to handle this case
-      // For now, we'll only keep documents that have corresponding files
-      const syncedDocsWithFiles = documentsWithFiles.filter(dwf =>
-        documents.some(doc => doc.name === dwf.document.name)
-      );
-
-      if (syncedDocsWithFiles.length !== documentsWithFiles.length) {
-        setDocumentsWithFiles(syncedDocsWithFiles);
+  const add = (picked: File[]) => {
+    const taken = new Set(documents.map(d => d.name.toLowerCase()));
+    const problems: { name: string; reason: string }[] = [];
+    const accepted: DocumentWithFile[] = [];
+    for (const file of picked) {
+      const problem = taken.has(file.name.toLowerCase())
+        ? 'Un fichier de ce nom est déjà joint. Retirez-le d’abord ou renommez le nouveau.'
+        : fileProblem(file);
+      if (problem) {
+        problems.push({ name: file.name, reason: problem });
+        continue;
       }
-    }, [documents, documentsWithFiles]);
+      taken.add(file.name.toLowerCase());
+      accepted.push({
+        file,
+        document: {
+          name: file.name,
+          url: '#', // not stored yet: the API assigns the real location when the dossier is created
+          size: file.size,
+          type: file.type,
+          category: creationPieceOf(file.name),
+          uploadedBy: currentUser?.id,
+        },
+      });
+    }
+    setRefused(problems);
+    if (problems.length > 0)
+      onError?.(problems.map(p => ({ code: 'FILE_REFUSED', message: p.reason, userMessage: `${p.name} : ${p.reason}`, retryable: false })));
+    if (accepted.length === 0) return;
+    setFiles([...files, ...accepted]);
+    setDocuments([...documents, ...accepted.map(a => a.document)]);
+    // where each file was filed, for a screen reader (sighted users see the piece selected on its row)
+    setAnnounce(accepted.map(a => `${a.file.name} classé dans ${pieceOf(a.document.category).label}`).join(' ; ') + '.');
+  };
 
-    const handleFiles = async (files: FileList | File[] | null) => {
-      if (!files || files.length === 0) return;
+  const remove = (name: string) => {
+    setDocuments(documents.filter(d => d.name !== name));
+    setFiles(files.filter(f => f.document.name !== name));
+    setAnnounce(`${name} retiré.`);
+  };
 
-      // Check if user is authenticated before proceeding (only if context is available)
-      // If context is not available (undefined), we skip this check for backward compatibility
-      if (currentUser === null) {
-        const authError = [
-          {
-            code: 'AUTHENTICATION_REQUIRED',
-            message: 'User must be authenticated to upload documents',
-            userMessage: 'Vous devez être connecté pour téléverser des documents.',
-            retryable: false,
-          },
-        ];
+  const move = (name: string, category: DocumentCategory) => {
+    setDocuments(documents.map(d => (d.name === name ? { ...d, category } : d)));
+    setFiles(files.map(f => (f.document.name === name ? { ...f, document: { ...f.document, category } } : f)));
+  };
 
-        setErrors(authError);
-        const errorDetails = categorizeError(new Error('Vous devez être connecté pour téléverser des documents.'));
-        toast({
-          variant: 'destructive',
-          title: 'Authentification requise',
-          description: errorDetails.userMessage,
-        });
+  React.useImperativeHandle(
+    ref,
+    () => ({
+      // in the order of `documents`, so files and categories line up
+      getFileObjects: () =>
+        documents.map(d => files.find(f => f.document.name === d.name)?.file).filter((f): f is File => !!f),
+      getFileByDocumentName: name => files.find(f => f.document.name === name)?.file,
+      getDocumentCategories: () =>
+        documents.filter(d => files.some(f => f.document.name === d.name)).map(d => d.category || 'Autre'),
+      getDocumentsWithFiles: () => files,
+      clearErrors: () => setRefused([]),
+      // files are only sent with the dossier: nothing to retry or cancel here
+      retryFailedUploads: () => undefined,
+      cancelUpload: () => undefined,
+      getUploadState: () => NO_UPLOAD,
+    })
+    // no dependency list: the handle is rebuilt every render, so the parent never calls a stale closure
+  );
 
-        onError?.(authError);
-        return;
-      }
+  const missing = missingAtCreation(documents);
+  const signedOut = currentUser === null;
 
-      setIsProcessing(true);
-      setErrors([]); // Clear previous errors
+  return (
+    <div className="space-y-3">
+      <div aria-live="polite" className="sr-only">
+        {announce}
+      </div>
+      {signedOut && (
+        <p role="alert" className="flex items-center gap-2 text-sm text-destructive">
+          <AlertCircle className="h-4 w-4 shrink-0" aria-hidden /> Vous devez être connecté pour joindre des documents.
+        </p>
+      )}
 
-      // Create abort controller for this upload session
-      abortControllerRef.current = new AbortController();
+      <FileDropZone
+        id={DOCUMENTS_ADD_ID}
+        label="Ajouter des documents"
+        disabled={signedOut || disabled}
+        aria-describedby="dao-new-documents-help"
+        onFiles={add}
+      />
+      <p id="dao-new-documents-help" className="text-sm text-muted-foreground">
+        Chaque fichier est classé d’après son nom ; corrigez la pièce si besoin. Les fichiers sont envoyés à
+        l’enregistrement du DAO.
+      </p>
 
-      try {
-        const fileArray = Array.from(files);
-        const existingFileNames = documents.map(doc => doc.name);
-
-        // Validate all files at once
-        const validationErrors = validateFiles(fileArray, existingFileNames);
-
-        if (validationErrors.length > 0) {
-          setErrors(validationErrors);
-          setFailedFiles(fileArray);
-
-          // Show consolidated error message
-          const errorMessage = formatMultipleErrors(validationErrors);
-          toast({
-            variant: 'destructive',
-            title: 'Erreurs de validation',
-            description: errorMessage,
-          });
-
-          // Notify parent component of errors
-          onError?.(validationErrors);
-          return;
-        }
-
-        // The files are only kept in the form here (they are sent with the dossier when it is created): nothing is
-        // uploaded at this point, so no upload progress is shown. A progress bar used to be animated on a timer.
-
-        // Process valid files
-        const newDocs: Document[] = [...documents];
-        const newDocsWithFiles: DocumentWithFile[] = [...documentsWithFiles];
-
-        for (const file of fileArray) {
-          const document: Document = {
-            name: file.name,
-            url: '#', // not stored yet: the API assigns the real location when the dossier is created
-            size: file.size,
-            type: file.type,
-            category: detectCategoryFromFileName(file.name),
-            uploadedBy: currentUser?.id,
-          };
-
-          newDocs.push(document);
-          newDocsWithFiles.push({
-            document,
-            file,
-          });
-        }
-
-        setDocuments(newDocs);
-        setDocumentsWithFiles(newDocsWithFiles);
-
-        // Clear any previous failed files on success
-        setFailedFiles([]);
-
-        // Update upload state to show completion
-        setUploadState(prev => ({
-          ...prev,
-          completedFiles: [...prev.completedFiles, ...fileArray.map(f => f.name)],
-        }));
-
-        // Show success message with ownership confirmation (if user context is available)
-        if (fileArray.length > 1) {
-          const description =
-            currentUser && currentUser !== undefined
-              ? `${fileArray.length} fichiers ont été ajoutés avec succès. Vous serez le propriétaire de ces documents.`
-              : `${fileArray.length} fichiers ont été ajoutés avec succès.`;
-          toast({
-            title: 'Fichiers ajoutés',
-            description,
-          });
-        } else if (fileArray.length === 1) {
-          const description =
-            currentUser && currentUser !== undefined
-              ? `${fileArray[0].name} a été ajouté avec succès. Vous serez le propriétaire de ce document.`
-              : `${fileArray[0].name} a été ajouté avec succès.`;
-          toast({
-            title: 'Fichier ajouté',
-            description,
-          });
-        }
-      } catch (error) {
-        logger.error('Error processing files:', error);
-
-        // Handle cancellation
-        if (error instanceof Error && error.message === 'Upload cancelled') {
-          setUploadState(prev => ({
-            ...prev,
-            isUploading: false,
-            progress: undefined,
-          }));
-
-          toast({
-            title: 'Téléversement annulé',
-            description: 'Le téléversement des fichiers a été annulé.',
-          });
-          return;
-        }
-
-        const errorDetails = [
-          {
-            code: 'PROCESSING_ERROR',
-            message: error instanceof Error ? error.message : 'Unknown error',
-            userMessage: 'Erreur lors du traitement des fichiers. Veuillez réessayer.',
-            retryable: true,
-          },
-        ];
-
-        setErrors(errorDetails);
-        setFailedFiles(Array.from(files));
-
-        setUploadState(prev => ({
-          ...prev,
-          isUploading: false,
-          progress: undefined,
-          errors: errorDetails,
-          failedFiles: Array.from(files).map(f => f.name),
-        }));
-
-        // one toast (handleApiError would have shown a second one with the same text)
-        const processingError = categorizeError(new Error('Une erreur est survenue lors du traitement des fichiers.'));
-        toast({
-          variant: 'destructive',
-          title: 'Erreur de traitement',
-          description: processingError.userMessage,
-        });
-
-        onError?.(errorDetails);
-      } finally {
-        setIsProcessing(false);
-        abortControllerRef.current = null;
-      }
-    };
-
-    const handleRemoveFile = (fileName: string) => {
-      setDocuments(documents.filter(doc => doc.name !== fileName));
-      setDocumentsWithFiles(documentsWithFiles.filter(dwf => dwf.document.name !== fileName));
-
-      // Remove from failed files if present
-      setFailedFiles(failedFiles.filter(file => file.name !== fileName));
-
-      // Clear errors related to this file
-      setErrors(errors.filter(error => !error.message.includes(fileName)));
-    };
-
-    const handleCategoryChange = (fileName: string, category: DocumentCategory) => {
-      setDocuments(documents.map(doc => (doc.name === fileName ? { ...doc, category } : doc)));
-      setDocumentsWithFiles(
-        documentsWithFiles.map(dwf =>
-          dwf.document.name === fileName ? { ...dwf, document: { ...dwf.document, category } } : dwf
-        )
-      );
-    };
-
-    // Methods to retrieve File objects for upload
-    const getFileObjects = (): File[] => {
-      return documentsWithFiles.map(dwf => dwf.file);
-    };
-
-    const getFileByDocumentName = (documentName: string): File | undefined => {
-      const documentWithFile = documentsWithFiles.find(dwf => dwf.document.name === documentName);
-      return documentWithFile?.file;
-    };
-
-    const getDocumentCategories = (): DocumentCategory[] => {
-      // Ensure we're getting the most up-to-date categories by using the documents state
-      // which is updated in sync with documentsWithFiles
-      return documents.map(doc => doc.category || 'Autre');
-    };
-
-    const getDocumentsWithFiles = (): DocumentWithFile[] => {
-      return documentsWithFiles;
-    };
-
-    // Cancel ongoing upload
-    const cancelUpload = () => {
-      if (abortControllerRef.current) {
-        abortControllerRef.current.abort();
-        setUploadState(prev => ({
-          ...prev,
-          isUploading: false,
-          progress: undefined,
-        }));
-        setIsProcessing(false);
-      }
-    };
-
-    // Clear all errors
-    const clearErrors = () => {
-      setErrors([]);
-      setFailedFiles([]);
-      setUploadState(prev => ({
-        ...prev,
-        errors: [],
-        failedFiles: [],
-      }));
-    };
-
-    // Retry failed file uploads
-    const retryFailedUploads = async () => {
-      if (failedFiles.length === 0 && uploadState.failedFiles.length === 0) return;
-
-      const filesToRetry = failedFiles.length > 0 ? [...failedFiles] : [];
-      setFailedFiles([]);
-      setUploadState(prev => ({
-        ...prev,
-        failedFiles: [],
-        errors: [],
-      }));
-
-      await handleFiles(filesToRetry);
-    };
-
-    // Expose methods through ref for parent components to access
-    React.useImperativeHandle(
-      ref,
-      () => ({
-        getFileObjects,
-        getFileByDocumentName,
-        getDocumentCategories,
-        getDocumentsWithFiles,
-        clearErrors,
-        retryFailedUploads,
-        cancelUpload,
-        getUploadState: () => uploadState,
-      })
-      // no dependency list: the handle is rebuilt every render, so the parent never calls a stale closure
-    );
-
-    const busy = isProcessing || uploadState.isUploading;
-
-    return (
-      <div className="space-y-3">
-        {currentUser === null && (
-          <Alert variant="destructive">
-            <AlertCircle className="h-4 w-4" />
-            <AlertDescription>Vous devez être connecté pour téléverser des documents.</AlertDescription>
-          </Alert>
-        )}
-
-        {errors.length > 0 && (
-          <Alert variant="destructive">
-            <AlertCircle className="h-4 w-4" />
-            <AlertDescription className="flex flex-wrap items-center gap-3">
-              <span>
-                <span className="block font-medium">Erreurs de téléversement</span>
-                {formatMultipleErrors(errors)}
-              </span>
-              {(failedFiles.length > 0 || uploadState.failedFiles.length > 0) && (
-                <Button variant="outline" size="sm" onClick={retryFailedUploads} disabled={busy}>
-                  <RefreshCw className={cn(isProcessing && 'animate-spin')} /> Réessayer
-                </Button>
-              )}
-            </AlertDescription>
-          </Alert>
-        )}
-
-        <div className="flex items-center gap-2">
-          <FileDropZone
-            label={
-              uploadState.isUploading && uploadState.progress
-                ? `Ajout en cours… ${uploadState.progress.percentage} %`
-                : isProcessing
-                  ? 'Traitement en cours…'
-                  : 'Ajouter des documents'
-            }
-            busy={busy}
-            disabled={currentUser === null}
-            onFiles={files => void handleFiles(files)}
-          />
-          {uploadState.isUploading && (
-            <Button variant="ghost" size="sm" className="h-8 px-3" onClick={cancelUpload}>
-              Annuler
+      {refused.length > 0 && (
+        <div role="alert" className="rounded-md bg-destructive-subtle px-3 py-2 text-sm">
+          <div className="flex items-start justify-between gap-2">
+            <p className="flex items-center gap-2 font-medium text-destructive">
+              <AlertCircle className="h-4 w-4 shrink-0" aria-hidden />
+              {refused.length > 1 ? `${refused.length} fichiers non ajoutés` : 'Fichier non ajouté'}
+            </p>
+            <Button
+              variant="ghost"
+              size="icon"
+              className="-my-1 h-8 w-8"
+              aria-label="Fermer le message"
+              onClick={() => setRefused([])}
+            >
+              <X />
             </Button>
-          )}
+          </div>
+          <ul className="mt-1 space-y-1">
+            {refused.map(r => (
+              <li key={r.name} className="break-words [overflow-wrap:anywhere]">
+                <span className="font-medium">{r.name}</span> : {r.reason}
+              </li>
+            ))}
+          </ul>
         </div>
+      )}
 
-        {documents.length > 0 && (
-          <FileRowList aria-label="Documents joints">
-            {documents.map(file => {
-              const isFailed = uploadState.failedFiles.includes(file.name);
-              return (
-                <FileRow
-                  key={file.name}
-                  name={file.name}
-                  size={file.size}
-                  mime={file.type}
-                  error={isFailed ? 'Échec' : undefined}
-                  actions={
-                    <>
-                      <Select
-                        value={file.category}
-                        onValueChange={value => handleCategoryChange(file.name, value as DocumentCategory)}
-                        disabled={busy}
-                      >
-                        <SelectTrigger className="h-8 w-48" aria-label={`Catégorie de ${file.name}`}>
-                          <SelectValue placeholder="Catégoriser…" />
-                        </SelectTrigger>
-                        <SelectContent>
-                          {CATEGORIES.map(cat => (
-                            <SelectItem key={cat} value={cat}>
-                              {cat}
-                            </SelectItem>
-                          ))}
-                        </SelectContent>
-                      </Select>
-                      <Button
-                        variant="ghost"
-                        size="icon"
-                        className="h-8 w-8"
-                        title="Retirer"
-                        aria-label={`Retirer ${file.name}`}
-                        onClick={() => handleRemoveFile(file.name)}
-                        disabled={busy}
-                      >
-                        <X />
-                      </Button>
-                    </>
-                  }
-                />
-              );
-            })}
-          </FileRowList>
+      {documents.length > 0 && (
+        <FileRowList aria-label="Documents joints">
+          {documents.map(doc => (
+            <FileRow
+              key={doc.name}
+              name={doc.name}
+              size={doc.size}
+              mime={doc.type}
+              actions={
+                <>
+                  <Select
+                    value={doc.category}
+                    onValueChange={value => move(doc.name, value as DocumentCategory)}
+                    disabled={disabled}
+                  >
+                    <SelectTrigger className="h-8 w-full min-w-0 sm:w-80" aria-label={`Pièce du dossier pour ${doc.name}`}>
+                      <SelectValue placeholder="Choisir la pièce…" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {CREATION_PIECES.map(p => (
+                        <SelectItem key={p.category} value={p.category}>
+                          {p.label}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    className="h-8 w-8 shrink-0"
+                    title="Retirer"
+                    aria-label={`Retirer ${doc.name}`}
+                    onClick={() => remove(doc.name)}
+                    disabled={disabled}
+                  >
+                    <X />
+                  </Button>
+                </>
+              }
+            />
+          ))}
+        </FileRowList>
+      )}
+
+      <div
+        className={cn(
+          'rounded-md bg-muted px-3 py-2 text-sm',
+          showMissing && missing.length > 0 && 'ring-2 ring-inset ring-destructive'
+        )}
+      >
+        <p className="font-medium">
+          {missing.length === 0
+            ? 'Toutes les pièces requises sont jointes.'
+            : `Pièces requises pour soumettre : ${REQUIRED_AT_CREATION.length - missing.length} sur ${REQUIRED_AT_CREATION.length}`}
+        </p>
+        <ul className="mt-2 flex flex-wrap gap-x-4 gap-y-2" aria-label="Pièces requises">
+          {REQUIRED_AT_CREATION.map(p => {
+            const there = !missing.includes(p);
+            return (
+              <li key={p.category} className="flex items-center gap-2">
+                <span>{p.label}</span>
+                {there ? (
+                  <StatusBadge tone="success">Fourni</StatusBadge>
+                ) : (
+                  <StatusBadge tone="danger" icon={CircleDashed}>
+                    Manquant
+                  </StatusBadge>
+                )}
+              </li>
+            );
+          })}
+        </ul>
+        {missing.length > 0 && (
+          <p className="mt-2 text-muted-foreground">
+            Vous pouvez enregistrer un brouillon sans elles, et les ajouter ensuite depuis le dossier.
+          </p>
         )}
       </div>
-    );
-  }
-);
+    </div>
+  );
+});
 
 DocumentUploader.displayName = 'DocumentUploader';

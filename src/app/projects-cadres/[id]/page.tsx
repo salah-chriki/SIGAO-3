@@ -21,7 +21,7 @@ import { EMPTY_CELL, Table, TableBody, TableCell, TableHead, TableHeader, TableR
 import { OrgUnit } from '@/components/shared/org-unit';
 import { useMemo } from 'react';
 import { LaunchDate, LinkRow, Reference, WaitingCell, waitingOf } from '@/components/shared/dao-table-cells';
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { TransitionLink } from '@/components/shared/transition-link';
 import { DaoDocumentList } from '@/components/shared/dao-document-list';
 import {
@@ -243,13 +243,18 @@ function ProjectCadreDetailPage() {
                                 {p.dao.documents.length} {p.dao.documents.length > 1 ? 'fichiers' : 'fichier'}
                               </Button>
                             </DialogTrigger>
-                            <DialogContent>
+                            <DialogContent className="max-h-[85vh] overflow-y-auto">
                               <DialogHeader>
-                                <DialogTitle>Documents de « {p.name} »</DialogTitle>
+                                <DialogTitle className="break-words [overflow-wrap:anywhere]">
+                                  Documents de « {p.name} »
+                                </DialogTitle>
+                                <DialogDescription>
+                                  Consultation seule. La lecture, l’examen et les modifications se font dans le dossier.
+                                </DialogDescription>
                               </DialogHeader>
                               {/* This DAO's documents: without them the list looked up the page's id, which is
                                   the project's, not a DAO's */}
-                              <DaoDocumentList documents={p.dao.documents} />
+                              <DaoDocumentList title={null} documents={p.dao.documents} daoHref={`/dao/${p.id}`} />
                             </DialogContent>
                           </Dialog>
                         ) : (

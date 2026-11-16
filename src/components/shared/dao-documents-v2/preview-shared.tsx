@@ -28,6 +28,28 @@ export class PreviewError extends Error {
   }
 }
 
+/**
+ * Why a download failed, in one sentence the reader can act on (same reasons as the preview's failure screen). Used by
+ * every « Télécharger » outside the preview, which used to say only « Le téléchargement a échoué ».
+ */
+export function downloadFailureMessage(e: unknown, name: string): string {
+  const kind = e instanceof PreviewError ? e.kind : 'network';
+  switch (kind) {
+    case 'unauthorized':
+      return 'Votre session a expiré : reconnectez-vous, puis téléchargez à nouveau.';
+    case 'forbidden':
+      return `Vous n’avez pas accès à « ${name} ».`;
+    case 'not-found':
+      return `« ${name} » est introuvable sur le serveur : il a peut-être été retiré ou remplacé. Rechargez la page.`;
+    case 'server':
+      return `Le serveur n’a pas pu fournir « ${name} ». Réessayez dans un instant.`;
+    case 'damaged':
+      return `« ${name} » est vide ou endommagé sur le serveur. Demandez au déposant de le déposer à nouveau.`;
+    default:
+      return `« ${name} » n’a pas pu être téléchargé : la connexion a été interrompue. Réessayez.`;
+  }
+}
+
 export const isAbort = (e: unknown) => (e as { name?: string })?.name === 'AbortError';
 
 /** Turns whatever a viewer library threw into a reason the reader can act on. */

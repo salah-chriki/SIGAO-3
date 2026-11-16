@@ -3,7 +3,7 @@ import fs from 'fs';
 import AxeBuilder from '@axe-core/playwright';
 import type { Locator, Page } from '@playwright/test';
 import { test, expect } from '../helpers/session';
-import { createDraftDaoViaUi, consultAllDocumentsViaUi } from '../helpers/dao';
+import { approveAllDocumentsViaUi, createDraftDaoViaUi, consultAllDocumentsViaUi } from '../helpers/dao';
 import { WCAG_TAGS } from '../helpers/a11y';
 
 /**
@@ -125,7 +125,7 @@ test('Dossier v2: ST assembles, SM and CE read, CE validates', async ({ asRole }
   await test.step('ST submits to the SM (server checks the pieces)', async () => {
     await st.getByRole('button', { name: /Soumettre pour validation/i }).click();
     await st.getByRole('dialog').getByRole('button', { name: 'Soumettre au Service Marché', exact: true }).click();
-    await expect(st.getByText(/Validation SM/i).first()).toBeVisible({ timeout: 15_000 });
+    await expect(st.getByText(/Examen SM/).first()).toBeVisible({ timeout: 15_000 });
   });
 
   // ---------------- SM ----------------
@@ -141,7 +141,7 @@ test('Dossier v2: ST assembles, SM and CE read, CE validates', async ({ asRole }
       await dialog.getByRole('button', { name: 'Transmettre au CE', exact: true }).click();
       await expect(dialog).toBeHidden({ timeout: 3_000 });
     }).toPass({ timeout: 20_000 });
-    await expect(sm.getByRole('region', { name: 'Statut du dossier' })).toContainText('Validation CE', { timeout: 15_000 });
+    await expect(sm.getByText('Validation CE', { exact: true }).first()).toBeVisible({ timeout: 15_000 });
   });
 
   // ---------------- CE ----------------
@@ -151,7 +151,7 @@ test('Dossier v2: ST assembles, SM and CE read, CE validates', async ({ asRole }
   const ceSection = ce.getByTestId('dao-documents-v2').first();
 
   await test.step('CE sees what is left to read; the optional Excel never blocks', async () => {
-    await expect(ceSection.getByText('0 sur 5 documents lus')).toBeVisible({ timeout: 20_000 });
+    await expect(ceSection.getByText(/0 sur 5 pièces examinées · 0 sur 5 lues/)).toBeVisible({ timeout: 20_000 });
     await expect(ceSection.getByRole('button', { name: 'Lire Bordereau_des_prix.xlsx' })).toHaveCount(0);
     await expectNoAxeViolations(ce, ceSection, 'CE to read');
     await ceSection.screenshot({ path: path.join(shots, 'ce-to-read.png') });
@@ -201,7 +201,7 @@ test('Dossier v2: ST assembles, SM and CE read, CE validates', async ({ asRole }
     await ce.keyboard.press('Escape');
     await expect(dialog).toBeHidden();
     await expect(ce.locator(':focus')).toHaveAttribute('aria-label', /CPS_AO\.docx/);
-    await expect(ceSection.getByText('1 sur 5 documents lus')).toBeVisible();
+    await expect(ceSection.getByText(/· 1 sur 5 lues/)).toBeVisible();
   });
 
   await test.step('CE opens the Excel bordereau: sheets as tabs, formatted amounts', async () => {
@@ -224,17 +224,22 @@ test('Dossier v2: ST assembles, SM and CE read, CE validates', async ({ asRole }
       await ce.keyboard.press('Escape');
       await expect(dialog).toBeHidden();
     }
-    await expect(ceSection.getByText('5 sur 5 documents lus')).toBeVisible();
+    await expect(ceSection.getByText(/· 5 sur 5 lues/)).toBeVisible();
     await expectNoAxeViolations(ce, ceSection, 'CE all read');
     await ceSection.screenshot({ path: path.join(shots, 'ce-all-read.png') });
   });
 
-  await test.step('CE validates (server checks the reads)', async () => {
+  await test.step('CE decides « Conforme » on each piece it read', async () => {
+    await approveAllDocumentsViaUi(ce);
+    await expect(ceSection.getByText(/5 sur 5 pièces examinées/)).toBeVisible();
+  });
+
+  await test.step('CE validates (server checks the reads and the decisions)', async () => {
     await ce.getByRole('tab', { name: /^Action/ }).click();
     await ce.getByRole('button', { name: /Valider l’appel d’offres/i }).click();
     await ce.getByRole('dialog').getByRole('button', { name: 'Valider l’appel d’offres', exact: true }).click();
     await expect(ce.getByRole('dialog')).toBeHidden({ timeout: 15_000 });
-    await expect(ce.getByRole('region', { name: 'Statut du dossier' })).toContainText('Validation estimation SB', { timeout: 15_000 });
+    await expect(ce.getByText('Validation estimation SB', { exact: true }).first()).toBeVisible({ timeout: 15_000 });
   });
 
   await test.step('mobile 375 px: the section fits, nothing inside it overflows', async () => {

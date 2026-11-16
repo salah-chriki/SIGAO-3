@@ -1,259 +1,150 @@
 'use client';
 
+/**
+ * A DAO's documents, read only (the « n fichiers » dialog of a project's DAO list). Same file rows, piece names and
+ * download errors as the dossier's « Documents » section; reading, review and changes stay in the dossier itself,
+ * which `daoHref` links to. A download here is not recorded as a required read: that is done in the dossier.
+ */
+
 import { useEffect, useState, useCallback } from 'react';
 import { useParams } from 'next/navigation';
+import Link from 'next/link';
+import { AlertCircle, ArrowRight, Download, Loader2, RefreshCw } from 'lucide-react';
 import type { Document } from '@/lib/types';
 import { Button } from '@/components/ui/button';
-import { Badge } from '@/components/ui/badge';
-import { Download, FileSpreadsheet, FileText, Paperclip } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
-import { downloadFile, createAuthHeaders } from '@/lib/auth-utils';
+import { createAuthHeaders } from '@/lib/auth-utils';
 import { mapCategoryToFrontend } from '@/lib/document-category-mapping';
-import { DocumentOwnershipProvider } from '@/lib/document-ownership-context';
-import { OwnershipBadge } from '@/components/shared/document-management/ownership-badge';
-import { useDocumentConsultation } from '@/hooks/useDocumentConsultation';
-import { logger } from '@/lib/logger';
+import { DOSSIER_PIECES, pieceOf } from '@/lib/document-categories';
 import { DocumentRowsSkeleton, LoadingRegion } from '@/components/ui/loading-skeletons';
-
-const getFileIcon = (fileName?: string) => {
-  if (!fileName) return <Paperclip className="h-5 w-5 text-muted-foreground" />;
-  const extension = fileName.split('.').pop()?.toLowerCase();
-  switch (extension) {
-    case 'pdf':
-      return <FileText className="h-5 w-5 text-destructive" />;
-    case 'doc':
-    case 'docx':
-      return <FileText className="h-5 w-5 text-primary-text" />;
-    case 'xls':
-    case 'xlsx':
-      return <FileSpreadsheet className="h-5 w-5 text-success" />;
-    default:
-      return <Paperclip className="h-5 w-5 text-muted-foreground" />;
-  }
-};
-
-const formatFileSize = (bytes?: number): string => {
-  if (bytes === undefined) return '';
-  if (bytes === 0) return '0 Bytes';
-  const k = 1024;
-  const sizes = ['Bytes', 'KB', 'MB', 'GB', 'TB'];
-  const i = Math.floor(Math.log(bytes) / Math.log(k));
-  return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
-};
+import { FileRow, FileRowList } from '@/components/shared/file-upload';
+import { downloadFailureMessage, fetchFile, saveBlob } from '@/components/shared/dao-documents-v2/preview-shared';
 
 interface DaoDocumentListProps {
-  title?: string;
-  documents?: Document[]; // Add documents prop
+  /** Heading over the list; null when the container already names it (a dialog title). */
+  title?: string | null;
+  /** The DAO's documents; fetched for the DAO of the page's id when omitted. */
+  documents?: Document[];
+  /** The DAO's page, where its documents are read and managed. */
+  daoHref?: string;
 }
 
-function DaoDocumentListContent({
-  title = 'Documents',
-  documents: propDocuments,
-}: DaoDocumentListProps) {
+const order = (d: Document) => DOSSIER_PIECES.findIndex(p => p.category === d.category);
+
+export function DaoDocumentList({ title = 'Documents', documents: propDocuments, daoHref }: DaoDocumentListProps) {
   const params = useParams<{ id: string }>();
   const daoId = params?.id;
-  const [documents, setDocuments] = useState<Document[] | null>(propDocuments || null);
-  const [isLoading, setIsLoading] = useState<boolean>(!propDocuments); // Not loading if documents are provided
+  const [documents, setDocuments] = useState<Document[] | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [attempt, setAttempt] = useState(0);
+  const [downloading, setDownloading] = useState<string | null>(null);
   const { toast } = useToast();
 
-  // Document consultation tracking
-  const { markAsConsulted } = useDocumentConsultation(daoId || '');
+  const normalize = useCallback(
+    (docs: Document[]) =>
+      docs
+        .map(doc => ({ ...doc, category: doc.category ? mapCategoryToFrontend(doc.category) : 'Autre' }))
+        // in dossier order: the required pieces first, as in the dossier
+        .sort((a, b) => order(a) - order(b)),
+    []
+  );
 
-  // Function to normalize document categories from backend to frontend
-  const normalizeDocumentCategories = useCallback((docs: Document[]): Document[] => {
-    return docs.map(doc => ({
-      ...doc,
-      category: doc.category ? mapCategoryToFrontend(doc.category) : undefined,
-    }));
-  }, []);
-
-  const handleDownload = async (doc: Document) => {
-    if (!doc.id && (!doc.url || doc.url === '#')) {
-      toast({
-        variant: 'destructive',
-        title: 'Erreur de téléchargement',
-        description: 'Ce document n’est pas disponible pour le téléchargement.',
-      });
+  useEffect(() => {
+    if (propDocuments) {
+      setDocuments(normalize(propDocuments));
       return;
     }
-
-    const downloadUrl = doc.id ? `/api/documents/${doc.id}/download` : doc.url!;
-    const filename = doc.name || 'document';
-
-    const success = await downloadFile(downloadUrl, filename, {
-      onError: error => {
-        logger.error('Download error:', error);
-        toast({
-          variant: 'destructive',
-          title: 'Échec du téléchargement',
-          description: error,
+    let live = true;
+    setDocuments(null);
+    setError(null);
+    (async () => {
+      try {
+        if (!daoId) throw new Error('Le DAO n’est pas indiqué dans l’adresse de la page.');
+        const res = await fetch(`/api/documents/dao/${encodeURIComponent(daoId)}`, {
+          credentials: 'include',
+          headers: { 'content-type': 'application/json', ...createAuthHeaders() },
         });
+        if (res.status === 401) throw new Error('Votre session a expiré : reconnectez-vous.');
+        if (res.status === 403) throw new Error('Vous n’avez pas accès aux documents de ce DAO.');
+        if (!res.ok) throw new Error('Le serveur n’a pas pu fournir la liste des documents.');
+        const json = await res.json();
+        if (live) setDocuments(normalize(Array.isArray(json) ? json : (json?.data ?? [])));
+      } catch (e) {
+        if (live) setError(e instanceof TypeError ? 'La connexion a été interrompue.' : (e as Error).message);
+      }
+    })();
+    return () => {
+      live = false;
+    };
+  }, [daoId, propDocuments, normalize, attempt]);
 
-        // Fallback: try opening in new tab for external URLs
-        if (!doc.id && doc.url && doc.url !== '#') {
-          try {
-            window.open(doc.url, '_blank', 'noopener,noreferrer');
-          } catch {
-            // Silent fail if popup blocked
-          }
-        }
-      },
-    });
-
-    if (success) {
-      // Mark document as consulted when successfully downloaded
-      markAsConsulted(doc.id || doc.name || '', 'downloaded');
-      toast({
-        title: 'Téléchargement lancé',
-        description: `Le téléchargement de ${filename} a démarré.`,
-      });
+  const download = async (doc: Document) => {
+    if (!doc.id) {
+      toast({ variant: 'destructive', title: 'Téléchargement impossible', description: 'Ce document n’a pas de fichier enregistré.' });
+      return;
+    }
+    setDownloading(doc.id);
+    try {
+      saveBlob(await fetchFile({ id: doc.id }), doc.name);
+    } catch (e) {
+      toast({ variant: 'destructive', title: 'Téléchargement impossible', description: downloadFailureMessage(e, doc.name) });
+    } finally {
+      setDownloading(null);
     }
   };
-  useEffect(() => {
-    // If documents are provided via props, use them directly
-    if (propDocuments) {
-      const normalizedData = normalizeDocumentCategories(propDocuments);
-      setDocuments(normalizedData);
-      setIsLoading(false);
-      return;
-    }
 
-    // Only fetch from API if no documents are provided and we have a daoId
-    let isMounted = true;
-    const loadDocuments = async () => {
-      setIsLoading(true);
-      setError(null);
-      try {
-        if (!daoId) {
-          throw new Error('DAO id manquant dans le chemin');
-        }
+  const heading = title && <h4 className="text-sm font-medium text-muted-foreground">{title}</h4>;
 
-        const authHeaders = createAuthHeaders();
-        const response = await fetch(`/api/documents/dao/${daoId}`, {
-          credentials: 'include',
-          headers: {
-            'content-type': 'application/json',
-            ...authHeaders,
-          },
-        });
-
-        if (!response.ok) {
-          if (response.status === 401) {
-            throw new Error('Non autorisé. Veuillez vous connecter.');
-          }
-
-          // Try to get error message from response
-          let errorMessage = `Failed to load documents (${response.status})`;
-          try {
-            const errorData = await response.json();
-            if (errorData?.error?.message) {
-              errorMessage = errorData.error.message;
-            }
-          } catch {
-            // Use default error message
-          }
-
-          throw new Error(errorMessage);
-        }
-
-        const json = await response.json();
-        const data: Document[] = Array.isArray(json) ? json : (json?.data ?? []);
-        const normalizedData = normalizeDocumentCategories(data);
-        if (isMounted) setDocuments(normalizedData);
-      } catch (err) {
-        if (isMounted) setError(err instanceof Error ? err.message : 'Unknown error');
-      } finally {
-        if (isMounted) setIsLoading(false);
-      }
-    };
-
-    loadDocuments();
-    return () => {
-      isMounted = false;
-    };
-  }, [daoId, propDocuments, normalizeDocumentCategories]);
-
-  if (isLoading) {
-    return (
-      <div>
-        <h4 className="text-sm font-medium text-muted-foreground">{title}</h4>
-        <LoadingRegion label="Chargement des documents" className="mt-2">
+  return (
+    <div className="space-y-2">
+      {heading}
+      {error ? (
+        <div role="alert" className="flex flex-wrap items-center gap-3 rounded-md bg-destructive-subtle px-3 py-2 text-sm">
+          <AlertCircle className="h-4 w-4 shrink-0 text-destructive" aria-hidden />
+          <span className="min-w-0 flex-1">Impossible de charger les documents. {error}</span>
+          <Button size="sm" variant="outline" onClick={() => setAttempt(a => a + 1)}>
+            <RefreshCw /> Réessayer
+          </Button>
+        </div>
+      ) : documents === null ? (
+        <LoadingRegion label="Chargement des documents">
           <DocumentRowsSkeleton count={3} />
         </LoadingRegion>
-      </div>
-    );
-  }
-
-  if (error) {
-    return (
-      <div>
-        <h4 className="text-sm font-medium text-muted-foreground">{title}</h4>
-        <p className="text-sm text-destructive mt-2">Erreur: {error}</p>
-      </div>
-    );
-  }
-
-  if (!documents || documents.length === 0) {
-    return (
-      <div>
-        <h4 className="text-sm font-medium text-muted-foreground">{title}</h4>
-        <p className="text-sm text-muted-foreground mt-2">Aucun document attaché.</p>
-      </div>
-    );
-  }
-
-  return (
-    <div>
-      <h4 className="text-sm font-medium text-muted-foreground">{title}</h4>
-      <div className="mt-2 space-y-2 rounded-md border p-2">
-        {documents.map(doc => (
-          <div
-            key={doc.id || doc.name}
-            className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between border-b pb-2 last:border-b-0 last:pb-0"
-          >
-            <div className="flex min-w-0 items-center gap-3">
-              <div className="shrink-0">{getFileIcon(doc.name)}</div>
-              <div className="min-w-0">
-                <p className="truncate text-sm font-medium">{doc.name}</p>
-                <p className="text-xs text-muted-foreground">{formatFileSize(doc.size)}</p>
-              </div>
-            </div>
-            <div className="flex flex-wrap items-center gap-2 sm:gap-3">
-              <Badge variant="outline" className="shrink-0 hidden sm:inline-flex">
-                {doc.category || 'Autre'}
-              </Badge>
-              <OwnershipBadge document={doc} variant="compact" className="shrink-0 hidden md:inline-flex" />
-              {/* Validation Control commented out as requested */}
-              {/* {showValidation && (
-                <div className="shrink-0">
-                  <DocumentValidationControl 
-                    document={doc}
-                    projectId={daoId || ''}
-                    compact={true}
-                  />
-                </div>
-              )} */}
-              <Button variant="ghost" size="icon" className="h-8 w-8 shrink-0" onClick={() => handleDownload(doc)}>
-                <Download className="h-4 w-4" />
-                <span className="sr-only">Télécharger {doc.name}</span>
-              </Button>
-            </div>
-          </div>
-        ))}
-      </div>
+      ) : documents.length === 0 ? (
+        <p className="text-sm text-muted-foreground">Aucun document joint.</p>
+      ) : (
+        <FileRowList aria-label={title ?? 'Documents'}>
+          {documents.map(doc => (
+            <FileRow
+              key={doc.id || doc.name}
+              name={doc.name}
+              size={doc.size}
+              mime={doc.type}
+              prefix={doc.description ? `${pieceOf(doc.category).label} · ${doc.description}` : pieceOf(doc.category).label}
+              actions={
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  className="h-8 w-8"
+                  title="Télécharger"
+                  aria-label={`Télécharger ${doc.name}`}
+                  disabled={downloading === doc.id}
+                  onClick={() => void download(doc)}
+                >
+                  {downloading === doc.id ? <Loader2 className="animate-spin" /> : <Download />}
+                </Button>
+              }
+            />
+          ))}
+        </FileRowList>
+      )}
+      {daoHref && (
+        <Button asChild variant="link" size="sm" className="h-auto px-0">
+          <Link href={daoHref}>
+            Lire et gérer les documents dans le dossier <ArrowRight aria-hidden />
+          </Link>
+        </Button>
+      )}
     </div>
-  );
-}
-
-/**
- * DaoDocumentList component with ownership features
- * Wraps the content with DocumentOwnershipProvider to enable ownership functionality
- */
-export function DaoDocumentList(props: DaoDocumentListProps) {
-  return (
-    <DocumentOwnershipProvider>
-      <DaoDocumentListContent {...props} />
-    </DocumentOwnershipProvider>
   );
 }

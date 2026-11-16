@@ -1208,6 +1208,7 @@ Bloc B
 [button: Ajouter l’attributaire]
 [button: Infructueux]
 [button: Passer à la contractualisation (disabled)]
+Vaut jugement définitif : les attributions ne pourront plus être corrigées.
 [button: Marquer l’appel d’offres comme infructueux]",
     "steps": {
       "Ajouter l’attributaire": {
@@ -1525,6 +1526,7 @@ Bloc B
 [button: Ajouter l’attributaire]
 [button: Infructueux]
 [button: Passer à la contractualisation (disabled)]
+Vaut jugement définitif : les attributions ne pourront plus être corrigées.
 [button: Marquer l’appel d’offres comme infructueux]",
     "steps": {
       "Ajouter l’attributaire": {
@@ -1847,6 +1849,7 @@ Bloc B
 [button: Ajouter l’attributaire]
 [button: Infructueux]
 [button: Passer à la contractualisation (disabled)]
+Vaut jugement définitif : les attributions ne pourront plus être corrigées.
 [button: Marquer l’appel d’offres comme infructueux]",
     "steps": {
       "Ajouter l’attributaire": {
@@ -2232,6 +2235,7 @@ Bloc B
 [button: Ajouter l’attributaire]
 [button: Infructueux]
 [button: Passer à la contractualisation (disabled)]
+Vaut jugement définitif : les attributions ne pourront plus être corrigées.
 [button: Marquer l’appel d’offres comme infructueux]",
     "steps": {
       "Ajouter l’attributaire": {
@@ -2622,6 +2626,7 @@ Bloc B
 [button: Ajouter l’attributaire]
 [button: Infructueux]
 [button: Passer à la contractualisation (disabled)]
+Vaut jugement définitif : les attributions ne pourront plus être corrigées.
 [button: Marquer l’appel d’offres comme infructueux]",
     "steps": {
       "Ajouter l’attributaire": {
@@ -3059,6 +3064,7 @@ Bloc B
 [button: Ajouter l’attributaire]
 [button: Infructueux]
 [button: Passer à la contractualisation (disabled)]
+Vaut jugement définitif : les attributions ne pourront plus être corrigées.
 [button: Marquer l’appel d’offres comme infructueux]",
     "steps": {
       "Ajouter l’attributaire": {
@@ -3990,6 +3996,7 @@ Joint
 La publication est possible.
 Accord DG.pdf
 PDF
+[button: Télécharger Accord DG.pdf]
 [button: Signer l’appel d’offres]",
     "steps": {
       "Signer l’appel d’offres": {
@@ -4012,6 +4019,11 @@ Entre le 03/02/2026 et aujourd’hui.
         "sent": [],
         "toasts": [],
       },
+      "Télécharger Accord DG.pdf": {
+        "calls": {},
+        "sent": [],
+        "toasts": [],
+      },
     },
   },
   "withFieldsFilled": {
@@ -4023,6 +4035,7 @@ Joint
 La publication est possible.
 Accord DG.pdf
 PDF
+[button: Télécharger Accord DG.pdf]
 [button: Signer l’appel d’offres]",
     "steps": {
       "Signer l’appel d’offres": {
@@ -4042,6 +4055,11 @@ Entre le 03/02/2026 et aujourd’hui.
 [button: Annuler]
 [button: Signer l’appel d’offres]
 [button: Fermer]",
+        "sent": [],
+        "toasts": [],
+      },
+      "Télécharger Accord DG.pdf": {
+        "calls": {},
         "sent": [],
         "toasts": [],
       },

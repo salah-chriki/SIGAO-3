@@ -93,6 +93,24 @@ test.describe('Consultation SIGAO', () => {
     await expect(page.getByText('1 point pour cette étape.')).toBeVisible();
     await next(page);
 
+    // Documents du dossier: each rule SIGAO applies today is stated in its question, with « Je ne sais pas »
+    await expect(stepTitle(page)).toHaveText('Documents du dossier');
+    await expectNoNewA11yViolations(page, 'sm/consultation-documents', testInfo);
+    await page.getByRole('group', { name: /présentes avant que le dossier soit soumis/ }).getByLabel('Note de présentation').check();
+    await choose(page, /encore être ajoutée après la soumission/, 'Oui');
+    await choose(page, /accord du DG avant la publication/, 'Oui');
+    await page.getByRole('group', { name: /examine-t-il une par une/ }).getByLabel('Toutes les pièces').check();
+    await choose(page, /conforme avec réserves/, 'Je ne sais pas');
+    await choose(page, /motifs proposés pour une pièce non conforme/, 'Oui');
+    await expect(
+      page.getByRole('group', { name: /déposer une nouvelle version/ }).getByLabel(/Seulement la personne qui l’a déposée \(règle actuelle\)/)
+    ).toBeVisible();
+    await choose(page, /déposer une nouvelle version/, 'Toute personne du service qui prépare le dossier');
+    await choose(page, /signées ou visées/, 'Sur le portail des marchés publics (signature électronique)');
+    await choose(page, /fige ses documents/, 'Oui');
+    await choose(page, /calendrier de conservation/, 'Je ne sais pas');
+    await next(page);
+
     await expect(stepTitle(page)).toHaveText('Fonctionnalités manquantes');
     await next(page);
     await expect(stepTitle(page)).toHaveText('Suivi des DAO');

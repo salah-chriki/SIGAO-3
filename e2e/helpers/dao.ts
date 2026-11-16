@@ -115,6 +115,25 @@ export async function consultAllDocumentsViaUi(page: Page): Promise<void> {
     await dl.delete().catch(() => undefined);
   }
 
+  // per-version reviews (document versions, step 5): a validator decides on each piece before moving the DAO on.
+  // The workflow specs approve everything; the review screens have their own spec (document-reviews.spec.ts).
+  await approveAllDocumentsViaUi(page);
+
   // "Action", or "Action (à vous d’agir)" once the reads make it the user's turn
   await page.getByRole('tab', { name: /^Action/ }).click();
+}
+
+/** Decides « Conforme » on every piece the user may decide on (after reading it), in the Documents section. */
+export async function approveAllDocumentsViaUi(page: Page): Promise<void> {
+  const decide = page.getByRole('button', { name: /^Décider : / });
+  // the reviews load after the documents: give the first button a moment, then work through them
+  await decide.first().waitFor({ state: 'visible', timeout: 5_000 }).catch(() => undefined);
+  for (let left = await decide.count(); left > 0; left = await decide.count()) {
+    await decide.first().click();
+    const dialog = page.getByRole('dialog');
+    await dialog.getByRole('radio', { name: /^Conforme(?! avec)/ }).check();
+    await dialog.getByRole('button', { name: /Enregistrer la décision/ }).click();
+    await expect(dialog).toBeHidden({ timeout: 10_000 });
+    await expect(decide).toHaveCount(left - 1, { timeout: 10_000 });
+  }
 }

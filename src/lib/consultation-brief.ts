@@ -95,8 +95,12 @@ function codePointers(themes: string[], services: string[]): string[] {
     pointers.add('SIGAO-API/Utilities/AlertRules.cs — alerts (same who-must-act rules)');
     pointers.add('SIGAO-API/Services/BottleneckService.cs — « Délais et goulets » report');
   }
-  if (themes.includes('DOCUMENT'))
+  if (themes.includes('DOCUMENT')) {
     pointers.add('SIGAO-3/src/lib/required-documents-config.ts — documents required per stage');
+    pointers.add('SIGAO-API/Services/DossierPolicy.cs — pieces required, read and reviewed per stage, frozen stages (mirrored in SIGAO-3/src/lib/document-categories.ts)');
+    pointers.add('SIGAO-API/Services/DocumentReviewService.cs and ReviewGates.cs — per-version reviews and their stage rules (mirrored in SIGAO-3/src/lib/document-review.ts)');
+    pointers.add('SIGAO-API/Services/DossierArchiveService.cs — archive, manifest, retention category');
+  }
   if (themes.includes('INFORMATION'))
     pointers.add(
       'SIGAO-3/src/lib/dao-form.ts + SIGAO-API/Utilities/DaoInputRules.cs — dossier fields and their rules (change both)'

@@ -2,9 +2,10 @@
 
 import { useState } from 'react';
 import { Button } from '@/components/ui/button';
-import { FolderOpen, RefreshCw } from 'lucide-react';
+import { Download, FolderOpen, Loader2, RefreshCw } from 'lucide-react';
 import type { Document } from '@/lib/types';
-import { validateFile } from '@/lib/error-handling';
+import { fileProblem } from '@/components/shared/dao-documents-v2/file-kinds';
+import { downloadFailureMessage, fetchFile, saveBlob } from '@/components/shared/dao-documents-v2/preview-shared';
 import { uploadDocumentToDao } from '@/lib/standalone-document-upload-api';
 import { FileDropZone, FileRow, FileRowList } from '@/components/shared/file-upload';
 import { DG_APPROVAL_CATEGORY, isDgApprovalDocument } from './dg-approval';
@@ -35,7 +36,7 @@ export function DgApprovalCard({ documents, onGoToDocuments, daoId, onDocumentAd
     return (
       <DossierCheck title={TITLE} status="Joint" tone="success" description="La publication est possible.">
         <FileRowList aria-label="Accord du DG joint">
-          <FileRow name={agreement.name} size={agreement.size} mime={agreement.type} />
+          <AgreementRow agreement={agreement} />
         </FileRowList>
       </DossierCheck>
     );
@@ -66,6 +67,46 @@ export function DgApprovalCard({ documents, onGoToDocuments, daoId, onDocumentAd
   );
 }
 
+/** The joined agreement, with its download: the SM checks what was signed before publishing. */
+function AgreementRow({ agreement }: { agreement: Document }) {
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  return (
+    <FileRow
+      name={agreement.name}
+      size={agreement.size}
+      mime={agreement.type}
+      error={error}
+      className={error ? undefined : 'bg-card'}
+      actions={
+        agreement.id && (
+          <Button
+            size="icon"
+            variant="ghost"
+            className="h-8 w-8"
+            title="Télécharger"
+            aria-label={`Télécharger ${agreement.name}`}
+            disabled={busy}
+            onClick={async () => {
+              setBusy(true);
+              setError(null);
+              try {
+                saveBlob(await fetchFile({ id: agreement.id! }), agreement.name);
+              } catch (e) {
+                setError(downloadFailureMessage(e, agreement.name));
+              } finally {
+                setBusy(false);
+              }
+            }}
+          >
+            {busy ? <Loader2 className="animate-spin" /> : <Download />}
+          </Button>
+        )
+      }
+    />
+  );
+}
+
 /** `retry`: the upload failed (network, server); a file refused by validation is only removed */
 type Sending = { file: File; progress: number; error?: string; retry?: boolean };
 
@@ -73,9 +114,10 @@ function DgApprovalUpload({ daoId, onDocumentAdded }: { daoId: string; onDocumen
   const [sending, setSending] = useState<Sending | null>(null);
 
   async function send(file: File) {
-    const invalid = validateFile(file);
+    // same checks as the dossier's slots (extension, empty, 10 Mo): a dropped file skips the picker's filter
+    const invalid = fileProblem(file);
     if (invalid) {
-      setSending({ file, progress: 0, error: invalid.userMessage });
+      setSending({ file, progress: 0, error: invalid });
       return;
     }
     setSending({ file, progress: 0 });
@@ -88,7 +130,12 @@ function DgApprovalUpload({ daoId, onDocumentAdded }: { daoId: string; onDocumen
       onDocumentAdded({ ...document, category: DG_APPROVAL_CATEGORY });
       setSending(null);
     } catch (error) {
-      setSending({ file, progress: 0, error: error instanceof Error ? error.message : 'erreur inconnue', retry: true });
+      setSending({
+        file,
+        progress: 0,
+        error: error instanceof Error && error.message ? error.message : 'la connexion a été interrompue',
+        retry: true,
+      });
     }
   }
 

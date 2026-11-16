@@ -27,6 +27,7 @@ import { Separator } from '@/components/ui/separator';
 import { useProjectStore } from '@/stores/project-store';
 import { toast } from '@/hooks/use-toast';
 import { HISTORY_ACTIONS } from '@/lib/organization';
+import { awardDetails, judgementDetails } from '@/lib/award-history';
 import { useAuthStore } from '@/stores/auth-store';
 import { amountError, formatAmount, formatMAD, parseAmount } from '@/lib/format-amount';
 
@@ -105,6 +106,14 @@ export function NewAwardActions({ project }: NewAwardActionsProps) {
       .sort((a, b) => b.getTime() - a.getTime());
     return dates[0];
   }, [project.history]);
+
+  // One market per awardee (taxId), as handlePassToContractualization groups them
+  const contractualizationMarketCount = new Set(
+    lots.flatMap(lot => {
+      const bid = lot.bids?.find(b => b.id === lot.awardedBidId);
+      return bid ? [bid.taxId] : [];
+    })
+  ).size;
 
   const openContractualizationDialog = (open: boolean) => {
     setIsContractualizationDialogOpen(open);
@@ -371,7 +380,7 @@ export function NewAwardActions({ project }: NewAwardActionsProps) {
           actionDate: toApiDate(actionDate),
           userId: user?.id ?? '',
           action: HISTORY_ACTIONS.LOT_AWARDED,
-          details: `Le marché du lot ${lot.lotNumber} a été attribué à ${newBid.companyName}.`,
+          details: awardDetails(lot, newBid),
           stage: PROJECT_STAGES.AWARDING,
         },
       ],
@@ -455,6 +464,14 @@ export function NewAwardActions({ project }: NewAwardActionsProps) {
             actionDate: toApiDate(actionDate),
             userId: user?.id ?? '',
             action: HISTORY_ACTIONS.DEFINITIVE_JUDGEMENT,
+            details: judgementDetails(
+              lots.map(lot => ({
+                lot,
+                bid: lot.bids?.find(b => b.id === lot.awardedBidId),
+                unsuccessful: getLotStatus(lot) === 'unsuccessful',
+              })),
+              newMarkets.length
+            ),
             stage: PROJECT_STAGES.AWARDING,
           },
           {
@@ -877,25 +894,41 @@ export function NewAwardActions({ project }: NewAwardActionsProps) {
         onConfirm={({ date }) => handleMarkLotUnsuccessful(date ?? new Date())}
       />
 
-      <div className="flex flex-col gap-2 pt-2 sm:flex-row sm:items-center sm:justify-between">
-        <Button
-          size="lg"
-          disabled={!allLotsProcessed}
-          className="w-full sm:w-auto"
-          onClick={() => openContractualizationDialog(true)}
-        >
-          <FileSignature className="h-4 w-4" aria-hidden="true" />
-          Passer à la contractualisation
-        </Button>
+      <div className="flex flex-col gap-2 pt-2 sm:flex-row sm:items-start sm:justify-between">
+        {/* Passing to contracting records the definitive judgement: say so before the click, not only in the dialog */}
+        <div className="flex flex-col gap-1">
+          <Button
+            size="lg"
+            disabled={!allLotsProcessed}
+            className="w-full sm:w-auto"
+            aria-describedby="contractualization-hint"
+            onClick={() => openContractualizationDialog(true)}
+          >
+            <FileSignature className="h-4 w-4" aria-hidden="true" />
+            Passer à la contractualisation
+          </Button>
+          <p id="contractualization-hint" className="text-sm text-muted-foreground">
+            Vaut jugement définitif : les attributions ne pourront plus être corrigées.
+          </p>
+        </div>
         <DecisionDialog
           open={isContractualizationDialogOpen}
           onOpenChange={openContractualizationDialog}
-          title="Passer à la contractualisation ?"
-          description="Cette action va créer les marchés pour les lots attribués et passer le projet à l’étape de contractualisation."
-          confirmLabel="Passer à la contractualisation"
-          date={{ min: actionDateFloor(lastActionDate), max: new Date() }}
+          title="Prononcer le jugement définitif ?"
+          description="Passer à la contractualisation enregistre le jugement définitif de l’appel d’offres. Cette décision est définitive."
+          confirmLabel="Prononcer le jugement définitif"
+          date={{ label: 'Date du jugement définitif', min: actionDateFloor(lastActionDate), max: new Date() }}
           onConfirm={({ date }) => handlePassToContractualization(date ?? new Date())}
-        />
+        >
+          <ul className="list-disc space-y-1 pl-5 text-sm">
+            <li>Les attributions sont figées : aucun attributaire ne pourra plus être corrigé.</li>
+            <li>
+              {contractualizationMarketCount} marché{contractualizationMarketCount > 1 ? 's sont créés' : ' est créé'}{' '}
+              (un par attributaire), à l’étape de contractualisation.
+            </li>
+            <li>Le jugement définitif apparaît dans l’historique du dossier à la date choisie.</li>
+          </ul>
+        </DecisionDialog>
         <ActionDialogWithDate
           triggerButton={
             <Button size="lg" variant="destructive" className="w-full sm:w-auto">

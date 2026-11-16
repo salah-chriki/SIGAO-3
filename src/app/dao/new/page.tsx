@@ -12,7 +12,7 @@ import { Button } from '@/components/ui/button';
 import { Save, Send } from 'lucide-react';
 import { PageHeader } from '@/components/ui/page-header';
 import { useProjectMasterStore } from '@/stores/project-master-store';
-import { DocumentUploader } from '@/components/shared/document-uploader';
+import { DOCUMENTS_ADD_ID, DocumentUploader, missingAtCreation } from '@/components/shared/document-uploader';
 import type { DocumentUploaderRef } from '@/lib/types';
 import { useDirectionStore } from '@/stores/direction-store';
 import { useDivisionStore } from '@/stores/division-store';
@@ -30,8 +30,6 @@ import { withAuth } from '@/hooks/withAuth';
 import { DocumentOwnershipProvider } from '@/lib/document-ownership-context';
 import { parseApiDate, toApiDate } from '@/lib/formatDateTime';
 import { DaoFormFields } from './components';
-import { checkPhaseGating, getPhaseGatingWarningMessage } from '@/lib/phase-gating';
-import { DocumentChecklist } from '@/components/shared/document-checklist';
 import { useProjectsDataset } from '@/hooks/use-projects-dataset';
 import { useFormDraft } from '@/hooks/use-form-draft';
 import { DraftRestoreBanner, DraftSavedStatus } from '@/components/shared/form-draft-notice';
@@ -70,8 +68,11 @@ function NewDaoPage() {
   const [actionDateError, setActionDateError] = useState<string>();
   const [documents, setDocuments] = useState<Document[]>([]);
 
-  // Upload progress state
+  // Upload progress state, and which button started it (only that one says « Téléversement… »)
   const [isUploading, setIsUploading] = useState(false);
+  const [busyAction, setBusyAction] = useState<'draft' | 'submit' | null>(null);
+  /** The user tried to submit: the missing required pieces are then listed in the error summary. */
+  const [submitTried, setSubmitTried] = useState(false);
 
   // Field errors are shown only after the first save/submit attempt, then update live as the user fixes them.
   const [showErrors, setShowErrors] = useState(false);
@@ -140,7 +141,16 @@ function NewDaoPage() {
   const formValues = { title, description, lots, projectMasterId, launchDate, priority, nature, passationMode };
   // Field order matches the screen so the summary reads top to bottom.
   const formErrors = getDaoFormErrors(formValues);
-  const visibleErrors = showErrors ? formErrors : {};
+  const missingPieces = missingAtCreation(documents);
+  // the required pieces matter only to submit (a draft can be saved without them), so they join the summary after a
+  // submit attempt, last, like the documents on the screen
+  const documentErrors: Record<string, string> =
+    submitTried && missingPieces.length > 0
+      ? {
+          [DOCUMENTS_ADD_ID]: `Pour soumettre, joignez : ${missingPieces.map(p => p.label).join(', ')}.`,
+        }
+      : {};
+  const visibleErrors = { ...(showErrors ? formErrors : {}), ...documentErrors };
 
   /** The project as the API expects it: trimmed text, amounts as numbers, the calendar day of the launch date. */
   const createProjectBaseData = (): Omit<Project, 'id' | 'createdAt' | 'updatedAt' | 'history'> | null => {
@@ -183,6 +193,7 @@ function NewDaoPage() {
     if (!projectData || !currentUser) return;
 
     setIsLoading(true);
+    setBusyAction('draft');
     const files = documentUploaderRef.current?.getFileObjects() || [];
     const categories = documentUploaderRef.current?.getDocumentCategories() || [];
 
@@ -224,6 +235,7 @@ function NewDaoPage() {
     } finally {
       setIsLoading(false);
       setIsUploading(false);
+      setBusyAction(null);
     }
   };
 
@@ -234,32 +246,16 @@ function NewDaoPage() {
     const files = documentUploaderRef.current?.getFileObjects() || [];
     const categories = documentUploaderRef.current?.getDocumentCategories() || [];
 
-    // Enforce Phase Gating to ensure all required documents for ELABORATION are uploaded
-    const fakeDocuments: Document[] = categories.map((cat, idx) => ({
-      name: files[idx]?.name || `doc-${idx}`,
-      category: cat,
-      url: '',
-      size: files[idx]?.size || 0,
-    }));
-    // Automatically consider author's newly uploaded documents as consulted
-    const consultedIds = new Set(fakeDocuments.map(d => d.name));
-    const gatingCheck = checkPhaseGating(
-      fakeDocuments,
-      PROJECT_STAGES.ELABORATION,
-      consultedIds,
-      new Map(),
-      currentUser.id
-    );
-    if (!gatingCheck.canAdvance) {
-      toast({
-        title: 'Documents manquants',
-        description: getPhaseGatingWarningMessage(gatingCheck, PROJECT_STAGES.ELABORATION),
-        duration: 10000,
-      });
+    // checked before the dialog opens (validateBeforeAction); kept here in case the files changed since
+    if (missingAtCreation(categories.map(category => ({ category }))).length > 0) {
+      setIsSubmitDialogOpen(false);
+      setSubmitTried(true);
+      focusErrorSummary(errorSummaryRef);
       return;
     }
 
     setIsLoading(true);
+    setBusyAction('submit');
     try {
       const newProject: Project = {
         ...projectData,
@@ -310,6 +306,7 @@ function NewDaoPage() {
     } finally {
       setIsLoading(false);
       setIsUploading(false);
+      setBusyAction(null);
     }
   };
 
@@ -345,9 +342,11 @@ function NewDaoPage() {
   };
 
   /** Shows the error summary and moves focus to it when the form is incomplete (WCAG 3.3.1). */
-  const validateBeforeAction = (): boolean => {
-    if (Object.keys(formErrors).length === 0) return true;
-    setShowErrors(true);
+  const validateBeforeAction = ({ submit = false } = {}): boolean => {
+    setSubmitTried(submit);
+    const piecesMissing = submit && missingPieces.length > 0;
+    if (Object.keys(formErrors).length === 0 && !piecesMissing) return true;
+    if (Object.keys(formErrors).length > 0) setShowErrors(true);
     focusErrorSummary(errorSummaryRef);
     return false;
   };
@@ -415,21 +414,13 @@ function NewDaoPage() {
                   <h3 id="dao-new-documents" className="text-sm font-medium">
                     Documents attachés
                   </h3>
-                  {/* 8 px under the heading, 16 px between the drop zone and the checklist (its mt-4 was cancelled by space-y) */}
-                  <div className="space-y-4">
-                    <DocumentUploader
-                      ref={documentUploaderRef}
-                      documents={documents}
-                      setDocuments={setDocuments}
-                    />
-                    <DocumentChecklist
-                      documents={documents}
-                      currentStage={PROJECT_STAGES.ELABORATION}
-                      projectId=""
-                      className="border-none bg-muted"
-                      currentUserId={currentUser?.id}
-                    />
-                  </div>
+                  <DocumentUploader
+                    ref={documentUploaderRef}
+                    documents={documents}
+                    setDocuments={setDocuments}
+                    disabled={isFormDisabled}
+                    showMissing={submitTried}
+                  />
                 </section>
               </CardContent>
               <CardFooter className="flex-wrap justify-end gap-4">
@@ -438,20 +429,20 @@ function NewDaoPage() {
                 </div>
                 <Button variant="secondary" type="submit" loading={isFormDisabled}>
                   {!isFormDisabled && <Save aria-hidden="true" />}
-                  {isUploading ? 'Téléversement…' : 'Enregistrer en brouillon'}
+                  {isUploading && busyAction === 'draft' ? 'Téléversement…' : 'Enregistrer en brouillon'}
                 </Button>
                 <Button
                   type="button"
                   loading={isFormDisabled}
                   onClick={() => {
-                    if (!validateBeforeAction()) return;
+                    if (!validateBeforeAction({ submit: true })) return;
                     setActionDate(new Date());
                     setActionDateError(undefined);
                     setIsSubmitDialogOpen(true);
                   }}
                 >
                   {!isFormDisabled && <Send aria-hidden="true" />}
-                  {isUploading ? 'Téléversement…' : 'Soumettre pour validation'}
+                  {isUploading && busyAction === 'submit' ? 'Téléversement…' : 'Soumettre pour validation'}
                 </Button>
               </CardFooter>
             </Card>

@@ -5,6 +5,7 @@ exports[`documents the project does not carry > CE: fetched and used by the cons
   "reason": "Consultez encore 1 document pour pouvoir décider.",
   "requests": [
     "GET /api/documents/dao/p1",
+    "GET /api/documents/dao/p1/reviews",
   ],
   "sent": [],
   "validateDisabled": true,
@@ -16,6 +17,7 @@ exports[`documents the project does not carry > CE: the fetch fails: the gate re
   "reason": "Les documents n’ont pas pu être chargés : rechargez la page pour pouvoir décider.",
   "requests": [
     "GET /api/documents/dao/p1",
+    "GET /api/documents/dao/p1/reviews",
   ],
   "sent": [],
   "validateDisabled": true,

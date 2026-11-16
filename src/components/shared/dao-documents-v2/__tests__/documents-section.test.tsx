@@ -64,6 +64,10 @@ let reads: string[] = [];
 const posted: string[] = [];
 let events: unknown[] | null = null;
 let listRequests = 0;
+/** The dossier's reviews as GET /api/documents/dao/{id}/reviews answers (null: 404, no reviews shown). */
+let reviews: unknown = null;
+const decisions: unknown[] = [];
+const answers: unknown[] = [];
 
 function mockApi() {
   vi.stubGlobal(
@@ -78,6 +82,17 @@ function mockApi() {
         reads.push(id);
         return new Response(JSON.stringify({ data: {} }), { status: 200 });
       }
+      if (url.endsWith('/reviews') && (!init?.method || init.method === 'GET'))
+        return reviews ? new Response(JSON.stringify({ data: reviews }), { status: 200 }) : new Response('{}', { status: 404 });
+      if (url.endsWith('/reviews') && init?.method === 'POST') {
+        decisions.push(JSON.parse(String(init.body)));
+        return new Response(JSON.stringify({ data: {} }), { status: 201 });
+      }
+      if (url.includes('/findings/') && init?.method === 'POST') {
+        answers.push(JSON.parse(String(init.body)));
+        return new Response(JSON.stringify({ data: {} }), { status: 200 });
+      }
+      if (url.endsWith('/versions')) return new Response('{}', { status: 404 });
       if (url.startsWith('/api/documents/dao/')) {
         listRequests += 1;
         return new Response(JSON.stringify({ data: documents }), { status: 200 });
@@ -106,6 +121,9 @@ beforeEach(() => {
   patches.length = 0;
   events = null;
   listRequests = 0;
+  reviews = null;
+  decisions.length = 0;
+  answers.length = 0;
   failReads = false;
   downloadStatus = 200;
   pdfOpenError = null;
@@ -242,14 +260,17 @@ describe('DocumentsSection: finding and fixing the right file', () => {
     await userEvent.click(await screen.findByRole('button', { name: 'Autres actions : CPS.docx' }));
     await userEvent.click(await screen.findByRole('menuitem', { name: /Renommer/ }));
     const dialog = await screen.findByRole('dialog');
-    const input = within(dialog).getByLabelText('Nom du fichier');
+    const input = within(dialog).getByLabelText(/^Nom du fichier/);
     expect(input).toHaveValue('CPS');
     expect(within(dialog).getByText('.docx')).toBeInTheDocument();
 
     await userEvent.clear(input);
     await userEvent.type(input, 'CPS/final');
     expect(within(dialog).getByText(/ne peut pas contenir/)).toBeInTheDocument();
-    expect(within(dialog).getByRole('button', { name: /Enregistrer/ })).toBeDisabled();
+    // the button stays usable (the app's form rule) but sends nothing while the name is invalid
+    await userEvent.click(within(dialog).getByRole('button', { name: /Enregistrer/ }));
+    expect(patches).toEqual([]);
+    expect(input).toHaveAttribute('aria-invalid', 'true');
 
     await userEvent.clear(input);
     await userEvent.type(input, 'CPS final');
@@ -471,7 +492,7 @@ describe('DocumentsSection: sending files', () => {
 
     expect(await screen.findByText('CPS.docx')).toBeInTheDocument();
     expect(screen.getByText('Version 2')).toBeInTheDocument();
-    expect(screen.getAllByText(/K\. Alaoui/)).toHaveLength(2); // the uploader is kept
+    expect(screen.getAllByText(/déposé par vous/)).toHaveLength(2); // the uploader is kept (the user's own files say « vous »)
     expect(screen.queryByText('Chargement des documents')).not.toBeInTheDocument();
     expect(listRequests).toBe(1);
   });
@@ -512,7 +533,7 @@ describe('document history', () => {
     expect(lines[2]).toContain('Version 1, remplacée depuis');
     expect(lines[2]).toContain('F. Idrissi (SM)');
     expect(lines[3]).toContain('Fichier déposé');
-    expect(within(dialog).getByText(/Version actuelle : 2/)).toBeInTheDocument();
+    expect(within(dialog).getByText(/2 versions du fichier/)).toBeInTheDocument();
   });
 
   it('names a move between pieces, and falls back to the document for a deposit recorded nowhere else', async () => {
@@ -682,5 +703,167 @@ describe('preview rendering helpers', () => {
     expect(columnName(1)).toBe('A');
     expect(columnName(27)).toBe('AA');
     expect(columnName(52)).toBe('AZ');
+  });
+});
+
+describe('per-version reviews (document versions, step 5)', () => {
+  beforeEach(() => {
+    // Radix's radio group measures itself; jsdom has no ResizeObserver
+    globalThis.ResizeObserver ??= class {
+      observe() {}
+      unobserve() {}
+      disconnect() {}
+    } as unknown as typeof ResizeObserver;
+  });
+
+  const piece = (id: string, state: string | null, over: Record<string, unknown> = {}) => ({
+    documentId: id,
+    name: 'CPS.pdf',
+    category: 'Cps',
+    currentVersion: 1,
+    reviewedHere: true,
+    requiredHere: true,
+    state,
+    openFindings: 0,
+    ...over,
+  });
+  const dossier = (stage: string, documents: unknown[], over: Record<string, unknown> = {}) => ({
+    stage,
+    reviewStage: true,
+    reviewerRole: 'SM',
+    reviewsRequired: true,
+    documents,
+    reviews: [],
+    missing: [],
+    ...over,
+  });
+  const rejectedV1 = {
+    id: 'r1',
+    documentId: 'c1',
+    version: 1,
+    stage: 'VALIDATION_SM',
+    decision: 'rejected',
+    reviewerId: 'sm',
+    reviewerName: 'S. Marché',
+    at: '2026-11-16T09:00:00Z',
+    findings: [
+      {
+        id: 'f1',
+        kind: 'motif',
+        documentId: 'c1',
+        version: 1,
+        stage: 'VALIDATION_SM',
+        category: 'incomplete',
+        categoryLabel: 'Pièce incomplète',
+        reference: 'Art. 5',
+        text: 'Le délai d’exécution manque.',
+        createdByName: 'S. Marché',
+        at: '2026-11-16T09:00:00Z',
+      },
+    ],
+  };
+
+  it('the reviewer decides on a read version, and « non conforme » needs a motif', async () => {
+    documents = [doc('c1', 'CPS.pdf', 'Cps')];
+    reads = ['c1'];
+    reviews = dossier('VALIDATION_SM', [piece('c1', 'pending')]);
+    render(<DocumentsSection project={project('VALIDATION_SM')} user={user('sm', 'SM')} canEdit={false} />);
+
+    expect(await screen.findByText('En attente d’examen')).toBeInTheDocument();
+    await userEvent.click(await screen.findByRole('button', { name: 'Décider : CPS.pdf' }));
+    const dialog = await screen.findByRole('dialog');
+    await userEvent.click(within(dialog).getByRole('radio', { name: /^Non conforme/ }));
+    await userEvent.click(within(dialog).getByRole('button', { name: /Enregistrer la décision/ }));
+    expect(within(dialog).getByText('Écrivez au moins 5 caractères.')).toBeInTheDocument();
+    expect(decisions).toHaveLength(0);
+
+    await userEvent.type(within(dialog).getByRole('textbox', { name: /^Motif/ }), 'Le délai manque.');
+    await userEvent.click(within(dialog).getByRole('button', { name: /Enregistrer la décision/ }));
+    await waitFor(() =>
+      expect(decisions).toEqual([{ version: 1, decision: 'rejected', findings: [{ category: 'incomplete', text: 'Le délai manque.' }] }])
+    );
+  });
+
+  it('offers no decision before the version is read', async () => {
+    documents = [doc('c1', 'CPS.pdf', 'Cps')];
+    reviews = dossier('VALIDATION_SM', [piece('c1', 'pending')]);
+    render(<DocumentsSection project={project('VALIDATION_SM')} user={user('sm', 'SM')} canEdit={false} />);
+    expect(await screen.findByText('En attente d’examen')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Décider : CPS.pdf' })).not.toBeInTheDocument();
+    expect(screen.getByText(/0 sur 1 pièces examinées/)).toBeInTheDocument();
+  });
+
+  it('the badge says the decision in words, with an icon, not by colour alone', async () => {
+    documents = [doc('c1', 'CPS.pdf', 'Cps')];
+    reviews = dossier('VALIDATION_SM', [piece('c1', 'rejected', { decidedBy: 'S. Marché' })], { reviews: [rejectedV1] });
+    render(<DocumentsSection project={project('VALIDATION_SM')} user={user('ce', 'CE')} canEdit={false} />);
+    const badge = await screen.findByText('Non conforme');
+    expect(badge.querySelector('svg')).not.toBeNull();
+    expect(screen.getByText('Le délai d’exécution manque.')).toBeInTheDocument();
+  });
+
+  it('the editor answers a motif only once a new version is in', async () => {
+    documents = [doc('c1', 'CPS.pdf', 'Cps')];
+    reviews = dossier('ELABORATION', [piece('c1', null, { reviewedHere: false })], {
+      reviewStage: false,
+      reviewerRole: null,
+      reviews: [rejectedV1],
+    });
+    const first = render(<DocumentsSection project={project('ELABORATION')} user={user('st', 'ST')} canEdit />);
+    expect(await screen.findByText(/Déposez une nouvelle version/)).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Répondre' })).not.toBeInTheDocument();
+    first.unmount();
+
+    documents = [doc('c1', 'CPS.pdf', 'Cps', { fileVersion: 2 })];
+    render(<DocumentsSection project={project('ELABORATION')} user={user('st', 'ST')} canEdit />);
+    await userEvent.click(await screen.findByRole('button', { name: 'Répondre' }));
+    await userEvent.type(screen.getByRole('textbox', { name: /Ce qui a été corrigé/ }), 'Délai ajouté à l’article 5.');
+    await userEvent.click(screen.getByRole('button', { name: /Enregistrer la réponse/ }));
+    await waitFor(() => expect(answers).toEqual([{ text: 'Délai ajouté à l’article 5.' }]));
+  });
+
+  it('the uploader gets the upload button in the point; a colleague is told who can replace the file', async () => {
+    documents = [doc('c1', 'CPS.pdf', 'Cps')];
+    const editing = (userId: string) => {
+      reviews = dossier('ELABORATION', [piece('c1', null, { reviewedHere: false })], {
+        reviewStage: false,
+        reviewerRole: null,
+        reviews: [rejectedV1],
+      });
+      return render(<DocumentsSection project={project('ELABORATION')} user={user(userId, 'ST')} canEdit />);
+    };
+
+    const owner = editing('st');
+    const button = await screen.findByRole('button', { name: /Déposer une nouvelle version/ });
+    const click = vi.spyOn(HTMLInputElement.prototype, 'click').mockImplementation(() => {});
+    await userEvent.click(button);
+    expect(click).toHaveBeenCalled(); // the file picker opens, for one file
+    click.mockRestore();
+    owner.unmount();
+
+    editing('st-2');
+    expect(await screen.findByText(/Seul K\. Alaoui, qui a déposé ce fichier, peut en déposer une nouvelle version\./)).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Déposer une nouvelle version/ })).not.toBeInTheDocument();
+  });
+
+  it('a withdrawal always asks why', async () => {
+    documents = [doc('c1', 'CPS.pdf', 'Cps')];
+    render(<DocumentsSection project={project('ELABORATION')} user={user('st', 'ST')} canEdit />);
+    await userEvent.click(await screen.findByRole('button', { name: 'Autres actions : CPS.pdf' }));
+    await userEvent.click(await screen.findByRole('menuitem', { name: /Retirer du dossier/ }));
+    const dialog = await screen.findByRole('dialog');
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Retirer du dossier' }));
+    expect(within(dialog).getByText('Indiquez le motif (5 caractères au moins).')).toBeInTheDocument();
+    expect(vi.mocked(fetch).mock.calls.some(([, init]) => init?.method === 'DELETE')).toBe(false);
+
+    await userEvent.type(within(dialog).getByRole('textbox', { name: /Motif du retrait/ }), 'Doublon du CPS');
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Retirer du dossier' }));
+    await waitFor(() =>
+      expect(
+        vi.mocked(fetch).mock.calls.some(
+          ([u, init]) => init?.method === 'DELETE' && String(u) === '/api/documents/c1?reason=Doublon%20du%20CPS'
+        )
+      ).toBe(true)
+    );
   });
 });

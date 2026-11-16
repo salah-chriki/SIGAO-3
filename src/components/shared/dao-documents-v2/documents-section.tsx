@@ -11,6 +11,8 @@ import { useParams } from 'next/navigation';
 import {
   AlertCircle,
   CircleDashed,
+  ClipboardCheck,
+  Flag,
   Download,
   Eye,
   History,
@@ -47,6 +49,7 @@ import {
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
+import { FormField } from '@/components/ui/form-field';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { useToast } from '@/hooks/use-toast';
 import { useDocumentConsultation } from '@/hooks/useDocumentConsultation';
@@ -58,10 +61,14 @@ import type { EditableDaoDocumentsProps } from '../document-management/types';
 import { cn } from '@/lib/utils';
 import { matchesSearch, searchWords } from '@/lib/search-text';
 import { useDaoDocuments, type DossierDocument, type PendingUpload } from './use-dao-documents';
-import { PreviewDialog, fetchFile, saveBlob } from './preview-dialog';
+import { PreviewDialog, downloadFailureMessage, fetchFile, saveBlob } from './preview-dialog';
 import { HistoryDialog } from './history-dialog';
 import { ACCEPT, formatDate, isLegacy, kindOf } from './file-kinds';
 import { FileDropZone, FileRow, FileRowList } from '../file-upload';
+import { useDaoReviews } from '@/hooks/use-dao-reviews';
+import { decisionsOf, openFindingsOf, submitBlockedByReviews, type DossierReviews, type PieceReview, type ReviewFinding } from '@/lib/document-review';
+import { FindingsList, MissingPieceDialog, ReviewBadge, ReviewDialog } from './review-parts';
+import { ArchivePanel } from './archive-panel';
 
 /** Who validates at each reading stage (and so must read the required pieces). */
 const VALIDATOR_OF: Partial<Record<ProjectStage, string>> = {
@@ -85,6 +92,9 @@ const EDITORS_BY_STAGE: Record<ProjectStage, string> = {
   LIQUIDATION: 'le ST, le SM, le SOR ou le TP selon l’avancement',
   CLOSED: 'le ST',
 };
+
+/** Past contractualisation the dossier is archived and read-only for everyone (DossierPolicy.IsFrozenStage). */
+const FROZEN_STAGES: ProjectStage[] = ['EXECUTION', 'RECEPTION', 'LIQUIDATION', 'CLOSED'];
 
 /** A file is a line of its piece, not a grey box inside the piece's box (a failed one keeps its red fill). */
 const FLAT_ROW = 'bg-transparent px-0 py-1.5';
@@ -110,6 +120,11 @@ export function DocumentsSection({
     user?.fullName
   );
   const { isConsulted, markAsConsulted } = useDocumentConsultation(projectId);
+  const { reviews, decide, reportMissing, answer } = useDaoReviews(projectId);
+  /** The reviewer of this stage (document versions, step 5): decides on each piece's current version. */
+  const reviewer = !!reviews?.reviewStage && reviews.reviewerRole === role;
+  const reviewOf = (doc: DossierDocument): PieceReview | undefined => reviews?.documents.find(d => d.documentId === doc.id);
+  const archived = FROZEN_STAGES.includes(stage);
 
   const editable = canEdit && role !== 'Consultant';
   const reader = READING_STAGES.includes(stage) && VALIDATOR_OF[stage] === role;
@@ -130,6 +145,8 @@ export function DocumentsSection({
   const [editing, setEditing] = React.useState<DossierDocument | null>(null);
   const [deleting, setDeleting] = React.useState<DossierDocument | null>(null);
   const [historyOf, setHistoryOf] = React.useState<DossierDocument | null>(null);
+  const [reviewing, setReviewing] = React.useState<DossierDocument | null>(null);
+  const [missingFor, setMissingFor] = React.useState<DossierPiece | null>(null);
   /** Where the files being dragged would land: a piece, or the section (filed from their names). */
   const [dropOn, setDropOn] = React.useState<DocumentCategory | 'section' | null>(null);
   const [replacing, setReplacing] = React.useState<Record<string, { progress: number; error?: string }>>({});
@@ -272,8 +289,14 @@ export function DocumentsSection({
     };
   };
 
-  const fail = (message: string | null) =>
-    message && toast({ variant: 'destructive', title: 'Action impossible', description: message });
+  const onAnswer = async (finding: ReviewFinding, text: string) => {
+    const error = await answer(finding.id, text);
+    if (!error) setAnnounce('Réponse enregistrée.');
+    return error;
+  };
+
+  const fail = (message: string | null, title = 'Action impossible') =>
+    message && toast({ variant: 'destructive', title, description: message });
 
   return (
     // Sits inside the DAO card like Lots and Marchés: a heading over one bordered list, no box of its own (a drag of
@@ -316,6 +339,10 @@ export function DocumentsSection({
               missing={missing}
               toRead={toRead.length}
               unread={unread.length}
+              reviews={reviewer ? reviews : null}
+              userId={user?.id}
+              uploaders={new Map(documents.map(d => [d.id, d.uploadedBy ?? '']))}
+              openPoints={submitBlockedByReviews(reviews, ', sous chaque pièce concernée')}
             />
           )}
         </div>
@@ -350,6 +377,8 @@ export function DocumentsSection({
           modifier les documents.
         </p>
       )}
+
+      {archived && <ArchivePanel projectId={projectId} role={role} className="mt-3" />}
 
       <div className="mt-3">
         {load === 'loading' && (
@@ -482,9 +511,10 @@ export function DocumentsSection({
             onCancel={() => setEditing(null)}
             onSave={async change => {
               const error = await update(editing, change);
-              if (error) return fail(error);
+              if (error) return error;
               setAnnounce('Modifications enregistrées.');
               setEditing(null);
+              return null;
             }}
             onCloseAutoFocus={e => {
               e.preventDefault();
@@ -499,9 +529,54 @@ export function DocumentsSection({
           <HistoryDialog
             doc={historyOf}
             load={history}
+            decisions={decisionsOf(reviews, historyOf.id)}
             onCloseAutoFocus={e => {
               e.preventDefault();
               returnFocus.current?.focus();
+            }}
+          />
+        )}
+      </Dialog>
+
+      <Dialog open={!!reviewing} onOpenChange={o => !o && setReviewing(null)}>
+        {reviewing && (
+          <ReviewDialog
+            docName={reviewing.name}
+            version={reviewOf(reviewing)?.currentVersion ?? reviewing.fileVersion ?? 1}
+            current={reviewOf(reviewing)?.state === 'pending' ? null : (reviewOf(reviewing)?.state as never)}
+            onCancel={() => setReviewing(null)}
+            onConfirm={async (decision, findings, note) => {
+              const version = reviewOf(reviewing)?.currentVersion ?? reviewing.fileVersion ?? 1;
+              const error = await decide(reviewing.id, version, decision, findings, note);
+              if (error) return error;
+              setAnnounce(`Décision enregistrée pour ${reviewing.name}.`);
+              toast({ title: 'Décision enregistrée', description: reviewing.name });
+              setReviewing(null);
+              return null;
+            }}
+            onCloseAutoFocus={e => {
+              e.preventDefault();
+              returnFocus.current?.focus();
+            }}
+          />
+        )}
+      </Dialog>
+
+      <Dialog open={!!missingFor} onOpenChange={o => !o && setMissingFor(null)}>
+        {missingFor && (
+          <MissingPieceDialog
+            pieceLabel={missingFor.label}
+            onCancel={() => setMissingFor(null)}
+            onConfirm={async (text, reference) => {
+              const error = await reportMissing(missingFor.backend, text, reference);
+              if (error) return error;
+              toast({ title: 'Pièce manquante signalée', description: missingFor.label });
+              setMissingFor(null);
+              return null;
+            }}
+            onCloseAutoFocus={e => {
+              e.preventDefault();
+              headingRef.current?.focus();
             }}
           />
         )}
@@ -511,13 +586,14 @@ export function DocumentsSection({
         {deleting && (
           <DeleteDialog
             doc={deleting}
-            needsReason={deleting.uploadedBy !== user?.id && role === 'SM' && deleting.uploaderActive === false}
+            inactiveOwner={deleting.uploadedBy !== user?.id && role === 'SM' && deleting.uploaderActive === false}
             onCancel={() => setDeleting(null)}
             onConfirm={async reason => {
               const error = await remove(deleting, reason);
-              if (error) return fail(error);
-              toast({ title: 'Document supprimé', description: deleting.name });
+              if (error) return error;
+              toast({ title: 'Document retiré du dossier', description: deleting.name });
               setDeleting(null);
+              return null;
             }}
             onCloseAutoFocus={e => {
               e.preventDefault();
@@ -558,6 +634,7 @@ export function DocumentsSection({
           );
     }
     const expected = !piece.requiredToSubmit && expectedNow(piece) && docs.length === 0;
+    const missingOpen = (reviews?.missing ?? []).filter(f => f.missingCategory === piece.backend && !f.response);
     const dropZone = editable && docs.length === 0 && uploads.length === 0 && (piece.requiredToSubmit || expected);
     if (expected && editable) status = <StatusBadge tone="info">Attendu à cette étape</StatusBadge>;
     return (
@@ -566,8 +643,8 @@ export function DocumentsSection({
         data-piece={piece.backend}
         {...dropHandlers(piece.category)}
       >
-        <div className="flex min-h-8 flex-wrap items-center justify-between gap-x-2 gap-y-1">
-          <div className="flex min-w-0 items-center gap-2">
+        <div className="flex min-h-8 items-start justify-between gap-x-2">
+          <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 pt-1">
             <span className="text-sm font-medium">
               {piece.label}
               {docs.length > 1 && (
@@ -585,14 +662,31 @@ export function DocumentsSection({
             <Button
               variant="ghost"
               size="sm"
-              className="h-8 px-2 text-primary-text"
+              className="h-8 shrink-0 px-2 text-primary-text"
               onClick={() => pick({ category: piece.category })}
               aria-label={`Ajouter un fichier : ${piece.label}`}
             >
               <Plus /> <span className="hidden sm:inline">Ajouter un fichier</span>
             </Button>
           )}
+          {reviewer && docs.length === 0 && missingOpen.length === 0 && piece.category !== 'Autre' && (
+            <Button
+              variant="ghost"
+              size="sm"
+              className="h-8 shrink-0 px-2"
+              onClick={() => setMissingFor(piece)}
+              aria-label={`Signaler comme manquante : ${piece.label}`}
+            >
+              <Flag /> <span className="hidden sm:inline">Signaler comme manquante</span>
+            </Button>
+          )}
         </div>
+        <FindingsList
+          findings={missingOpen}
+          answerable={() => editable && docs.length > 0}
+          waitingFor={() => (editable ? 'Ajoutez la pièce, puis répondez.' : null)}
+          onAnswer={onAnswer}
+        />
 
         {docs.length === 0 &&
           uploads.length === 0 &&
@@ -611,7 +705,9 @@ export function DocumentsSection({
         {(shown.length > 0 || uploads.length > 0) && (
           <FileRowList className="mt-1 space-y-0">
             {shown.map(doc => (
-              <React.Fragment key={doc.id}>{renderFile(doc, needsRead && doc.uploadedBy !== user?.id)}</React.Fragment>
+              <React.Fragment key={doc.id}>
+                {renderFile(doc, needsRead && doc.uploadedBy !== user?.id, docs.length === 1)}
+              </React.Fragment>
             ))}
             {uploads.map(u => (
               <React.Fragment key={u.key}>{renderUpload(u)}</React.Fragment>
@@ -622,11 +718,16 @@ export function DocumentsSection({
     );
   }
 
-  function renderFile(doc: DossierDocument, mustRead: boolean) {
+  /** `alone`: the piece's only file, whose « Lu » the piece's badge already shows */
+  function renderFile(doc: DossierDocument, mustRead: boolean, alone = false) {
     const read = isConsulted(doc.id);
     const busy = replacing[doc.id];
     const manage = canManage(doc);
     const override = manage && doc.uploadedBy !== user?.id && role === 'SM' && doc.uploaderActive === false;
+    const review = reviewOf(doc);
+    // the reviewer decides on a version they read and did not upload (the server checks both)
+    const canDecide = reviewer && !!review?.reviewedHere && doc.uploadedBy !== user?.id && read;
+    const points = openFindingsOf(reviews, doc.id);
     const open = (e: React.MouseEvent<HTMLButtonElement>) => {
       returnFocus.current = e.currentTarget;
       setPreview(doc);
@@ -653,7 +754,7 @@ export function DocumentsSection({
             ) : (
               doc.updatedAt && ` · ${formatDate(doc.updatedAt)}`
             )}
-            {doc.uploaderName && ` · ${doc.uploaderName}`}
+            {doc.uploadedBy && doc.uploadedBy === user?.id ? ' · déposé par vous' : doc.uploaderName && ` · ${doc.uploaderName}`}
             {doc.uploaderActive === false && <span className="font-medium text-warning-text"> (compte désactivé)</span>}
           </>
         }
@@ -673,6 +774,20 @@ export function DocumentsSection({
                 data-preview-for={doc.id}
               >
                 <Eye /> Aperçu
+              </Button>
+            )}
+            {canDecide && (
+              <Button
+                size="sm"
+                variant={review?.state === 'pending' ? 'default' : 'outline'}
+                className="h-8 px-3"
+                onClick={e => {
+                  returnFocus.current = e.currentTarget;
+                  setReviewing(doc);
+                }}
+                aria-label={`${review?.state === 'pending' ? 'Décider' : 'Modifier la décision'} : ${doc.name}`}
+              >
+                <ClipboardCheck /> {review?.state === 'pending' ? 'Décider' : 'Modifier'}
               </Button>
             )}
             <Button
@@ -700,8 +815,8 @@ export function DocumentsSection({
                 try {
                   saveBlob(await fetchFile(doc), doc.name);
                   void onPreviewRead(doc)('downloaded'); // opened in Word or Excel: counts as read when it must
-                } catch {
-                  fail('Le téléchargement a échoué.');
+                } catch (e) {
+                  fail(downloadFailureMessage(e, doc.name), 'Téléchargement impossible');
                 } finally {
                   setDownloading(d => ({ ...d, [doc.id]: false }));
                 }
@@ -737,7 +852,7 @@ export function DocumentsSection({
                   <DropdownMenuItem onSelect={() => pick({ replace: doc })}>Remplacer le fichier…</DropdownMenuItem>
                   <DropdownMenuSeparator />
                   <DropdownMenuItem variant="destructive" onSelect={() => setDeleting(doc)}>
-                    Supprimer…
+                    Retirer du dossier…
                   </DropdownMenuItem>
                 </DropdownMenuContent>
               </DropdownMenu>
@@ -745,11 +860,44 @@ export function DocumentsSection({
           </>
         }
       >
-        {mustRead && read && (
-          <StatusBadge tone="success" className="mt-1">
-            Lu
-          </StatusBadge>
+        {(review?.state || (mustRead && read && !alone)) && (
+          <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1">
+            {mustRead && read && !alone && <StatusBadge tone="success">Lu</StatusBadge>}
+            {review?.state && <ReviewBadge state={review.state} />}
+            {review?.decidedBy && (
+              <span className="text-xs text-muted-foreground">
+                {review.decidedBy}
+                {review.decidedAt && `, ${formatDate(review.decidedAt)}`}
+              </span>
+            )}
+          </div>
         )}
+        {!review?.state && review?.lastDecision && (
+          <p className="mt-1 flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
+            Dernière décision ({STAGE_DISPLAY_NAMES[review.lastDecision.stage as ProjectStage] ?? review.lastDecision.stage}) :
+            <ReviewBadge state={review.lastDecision.decision} />
+          </p>
+        )}
+        <FindingsList
+          findings={points}
+          answerable={f => editable && (doc.fileVersion ?? 1) > (f.version ?? 0)}
+          // the server lets only the uploader (or an administrator, or the SM for a deactivated account) replace a file
+          waitingFor={() =>
+            !editable
+              ? null
+              : manage
+                ? 'Déposez une nouvelle version de la pièce, puis répondez.'
+                : `Seul ${doc.uploaderName ?? 'l’auteur du fichier'}, qui a déposé ce fichier, peut en déposer une nouvelle version.`
+          }
+          actionFor={() =>
+            manage && !busy ? (
+              <Button size="sm" variant="outline" className="h-8" onClick={() => pick({ replace: doc })}>
+                <Upload /> Déposer une nouvelle version
+              </Button>
+            ) : null
+          }
+          onAnswer={onAnswer}
+        />
         {mustRead && !read && (doc.fileVersion ?? 1) > 1 && (
           <p className="mt-1 text-xs font-medium text-warning-text">Nouvelle version du fichier : à lire.</p>
         )}
@@ -795,6 +943,10 @@ function Summary({
   missing,
   toRead,
   unread,
+  reviews,
+  userId,
+  uploaders,
+  openPoints,
 }: {
   reader: boolean;
   assembling: boolean;
@@ -802,7 +954,35 @@ function Summary({
   missing: DossierPiece[];
   toRead: number;
   unread: number;
+  /** the reviewer's view of the dossier's reviews (null: not the reviewer) */
+  reviews?: DossierReviews | null;
+  userId?: string;
+  uploaders?: Map<string, string>;
+  /** for the editor: the validators' points still to answer before resubmitting */
+  openPoints?: string | null;
 }) {
+  if (reviews) {
+    const mine = reviews.documents.filter(d => d.requiredHere && (!userId || uploaders?.get(d.documentId) !== userId));
+    const decided = mine.filter(d => d.state && d.state !== 'pending');
+    const rejected = reviews.documents.filter(d => d.reviewedHere && d.state === 'rejected').length;
+    return (
+      <div className="mt-1 space-y-1 text-sm leading-5">
+        <p className="font-medium">
+          {decided.length} sur {mine.length} pièces examinées · {toRead - unread} sur {toRead} lues
+        </p>
+        <Meter value={decided.length} max={mine.length} />
+        <p className="text-muted-foreground">
+          {rejected > 0
+            ? 'Une pièce au moins est non conforme : renvoyez le dossier pour correction depuis l’onglet Action.'
+            : unread > 0
+              ? 'Lisez chaque pièce, puis rendez votre décision : conforme, avec réserves ou non conforme.'
+              : decided.length < mine.length
+                ? 'Rendez une décision sur chaque pièce lue (bouton « Décider »).'
+                : 'Toutes les pièces sont examinées. Vous pouvez décider depuis l’onglet Action.'}
+        </p>
+      </div>
+    );
+  }
   if (reader && toRead === 0) {
     return (
       <p className="mt-1 text-sm leading-5 text-muted-foreground">
@@ -827,6 +1007,8 @@ function Summary({
   }
   // the slots' Fourni / Manquant badges already give the count: only the author assembling the dossier gets a sentence
   if (!assembling) return null;
+  if (openPoints)
+    return <p className="mt-1 text-sm font-medium leading-5 text-warning-text">{openPoints}</p>;
   return (
     <p className="mt-1 text-sm leading-5 text-muted-foreground">
       {missing.length === 0
@@ -871,7 +1053,8 @@ function EditDialog({
 }: {
   doc: DossierDocument;
   onCancel: () => void;
-  onSave: (change: { name?: string; category?: DocumentCategory; description?: string }) => Promise<unknown>;
+  /** resolves to the server's refusal, or null once saved */
+  onSave: (change: { name?: string; category?: DocumentCategory; description?: string }) => Promise<string | null>;
   onCloseAutoFocus: (e: Event) => void;
 }) {
   // the extension is not editable: it is what lets the file be previewed and opened after download
@@ -880,26 +1063,35 @@ function EditDialog({
   const [category, setCategory] = React.useState<DocumentCategory>(doc.category);
   const [description, setDescription] = React.useState(doc.description ?? '');
   const [saving, setSaving] = React.useState(false);
-  const nameError = INVALID_NAME.test(name)
-    ? 'Le nom ne peut pas contenir les caractères \\ / : * ? " < > |'
-    : (name.trim() + ext).length > 255
-      ? 'Le nom est trop long (255 caractères au plus).'
-      : null;
+  const [failure, setFailure] = React.useState<string | null>(null);
+  const [submitted, setSubmitted] = React.useState(false);
+  const nameError = !name.trim()
+    ? 'Indiquez un nom de fichier.'
+    : INVALID_NAME.test(name)
+      ? 'Le nom ne peut pas contenir les caractères \\ / : * ? " < > |'
+      : (name.trim() + ext).length > 255
+        ? 'Le nom est trop long (255 caractères au plus).'
+        : null;
+  // a forbidden character is said as it is typed; an empty name only once the user tries to save
+  const shownNameError = nameError && (submitted || !!name.trim()) ? nameError : undefined;
+  const moved = category !== doc.category;
   return (
     <DialogContent onCloseAutoFocus={onCloseAutoFocus}>
       <form
+        noValidate
         onSubmit={async e => {
           e.preventDefault();
+          setSubmitted(true);
           if (nameError) return;
-          const nextName = name.trim() ? name.trim() + ext : doc.name;
+          const nextName = name.trim() + ext;
           // only what changed: each save is an entry in the document's history
           const change: { name?: string; category?: DocumentCategory; description?: string } = {};
           if (nextName !== doc.name) change.name = nextName;
-          if (category !== doc.category) change.category = category;
+          if (moved) change.category = category;
           if (description.trim() !== (doc.description ?? '')) change.description = description.trim();
           if (Object.keys(change).length === 0) return onCancel();
           setSaving(true);
-          await onSave(change);
+          setFailure(await onSave(change));
           setSaving(false);
         }}
         className="grid gap-4"
@@ -908,54 +1100,59 @@ function EditDialog({
           <DialogTitle>Renommer ou changer de pièce</DialogTitle>
           <DialogDescription>Les changements sont enregistrés dans l’historique du document.</DialogDescription>
         </DialogHeader>
-        <div className="grid gap-2">
-          <Label htmlFor="doc-name">Nom du fichier</Label>
-          <div className="flex items-center gap-2">
-            <Input
-              id="doc-name"
-              value={name}
-              onChange={e => setName(e.target.value)}
-              aria-invalid={!!nameError}
-              aria-describedby={nameError ? 'doc-name-error' : undefined}
-            />
-            {ext && <span className="shrink-0 text-sm text-muted-foreground">{ext}</span>}
-          </div>
-          {nameError && (
-            <p id="doc-name-error" className="text-sm text-destructive">
-              {nameError}
-            </p>
+        <FormField id="doc-name" label="Nom du fichier" required error={shownNameError}>
+          {/* the extension sits beside the field: it is kept, whatever the name */}
+          {control => (
+            <div className="flex items-center gap-2">
+              <Input
+                {...control}
+                aria-required
+                value={name}
+                onChange={e => (setName(e.target.value), setFailure(null))}
+                maxLength={255}
+              />
+              {ext && <span className="shrink-0 text-sm text-muted-foreground">{ext}</span>}
+            </div>
           )}
-        </div>
-        <div className="grid gap-2">
-          <Label htmlFor="doc-piece">Pièce du dossier</Label>
-          <Select value={category} onValueChange={v => setCategory(v as DocumentCategory)}>
-            <SelectTrigger id="doc-piece">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              {DOSSIER_PIECES.map(p => (
-                <SelectItem key={p.category} value={p.category}>
-                  {p.label}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-        </div>
-        <div className="grid gap-2">
-          <Label htmlFor="doc-label">Libellé (facultatif)</Label>
-          <Input
-            id="doc-label"
-            placeholder="ex. Annexe 1 : plans"
-            value={description}
-            onChange={e => setDescription(e.target.value)}
-          />
-        </div>
+        </FormField>
+        <FormField
+          id="doc-piece"
+          label="Pièce du dossier"
+          hint={
+            moved
+              ? `Le fichier quittera « ${pieceOf(doc.category).label} ». S’il était examiné ou lu là, il devra l’être à nouveau.`
+              : undefined
+          }
+        >
+          {control => (
+            <Select value={category} onValueChange={v => (setCategory(v as DocumentCategory), setFailure(null))}>
+              <SelectTrigger {...control}>
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {DOSSIER_PIECES.map(p => (
+                  <SelectItem key={p.category} value={p.category}>
+                    {p.label}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          )}
+        </FormField>
+        <FormField id="doc-label" label="Libellé (facultatif)" hint="Affiché avant le nom, ex. « Annexe 1 : plans ».">
+          <Input value={description} maxLength={200} onChange={e => (setDescription(e.target.value), setFailure(null))} />
+        </FormField>
+        {failure && (
+          <p role="alert" className="flex items-start gap-2 text-sm text-destructive">
+            <AlertCircle className="mt-1 h-3.5 w-3.5 shrink-0" aria-hidden /> {failure}
+          </p>
+        )}
         <DialogFooter>
-          <Button type="button" variant="outline" onClick={onCancel}>
+          <Button type="button" variant="outline" onClick={onCancel} disabled={saving}>
             Annuler
           </Button>
-          <Button type="submit" disabled={saving || !!nameError}>
-            {saving && <Loader2 className="animate-spin" />} Enregistrer
+          <Button type="submit" loading={saving}>
+            Enregistrer les modifications
           </Button>
         </DialogFooter>
       </form>
@@ -963,53 +1160,75 @@ function EditDialog({
   );
 }
 
+/**
+ * Withdrawing a document (it is never deleted: document versions, step 2). It leaves the dossier, but its files, versions
+ * and reading records stay in the archive, with the reason given here.
+ */
 function DeleteDialog({
   doc,
-  needsReason,
+  inactiveOwner,
   onCancel,
   onConfirm,
   onCloseAutoFocus,
 }: {
   doc: DossierDocument;
-  needsReason: boolean;
+  /** the SM withdraws the file of a deactivated account */
+  inactiveOwner: boolean;
   onCancel: () => void;
-  onConfirm: (reason?: string) => Promise<unknown>;
+  /** resolves to the server's refusal, or null once withdrawn */
+  onConfirm: (reason: string) => Promise<string | null>;
   onCloseAutoFocus: (e: Event) => void;
 }) {
   const [reason, setReason] = React.useState('');
   const [busy, setBusy] = React.useState(false);
-  const blocked = needsReason && reason.trim().length < 5;
+  const [touched, setTouched] = React.useState(false);
+  const [failure, setFailure] = React.useState<string | null>(null);
+  const tooShort = reason.trim().length < 5;
   return (
     <DialogContent onCloseAutoFocus={onCloseAutoFocus}>
-      <DialogHeader>
-        <DialogTitle className="break-words [overflow-wrap:anywhere]">Supprimer « {doc.name} » ?</DialogTitle>
-        <DialogDescription>
-          Le fichier est retiré du dossier. La suppression est enregistrée avec votre nom.
-          {needsReason && ' Ce fichier a été déposé par un compte désactivé : indiquez le motif.'}
-        </DialogDescription>
-      </DialogHeader>
-      {needsReason && (
-        <div className="grid gap-2">
-          <Label htmlFor="delete-reason">Motif (obligatoire)</Label>
-          <Textarea id="delete-reason" value={reason} onChange={e => setReason(e.target.value)} />
-        </div>
-      )}
-      <DialogFooter>
-        <Button variant="outline" onClick={onCancel}>
-          Annuler
-        </Button>
-        <Button
-          variant="destructive"
-          disabled={blocked || busy}
-          onClick={async () => {
-            setBusy(true);
-            await onConfirm(needsReason ? reason.trim() : undefined);
-            setBusy(false);
-          }}
+      <form
+        noValidate
+        className="grid gap-4"
+        onSubmit={async e => {
+          e.preventDefault();
+          setTouched(true);
+          if (tooShort) return;
+          setBusy(true);
+          setFailure(await onConfirm(reason.trim()));
+          setBusy(false);
+        }}
+      >
+        <DialogHeader>
+          <DialogTitle className="break-words [overflow-wrap:anywhere]">Retirer « {doc.name} » du dossier ?</DialogTitle>
+          <DialogDescription>
+            Le document n’apparaîtra plus dans le dossier. Son fichier, ses versions et ses lectures restent conservés
+            dans l’archive, avec votre nom et le motif.
+            {inactiveOwner && ' Ce fichier a été déposé par un compte désactivé.'}
+          </DialogDescription>
+        </DialogHeader>
+        <FormField
+          id="delete-reason"
+          label="Motif du retrait"
+          required
+          hint="5 caractères au moins. Ex. : fichier en double, mauvaise pièce."
+          error={touched && tooShort ? 'Indiquez le motif (5 caractères au moins).' : undefined}
         >
-          {busy && <Loader2 className="animate-spin" />} Supprimer
-        </Button>
-      </DialogFooter>
+          <Textarea value={reason} maxLength={1000} onChange={e => (setReason(e.target.value), setFailure(null))} />
+        </FormField>
+        {failure && (
+          <p role="alert" className="flex items-start gap-2 text-sm text-destructive">
+            <AlertCircle className="mt-1 h-3.5 w-3.5 shrink-0" aria-hidden /> {failure}
+          </p>
+        )}
+        <DialogFooter>
+          <Button type="button" variant="outline" onClick={onCancel} disabled={busy}>
+            Annuler
+          </Button>
+          <Button type="submit" variant="destructive" loading={busy}>
+            Retirer du dossier
+          </Button>
+        </DialogFooter>
+      </form>
     </DialogContent>
   );
 }

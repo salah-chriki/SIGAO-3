@@ -17,6 +17,10 @@ interface ValidationActionsProps {
   blockedReason?: string | null;
   /** The CE returned the DAO: transmitting again offers a reply to its remarks */
   answersCeRemarks?: boolean;
+  /** Per-version reviews: why « Transmettre » waits (a piece undecided or « non conforme »), shown by the panel */
+  forwardBlockedReason?: string | null;
+  /** Per-version reviews: why « Retourner » waits (no piece declared « non conforme » or missing) */
+  returnBlockedReason?: string | null;
 }
 
 /** The id of the blocked reason the panel shows above these buttons */
@@ -28,6 +32,8 @@ export function ValidationActions({
   handleReturnToST,
   blockedReason,
   answersCeRemarks = false,
+  forwardBlockedReason,
+  returnBlockedReason,
 }: ValidationActionsProps) {
   const [daoReference, setDaoReference] = useState('');
   const [referenceError, setReferenceError] = useState<string>();
@@ -70,9 +76,19 @@ export function ValidationActions({
   // Buttons only: the Action panel shows the blocked reason (with this id) above them, and places them
   return (
     <>
+      {returnBlockedReason && !blockedReason && (
+        <span id={`${blockedId}-return`} className="sr-only">
+          {returnBlockedReason}
+        </span>
+      )}
       <ActionDialogWithDate
         triggerButton={
-          <Button variant="outline" disabled={!!blockedReason} aria-describedby={blockedReason ? blockedId : undefined}>
+          <Button
+            variant="outline"
+            disabled={!!blockedReason || !!returnBlockedReason}
+            title={!blockedReason ? (returnBlockedReason ?? undefined) : undefined}
+            aria-describedby={blockedReason ? blockedId : returnBlockedReason ? `${blockedId}-return` : undefined}
+          >
             <X aria-hidden="true" />
             Retourner au ST pour corrections
           </Button>
@@ -93,7 +109,10 @@ export function ValidationActions({
       />
       <ActionDialogWithDate
         triggerButton={
-          <Button disabled={!!blockedReason} aria-describedby={blockedReason ? blockedId : undefined}>
+          <Button
+            disabled={!!blockedReason || !!forwardBlockedReason}
+            aria-describedby={blockedReason || forwardBlockedReason ? blockedId : undefined}
+          >
             <Send aria-hidden="true" />
             Transmettre au CE pour validation
           </Button>

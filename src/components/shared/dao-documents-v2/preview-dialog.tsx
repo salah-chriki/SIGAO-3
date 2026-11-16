@@ -30,7 +30,7 @@ import { PdfPreview } from './pdf-preview';
 import { ExcelPreview, ImagePreview, WordPreview } from './office-preview';
 import { logger } from '@/lib/logger';
 
-export { fetchFile, saveBlob } from './preview-shared';
+export { fetchFile, saveBlob, downloadFailureMessage } from './preview-shared';
 
 /** What the reader should know, and can do, for each reason a preview failed. */
 function failureCopy(

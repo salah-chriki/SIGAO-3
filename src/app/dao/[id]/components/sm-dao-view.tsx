@@ -22,6 +22,8 @@ import { PROJECT_STAGES, HISTORY_ACTIONS, CE_FULL_NAME } from '@/lib/organizatio
 import { HistoryLog } from '@/components/shared/history-log';
 import { DaoDetails } from './dao-details';
 import { hasUserPermission } from '@/lib/user-permissions';
+import { useDaoReviews } from '@/hooks/use-dao-reviews';
+import { forwardBlockedByReviews, returnBlockedByReviews } from '@/lib/document-review';
 import { useDocumentConsultation } from '@/hooks/useDocumentConsultation';
 import { useDocumentValidation } from '@/hooks/useDocumentValidation';
 import { checkPhaseGating, gateBlockedReason, getPhaseGatingWarningMessage } from '@/lib/phase-gating';
@@ -150,6 +152,11 @@ export default function SmDaoView({ project, user }: SmDaoViewProps) {
           documentsLoadFailed
         )
       : null;
+  // per-version reviews (document versions, step 5): the same rules the server applies to the move
+  const { reviews } = useDaoReviews(project.id || '', project.stage === PROJECT_STAGES.VALIDATION_SM);
+  const uploaders = useMemo(() => new Map((documents || []).map(d => [d.id || '', d.uploadedBy || ''])), [documents]);
+  const forwardReviewReason = forwardBlockedByReviews(reviews, user.id, uploaders);
+  const returnReviewReason = returnBlockedByReviews(reviews);
 
 
   const isValidationSmStage = project.stage === PROJECT_STAGES.VALIDATION_SM;
@@ -949,6 +956,8 @@ export default function SmDaoView({ project, user }: SmDaoViewProps) {
           handleReturnToST={handleReturnToST}
           blockedReason={validationBlockedReason}
           answersCeRemarks={answersCeRemarks}
+          forwardBlockedReason={forwardReviewReason}
+          returnBlockedReason={returnReviewReason}
         />
       );
     }
@@ -1113,7 +1122,7 @@ export default function SmDaoView({ project, user }: SmDaoViewProps) {
             instruction={panelCopy.instruction}
             outcomes={panelCopy.outcomes}
             onOpenDocuments={() => setActiveTab('dao')}
-            blockedReason={validationBlockedReason}
+            blockedReason={validationBlockedReason ?? forwardReviewReason}
             blockedId="sm-validation-blocked"
             stickyActions
             actions={smActions}

@@ -60,6 +60,8 @@ import { amountToFormText, getDaoFormErrors, toModelLots, type FormLot } from '@
 import { ErrorSummary, focusErrorSummary } from '@/components/ui/error-summary';
 import { logger } from '@/lib/logger';
 import { hasUserPermission } from '@/lib/user-permissions';
+import { useDaoReviews } from '@/hooks/use-dao-reviews';
+import { submitBlockedByReviews } from '@/lib/document-review';
 import { useDocumentConsultation } from '@/hooks/useDocumentConsultation';
 // import { useDocumentValidation } from '@/hooks/useDocumentValidation'; // Disabled — validation feature turned off
 import { checkPhaseGating, gateBlockedReason, getPhaseGatingWarningMessage } from '@/lib/phase-gating';
@@ -803,6 +805,8 @@ export default function StDaoView({ project: initialProject, user }: StDaoViewPr
 
 
 
+  // per-version reviews (document versions, step 5): every motif and missing piece is answered before resubmitting
+  const { reviews } = useDaoReviews(project.id || '', project.stage === PROJECT_STAGES.ELABORATION);
   // Why "Soumettre" is disabled: only the documents still to read or add. A field to fix no longer disables the
   // button: clicking it shows the error summary and leads to the field (a disabled button explained nothing).
   const submitBlockedReason = gateBlockedReason(
@@ -814,7 +818,7 @@ export default function StDaoView({ project: initialProject, user }: StDaoViewPr
       undefined,
       user.id
     )
-  );
+  ) ?? submitBlockedByReviews(reviews);
 
   const handleMemberChange = (index: number, field: 'firstName' | 'lastName', value: string) => {
     const newMembers = [...commissionMembers];
