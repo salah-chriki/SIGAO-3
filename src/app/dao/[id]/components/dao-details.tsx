@@ -1,6 +1,7 @@
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { PriorityBadge, YesNoBadge } from '@/components/ui/status-badge';
 import { Button } from '@/components/ui/button';
+import { ArrowRight, FileText } from 'lucide-react';
 import {
   Dialog,
   DialogContent,
@@ -16,19 +17,19 @@ import { useDivisionStore } from '@/stores/division-store';
 import { formatDateTime } from '@/lib/formatDateTime';
 import { LotsList } from './lots-list';
 import { MarketsList } from './markets-list';
-import { EditableDaoDocuments } from '@/components/shared/editable-dao-documents';
 import { PROJECT_STAGES } from '@/lib/organization';
 import { formatMAD } from '@/lib/format-amount';
 
 interface DaoDetailsProps {
   project: Project;
   user: User;
-  canEditDocuments?: boolean;
   children?: React.ReactNode;
-  onDocumentsChange?: (documents: import('@/lib/types').Document[]) => void;
+  /** Opens the « Documents » tab, where the pieces are: shown as one line at the end of the facts */
+  onOpenDocuments?: () => void;
 }
 
-export function DaoDetails({ project, user, canEditDocuments = false, children, onDocumentsChange }: DaoDetailsProps) {
+/** The « Dossier » tab: what was decided for this call for tenders. The pieces have their own « Documents » tab. */
+export function DaoDetails({ project, children, onOpenDocuments }: DaoDetailsProps) {
   const { projectMasters } = useProjectMasterStore();
   const { directions } = useDirectionStore();
   const { divisions } = useDivisionStore();
@@ -59,7 +60,7 @@ export function DaoDetails({ project, user, canEditDocuments = false, children, 
       <CardHeader>
         <CardTitle>Informations du dossier</CardTitle>
         <CardDescription>
-          Ce qui a été arrêté pour cet appel d’offres : budget, calendrier, lots, marchés et pièces.
+          Ce qui a été arrêté pour cet appel d’offres : budget, calendrier, lots et marchés.
         </CardDescription>
       </CardHeader>
       <CardContent className="space-y-8">
@@ -134,13 +135,18 @@ export function DaoDetails({ project, user, canEditDocuments = false, children, 
 
         {project.markets && project.markets.length > 0 && <MarketsList markets={project.markets} />}
 
-        <EditableDaoDocuments
-          project={project}
-          user={user}
-          canEdit={canEditDocuments}
-          title="Documents de l’appel d’offres"
-          onDocumentsChange={onDocumentsChange}
-        />
+        {onOpenDocuments && (
+          <div className="flex flex-wrap items-center justify-between gap-2 rounded-md border bg-muted-subtle p-3 text-sm">
+            <span className="flex items-center gap-2">
+              <FileText className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+              Les pièces du dossier sont dans l’onglet Documents.
+            </span>
+            <Button variant="link" size="sm" className="h-auto px-0" onClick={onOpenDocuments}>
+              Voir les documents
+              <ArrowRight aria-hidden="true" />
+            </Button>
+          </div>
+        )}
 
         {children}
       </CardContent>

@@ -6,7 +6,19 @@ import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import { Label } from '@/components/ui/label';
 import { Input } from '@/components/ui/input';
-import { FileSignature, Send, Save, Check, Users, FileCheck2, ShieldCheck, AlertTriangle, FileText, Plus, Trash2 } from 'lucide-react';
+import {
+  FileSignature,
+  Send,
+  Save,
+  Check,
+  Users,
+  FileCheck2,
+  ShieldCheck,
+  AlertTriangle,
+  FileText,
+  Plus,
+  Trash2,
+} from 'lucide-react';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { useFormDraft } from '@/hooks/use-form-draft';
 import { useUnsavedChangesWarning } from '@/hooks/use-unsaved-changes-warning';
@@ -51,6 +63,7 @@ import { ActionPanel, ReturnedRemarks } from './action-panel';
 import { responseDetails } from '@/lib/remark-responses';
 import { awaitsStSignature } from '@/lib/task-inbox';
 import { DaoDetails } from './dao-details';
+import { DaoDocumentsTab } from './dao-documents-tab';
 import { HistoryLog } from '@/components/shared/history-log';
 import { ProvisionalTimeline } from './provisional-timeline';
 import { PROJECT_STAGES, HISTORY_ACTIONS, isClosedUnsuccessful, CE_FULL_NAME } from '@/lib/organization';
@@ -149,7 +162,9 @@ export default function StDaoView({ project: initialProject, user }: StDaoViewPr
   const [lots, setLots] = useState<FormLot[]>(initializeLots);
   const [projectMasterId, setProjectMasterId] = useState<string | undefined>(project.projectMasterId);
   const canViewHistory = user.role === 'Admin' || hasUserPermission(user, 'AccessAOHistory');
-  const tabs: DaoTab[] = canViewHistory ? ['actions', 'dao', 'timeline', 'history'] : ['actions', 'dao', 'timeline'];
+  const tabs: DaoTab[] = canViewHistory
+    ? ['actions', 'documents', 'dao', 'timeline', 'history']
+    : ['actions', 'documents', 'dao', 'timeline'];
   const [activeTab, setActiveTab] = useDaoTab(tabs);
 
   // Document consultation hook (must be at top level)
@@ -167,7 +182,6 @@ export default function StDaoView({ project: initialProject, user }: StDaoViewPr
   const [commissionMembers, setCommissionMembers] = useState<{ firstName: string; lastName: string }[]>([
     { firstName: '', lastName: '' },
   ]);
-
 
   const [initialState, setInitialState] = useState({
     title: project.name,
@@ -803,22 +817,21 @@ export default function StDaoView({ project: initialProject, user }: StDaoViewPr
     }
   };
 
-
-
   // per-version reviews (document versions, step 5): every motif and missing piece is answered before resubmitting
   const { reviews } = useDaoReviews(project.id || '', project.stage === PROJECT_STAGES.ELABORATION);
   // Why "Soumettre" is disabled: only the documents still to read or add. A field to fix no longer disables the
   // button: clicking it shows the error summary and leads to the field (a disabled button explained nothing).
-  const submitBlockedReason = gateBlockedReason(
-    // computed on every render, so guard against a documents value that isn't a list yet
-    checkPhaseGating(
-      Array.isArray(documents) ? documents : [],
-      PROJECT_STAGES.ELABORATION,
-      getConsultedIds(),
-      undefined,
-      user.id
-    )
-  ) ?? submitBlockedByReviews(reviews);
+  const submitBlockedReason =
+    gateBlockedReason(
+      // computed on every render, so guard against a documents value that isn't a list yet
+      checkPhaseGating(
+        Array.isArray(documents) ? documents : [],
+        PROJECT_STAGES.ELABORATION,
+        getConsultedIds(),
+        undefined,
+        user.id
+      )
+    ) ?? submitBlockedByReviews(reviews);
 
   const handleMemberChange = (index: number, field: 'firstName' | 'lastName', value: string) => {
     const newMembers = [...commissionMembers];
@@ -968,7 +981,7 @@ export default function StDaoView({ project: initialProject, user }: StDaoViewPr
                   : 'Signer le marché (signature technique)'
               }
               instruction="Vérifiez pour chaque marché les lots, les attributaires et le montant, puis signez-le."
-              onOpenDocuments={() => setActiveTab('dao')}
+              onOpenDocuments={() => setActiveTab('documents')}
               outcomes={[
                 {
                   when: 'Après votre signature',
@@ -1073,7 +1086,7 @@ export default function StDaoView({ project: initialProject, user }: StDaoViewPr
                     size="sm"
                     variant="outline"
                     className="border-info-border text-info-text hover:bg-info-subtle hover:text-info-text"
-                    onClick={() => setActiveTab('dao')}
+                    onClick={() => setActiveTab('documents')}
                   >
                     Gérer les documents
                   </Button>
@@ -1459,12 +1472,11 @@ export default function StDaoView({ project: initialProject, user }: StDaoViewPr
           )}
         </div>
       </DaoTabPanel>
+      <DaoTabPanel value="documents">
+        <DaoDocumentsTab project={project} user={user} canEdit={isElaboration || isContracting || isExecutionPhase} />
+      </DaoTabPanel>
       <DaoTabPanel value="dao">
-        <DaoDetails
-          project={project}
-          user={user}
-          canEditDocuments={isElaboration || isContracting || isExecutionPhase}
-        />
+        <DaoDetails project={project} user={user} onOpenDocuments={() => setActiveTab('documents')} />
       </DaoTabPanel>
       <DaoTabPanel value="timeline">
         <ProvisionalTimeline project={project} />

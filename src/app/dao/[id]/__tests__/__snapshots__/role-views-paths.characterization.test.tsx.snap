@@ -188,6 +188,7 @@ exports[`revisions are marked treated by the action > SB validate estimation 1`]
 
 exports[`revisions are marked treated by the action > a CE revision still untreated is shown to SM, ST; for CE/SB the views have no such alert 1`] = `
 "[tab: Action (à vous d’agir) (selected)]
+[tab: Documents 2 pièces à traiter]
 [tab: Dossier]
 [tab: Échéancier]
 [tab: Historique 2 événements]
@@ -211,17 +212,17 @@ Consultez encore 2 documents pour pouvoir décider.
 [button: Demander des révisions (disabled)]
 [button: Valider l’appel d’offres (disabled)]
 ### Documents à consulter
-0 sur 2 consulté. Requis avant de valider ou de retourner le DAO.
+0 sur 2 consulté. Requis avant de valider l’appel d’offres ou de demander des révisions.
 CPS.pdf
-CPS Requis Non lu
+Cahier des prescriptions spéciales (CPS) À lire
 [button: Aperçu : CPS.pdf]
 [button: Télécharger : CPS.pdf]
 RC.pdf
-RC Requis Non lu
+Règlement de consultation (RC) À lire
 [button: Aperçu : RC.pdf]
 [button: Télécharger : RC.pdf]
-Non déposé : Note de présentation, Avis de l’appel d’offre
-Consultez les documents restants pour continuer."
+Note de présentation Non déposé
+Avis de l’appel d’offres Non déposé"
 `;
 
 exports[`the awarded bid shown to SOR and TP > SOR: with an awarded bid, with none, and with an amount of 0 1`] = `

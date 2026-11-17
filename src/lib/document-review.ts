@@ -103,15 +103,25 @@ export const FINDING_CATEGORIES: { value: string; label: string }[] = [
 export const MIN_TEXT = 5;
 
 /** What the reviewer must still do before moving the DAO on, or null (ReviewGates: DOCUMENTS_REJECTED / NOT_REVIEWED). */
+/** The pieces this user still has to decide on at this stage (their own uploads aside), when decisions are required */
+export function undecidedPieces(
+  reviews: DossierReviews | null,
+  userId?: string,
+  uploaders?: Map<string, string>
+): PieceReview[] {
+  if (!reviews || !reviews.reviewStage || !reviews.reviewsRequired) return [];
+  return reviews.documents.filter(
+    d => d.requiredHere && d.state === 'pending' && (!userId || uploaders?.get(d.documentId) !== userId)
+  );
+}
+
 export function forwardBlockedByReviews(reviews: DossierReviews | null, userId?: string, uploaders?: Map<string, string>): string | null {
   if (!reviews || !reviews.reviewStage) return null;
   const rejected = reviews.documents.filter(d => d.reviewedHere && d.state === 'rejected');
   if (rejected.length > 0)
     return `${rejected.length > 1 ? 'Des pièces sont non conformes' : 'Une pièce est non conforme'} : renvoyez le dossier pour correction.`;
   if (!reviews.reviewsRequired) return null;
-  const undecided = reviews.documents.filter(
-    d => d.requiredHere && d.state === 'pending' && (!userId || uploaders?.get(d.documentId) !== userId)
-  );
+  const undecided = undecidedPieces(reviews, userId, uploaders);
   if (undecided.length > 0)
     return `Rendez une décision sur ${undecided.length > 1 ? `les ${undecided.length} pièces` : 'la pièce'} restante${undecided.length > 1 ? 's' : ''} (onglet Documents).`;
   return null;

@@ -2,11 +2,13 @@
 
 exports[`Admin view > Actions tab at AWARDING 1`] = `
 "[tab: Dossier (selected)]
+[tab: Documents]
 [tab: Échéancier]
 [tab: Acteurs]
 [tab: Historique 2 événements]
 ## Dossier
-<DaoDetails canEditDocuments=false project=Project#p1@AWARDING user=User#admin1(Admin)>
+<DaoDetails project=Project#p1@AWARDING user=User#admin1(Admin) callbacks=onOpenDocuments>
+  [DaoDetails.onOpenDocuments]
   children:
 Action en attente
 Le projet est en attente d’une action du Service Marché.
@@ -15,11 +17,13 @@ Responsable: SM"
 
 exports[`Admin view > Actions tab at CLOSED 1`] = `
 "[tab: Dossier (selected)]
+[tab: Documents]
 [tab: Échéancier]
 [tab: Acteurs]
 [tab: Historique 2 événements]
 ## Dossier
-<DaoDetails canEditDocuments=false project=Project#p1@CLOSED user=User#admin1(Admin)>
+<DaoDetails project=Project#p1@CLOSED user=User#admin1(Admin) callbacks=onOpenDocuments>
+  [DaoDetails.onOpenDocuments]
   children:
 Aucune action en attente
 Ce projet est terminé et archivé."
@@ -27,11 +31,13 @@ Ce projet est terminé et archivé."
 
 exports[`Admin view > Actions tab at CONTRACTING 1`] = `
 "[tab: Dossier (selected)]
+[tab: Documents]
 [tab: Échéancier]
 [tab: Acteurs]
 [tab: Historique 2 événements]
 ## Dossier
-<DaoDetails canEditDocuments=false project=Project#p1@CONTRACTING user=User#admin1(Admin)>
+<DaoDetails project=Project#p1@CONTRACTING user=User#admin1(Admin) callbacks=onOpenDocuments>
+  [DaoDetails.onOpenDocuments]
   children:
 Action en attente
 Le projet est en attente des actions de contractualisation.
@@ -40,11 +46,13 @@ Responsable: SM"
 
 exports[`Admin view > Actions tab at ELABORATION 1`] = `
 "[tab: Dossier (selected)]
+[tab: Documents]
 [tab: Échéancier]
 [tab: Acteurs]
 [tab: Historique 2 événements]
 ## Dossier
-<DaoDetails canEditDocuments=false project=Project#p1@ELABORATION user=User#admin1(Admin)>
+<DaoDetails project=Project#p1@ELABORATION user=User#admin1(Admin) callbacks=onOpenDocuments>
+  [DaoDetails.onOpenDocuments]
   children:
 Action en attente
 Le projet est en cours d’élaboration ou de révision par le Service Technique.
@@ -53,11 +61,13 @@ Responsable: ST"
 
 exports[`Admin view > Actions tab at EXAMEN_SM 1`] = `
 "[tab: Dossier (selected)]
+[tab: Documents]
 [tab: Échéancier]
 [tab: Acteurs]
 [tab: Historique 2 événements]
 ## Dossier
-<DaoDetails canEditDocuments=false project=Project#p1@EXAMEN_SM user=User#admin1(Admin)>
+<DaoDetails project=Project#p1@EXAMEN_SM user=User#admin1(Admin) callbacks=onOpenDocuments>
+  [DaoDetails.onOpenDocuments]
   children:
 Action en attente
 Le projet est en attente de validation par le Service Marché.
@@ -66,11 +76,13 @@ Responsable: SM"
 
 exports[`Admin view > Actions tab at EXECUTION 1`] = `
 "[tab: Dossier (selected)]
+[tab: Documents]
 [tab: Échéancier]
 [tab: Acteurs]
 [tab: Historique 2 événements]
 ## Dossier
-<DaoDetails canEditDocuments=false project=Project#p1@EXECUTION user=User#admin1(Admin)>
+<DaoDetails project=Project#p1@EXECUTION user=User#admin1(Admin) callbacks=onOpenDocuments>
+  [DaoDetails.onOpenDocuments]
   children:
 Action en attente
 Le projet est en cours d’exécution par le prestataire. Le ST doit demander la réception une fois le travail terminé.
@@ -79,11 +91,13 @@ Responsable: ST"
 
 exports[`Admin view > Actions tab at LIQUIDATION 1`] = `
 "[tab: Dossier (selected)]
+[tab: Documents]
 [tab: Échéancier]
 [tab: Acteurs]
 [tab: Historique 2 événements]
 ## Dossier
-<DaoDetails canEditDocuments=false project=Project#p1@LIQUIDATION user=User#admin1(Admin)>
+<DaoDetails project=Project#p1@LIQUIDATION user=User#admin1(Admin) callbacks=onOpenDocuments>
+  [DaoDetails.onOpenDocuments]
   children:
 Action en attente
 Le projet est en attente des actions de liquidation.
@@ -92,11 +106,13 @@ Responsable: SM"
 
 exports[`Admin view > Actions tab at READY_FOR_PUBLICATION 1`] = `
 "[tab: Dossier (selected)]
+[tab: Documents]
 [tab: Échéancier]
 [tab: Acteurs]
 [tab: Historique 2 événements]
 ## Dossier
-<DaoDetails canEditDocuments=false project=Project#p1@READY_FOR_PUBLICATION user=User#admin1(Admin)>
+<DaoDetails project=Project#p1@READY_FOR_PUBLICATION user=User#admin1(Admin) callbacks=onOpenDocuments>
+  [DaoDetails.onOpenDocuments]
   children:
 Action en attente
 Le projet est en attente d’une action du Service Marché.
@@ -105,11 +121,13 @@ Responsable: SM"
 
 exports[`Admin view > Actions tab at RECEPTION 1`] = `
 "[tab: Dossier (selected)]
+[tab: Documents]
 [tab: Échéancier]
 [tab: Acteurs]
 [tab: Historique 2 événements]
 ## Dossier
-<DaoDetails canEditDocuments=false project=Project#p1@RECEPTION user=User#admin1(Admin)>
+<DaoDetails project=Project#p1@RECEPTION user=User#admin1(Admin) callbacks=onOpenDocuments>
+  [DaoDetails.onOpenDocuments]
   children:
 Action en attente
 Le projet est en attente des actions de réception par le Service Technique.
@@ -118,11 +136,13 @@ Responsable: ST"
 
 exports[`Admin view > Actions tab at TENDERING 1`] = `
 "[tab: Dossier (selected)]
+[tab: Documents]
 [tab: Échéancier]
 [tab: Acteurs]
 [tab: Historique 2 événements]
 ## Dossier
-<DaoDetails canEditDocuments=false project=Project#p1@TENDERING user=User#admin1(Admin)>
+<DaoDetails project=Project#p1@TENDERING user=User#admin1(Admin) callbacks=onOpenDocuments>
+  [DaoDetails.onOpenDocuments]
   children:
 Action en attente
 Le projet est en attente d’une action du Service Marché.
@@ -131,11 +151,13 @@ Responsable: SM"
 
 exports[`Admin view > Actions tab at VALIDATION_CE 1`] = `
 "[tab: Dossier (selected)]
+[tab: Documents]
 [tab: Échéancier]
 [tab: Acteurs]
 [tab: Historique 2 événements]
 ## Dossier
-<DaoDetails canEditDocuments=false project=Project#p1@VALIDATION_CE user=User#admin1(Admin)>
+<DaoDetails project=Project#p1@VALIDATION_CE user=User#admin1(Admin) callbacks=onOpenDocuments>
+  [DaoDetails.onOpenDocuments]
   children:
 Action en attente
 Le projet est en attente d’évaluation par le Contrôleur d’État.
@@ -144,11 +166,13 @@ Responsable: CE"
 
 exports[`Admin view > Actions tab at VALIDATION_ESTIMATION_SB 1`] = `
 "[tab: Dossier (selected)]
+[tab: Documents]
 [tab: Échéancier]
 [tab: Acteurs]
 [tab: Historique 2 événements]
 ## Dossier
-<DaoDetails canEditDocuments=false project=Project#p1@VALIDATION_ESTIMATION_SB user=User#admin1(Admin)>
+<DaoDetails project=Project#p1@VALIDATION_ESTIMATION_SB user=User#admin1(Admin) callbacks=onOpenDocuments>
+  [DaoDetails.onOpenDocuments]
   children:
 Action en attente
 Le projet est en attente de validation de l’estimation par le Service Budgétaire.
@@ -157,11 +181,13 @@ Responsable: SB"
 
 exports[`Admin view > a CLOSED project 1`] = `
 "[tab: Dossier (selected)]
+[tab: Documents]
 [tab: Échéancier]
 [tab: Acteurs]
 [tab: Historique 2 événements]
 ## Dossier
-<DaoDetails canEditDocuments=false project=Project#p1@CLOSED user=User#admin1(Admin)>
+<DaoDetails project=Project#p1@CLOSED user=User#admin1(Admin) callbacks=onOpenDocuments>
+  [DaoDetails.onOpenDocuments]
   children:
 Aucune action en attente
 Ce projet est terminé et archivé."
@@ -169,10 +195,12 @@ Ce projet est terminé et archivé."
 
 exports[`Admin view > is not affected by the viewer’s role field (Admin view rendered for an ST user) 1`] = `
 "[tab: Dossier (selected)]
+[tab: Documents]
 [tab: Échéancier]
 [tab: Acteurs]
 ## Dossier
-<DaoDetails canEditDocuments=false project=Project#p1@VALIDATION_CE user=User#st1(ST)>
+<DaoDetails project=Project#p1@VALIDATION_CE user=User#st1(ST) callbacks=onOpenDocuments>
+  [DaoDetails.onOpenDocuments]
   children:
 Action en attente
 Le projet est en attente d’évaluation par le Contrôleur d’État.
@@ -181,11 +209,13 @@ Responsable: CE"
 
 exports[`Admin view > names the responsible actor per contracting market 1`] = `
 "[tab: Dossier (selected)]
+[tab: Documents]
 [tab: Échéancier]
 [tab: Acteurs]
 [tab: Historique 2 événements]
 ## Dossier
-<DaoDetails canEditDocuments=false project=Project#p1@CONTRACTING user=User#admin1(Admin)>
+<DaoDetails project=Project#p1@CONTRACTING user=User#admin1(Admin) callbacks=onOpenDocuments>
+  [DaoDetails.onOpenDocuments]
   children:
 Action en attente
 Le projet est en attente de signature(s) technique(s). Le projet est en attente des actions de contractualisation.
@@ -196,8 +226,11 @@ exports[`Admin view > the other tabs, and what they hand to the shared component
 {
   "Acteurs": "## Acteurs
 <AoActors project=Project#p1@CONTRACTING>",
+  "Documents": "## Documents
+<EditableDaoDocuments canEdit=false onDocumentsChange=undefined project=Project#p1@CONTRACTING title="Documents de l’appel d’offres" user=User#admin1(Admin)>",
   "Dossier": "## Dossier
-<DaoDetails canEditDocuments=false project=Project#p1@CONTRACTING user=User#admin1(Admin)>
+<DaoDetails project=Project#p1@CONTRACTING user=User#admin1(Admin) callbacks=onOpenDocuments>
+  [DaoDetails.onOpenDocuments]
   children:
 Action en attente
 Le projet est en attente des actions de contractualisation.
@@ -212,6 +245,7 @@ Responsable: SM",
 exports[`Admin view > without the AccessAOHistory permission there is no history tab (Admin always has it) 1`] = `
 [
   "Dossier",
+  "Documents",
   "Échéancier",
   "Acteurs",
   "Historique 2 événements",
@@ -297,6 +331,7 @@ exports[`CE actions (VALIDATION_CE) > validate, after consulting the documents 2
 
 exports[`CE view > Actions tab at AWARDING 1`] = `
 "[tab: Action (selected)]
+[tab: Documents]
 [tab: Dossier]
 [tab: Échéancier]
 [tab: Historique 2 événements]
@@ -312,6 +347,7 @@ Votre prochaine intervention Aucune autre intervention n’est prévue pour vous
 
 exports[`CE view > Actions tab at CLOSED 1`] = `
 "[tab: Action (selected)]
+[tab: Documents]
 [tab: Dossier]
 [tab: Échéancier]
 [tab: Historique 2 événements]
@@ -326,6 +362,7 @@ Plus aucune action n’est attendue sur ce dossier.
 
 exports[`CE view > Actions tab at CONTRACTING 1`] = `
 "[tab: Action (selected)]
+[tab: Documents]
 [tab: Dossier]
 [tab: Échéancier]
 [tab: Historique 2 événements]
@@ -341,6 +378,7 @@ Votre prochaine intervention Aucune autre intervention n’est prévue pour vous
 
 exports[`CE view > Actions tab at ELABORATION 1`] = `
 "[tab: Action (selected)]
+[tab: Documents]
 [tab: Dossier]
 [tab: Échéancier]
 [tab: Historique 2 événements]
@@ -356,6 +394,7 @@ Votre prochaine intervention À l’étape « Validation CE » : examiner et val
 
 exports[`CE view > Actions tab at EXAMEN_SM 1`] = `
 "[tab: Action (selected)]
+[tab: Documents]
 [tab: Dossier]
 [tab: Échéancier]
 [tab: Historique 2 événements]
@@ -371,6 +410,7 @@ Votre prochaine intervention À l’étape « Validation CE » : examiner et val
 
 exports[`CE view > Actions tab at EXECUTION 1`] = `
 "[tab: Action (selected)]
+[tab: Documents]
 [tab: Dossier]
 [tab: Échéancier]
 [tab: Historique 2 événements]
@@ -386,6 +426,7 @@ Votre prochaine intervention Aucune autre intervention n’est prévue pour vous
 
 exports[`CE view > Actions tab at LIQUIDATION 1`] = `
 "[tab: Action (selected)]
+[tab: Documents]
 [tab: Dossier]
 [tab: Échéancier]
 [tab: Historique 2 événements]
@@ -401,6 +442,7 @@ Votre prochaine intervention Aucune autre intervention n’est prévue pour vous
 
 exports[`CE view > Actions tab at READY_FOR_PUBLICATION 1`] = `
 "[tab: Action (selected)]
+[tab: Documents]
 [tab: Dossier]
 [tab: Échéancier]
 [tab: Historique 2 événements]
@@ -416,6 +458,7 @@ Votre prochaine intervention Aucune autre intervention n’est prévue pour vous
 
 exports[`CE view > Actions tab at RECEPTION 1`] = `
 "[tab: Action (selected)]
+[tab: Documents]
 [tab: Dossier]
 [tab: Échéancier]
 [tab: Historique 2 événements]
@@ -431,6 +474,7 @@ Votre prochaine intervention Aucune autre intervention n’est prévue pour vous
 
 exports[`CE view > Actions tab at TENDERING 1`] = `
 "[tab: Action (selected)]
+[tab: Documents]
 [tab: Dossier]
 [tab: Échéancier]
 [tab: Historique 2 événements]
@@ -446,6 +490,7 @@ Votre prochaine intervention Aucune autre intervention n’est prévue pour vous
 
 exports[`CE view > Actions tab at VALIDATION_CE 1`] = `
 "[tab: Action (à vous d’agir) (selected)]
+[tab: Documents 2 pièces à traiter]
 [tab: Dossier]
 [tab: Échéancier]
 [tab: Historique 2 événements]
@@ -469,21 +514,22 @@ Consultez encore 2 documents pour pouvoir décider.
 [button: Demander des révisions (disabled)]
 [button: Valider l’appel d’offres (disabled)]
 ### Documents à consulter
-0 sur 2 consulté. Requis avant de valider ou de retourner le DAO.
+0 sur 2 consulté. Requis avant de valider l’appel d’offres ou de demander des révisions.
 CPS.pdf
-CPS Requis Non lu
+Cahier des prescriptions spéciales (CPS) À lire
 [button: Aperçu : CPS.pdf]
 [button: Télécharger : CPS.pdf]
 RC.pdf
-RC Requis Non lu
+Règlement de consultation (RC) À lire
 [button: Aperçu : RC.pdf]
 [button: Télécharger : RC.pdf]
-Non déposé : Note de présentation, Avis de l’appel d’offre
-Consultez les documents restants pour continuer."
+Note de présentation Non déposé
+Avis de l’appel d’offres Non déposé"
 `;
 
 exports[`CE view > Actions tab at VALIDATION_ESTIMATION_SB 1`] = `
 "[tab: Action (selected)]
+[tab: Documents]
 [tab: Dossier]
 [tab: Échéancier]
 [tab: Historique 2 événements]
@@ -499,6 +545,7 @@ Votre prochaine intervention Aucune autre intervention n’est prévue pour vous
 
 exports[`CE view > is not affected by the viewer’s role field (CE view rendered for an ST user) 1`] = `
 "[tab: Action (selected)]
+[tab: Documents 2 pièces à traiter]
 [tab: Dossier]
 [tab: Échéancier]
 ## Action
@@ -521,17 +568,17 @@ Consultez encore 2 documents pour pouvoir décider.
 [button: Demander des révisions (disabled)]
 [button: Valider l’appel d’offres (disabled)]
 ### Documents à consulter
-0 sur 2 consulté. Requis avant de valider ou de retourner le DAO.
+0 sur 2 consulté. Requis avant de valider l’appel d’offres ou de demander des révisions.
 CPS.pdf
-CPS Requis Non lu
+Cahier des prescriptions spéciales (CPS) À lire
 [button: Aperçu : CPS.pdf]
 [button: Télécharger : CPS.pdf]
 RC.pdf
-RC Requis Non lu
+Règlement de consultation (RC) À lire
 [button: Aperçu : RC.pdf]
 [button: Télécharger : RC.pdf]
-Non déposé : Note de présentation, Avis de l’appel d’offre
-Consultez les documents restants pour continuer."
+Note de présentation Non déposé
+Avis de l’appel d’offres Non déposé"
 `;
 
 exports[`CE view > the other tabs, and what they hand to the shared components 1`] = `
@@ -544,8 +591,11 @@ Votre prochaine intervention Aucune autre intervention n’est prévue pour vous
 [button: Consulter le dossier]
 [button: Voir l’échéancier]
 [link: Mes autres tâches]",
+  "Documents": "## Documents
+<EditableDaoDocuments canEdit=false onDocumentsChange=undefined project=Project#p1@CONTRACTING title="Documents de l’appel d’offres" user=User#ce1(CE)>",
   "Dossier": "## Dossier
-<DaoDetails canEditDocuments=false project=Project#p1@CONTRACTING user=User#ce1(CE)>",
+<DaoDetails project=Project#p1@CONTRACTING user=User#ce1(CE) callbacks=onOpenDocuments>
+  [DaoDetails.onOpenDocuments]",
   "Historique 2 événements": "## Historique
 <HistoryLog history=[#h1, #h2] lots=[#lot-1, #lot-2] markets=[#m-1, #m-2]>",
   "Échéancier": "## Échéancier
@@ -556,6 +606,7 @@ Votre prochaine intervention Aucune autre intervention n’est prévue pour vous
 exports[`CE view > without the AccessAOHistory permission there is no history tab (Admin always has it) 1`] = `
 [
   "Action",
+  "Documents",
   "Dossier",
   "Échéancier",
 ]
@@ -563,6 +614,7 @@ exports[`CE view > without the AccessAOHistory permission there is no history ta
 
 exports[`SB actions > a market signed and approved, not yet budget-approved, shows the approval panel 1`] = `
 "[tab: Action (à vous d’agir) (selected)]
+[tab: Documents]
 [tab: Dossier]
 [tab: Échéancier]
 [tab: Historique 2 événements]
@@ -713,6 +765,7 @@ exports[`SB actions > validate the estimation (VALIDATION_ESTIMATION_SB) 1`] = `
 
 exports[`SB view > Actions tab at AWARDING 1`] = `
 "[tab: Action (selected)]
+[tab: Documents]
 [tab: Dossier]
 [tab: Échéancier]
 [tab: Historique 2 événements]
@@ -728,6 +781,7 @@ Votre prochaine intervention À l’étape « Contractualisation » : approuver 
 
 exports[`SB view > Actions tab at CLOSED 1`] = `
 "[tab: Action (selected)]
+[tab: Documents]
 [tab: Dossier]
 [tab: Échéancier]
 [tab: Historique 2 événements]
@@ -742,6 +796,7 @@ Plus aucune action n’est attendue sur ce dossier.
 
 exports[`SB view > Actions tab at CONTRACTING 1`] = `
 "[tab: Action (selected)]
+[tab: Documents]
 [tab: Dossier]
 [tab: Échéancier]
 [tab: Historique 2 événements]
@@ -757,6 +812,7 @@ Votre prochaine intervention Plus tard à cette étape : approuver l’engagemen
 
 exports[`SB view > Actions tab at ELABORATION 1`] = `
 "[tab: Action (selected)]
+[tab: Documents]
 [tab: Dossier]
 [tab: Échéancier]
 [tab: Historique 2 événements]
@@ -772,6 +828,7 @@ Votre prochaine intervention À l’étape « Validation estimation SB » : vali
 
 exports[`SB view > Actions tab at EXAMEN_SM 1`] = `
 "[tab: Action (selected)]
+[tab: Documents]
 [tab: Dossier]
 [tab: Échéancier]
 [tab: Historique 2 événements]
@@ -787,6 +844,7 @@ Votre prochaine intervention À l’étape « Validation estimation SB » : vali
 
 exports[`SB view > Actions tab at EXECUTION 1`] = `
 "[tab: Action (selected)]
+[tab: Documents]
 [tab: Dossier]
 [tab: Échéancier]
 [tab: Historique 2 événements]
@@ -802,6 +860,7 @@ Votre prochaine intervention Aucune autre intervention n’est prévue pour vous
 
 exports[`SB view > Actions tab at LIQUIDATION 1`] = `
 "[tab: Action (selected)]
+[tab: Documents]
 [tab: Dossier]
 [tab: Échéancier]
 [tab: Historique 2 événements]
@@ -817,6 +876,7 @@ Votre prochaine intervention Aucune autre intervention n’est prévue pour vous
 
 exports[`SB view > Actions tab at READY_FOR_PUBLICATION 1`] = `
 "[tab: Action (selected)]
+[tab: Documents]
 [tab: Dossier]
 [tab: Échéancier]
 [tab: Historique 2 événements]
@@ -832,6 +892,7 @@ Votre prochaine intervention À l’étape « Contractualisation » : approuver 
 
 exports[`SB view > Actions tab at RECEPTION 1`] = `
 "[tab: Action (selected)]
+[tab: Documents]
 [tab: Dossier]
 [tab: Échéancier]
 [tab: Historique 2 événements]
@@ -847,6 +908,7 @@ Votre prochaine intervention Aucune autre intervention n’est prévue pour vous
 
 exports[`SB view > Actions tab at TENDERING 1`] = `
 "[tab: Action (selected)]
+[tab: Documents]
 [tab: Dossier]
 [tab: Échéancier]
 [tab: Historique 2 événements]
@@ -862,6 +924,7 @@ Votre prochaine intervention À l’étape « Contractualisation » : approuver 
 
 exports[`SB view > Actions tab at VALIDATION_CE 1`] = `
 "[tab: Action (selected)]
+[tab: Documents]
 [tab: Dossier]
 [tab: Échéancier]
 [tab: Historique 2 événements]
@@ -877,6 +940,7 @@ Votre prochaine intervention À l’étape « Validation estimation SB » : vali
 
 exports[`SB view > Actions tab at VALIDATION_ESTIMATION_SB 1`] = `
 "[tab: Action (à vous d’agir) (selected)]
+[tab: Documents 2 pièces à traiter]
 [tab: Dossier]
 [tab: Échéancier]
 [tab: Historique 2 événements]
@@ -902,19 +966,20 @@ Consultez encore 2 documents pour pouvoir décider.
 ### Documents à consulter
 0 sur 2 consulté. Requis avant de valider l’estimation ou d’émettre une réserve.
 CPS.pdf
-CPS Requis Non lu
+Cahier des prescriptions spéciales (CPS) À lire
 [button: Aperçu : CPS.pdf]
 [button: Télécharger : CPS.pdf]
 RC.pdf
-RC Requis Non lu
+Règlement de consultation (RC) À lire
 [button: Aperçu : RC.pdf]
 [button: Télécharger : RC.pdf]
-Non déposé : Note de présentation, Avis de l’appel d’offre
-Consultez les documents restants pour continuer."
+Note de présentation Non déposé
+Avis de l’appel d’offres Non déposé"
 `;
 
 exports[`SB view > is not affected by the viewer’s role field (SB view rendered for an ST user) 1`] = `
 "[tab: Action (selected)]
+[tab: Documents]
 [tab: Dossier]
 [tab: Échéancier]
 ## Action
@@ -938,8 +1003,11 @@ Votre prochaine intervention Plus tard à cette étape : approuver l’engagemen
 [button: Consulter le dossier]
 [button: Voir l’échéancier]
 [link: Mes autres tâches]",
+  "Documents": "## Documents
+<EditableDaoDocuments canEdit=false onDocumentsChange=undefined project=Project#p1@CONTRACTING title="Documents de l’appel d’offres" user=User#sb1(SB)>",
   "Dossier": "## Dossier
-<DaoDetails canEditDocuments=false project=Project#p1@CONTRACTING user=User#sb1(SB)>",
+<DaoDetails project=Project#p1@CONTRACTING user=User#sb1(SB) callbacks=onOpenDocuments>
+  [DaoDetails.onOpenDocuments]",
   "Historique 2 événements": "## Historique
 <HistoryLog history=[#h1, #h2] lots=[#lot-1, #lot-2] markets=[#m-1, #m-2]>",
   "Échéancier": "## Échéancier
@@ -950,6 +1018,7 @@ Votre prochaine intervention Plus tard à cette étape : approuver l’engagemen
 exports[`SB view > without the AccessAOHistory permission there is no history tab (Admin always has it) 1`] = `
 [
   "Action",
+  "Documents",
   "Dossier",
   "Échéancier",
 ]
@@ -994,6 +1063,7 @@ exports[`SOR actions (payment "En examen SOR") > reject is disabled without a co
 
 exports[`SOR actions (payment "En examen SOR") > shows the payment file panel 1`] = `
 "[tab: Action (à vous d’agir) (selected)]
+[tab: Documents]
 [tab: Dossier]
 [tab: Échéancier]
 [tab: Historique 2 événements]
@@ -1055,6 +1125,7 @@ exports[`SOR actions (payment "En examen SOR") > validate and transmit to TP 1`]
 
 exports[`SOR view > Actions tab at AWARDING 1`] = `
 "[tab: Action (selected)]
+[tab: Documents]
 [tab: Dossier]
 [tab: Échéancier]
 [tab: Historique 2 événements]
@@ -1069,6 +1140,7 @@ Votre prochaine intervention Aucune autre intervention n’est prévue pour vous
 
 exports[`SOR view > Actions tab at CLOSED 1`] = `
 "[tab: Action (selected)]
+[tab: Documents]
 [tab: Dossier]
 [tab: Échéancier]
 [tab: Historique 2 événements]
@@ -1082,6 +1154,7 @@ Plus aucune action n’est attendue sur ce dossier.
 
 exports[`SOR view > Actions tab at CONTRACTING 1`] = `
 "[tab: Action (selected)]
+[tab: Documents]
 [tab: Dossier]
 [tab: Échéancier]
 [tab: Historique 2 événements]
@@ -1096,6 +1169,7 @@ Votre prochaine intervention Aucune autre intervention n’est prévue pour vous
 
 exports[`SOR view > Actions tab at ELABORATION 1`] = `
 "[tab: Action (selected)]
+[tab: Documents]
 [tab: Dossier]
 [tab: Échéancier]
 [tab: Historique 2 événements]
@@ -1110,6 +1184,7 @@ Votre prochaine intervention Aucune autre intervention n’est prévue pour vous
 
 exports[`SOR view > Actions tab at EXAMEN_SM 1`] = `
 "[tab: Action (selected)]
+[tab: Documents]
 [tab: Dossier]
 [tab: Échéancier]
 [tab: Historique 2 événements]
@@ -1124,6 +1199,7 @@ Votre prochaine intervention Aucune autre intervention n’est prévue pour vous
 
 exports[`SOR view > Actions tab at EXECUTION 1`] = `
 "[tab: Action (selected)]
+[tab: Documents]
 [tab: Dossier]
 [tab: Échéancier]
 [tab: Historique 2 événements]
@@ -1138,6 +1214,7 @@ Votre prochaine intervention Aucune autre intervention n’est prévue pour vous
 
 exports[`SOR view > Actions tab at LIQUIDATION 1`] = `
 "[tab: Action (selected)]
+[tab: Documents]
 [tab: Dossier]
 [tab: Échéancier]
 [tab: Historique 2 événements]
@@ -1152,6 +1229,7 @@ Votre prochaine intervention Aucune autre intervention n’est prévue pour vous
 
 exports[`SOR view > Actions tab at READY_FOR_PUBLICATION 1`] = `
 "[tab: Action (selected)]
+[tab: Documents]
 [tab: Dossier]
 [tab: Échéancier]
 [tab: Historique 2 événements]
@@ -1166,6 +1244,7 @@ Votre prochaine intervention Aucune autre intervention n’est prévue pour vous
 
 exports[`SOR view > Actions tab at RECEPTION 1`] = `
 "[tab: Action (selected)]
+[tab: Documents]
 [tab: Dossier]
 [tab: Échéancier]
 [tab: Historique 2 événements]
@@ -1180,6 +1259,7 @@ Votre prochaine intervention Aucune autre intervention n’est prévue pour vous
 
 exports[`SOR view > Actions tab at TENDERING 1`] = `
 "[tab: Action (selected)]
+[tab: Documents]
 [tab: Dossier]
 [tab: Échéancier]
 [tab: Historique 2 événements]
@@ -1194,6 +1274,7 @@ Votre prochaine intervention Aucune autre intervention n’est prévue pour vous
 
 exports[`SOR view > Actions tab at VALIDATION_CE 1`] = `
 "[tab: Action (selected)]
+[tab: Documents]
 [tab: Dossier]
 [tab: Échéancier]
 [tab: Historique 2 événements]
@@ -1208,6 +1289,7 @@ Votre prochaine intervention Aucune autre intervention n’est prévue pour vous
 
 exports[`SOR view > Actions tab at VALIDATION_ESTIMATION_SB 1`] = `
 "[tab: Action (selected)]
+[tab: Documents]
 [tab: Dossier]
 [tab: Échéancier]
 [tab: Historique 2 événements]
@@ -1222,6 +1304,7 @@ Votre prochaine intervention Aucune autre intervention n’est prévue pour vous
 
 exports[`SOR view > is not affected by the viewer’s role field (SOR view rendered for an ST user) 1`] = `
 "[tab: Action (selected)]
+[tab: Documents]
 [tab: Dossier]
 [tab: Échéancier]
 ## Action
@@ -1244,8 +1327,11 @@ En ce moment Service technique : signer le(s) contrat(s) (signature technique) .
 Votre prochaine intervention Aucune autre intervention n’est prévue pour vous sur ce dossier.
 [button: Consulter le dossier]
 [button: Voir l’échéancier]",
+  "Documents": "## Documents
+<EditableDaoDocuments canEdit=false onDocumentsChange=undefined project=Project#p1@CONTRACTING title="Documents de l’appel d’offres" user=User#sor1(SOR)>",
   "Dossier": "## Dossier
-<DaoDetails canEditDocuments=false project=Project#p1@CONTRACTING user=User#sor1(SOR)>",
+<DaoDetails project=Project#p1@CONTRACTING user=User#sor1(SOR) callbacks=onOpenDocuments>
+  [DaoDetails.onOpenDocuments]",
   "Historique 2 événements": "## Historique
 <HistoryLog history=[#h1, #h2] lots=[#lot-1, #lot-2] markets=[#m-1, #m-2]>",
   "Échéancier": "## Échéancier
@@ -1256,6 +1342,7 @@ Votre prochaine intervention Aucune autre intervention n’est prévue pour vous
 exports[`SOR view > without the AccessAOHistory permission there is no history tab (Admin always has it) 1`] = `
 [
   "Action",
+  "Documents",
   "Dossier",
   "Échéancier",
 ]
@@ -1332,6 +1419,7 @@ exports[`TP actions (payment "En examen TP") > reject the payment with a comment
 
 exports[`TP actions (payment "En examen TP") > shows the payment approval panel 1`] = `
 "[tab: Action (à vous d’agir) (selected)]
+[tab: Documents]
 [tab: Dossier]
 [tab: Échéancier]
 [tab: Historique 2 événements]
@@ -1360,6 +1448,7 @@ Saisissez un commentaire pour rejeter le dossier
 
 exports[`TP view > Actions tab at AWARDING 1`] = `
 "[tab: Action (selected)]
+[tab: Documents]
 [tab: Dossier]
 [tab: Échéancier]
 [tab: Historique 2 événements]
@@ -1374,6 +1463,7 @@ Votre prochaine intervention Aucune autre intervention n’est prévue pour vous
 
 exports[`TP view > Actions tab at CLOSED 1`] = `
 "[tab: Action (selected)]
+[tab: Documents]
 [tab: Dossier]
 [tab: Échéancier]
 [tab: Historique 2 événements]
@@ -1387,6 +1477,7 @@ Plus aucune action n’est attendue sur ce dossier.
 
 exports[`TP view > Actions tab at CONTRACTING 1`] = `
 "[tab: Action (selected)]
+[tab: Documents]
 [tab: Dossier]
 [tab: Échéancier]
 [tab: Historique 2 événements]
@@ -1401,6 +1492,7 @@ Votre prochaine intervention Aucune autre intervention n’est prévue pour vous
 
 exports[`TP view > Actions tab at ELABORATION 1`] = `
 "[tab: Action (selected)]
+[tab: Documents]
 [tab: Dossier]
 [tab: Échéancier]
 [tab: Historique 2 événements]
@@ -1415,6 +1507,7 @@ Votre prochaine intervention Aucune autre intervention n’est prévue pour vous
 
 exports[`TP view > Actions tab at EXAMEN_SM 1`] = `
 "[tab: Action (selected)]
+[tab: Documents]
 [tab: Dossier]
 [tab: Échéancier]
 [tab: Historique 2 événements]
@@ -1429,6 +1522,7 @@ Votre prochaine intervention Aucune autre intervention n’est prévue pour vous
 
 exports[`TP view > Actions tab at EXECUTION 1`] = `
 "[tab: Action (selected)]
+[tab: Documents]
 [tab: Dossier]
 [tab: Échéancier]
 [tab: Historique 2 événements]
@@ -1443,6 +1537,7 @@ Votre prochaine intervention Aucune autre intervention n’est prévue pour vous
 
 exports[`TP view > Actions tab at LIQUIDATION 1`] = `
 "[tab: Action (selected)]
+[tab: Documents]
 [tab: Dossier]
 [tab: Échéancier]
 [tab: Historique 2 événements]
@@ -1457,6 +1552,7 @@ Votre prochaine intervention Aucune autre intervention n’est prévue pour vous
 
 exports[`TP view > Actions tab at READY_FOR_PUBLICATION 1`] = `
 "[tab: Action (selected)]
+[tab: Documents]
 [tab: Dossier]
 [tab: Échéancier]
 [tab: Historique 2 événements]
@@ -1471,6 +1567,7 @@ Votre prochaine intervention Aucune autre intervention n’est prévue pour vous
 
 exports[`TP view > Actions tab at RECEPTION 1`] = `
 "[tab: Action (selected)]
+[tab: Documents]
 [tab: Dossier]
 [tab: Échéancier]
 [tab: Historique 2 événements]
@@ -1485,6 +1582,7 @@ Votre prochaine intervention Aucune autre intervention n’est prévue pour vous
 
 exports[`TP view > Actions tab at TENDERING 1`] = `
 "[tab: Action (selected)]
+[tab: Documents]
 [tab: Dossier]
 [tab: Échéancier]
 [tab: Historique 2 événements]
@@ -1499,6 +1597,7 @@ Votre prochaine intervention Aucune autre intervention n’est prévue pour vous
 
 exports[`TP view > Actions tab at VALIDATION_CE 1`] = `
 "[tab: Action (selected)]
+[tab: Documents]
 [tab: Dossier]
 [tab: Échéancier]
 [tab: Historique 2 événements]
@@ -1513,6 +1612,7 @@ Votre prochaine intervention Aucune autre intervention n’est prévue pour vous
 
 exports[`TP view > Actions tab at VALIDATION_ESTIMATION_SB 1`] = `
 "[tab: Action (selected)]
+[tab: Documents]
 [tab: Dossier]
 [tab: Échéancier]
 [tab: Historique 2 événements]
@@ -1527,6 +1627,7 @@ Votre prochaine intervention Aucune autre intervention n’est prévue pour vous
 
 exports[`TP view > is not affected by the viewer’s role field (TP view rendered for an ST user) 1`] = `
 "[tab: Action (selected)]
+[tab: Documents]
 [tab: Dossier]
 [tab: Échéancier]
 ## Action
@@ -1549,8 +1650,11 @@ En ce moment Service technique : signer le(s) contrat(s) (signature technique) .
 Votre prochaine intervention Aucune autre intervention n’est prévue pour vous sur ce dossier.
 [button: Consulter le dossier]
 [button: Voir l’échéancier]",
+  "Documents": "## Documents
+<EditableDaoDocuments canEdit=false onDocumentsChange=undefined project=Project#p1@CONTRACTING title="Documents de l’appel d’offres" user=User#tp1(TP)>",
   "Dossier": "## Dossier
-<DaoDetails canEditDocuments=false project=Project#p1@CONTRACTING user=User#tp1(TP)>",
+<DaoDetails project=Project#p1@CONTRACTING user=User#tp1(TP) callbacks=onOpenDocuments>
+  [DaoDetails.onOpenDocuments]",
   "Historique 2 événements": "## Historique
 <HistoryLog history=[#h1, #h2] lots=[#lot-1, #lot-2] markets=[#m-1, #m-2]>",
   "Échéancier": "## Échéancier
@@ -1561,6 +1665,7 @@ Votre prochaine intervention Aucune autre intervention n’est prévue pour vous
 exports[`TP view > without the AccessAOHistory permission there is no history tab (Admin always has it) 1`] = `
 [
   "Action",
+  "Documents",
   "Dossier",
   "Échéancier",
 ]

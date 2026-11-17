@@ -22,12 +22,17 @@ vi.mock('pdfjs-dist', () => {
   return {
     GlobalWorkerOptions: {},
     TextLayer: undefined,
-    getDocument: () => ({ promise: Promise.resolve({ numPages: 1, getPage: async () => page, destroy: async () => undefined }) }),
+    getDocument: () => ({
+      promise: Promise.resolve({ numPages: 1, getPage: async () => page, destroy: async () => undefined }),
+    }),
   };
 });
 
 import { useAuthStore } from '@/stores/auth-store';
 import { ConsultationChecklist } from '../components/consultation-checklist';
+
+/** worded like the SM's buttons */
+const SM: [string, string] = ['transmettre le DAO au CE', 'le retourner au ST'];
 
 const docs = [
   { id: 'd-cps', name: 'CPS.pdf', category: 'CPS', uploadedBy: 'u-sm', type: 'application/pdf' },
@@ -36,6 +41,8 @@ const docs = [
 ] as unknown as Document[];
 
 let download: () => Response;
+/** documents the server already lists as read when the panel mounts */
+let alreadyRead: string[] = [];
 beforeEach(() => {
   localStorage.clear();
   useAuthStore.setState({ user: { id: 'u-sm', role: 'SM' } as never });
@@ -50,12 +57,16 @@ beforeEach(() => {
         reads.push(decodeURIComponent(url.split('/')[3]));
         return new Response('{}', { status: 200 });
       }
-      if (url.includes('/consultations')) return new Response(JSON.stringify({ data: reads.map(documentId => ({ documentId })) }), { status: 200 });
+      if (url.includes('/consultations'))
+        return new Response(JSON.stringify({ data: [...alreadyRead, ...reads].map(documentId => ({ documentId })) }), {
+          status: 200,
+        });
       return new Response('{}', { status: 404 });
     })
   );
 });
 afterEach(() => {
+  alreadyRead = [];
   vi.clearAllMocks();
   vi.unstubAllGlobals();
 });
@@ -64,37 +75,43 @@ const row = (name: string) => screen.getByText(name, { selector: 'p' }).closest(
 
 describe('ConsultationChecklist', () => {
   it('lists the documents the gate checks at this stage, and the categories nobody has uploaded', () => {
-    render(<ConsultationChecklist projectId="p1" stage="EXAMEN_SM" documents={docs} />);
-    expect(screen.getByText('0 sur 2 consulté. Requis avant de valider ou de retourner le DAO.')).toBeInTheDocument();
+    render(<ConsultationChecklist projectId="p1" stage="EXAMEN_SM" decisions={SM} documents={docs} />);
+    expect(screen.getByRole('status')).toHaveTextContent(
+      '0 sur 2 consulté. Requis avant de transmettre le DAO au CE ou de le retourner au ST.'
+    );
     expect(screen.getByText('CPS.pdf')).toBeInTheDocument();
     // Out of the stage’s categories, like the gate: the DG authorization belongs to publication
     expect(screen.queryByText('Accord DG.pdf')).not.toBeInTheDocument();
-    expect(screen.getByText('Non déposé : Note de présentation, Avis de l’appel d’offre')).toBeInTheDocument();
-    expect(screen.getByRole('status')).toHaveTextContent('Consultez les documents restants pour continuer.');
+    // listed as rows like the others, by the piece's label; they don't block this gate, so neutral
+    for (const label of ['Note de présentation', 'Avis de l’appel d’offres']) {
+      const absent = screen.getByText(label).closest('li')!;
+      expect(within(absent).getByText('Non déposé')).toBeInTheDocument();
+      expect(within(absent).queryByRole('button')).not.toBeInTheDocument();
+    }
   });
 
-  it('gives each row its status (required, not read) and its two actions, preview first', () => {
-    render(<ConsultationChecklist projectId="p1" stage="EXAMEN_SM" documents={docs} />);
+  it('gives each row its piece, its status (to read) and its two actions, preview first', () => {
+    render(<ConsultationChecklist projectId="p1" stage="EXAMEN_SM" decisions={SM} documents={docs} />);
     const rc = row('RC.pdf');
-    expect(within(rc).getByText('Requis')).toBeInTheDocument();
-    expect(within(rc).getByText('Non lu')).toBeInTheDocument();
+    expect(within(rc).getByText('Règlement de consultation (RC)')).toBeInTheDocument();
+    expect(within(rc).getByText('À lire')).toBeInTheDocument();
     const buttons = within(rc).getAllByRole('button');
     expect(buttons.map(b => b.getAttribute('aria-label'))).toEqual(['Aperçu : RC.pdf', 'Télécharger : RC.pdf']);
   });
 
-  it("counts the user’s own uploads like the gate does: they still have to be opened", () => {
-    render(<ConsultationChecklist projectId="p1" stage="EXAMEN_SM" documents={docs} />);
-    expect(within(row('CPS.pdf')).getByText('Non lu')).toBeInTheDocument();
+  it('counts the user’s own uploads like the gate does: they still have to be opened', () => {
+    render(<ConsultationChecklist projectId="p1" stage="EXAMEN_SM" decisions={SM} documents={docs} />);
+    expect(within(row('CPS.pdf')).getByText('À lire')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Aperçu : CPS.pdf' })).toBeInTheDocument();
   });
 
   it('previews a document; it counts as read once its first page is drawn, and Esc gives focus back to the row', async () => {
-    render(<ConsultationChecklist projectId="p1" stage="EXAMEN_SM" documents={docs} />);
+    render(<ConsultationChecklist projectId="p1" stage="EXAMEN_SM" decisions={SM} documents={docs} />);
     const open = screen.getByRole('button', { name: 'Aperçu : RC.pdf' });
     await userEvent.click(open);
     const dialog = await screen.findByRole('dialog');
     await within(dialog).findByRole('img', { name: 'Page 1 sur 1' });
-    expect(within(row('RC.pdf')).getByText('Non lu')).toBeInTheDocument();
+    expect(within(row('RC.pdf')).getByText('À lire')).toBeInTheDocument();
     finishDrawing();
     await waitFor(() => expect(within(row('RC.pdf')).getByText('Lu')).toBeInTheDocument());
     expect(screen.getByText(/1 sur 2 consulté\./)).toBeInTheDocument();
@@ -105,17 +122,19 @@ describe('ConsultationChecklist', () => {
 
   it('a preview that fails says so, offers the download, and does not count as read', async () => {
     download = () => new Response('{}', { status: 500 });
-    render(<ConsultationChecklist projectId="p1" stage="EXAMEN_SM" documents={docs} />);
+    render(<ConsultationChecklist projectId="p1" stage="EXAMEN_SM" decisions={SM} documents={docs} />);
     await userEvent.click(screen.getByRole('button', { name: 'Aperçu : RC.pdf' }));
     const dialog = await screen.findByRole('dialog');
     expect(await within(dialog).findByText('Le serveur n’a pas pu fournir le fichier.')).toBeInTheDocument();
     expect(within(dialog).getByRole('button', { name: /Télécharger/ })).toBeInTheDocument();
-    expect(within(row('RC.pdf')).getByText('Non lu')).toBeInTheDocument();
+    expect(within(row('RC.pdf')).getByText('À lire')).toBeInTheDocument();
   });
 
   it('a format the page cannot show (.doc): says so and offers the download', async () => {
-    const legacy = [{ id: 'd-note', name: 'Note.doc', category: 'RC', type: 'application/msword' }] as unknown as Document[];
-    render(<ConsultationChecklist projectId="p1" stage="EXAMEN_SM" documents={legacy} />);
+    const legacy = [
+      { id: 'd-note', name: 'Note.doc', category: 'RC', type: 'application/msword' },
+    ] as unknown as Document[];
+    render(<ConsultationChecklist projectId="p1" stage="EXAMEN_SM" decisions={SM} documents={legacy} />);
     await userEvent.click(screen.getByRole('button', { name: 'Aperçu : Note.doc' }));
     const dialog = await screen.findByRole('dialog');
     expect(within(dialog).getByText(/Aperçu impossible pour le format/)).toBeInTheDocument();
@@ -123,45 +142,186 @@ describe('ConsultationChecklist', () => {
   });
 
   it('downloads a document, records the consultation, and says when the action can go ahead', async () => {
-    render(<ConsultationChecklist projectId="p1" stage="EXAMEN_SM" documents={docs} />);
+    render(<ConsultationChecklist projectId="p1" stage="EXAMEN_SM" decisions={SM} documents={docs} />);
     await userEvent.click(screen.getByRole('button', { name: 'Télécharger : CPS.pdf' }));
     await userEvent.click(screen.getByRole('button', { name: 'Télécharger : RC.pdf' }));
     expect(downloadFile).toHaveBeenCalledWith('/api/documents/d-cps/download', 'CPS.pdf', expect.anything());
-    await waitFor(() => expect(screen.getByText(/2 sur 2 consultés/)).toBeInTheDocument());
+    await waitFor(() =>
+      expect(screen.getByRole('status')).toHaveTextContent(
+        'Tout est lu. Vous pouvez transmettre le DAO au CE ou le retourner au ST.'
+      )
+    );
+    // read here: the list stays open, nothing moves under the user
     expect(within(row('RC.pdf')).getByText('Lu')).toBeInTheDocument();
-    expect(screen.getByRole('status')).toHaveTextContent('Vous pouvez valider ou retourner le DAO.');
   });
 
   it('does not count a failed download as a consultation', async () => {
     downloadFile.mockResolvedValueOnce(false);
-    render(<ConsultationChecklist projectId="p1" stage="EXAMEN_SM" documents={docs} />);
+    render(<ConsultationChecklist projectId="p1" stage="EXAMEN_SM" decisions={SM} documents={docs} />);
     await userEvent.click(screen.getByRole('button', { name: 'Télécharger : RC.pdf' }));
     expect(screen.getByText(/0 sur 2 consulté\./)).toBeInTheDocument();
   });
 
   it('a document without a stored file can only be downloaded from its link', () => {
     const linkOnly = [{ name: 'Ancien.pdf', category: 'RC', url: '/uploads/ancien.pdf' }] as unknown as Document[];
-    render(<ConsultationChecklist projectId="p1" stage="EXAMEN_SM" documents={linkOnly} />);
+    render(<ConsultationChecklist projectId="p1" stage="EXAMEN_SM" decisions={SM} documents={linkOnly} />);
     expect(screen.getByRole('button', { name: 'Aperçu : Ancien.pdf' })).toBeDisabled();
     expect(screen.getByRole('button', { name: 'Télécharger : Ancien.pdf' })).toBeEnabled();
   });
 
   it('says the documents could not be loaded instead of listing nothing', () => {
-    render(<ConsultationChecklist projectId="p1" stage="EXAMEN_SM" documents={[]} loadFailed />);
+    render(<ConsultationChecklist projectId="p1" stage="EXAMEN_SM" decisions={SM} documents={[]} loadFailed />);
     expect(screen.getByText(/n’ont pas pu être chargés/)).toBeInTheDocument();
     expect(screen.queryByRole('status')).not.toBeInTheDocument();
   });
 
-  it('for a view that does not enforce it (SB), recommends the documents without promising anything about the action', () => {
-    render(<ConsultationChecklist projectId="p1" stage="VALIDATION_ESTIMATION_SB" documents={docs} gated={false} />);
-    expect(screen.getByText('0 sur 2 consulté. Recommandé avant de vous prononcer.')).toBeInTheDocument();
-    expect(within(row('RC.pdf')).getByText('Recommandé')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Aperçu : RC.pdf' })).toBeInTheDocument();
-    expect(screen.queryByRole('status')).not.toBeInTheDocument();
+  it('only the next document to read gets the primary preview button', async () => {
+    render(<ConsultationChecklist projectId="p1" stage="EXAMEN_SM" decisions={SM} documents={docs} />);
+    const isPrimary = (name: string) =>
+      !screen.getByRole('button', { name: `Aperçu : ${name}` }).className.includes('border-input');
+    expect(isPrimary('CPS.pdf')).toBe(true);
+    expect(isPrimary('RC.pdf')).toBe(false);
+    await userEvent.click(screen.getByRole('button', { name: 'Télécharger : CPS.pdf' }));
+    await waitFor(() => expect(isPrimary('RC.pdf')).toBe(true));
+    expect(isPrimary('CPS.pdf')).toBe(false);
+  });
+
+  it('names the decisions it unlocks (SB)', () => {
+    render(
+      <ConsultationChecklist
+        projectId="p1"
+        stage="VALIDATION_ESTIMATION_SB"
+        documents={docs}
+        decisions={['valider l’estimation', 'émettre une réserve']}
+      />
+    );
+    expect(screen.getByRole('status')).toHaveTextContent(
+      '0 sur 2 consulté. Requis avant de valider l’estimation ou d’émettre une réserve.'
+    );
+  });
+
+  it('everything already read on arrival: says so and folds the list away, which can be reopened', async () => {
+    alreadyRead = ['d-cps', 'd-rc'];
+    render(<ConsultationChecklist projectId="p1" stage="EXAMEN_SM" decisions={SM} documents={docs} />);
+    await waitFor(() =>
+      expect(screen.getByRole('status')).toHaveTextContent(
+        'Tout est lu. Vous pouvez transmettre le DAO au CE ou le retourner au ST.'
+      )
+    );
+    expect(screen.queryByText('RC.pdf')).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Revoir les documents (2)' }));
+    expect(within(row('RC.pdf')).getByText('Lu')).toBeInTheDocument();
+  });
+
+  describe('with the reviews of the stage: reading is not enough, each piece needs a decision', () => {
+    const piece = (documentId: string, state: 'pending' | 'approved' | 'rejected') => ({
+      documentId,
+      name: documentId,
+      category: 'Cps',
+      currentVersion: 1,
+      reviewedHere: true,
+      requiredHere: true,
+      state,
+      openFindings: 0,
+    });
+    const reviewsWith = (
+      states: ['pending' | 'approved' | 'rejected', 'pending' | 'approved' | 'rejected'],
+      missing = false
+    ) =>
+      ({
+        stage: 'EXAMEN_SM',
+        reviewStage: true,
+        reviewerRole: 'SM',
+        reviewsRequired: true,
+        documents: [piece('d-cps', states[0]), piece('d-rc', states[1])],
+        reviews: [],
+        missing: missing ? [{ stage: 'EXAMEN_SM', response: null }] : [],
+      }) as never;
+
+    it('everything read but a piece still to decide: says so, never "Vous pouvez", and points to the documents', async () => {
+      alreadyRead = ['d-cps', 'd-rc'];
+      const onOpenDocuments = vi.fn();
+      render(
+        <ConsultationChecklist
+          projectId="p1"
+          stage="EXAMEN_SM"
+          decisions={SM}
+          documents={docs}
+          reviews={reviewsWith(['approved', 'pending'])}
+          userId="u-other"
+          onOpenDocuments={onOpenDocuments}
+        />
+      );
+      await waitFor(() =>
+        expect(screen.getByRole('status')).toHaveTextContent(/^Tout est lu\. Rendez une décision sur la pièce restante/)
+      );
+      expect(screen.getByRole('status')).not.toHaveTextContent('Vous pouvez');
+      // still open: the user has something left to do
+      expect(within(row('RC.pdf')).getByText('En attente d’examen')).toBeInTheDocument();
+      expect(within(row('CPS.pdf')).getByText('Conforme')).toBeInTheDocument();
+      await userEvent.click(screen.getByRole('button', { name: /Décider dans Documents du DAO/ }));
+      expect(onOpenDocuments).toHaveBeenCalled();
+    });
+
+    it('a piece found non conforme: says the dossier goes back, like the button', async () => {
+      alreadyRead = ['d-cps', 'd-rc'];
+      render(
+        <ConsultationChecklist
+          projectId="p1"
+          stage="EXAMEN_SM"
+          decisions={SM}
+          documents={docs}
+          reviews={reviewsWith(['approved', 'rejected'])}
+        />
+      );
+      await waitFor(() =>
+        expect(screen.getByRole('status')).toHaveTextContent(
+          'Tout est lu. Une pièce est non conforme : renvoyez le dossier pour correction.'
+        )
+      );
+    });
+
+    it('all read and decided conforme: only the forward decision is open (returning needs a finding)', async () => {
+      alreadyRead = ['d-cps', 'd-rc'];
+      render(
+        <ConsultationChecklist
+          projectId="p1"
+          stage="EXAMEN_SM"
+          decisions={SM}
+          documents={docs}
+          reviews={reviewsWith(['approved', 'approved'])}
+        />
+      );
+      await waitFor(() =>
+        expect(screen.getByRole('status')).toHaveTextContent(
+          'Tout est lu et décidé. Vous pouvez transmettre le DAO au CE.'
+        )
+      );
+    });
+
+    it('a missing piece declared: both decisions are open', async () => {
+      alreadyRead = ['d-cps', 'd-rc'];
+      render(
+        <ConsultationChecklist
+          projectId="p1"
+          stage="EXAMEN_SM"
+          decisions={SM}
+          documents={docs}
+          reviews={reviewsWith(['approved', 'approved'], true)}
+        />
+      );
+      await waitFor(() =>
+        expect(screen.getByRole('status')).toHaveTextContent(
+          'Tout est lu et décidé. Vous pouvez transmettre le DAO au CE ou le retourner au ST.'
+        )
+      );
+    });
   });
 
   it('renders nothing at a stage without a consultation gate', () => {
-    const { container } = render(<ConsultationChecklist projectId="p1" stage="AWARDING" documents={docs} />);
+    const { container } = render(
+      <ConsultationChecklist projectId="p1" stage="AWARDING" decisions={SM} documents={docs} />
+    );
     expect(container).toBeEmptyDOMElement();
   });
 });

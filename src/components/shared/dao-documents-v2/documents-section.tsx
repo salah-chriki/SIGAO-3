@@ -30,6 +30,7 @@ import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Skeleton } from '@/components/ui/skeleton';
 import { LoadingRegion } from '@/components/ui/loading-skeletons';
 import { StatusBadge } from '@/components/ui/status-badge';
+import { Meter } from './meter';
 import {
   Dialog,
   DialogContent,
@@ -1071,22 +1072,6 @@ function Summary({
           : 'Toutes les pièces requises sont fournies.'
         : `Manque : ${missing.map(m => m.label).join(', ')}. Le DAO ne peut pas être soumis avant.`}
     </p>
-  );
-}
-
-/**
- * How far along, at a glance. Decorative (the sentence above says the same in words), so no progressbar role:
- * that role means "an upload is running" in this section.
- */
-function Meter({ value, max }: { value: number; max: number }) {
-  const ratio = max > 0 ? Math.min(1, value / max) : 0;
-  return (
-    <div className="h-1.5 w-full max-w-xs overflow-hidden rounded-full bg-muted" aria-hidden>
-      <div
-        className={cn('h-full rounded-full transition-[width]', ratio === 1 ? 'bg-success' : 'bg-primary')}
-        style={{ width: `${ratio * 100}%` }}
-      />
-    </div>
   );
 }
 

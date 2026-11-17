@@ -19,6 +19,7 @@ import { DaoTabPanel, DaoTabsList, useDaoTab, type DaoTab } from './dao-tabs';
 import { NoActionPanel } from './no-action-panel';
 import { HistoryLog } from '@/components/shared/history-log';
 import { DaoDetails } from './dao-details';
+import { DaoDocumentsTab } from './dao-documents-tab';
 import { ProvisionalTimeline } from './provisional-timeline';
 import { hasUserPermission } from '@/lib/user-permissions';
 import { formatMAD } from '@/lib/format-amount';
@@ -33,7 +34,6 @@ export default function SorDaoView({ project, user }: SorDaoViewProps) {
 
   const { addNotification } = useNotificationStore();
 
-
   // Get awarded bids from lots (new architecture)
   const awardedBids = useMemo(() => {
     return project.dao.lots
@@ -44,7 +44,9 @@ export default function SorDaoView({ project, user }: SorDaoViewProps) {
   const awardedBid = awardedBids[0]; // For backwards compatibility
   const [comments, setComments] = useState('');
   const canViewHistory = user.role === 'Admin' || hasUserPermission(user, 'AccessAOHistory');
-  const tabs: DaoTab[] = canViewHistory ? ['actions', 'dao', 'timeline', 'history'] : ['actions', 'dao', 'timeline'];
+  const tabs: DaoTab[] = canViewHistory
+    ? ['actions', 'documents', 'dao', 'timeline', 'history']
+    : ['actions', 'documents', 'dao', 'timeline'];
   const [activeTab, setActiveTab] = useDaoTab(tabs);
   const [isLoading, setIsLoading] = useState(false);
   const { toast } = useToast();
@@ -187,7 +189,7 @@ export default function SorDaoView({ project, user }: SorDaoViewProps) {
                     <Button
                       variant="outline"
                       className="border-info-border text-info-text hover:bg-info-subtle hover:text-info-text"
-                      onClick={() => setActiveTab('dao')}
+                      onClick={() => setActiveTab('documents')}
                     >
                       Gérer les documents
                     </Button>
@@ -274,8 +276,12 @@ export default function SorDaoView({ project, user }: SorDaoViewProps) {
         )}
       </DaoTabPanel>
 
+      <DaoTabPanel value="documents">
+        <DaoDocumentsTab project={project} user={user} canEdit={isPaymentReviewStage} />
+      </DaoTabPanel>
+
       <DaoTabPanel value="dao">
-        <DaoDetails project={project} user={user} canEditDocuments={isPaymentReviewStage} />
+        <DaoDetails project={project} user={user} onOpenDocuments={() => setActiveTab('documents')} />
       </DaoTabPanel>
 
       <DaoTabPanel value="timeline">

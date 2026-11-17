@@ -15,6 +15,7 @@ import {
   getConsultationDocumentsForStage,
 } from './required-documents-config';
 import type { DocumentValidationStatus } from '@/hooks/useDocumentValidation';
+import { undecidedPieces, type DossierReviews } from './document-review';
 
 export interface PhaseGatingCheck {
   canAdvance: boolean;
@@ -215,4 +216,24 @@ export function getPhaseGatingWarningMessage(gatingCheck: PhaseGatingCheck, stag
   }
 
   return React.createElement('div', { className: 'space-y-3' }, sections);
+}
+
+/**
+ * How many pieces this user still has to deal with before deciding at `stage`, each counted once: not read yet (the
+ * consultation gate's documents), or read but still waiting for their decision on it. For the « Documents » tab's hint.
+ */
+export function documentsTodoCount(
+  documents: Document[] = [],
+  stage: ProjectStage,
+  consultedIds: Set<string>,
+  reviews: DossierReviews | null,
+  userId?: string,
+  uploaders?: Map<string, string>
+): number {
+  if (!isConsultationRequiredForStage(stage)) return 0;
+  const categories = getConsultationDocumentsForStage(stage);
+  const scoped = categories.length > 0 ? documents.filter(d => d.category && categories.includes(d.category)) : documents;
+  const todo = new Set(scoped.map(d => d.id || d.name || '').filter(key => key && !consultedIds.has(key)));
+  for (const piece of undecidedPieces(reviews, userId, uploaders)) todo.add(piece.documentId);
+  return todo.size;
 }

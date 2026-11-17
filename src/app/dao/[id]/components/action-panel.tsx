@@ -18,7 +18,8 @@ import { formatDateTime } from '@/lib/formatDateTime';
  *    reason they wait (documents to read…) right above them.
  *
  * Documents are a quiet link in the header ("Documents du dossier"), not a coloured banner competing with the task.
- * With `aside` (the documents to read before deciding), the card and the aside sit side by side on wide screens.
+ * With `aside` (the documents to read before deciding), the card and the aside sit side by side on wide screens;
+ * on narrower ones the aside comes first.
  */
 
 export type ActionPanelKind = 'action' | 'correction' | 'follow';
@@ -139,7 +140,8 @@ export function ActionPanel({
   return (
     <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(28rem,40rem)]">
       {card}
-      {aside}
+      {/* Narrow screens stack them: what to read comes first, so the disabled decision below already has its reason */}
+      <div className="order-first min-w-0 lg:order-none">{aside}</div>
     </div>
   );
 }

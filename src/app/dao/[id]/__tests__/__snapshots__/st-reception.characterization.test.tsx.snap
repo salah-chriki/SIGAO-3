@@ -434,6 +434,7 @@ exports[`validate or reject the reception > reject: remarks are required, then r
 
 exports[`validate or reject the reception > shown when a commission exists and there is no report yet 1`] = `
 "[tab: Action (selected)]
+[tab: Documents]
 [tab: Dossier]
 [tab: Échéancier]
 [tab: Historique 2 événements]

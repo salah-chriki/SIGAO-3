@@ -12,8 +12,8 @@ exports[`SmDaoView: documents and permissions > a project without documents and 
 exports[`SmDaoView: documents and permissions > a project without documents: they are fetched, passed to the checklist and used by the gate 1`] = `
 {
   "details": "## Dossier
-<DaoDetails canEditDocuments=true project=Project#p1@EXAMEN_SM user=User#sm1(SM) callbacks=onDocumentsChange>
-  [DaoDetails.onDocumentsChange]",
+<DaoDetails project=Project#p1@EXAMEN_SM user=User#sm1(SM) callbacks=onOpenDocuments>
+  [DaoDetails.onOpenDocuments]",
   "fetched": [
     "GET /api/documents/dao/p1",
     "GET /api/documents/dao/p1/reviews",
@@ -28,6 +28,7 @@ exports[`SmDaoView: documents and permissions > a project without documents: the
 exports[`SmDaoView: documents and permissions > without the AccessAOHistory permission there is no history tab 1`] = `
 [
   "Action (à vous d’agir)",
+  "Documents",
   "Dossier",
   "Échéancier",
 ]
@@ -35,6 +36,7 @@ exports[`SmDaoView: documents and permissions > without the AccessAOHistory perm
 
 exports[`SmDaoView: the panel per stage > an untreated CE revision shows the corrections alert 1`] = `
 "[tab: Action (à vous d’agir) (selected)]
+[tab: Documents 2 pièces à traiter]
 [tab: Dossier]
 [tab: Échéancier]
 [tab: Historique 2 événements]
@@ -62,21 +64,22 @@ Consultez encore 2 documents pour pouvoir décider.
   [ValidationActions.handleReturnToST]
   [ValidationActions.handleSendToCE]
 ### Documents à consulter
-0 sur 2 consulté. Requis avant de valider ou de retourner le DAO.
+0 sur 2 consulté. Requis avant de transmettre le DAO au CE ou de le retourner au ST.
 CPS.pdf
-CPS Requis Non lu
+Cahier des prescriptions spéciales (CPS) À lire
 [button: Aperçu : CPS.pdf]
 [button: Télécharger : CPS.pdf]
 RC.pdf
-RC Requis Non lu
+Règlement de consultation (RC) À lire
 [button: Aperçu : RC.pdf]
 [button: Télécharger : RC.pdf]
-Non déposé : Note de présentation, Avis de l’appel d’offre
-Consultez les documents restants pour continuer."
+Note de présentation Non déposé
+Avis de l’appel d’offres Non déposé"
 `;
 
 exports[`SmDaoView: the panel per stage > at AWARDING 1`] = `
 "[tab: Action (à vous d’agir) (selected)]
+[tab: Documents]
 [tab: Dossier]
 [tab: Échéancier]
 [tab: Historique 2 événements]
@@ -92,6 +95,7 @@ Une fois les lots attribués , les marchés passent en contractualisation : sign
 
 exports[`SmDaoView: the panel per stage > at CLOSED 1`] = `
 "[tab: Action (selected)]
+[tab: Documents]
 [tab: Dossier]
 [tab: Échéancier]
 [tab: Historique 2 événements]
@@ -106,6 +110,7 @@ Plus aucune action n’est attendue sur ce dossier.
 
 exports[`SmDaoView: the panel per stage > at CONTRACTING 1`] = `
 "[tab: Action (à vous d’agir) (selected)]
+[tab: Documents]
 [tab: Dossier]
 [tab: Échéancier]
 [tab: Historique 2 événements]
@@ -128,6 +133,7 @@ Une fois l’ordre de service notifié , le marché est contractualisé : c’es
 
 exports[`SmDaoView: the panel per stage > at ELABORATION 1`] = `
 "[tab: Action (selected)]
+[tab: Documents]
 [tab: Dossier]
 [tab: Échéancier]
 [tab: Historique 2 événements]
@@ -143,6 +149,7 @@ Votre prochaine intervention À l’étape « Examen SM » : valider le DAO et l
 
 exports[`SmDaoView: the panel per stage > at EXAMEN_SM 1`] = `
 "[tab: Action (à vous d’agir) (selected)]
+[tab: Documents 2 pièces à traiter]
 [tab: Dossier]
 [tab: Échéancier]
 [tab: Historique 2 événements]
@@ -167,21 +174,22 @@ Consultez encore 2 documents pour pouvoir décider.
   [ValidationActions.handleReturnToST]
   [ValidationActions.handleSendToCE]
 ### Documents à consulter
-0 sur 2 consulté. Requis avant de valider ou de retourner le DAO.
+0 sur 2 consulté. Requis avant de transmettre le DAO au CE ou de le retourner au ST.
 CPS.pdf
-CPS Requis Non lu
+Cahier des prescriptions spéciales (CPS) À lire
 [button: Aperçu : CPS.pdf]
 [button: Télécharger : CPS.pdf]
 RC.pdf
-RC Requis Non lu
+Règlement de consultation (RC) À lire
 [button: Aperçu : RC.pdf]
 [button: Télécharger : RC.pdf]
-Non déposé : Note de présentation, Avis de l’appel d’offre
-Consultez les documents restants pour continuer."
+Note de présentation Non déposé
+Avis de l’appel d’offres Non déposé"
 `;
 
 exports[`SmDaoView: the panel per stage > at EXECUTION 1`] = `
 "[tab: Action (selected)]
+[tab: Documents]
 [tab: Dossier]
 [tab: Échéancier]
 [tab: Historique 2 événements]
@@ -198,6 +206,7 @@ Actions relatives à l’exécution du marché.
 
 exports[`SmDaoView: the panel per stage > at LIQUIDATION 1`] = `
 "[tab: Action (selected)]
+[tab: Documents]
 [tab: Dossier]
 [tab: Échéancier]
 [tab: Historique 2 événements]
@@ -213,6 +222,7 @@ Dossier de paiement du marché.
 
 exports[`SmDaoView: the panel per stage > at READY_FOR_PUBLICATION 1`] = `
 "[tab: Action (à vous d’agir) (selected)]
+[tab: Documents]
 [tab: Dossier]
 [tab: Échéancier]
 [tab: Historique 2 événements]
@@ -233,6 +243,7 @@ Une fois transmis à la commission , le dossier passe à l’étape « Appel d�
 
 exports[`SmDaoView: the panel per stage > at RECEPTION 1`] = `
 "[tab: Action (selected)]
+[tab: Documents]
 [tab: Dossier]
 [tab: Échéancier]
 [tab: Historique 2 événements]
@@ -249,6 +260,7 @@ Actions relatives à l’exécution du marché.
 
 exports[`SmDaoView: the panel per stage > at TENDERING 1`] = `
 "[tab: Action (à vous d’agir) (selected)]
+[tab: Documents]
 [tab: Dossier]
 [tab: Échéancier]
 [tab: Historique 2 événements]
@@ -265,6 +277,7 @@ Après la clôture , plus aucune offre n’est reçue ; le dossier passe à l’
 
 exports[`SmDaoView: the panel per stage > at VALIDATION_CE 1`] = `
 "[tab: Action (selected)]
+[tab: Documents]
 [tab: Dossier]
 [tab: Échéancier]
 [tab: Historique 2 événements]
@@ -280,6 +293,7 @@ Votre prochaine intervention À l’étape « Prêt pour publication » : signer
 
 exports[`SmDaoView: the panel per stage > at VALIDATION_ESTIMATION_SB 1`] = `
 "[tab: Action (selected)]
+[tab: Documents]
 [tab: Dossier]
 [tab: Échéancier]
 [tab: Historique 2 événements]
@@ -293,7 +307,7 @@ Votre prochaine intervention À l’étape « Prêt pour publication » : signer
 [link: Mes autres tâches]"
 `;
 
-exports[`SmDaoView: the panel per stage > onGoToDocuments switches to the details tab 1`] = `"Dossier"`;
+exports[`SmDaoView: the panel per stage > onGoToDocuments switches to the details tab 1`] = `"Documents"`;
 
 exports[`SmDaoView: the panel per stage > the other tabs 1`] = `
 {
@@ -312,9 +326,27 @@ Faites avancer chaque marché à l’étape indiquée. Les étapes du ST (signat
   [ContractingActions.handleVisaMarket]
 #### Et ensuite ?
 Une fois l’ordre de service notifié , le marché est contractualisé : c’est la dernière étape suivie dans SIGAO.",
+  "Documents": "## Documents
+### Documents de l’appel d’offres
+2 documents au total
+[button: Ajouter de nouveaux documents]
+[button: Éditer des documents existants]
+[button: Supprimer des documents]
+[button: Consulter les documents]
+2 documents enregistrés
+#### Documents attachés
+CPS.pdf
+Taille inconnue
+CPS
+[button: Télécharger CPS.pdf]
+RC.pdf
+Taille inconnue
+RC
+[button: Télécharger RC.pdf]
+<DocumentChecklist className="border-none bg-muted" currentStage="CONTRACTING" currentUserId="sm1" documents=[#doc-1, #doc-2] projectId="p1">",
   "Dossier": "## Dossier
-<DaoDetails canEditDocuments=true project=Project#p1@CONTRACTING user=User#sm1(SM) callbacks=onDocumentsChange>
-  [DaoDetails.onDocumentsChange]",
+<DaoDetails project=Project#p1@CONTRACTING user=User#sm1(SM) callbacks=onOpenDocuments>
+  [DaoDetails.onOpenDocuments]",
   "Historique 2 événements": "## Historique
 <HistoryLog history=[#h1, #h2] lots=[#lot-1, #lot-2] markets=[#m-1, #m-2]>",
   "Échéancier": "## Échéancier

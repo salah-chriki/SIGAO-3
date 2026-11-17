@@ -16,7 +16,10 @@ export function DecisionSummary({ project, title = 'Ce que vous validez' }: { pr
     ['Référence', dao.reference],
     ['Nature', dao.nature],
     ['Mode de passation', dao.passationMode],
-    ['Lancement prévu', dao.expectedLaunchDate ? formatDateTime(dao.expectedLaunchDate, 'dd/MM/yyyy', false) : undefined],
+    [
+      'Lancement prévu',
+      dao.expectedLaunchDate ? formatDateTime(dao.expectedLaunchDate, 'dd/MM/yyyy', false) : undefined,
+    ],
   ];
 
   return (

@@ -4,6 +4,7 @@ exports[`StDaoView: every button (crawler) > ELABORATION draft 1`] = `
 {
   "asRendered": {
     "initial": "[tab: Action (à vous d’agir) (selected)]
+[tab: Documents]
 [tab: Dossier]
 [tab: Échéancier]
 [tab: Historique 2 événements]
@@ -123,6 +124,7 @@ Pièce manquante : Avis de l’appel d’offre.
   },
   "withFieldsFilled": {
     "initial": "[tab: Action (à vous d’agir) (selected)]
+[tab: Documents]
 [tab: Dossier]
 [tab: Échéancier]
 [tab: Historique 2 événements]
@@ -247,6 +249,7 @@ exports[`StDaoView: every button (crawler) > EXECUTION running 1`] = `
 {
   "asRendered": {
     "initial": "[tab: Action (selected)]
+[tab: Documents]
 [tab: Dossier]
 [tab: Échéancier]
 [tab: Historique 2 événements]
@@ -395,6 +398,7 @@ Une demande sera envoyée au Service Marché pour émettre un ordre d’arrêt.
   },
   "withFieldsFilled": {
     "initial": "[tab: Action (selected)]
+[tab: Documents]
 [tab: Dossier]
 [tab: Échéancier]
 [tab: Historique 2 événements]
@@ -548,6 +552,7 @@ exports[`StDaoView: every button (crawler) > EXECUTION waiting for reception 1`]
 {
   "asRendered": {
     "initial": "[tab: Action (selected)]
+[tab: Documents]
 [tab: Dossier]
 [tab: Échéancier]
 [tab: Historique 2 événements]
@@ -692,6 +697,7 @@ Une demande sera envoyée au Service Marché pour émettre un ordre d’arrêt.
   },
   "withFieldsFilled": {
     "initial": "[tab: Action (selected)]
+[tab: Documents]
 [tab: Dossier]
 [tab: Échéancier]
 [tab: Historique 2 événements]
@@ -841,6 +847,7 @@ exports[`StDaoView: every button (crawler) > LIQUIDATION invoice to certify 1`] 
 {
   "asRendered": {
     "initial": "[tab: Action (selected)]
+[tab: Documents]
 [tab: Dossier]
 [tab: Échéancier]
 [tab: Historique 2 événements]
@@ -900,6 +907,7 @@ Vous confirmez que les prestations facturées ont été réalisées conformémen
   },
   "withFieldsFilled": {
     "initial": "[tab: Action (selected)]
+[tab: Documents]
 [tab: Dossier]
 [tab: Échéancier]
 [tab: Historique 2 événements]
@@ -964,6 +972,7 @@ exports[`StDaoView: every button (crawler) > RECEPTION with reserves 1`] = `
 {
   "asRendered": {
     "initial": "[tab: Action (selected)]
+[tab: Documents]
 [tab: Dossier]
 [tab: Échéancier]
 [tab: Historique 2 événements]
@@ -999,6 +1008,7 @@ Non validé (constatation des manquements)
   },
   "withFieldsFilled": {
     "initial": "[tab: Action (selected)]
+[tab: Documents]
 [tab: Dossier]
 [tab: Échéancier]
 [tab: Historique 2 événements]
@@ -1039,6 +1049,7 @@ exports[`StDaoView: every button (crawler) > a market waiting for the ST signatu
 {
   "asRendered": {
     "initial": "[tab: Action (à vous d’agir) (selected)]
+[tab: Documents]
 [tab: Dossier]
 [tab: Échéancier]
 [tab: Historique 2 événements]
@@ -1144,6 +1155,7 @@ Entre le 03/02/2026 et aujourd’hui.
   },
   "withFieldsFilled": {
     "initial": "[tab: Action (à vous d’agir) (selected)]
+[tab: Documents]
 [tab: Dossier]
 [tab: Échéancier]
 [tab: Historique 2 événements]
@@ -1254,6 +1266,7 @@ exports[`StDaoView: every button (crawler) > payment rejected by SOR 1`] = `
 {
   "asRendered": {
     "initial": "[tab: Action (selected)]
+[tab: Documents]
 [tab: Dossier]
 [tab: Échéancier]
 [tab: Historique 2 événements]
@@ -1311,6 +1324,7 @@ Remarques SOR: Facture manquante
   },
   "withFieldsFilled": {
     "initial": "[tab: Action (selected)]
+[tab: Documents]
 [tab: Dossier]
 [tab: Échéancier]
 [tab: Historique 2 événements]
@@ -1371,6 +1385,7 @@ Remarques SOR: Facture manquante
 
 exports[`StDaoView: outline per stage > at AWARDING 1`] = `
 "[tab: Action (selected)]
+[tab: Documents]
 [tab: Dossier]
 [tab: Échéancier]
 [tab: Historique 2 événements]
@@ -1387,6 +1402,7 @@ Votre prochaine intervention À l’étape « Contractualisation » : signer le(
 
 exports[`StDaoView: outline per stage > at CLOSED 1`] = `
 "[tab: Action (selected)]
+[tab: Documents]
 [tab: Dossier]
 [tab: Échéancier]
 [tab: Historique 2 événements]
@@ -1402,6 +1418,7 @@ Ce projet est terminé et archivé."
 
 exports[`StDaoView: outline per stage > at CONTRACTING 1`] = `
 "[tab: Action (à vous d’agir) (selected)]
+[tab: Documents]
 [tab: Dossier]
 [tab: Échéancier]
 [tab: Historique 2 événements]
@@ -1428,6 +1445,7 @@ Après votre signature , le Service Marché approuve le marché, puis le Service
 
 exports[`StDaoView: outline per stage > at ELABORATION 1`] = `
 "[tab: Action (à vous d’agir) (selected)]
+[tab: Documents]
 [tab: Dossier]
 [tab: Échéancier]
 [tab: Historique 2 événements]
@@ -1488,6 +1506,7 @@ Pièce manquante : Avis de l’appel d’offre.
 
 exports[`StDaoView: outline per stage > at EXAMEN_SM 1`] = `
 "[tab: Action (selected)]
+[tab: Documents]
 [tab: Dossier]
 [tab: Échéancier]
 [tab: Historique 2 événements]
@@ -1504,6 +1523,7 @@ Votre prochaine intervention À l’étape « Contractualisation » : signer le(
 
 exports[`StDaoView: outline per stage > at EXECUTION 1`] = `
 "[tab: Action (selected)]
+[tab: Documents]
 [tab: Dossier]
 [tab: Échéancier]
 [tab: Historique 2 événements]
@@ -1520,6 +1540,7 @@ Vous pouvez consulter ou ajouter des documents relatifs à l’exécution.
 
 exports[`StDaoView: outline per stage > at LIQUIDATION 1`] = `
 "[tab: Action (selected)]
+[tab: Documents]
 [tab: Dossier]
 [tab: Échéancier]
 [tab: Historique 2 événements]
@@ -1533,6 +1554,7 @@ Vous pouvez consulter ou ajouter des documents relatifs à l’exécution.
 
 exports[`StDaoView: outline per stage > at READY_FOR_PUBLICATION 1`] = `
 "[tab: Action (selected)]
+[tab: Documents]
 [tab: Dossier]
 [tab: Échéancier]
 [tab: Historique 2 événements]
@@ -1549,6 +1571,7 @@ Votre prochaine intervention À l’étape « Contractualisation » : signer le(
 
 exports[`StDaoView: outline per stage > at RECEPTION 1`] = `
 "[tab: Action (selected)]
+[tab: Documents]
 [tab: Dossier]
 [tab: Échéancier]
 [tab: Historique 2 événements]
@@ -1563,6 +1586,7 @@ Vous pouvez consulter ou ajouter des documents relatifs à l’exécution.
 
 exports[`StDaoView: outline per stage > at TENDERING 1`] = `
 "[tab: Action (selected)]
+[tab: Documents]
 [tab: Dossier]
 [tab: Échéancier]
 [tab: Historique 2 événements]
@@ -1579,6 +1603,7 @@ Votre prochaine intervention À l’étape « Contractualisation » : signer le(
 
 exports[`StDaoView: outline per stage > at VALIDATION_CE 1`] = `
 "[tab: Action (selected)]
+[tab: Documents]
 [tab: Dossier]
 [tab: Échéancier]
 [tab: Historique 2 événements]
@@ -1595,6 +1620,7 @@ Votre prochaine intervention À l’étape « Contractualisation » : signer le(
 
 exports[`StDaoView: outline per stage > at VALIDATION_ESTIMATION_SB 1`] = `
 "[tab: Action (selected)]
+[tab: Documents]
 [tab: Dossier]
 [tab: Échéancier]
 [tab: Historique 2 événements]
@@ -1611,6 +1637,7 @@ Votre prochaine intervention À l’étape « Contractualisation » : signer le(
 
 exports[`StDaoView: outline per stage > with SM revisions on the draft 1`] = `
 "[tab: Action (à vous d’agir) (selected)]
+[tab: Documents]
 [tab: Dossier]
 [tab: Échéancier]
 [tab: Historique 2 événements]
@@ -1723,6 +1750,7 @@ exports[`StDaoView: the draft form > Save is disabled until something changes, t
 exports[`StDaoView: the draft form > choosing another project master copies its priority, nature, mode and launch date 1`] = `
 {
   "changed": "[tab: Action (à vous d’agir) (selected)]
+[tab: Documents]
 [tab: Dossier]
 [tab: Échéancier]
 [tab: Historique 2 événements]

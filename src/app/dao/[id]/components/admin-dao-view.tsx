@@ -6,6 +6,7 @@ import { HistoryLog } from '@/components/shared/history-log';
 import { UserCheck } from 'lucide-react';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { DaoDetails } from './dao-details';
+import { DaoDocumentsTab } from './dao-documents-tab';
 import { AoActors } from './ao-actors';
 import { useMemo } from 'react';
 import { Tabs } from '@/components/ui/tabs';
@@ -128,14 +129,16 @@ export default function AdminDaoView({ project, user }: AdminDaoViewProps) {
 
   const canViewHistory = user.role === 'Admin' || hasUserPermission(user, 'AccessAOHistory');
   // The Soumissionnaires and Contrat tabs below are commented out
-  const tabs: DaoTab[] = canViewHistory ? ['dao', 'timeline', 'actors', 'history'] : ['dao', 'timeline', 'actors'];
+  const tabs: DaoTab[] = canViewHistory
+    ? ['dao', 'documents', 'timeline', 'actors', 'history']
+    : ['dao', 'documents', 'timeline', 'actors'];
   const [activeTab, setActiveTab] = useDaoTab(tabs);
 
   return (
     <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
       <DaoTabsList tabs={tabs} project={project} user={user} />
       <DaoTabPanel value="dao">
-        <DaoDetails project={project} user={user} canEditDocuments={false}>
+        <DaoDetails project={project} user={user} onOpenDocuments={() => setActiveTab('documents')}>
           <Alert variant="default" className="bg-primary-subtle border-primary-border mt-6">
             <UserCheck className="h-4 w-4" />
             {/* « Action en attente » only when someone has to act: a contracted or closed dossier says it is done */}
@@ -152,6 +155,9 @@ export default function AdminDaoView({ project, user }: AdminDaoViewProps) {
             </AlertDescription>
           </Alert>
         </DaoDetails>
+      </DaoTabPanel>
+      <DaoTabPanel value="documents">
+        <DaoDocumentsTab project={project} user={user} />
       </DaoTabPanel>
       <DaoTabPanel value="timeline">
         <ProvisionalTimeline project={project} />

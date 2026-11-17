@@ -17,6 +17,7 @@ import { ActionPanel, RemarkResponseNote } from './action-panel';
 import { latestRemarkResponse } from '@/lib/remark-responses';
 import { HistoryLog } from '@/components/shared/history-log';
 import { DaoDetails } from './dao-details';
+import { DaoDocumentsTab } from './dao-documents-tab';
 import { ProvisionalTimeline } from './provisional-timeline';
 import { hasUserPermission } from '@/lib/user-permissions';
 import { useDaoReviews } from '@/hooks/use-dao-reviews';
@@ -24,7 +25,12 @@ import { forwardBlockedByReviews, returnBlockedByReviews } from '@/lib/document-
 import { useDocumentStore } from '@/stores/document-store';
 import { useDocumentConsultation } from '@/hooks/useDocumentConsultation';
 import { useDocumentValidation } from '@/hooks/useDocumentValidation';
-import { checkPhaseGating, gateBlockedReason, getPhaseGatingWarningMessage } from '@/lib/phase-gating';
+import {
+  checkPhaseGating,
+  documentsTodoCount,
+  gateBlockedReason,
+  getPhaseGatingWarningMessage,
+} from '@/lib/phase-gating';
 import { DecisionSummary } from './decision-summary';
 import { ConsultationChecklist } from './consultation-checklist';
 import { logger } from '@/lib/logger';
@@ -37,9 +43,10 @@ interface CeDaoViewProps {
 export default function CeDaoView({ project, user }: CeDaoViewProps) {
   const { updateProject } = useProjectStore();
 
-
   const canViewHistory = user.role === 'Admin' || hasUserPermission(user, 'AccessAOHistory');
-  const tabs: DaoTab[] = canViewHistory ? ['actions', 'dao', 'timeline', 'history'] : ['actions', 'dao', 'timeline'];
+  const tabs: DaoTab[] = canViewHistory
+    ? ['actions', 'documents', 'dao', 'timeline', 'history']
+    : ['actions', 'documents', 'dao', 'timeline'];
   const [activeTab, setActiveTab] = useDaoTab(tabs);
   const { toast } = useToast();
   const { handleApiError, showSuccess, showErrorWithoutTitle } = useErrorHandler();
@@ -134,6 +141,18 @@ export default function CeDaoView({ project, user }: CeDaoViewProps) {
   const uploaders = useMemo(() => new Map((documents || []).map(d => [d.id || '', d.uploadedBy || ''])), [documents]);
   const forwardReviewReason = forwardBlockedByReviews(reviews, user.id, uploaders);
   const returnReviewReason = returnBlockedByReviews(reviews);
+  // the « Documents » tab's hint: pieces still to read or decide on, at the stage this view decides
+  const documentsTodo =
+    project.stage === PROJECT_STAGES.VALIDATION_CE
+      ? documentsTodoCount(
+          documents || [],
+          PROJECT_STAGES.VALIDATION_CE,
+          getConsultedIds(),
+          reviews,
+          user.id,
+          uploaders
+        )
+      : 0;
 
   const lastActionDate = useMemo(() => {
     if (project.history.length === 0) return new Date();
@@ -240,10 +259,9 @@ export default function CeDaoView({ project, user }: CeDaoViewProps) {
     }
   };
 
-
   return (
     <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
-      <DaoTabsList tabs={tabs} project={project} user={user} />
+      <DaoTabsList tabs={tabs} project={project} user={user} documentsTodo={documentsTodo} />
 
       <DaoTabPanel value="actions">
         {!isValidationStage ? (
@@ -253,7 +271,7 @@ export default function CeDaoView({ project, user }: CeDaoViewProps) {
           <ActionPanel
             title="Examiner et valider le DAO"
             instruction="Consultez les pièces requises, vérifiez le dossier, puis validez-le ou demandez des révisions."
-            onOpenDocuments={() => setActiveTab('dao')}
+            onOpenDocuments={() => setActiveTab('documents')}
             outcomes={[
               {
                 when: 'Si vous validez',
@@ -273,6 +291,10 @@ export default function CeDaoView({ project, user }: CeDaoViewProps) {
                 stage={PROJECT_STAGES.VALIDATION_CE}
                 documents={documents || []}
                 loadFailed={documentsLoadFailed}
+                decisions={['valider l’appel d’offres', 'demander des révisions']}
+                reviews={reviews}
+                userId={user.id}
+                onOpenDocuments={() => setActiveTab('documents')}
               />
             }
             actions={
@@ -341,8 +363,12 @@ export default function CeDaoView({ project, user }: CeDaoViewProps) {
         )}
       </DaoTabPanel>
 
+      <DaoTabPanel value="documents">
+        <DaoDocumentsTab project={project} user={user} canEdit={isValidationStage} />
+      </DaoTabPanel>
+
       <DaoTabPanel value="dao">
-        <DaoDetails project={project} user={user} canEditDocuments={isValidationStage} />
+        <DaoDetails project={project} user={user} onOpenDocuments={() => setActiveTab('documents')} />
       </DaoTabPanel>
 
       <DaoTabPanel value="timeline">

@@ -21,12 +21,18 @@ import { LoadingRegion } from '@/components/ui/loading-skeletons';
 import { PROJECT_STAGES, HISTORY_ACTIONS, CE_FULL_NAME } from '@/lib/organization';
 import { HistoryLog } from '@/components/shared/history-log';
 import { DaoDetails } from './dao-details';
+import { DaoDocumentsTab } from './dao-documents-tab';
 import { hasUserPermission } from '@/lib/user-permissions';
 import { useDaoReviews } from '@/hooks/use-dao-reviews';
 import { forwardBlockedByReviews, returnBlockedByReviews } from '@/lib/document-review';
 import { useDocumentConsultation } from '@/hooks/useDocumentConsultation';
 import { useDocumentValidation } from '@/hooks/useDocumentValidation';
-import { checkPhaseGating, gateBlockedReason, getPhaseGatingWarningMessage } from '@/lib/phase-gating';
+import {
+  checkPhaseGating,
+  documentsTodoCount,
+  gateBlockedReason,
+  getPhaseGatingWarningMessage,
+} from '@/lib/phase-gating';
 import { ConsultationChecklist } from './consultation-checklist';
 import { DecisionSummary } from './decision-summary';
 import { NoActionPanel } from './no-action-panel';
@@ -87,15 +93,14 @@ export default function SmDaoView({ project, user }: SmDaoViewProps) {
   const fetchDocuments = useDocumentStore(state => state.fetchDocuments);
   const storedDocuments = useDocumentStore(state => state.getDocuments(project.id || ''));
 
-
-
-
   const [comments, setComments] = useState('');
   const { toast } = useToast();
   const { handleApiError, showSuccess } = useErrorHandler();
   const [isActionLoading, setIsActionLoading] = useState(false);
   const canViewHistory = user.role === 'Admin' || hasUserPermission(user, 'AccessAOHistory');
-  const tabs: DaoTab[] = canViewHistory ? ['actions', 'dao', 'timeline', 'history'] : ['actions', 'dao', 'timeline'];
+  const tabs: DaoTab[] = canViewHistory
+    ? ['actions', 'documents', 'dao', 'timeline', 'history']
+    : ['actions', 'documents', 'dao', 'timeline'];
   const [activeTab, setActiveTab] = useDaoTab(tabs);
   // The SM's own pending task (the inbox rules), named in the Action card's title
   const myTask = useMemo(() => currentOwners(project).find(owner => owner.role === user.role), [project, user.role]);
@@ -157,7 +162,11 @@ export default function SmDaoView({ project, user }: SmDaoViewProps) {
   const uploaders = useMemo(() => new Map((documents || []).map(d => [d.id || '', d.uploadedBy || ''])), [documents]);
   const forwardReviewReason = forwardBlockedByReviews(reviews, user.id, uploaders);
   const returnReviewReason = returnBlockedByReviews(reviews);
-
+  // the « Documents » tab's hint: pieces still to read or decide on, at the stage this view decides
+  const documentsTodo =
+    project.stage === PROJECT_STAGES.EXAMEN_SM
+      ? documentsTodoCount(documents || [], PROJECT_STAGES.EXAMEN_SM, getConsultedIds(), reviews, user.id, uploaders)
+      : 0;
 
   const isExamenSmStage = project.stage === PROJECT_STAGES.EXAMEN_SM;
   const isReadyToPublish = project.stage === PROJECT_STAGES.READY_FOR_PUBLICATION;
@@ -207,12 +216,7 @@ export default function SmDaoView({ project, user }: SmDaoViewProps) {
       const validationMap = new Map(
         Array.from(getAllValidations().entries()).map(([docId, validation]) => [docId, validation.status])
       );
-      const gatingCheck = checkPhaseGating(
-        documents || [],
-        PROJECT_STAGES.EXAMEN_SM,
-        getConsultedIds(),
-        validationMap
-      );
+      const gatingCheck = checkPhaseGating(documents || [], PROJECT_STAGES.EXAMEN_SM, getConsultedIds(), validationMap);
       if (!gatingCheck.canAdvance) {
         toast({
           title: 'Avertissement',
@@ -296,12 +300,7 @@ export default function SmDaoView({ project, user }: SmDaoViewProps) {
       const validationMap = new Map(
         Array.from(getAllValidations().entries()).map(([docId, validation]) => [docId, validation.status])
       );
-      const gatingCheck = checkPhaseGating(
-        documents || [],
-        PROJECT_STAGES.EXAMEN_SM,
-        getConsultedIds(),
-        validationMap
-      );
+      const gatingCheck = checkPhaseGating(documents || [], PROJECT_STAGES.EXAMEN_SM, getConsultedIds(), validationMap);
       if (!gatingCheck.canAdvance) {
         toast({
           title: 'Avertissement',
@@ -966,7 +965,7 @@ export default function SmDaoView({ project, user }: SmDaoViewProps) {
         <PublicationActions
           project={project}
           documents={documents}
-          onGoToDocuments={() => setActiveTab('dao')}
+          onGoToDocuments={() => setActiveTab('documents')}
           onDocumentAdded={document =>
             setDocuments(previous => [
               ...previous,
@@ -1030,12 +1029,7 @@ export default function SmDaoView({ project, user }: SmDaoViewProps) {
   const smActions = renderActions();
   const ceRemarks = latestCeRevision !== null && latestCeRevision.treated === false ? latestCeRevision : null;
   const canEditDocuments =
-    isExamenSmStage ||
-    isReadyToPublish ||
-    isBiddingStage ||
-    isAwardStage ||
-    isContractingStage ||
-    isLiquidationStage;
+    isExamenSmStage || isReadyToPublish || isBiddingStage || isAwardStage || isContractingStage || isLiquidationStage;
 
   /** The panel's words for each stage: the task, how to do it, and where each decision sends the dossier */
   const panelCopy = ((): { title: string; instruction: string; outcomes?: ActionOutcome[] } | null => {
@@ -1109,7 +1103,7 @@ export default function SmDaoView({ project, user }: SmDaoViewProps) {
 
   return (
     <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
-      <DaoTabsList tabs={tabs} project={project} user={user} />
+      <DaoTabsList tabs={tabs} project={project} user={user} documentsTodo={documentsTodo} />
       <DaoTabPanel value="actions">
         {!smActions || !panelCopy ? (
           <NoActionPanel project={project} user={user} onOpenTab={setActiveTab} />
@@ -1121,7 +1115,7 @@ export default function SmDaoView({ project, user }: SmDaoViewProps) {
             title={panelCopy.title}
             instruction={panelCopy.instruction}
             outcomes={panelCopy.outcomes}
-            onOpenDocuments={() => setActiveTab('dao')}
+            onOpenDocuments={() => setActiveTab('documents')}
             blockedReason={validationBlockedReason ?? forwardReviewReason}
             blockedId="sm-validation-blocked"
             stickyActions
@@ -1132,6 +1126,10 @@ export default function SmDaoView({ project, user }: SmDaoViewProps) {
                 stage={PROJECT_STAGES.EXAMEN_SM}
                 documents={documents || []}
                 loadFailed={documentsLoadFailed}
+                decisions={['transmettre le DAO au CE', 'le retourner au ST']}
+                reviews={reviews}
+                userId={user.id}
+                onOpenDocuments={() => setActiveTab('documents')}
               />
             }
           >
@@ -1151,17 +1149,17 @@ export default function SmDaoView({ project, user }: SmDaoViewProps) {
             title={panelCopy.title}
             instruction={panelCopy.instruction}
             outcomes={panelCopy.outcomes}
-            onOpenDocuments={canEditDocuments ? () => setActiveTab('dao') : undefined}
+            onOpenDocuments={canEditDocuments ? () => setActiveTab('documents') : undefined}
           >
             {smActions}
           </ActionPanel>
         )}
       </DaoTabPanel>
-      <DaoTabPanel value="dao">
-        <DaoDetails
+      <DaoTabPanel value="documents">
+        <DaoDocumentsTab
           project={project}
           user={user}
-          canEditDocuments={
+          canEdit={
             isExamenSmStage ||
             isReadyToPublish ||
             isBiddingStage ||
@@ -1171,7 +1169,9 @@ export default function SmDaoView({ project, user }: SmDaoViewProps) {
           }
           onDocumentsChange={setDocuments}
         />
-        {/* The required pieces and what is read are in « Documents du DAO » itself: no second checklist here */}
+      </DaoTabPanel>
+      <DaoTabPanel value="dao">
+        <DaoDetails project={project} user={user} onOpenDocuments={() => setActiveTab('documents')} />
       </DaoTabPanel>
       <DaoTabPanel value="timeline">
         <ProvisionalTimeline project={project} />

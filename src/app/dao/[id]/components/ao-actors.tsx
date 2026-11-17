@@ -74,7 +74,12 @@ export function AoActors({ project }: AoActorsProps) {
           // The table's own columns, so nothing jumps when the actors arrive
           <LoadingRegion label="Chargement des acteurs">
             <TableSkeleton
-              columns={[{}, { badge: true }, { className: 'hidden sm:table-cell' }, { className: 'hidden md:table-cell' }]}
+              columns={[
+                {},
+                { badge: true },
+                { className: 'hidden sm:table-cell' },
+                { className: 'hidden md:table-cell' },
+              ]}
               rows={3}
             />
           </LoadingRegion>

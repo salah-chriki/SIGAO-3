@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { useSearchParams } from 'next/navigation';
-import { CalendarClock, ClipboardCheck, FolderOpen, History, Users, type LucideIcon } from 'lucide-react';
+import { CalendarClock, ClipboardCheck, FileText, FolderOpen, History, Users, type LucideIcon } from 'lucide-react';
 import { TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { cn } from '@/lib/utils';
 import type { Project, User } from '@/lib/types';
@@ -16,6 +16,7 @@ import { HISTORY_STAGE_PARAM } from '@/components/shared/history-log';
  */
 export const DAO_TABS = {
   actions: { label: 'Action', slug: 'action', icon: ClipboardCheck },
+  documents: { label: 'Documents', slug: 'documents', icon: FileText },
   dao: { label: 'Dossier', slug: 'dossier', icon: FolderOpen },
   timeline: { label: 'Échéancier', slug: 'echeancier', icon: CalendarClock },
   actors: { label: 'Acteurs', slug: 'acteurs', icon: Users },
@@ -95,10 +96,22 @@ function useTabHints(project?: Project, user?: User) {
 
 /**
  * The tab bar. With the project (and the user), each tab says what waits inside it without opening it: a dot on
- * "Action" when it is the user's turn, the number of late milestones on "Échéancier", the number of events on
- * "Historique". The hints are also spelled out for screen readers.
+ * "Action" when it is the user's turn, the number of pieces left to read or decide on "Documents" (given by the view,
+ * which knows its gate), the number of late milestones on "Échéancier", the number of events on "Historique". The
+ * hints are also spelled out for screen readers.
  */
-export function DaoTabsList({ tabs, project, user }: { tabs: readonly DaoTab[]; project?: Project; user?: User }) {
+export function DaoTabsList({
+  tabs,
+  project,
+  user,
+  documentsTodo,
+}: {
+  tabs: readonly DaoTab[];
+  project?: Project;
+  user?: User;
+  /** Pieces this user still has to read or decide on at this stage */
+  documentsTodo?: number;
+}) {
   const hints = useTabHints(project, user);
   return (
     <TabsList id={DAO_TABS_ID} className={cn('grid h-auto w-full scroll-mt-4', COLUMNS[tabs.length] ?? 'grid-cols-2')}>
@@ -115,6 +128,13 @@ export function DaoTabsList({ tabs, project, user }: { tabs: readonly DaoTab[]; 
                 <span className="h-2 w-2 shrink-0 rounded-full bg-primary" aria-hidden="true" />
                 <span className="sr-only">(à vous d’agir)</span>
               </>
+            )}
+            {tab === 'documents' && !!documentsTodo && ' '}
+            {tab === 'documents' && !!documentsTodo && (
+              <span className="rounded-full bg-warning-subtle px-2 text-xs font-semibold text-warning-text tabular-nums ring-1 ring-warning-border">
+                {documentsTodo}
+                <span className="sr-only"> {documentsTodo > 1 ? 'pièces à traiter' : 'pièce à traiter'}</span>
+              </span>
             )}
             {tab === 'timeline' && !!hints.late && ' '}
             {tab === 'timeline' && !!hints.late && (

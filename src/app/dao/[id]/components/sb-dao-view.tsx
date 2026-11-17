@@ -19,9 +19,10 @@ import { awaitsSbBudget } from '@/lib/task-inbox';
 import { formatMAD } from '@/lib/format-amount';
 import { HistoryLog } from '@/components/shared/history-log';
 import { DaoDetails } from './dao-details';
+import { DaoDocumentsTab } from './dao-documents-tab';
 import { ConsultationChecklist } from './consultation-checklist';
 import { useDocumentConsultation } from '@/hooks/useDocumentConsultation';
-import { checkPhaseGating, gateBlockedReason } from '@/lib/phase-gating';
+import { checkPhaseGating, documentsTodoCount, gateBlockedReason } from '@/lib/phase-gating';
 import { DecisionSummary } from './decision-summary';
 import { useDocumentStore } from '@/stores/document-store';
 import { ProvisionalTimeline } from './provisional-timeline';
@@ -40,11 +41,12 @@ export default function SbDaoView({ project, user }: SbDaoViewProps) {
   const { addNotification } = useNotificationStore();
 
   const canViewHistory = user.role === 'Admin' || hasUserPermission(user, 'AccessAOHistory');
-  const tabs: DaoTab[] = canViewHistory ? ['actions', 'dao', 'timeline', 'history'] : ['actions', 'dao', 'timeline'];
+  const tabs: DaoTab[] = canViewHistory
+    ? ['actions', 'documents', 'dao', 'timeline', 'history']
+    : ['actions', 'documents', 'dao', 'timeline'];
   const [activeTab, setActiveTab] = useDaoTab(tabs);
   const { toast } = useToast();
   const { handleApiError, showSuccess } = useErrorHandler();
-
 
   // Get markets that need SB budget approval (ST signed, not yet budget approved)
   // Same rule as the inbox and the tab's "à vous" dot: after the ST's signature and the SM's approval
@@ -85,6 +87,18 @@ export default function SbDaoView({ project, user }: SbDaoViewProps) {
   // per-version reviews (document versions, step 5): the SB decides on the CPS and the note before either decision
   const { reviews } = useDaoReviews(project.id || '', isEstimationStage);
   const uploaders = useMemo(() => new Map(documents.map(d => [d.id || '', d.uploadedBy || ''])), [documents]);
+  // the « Documents » tab's hint: pieces still to read or decide on, at the stage this view decides
+  const documentsTodo =
+    project.stage === PROJECT_STAGES.VALIDATION_ESTIMATION_SB
+      ? documentsTodoCount(
+          documents,
+          PROJECT_STAGES.VALIDATION_ESTIMATION_SB,
+          getConsultedIds(),
+          reviews,
+          user.id,
+          uploaders
+        )
+      : 0;
   const estimationBlockedReason = isEstimationStage
     ? (gateBlockedReason(
         checkPhaseGating(documents, PROJECT_STAGES.VALIDATION_ESTIMATION_SB, getConsultedIds()),
@@ -308,7 +322,7 @@ export default function SbDaoView({ project, user }: SbDaoViewProps) {
 
   return (
     <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
-      <DaoTabsList tabs={tabs} project={project} user={user} />
+      <DaoTabsList tabs={tabs} project={project} user={user} documentsTodo={documentsTodo} />
 
       <DaoTabPanel value="actions">
         {isEstimationStage ? (
@@ -316,7 +330,7 @@ export default function SbDaoView({ project, user }: SbDaoViewProps) {
           <ActionPanel
             title="Valider l’estimation"
             instruction="Vérifiez l’estimation, lot par lot, au regard des pièces du dossier, puis validez-la ou émettez une réserve."
-            onOpenDocuments={() => setActiveTab('dao')}
+            onOpenDocuments={() => setActiveTab('documents')}
             outcomes={[
               {
                 when: 'Si vous validez',
@@ -337,6 +351,9 @@ export default function SbDaoView({ project, user }: SbDaoViewProps) {
                 documents={documents}
                 loadFailed={documentsLoadFailed}
                 decisions={['valider l’estimation', 'émettre une réserve']}
+                reviews={reviews}
+                userId={user.id}
+                onOpenDocuments={() => setActiveTab('documents')}
               />
             }
             actions={
@@ -401,7 +418,7 @@ export default function SbDaoView({ project, user }: SbDaoViewProps) {
                 : 'Approuver l’engagement budgétaire'
             }
             instruction="Chaque marché ci-dessous est signé et approuvé : engagez son budget ou rejetez-le avec un motif."
-            onOpenDocuments={() => setActiveTab('dao')}
+            onOpenDocuments={() => setActiveTab('documents')}
             outcomes={[
               {
                 when: 'Si vous approuvez',
@@ -495,8 +512,12 @@ export default function SbDaoView({ project, user }: SbDaoViewProps) {
         )}
       </DaoTabPanel>
 
+      <DaoTabPanel value="documents">
+        <DaoDocumentsTab project={project} user={user} canEdit={isApprovalStage || isEstimationStage} />
+      </DaoTabPanel>
+
       <DaoTabPanel value="dao">
-        <DaoDetails project={project} user={user} canEditDocuments={isApprovalStage || isEstimationStage} />
+        <DaoDetails project={project} user={user} onOpenDocuments={() => setActiveTab('documents')} />
       </DaoTabPanel>
 
       <DaoTabPanel value="timeline">
