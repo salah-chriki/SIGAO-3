@@ -10,7 +10,7 @@ export function project(id: string, overrides: Partial<Project> = {}): Project {
   return {
     id,
     name: 'Nettoyage des chambres froides',
-    stage: 'VALIDATION_SM',
+    stage: 'EXAMEN_SM',
     directionId: 'dir-a',
     divisionId: 'div-a',
     initiatorId: 'st1',
@@ -19,7 +19,7 @@ export function project(id: string, overrides: Partial<Project> = {}): Project {
       id: `dao-${id}`,
       title: 'DAO nettoyage',
       reference: '12/2026',
-      stage: 'VALIDATION_SM',
+      stage: 'EXAMEN_SM',
       lots: [],
       revisions: [],
     },

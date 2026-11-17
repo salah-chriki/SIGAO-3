@@ -31,10 +31,10 @@ describe('plannedOpening (the SM’s « Clôturer l’appel d’offres » panel)
 
 describe('lastOwnAction (the « Votre dernière action » line)', () => {
   it('is the user’s latest recorded event, ignoring other people’s', () => {
-    const project = projectAt('VALIDATION_SM');
+    const project = projectAt('EXAMEN_SM');
     project.history = [
       { timestamp: '2026-02-01T09:00:00Z', userId: 'st1', action: 'DAO_CREATED', stage: 'ELABORATION' },
-      { timestamp: '2026-02-03T09:00:00Z', userId: 'st1', action: 'DAO_SUBMITTED_SM ', stage: 'VALIDATION_SM' },
+      { timestamp: '2026-02-03T09:00:00Z', userId: 'st1', action: 'DAO_SUBMITTED_SM ', stage: 'EXAMEN_SM' },
       { timestamp: '2026-02-04T09:00:00Z', userId: 'sm1', action: 'DAO_SENT_TO_CE', stage: 'VALIDATION_CE' },
     ];
     expect(lastOwnAction(project, 'st1')?.timestamp).toBe('2026-02-03T09:00:00Z');

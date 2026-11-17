@@ -206,7 +206,7 @@ export function DocumentActions({
 
         {/* More actions dropdown - Only in overview mode */}
         {managementMode === 'overview' && (
-          <DropdownMenu>
+          <DropdownMenu modal={false}>
             <DropdownMenuTrigger asChild>
               <Button
                 variant="ghost"

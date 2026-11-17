@@ -5,9 +5,9 @@ import type { UserRole } from '@/lib/types';
  * who holds it, since when, for how long. The web shows these values and never recomputes them, so the list, the
  * dossier page and the alerts agree.
  *
- * - kind « service »: an ONSSA service (ST, SM, SB);
- * - kind « outside »: a body outside ONSSA — the Contrôleur d'État, the bid commission, the market holder, the
- *   control body (visa). For the last three the SM records the step (`recordedBy`);
+ * - kind « service »: an ONSSA body — ST, SM, SB, and the bid commission, whose step the SM records (`recordedBy`);
+ * - kind « outside »: a body outside ONSSA — the Contrôleur d'État, the market holder, the control body (visa).
+ *   For the last two the SM records the step (`recordedBy`);
  * - kind « legal »: the legal bid window, nobody can shorten it (`until` = earliest opening date).
  * Service and outside waits are in working days (weekends and the holidays of the calendar excluded), the legal
  * window in calendar days. `since` is the start of the current wait: a comment does not restart it.
@@ -279,12 +279,12 @@ export interface BottleneckReport {
  */
 export const STAGE_HOLDERS: Record<string, { lane: string; kind: 'service' | 'outside' | 'mixed' }> = {
   ELABORATION: { lane: 'Service technique', kind: 'service' },
-  VALIDATION_SM: { lane: 'Service des marchés', kind: 'service' },
+  EXAMEN_SM: { lane: 'Service des marchés', kind: 'service' },
   VALIDATION_CE: { lane: 'Contrôleur d’État', kind: 'outside' },
   VALIDATION_ESTIMATION_SB: { lane: 'Service budget', kind: 'service' },
   READY_FOR_PUBLICATION: { lane: 'Service des marchés', kind: 'service' },
   TENDERING: { lane: 'Délai légal, puis service des marchés', kind: 'mixed' },
-  AWARDING: { lane: 'Commission d’appel d’offres', kind: 'outside' },
+  AWARDING: { lane: 'Commission d’appel d’offres', kind: 'service' },
   CONTRACTING: { lane: 'Contractualisation (ST, SB, SM, titulaire, visa)', kind: 'mixed' },
 };
 

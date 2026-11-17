@@ -64,6 +64,13 @@ export const DOSSIER_PIECES: DossierPiece[] = [
   { category: 'Autre', backend: 'Autre', label: 'Autres documents', addLabel: 'Ajouter un document', requiredToSubmit: false, mustRead: false },
 ];
 
+/**
+ * A piece of the dossier is ONE document whose file can have several versions (2026-11-17): a new file for a piece that
+ * already has its document is a new version of it, never a second document. « Autres documents » alone gathers several
+ * unrelated files. The server holds the same rule (DocumentManagementService.HoldsOneDocument).
+ */
+export const holdsOneDocument = (category: DocumentCategory): boolean => category !== 'Autre';
+
 export const pieceOf = (category: DocumentCategory | undefined): DossierPiece =>
   DOSSIER_PIECES.find(p => p.category === category) ?? DOSSIER_PIECES[DOSSIER_PIECES.length - 1];
 
@@ -74,7 +81,7 @@ export function requiredToSubmit(stage: ProjectStage): DocumentCategory[] {
 
 /** Stages at which the person validating must have read the mustRead pieces. */
 export const READING_STAGES: ProjectStage[] = [
-  PROJECT_STAGES.VALIDATION_SM,
+  PROJECT_STAGES.EXAMEN_SM,
   PROJECT_STAGES.VALIDATION_CE,
   PROJECT_STAGES.VALIDATION_ESTIMATION_SB,
 ];

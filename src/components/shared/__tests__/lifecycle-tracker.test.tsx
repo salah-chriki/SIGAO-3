@@ -21,7 +21,7 @@ const history = [
     actionDate: '2026-02-01',
     userId: 'u',
     action: 'DAO_SUBMITTED_SM',
-    stage: 'VALIDATION_SM',
+    stage: 'EXAMEN_SM',
     endDate: '2026-03-01',
   },
 ] as never;
@@ -33,10 +33,10 @@ describe('LifecycleTracker', () => {
   ] as const)('can switch variant while mounted (%s)', (_name, from, to) => {
     vi.spyOn(console, 'error').mockImplementation(() => {});
     const { rerender, container } = render(
-      <LifecycleTracker currentStage="VALIDATION_SM" history={history} variant={from} />
+      <LifecycleTracker currentStage="EXAMEN_SM" history={history} variant={from} />
     );
     expect(() =>
-      rerender(<LifecycleTracker currentStage="VALIDATION_SM" history={history} variant={to} />)
+      rerender(<LifecycleTracker currentStage="EXAMEN_SM" history={history} variant={to} />)
     ).not.toThrow();
     // each variant has its own labels: the one switched to is what is shown
     expect(container.textContent).toContain(to === 'compact' ? 'Examen SM' : "Préparation de l’appel d’offres");

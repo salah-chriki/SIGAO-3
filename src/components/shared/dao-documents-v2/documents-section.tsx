@@ -54,7 +54,14 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { useToast } from '@/hooks/use-toast';
 import { useDocumentConsultation } from '@/hooks/useDocumentConsultation';
 import { useDocumentStore } from '@/stores/document-store';
-import { DOSSIER_PIECES, READING_STAGES, guessCategory, pieceOf, type DossierPiece } from '@/lib/document-categories';
+import {
+  DOSSIER_PIECES,
+  READING_STAGES,
+  guessCategory,
+  holdsOneDocument,
+  pieceOf,
+  type DossierPiece,
+} from '@/lib/document-categories';
 import { STAGE_DISPLAY_NAMES } from '@/lib/organization';
 import type { DocumentCategory, ProjectStage } from '@/lib/types';
 import type { EditableDaoDocumentsProps } from '../document-management/types';
@@ -72,7 +79,7 @@ import { ArchivePanel } from './archive-panel';
 
 /** Who validates at each reading stage (and so must read the required pieces). */
 const VALIDATOR_OF: Partial<Record<ProjectStage, string>> = {
-  VALIDATION_SM: 'SM',
+  EXAMEN_SM: 'SM',
   VALIDATION_CE: 'CE',
   VALIDATION_ESTIMATION_SB: 'SB',
 };
@@ -80,7 +87,7 @@ const VALIDATOR_OF: Partial<Record<ProjectStage, string>> = {
 /** For the read-only line: who may change documents at each stage (same table as DossierPolicy.cs). */
 const EDITORS_BY_STAGE: Record<ProjectStage, string> = {
   ELABORATION: 'le ST',
-  VALIDATION_SM: 'le SM',
+  EXAMEN_SM: 'le SM',
   VALIDATION_CE: 'le CE',
   VALIDATION_ESTIMATION_SB: 'le SB',
   READY_FOR_PUBLICATION: 'le SM',
@@ -234,21 +241,51 @@ export function DocumentsSection({
       if (!error) setAnnounce(`${doc.name} remplacé par ${files[0].name}.`); // the format, and so the name, may change
       return;
     }
-    const items = upload(files, file => target.category ?? guessCategory(file.name));
-    const sameName = items.filter(i =>
-      documents.some(d => d.category === i.category && d.name.toLowerCase() === i.file.name.toLowerCase())
-    );
-    if (sameName.length > 0)
+    // One document per piece (holdsOneDocument): a file for a piece that has its document is a new version of it
+    const fresh: File[] = [];
+    const versions: { doc: DossierDocument; file: File }[] = [];
+    const refused: string[] = [];
+    const claimed = new Set<DocumentCategory>();
+    const categoryOf = (file: File) => target.category ?? guessCategory(file.name);
+    for (const file of files) {
+      const category = categoryOf(file);
+      if (!holdsOneDocument(category)) {
+        fresh.push(file);
+        continue;
+      }
+      const existing = documents.find(d => d.category === category);
+      if (claimed.has(category) || (!existing && pending.some(p => p.category === category))) {
+        refused.push(file.name);
+        continue;
+      }
+      claimed.add(category);
+      if (existing) versions.push({ doc: existing, file });
+      else fresh.push(file);
+    }
+    if (refused.length > 0)
       toast({
-        title: 'Fichier déjà présent',
-        description: `${sameName.map(i => i.file.name).join(', ')} existe déjà dans cette pièce. Pour ne garder qu’une version, supprimez l’ancien ou utilisez « Remplacer le fichier » dans le menu ⋯ du document.`,
+        title: refused.length > 1 ? 'Fichiers non ajoutés' : 'Fichier non ajouté',
+        description: `${refused.join(', ')} : chaque pièce est un seul document. Déposez une nouvelle version une fois le premier fichier enregistré.`,
       });
-    if (!target.category) {
+    for (const { doc, file } of versions) {
+      if (!canManage(doc)) {
+        fail(
+          `« ${pieceOf(doc.category).label} » a déjà son document. Seul ${doc.uploaderName ?? 'l’auteur du fichier'}, qui l’a déposé, peut en déposer une nouvelle version.`
+        );
+        continue;
+      }
+      void onFiles([file], { replace: doc });
+    }
+    const items = fresh.length > 0 ? upload(fresh, categoryOf) : [];
+    if (!target.category && items.length + versions.length > 0) {
       // filed from the name: say where, so a wrong guess is seen and fixed right away
-      const where = items.map(i => `${i.file.name} → ${pieceOf(i.category).label}`).join(' ; ');
+      const where = [
+        ...items.map(i => `${i.file.name} → ${pieceOf(i.category).label}`),
+        ...versions.map(v => `${v.file.name} → ${pieceOf(v.doc.category).label} (nouvelle version)`),
+      ].join(' ; ');
       setAnnounce(`Classement : ${where}.`);
       toast({
-        title: items.length > 1 ? `${items.length} fichiers classés` : 'Fichier classé',
+        title: items.length + versions.length > 1 ? `${items.length + versions.length} fichiers classés` : 'Fichier classé',
         description: `${where}. Pour corriger, menu ⋯ du document puis « Renommer ou changer de pièce ».`,
       });
     }
@@ -509,6 +546,9 @@ export function DocumentsSection({
           <EditDialog
             doc={editing}
             onCancel={() => setEditing(null)}
+            taken={DOSSIER_PIECES.filter(
+              p => holdsOneDocument(p.category) && documents.some(d => d.category === p.category && d.id !== editing.id)
+            ).map(p => p.category)}
             onSave={async change => {
               const error = await update(editing, change);
               if (error) return error;
@@ -610,6 +650,7 @@ export function DocumentsSection({
 
   function renderSlot(piece: DossierPiece) {
     const docs = byPiece(piece); // the piece's status is about all its files, whatever the search shows
+    const single = holdsOneDocument(piece.category);
     const shown = shownIn(piece);
     const uploads = searching ? [] : pendingFor(piece);
     const needsRead = reader && piece.mustRead;
@@ -658,7 +699,7 @@ export function DocumentsSection({
               <span className="text-sm font-medium text-primary-text">Déposer ici : {piece.label}</span>
             )}
           </div>
-          {editable && !dropZone && !searching && (
+          {editable && !dropZone && !searching && !(single && (docs.length > 0 || uploads.length > 0)) && (
             <Button
               variant="ghost"
               size="sm"
@@ -667,6 +708,19 @@ export function DocumentsSection({
               aria-label={`Ajouter un fichier : ${piece.label}`}
             >
               <Plus /> <span className="hidden sm:inline">Ajouter un fichier</span>
+            </Button>
+          )}
+          {/* a piece is one document: once it has one, a new file is its next version (shown to who may replace it) */}
+          {editable && !searching && single && docs.length > 0 && uploads.length === 0 && canManage(docs[0]) && (
+            <Button
+              variant="ghost"
+              size="sm"
+              className="h-8 shrink-0 px-2 text-primary-text"
+              disabled={!!replacing[docs[0].id] && !replacing[docs[0].id].error}
+              onClick={() => pick({ replace: docs[0] })}
+              aria-label={`Déposer une nouvelle version : ${piece.label}`}
+            >
+              <Upload /> <span className="hidden sm:inline">Nouvelle version</span>
             </Button>
           )}
           {reviewer && docs.length === 0 && missingOpen.length === 0 && piece.category !== 'Autre' && (
@@ -825,7 +879,7 @@ export function DocumentsSection({
               {downloading[doc.id] ? <Loader2 className="animate-spin" /> : <Download />}
             </Button>
             {manage && (
-              <DropdownMenu>
+              <DropdownMenu modal={false}>
                 <DropdownMenuTrigger asChild>
                   <Button
                     size="icon"
@@ -849,7 +903,7 @@ export function DocumentsSection({
                   >
                     Renommer ou changer de pièce…
                   </DropdownMenuItem>
-                  <DropdownMenuItem onSelect={() => pick({ replace: doc })}>Remplacer le fichier…</DropdownMenuItem>
+                  <DropdownMenuItem onSelect={() => pick({ replace: doc })}>Déposer une nouvelle version…</DropdownMenuItem>
                   <DropdownMenuSeparator />
                   <DropdownMenuItem variant="destructive" onSelect={() => setDeleting(doc)}>
                     Retirer du dossier…
@@ -1047,11 +1101,14 @@ export function splitName(name: string): { base: string; ext: string } {
 
 function EditDialog({
   doc,
+  taken = [],
   onCancel,
   onSave,
   onCloseAutoFocus,
 }: {
   doc: DossierDocument;
+  /** pieces that already have their one document: a file cannot be moved there */
+  taken?: DocumentCategory[];
   onCancel: () => void;
   /** resolves to the server's refusal, or null once saved */
   onSave: (change: { name?: string; category?: DocumentCategory; description?: string }) => Promise<string | null>;
@@ -1131,8 +1188,9 @@ function EditDialog({
               </SelectTrigger>
               <SelectContent>
                 {DOSSIER_PIECES.map(p => (
-                  <SelectItem key={p.category} value={p.category}>
+                  <SelectItem key={p.category} value={p.category} disabled={taken.includes(p.category)}>
                     {p.label}
+                    {taken.includes(p.category) && ' (déjà fournie)'}
                   </SelectItem>
                 ))}
               </SelectContent>

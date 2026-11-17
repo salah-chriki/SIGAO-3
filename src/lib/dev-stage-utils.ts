@@ -24,7 +24,7 @@ export function resetFlagsForStage(project: Project, targetStage: ProjectStage):
 
   const dao = { ...project.dao };
 
-  // Advancing out of ELABORATION / VALIDATION_SM / VALIDATION_CE marks the latest
+  // Advancing out of ELABORATION / EXAMEN_SM / VALIDATION_CE marks the latest
   // untreated revision as `treated` (ST submit → SM, SM validate → CE, CE validate
   // → SB). Reverting back onto one of those stages must un-treat that revision so
   // the pending demande de révision reappears. Un-treat the most-recently-treated
@@ -33,7 +33,7 @@ export function resetFlagsForStage(project: Project, targetStage: ProjectStage):
   // the "Validation CE : Corrections demandées" alert to the SM after a revert.
   if (
     targetStage === PROJECT_STAGES.ELABORATION ||
-    targetStage === PROJECT_STAGES.VALIDATION_SM ||
+    targetStage === PROJECT_STAGES.EXAMEN_SM ||
     targetStage === PROJECT_STAGES.VALIDATION_CE
   ) {
     const revisions = [...(dao.revisions || [])];

@@ -12,7 +12,7 @@ describe('buildStageJourney', () => {
     const history = [
       ev('DAO_CREATED', 'ELABORATION', '2026-01-01'),
       ev('DAO_DRAFT_SAVED', 'ELABORATION', '2026-01-03'),
-      ev('DAO_SUBMITTED_SM', 'VALIDATION_SM', '2026-01-10'),
+      ev('DAO_SUBMITTED_SM', 'EXAMEN_SM', '2026-01-10'),
       ev('DAO_SENT_TO_CE', 'VALIDATION_CE', '2026-01-20'),
     ];
     const journey = buildStageJourney('VALIDATION_CE', history, NOW);
@@ -28,11 +28,11 @@ describe('buildStageJourney', () => {
   it('counts a return for corrections as a second passage and adds up its days', () => {
     const history = [
       ev('DAO_CREATED', 'ELABORATION', '2026-01-01'),
-      ev('DAO_SUBMITTED_SM', 'VALIDATION_SM', '2026-01-05'),
+      ev('DAO_SUBMITTED_SM', 'EXAMEN_SM', '2026-01-05'),
       ev('DAO_RETURNED_TO_ST', 'ELABORATION', '2026-01-07'),
-      ev('DAO_SUBMITTED_SM', 'VALIDATION_SM', '2026-01-10'),
+      ev('DAO_SUBMITTED_SM', 'EXAMEN_SM', '2026-01-10'),
     ];
-    const [elab, sm] = buildStageJourney('VALIDATION_SM', history, NOW).stages;
+    const [elab, sm] = buildStageJourney('EXAMEN_SM', history, NOW).stages;
     expect(elab.visits).toHaveLength(2);
     expect(elab.days).toBe(4 + 3);
     expect(sm.visits).toHaveLength(2);
@@ -42,10 +42,10 @@ describe('buildStageJourney', () => {
   it('uses the declared action date, and ignores market events for the dossier’s own path', () => {
     const history = [
       ev('DAO_CREATED', 'ELABORATION', '2026-01-01'),
-      ev('DAO_SUBMITTED_SM', 'VALIDATION_SM', '2026-01-10', { actionDate: '2026-01-08' }),
+      ev('DAO_SUBMITTED_SM', 'EXAMEN_SM', '2026-01-10', { actionDate: '2026-01-08' }),
       ev('MARKET_APPROVED_SM', 'EXECUTION', '2026-01-12', { marketId: 'm1' }),
     ];
-    const journey = buildStageJourney('VALIDATION_SM', history, NOW);
+    const journey = buildStageJourney('EXAMEN_SM', history, NOW);
     expect(journey.stages[0].leftAt).toEqual(new Date('2026-01-08'));
     // EXECUTION came from a market event: the dossier never went there, so it is not listed
     expect(journey.stages.map(s => s.stage)).not.toContain('EXECUTION');

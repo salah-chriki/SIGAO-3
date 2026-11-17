@@ -81,7 +81,7 @@ function row(i: number, dir: string, masterId: string | null = 'm1') {
     directionAbbreviation: dir.toUpperCase(),
     divisionId: 'd',
     divisionAbbreviation: 'D',
-    stage: 'VALIDATION_SM',
+    stage: 'EXAMEN_SM',
     createdAt: '2026-01-01T00:00:00Z',
     updatedAt: '2026-01-01T00:00:00Z',
     dao: {
@@ -113,7 +113,7 @@ beforeEach(async () => {
   backend.rows = Array.from({ length: 120 }, (_, i) => row(i + 1, i < 70 ? 'dir-a' : 'dir-b'));
   backend.facets = {
     directionIds: ['dir-a', 'dir-b', 'dir-admin'],
-    stages: ['VALIDATION_SM'],
+    stages: ['EXAMEN_SM'],
     projectMasterIds: ['m1'],
   };
   backend.queries = [];
@@ -521,7 +521,7 @@ describe('the SM’s "Par étape" view', () => {
 
   it('?vue=etapes shows the board from the slim dashboard list, not the paged summary', async () => {
     backend.board = [
-      boardProject('a', 'VALIDATION_SM'),
+      boardProject('a', 'EXAMEN_SM'),
       boardProject('b', 'TENDERING'),
       boardProject('c', 'EXECUTION'),
     ];
@@ -560,7 +560,7 @@ describe('who each dossier waits on (from the dashboards’ slim list)', () => {
 
   it('shows the role waited on and since when, "Vous" for the user’s own, never judged late without the API level', async () => {
     useAuthStore.setState({ user: { id: 'me', fullName: 'Moi', email: 'me@x', role: 'SM' } as never });
-    backend.board = [slim('p1', 'VALIDATION_SM', 10), slim('p2', 'VALIDATION_CE', 2)];
+    backend.board = [slim('p1', 'EXAMEN_SM', 10), slim('p2', 'VALIDATION_CE', 2)];
     render(<DaosPage />);
     await screen.findByRole('table');
     // the table's row (the same dossier is also a card, shown instead of the table on phones)

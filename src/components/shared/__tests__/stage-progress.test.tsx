@@ -4,9 +4,9 @@ import { StageProgress } from '../stage-progress';
 
 const NOW_HISTORY = [
   { id: 'h1', userId: 'u', action: 'DAO_CREATED', stage: 'ELABORATION', timestamp: '2026-01-01T10:00:00Z' },
-  { id: 'h2', userId: 'u', action: 'DAO_SUBMITTED_SM', stage: 'VALIDATION_SM', timestamp: '2026-01-05T10:00:00Z' },
+  { id: 'h2', userId: 'u', action: 'DAO_SUBMITTED_SM', stage: 'EXAMEN_SM', timestamp: '2026-01-05T10:00:00Z' },
   { id: 'h3', userId: 'u', action: 'DAO_RETURNED_TO_ST', stage: 'ELABORATION', timestamp: '2026-01-07T10:00:00Z' },
-  { id: 'h4', userId: 'u', action: 'DAO_SUBMITTED_SM', stage: 'VALIDATION_SM', timestamp: '2026-01-10T10:00:00Z' },
+  { id: 'h4', userId: 'u', action: 'DAO_SUBMITTED_SM', stage: 'EXAMEN_SM', timestamp: '2026-01-10T10:00:00Z' },
 ] as never;
 
 describe('StageProgress', () => {
@@ -28,22 +28,22 @@ describe('StageProgress', () => {
   });
 
   it('shows returns for corrections as passages', () => {
-    render(<StageProgress currentStage="VALIDATION_SM" history={NOW_HISTORY} />);
+    render(<StageProgress currentStage="EXAMEN_SM" history={NOW_HISTORY} />);
     expect(screen.getAllByText('2 passages')).toHaveLength(2);
   });
 
   it('opens the actions of a stage when stages can be selected, and only for stages with actions', () => {
     const onSelectStage = vi.fn();
-    render(<StageProgress currentStage="VALIDATION_SM" history={NOW_HISTORY} onSelectStage={onSelectStage} />);
+    render(<StageProgress currentStage="EXAMEN_SM" history={NOW_HISTORY} onSelectStage={onSelectStage} />);
     const detail = screen.getByRole('region', { name: 'Détail des étapes du dossier' });
     const buttons = within(detail).getAllByRole('button');
     expect(buttons).toHaveLength(2); // Élaboration and Examen SM have actions, the rest none
     fireEvent.click(within(detail).getByRole('button', { name: /Examen SM\s*, en cours/ }));
-    expect(onSelectStage).toHaveBeenCalledWith('VALIDATION_SM');
+    expect(onSelectStage).toHaveBeenCalledWith('EXAMEN_SM');
   });
 
   it('without a handler, no stage is clickable', () => {
-    render(<StageProgress currentStage="VALIDATION_SM" history={NOW_HISTORY} />);
+    render(<StageProgress currentStage="EXAMEN_SM" history={NOW_HISTORY} />);
     expect(screen.queryAllByRole('button')).toHaveLength(0);
   });
 

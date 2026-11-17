@@ -46,7 +46,7 @@ export function StatusBadge({ tone = 'neutral', icon, className, children, ...pr
 /** The one stage → tone map. Exported so non-badge displays (counters, kanban headers) use the same meaning. */
 export const stageTones: Record<ProjectStage, StatusTone> = {
   [PROJECT_STAGES.ELABORATION]: 'neutral',
-  [PROJECT_STAGES.VALIDATION_SM]: 'pending',
+  [PROJECT_STAGES.EXAMEN_SM]: 'pending',
   [PROJECT_STAGES.VALIDATION_CE]: 'pending',
   [PROJECT_STAGES.VALIDATION_ESTIMATION_SB]: 'pending',
   [PROJECT_STAGES.READY_FOR_PUBLICATION]: 'info',

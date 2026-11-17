@@ -124,7 +124,7 @@ describe('SmDaoView: the panel per stage', () => {
   });
 
   it('an untreated CE revision shows the corrections alert', async () => {
-    const p = projectAt('VALIDATION_SM');
+    const p = projectAt('EXAMEN_SM');
     p.dao.revisions = [
       { userId: 'ce1', from: 'CE', comment: 'Ancien', date: '2026-02-10T10:00:00Z' as never, treated: true },
       { userId: 'ce1', from: 'CE', comment: 'Revoir le RC', date: '2026-02-20T10:00:00Z' as never, treated: false },
@@ -181,7 +181,7 @@ const paymentRejected = (p: Project) => {
 const CASES: Case[] = [
   [
     'send to CE (reference already set)',
-    'VALIDATION_SM',
+    'EXAMEN_SM',
     'ValidationActions.handleSendToCE',
     [ACTION_DATE],
     undefined,
@@ -189,7 +189,7 @@ const CASES: Case[] = [
   ],
   [
     'send to CE with a typed reference when the DAO has none',
-    'VALIDATION_SM',
+    'EXAMEN_SM',
     'ValidationActions.handleSendToCE',
     [ACTION_DATE, '  07/2026 '],
     noReference,
@@ -197,7 +197,7 @@ const CASES: Case[] = [
   ],
   [
     'send to CE without any reference: refused',
-    'VALIDATION_SM',
+    'EXAMEN_SM',
     'ValidationActions.handleSendToCE',
     [ACTION_DATE, '  '],
     noReference,
@@ -205,7 +205,7 @@ const CASES: Case[] = [
   ],
   [
     'send to CE before consulting the documents: blocked',
-    'VALIDATION_SM',
+    'EXAMEN_SM',
     'ValidationActions.handleSendToCE',
     [ACTION_DATE],
     undefined,
@@ -213,7 +213,7 @@ const CASES: Case[] = [
   ],
   [
     'send to CE marks the latest untreated revision treated',
-    'VALIDATION_SM',
+    'EXAMEN_SM',
     'ValidationActions.handleSendToCE',
     [ACTION_DATE],
     p => {
@@ -226,7 +226,7 @@ const CASES: Case[] = [
   ],
   [
     'send to CE after its remarks, with a reply to them',
-    'VALIDATION_SM',
+    'EXAMEN_SM',
     'ValidationActions.handleSendToCE',
     [ACTION_DATE, undefined, 'Article 12 revu'],
     p => {
@@ -238,7 +238,7 @@ const CASES: Case[] = [
   ],
   [
     'return to ST with comments',
-    'VALIDATION_SM',
+    'EXAMEN_SM',
     'ValidationActions.handleReturnToST',
     [ACTION_DATE, 'Compléter le CPS'],
     undefined,
@@ -246,7 +246,7 @@ const CASES: Case[] = [
   ],
   [
     'return to ST without comments: refused',
-    'VALIDATION_SM',
+    'EXAMEN_SM',
     'ValidationActions.handleReturnToST',
     [ACTION_DATE, ''],
     undefined,
@@ -254,7 +254,7 @@ const CASES: Case[] = [
   ],
   [
     'return to ST before consulting: blocked',
-    'VALIDATION_SM',
+    'EXAMEN_SM',
     'ValidationActions.handleReturnToST',
     [ACTION_DATE, 'x'],
     undefined,
@@ -393,7 +393,7 @@ describe('SmDaoView: documents and permissions', () => {
   });
 
   it('a project without documents: they are fetched, passed to the checklist and used by the gate', async () => {
-    const p = projectAt('VALIDATION_SM');
+    const p = projectAt('EXAMEN_SM');
     p.dao.documents = [];
     resetStores(sm, [p]);
     backend.responses['/api/documents/dao/p1'] = [
@@ -413,7 +413,7 @@ describe('SmDaoView: documents and permissions', () => {
   });
 
   it('a project without documents and a failing documents request: the gate refuses (B22: it used to pass)', async () => {
-    const p = projectAt('VALIDATION_SM');
+    const p = projectAt('EXAMEN_SM');
     p.dao.documents = [];
     resetStores(sm, [p]);
     backend.fail.add('/api/documents/dao/p1');

@@ -216,7 +216,7 @@ describe('DocumentsSection', () => {
   it('counts an old .doc as read only once it is downloaded', async () => {
     documents = [doc('n1', 'Note.doc', 'NoteDePresentation', { type: 'application/msword' })];
     vi.stubGlobal('URL', Object.assign(URL, { createObjectURL: () => 'blob:x', revokeObjectURL: () => undefined }));
-    render(<DocumentsSection project={project('VALIDATION_SM')} user={user('sm', 'SM')} canEdit />);
+    render(<DocumentsSection project={project('EXAMEN_SM')} user={user('sm', 'SM')} canEdit />);
 
     await userEvent.click(await screen.findByRole('button', { name: 'Lire Note.doc' }));
     const dialog = await screen.findByRole('dialog');
@@ -281,7 +281,7 @@ describe('DocumentsSection: finding and fixing the right file', () => {
 
   it('shows which version of a replaced file is current', async () => {
     documents = [doc('c1', 'CPS.pdf', 'Cps', { fileVersion: 3 })];
-    render(<DocumentsSection project={project('VALIDATION_SM')} user={user('sm', 'SM')} canEdit />);
+    render(<DocumentsSection project={project('EXAMEN_SM')} user={user('sm', 'SM')} canEdit />);
     expect(await screen.findByText('Version 3')).toBeInTheDocument();
     expect(screen.getByText('Nouvelle version du fichier : à lire.')).toBeInTheDocument();
   });
@@ -301,7 +301,7 @@ describe('DocumentsSection: finding and fixing the right file', () => {
     failReads = true;
     documents = [doc('n1', 'Note.doc', 'NoteDePresentation', { type: 'application/msword' })];
     vi.stubGlobal('URL', Object.assign(URL, { createObjectURL: () => 'blob:x', revokeObjectURL: () => undefined }));
-    render(<DocumentsSection project={project('VALIDATION_SM')} user={user('sm', 'SM')} canEdit />);
+    render(<DocumentsSection project={project('EXAMEN_SM')} user={user('sm', 'SM')} canEdit />);
     await userEvent.click(await screen.findByRole('button', { name: 'Télécharger Note.doc' }));
     await waitFor(() =>
       expect(toast).toHaveBeenCalledWith(expect.objectContaining({ variant: 'destructive', description: expect.stringMatching(/pas été enregistrée/) }))
@@ -309,7 +309,7 @@ describe('DocumentsSection: finding and fixing the right file', () => {
     expect(await screen.findByText('0 sur 1 documents lus')).toBeInTheDocument();
   });
 
-  it('tells the uploader where each file was filed, and flags a second copy of the same file', async () => {
+  it('tells the uploader where each file was filed; a file for a piece that has its document is its next version', async () => {
     documents = [doc('c1', 'CPS.pdf', 'Cps')];
     class FakeXhr {
       status = 201;
@@ -336,7 +336,10 @@ describe('DocumentsSection: finding and fixing the right file', () => {
         expect.objectContaining({ description: expect.stringContaining('Bordereau.xlsx → Autres documents') })
       )
     );
-    expect(toast).toHaveBeenCalledWith(expect.objectContaining({ title: 'Fichier déjà présent' }));
+    expect(toast).toHaveBeenCalledWith(
+      expect.objectContaining({ description: expect.stringContaining('CPS.pdf → Cahier des prescriptions spéciales (CPS) (nouvelle version)') })
+    );
+    expect(toast).not.toHaveBeenCalledWith(expect.objectContaining({ title: 'Fichier déjà présent' }));
   });
 });
 
@@ -442,26 +445,33 @@ describe('DocumentsSection: sending files', () => {
     expect(fileProblem({ name: 'CPS.docx', size: 10 })).toBeNull();
   });
 
-  it('files what is dropped on a piece in that piece, whatever its name; a refused file is never sent', async () => {
+  it('files what is dropped on a piece in that piece, whatever its name; a piece that has its document takes it as a new version', async () => {
     documents = [doc('c1', 'CPS.pdf', 'Cps')];
-    const sent = fakeXhr((_m, _u, form) => {
+    const sent = fakeXhr((method, _u, form) => {
       const f = form.get('File') as File;
-      return { status: 201, body: { document: doc(`n-${f.name}`, f.name, String(form.get('Category'))) } };
+      return method === 'PUT'
+        ? { status: 200, body: { document: doc('c1', f.name, 'Cps', { fileVersion: 2 }) } }
+        : { status: 201, body: { document: doc(`n-${f.name}`, f.name, String(form.get('Category'))) } };
     });
     const { container } = render(<DocumentsSection project={project('ELABORATION')} user={user('st', 'ST')} canEdit />);
     await screen.findByText('CPS.pdf');
 
-    // on a piece that already has a file: no empty drop zone there, the row takes it
-    drop(container.querySelector('[data-piece="Cps"]')!, [pdf('Annexe technique.pdf'), new File(['z'], 'plans.zip')]);
+    // on a piece that already has its document: the file is its next version, a second file is refused
+    drop(container.querySelector('[data-piece="Cps"]')!, [pdf('Annexe technique.pdf'), pdf('plans.pdf')]);
     const cps = container.querySelector('[data-piece="Cps"]') as HTMLElement;
-    // (the row of the file being sent gives way to the stored document's row: look again each time)
     await waitFor(() => expect(within(cps).getByText('Annexe technique.pdf')).toBeInTheDocument());
-    expect(within(cps).getByText(/Échec : Format non accepté/)).toBeInTheDocument();
-    await waitFor(() => expect(sent).toEqual([{ method: 'POST', url: '/api/documents/upload', name: 'Annexe technique.pdf', category: 'Cps' }]));
+    expect(within(cps).queryByText('CPS.pdf')).not.toBeInTheDocument();
+    expect(sent).toEqual([{ method: 'PUT', url: '/api/documents/c1/replace-file', name: 'Annexe technique.pdf', category: null }]);
+    expect(toast).toHaveBeenCalledWith(expect.objectContaining({ title: 'Fichier non ajouté', description: expect.stringContaining('plans.pdf') }));
+
+    // a refused format is never sent
+    drop(container.querySelector('[data-piece="Autre"]') ?? screen.getByTestId('dao-documents-v2'), [new File(['z'], 'plans.zip')]);
+    expect(await screen.findByText(/Échec : Format non accepté/)).toBeInTheDocument();
+    expect(sent).toHaveLength(1);
 
     // on the section, outside any piece: filed from the name
     drop(screen.getByTestId('dao-documents-v2'), [pdf('RC_AO.pdf')]);
-    await waitFor(() => expect(sent[1]).toMatchObject({ name: 'RC_AO.pdf', category: 'Rc' }));
+    await waitFor(() => expect(sent[1]).toMatchObject({ method: 'POST', name: 'RC_AO.pdf', category: 'Rc' }));
     expect(await screen.findByText('RC_AO.pdf')).toBeInTheDocument();
     expect(screen.getAllByText('Manquant')).toHaveLength(2);
   });
@@ -485,7 +495,7 @@ describe('DocumentsSection: sending files', () => {
     }));
     const { container } = render(<DocumentsSection project={project('ELABORATION')} user={user('st', 'ST')} canEdit />);
     await userEvent.click(await screen.findByRole('button', { name: 'Autres actions : CPS.pdf' }));
-    await userEvent.click(await screen.findByRole('menuitem', { name: /Remplacer le fichier/ }));
+    await userEvent.click(await screen.findByRole('menuitem', { name: /Déposer une nouvelle version/ }));
     const input = container.querySelector('input[type=file]') as HTMLInputElement;
     expect(input.multiple).toBe(false);
     await userEvent.upload(input, new File(['v2'], 'CPS v2.docx'));
@@ -505,7 +515,8 @@ describe('DocumentsSection: sending files', () => {
     );
     const { container } = render(<DocumentsSection project={project('ELABORATION')} user={user('st', 'ST')} canEdit />);
     expect(await screen.findAllByText('Manquant')).toHaveLength(4);
-    drop(container.querySelector('[data-piece="Cps"]')!, [pdf('a.pdf'), pdf('b.pdf')]);
+    drop(container.querySelector('[data-piece="Cps"]')!, [pdf('a.pdf')]);
+    drop(container.querySelector('[data-piece="Rc"]')!, [pdf('b.pdf')]);
     expect(await screen.findByText('Échec : Le format du fichier « a.pdf » n’est pas accepté.')).toBeInTheDocument();
     expect(await screen.findByText('Échec : L’envoi a échoué.')).toBeInTheDocument();
     expect(screen.queryByText(/Failed to create/)).not.toBeInTheDocument();
@@ -517,7 +528,7 @@ describe('document history', () => {
     documents = [doc('c1', 'CPS final.pdf', 'Cps', { fileVersion: 2 })];
     events = [
       { kind: 'upload', at: '2026-10-20T09:00:00Z', userName: 'K. Alaoui', userRole: 'ST', fileVersion: 1, details: { size: 2048 } },
-      { kind: 'read', at: '2026-10-21T09:00:00Z', userName: 'F. Idrissi', userRole: 'SM', fileVersion: 1, details: { stage: 'VALIDATION_SM', method: 'preview' } },
+      { kind: 'read', at: '2026-10-21T09:00:00Z', userName: 'F. Idrissi', userRole: 'SM', fileVersion: 1, details: { stage: 'EXAMEN_SM', method: 'preview' } },
       { kind: 'replace', at: '2026-10-22T09:00:00Z', userName: 'K. Alaoui', userRole: 'ST', fileVersion: 2, details: { previousName: 'CPS.pdf', previousSize: 2048, previousVersion: 1 } },
       { kind: 'update', at: '2026-10-23T09:00:00Z', userName: 'K. Alaoui', userRole: 'ST', details: { before: { Name: 'CPS.pdf', category: 'Cps' }, after: { Name: 'CPS final.pdf', category: null } } },
     ];
@@ -741,7 +752,7 @@ describe('per-version reviews (document versions, step 5)', () => {
     id: 'r1',
     documentId: 'c1',
     version: 1,
-    stage: 'VALIDATION_SM',
+    stage: 'EXAMEN_SM',
     decision: 'rejected',
     reviewerId: 'sm',
     reviewerName: 'S. Marché',
@@ -752,7 +763,7 @@ describe('per-version reviews (document versions, step 5)', () => {
         kind: 'motif',
         documentId: 'c1',
         version: 1,
-        stage: 'VALIDATION_SM',
+        stage: 'EXAMEN_SM',
         category: 'incomplete',
         categoryLabel: 'Pièce incomplète',
         reference: 'Art. 5',
@@ -766,8 +777,8 @@ describe('per-version reviews (document versions, step 5)', () => {
   it('the reviewer decides on a read version, and « non conforme » needs a motif', async () => {
     documents = [doc('c1', 'CPS.pdf', 'Cps')];
     reads = ['c1'];
-    reviews = dossier('VALIDATION_SM', [piece('c1', 'pending')]);
-    render(<DocumentsSection project={project('VALIDATION_SM')} user={user('sm', 'SM')} canEdit={false} />);
+    reviews = dossier('EXAMEN_SM', [piece('c1', 'pending')]);
+    render(<DocumentsSection project={project('EXAMEN_SM')} user={user('sm', 'SM')} canEdit={false} />);
 
     expect(await screen.findByText('En attente d’examen')).toBeInTheDocument();
     await userEvent.click(await screen.findByRole('button', { name: 'Décider : CPS.pdf' }));
@@ -786,8 +797,8 @@ describe('per-version reviews (document versions, step 5)', () => {
 
   it('offers no decision before the version is read', async () => {
     documents = [doc('c1', 'CPS.pdf', 'Cps')];
-    reviews = dossier('VALIDATION_SM', [piece('c1', 'pending')]);
-    render(<DocumentsSection project={project('VALIDATION_SM')} user={user('sm', 'SM')} canEdit={false} />);
+    reviews = dossier('EXAMEN_SM', [piece('c1', 'pending')]);
+    render(<DocumentsSection project={project('EXAMEN_SM')} user={user('sm', 'SM')} canEdit={false} />);
     expect(await screen.findByText('En attente d’examen')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Décider : CPS.pdf' })).not.toBeInTheDocument();
     expect(screen.getByText(/0 sur 1 pièces examinées/)).toBeInTheDocument();
@@ -795,8 +806,8 @@ describe('per-version reviews (document versions, step 5)', () => {
 
   it('the badge says the decision in words, with an icon, not by colour alone', async () => {
     documents = [doc('c1', 'CPS.pdf', 'Cps')];
-    reviews = dossier('VALIDATION_SM', [piece('c1', 'rejected', { decidedBy: 'S. Marché' })], { reviews: [rejectedV1] });
-    render(<DocumentsSection project={project('VALIDATION_SM')} user={user('ce', 'CE')} canEdit={false} />);
+    reviews = dossier('EXAMEN_SM', [piece('c1', 'rejected', { decidedBy: 'S. Marché' })], { reviews: [rejectedV1] });
+    render(<DocumentsSection project={project('EXAMEN_SM')} user={user('ce', 'CE')} canEdit={false} />);
     const badge = await screen.findByText('Non conforme');
     expect(badge.querySelector('svg')).not.toBeNull();
     expect(screen.getByText('Le délai d’exécution manque.')).toBeInTheDocument();
@@ -834,7 +845,8 @@ describe('per-version reviews (document versions, step 5)', () => {
     };
 
     const owner = editing('st');
-    const button = await screen.findByRole('button', { name: /Déposer une nouvelle version/ });
+    // the point's own button (the piece's row has one too, named after the piece)
+    const button = await screen.findByRole('button', { name: 'Déposer une nouvelle version' });
     const click = vi.spyOn(HTMLInputElement.prototype, 'click').mockImplementation(() => {});
     await userEvent.click(button);
     expect(click).toHaveBeenCalled(); // the file picker opens, for one file

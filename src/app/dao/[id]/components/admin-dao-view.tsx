@@ -46,7 +46,7 @@ export default function AdminDaoView({ project, user }: AdminDaoViewProps) {
         responsibleRole = 'ST';
         actionDescription = `Le projet est en cours d’élaboration ou de révision par le Service Technique.`;
         break;
-      case PROJECT_STAGES.VALIDATION_SM:
+      case PROJECT_STAGES.EXAMEN_SM:
         responsibleRole = 'SM';
         actionDescription = `Le projet est en attente de validation par le Service Marché.`;
         break;

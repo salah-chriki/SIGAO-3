@@ -9,7 +9,7 @@ import type { JourneyStep } from '@/lib/follow-up';
  * took, how many times it was entered (a return for corrections enters a stage again), and how many actions were
  * recorded there. Shared by the stage tracker (DAO page) and its tests; pure, `now` is a parameter.
  *
- * A history event's `stage` is the stage the dossier is in once the action is done (DAO_SUBMITTED_SM → VALIDATION_SM,
+ * A history event's `stage` is the stage the dossier is in once the action is done (DAO_SUBMITTED_SM → EXAMEN_SM,
  * TENDER_UNSUCCESSFUL → CLOSED), so a stage is entered by the first event that carries it after another stage.
  */
 

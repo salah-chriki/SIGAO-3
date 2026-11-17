@@ -150,7 +150,7 @@ export function rulesFor(project: Project): Rule[] {
       }
       break;
 
-    case PROJECT_STAGES.VALIDATION_SM:
+    case PROJECT_STAGES.EXAMEN_SM:
       rules.push({ role: 'SM', action: 'Examiner le DAO' });
       break;
 

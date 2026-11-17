@@ -39,7 +39,7 @@ const alert = (id: string, extra: Partial<Alert>): Alert => ({
   projectId: `p-${id}`,
   reference: `AO-${id}`,
   title: `Dossier ${id}`,
-  stage: 'VALIDATION_SM',
+  stage: 'EXAMEN_SM',
   directionId: 'dir-1',
   message: `Message ${id}`,
   actorRoles: ['SM'],

@@ -23,7 +23,7 @@ const ROLE_STEPS: Partial<Record<UserRole, { stage: ProjectStage; action: string
     { stage: PROJECT_STAGES.CONTRACTING, action: 'signer le(s) marché(s) (signature technique)' },
   ],
   SM: [
-    { stage: PROJECT_STAGES.VALIDATION_SM, action: 'valider le DAO et le transmettre au CE' },
+    { stage: PROJECT_STAGES.EXAMEN_SM, action: 'valider le DAO et le transmettre au CE' },
     { stage: PROJECT_STAGES.READY_FOR_PUBLICATION, action: 'signer, publier et transmettre l’appel d’offres' },
     { stage: PROJECT_STAGES.TENDERING, action: 'clôturer l’appel d’offres' },
     { stage: PROJECT_STAGES.AWARDING, action: 'attribuer les lots' },

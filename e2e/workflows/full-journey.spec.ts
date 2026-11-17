@@ -80,7 +80,7 @@ test('Full DAO journey: ST draft → SM/CE/SB handoffs → Ordre de Service', as
     await primary(stPage.getByRole('dialog')).click();
 
     await expect(
-      stPage.getByText(/VALIDATION_SM|Validation SM|Examen SM|En attente/i).first(),
+      stPage.getByText(/EXAMEN_SM|Validation SM|Examen SM|En attente/i).first(),
     ).toBeVisible({ timeout: 15_000 });
   });
 

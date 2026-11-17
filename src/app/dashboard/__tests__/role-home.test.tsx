@@ -47,7 +47,7 @@ const FIXTURES = vi.hoisted(() => ({ projects: [] as unknown[] }));
 FIXTURES.projects = [
   project('draft', 'ELABORATION'),
   project('returned', 'ELABORATION', {}, { revisions: [{ id: 'r1' }] }),
-  project('sm', 'VALIDATION_SM'),
+  project('sm', 'EXAMEN_SM'),
   project('ce', 'VALIDATION_CE'),
   project('sb', 'VALIDATION_ESTIMATION_SB', {
     history: [

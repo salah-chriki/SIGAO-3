@@ -64,7 +64,7 @@ describe('HolderCell', () => {
     render(
       <HolderCell
         followUp={followUp([
-          hold({ party: 'COMMISSION', kind: 'outside', label: 'Commission d’appel d’offres', recordedBy: 'SM' }),
+          hold({ party: 'COMMISSION', kind: 'service', label: 'Commission d’appel d’offres', recordedBy: 'SM' }),
         ])}
         role="ST"
       />
@@ -157,7 +157,7 @@ describe('JourneyTable', () => {
             step({ id: '1', toStage: 'ELABORATION', kind: 'creation', leftAt: '2026-03-05T00:00:00', workingDays: 3 }),
             step({
               id: '2',
-              toStage: 'VALIDATION_SM',
+              toStage: 'EXAMEN_SM',
               at: '2026-03-05T00:00:00',
               leftAt: '2026-03-09T00:00:00',
               workingDays: 2,
@@ -196,14 +196,14 @@ describe('JourneyTable', () => {
         bare
         thresholds={[
           { stage: 'ELABORATION', warningDays: 2, criticalDays: 4, isDefault: false },
-          { stage: 'VALIDATION_SM', warningDays: 7, criticalDays: 14, isDefault: true },
+          { stage: 'EXAMEN_SM', warningDays: 7, criticalDays: 14, isDefault: true },
         ]}
         journey={{
           followUp: followUp([hold()]),
           returns: 0,
           steps: [
             step({ id: '1', toStage: 'ELABORATION', kind: 'creation', leftAt: '2026-03-05T00:00:00', workingDays: 5 }),
-            step({ id: '2', toStage: 'VALIDATION_SM', at: '2026-03-05T00:00:00', workingDays: 1, current: true }),
+            step({ id: '2', toStage: 'EXAMEN_SM', at: '2026-03-05T00:00:00', workingDays: 1, current: true }),
           ],
         }}
       />
@@ -232,7 +232,7 @@ describe('JourneySwimlane', () => {
         }),
         step({
           id: '2',
-          toStage: 'VALIDATION_SM',
+          toStage: 'EXAMEN_SM',
           at: '2026-03-05T00:00:00',
           leftAt: '2026-03-09T00:00:00',
           workingDays: 2,

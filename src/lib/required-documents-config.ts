@@ -14,7 +14,7 @@ import { requiredToSubmit } from './document-categories';
  */
 export const REQUIRED_DOCUMENTS_BY_STAGE: Record<ProjectStage, DocumentCategory[]> = {
   [PROJECT_STAGES.ELABORATION]: ['CPS', 'RC', 'Avis de l’appel d’offre'],
-  [PROJECT_STAGES.VALIDATION_SM]: [],
+  [PROJECT_STAGES.EXAMEN_SM]: [],
   [PROJECT_STAGES.VALIDATION_CE]: [],
   [PROJECT_STAGES.VALIDATION_ESTIMATION_SB]: [],
   [PROJECT_STAGES.READY_FOR_PUBLICATION]: [],
@@ -89,7 +89,7 @@ export function getMissingRequiredDocuments(stage: ProjectStage, documents: any[
  */
 export const CONSULTATION_REQUIRED_BY_STAGE: Record<ProjectStage, boolean> = {
   [PROJECT_STAGES.ELABORATION]: false,
-  [PROJECT_STAGES.VALIDATION_SM]: true,
+  [PROJECT_STAGES.EXAMEN_SM]: true,
   [PROJECT_STAGES.VALIDATION_CE]: true,
   [PROJECT_STAGES.VALIDATION_ESTIMATION_SB]: true,
   [PROJECT_STAGES.READY_FOR_PUBLICATION]: false,
@@ -128,7 +128,7 @@ export const CONSULTATION_DOCUMENTS_BY_STAGE: Record<ProjectStage, DocumentCateg
   [PROJECT_STAGES.ELABORATION]: [],
   // SM validates the DAO substance for the CE — read the tender content, not the
   // DG authorization (which belongs to the publication stage).
-  [PROJECT_STAGES.VALIDATION_SM]: ['CPS', 'RC', 'Note de présentation', 'Avis de l’appel d’offre'],
+  [PROJECT_STAGES.EXAMEN_SM]: ['CPS', 'RC', 'Note de présentation', 'Avis de l’appel d’offre'],
   [PROJECT_STAGES.VALIDATION_CE]: ['CPS', 'RC', 'Note de présentation', 'Avis de l’appel d’offre'],
   // SB validates the estimation — must read the tender content bearing the estimate.
   [PROJECT_STAGES.VALIDATION_ESTIMATION_SB]: ['CPS', 'RC', 'Note de présentation', 'Avis de l’appel d’offre'],

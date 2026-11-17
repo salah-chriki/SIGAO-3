@@ -8,7 +8,7 @@ import type { ProjectStage } from '@/lib/types';
 /** Before these stages are left behind, the AO is not launched yet (DaoFollowUp.NotLaunchedStages) */
 export const NOT_LAUNCHED_STAGES: readonly ProjectStage[] = [
   PROJECT_STAGES.ELABORATION,
-  PROJECT_STAGES.VALIDATION_SM,
+  PROJECT_STAGES.EXAMEN_SM,
   PROJECT_STAGES.VALIDATION_CE,
   PROJECT_STAGES.VALIDATION_ESTIMATION_SB,
   PROJECT_STAGES.READY_FOR_PUBLICATION,

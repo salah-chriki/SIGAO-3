@@ -27,7 +27,7 @@ describe('latestRemarkResponse', () => {
     userId: 'st1',
     userName: 'Agent ST',
     action: 'DAO_SUBMITTED_SM',
-    stage: 'VALIDATION_SM' as const,
+    stage: 'EXAMEN_SM' as const,
     details,
   });
 

@@ -82,13 +82,13 @@ describe('ValidationActions', () => {
           userId: 'ce1',
           action: 'DAO_REVISION_REQUEST_CE',
           details: 'Revoir le RC',
-          stage: 'VALIDATION_SM',
+          stage: 'EXAMEN_SM',
         } as never);
         return p;
       },
     ],
   ])('%s', async (_t, tweak) => {
-    const p = tweak(projectAt('VALIDATION_SM'));
+    const p = tweak(projectAt('EXAMEN_SM'));
     prepare(p);
     expect(
       await both(calls =>

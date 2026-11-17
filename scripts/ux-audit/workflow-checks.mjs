@@ -86,7 +86,7 @@ for (const [role, stage] of [['SB', 'VALIDATION_ESTIMATION_SB'], ['CE', 'VALIDAT
 // 3. After the fixes: the decision panels say why the buttons wait, and a typed comment survives a closed dialog
 for (const [role, stage, buttons] of [
   ['CE', 'VALIDATION_CE', ['Valider l’appel d’offres', 'Demander des révisions']],
-  ['SM', 'VALIDATION_SM', ['Transmettre au CE pour validation', 'Retourner au ST pour corrections']],
+  ['SM', 'EXAMEN_SM', ['Transmettre au CE pour validation', 'Retourner au ST pour corrections']],
 ]) {
   const t = await token(role);
   const r = await fetch(`${API}/projects/summary?stage=${stage}&page=1&pageSize=1`, { headers: { Authorization: `Bearer ${t}` } });

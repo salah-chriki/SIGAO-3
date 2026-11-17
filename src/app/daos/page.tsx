@@ -612,7 +612,7 @@ function ServerPagedDaosPage({ viewSwitch }: { viewSwitch?: ReactNode }) {
         actions={
           <>
             {viewSwitch}
-            <DropdownMenu>
+            <DropdownMenu modal={false}>
               <DropdownMenuTrigger asChild>
                 <Button variant="outline" loading={exporting} disabled={total === 0}>
                   {!exporting && <Download aria-hidden="true" />}

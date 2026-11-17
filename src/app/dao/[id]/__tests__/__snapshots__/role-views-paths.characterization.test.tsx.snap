@@ -52,7 +52,7 @@ exports[`revisions are marked treated by the action > CE request revisions: mark
         ],
         "dao.stage": [
           "VALIDATION_CE",
-          "VALIDATION_SM",
+          "EXAMEN_SM",
         ],
       },
       "history": [
@@ -60,7 +60,7 @@ exports[`revisions are marked treated by the action > CE request revisions: mark
           "action": "DAO_REVISION_REQUEST_CE",
           "actionDate": "2026-04-15",
           "details": "Corriger le CPS",
-          "stage": "VALIDATION_SM",
+          "stage": "EXAMEN_SM",
           "timestamp": "2026-04-15T10:00:00.000Z",
           "userId": "ce1",
         },

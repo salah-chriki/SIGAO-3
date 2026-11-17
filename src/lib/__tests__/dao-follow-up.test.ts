@@ -36,7 +36,7 @@ describe('isReturnedForCorrection', () => {
   it('is an elaboration with remarks', () => {
     expect(isReturnedForCorrection('ELABORATION', 2)).toBe(true);
     expect(isReturnedForCorrection('ELABORATION', 0)).toBe(false);
-    expect(isReturnedForCorrection('VALIDATION_SM', 1)).toBe(false);
+    expect(isReturnedForCorrection('EXAMEN_SM', 1)).toBe(false);
   });
 });
 

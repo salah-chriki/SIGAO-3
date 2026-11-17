@@ -65,7 +65,7 @@ test.describe('List filters', () => {
     const preparation = await total('stage=PHASE_PREPARATION');
     expect(preparation).toBe(
       await sum(
-        ['ELABORATION', 'VALIDATION_SM', 'VALIDATION_CE', 'VALIDATION_ESTIMATION_SB', 'READY_FOR_PUBLICATION'].map(
+        ['ELABORATION', 'EXAMEN_SM', 'VALIDATION_CE', 'VALIDATION_ESTIMATION_SB', 'READY_FOR_PUBLICATION'].map(
           s => `stage=${s}`
         )
       )

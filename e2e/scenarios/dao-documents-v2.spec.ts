@@ -109,7 +109,7 @@ test('Dossier v2: ST assembles, SM and CE read, CE validates', async ({ asRole }
   await test.step('ST replaces the CPS: version 2 shows in its row, the list does not reload', async () => {
     const chooser = st.waitForEvent('filechooser');
     await stSection.getByRole('button', { name: 'Autres actions : CPS_AO.docx' }).click();
-    await st.getByRole('menuitem', { name: /Remplacer le fichier/ }).click();
+    await st.getByRole('menuitem', { name: /Déposer une nouvelle version/ }).click();
     const picker = await chooser;
     expect(picker.isMultiple()).toBe(false);
     await picker.setFiles([file('CPS_AO_v2.docx', 'cps.docx')]);

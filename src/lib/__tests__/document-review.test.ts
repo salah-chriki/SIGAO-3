@@ -23,7 +23,7 @@ const piece = (over: Partial<PieceReview>): PieceReview => ({
 });
 
 const dossier = (documents: PieceReview[], over: Partial<DossierReviews> = {}): DossierReviews => ({
-  stage: 'VALIDATION_SM',
+  stage: 'EXAMEN_SM',
   reviewStage: true,
   reviewerRole: 'SM',
   reviewsRequired: true,
@@ -54,7 +54,7 @@ describe('document reviews (mirror of ReviewGates.cs)', () => {
     expect(returnBlockedByReviews(dossier([piece({ state: 'approved' })]))).toMatch(/déclarez/);
     expect(returnBlockedByReviews(dossier([piece({ state: 'rejected' })]))).toBeNull();
     const missing = dossier([piece({ state: 'approved' })], {
-      missing: [{ id: 'f', kind: 'missing', stage: 'VALIDATION_SM', category: 'incomplete', categoryLabel: 'x', text: 'Joindre', at: '' }],
+      missing: [{ id: 'f', kind: 'missing', stage: 'EXAMEN_SM', category: 'incomplete', categoryLabel: 'x', text: 'Joindre', at: '' }],
     });
     expect(returnBlockedByReviews(missing)).toBeNull();
     expect(returnBlockedByReviews(dossier([], { reviewsRequired: false }))).toBeNull();
@@ -73,13 +73,13 @@ describe('document reviews (mirror of ReviewGates.cs)', () => {
           id: 'r',
           documentId: 'd1',
           version: 1,
-          stage: 'VALIDATION_SM',
+          stage: 'EXAMEN_SM',
           decision: 'rejected',
           reviewerId: 'sm',
           at: '',
           findings: [
-            { id: 'open', kind: 'motif', stage: 'VALIDATION_SM', category: 'clerical', categoryLabel: 'x', text: 'Date', at: '' },
-            { id: 'done', kind: 'motif', stage: 'VALIDATION_SM', category: 'clerical', categoryLabel: 'x', text: 'Nom', at: '', response: 'Corrigé' },
+            { id: 'open', kind: 'motif', stage: 'EXAMEN_SM', category: 'clerical', categoryLabel: 'x', text: 'Date', at: '' },
+            { id: 'done', kind: 'motif', stage: 'EXAMEN_SM', category: 'clerical', categoryLabel: 'x', text: 'Nom', at: '', response: 'Corrigé' },
           ],
         },
       ],
@@ -109,10 +109,10 @@ describe('document reviews (mirror of ReviewGates.cs)', () => {
 
   it('resubmission waits for an answer to each motif and missing piece, never for a réserve', () => {
     const finding = (id: string, kind: 'motif' | 'reserve', response?: string) => ({
-      id, kind, documentId: 'd1', stage: 'VALIDATION_SM', category: 'clerical', categoryLabel: 'x', text: 'Date', at: '', response,
+      id, kind, documentId: 'd1', stage: 'EXAMEN_SM', category: 'clerical', categoryLabel: 'x', text: 'Date', at: '', response,
     });
     const review = (findings: ReturnType<typeof finding>[]) => ({
-      id: 'r', documentId: 'd1', version: 1, stage: 'VALIDATION_SM', decision: 'rejected' as const, reviewerId: 'sm', at: '', findings,
+      id: 'r', documentId: 'd1', version: 1, stage: 'EXAMEN_SM', decision: 'rejected' as const, reviewerId: 'sm', at: '', findings,
     });
     const present = [piece({ state: null })];
     expect(submitBlockedByReviews(dossier(present, { reviews: [review([finding('a', 'motif')])] }))).toMatch(/au point signalé/);

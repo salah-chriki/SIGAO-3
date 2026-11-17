@@ -14,7 +14,7 @@ const SHOTS = path.resolve(process.cwd(), '../ux-audit/screens/action-tab', LABE
 const CASES: [TestRole, string][] = [
   ['ST', 'ELABORATION'],
   ['ST', 'CONTRACTING'],
-  ['SM', 'VALIDATION_SM'],
+  ['SM', 'EXAMEN_SM'],
   ['SM', 'READY_FOR_PUBLICATION'],
   ['SM', 'TENDERING'],
   ['SM', 'AWARDING'],

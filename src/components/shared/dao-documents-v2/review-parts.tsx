@@ -271,60 +271,69 @@ export function ReviewDialog({
             <p className="text-sm font-medium">
               {decision === 'rejected' ? 'Motifs de non-conformité' : 'Réserves'} (au moins un)
             </p>
-            {rows.map((r, i) => (
-              <div key={r.key} className="grid gap-2 rounded-md border p-3">
-                <div className="grid gap-2 sm:grid-cols-2">
-                  <div className="grid gap-2">
-                    <Label htmlFor={`point-cat-${r.key}`}>Catégorie</Label>
-                    <Select
-                      value={r.category}
-                      onValueChange={v => setRows(rs => rs.map(x => (x.key === r.key ? { ...x, category: v } : x)))}
-                    >
-                      <SelectTrigger id={`point-cat-${r.key}`}>
-                        <SelectValue />
-                      </SelectTrigger>
-                      <SelectContent>
-                        {FINDING_CATEGORIES.map(c => (
-                          <SelectItem key={c.value} value={c.value}>
-                            {c.label}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                  </div>
-                  <FormField label="Référence (facultatif)" hint="Article, section ou page.">
-                    <Input
-                      value={r.reference ?? ''}
-                      maxLength={200}
-                      onChange={e => setRows(rs => rs.map(x => (x.key === r.key ? { ...x, reference: e.target.value } : x)))}
+            {rows.map((r, i) => {
+              const title = `${pointName === 'motif' ? 'Motif' : 'Réserve'}${rows.length > 1 ? ` ${i + 1}` : ''}`;
+              return (
+                <div key={r.key} className="grid gap-4 rounded-md border bg-muted/30 p-4">
+                  {/* what the point says comes first: category and reference only qualify it */}
+                  <FormField
+                    label={title}
+                    hint={`Ce qui doit être corrigé, en ${MIN_TEXT} caractères au moins.`}
+                    required
+                    error={showErrors ? rowError(r) : undefined}
+                  >
+                    <Textarea
+                      rows={3}
+                      maxLength={2000}
+                      value={r.text}
+                      onChange={e => setRows(rs => rs.map(x => (x.key === r.key ? { ...x, text: e.target.value } : x)))}
                     />
                   </FormField>
+                  {/* the category labels are long: give the select the wider column; no hint below either field,
+                      so both controls and labels stay on one line */}
+                  <div className="grid gap-4 sm:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+                    <FormField label="Catégorie">
+                      {control => (
+                        <Select
+                          value={r.category}
+                          onValueChange={v => setRows(rs => rs.map(x => (x.key === r.key ? { ...x, category: v } : x)))}
+                        >
+                          <SelectTrigger {...control}>
+                            <SelectValue />
+                          </SelectTrigger>
+                          <SelectContent>
+                            {FINDING_CATEGORIES.map(c => (
+                              <SelectItem key={c.value} value={c.value}>
+                                {c.label}
+                              </SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
+                      )}
+                    </FormField>
+                    <FormField label="Référence (facultatif)">
+                      <Input
+                        value={r.reference ?? ''}
+                        maxLength={200}
+                        placeholder="Article, section ou page"
+                        onChange={e => setRows(rs => rs.map(x => (x.key === r.key ? { ...x, reference: e.target.value } : x)))}
+                      />
+                    </FormField>
+                  </div>
+                  {rows.length > 1 && (
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="sm"
+                      className="justify-self-start text-destructive hover:text-destructive"
+                      onClick={() => setRows(rs => rs.filter(x => x.key !== r.key))}
+                    >
+                      <Trash2 aria-hidden /> Retirer « {title} »
+                    </Button>
+                  )}
                 </div>
-                <FormField
-                  label={`${pointName === 'motif' ? 'Motif' : 'Réserve'} ${rows.length > 1 ? i + 1 : ''}`.trim()}
-                  required
-                  error={showErrors ? rowError(r) : undefined}
-                >
-                  <Textarea
-                    rows={2}
-                    maxLength={2000}
-                    value={r.text}
-                    onChange={e => setRows(rs => rs.map(x => (x.key === r.key ? { ...x, text: e.target.value } : x)))}
-                  />
-                </FormField>
-                {rows.length > 1 && (
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="sm"
-                    className="justify-self-start"
-                    onClick={() => setRows(rs => rs.filter(x => x.key !== r.key))}
-                  >
-                    <Trash2 /> Retirer ce {pointName}
-                  </Button>
-                )}
-              </div>
-            ))}
+              );
+            })}
             <Button
               type="button"
               variant="outline"
@@ -398,8 +407,13 @@ export function MissingPieceDialog({
         <FormField label="Ce qui est attendu" hint={`${MIN_TEXT} caractères au moins.`} required error={error ?? undefined}>
           <Textarea rows={3} maxLength={2000} value={text} onChange={e => (setText(e.target.value), setError(null))} />
         </FormField>
-        <FormField label="Référence (facultatif)" hint="Article, section ou page.">
-          <Input maxLength={200} value={reference} onChange={e => setReference(e.target.value)} />
+        <FormField label="Référence (facultatif)">
+          <Input
+            maxLength={200}
+            placeholder="Article, section ou page"
+            value={reference}
+            onChange={e => setReference(e.target.value)}
+          />
         </FormField>
         <DialogFooter>
           <Button type="button" variant="outline" onClick={onCancel} disabled={busy}>

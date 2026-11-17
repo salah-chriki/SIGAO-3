@@ -27,7 +27,7 @@ const PAGE = 30;
 const ALL = 'all';
 
 /**
- * URL parameter narrowing the list to one stage (?etape=VALIDATION_SM), set by the stage tracker of the DAO page so a
+ * URL parameter narrowing the list to one stage (?etape=EXAMEN_SM), set by the stage tracker of the DAO page so a
  * stage opens the actions recorded at it.
  */
 export const HISTORY_STAGE_PARAM = 'etape';

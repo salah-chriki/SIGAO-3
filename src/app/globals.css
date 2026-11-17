@@ -119,6 +119,21 @@
     scroll-behavior: smooth;
     /* Same as body, so a page shorter than the window has no white band under it */
     @apply bg-background;
+    /*
+     * Keep the page scrollbar's space even while it is hidden. A dialog, select or modal menu locks the page scroll
+     * (overflow: hidden on body), which removed the scrollbar and made the page and the sticky header jump sideways
+     * by its width on every open and close.
+     */
+    scrollbar-gutter: stable;
+  }
+
+  /*
+   * Radix's scroll lock (react-remove-scroll-bar) adds a margin the width of the scrollbar to make up for it. The
+   * gutter above already keeps that space, so the margin would shift the page the other way. An !important rule in
+   * a layer wins over the library's unlayered !important one.
+   */
+  html body[data-scroll-locked] {
+    margin-right: 0 !important;
   }
 
   body {

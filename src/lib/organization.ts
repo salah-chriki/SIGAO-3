@@ -4,7 +4,7 @@ import { badgeVariants } from '@/components/ui/badge';
 
 export const PROJECT_STAGES = {
   ELABORATION: 'ELABORATION',
-  VALIDATION_SM: 'VALIDATION_SM',
+  EXAMEN_SM: 'EXAMEN_SM',
   VALIDATION_CE: 'VALIDATION_CE',
   VALIDATION_ESTIMATION_SB: 'VALIDATION_ESTIMATION_SB',
   READY_FOR_PUBLICATION: 'READY_FOR_PUBLICATION',
@@ -21,7 +21,7 @@ export const STAGES: ProjectStage[] = Object.values(PROJECT_STAGES);
 
 export const STAGE_DISPLAY_NAMES: Record<ProjectStage, string> = {
   [PROJECT_STAGES.ELABORATION]: 'Élaboration',
-  [PROJECT_STAGES.VALIDATION_SM]: 'Examen SM',
+  [PROJECT_STAGES.EXAMEN_SM]: 'Examen SM',
   [PROJECT_STAGES.VALIDATION_CE]: 'Validation CE',
   [PROJECT_STAGES.VALIDATION_ESTIMATION_SB]: 'Validation estimation SB',
   [PROJECT_STAGES.READY_FOR_PUBLICATION]: 'Prêt pour publication',
@@ -38,7 +38,7 @@ export const STAGE_DISPLAY_NAMES: Record<ProjectStage, string> = {
 // validation = pending (warning tint), in progress = info, closed = success.
 export const stageVariantMap: Record<ProjectStage, VariantProps<typeof badgeVariants>['variant']> = {
   [PROJECT_STAGES.ELABORATION]: 'secondary',
-  [PROJECT_STAGES.VALIDATION_SM]: 'warning',
+  [PROJECT_STAGES.EXAMEN_SM]: 'warning',
   [PROJECT_STAGES.VALIDATION_CE]: 'warning',
   [PROJECT_STAGES.VALIDATION_ESTIMATION_SB]: 'warning',
   [PROJECT_STAGES.READY_FOR_PUBLICATION]: 'default',

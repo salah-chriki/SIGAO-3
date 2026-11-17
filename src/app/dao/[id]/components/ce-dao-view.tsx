@@ -210,7 +210,7 @@ export default function CeDaoView({ project, user }: CeDaoViewProps) {
         ...project,
         dao: {
           ...project.dao,
-          stage: PROJECT_STAGES.VALIDATION_SM,
+          stage: PROJECT_STAGES.EXAMEN_SM,
           revisions: [
             ...(project.dao.revisions || []),
             { userId: user.id, from: user.role, comment: comments, date: new Date(), treated: false },
@@ -223,7 +223,7 @@ export default function CeDaoView({ project, user }: CeDaoViewProps) {
             userId: user.id,
             action: HISTORY_ACTIONS.DAO_REVISION_REQUEST_CE,
             details: comments,
-            stage: PROJECT_STAGES.VALIDATION_SM,
+            stage: PROJECT_STAGES.EXAMEN_SM,
           },
         ],
       };

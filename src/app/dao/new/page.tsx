@@ -274,12 +274,12 @@ function NewDaoPage() {
             userId: currentUser.id,
             role: 'ST',
             action: HISTORY_ACTIONS.DAO_SUBMITTED_SM,
-            stage: PROJECT_STAGES.VALIDATION_SM,
+            stage: PROJECT_STAGES.EXAMEN_SM,
             actionDate: toApiDate(submissionDate),
           },
         ],
       } as Project;
-      newProject.dao.stage = PROJECT_STAGES.VALIDATION_SM;
+      newProject.dao.stage = PROJECT_STAGES.EXAMEN_SM;
 
       let savedProject: Project | undefined;
       if (files.length > 0) {

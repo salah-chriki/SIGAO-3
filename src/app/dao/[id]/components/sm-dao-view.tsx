@@ -146,20 +146,20 @@ export default function SmDaoView({ project, user }: SmDaoViewProps) {
 
   // The validation gate, shown before the click: "Transmettre" and "Retourner" wait until it passes
   const validationBlockedReason =
-    project.stage === PROJECT_STAGES.VALIDATION_SM
+    project.stage === PROJECT_STAGES.EXAMEN_SM
       ? gateBlockedReason(
-          checkPhaseGating(documents || [], PROJECT_STAGES.VALIDATION_SM, getConsultedIds()),
+          checkPhaseGating(documents || [], PROJECT_STAGES.EXAMEN_SM, getConsultedIds()),
           documentsLoadFailed
         )
       : null;
   // per-version reviews (document versions, step 5): the same rules the server applies to the move
-  const { reviews } = useDaoReviews(project.id || '', project.stage === PROJECT_STAGES.VALIDATION_SM);
+  const { reviews } = useDaoReviews(project.id || '', project.stage === PROJECT_STAGES.EXAMEN_SM);
   const uploaders = useMemo(() => new Map((documents || []).map(d => [d.id || '', d.uploadedBy || ''])), [documents]);
   const forwardReviewReason = forwardBlockedByReviews(reviews, user.id, uploaders);
   const returnReviewReason = returnBlockedByReviews(reviews);
 
 
-  const isValidationSmStage = project.stage === PROJECT_STAGES.VALIDATION_SM;
+  const isExamenSmStage = project.stage === PROJECT_STAGES.EXAMEN_SM;
   const isReadyToPublish = project.stage === PROJECT_STAGES.READY_FOR_PUBLICATION;
   const isBiddingStage = project.stage === PROJECT_STAGES.TENDERING;
   const isAwardStage = project.stage === PROJECT_STAGES.AWARDING;
@@ -209,14 +209,14 @@ export default function SmDaoView({ project, user }: SmDaoViewProps) {
       );
       const gatingCheck = checkPhaseGating(
         documents || [],
-        PROJECT_STAGES.VALIDATION_SM,
+        PROJECT_STAGES.EXAMEN_SM,
         getConsultedIds(),
         validationMap
       );
       if (!gatingCheck.canAdvance) {
         toast({
           title: 'Avertissement',
-          description: getPhaseGatingWarningMessage(gatingCheck, PROJECT_STAGES.VALIDATION_SM),
+          description: getPhaseGatingWarningMessage(gatingCheck, PROJECT_STAGES.EXAMEN_SM),
           duration: 10000,
         });
         return false;
@@ -298,14 +298,14 @@ export default function SmDaoView({ project, user }: SmDaoViewProps) {
       );
       const gatingCheck = checkPhaseGating(
         documents || [],
-        PROJECT_STAGES.VALIDATION_SM,
+        PROJECT_STAGES.EXAMEN_SM,
         getConsultedIds(),
         validationMap
       );
       if (!gatingCheck.canAdvance) {
         toast({
           title: 'Avertissement',
-          description: getPhaseGatingWarningMessage(gatingCheck, PROJECT_STAGES.VALIDATION_SM),
+          description: getPhaseGatingWarningMessage(gatingCheck, PROJECT_STAGES.EXAMEN_SM),
           duration: 10000,
         });
         return false;
@@ -948,7 +948,7 @@ export default function SmDaoView({ project, user }: SmDaoViewProps) {
   // };
 
   const renderActions = () => {
-    if (isValidationSmStage) {
+    if (isExamenSmStage) {
       return (
         <ValidationActions
           project={project}
@@ -1030,7 +1030,7 @@ export default function SmDaoView({ project, user }: SmDaoViewProps) {
   const smActions = renderActions();
   const ceRemarks = latestCeRevision !== null && latestCeRevision.treated === false ? latestCeRevision : null;
   const canEditDocuments =
-    isValidationSmStage ||
+    isExamenSmStage ||
     isReadyToPublish ||
     isBiddingStage ||
     isAwardStage ||
@@ -1039,7 +1039,7 @@ export default function SmDaoView({ project, user }: SmDaoViewProps) {
 
   /** The panel's words for each stage: the task, how to do it, and where each decision sends the dossier */
   const panelCopy = ((): { title: string; instruction: string; outcomes?: ActionOutcome[] } | null => {
-    if (isValidationSmStage)
+    if (isExamenSmStage)
       return {
         title: 'Examiner le DAO',
         instruction:
@@ -1113,7 +1113,7 @@ export default function SmDaoView({ project, user }: SmDaoViewProps) {
       <DaoTabPanel value="actions">
         {!smActions || !panelCopy ? (
           <NoActionPanel project={project} user={user} onOpenTab={setActiveTab} />
-        ) : isValidationSmStage ? (
+        ) : isExamenSmStage ? (
           // The documents to consult sit beside the decision they gate; the decision sticks to the bottom of the
           // screen (F02), so it never needs a scroll
           <ActionPanel
@@ -1129,7 +1129,7 @@ export default function SmDaoView({ project, user }: SmDaoViewProps) {
             aside={
               <ConsultationChecklist
                 projectId={project.id || ''}
-                stage={PROJECT_STAGES.VALIDATION_SM}
+                stage={PROJECT_STAGES.EXAMEN_SM}
                 documents={documents || []}
                 loadFailed={documentsLoadFailed}
               />
@@ -1162,7 +1162,7 @@ export default function SmDaoView({ project, user }: SmDaoViewProps) {
           project={project}
           user={user}
           canEditDocuments={
-            isValidationSmStage ||
+            isExamenSmStage ||
             isReadyToPublish ||
             isBiddingStage ||
             isAwardStage ||

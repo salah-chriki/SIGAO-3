@@ -48,6 +48,7 @@ const STALE_AFTER_MS = 30_000;
 /** Refusals whose message the API writes in French, for the user: shown as they are. */
 const SHOWN_AS_IS = new Set([
   'STAGE_LOCKED',
+  'CATEGORY_HAS_DOCUMENT',
   'REASON_REQUIRED',
   'INVALID_FILE_TYPE',
   'FILE_TOO_LARGE',

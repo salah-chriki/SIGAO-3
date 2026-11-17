@@ -118,14 +118,14 @@ const plan = (id, label, events, launchDays) => backdating.push({ id, label, eve
 // A. Planned launch passed 20 days ago, waiting on the SM for 20 days → SM: launch late (critical), stalled (critical)
 {
   const id = await create('lancement dépassé, en attente du SM depuis 3 semaines');
-  await step(id, toStage('VALIDATION_SM'), [history('DAO_SUBMITTED_SM', 'VALIDATION_SM', st.user.id)]);
+  await step(id, toStage('EXAMEN_SM'), [history('DAO_SUBMITTED_SM', 'EXAMEN_SM', st.user.id)]);
   plan(id, 'A · SM · lancement dépassé + attente 20 j', [['DAO_SUBMITTED_SM', 20]], -20);
 }
 
 // B. With the CE for 16 days, launch still ahead → CE: stalled (critical)
 {
   const id = await create('bloqué au contrôle d’État depuis 16 jours');
-  await step(id, toStage('VALIDATION_SM'), [history('DAO_SUBMITTED_SM', 'VALIDATION_SM', st.user.id)]);
+  await step(id, toStage('EXAMEN_SM'), [history('DAO_SUBMITTED_SM', 'EXAMEN_SM', st.user.id)]);
   await step(id, toStage('VALIDATION_CE'), [history('DAO_SENT_TO_CE', 'VALIDATION_CE')]);
   plan(id, 'B · CE · attente 16 j', [['DAO_SUBMITTED_SM', 18], ['DAO_SENT_TO_CE', 16]], 40);
 }
@@ -133,7 +133,7 @@ const plan = (id, label, events, launchDays) => backdating.push({ id, label, eve
 // C. Returned to the ST 18 days ago and not corrected; launch passed 5 days ago → ST: correction stalled (critical)
 {
   const id = await create('retourné au service technique, non corrigé depuis 18 jours');
-  await step(id, toStage('VALIDATION_SM'), [history('DAO_SUBMITTED_SM', 'VALIDATION_SM', st.user.id)]);
+  await step(id, toStage('EXAMEN_SM'), [history('DAO_SUBMITTED_SM', 'EXAMEN_SM', st.user.id)]);
   await step(
     id,
     p => {
@@ -152,7 +152,7 @@ const plan = (id, label, events, launchDays) => backdating.push({ id, label, eve
 {
   const id = await create('ouverture des plis dépassée de plus de 3 semaines');
   for (const [stage, action] of [
-    ['VALIDATION_SM', 'DAO_SUBMITTED_SM'],
+    ['EXAMEN_SM', 'DAO_SUBMITTED_SM'],
     ['VALIDATION_CE', 'DAO_SENT_TO_CE'],
     ['READY_FOR_PUBLICATION', 'DAO_VALIDATED_CE'],
     ['TENDERING', 'TENDER_PUBLISHED'],
@@ -165,7 +165,7 @@ const plan = (id, label, events, launchDays) => backdating.push({ id, label, eve
 {
   const id = await create('approbation du marché en retard de plus d’un mois', { lots: [600_000] });
   for (const [stage, action] of [
-    ['VALIDATION_SM', 'DAO_SUBMITTED_SM'],
+    ['EXAMEN_SM', 'DAO_SUBMITTED_SM'],
     ['VALIDATION_CE', 'DAO_SENT_TO_CE'],
     ['READY_FOR_PUBLICATION', 'DAO_VALIDATED_CE'],
     ['TENDERING', 'TENDER_PUBLISHED'],
@@ -213,7 +213,7 @@ const plan = (id, label, events, launchDays) => backdating.push({ id, label, eve
 {
   const id = await create('réserve du service budget, lancement dépassé');
   for (const [stage, action] of [
-    ['VALIDATION_SM', 'DAO_SUBMITTED_SM'],
+    ['EXAMEN_SM', 'DAO_SUBMITTED_SM'],
     ['VALIDATION_CE', 'DAO_SENT_TO_CE'],
     ['VALIDATION_ESTIMATION_SB', 'DAO_VALIDATED_CE'],
     ['READY_FOR_PUBLICATION', 'DAO_ESTIMATION_REJECTED_SB'],
@@ -229,7 +229,7 @@ const plan = (id, label, events, launchDays) => backdating.push({ id, label, eve
     divisionId: 'div-dpa',
     creator: admin,
   });
-  await step(id, toStage('VALIDATION_SM'), [history('DAO_SUBMITTED_SM', 'VALIDATION_SM')]);
+  await step(id, toStage('EXAMEN_SM'), [history('DAO_SUBMITTED_SM', 'EXAMEN_SM')]);
   await step(id, toStage('VALIDATION_CE'), [history('DAO_SENT_TO_CE', 'VALIDATION_CE')]);
   plan(id, 'G · Admin · aucun CE actif sur dir-dca', [['DAO_SUBMITTED_SM', 9], ['DAO_SENT_TO_CE', 8]], 25);
 }
@@ -238,7 +238,7 @@ const plan = (id, label, events, launchDays) => backdating.push({ id, label, eve
 {
   const id = await create('contractualisation sans marché rattaché');
   for (const [stage, action] of [
-    ['VALIDATION_SM', 'DAO_SUBMITTED_SM'],
+    ['EXAMEN_SM', 'DAO_SUBMITTED_SM'],
     ['VALIDATION_CE', 'DAO_SENT_TO_CE'],
     ['READY_FOR_PUBLICATION', 'DAO_VALIDATED_CE'],
     ['TENDERING', 'TENDER_PUBLISHED'],

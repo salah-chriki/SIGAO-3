@@ -95,7 +95,7 @@ describe('getTasksForUser', () => {
       { userId: 'sb', action: 'DAO_ESTIMATION_VALIDATED_SB', timestamp: new Date(NOW.getTime() - 5 * 86_400_000) }
     );
     const projects = [
-      project({ stage: 'VALIDATION_SM' }),
+      project({ stage: 'EXAMEN_SM' }),
       reserved,
       project({ stage: 'TENDERING' }),
       project({ stage: 'AWARDING' }),
@@ -213,7 +213,7 @@ describe('getTasksForUser', () => {
     const awarding = project({
       stage: 'AWARDING',
       followUp: {
-        holders: [{ ...HOLD, party: 'COMMISSION', kind: 'outside', recordedBy: 'SM', level: 'warning', workingDays: 9 }],
+        holders: [{ ...HOLD, party: 'COMMISSION', kind: 'service', recordedBy: 'SM', level: 'warning', workingDays: 9 }],
         level: 'warning',
         finished: false,
         stageEnteredReconstructed: false,
@@ -283,7 +283,7 @@ describe('getAllPendingTasks', () => {
   it('lists every role’s tasks except drafts', () => {
     const projects = [
       project({ stage: 'ELABORATION' }),
-      project({ stage: 'VALIDATION_SM' }),
+      project({ stage: 'EXAMEN_SM' }),
       project({ stage: 'LIQUIDATION', payment: { status: 'En examen TP' }, directionId: 'other' }),
     ];
     expect(

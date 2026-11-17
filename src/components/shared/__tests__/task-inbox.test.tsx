@@ -24,7 +24,7 @@ const task = (i: number, extra: Partial<InboxTask> = {}): InboxTask => ({
   projectId: `p${i}`,
   reference: `AO-2026-${String(i).padStart(3, '0')}`,
   title: `Dossier ${i}`,
-  stage: 'VALIDATION_SM',
+  stage: 'EXAMEN_SM',
   action: 'Examiner le DAO',
   waitingFor: 'SM',
   kind: 'action',

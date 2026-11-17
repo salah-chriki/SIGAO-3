@@ -15,7 +15,7 @@ interface ProjectsByStageChartProps {
 /** The app's workflow, in order, up to contractualisation. Later stages are counted only when a dossier is there. */
 const WORKFLOW: ProjectStage[] = [
   PROJECT_STAGES.ELABORATION,
-  PROJECT_STAGES.VALIDATION_SM,
+  PROJECT_STAGES.EXAMEN_SM,
   PROJECT_STAGES.VALIDATION_CE,
   PROJECT_STAGES.VALIDATION_ESTIMATION_SB,
   PROJECT_STAGES.READY_FOR_PUBLICATION,

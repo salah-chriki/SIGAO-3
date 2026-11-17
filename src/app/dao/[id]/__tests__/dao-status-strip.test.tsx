@@ -8,7 +8,7 @@ const project = (overrides: Partial<Project> = {}) =>
   ({
     id: 'p1',
     name: 'Nettoyage des chambres froides',
-    stage: 'VALIDATION_SM',
+    stage: 'EXAMEN_SM',
     dao: { title: 'Nettoyage', revisions: [] },
     history: [{ id: 'h1', action: 'DAO_SUBMITTED_SM', actionDate: '2026-10-20', timestamp: '2026-10-20T09:00:00Z' }],
     markets: [],

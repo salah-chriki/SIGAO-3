@@ -102,7 +102,7 @@ const many: InboxTask[] = Array.from({ length: 37 }, (_, i) => ({
   projectId: `pm${i}`,
   reference: `AO-2026-${String(100 + i)}`,
   title: ['Maintenance des chambres froides', 'Achat de licences logicielles', 'Réactifs de laboratoire'][i % 3],
-  stage: (['VALIDATION_SM', 'VALIDATION_CE', 'VALIDATION_ESTIMATION_SB', 'LIQUIDATION'] as const)[i % 4],
+  stage: (['EXAMEN_SM', 'VALIDATION_CE', 'VALIDATION_ESTIMATION_SB', 'LIQUIDATION'] as const)[i % 4],
   action: ACTIONS[i % 4],
   waitingFor: (['SM', 'CE', 'SB', 'SOR'] as const)[i % 4],
   kind: i % 9 === 0 ? 'correction' : i % 11 === 0 ? 'draft' : 'action',

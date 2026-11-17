@@ -56,7 +56,7 @@ export function user(role: UserRole, overrides: Partial<User> = {}): User {
 
 const ORDER: ProjectStage[] = [
   'ELABORATION',
-  'VALIDATION_SM',
+  'EXAMEN_SM',
   'VALIDATION_CE',
   'VALIDATION_ESTIMATION_SB',
   'READY_FOR_PUBLICATION',
@@ -190,7 +190,7 @@ export function projectAt(stage: ProjectStage, overrides: Partial<Project> = {})
         actionDate: '2026-02-03',
         userId: 'st1',
         action: 'DAO_SUBMITTED_SM',
-        stage: 'VALIDATION_SM',
+        stage: 'EXAMEN_SM',
       },
     ],
     createdAt: '2026-02-01T08:00:00Z',

@@ -47,7 +47,7 @@ test('a decision made from an outdated screen is refused, explained, and can be 
   await page.getByRole('dialog').getByRole('button', { name: /^Soumettre au Service Marché$/ }).click();
   await expect
     .poll(async () => (await (await page.request.get(`/api/projects/${id}/full`)).json()).dao.stage, { timeout: 20_000 })
-    .toBe('VALIDATION_SM');
+    .toBe('EXAMEN_SM');
   // (The draft form keeps what this user typed, so this second, deliberate submit applies the form's own values:
   // the protection is that the first one was refused and explained, not that the form is reset.)
 });

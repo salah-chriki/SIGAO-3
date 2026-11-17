@@ -63,7 +63,7 @@ export function ManagementHeader({ managementMode, documentsCount, onModeChange,
 
         <div className="flex items-center gap-2 flex-shrink-0">
           {/* Mode Switcher Dropdown */}
-          <DropdownMenu>
+          <DropdownMenu modal={false}>
             <DropdownMenuTrigger asChild>
               <Button
                 variant="outline"

@@ -36,7 +36,7 @@ beforeEach(() => {
         message: 'À vous : Examiner le DAO',
         isRead: false,
         createdAt: new Date().toISOString(),
-        projectStage: 'VALIDATION_SM',
+        projectStage: 'EXAMEN_SM',
         projectChangedSince: false,
       },
       {

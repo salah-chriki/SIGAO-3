@@ -45,8 +45,8 @@ describe('/dao/[id] (the project from /projects/{id}/full)', () => {
     // the reference: in the breadcrumb and under the title
     expect(screen.getAllByText('12/2026').length).toBeGreaterThan(0);
     expect(screen.getByText('DAO nettoyage')).toBeTruthy();
-    expect(screen.getByTestId('tracker').textContent).toBe('VALIDATION_SM');
-    expect((await screen.findByTestId('view')).textContent).toBe('SM view: p1 VALIDATION_SM');
+    expect(screen.getByTestId('tracker').textContent).toBe('EXAMEN_SM');
+    expect((await screen.findByTestId('view')).textContent).toBe('SM view: p1 EXAMEN_SM');
     // the dossier, and its journey (holders, waits, recorded stage moves) for the status strip and the tracker
     expect(backend.gets).toEqual(['projects/p1/full', 'projects/p1/journey']);
   });
@@ -63,7 +63,7 @@ describe('/dao/[id] (the project from /projects/{id}/full)', () => {
   ])('a %s user gets the %s view', async (role, view) => {
     resetDetailStores(role);
     render(<DaoDetailsPage />);
-    expect((await screen.findByTestId('view')).textContent).toBe(`${view} view: p1 VALIDATION_SM`);
+    expect((await screen.findByTestId('view')).textContent).toBe(`${view} view: p1 EXAMEN_SM`);
   });
 
   it('shows "non trouvé" for an id that does not exist (404)', async () => {
@@ -109,7 +109,7 @@ describe('/dao/[id] (the project from /projects/{id}/full)', () => {
     backend.projects[0] = { ...backend.projects[0], stage: 'VALIDATION_CE' } as never;
     render(<DaoDetailsPage />);
     await waitFor(() => expect(screen.getByTestId('view').textContent).toBe('SM view: p1 VALIDATION_CE'));
-    expect(useProjectStore.getState().projects.map(p => p.stage)).toEqual(['VALIDATION_CE', 'VALIDATION_SM']);
+    expect(useProjectStore.getState().projects.map(p => p.stage)).toEqual(['VALIDATION_CE', 'EXAMEN_SM']);
   });
 
   it('shows an error with a retry when the request fails', async () => {
@@ -118,7 +118,7 @@ describe('/dao/[id] (the project from /projects/{id}/full)', () => {
     expect(await screen.findByText(/L’appel d’offres n’a pas pu être chargé/)).toBeTruthy();
     backend.fail.clear();
     await userEvent.click(screen.getByRole('button', { name: 'Réessayer' }));
-    expect((await screen.findByTestId('view')).textContent).toBe('SM view: p1 VALIDATION_SM');
+    expect((await screen.findByTestId('view')).textContent).toBe('SM view: p1 EXAMEN_SM');
   });
 
   it('ignores a late answer for a project the user has left', async () => {

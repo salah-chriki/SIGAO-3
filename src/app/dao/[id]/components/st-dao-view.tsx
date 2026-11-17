@@ -405,7 +405,7 @@ export default function StDaoView({ project: initialProject, user }: StDaoViewPr
         dao: {
           ...project.dao,
           title: title.trim(),
-          stage: PROJECT_STAGES.VALIDATION_SM,
+          stage: PROJECT_STAGES.EXAMEN_SM,
           description: description.trim(),
           priority,
           nature,
@@ -424,7 +424,7 @@ export default function StDaoView({ project: initialProject, user }: StDaoViewPr
             action: HISTORY_ACTIONS.DAO_SUBMITTED_SM,
             // What the ST changed after a return, shown to the Service Marché with the dossier
             ...(returnedForCorrections && responseDetails(response) ? { details: responseDetails(response) } : {}),
-            stage: PROJECT_STAGES.VALIDATION_SM,
+            stage: PROJECT_STAGES.EXAMEN_SM,
           },
         ],
       };

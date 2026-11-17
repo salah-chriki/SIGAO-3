@@ -12,7 +12,7 @@ exports[`SmDaoView: documents and permissions > a project without documents and 
 exports[`SmDaoView: documents and permissions > a project without documents: they are fetched, passed to the checklist and used by the gate 1`] = `
 {
   "details": "## Dossier
-<DaoDetails canEditDocuments=true project=Project#p1@VALIDATION_SM user=User#sm1(SM) callbacks=onDocumentsChange>
+<DaoDetails canEditDocuments=true project=Project#p1@EXAMEN_SM user=User#sm1(SM) callbacks=onDocumentsChange>
   [DaoDetails.onDocumentsChange]",
   "fetched": [
     "GET /api/documents/dao/p1",
@@ -58,7 +58,7 @@ Lancement prévu 01/04/2026
 Si vous transmettez au CE , le Contrôleur d’État examine le DAO, puis le Service Budget valide l’estimation ; le dossier vous revient ensuite pour la publication.
 Si vous retournez au ST , le Service Technique corrige le DAO avec vos remarques et vous le soumet à nouveau.
 Consultez encore 2 documents pour pouvoir décider.
-<ValidationActions answersCeRemarks=true blockedReason="Consultez encore 2 documents pour pouvoir décider." forwardBlockedReason=null project=Project#p1@VALIDATION_SM returnBlockedReason=null callbacks=handleReturnToST,handleSendToCE>
+<ValidationActions answersCeRemarks=true blockedReason="Consultez encore 2 documents pour pouvoir décider." forwardBlockedReason=null project=Project#p1@EXAMEN_SM returnBlockedReason=null callbacks=handleReturnToST,handleSendToCE>
   [ValidationActions.handleReturnToST]
   [ValidationActions.handleSendToCE]
 ### Documents à consulter
@@ -139,6 +139,45 @@ Votre prochaine intervention À l’étape « Examen SM » : valider le DAO et l
 [button: Consulter le dossier]
 [button: Voir l’échéancier]
 [link: Mes autres tâches]"
+`;
+
+exports[`SmDaoView: the panel per stage > at EXAMEN_SM 1`] = `
+"[tab: Action (à vous d’agir) (selected)]
+[tab: Dossier]
+[tab: Échéancier]
+[tab: Historique 2 événements]
+## Action
+À vous d’agir
+[button: Documents du dossier]
+### Examiner le DAO
+Examinez le dossier et consultez les pièces requises, puis transmettez le DAO au CE ou retournez-le au ST.
+### Ce que vous examinez
+Estimation totale 300 000,00 MAD ( 2 lots)
+Lot 1 : Chambres froides A 200 000,00 MAD
+Lot 2 : Chambres froides B 100 000,00 MAD
+Référence 12/2026
+Nature Travaux
+Mode de passation Appel d’offres ouvert
+Lancement prévu 01/04/2026
+#### Et ensuite ?
+Si vous transmettez au CE , le Contrôleur d’État examine le DAO, puis le Service Budget valide l’estimation ; le dossier vous revient ensuite pour la publication.
+Si vous retournez au ST , le Service Technique corrige le DAO avec vos remarques et vous le soumet à nouveau.
+Consultez encore 2 documents pour pouvoir décider.
+<ValidationActions answersCeRemarks=false blockedReason="Consultez encore 2 documents pour pouvoir décider." forwardBlockedReason=null project=Project#p1@EXAMEN_SM returnBlockedReason=null callbacks=handleReturnToST,handleSendToCE>
+  [ValidationActions.handleReturnToST]
+  [ValidationActions.handleSendToCE]
+### Documents à consulter
+0 sur 2 consulté. Requis avant de valider ou de retourner le DAO.
+CPS.pdf
+CPS Requis Non lu
+[button: Aperçu : CPS.pdf]
+[button: Télécharger : CPS.pdf]
+RC.pdf
+RC Requis Non lu
+[button: Aperçu : RC.pdf]
+[button: Télécharger : RC.pdf]
+Non déposé : Note de présentation, Avis de l’appel d’offre
+Consultez les documents restants pour continuer."
 `;
 
 exports[`SmDaoView: the panel per stage > at EXECUTION 1`] = `
@@ -252,45 +291,6 @@ Votre prochaine intervention À l’étape « Prêt pour publication » : signer
 [button: Consulter le dossier]
 [button: Voir l’échéancier]
 [link: Mes autres tâches]"
-`;
-
-exports[`SmDaoView: the panel per stage > at VALIDATION_SM 1`] = `
-"[tab: Action (à vous d’agir) (selected)]
-[tab: Dossier]
-[tab: Échéancier]
-[tab: Historique 2 événements]
-## Action
-À vous d’agir
-[button: Documents du dossier]
-### Examiner le DAO
-Examinez le dossier et consultez les pièces requises, puis transmettez le DAO au CE ou retournez-le au ST.
-### Ce que vous examinez
-Estimation totale 300 000,00 MAD ( 2 lots)
-Lot 1 : Chambres froides A 200 000,00 MAD
-Lot 2 : Chambres froides B 100 000,00 MAD
-Référence 12/2026
-Nature Travaux
-Mode de passation Appel d’offres ouvert
-Lancement prévu 01/04/2026
-#### Et ensuite ?
-Si vous transmettez au CE , le Contrôleur d’État examine le DAO, puis le Service Budget valide l’estimation ; le dossier vous revient ensuite pour la publication.
-Si vous retournez au ST , le Service Technique corrige le DAO avec vos remarques et vous le soumet à nouveau.
-Consultez encore 2 documents pour pouvoir décider.
-<ValidationActions answersCeRemarks=false blockedReason="Consultez encore 2 documents pour pouvoir décider." forwardBlockedReason=null project=Project#p1@VALIDATION_SM returnBlockedReason=null callbacks=handleReturnToST,handleSendToCE>
-  [ValidationActions.handleReturnToST]
-  [ValidationActions.handleSendToCE]
-### Documents à consulter
-0 sur 2 consulté. Requis avant de valider ou de retourner le DAO.
-CPS.pdf
-CPS Requis Non lu
-[button: Aperçu : CPS.pdf]
-[button: Télécharger : CPS.pdf]
-RC.pdf
-RC Requis Non lu
-[button: Aperçu : RC.pdf]
-[button: Télécharger : RC.pdf]
-Non déposé : Note de présentation, Avis de l’appel d’offre
-Consultez les documents restants pour continuer."
 `;
 
 exports[`SmDaoView: the panel per stage > onGoToDocuments switches to the details tab 1`] = `"Dossier"`;
@@ -1216,7 +1216,7 @@ exports[`SmDaoView: what each handler sends > return to ST with comments 1`] = `
           "sm1",
         ],
         "dao.stage": [
-          "VALIDATION_SM",
+          "EXAMEN_SM",
           "ELABORATION",
         ],
       },
@@ -1254,7 +1254,7 @@ exports[`SmDaoView: what each handler sends > send to CE (reference already set)
       "PATCH": "projects/p1",
       "changed": {
         "dao.stage": [
-          "VALIDATION_SM",
+          "EXAMEN_SM",
           "VALIDATION_CE",
         ],
       },
@@ -1286,7 +1286,7 @@ exports[`SmDaoView: what each handler sends > send to CE after its remarks, with
           true,
         ],
         "dao.stage": [
-          "VALIDATION_SM",
+          "EXAMEN_SM",
           "VALIDATION_CE",
         ],
       },
@@ -1328,7 +1328,7 @@ exports[`SmDaoView: what each handler sends > send to CE marks the latest untrea
           true,
         ],
         "dao.stage": [
-          "VALIDATION_SM",
+          "EXAMEN_SM",
           "VALIDATION_CE",
         ],
       },
@@ -1360,7 +1360,7 @@ exports[`SmDaoView: what each handler sends > send to CE with a typed reference 
           "07/2026",
         ],
         "dao.stage": [
-          "VALIDATION_SM",
+          "EXAMEN_SM",
           "VALIDATION_CE",
         ],
       },

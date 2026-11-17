@@ -9,7 +9,7 @@ describe('PHASES', () => {
   it('Préparation runs until the DAO is published, « Prêt pour publication » included', () => {
     expect(byFilter('PHASE_PREPARATION')).toEqual([
       'ELABORATION',
-      'VALIDATION_SM',
+      'EXAMEN_SM',
       'VALIDATION_CE',
       'VALIDATION_ESTIMATION_SB',
       'READY_FOR_PUBLICATION',
