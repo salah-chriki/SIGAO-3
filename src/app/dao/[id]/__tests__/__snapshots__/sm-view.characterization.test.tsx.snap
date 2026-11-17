@@ -60,7 +60,7 @@ Lancement prévu 01/04/2026
 Si vous transmettez au CE , le Contrôleur d’État examine le DAO, puis le Service Budget valide l’estimation ; le dossier vous revient ensuite pour la publication.
 Si vous retournez au ST , le Service Technique corrige le DAO avec vos remarques et vous le soumet à nouveau.
 Consultez encore 2 documents pour pouvoir décider.
-<ValidationActions answersCeRemarks=true blockedReason="Consultez encore 2 documents pour pouvoir décider." forwardBlockedReason=null project=Project#p1@EXAMEN_SM returnBlockedReason=null callbacks=handleReturnToST,handleSendToCE>
+<ValidationActions answersCeRemarks=true blockedReason="Consultez encore 2 documents pour pouvoir décider." checking=false forwardBlockedReason=null project=Project#p1@EXAMEN_SM returnBlockedReason=null callbacks=handleReturnToST,handleSendToCE>
   [ValidationActions.handleReturnToST]
   [ValidationActions.handleSendToCE]
 ### Documents à consulter
@@ -170,7 +170,7 @@ Lancement prévu 01/04/2026
 Si vous transmettez au CE , le Contrôleur d’État examine le DAO, puis le Service Budget valide l’estimation ; le dossier vous revient ensuite pour la publication.
 Si vous retournez au ST , le Service Technique corrige le DAO avec vos remarques et vous le soumet à nouveau.
 Consultez encore 2 documents pour pouvoir décider.
-<ValidationActions answersCeRemarks=false blockedReason="Consultez encore 2 documents pour pouvoir décider." forwardBlockedReason=null project=Project#p1@EXAMEN_SM returnBlockedReason=null callbacks=handleReturnToST,handleSendToCE>
+<ValidationActions answersCeRemarks=false blockedReason="Consultez encore 2 documents pour pouvoir décider." checking=false forwardBlockedReason=null project=Project#p1@EXAMEN_SM returnBlockedReason=null callbacks=handleReturnToST,handleSendToCE>
   [ValidationActions.handleReturnToST]
   [ValidationActions.handleSendToCE]
 ### Documents à consulter

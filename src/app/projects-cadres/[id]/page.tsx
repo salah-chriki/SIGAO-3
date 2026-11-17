@@ -1,8 +1,7 @@
 'use client';
 
 import { useParams } from 'next/navigation';
-import { useProjectMasterStore } from '@/stores/project-master-store';
-import { useProjectStore } from '@/stores/project-store';
+import { useProjectMaster } from '@/stores/project-master-store';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import {
@@ -19,9 +18,25 @@ import {
 } from 'lucide-react';
 import { EMPTY_CELL, Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { OrgUnit } from '@/components/shared/org-unit';
-import { useMemo } from 'react';
-import { LaunchDate, LinkRow, Reference, WaitingCell, waitingOf } from '@/components/shared/dao-table-cells';
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
+import { useEffect, useMemo, useState } from 'react';
+import {
+  HolderCell,
+  LaunchDate,
+  LinkRow,
+  Reference,
+  WaitingCell,
+  waitingOfSummary,
+} from '@/components/shared/dao-table-cells';
+import { getProjectsSummaryPage } from '@/lib/data';
+import { transformAndValidateProjectSummaryArray, type ProjectSummary } from '@/models/project';
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from '@/components/ui/dialog';
 import { TransitionLink } from '@/components/shared/transition-link';
 import { DaoDocumentList } from '@/components/shared/dao-document-list';
 import {
@@ -34,7 +49,6 @@ import { useDivisionStore } from '@/stores/division-store';
 import { withAuth } from '@/hooks/withAuth';
 import { useAuthStore } from '@/stores/auth-store';
 import { formatDateTime } from '@/lib/formatDateTime';
-import { useProjectsDataset } from '@/hooks/use-projects-dataset';
 import { formatAmount } from '@/lib/format-amount';
 import { PriorityBadge, StageBadge } from '@/components/ui/status-badge';
 import { PageHeader } from '@/components/ui/page-header';
@@ -43,12 +57,28 @@ import { LoadError } from '@/components/shared/load-error';
 import { PAGE_STACK } from '@/lib/page-frames';
 
 function ProjectCadreDetailPage() {
-  const { loaded: projectsLoaded, failed: projectsFailed } = useProjectsDataset();
   const params = useParams();
   const id = params.id as string;
-  const { projectMasters, _hydrated: projectMastersLoaded, _loading: projectMastersLoading } = useProjectMasterStore();
-  const { projects } = useProjectStore();
+  // this project only (it used to come from the list of every project, loaded on every page)
+  const { projectMaster, failed: projectMasterFailed } = useProjectMaster(id);
   const { user } = useAuthStore();
+  // This project's DAOs only, from the paged /daos list filtered by project (SIGAO-API projects/summary): the page
+  // used to load every dossier of the user's scope to keep a handful (10 MB and 12 s for an Admin of 5,000)
+  const [associatedProjects, setAssociatedProjects] = useState<ProjectSummary[] | null>(null);
+  const [projectsFailed, setProjectsFailed] = useState(false);
+  useEffect(() => {
+    if (!id || !user) return;
+    let live = true;
+    setAssociatedProjects(null);
+    setProjectsFailed(false);
+    getProjectsSummaryPage({ projectMaster: id, pageSize: 0 })
+      .then(r => live && setAssociatedProjects(transformAndValidateProjectSummaryArray(r.items)))
+      .catch(() => live && setProjectsFailed(true));
+    return () => {
+      live = false;
+    };
+  }, [id, user]);
+  const projectsLoaded = associatedProjects !== null;
   const { directions } = useDirectionStore();
   const { divisions } = useDivisionStore();
 
@@ -59,12 +89,10 @@ function ProjectCadreDetailPage() {
     return <ProjectCadreDetailSkeleton />;
   }
 
-  const projectMaster = projectMasters.find(pm => pm.id === id);
-  const associatedProjects = projects.filter(p => p.projectMasterId === id);
   const now = new Date();
 
-  // The projects are loaded at session start: until they are, "not found" would be a guess
-  if (!projectMaster && !projectMastersLoaded && projectMastersLoading) {
+  // until the project has arrived, "not found" would be a guess
+  if (!projectMaster && !projectMasterFailed) {
     return <ProjectCadreDetailSkeleton />;
   }
 
@@ -181,7 +209,7 @@ function ProjectCadreDetailPage() {
           <CardTitle>
             Appels d’offres associés
             {projectsLoaded && !projectsFailed && (
-              <span className="font-normal text-muted-foreground"> ({associatedProjects.length})</span>
+              <span className="font-normal text-muted-foreground"> ({associatedProjects!.length})</span>
             )}
           </CardTitle>
           <CardDescription>Les appels d’offres lancés dans le cadre de ce projet.</CardDescription>
@@ -197,7 +225,7 @@ function ProjectCadreDetailPage() {
               title="Les appels d’offres de ce projet n’ont pas pu être chargés"
               onRetry={() => window.location.reload()}
             />
-          ) : associatedProjects.length > 0 ? (
+          ) : associatedProjects && associatedProjects.length > 0 ? (
             // The /daos columns that matter within one project, in the same order and style: who the dossier waits
             // on and the planned launch included (the project and its direction are the page's own)
             <Table containerClassName="rounded-md border" scrollLabel="Appels d’offres associés">
@@ -226,21 +254,25 @@ function ProjectCadreDetailPage() {
                         </TransitionLink>
                       </TableCell>
                       <TableCell>
-                        <StageBadge stage={p.stage} />
+                        <StageBadge stage={p.stage} contracted={!!p.followUp?.contracted} />
                       </TableCell>
                       <TableCell className="min-w-28">
-                        <WaitingCell waiting={waitingOf(p, user.role, now)} />
+                        {p.followUp ? (
+                          <HolderCell followUp={p.followUp} role={user.role} />
+                        ) : (
+                          <WaitingCell waiting={waitingOfSummary(p, user.role, now)} />
+                        )}
                       </TableCell>
                       <TableCell className="hidden lg:table-cell">
                         <LaunchDate stage={p.stage} date={p.dao.expectedLaunchDate} />
                       </TableCell>
                       <TableCell className="hidden sm:table-cell">
-                        {p.dao.documents && p.dao.documents.length > 0 ? (
+                        {p.dao.documentsCount > 0 ? (
                           <Dialog>
                             <DialogTrigger asChild>
                               <Button variant="outline" size="sm" className="gap-2">
                                 <FileText aria-hidden="true" />
-                                {p.dao.documents.length} {p.dao.documents.length > 1 ? 'fichiers' : 'fichier'}
+                                {p.dao.documentsCount} {p.dao.documentsCount > 1 ? 'fichiers' : 'fichier'}
                               </Button>
                             </DialogTrigger>
                             <DialogContent className="max-h-[85vh] overflow-y-auto">
@@ -254,7 +286,7 @@ function ProjectCadreDetailPage() {
                               </DialogHeader>
                               {/* This DAO's documents: without them the list looked up the page's id, which is
                                   the project's, not a DAO's */}
-                              <DaoDocumentList title={null} documents={p.dao.documents} daoHref={`/dao/${p.id}`} />
+                              <DaoDocumentList title={null} daoId={p.id} daoHref={`/dao/${p.id}`} />
                             </DialogContent>
                           </Dialog>
                         ) : (

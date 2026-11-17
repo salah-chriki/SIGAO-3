@@ -90,20 +90,24 @@ afterEach(() => {
 });
 
 describe('StDaoView: outline per stage', () => {
-  it.each(ALL_STAGES)('at %s', stage => {
+  it.each(ALL_STAGES)('at %s', async stage => {
     const p = projectAt(stage as ProjectStage);
     prepare(p);
     view(p);
+    // the decision buttons wait for the reads and reviews, fetched after the first render
+    await settle();
     expect(outline()).toMatchSnapshot();
   });
 
-  it('with SM revisions on the draft', () => {
+  it('with SM revisions on the draft', async () => {
     const p = projectAt('ELABORATION');
     p.dao.revisions = [
       { userId: 'sm1', from: 'SM', comment: 'Compléter le CPS', date: '2026-02-05T10:00:00Z' as never, treated: false },
     ];
     prepare(p);
     view(p);
+    // the decision buttons wait for the reads and reviews, fetched after the first render
+    await settle();
     expect(outline()).toMatchSnapshot();
   });
 
@@ -184,10 +188,12 @@ describe('StDaoView: every button (crawler)', () => {
   ];
   it.each(scenarios)('%s', async (_t, make) => {
     const p = make();
-    const mount = () => {
+    const mount = async () => {
       prepare(p);
       consult('p1', st.id, ['doc-1', 'doc-2']);
-      return view(p);
+      const root = view(p);
+      await settle(); // the decision buttons wait for the reads and reviews
+      return root;
     };
     expect({
       asRendered: await crawl(mount, { before: p }),
@@ -238,6 +244,7 @@ describe('StDaoView: the draft form', () => {
     ];
     prepare(p);
     view(p);
+    await settle(); // « Soumettre » waits for the reads and reviews
     const submit = screen.getAllByRole('button').find(b => /Soumettre/.test(b.textContent || ''))!;
     // a missing piece is shown before the click: the button waits, with the reason under it
     if ((submit as HTMLButtonElement).disabled) {
@@ -329,6 +336,7 @@ describe('StDaoView: the draft form', () => {
     tweak(p);
     prepare(p);
     view(p);
+    await settle(); // « Soumettre » waits for the reads and reviews
     const submit = screen.getAllByRole('button').find(b => /Soumettre/.test(b.textContent || ''))!;
     const disabled = (submit as HTMLButtonElement).disabled;
     if (!disabled) {

@@ -11,7 +11,7 @@ import {
   DialogTrigger,
 } from '@/components/ui/dialog';
 import type { Project, ProjectMaster, User } from '@/lib/types';
-import { useProjectMasterStore } from '@/stores/project-master-store';
+import { useProjectMaster } from '@/stores/project-master-store';
 import { useDirectionStore } from '@/stores/direction-store';
 import { useDivisionStore } from '@/stores/division-store';
 import { formatDateTime } from '@/lib/formatDateTime';
@@ -30,11 +30,11 @@ interface DaoDetailsProps {
 
 /** The « Dossier » tab: what was decided for this call for tenders. The pieces have their own « Documents » tab. */
 export function DaoDetails({ project, children, onOpenDocuments }: DaoDetailsProps) {
-  const { projectMasters } = useProjectMasterStore();
+  // read by id: the list of every project is no longer loaded on every page
+  const { projectMaster, failed: projectMasterFailed } = useProjectMaster(project.projectMasterId);
   const { directions } = useDirectionStore();
   const { divisions } = useDivisionStore();
 
-  const projectMaster = projectMasters.find(pm => pm.id === project.projectMasterId);
   const projectDirection = directions.find(d => d.id === project.directionId);
   const projectDivision = divisions.find(d => d.id === project.divisionId);
 
@@ -105,8 +105,14 @@ export function DaoDetails({ project, children, onOpenDocuments }: DaoDetailsPro
                     divisionName={projectDivisionName}
                   />
                 </Dialog>
-              ) : (
+              ) : !project.projectMasterId ? (
                 <span className="text-muted-foreground">Aucun</span>
+              ) : projectMasterFailed ? (
+                <span className="text-muted-foreground">Non disponible</span>
+              ) : (
+                <span className="text-muted-foreground" aria-label="Chargement">
+                  …
+                </span>
               )}
             </dd>
           </div>

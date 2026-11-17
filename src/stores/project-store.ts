@@ -7,7 +7,14 @@ import {
 } from '@/models/project';
 import { create } from 'zustand';
 import { getApiBaseUrl } from '@/lib/api-config';
-import { getProjects, getProjectsSummary, getProjectsForKpis, getRecentHistory, getProjectActors } from '@/lib/data';
+import {
+  getProjects,
+  getProjectsSummary,
+  getProjectsForKpis,
+  getRecentHistory,
+  getProjectActors,
+  getProjectInScope,
+} from '@/lib/data';
 import { useAuthStore } from './auth-store';
 import { mapCategoriesToBackend } from '@/lib/document-category-mapping';
 import type { DocumentCategory, User } from '@/lib/types';
@@ -16,7 +23,6 @@ import { prepareFormData } from '@/lib/form-data-utils';
 import { mutateApi } from '@/lib/api';
 import { invalidateAlerts } from './alert-store';
 import { ApiError, unwrap } from '@/lib/api-error';
-import { getProjectInScope } from '@/lib/project-detail';
 import { logger } from '@/lib/logger';
 
 const API_URL = getApiBaseUrl();
@@ -311,8 +317,9 @@ export const useProjectStore = create<ProjectState>((set, get) => ({
         _summaryHydrated: false,
         _recentHistoryHydrated: false,
         _projectsForKpisHydrated: false,
-      }); // force re-fetch for all datasets
-      await get().fetchProjects();
+      }); // every dataset is stale: the pages that read the full list reload it themselves (useProjectsDataset)
+      // Not re-read here: the creation waited for the whole list (10 MB, 12 s for an Admin of 5,000 dossiers) before
+      // the form could move on to the new dossier
       return savedProject;
     } catch (error) {
       // re-thrown with the server's reason: returning undefined made the page say only "la sauvegarde a échoué"
@@ -407,15 +414,14 @@ export const useProjectStore = create<ProjectState>((set, get) => ({
       // network failure the user is told, checks the list, and decides.
       const savedProject = await uploadOperation();
 
-      // Force re-fetch for all datasets to ensure consistency
+      // Every dataset is stale; the pages that read the full list reload it themselves (as in addProject)
+      invalidateAlerts();
       set({
         _hydrated: false,
         _summaryHydrated: false,
         _recentHistoryHydrated: false,
         _projectsForKpisHydrated: false,
       });
-
-      await get().fetchProjects();
 
       return savedProject;
     } catch (error) {

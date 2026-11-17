@@ -9,22 +9,36 @@ import type {
   ProjectSummary,
   HistoryEvent,
 } from './types';
-import { fetchFromApi } from './api';
+import { getFromBrowser } from './browser-api';
+import type { ProjectMasterOption } from '@/models/project-master';
 import type { AlertsResponse } from './alerts';
 import type { BottleneckReport, HolidayProposal, Journey, WorkCalendar } from './follow-up';
 
-// Cache static data that doesn't change often
-export const getUsers = (): Promise<User[]> => fetchFromApi<User[]>('users');
+// The session's start-up datasets (stores, loaded together on every page load) come from the browser
+// (getFromBrowser): as server actions they ran one after the other, ~1.5 s before the last one arrived
+export const getUsers = (): Promise<User[]> => getFromBrowser<User[]>('users');
 
-export const getDirections = (): Promise<Direction[]> => fetchFromApi<Direction[]>('directions');
+export const getDirections = (): Promise<Direction[]> => getFromBrowser<Direction[]>('directions');
 
-export const getDivisions = (): Promise<Division[]> => fetchFromApi<Division[]>('divisions');
+export const getDivisions = (): Promise<Division[]> => getFromBrowser<Division[]>('divisions');
 
-export const getProjects = (): Promise<Project[]> => fetchFromApi<Project[]>('projects');
+export const getProjects = (): Promise<Project[]> => getFromBrowser<Project[]>('projects');
 
-export const getProjectsForKpis = (): Promise<ProjectKpis[]> => fetchFromApi<ProjectKpis[]>('projects/kpis');
+export const getProjectsForKpis = (): Promise<ProjectKpis[]> => getFromBrowser<ProjectKpis[]>('projects/kpis');
 
-export const getProjectMasters = (): Promise<ProjectMaster[]> => fetchFromApi<ProjectMaster[]>('projectMasters');
+export const getProjectMasters = (): Promise<ProjectMaster[]> => getFromBrowser<ProjectMaster[]>('projectMasters');
+
+/** Every project of the scope with only what a picker reads (the full list was 2 MB for an Admin of 3,500 projects) */
+// An API older than the endpoint answers 404: the full list then serves (the same projects, more fields)
+export const getProjectMasterOptions = (): Promise<ProjectMasterOption[]> =>
+  getFromBrowser<ProjectMasterOption[]>('projectMasters/options').catch((error: { status?: number }) => {
+    if (error?.status === 404) return getProjectMasters();
+    throw error;
+  });
+
+/** One project, whole (its page, the DAO's « Projet » details) */
+export const getProjectMaster = (id: string): Promise<ProjectMaster> =>
+  getFromBrowser<ProjectMaster>(`projectMasters/${encodeURIComponent(id)}`);
 
 /** One page of a list the server filters and pages ({ items, total }) */
 export interface PagedResult<T> {
@@ -68,11 +82,11 @@ function pageQueryString(query: object): string {
 
 // The /users page's list, filtered and paged on the server (same scope and order as getUsers)
 export const getUsersPage = (query: UsersPageQuery): Promise<PagedResult<User>> =>
-  fetchFromApi<PagedResult<User>>(`users/page?${pageQueryString(query)}`, { cache: 'no-store' });
+  getFromBrowser<PagedResult<User>>(`users/page?${pageQueryString(query)}`);
 
 // The /projects-cadres page's list, filtered and paged on the server (same scope and order as getProjectMasters)
 export const getProjectMastersPage = (query: ProjectMastersPageQuery): Promise<PagedResult<ProjectMaster>> =>
-  fetchFromApi<PagedResult<ProjectMaster>>(`projectMasters/page?${pageQueryString(query)}`, { cache: 'no-store' });
+  getFromBrowser<PagedResult<ProjectMaster>>(`projectMasters/page?${pageQueryString(query)}`);
 
 /** One line of the audit journal (SIGAO-API Controllers/AuditLogsController.cs, Admin only). */
 export interface AuditLogEntry {
@@ -104,13 +118,12 @@ export interface AuditLogQuery {
 }
 
 export const getAuditLogs = (query: AuditLogQuery): Promise<PagedResult<AuditLogEntry>> =>
-  fetchFromApi<PagedResult<AuditLogEntry>>(`audit-logs?${pageQueryString(query)}`, { cache: 'no-store' });
+  getFromBrowser<PagedResult<AuditLogEntry>>(`audit-logs?${pageQueryString(query)}`);
 
-export const getAuditOperations = (): Promise<string[]> =>
-  fetchFromApi<string[]>('audit-logs/operations', { cache: 'no-store' });
+export const getAuditOperations = (): Promise<string[]> => getFromBrowser<string[]>('audit-logs/operations');
 
 export const getNotifications = (): Promise<Notification[]> =>
-  fetchFromApi<Notification[]>(`notifications/my-notifications`);
+  getFromBrowser<Notification[]>(`notifications/my-notifications`);
 
 /** The header bell's data: the latest notifications (30, the API's default) and the counts of all of them */
 export interface NotificationFeed {
@@ -122,14 +135,11 @@ export interface NotificationFeed {
 // The bell used to download every notification ever received (15 MB for a reviewer with 27,000) on each refresh to
 // show 30 and count the unread ones; the API now does both (SIGAO-API perf/round-4)
 export const getNotificationFeed = (): Promise<NotificationFeed> =>
-  fetchFromApi<NotificationFeed>('notifications/my-notifications/feed', { cache: 'no-store' });
+  getFromBrowser<NotificationFeed>('notifications/my-notifications/feed');
 
-export const getUser = (id: string): Promise<User | null> => fetchFromApi<User | null>(`users/${id}`);
+export const getUser = (id: string): Promise<User | null> => getFromBrowser<User | null>(`users/${id}`);
 
-export const getProjectsSummary = (): Promise<ProjectSummary[]> =>
-  fetchFromApi<ProjectSummary[]>('projects/summary', {
-    next: { tags: ['projects-summary'] },
-  });
+export const getProjectsSummary = (): Promise<ProjectSummary[]> => getFromBrowser<ProjectSummary[]>('projects/summary');
 
 export interface ProjectsSummaryQuery {
   search?: string;
@@ -169,7 +179,7 @@ export const getProjectsSummaryPage = (query: ProjectsSummaryQuery): Promise<{ i
     if (value !== undefined && value !== '' && value !== 'all') params.set(key, String(value));
   }
   if ([...params.keys()].length === 0) params.set('pageSize', '0'); // any parameter selects the paged form
-  return fetchFromApi(`projects/summary?${params.toString()}`, { cache: 'no-store' });
+  return getFromBrowser(`projects/summary?${params.toString()}`);
 };
 
 export interface ProjectsSummaryFacets {
@@ -185,17 +195,15 @@ export interface ProjectsSummaryFacets {
   launchYears?: number[];
 }
 
-export const getProjectsSummaryFacets = (): Promise<ProjectsSummaryFacets> =>
-  fetchFromApi('projects/summary/facets', { cache: 'no-store' });
+export const getProjectsSummaryFacets = (): Promise<ProjectsSummaryFacets> => getFromBrowser('projects/summary/facets');
 
 // perf/adr/0002 step 2: the input of the Admin dashboard's pending-actions widget, instead of the full project list
 export const getPendingActionProjects = (): Promise<Project[]> =>
-  fetchFromApi<Project[]>('projects/pending-action-projects', { cache: 'no-store' });
+  getFromBrowser<Project[]>('projects/pending-action-projects');
 
 // perf/adr/0002 step 4: the input of the role dashboards and the "Mes tâches" inbox, instead of the full project list.
 // Every project in the user's scope with only the fields those views read (same values as GET /projects).
-export const getDashboardProjects = (): Promise<Project[]> =>
-  fetchFromApi<Project[]>('projects/dashboard-projects', { cache: 'no-store' });
+export const getDashboardProjects = (): Promise<Project[]> => getFromBrowser<Project[]>('projects/dashboard-projects');
 
 /** One appel d'offres of /reports/delais (GET /projects/delay-report): only what the milestone delay report reads. */
 export interface DelayReportRow {
@@ -216,16 +224,16 @@ export interface DelayReportRow {
 
 // perf/adr/0002: the input of /reports/delais, instead of the full project list
 export const getDelayReport = (): Promise<DelayReportRow[]> =>
-  fetchFromApi<DelayReportRow[]>('projects/delay-report', { cache: 'no-store' });
+  getFromBrowser<DelayReportRow[]>('projects/delay-report');
 
 // The latest events of the user's scope; directionId keeps one direction's (filtered on the server, so a quiet
 // direction still gets its own latest events)
 export const getRecentHistory = (limit?: number, directionId?: string): Promise<HistoryEvent[]> => {
   const query = pageQueryString({ limit, directionId });
-  return fetchFromApi<HistoryEvent[]>(query ? `projects/recent-history?${query}` : 'projects/recent-history');
+  return getFromBrowser<HistoryEvent[]>(query ? `projects/recent-history?${query}` : 'projects/recent-history');
 };
 export const getProjectActors = (projectId: string): Promise<User[]> =>
-  fetchFromApi<User[]>(`projects/${projectId}/access`);
+  getFromBrowser<User[]>(`projects/${projectId}/access`);
 
 // Is a DAO / market reference free? (audit R17) excludeId: the DAO's project id, or the market id
 export const checkReference = (
@@ -233,27 +241,41 @@ export const checkReference = (
   reference: string,
   excludeId?: string
 ): Promise<{ available: boolean; usedBy?: string | null }> =>
-  fetchFromApi(
+  getFromBrowser(
     `projects/reference-check?kind=${kind}&reference=${encodeURIComponent(reference)}${excludeId ? `&excludeId=${encodeURIComponent(excludeId)}` : ''}`
   );
 
-// The alert centre (lib/alerts.ts): computed by the API on each request, never cached
-export const getAlerts = (projectId?: string): Promise<AlertsResponse> =>
-  fetchFromApi<AlertsResponse>(projectId ? `alerts?projectId=${encodeURIComponent(projectId)}` : 'alerts', {
-    cache: 'no-store',
-  });
+// The alert centre (lib/alerts.ts): computed by the API on each request, never cached. `top`: only the N most urgent,
+// with the count of all of them (the header button and the dashboard digest)
+export const getAlerts = (projectId?: string, top?: number): Promise<AlertsResponse> => {
+  const params = new URLSearchParams();
+  if (projectId) params.set('projectId', projectId);
+  if (top) params.set('top', String(top));
+  const query = params.toString();
+  return getFromBrowser<AlertsResponse>(query ? `alerts?${query}` : 'alerts');
+};
+
+/** The dossier page's project (GET /projects/{id}/full); 403 (out of scope) and 404 come back as values */
+export async function getProjectInScope<P>(id: string): Promise<{ project: P } | { status: 403 | 404 }> {
+  try {
+    return { project: await getFromBrowser<P>(`projects/${encodeURIComponent(id)}/full`) };
+  } catch (error) {
+    const status = (error as { status?: number }).status;
+    if (status === 403 || status === 404) return { status };
+    throw error;
+  }
+}
 
 // Where the dossier stands and its journey (SIGAO-API GET projects/{id}/journey, Services/DossierHoldService)
 export const getProjectJourney = (id: string): Promise<Journey> =>
-  fetchFromApi<Journey>(`projects/${encodeURIComponent(id)}/journey`, { cache: 'no-store' });
+  getFromBrowser<Journey>(`projects/${encodeURIComponent(id)}/journey`);
 
 // The working-day calendar and the per-stage wait thresholds (SIGAO-API WorkCalendarController)
-export const getWorkCalendar = (): Promise<WorkCalendar> =>
-  fetchFromApi<WorkCalendar>('work-calendar', { cache: 'no-store' });
+export const getWorkCalendar = (): Promise<WorkCalendar> => getFromBrowser<WorkCalendar>('work-calendar');
 
 /** What the calendar proposes for a year (legal list + estimated feasts) against what it holds (Admin, FunctionalAdmin). */
 export const getHolidayProposal = (year: number): Promise<HolidayProposal> =>
-  fetchFromApi<HolidayProposal>(`work-calendar/holidays/proposal/${year}`, { cache: 'no-store' });
+  getFromBrowser<HolidayProposal>(`work-calendar/holidays/proposal/${year}`);
 
 // « Délais et goulets » (SIGAO-API GET projects/bottlenecks, Services/BottleneckService)
 export const getBottlenecks = (from?: string, to?: string): Promise<BottleneckReport> => {
@@ -261,5 +283,5 @@ export const getBottlenecks = (from?: string, to?: string): Promise<BottleneckRe
   if (from) params.set('from', from);
   if (to) params.set('to', to);
   const query = params.toString();
-  return fetchFromApi<BottleneckReport>(`projects/bottlenecks${query ? `?${query}` : ''}`, { cache: 'no-store' });
+  return getFromBrowser<BottleneckReport>(`projects/bottlenecks${query ? `?${query}` : ''}`);
 };

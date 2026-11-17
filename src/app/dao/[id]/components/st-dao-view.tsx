@@ -40,7 +40,7 @@ import {
   DialogDescription,
 } from '@/components/ui/dialog';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
-import { useProjectMasterStore } from '@/stores/project-master-store';
+import { useProjectMasterOptions } from '@/stores/project-master-store';
 import { completePreviousStage } from '@/lib/utils';
 import {
   AlertDialog,
@@ -91,7 +91,7 @@ export default function StDaoView({ project: initialProject, user }: StDaoViewPr
   const { toast } = useToast();
   const { handleApiError, showSuccess } = useErrorHandler();
   const { updateProject } = useProjectStore();
-  const { projectMasters } = useProjectMasterStore();
+  const { projectMasters } = useProjectMasterOptions();
   const { addNotification } = useNotificationStore();
   const { directions } = useDirectionStore();
   const { divisions } = useDivisionStore();
@@ -168,7 +168,7 @@ export default function StDaoView({ project: initialProject, user }: StDaoViewPr
   const [activeTab, setActiveTab] = useDaoTab(tabs);
 
   // Document consultation hook (must be at top level)
-  const { getConsultedIds } = useDocumentConsultation(project.id || '');
+  const { getConsultedIds, loaded: readsLoaded } = useDocumentConsultation(project.id || '');
   // const { getAllValidations } = useDocumentValidation(project.id || ''); // Disabled — validation feature turned off
 
   const [comments, setComments] = useState('');
@@ -818,7 +818,13 @@ export default function StDaoView({ project: initialProject, user }: StDaoViewPr
   };
 
   // per-version reviews (document versions, step 5): every motif and missing piece is answered before resubmitting
-  const { reviews } = useDaoReviews(project.id || '', project.stage === PROJECT_STAGES.ELABORATION);
+  const { reviews, loading: reviewsLoading } = useDaoReviews(
+    project.id || '',
+    project.stage === PROJECT_STAGES.ELABORATION
+  );
+  // reads and reviews arrive after the page: until both are known the « Soumettre » stays disabled, with no reason
+  // shown, rather than looking available for a moment and then switching off
+  const gatesPending = project.stage === PROJECT_STAGES.ELABORATION && (reviewsLoading || !readsLoaded);
   // Why "Soumettre" is disabled: only the documents still to read or add. A field to fix no longer disables the
   // button: clicking it shows the error summary and leads to the field (a disabled button explained nothing).
   const submitBlockedReason =
@@ -870,7 +876,7 @@ export default function StDaoView({ project: initialProject, user }: StDaoViewPr
                   then: 'le Service Marché valide le DAO, puis le Contrôleur d’État et le Service Budget l’examinent. S’il vous est retourné, vous en êtes notifié.',
                 },
               ]}
-              blockedReason={submitBlockedReason}
+              blockedReason={gatesPending ? null : submitBlockedReason}
               blockedId="st-submit-blocked"
               stickyActions
               actions={
@@ -895,8 +901,8 @@ export default function StDaoView({ project: initialProject, user }: StDaoViewPr
                   <ActionDialogWithDate
                     triggerButton={
                       <Button
-                        disabled={!!submitBlockedReason || isLoading}
-                        aria-describedby={submitBlockedReason ? 'st-submit-blocked' : undefined}
+                        disabled={gatesPending || !!submitBlockedReason || isLoading}
+                        aria-describedby={submitBlockedReason && !gatesPending ? 'st-submit-blocked' : undefined}
                         // fields to fix: show them instead of opening the confirmation
                         onClick={event => {
                           if (!checkElaboration()) event.preventDefault();

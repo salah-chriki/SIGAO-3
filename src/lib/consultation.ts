@@ -1,11 +1,12 @@
-import { fetchFromApi, mutateApi } from '@/lib/api';
+import { mutateApi } from '@/lib/api';
+import { getFromBrowser } from '@/lib/browser-api';
 import { apiErrorMessage } from '@/lib/api-error';
 import type { PagedResult } from '@/lib/data';
 import { questionFieldId, type Answers, type DraftItem, type Questionnaire } from '@/lib/consultation-rules';
 
 /**
  * Calls of the user consultation (SIGAO-API Controllers/ConsultationController.cs). Reads go through the server
- * (fetchFromApi), the review through mutateApi; the contribution itself is a multipart form the browser sends to
+ * (getFromBrowser), the review through mutateApi; the contribution itself is a multipart form the browser sends to
  * /api (the session cookie authenticates it in middleware.ts), because it carries files.
  */
 
@@ -159,21 +160,18 @@ function queryString(query: object): string {
   return params.toString();
 }
 
-export const getQuestionnaire = () => fetchFromApi<Questionnaire>('consultation/questionnaire', { cache: 'no-store' });
-export const getMySubmissions = () =>
-  fetchFromApi<MySubmission[]>('consultation/submissions/mine', { cache: 'no-store' });
+export const getQuestionnaire = () => getFromBrowser<Questionnaire>('consultation/questionnaire');
+export const getMySubmissions = () => getFromBrowser<MySubmission[]>('consultation/submissions/mine');
 export const getFeedbackItems = (query: FeedbackItemQuery) =>
-  fetchFromApi<PagedResult<FeedbackItem>>(`consultation/items?${queryString(query)}`, { cache: 'no-store' });
-export const getFeedbackSummary = () =>
-  fetchFromApi<FeedbackSummary>('consultation/items/summary', { cache: 'no-store' });
+  getFromBrowser<PagedResult<FeedbackItem>>(`consultation/items?${queryString(query)}`);
+export const getFeedbackSummary = () => getFromBrowser<FeedbackSummary>('consultation/items/summary');
 export const getFeedbackSubmission = (id: string) =>
-  fetchFromApi<FeedbackSubmission>(`consultation/submissions/${encodeURIComponent(id)}`, { cache: 'no-store' });
+  getFromBrowser<FeedbackSubmission>(`consultation/submissions/${encodeURIComponent(id)}`);
 export const getFeedbackExport = (query: FeedbackItemQuery) =>
-  fetchFromApi<FeedbackExport>(
-    `consultation/export?${queryString({ ...query, page: undefined, pageSize: undefined })}`,
-    { cache: 'no-store' }
+  getFromBrowser<FeedbackExport>(
+    `consultation/export?${queryString({ ...query, page: undefined, pageSize: undefined })}`
   );
-export const getFeedbackRules = () => fetchFromApi<RuleQuestionResult[]>('consultation/rules', { cache: 'no-store' });
+export const getFeedbackRules = () => getFromBrowser<RuleQuestionResult[]>('consultation/rules');
 
 export const reviewFeedbackItem = (id: string, review: FeedbackReview) =>
   mutateApi<FeedbackItem>(`consultation/items/${encodeURIComponent(id)}`, {

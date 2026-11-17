@@ -56,7 +56,7 @@ export default function CeDaoView({ project, user }: CeDaoViewProps) {
   const smResponse = useMemo(() => latestRemarkResponse(project, 'CE'), [project]);
 
   // Document consultation and validation hooks (must be at top level)
-  const { getConsultedIds } = useDocumentConsultation(project.id || '');
+  const { getConsultedIds, loaded: readsLoaded } = useDocumentConsultation(project.id || '');
   const { getAllValidations } = useDocumentValidation(project.id || '');
   const fetchDocuments = useDocumentStore(state => state.fetchDocuments);
   const storedDocuments = useDocumentStore(state => state.getDocuments(project.id || ''));
@@ -69,6 +69,9 @@ export default function CeDaoView({ project, user }: CeDaoViewProps) {
   const [documents, setDocuments] = useState<Document[]>(sourceDocuments);
   // set when the documents could not be loaded: the consultation gate must then refuse, not pass on "no documents"
   const [documentsLoadFailed, setDocumentsLoadFailed] = useState(false);
+  // the dossier came without its documents: until the fetch answers, the gate would judge an empty list
+  const [documentsFetched, setDocumentsFetched] = useState(false);
+  const documentsLoading = sourceDocuments.length === 0 && !documentsFetched && !documentsLoadFailed;
   useEffect(() => {
     setDocuments(sourceDocuments);
   }, [sourceDocuments]);
@@ -88,6 +91,7 @@ export default function CeDaoView({ project, user }: CeDaoViewProps) {
         if (!cancelled) {
           setDocuments(fetched);
           setDocumentsLoadFailed(false);
+          setDocumentsFetched(true);
         }
       })
       .catch(error => {
@@ -137,13 +141,20 @@ export default function CeDaoView({ project, user }: CeDaoViewProps) {
     documentsLoadFailed
   );
   // per-version reviews (document versions, step 5): the same rules the server applies to the move
-  const { reviews } = useDaoReviews(project.id || '', project.stage === PROJECT_STAGES.VALIDATION_CE);
+  const { reviews, loading: reviewsLoading } = useDaoReviews(
+    project.id || '',
+    project.stage === PROJECT_STAGES.VALIDATION_CE
+  );
+  // reads and reviews arrive after the page: until both are known the decision stays disabled, with no reason
+  // shown, rather than looking available for a moment and then switching off
+  const gatesPending = !documentsLoadFailed && (reviewsLoading || !readsLoaded || documentsLoading);
   const uploaders = useMemo(() => new Map((documents || []).map(d => [d.id || '', d.uploadedBy || ''])), [documents]);
   const forwardReviewReason = forwardBlockedByReviews(reviews, user.id, uploaders);
   const returnReviewReason = returnBlockedByReviews(reviews);
   // the « Documents » tab's hint: pieces still to read or decide on, at the stage this view decides
+  // no count until the reads and reviews are known: it used to show every piece, then drop
   const documentsTodo =
-    project.stage === PROJECT_STAGES.VALIDATION_CE
+    project.stage === PROJECT_STAGES.VALIDATION_CE && !gatesPending
       ? documentsTodoCount(
           documents || [],
           PROJECT_STAGES.VALIDATION_CE,
@@ -282,7 +293,7 @@ export default function CeDaoView({ project, user }: CeDaoViewProps) {
                 then: 'le dossier retourne au Service Marché avec vos remarques ; il vous sera soumis à nouveau.',
               },
             ]}
-            blockedReason={blockedReason ?? forwardReviewReason}
+            blockedReason={gatesPending ? null : (blockedReason ?? forwardReviewReason)}
             blockedId="ce-decision-blocked"
             stickyActions
             aside={
@@ -293,13 +304,14 @@ export default function CeDaoView({ project, user }: CeDaoViewProps) {
                 loadFailed={documentsLoadFailed}
                 decisions={['valider l’appel d’offres', 'demander des révisions']}
                 reviews={reviews}
+                pending={reviewsLoading || documentsLoading}
                 userId={user.id}
                 onOpenDocuments={() => setActiveTab('documents')}
               />
             }
             actions={
               <>
-                {returnReviewReason && !blockedReason && (
+                {returnReviewReason && !blockedReason && !gatesPending && (
                   <span id="ce-return-blocked" className="sr-only">
                     {returnReviewReason}
                   </span>
@@ -308,8 +320,8 @@ export default function CeDaoView({ project, user }: CeDaoViewProps) {
                   triggerButton={
                     <Button
                       variant="outline"
-                      disabled={!!blockedReason || !!returnReviewReason}
-                      title={!blockedReason ? (returnReviewReason ?? undefined) : undefined}
+                      disabled={gatesPending || !!blockedReason || !!returnReviewReason}
+                      title={!blockedReason && !gatesPending ? (returnReviewReason ?? undefined) : undefined}
                       aria-describedby={
                         blockedReason ? 'ce-decision-blocked' : returnReviewReason ? 'ce-return-blocked' : undefined
                       }
@@ -334,8 +346,10 @@ export default function CeDaoView({ project, user }: CeDaoViewProps) {
                 <ActionDialogWithDate
                   triggerButton={
                     <Button
-                      disabled={!!blockedReason || !!forwardReviewReason}
-                      aria-describedby={blockedReason || forwardReviewReason ? 'ce-decision-blocked' : undefined}
+                      disabled={gatesPending || !!blockedReason || !!forwardReviewReason}
+                      aria-describedby={
+                        !gatesPending && (blockedReason || forwardReviewReason) ? 'ce-decision-blocked' : undefined
+                      }
                     >
                       <Check aria-hidden="true" />
                       Valider l’appel d’offres

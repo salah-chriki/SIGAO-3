@@ -3,7 +3,13 @@
 import { toApiDate } from '@/lib/formatDateTime';
 import { usePasswordStatus } from '@/hooks/use-password-status';
 import { useState, useMemo, useEffect } from 'react';
-import dynamic from 'next/dynamic';
+import { ValidationActions } from './sm-dao-actions/validation-actions';
+import { PublicationActions } from './sm-dao-actions/publication-actions';
+import { BiddingActions } from './sm-dao-actions/bidding-actions';
+import { NewAwardActions } from './sm-dao-actions/new-award-actions';
+import { ContractingActions } from './sm-dao-actions/contracting-actions';
+import { ExecutionActions } from './sm-dao-actions/execution-actions';
+import { LiquidationActions } from './sm-dao-actions/liquidation-actions';
 import { Tabs } from '@/components/ui/tabs';
 import { DaoTabPanel, DaoTabsList, useDaoTab, type DaoTab } from './dao-tabs';
 import { currentOwners } from './dao-status-strip';
@@ -16,8 +22,6 @@ import { format } from 'date-fns';
 import { fr } from 'date-fns/locale';
 import { ProvisionalTimeline } from './provisional-timeline';
 import { useDocumentStore } from '@/stores/document-store';
-import { Skeleton } from '@/components/ui/skeleton';
-import { LoadingRegion } from '@/components/ui/loading-skeletons';
 import { PROJECT_STAGES, HISTORY_ACTIONS, CE_FULL_NAME } from '@/lib/organization';
 import { HistoryLog } from '@/components/shared/history-log';
 import { DaoDetails } from './dao-details';
@@ -40,42 +44,6 @@ import { ActionPanel, RemarkResponseNote, ReturnedRemarks, type ActionOutcome } 
 import { latestRemarkResponse, responseDetails } from '@/lib/remark-responses';
 import { mapCategoryToFrontend } from '@/lib/document-category-mapping';
 import { logger } from '@/lib/logger';
-
-// Placeholder of a lazily loaded action panel, at its usual height; held back briefly like every loading state
-const panelSkeleton = (height: string) =>
-  function PanelSkeleton() {
-    return (
-      <LoadingRegion label="Chargement des actions">
-        <Skeleton className={height} />
-      </LoadingRegion>
-    );
-  };
-
-// Dynamic imports for action components
-const ValidationActions = dynamic(() => import('./sm-dao-actions/validation-actions').then(m => m.ValidationActions), {
-  loading: panelSkeleton('h-24'),
-});
-const PublicationActions = dynamic(
-  () => import('./sm-dao-actions/publication-actions').then(m => m.PublicationActions),
-  { loading: panelSkeleton('h-32') }
-);
-const BiddingActions = dynamic(() => import('./sm-dao-actions/bidding-actions').then(m => m.BiddingActions), {
-  loading: panelSkeleton('h-24'),
-});
-const NewAwardActions = dynamic(() => import('./sm-dao-actions/new-award-actions').then(m => m.NewAwardActions), {
-  loading: panelSkeleton('h-24'),
-});
-const ContractingActions = dynamic(
-  () => import('./sm-dao-actions/contracting-actions').then(m => m.ContractingActions),
-  { loading: panelSkeleton('h-48') }
-);
-const ExecutionActions = dynamic(() => import('./sm-dao-actions/execution-actions').then(m => m.ExecutionActions), {
-  loading: panelSkeleton('h-24'),
-});
-const LiquidationActions = dynamic(
-  () => import('./sm-dao-actions/liquidation-actions').then(m => m.LiquidationActions),
-  { loading: panelSkeleton('h-24') }
-);
 
 interface SmDaoViewProps {
   project: Project;
@@ -106,7 +74,7 @@ export default function SmDaoView({ project, user }: SmDaoViewProps) {
   const myTask = useMemo(() => currentOwners(project).find(owner => owner.role === user.role), [project, user.role]);
 
   // Document consultation and validation hooks (must be at top level)
-  const { getConsultedIds } = useDocumentConsultation(project.id || '');
+  const { getConsultedIds, loaded: readsLoaded } = useDocumentConsultation(project.id || '');
   const { getAllValidations } = useDocumentValidation(project.id || '');
 
   // Local documents state kept in sync with EditableDaoDocuments
@@ -118,6 +86,9 @@ export default function SmDaoView({ project, user }: SmDaoViewProps) {
   const [documents, setDocuments] = useState<Document[]>(sourceDocuments);
   // set when the documents could not be loaded: the consultation gate must then refuse, not pass on "no documents"
   const [documentsLoadFailed, setDocumentsLoadFailed] = useState(false);
+  // the dossier came without its documents: until the fetch answers, the gate would judge an empty list
+  const [documentsFetched, setDocumentsFetched] = useState(false);
+  const documentsLoading = sourceDocuments.length === 0 && !documentsFetched && !documentsLoadFailed;
   useEffect(() => {
     setDocuments(sourceDocuments);
   }, [sourceDocuments]);
@@ -137,6 +108,7 @@ export default function SmDaoView({ project, user }: SmDaoViewProps) {
         if (!cancelled) {
           setDocuments(fetched);
           setDocumentsLoadFailed(false);
+          setDocumentsFetched(true);
         }
       })
       .catch(error => {
@@ -158,13 +130,23 @@ export default function SmDaoView({ project, user }: SmDaoViewProps) {
         )
       : null;
   // per-version reviews (document versions, step 5): the same rules the server applies to the move
-  const { reviews } = useDaoReviews(project.id || '', project.stage === PROJECT_STAGES.EXAMEN_SM);
+  const { reviews, loading: reviewsLoading } = useDaoReviews(
+    project.id || '',
+    project.stage === PROJECT_STAGES.EXAMEN_SM
+  );
+  // reads and reviews arrive after the page: until both are known the decision stays disabled, with no reason
+  // shown, rather than looking available for a moment and then switching off
+  const gatesPending =
+    project.stage === PROJECT_STAGES.EXAMEN_SM &&
+    !documentsLoadFailed &&
+    (reviewsLoading || !readsLoaded || documentsLoading);
   const uploaders = useMemo(() => new Map((documents || []).map(d => [d.id || '', d.uploadedBy || ''])), [documents]);
   const forwardReviewReason = forwardBlockedByReviews(reviews, user.id, uploaders);
   const returnReviewReason = returnBlockedByReviews(reviews);
   // the « Documents » tab's hint: pieces still to read or decide on, at the stage this view decides
+  // no count until the reads and reviews are known: it used to show every piece, then drop
   const documentsTodo =
-    project.stage === PROJECT_STAGES.EXAMEN_SM
+    project.stage === PROJECT_STAGES.EXAMEN_SM && !gatesPending
       ? documentsTodoCount(documents || [], PROJECT_STAGES.EXAMEN_SM, getConsultedIds(), reviews, user.id, uploaders)
       : 0;
 
@@ -954,6 +936,7 @@ export default function SmDaoView({ project, user }: SmDaoViewProps) {
           handleSendToCE={handleSendToCE}
           handleReturnToST={handleReturnToST}
           blockedReason={validationBlockedReason}
+          checking={gatesPending}
           answersCeRemarks={answersCeRemarks}
           forwardBlockedReason={forwardReviewReason}
           returnBlockedReason={returnReviewReason}
@@ -1116,7 +1099,7 @@ export default function SmDaoView({ project, user }: SmDaoViewProps) {
             instruction={panelCopy.instruction}
             outcomes={panelCopy.outcomes}
             onOpenDocuments={() => setActiveTab('documents')}
-            blockedReason={validationBlockedReason ?? forwardReviewReason}
+            blockedReason={gatesPending ? null : (validationBlockedReason ?? forwardReviewReason)}
             blockedId="sm-validation-blocked"
             stickyActions
             actions={smActions}
@@ -1128,6 +1111,7 @@ export default function SmDaoView({ project, user }: SmDaoViewProps) {
                 loadFailed={documentsLoadFailed}
                 decisions={['transmettre le DAO au CE', 'le retourner au ST']}
                 reviews={reviews}
+                pending={reviewsLoading || documentsLoading}
                 userId={user.id}
                 onOpenDocuments={() => setActiveTab('documents')}
               />

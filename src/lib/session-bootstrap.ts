@@ -12,7 +12,6 @@ import type { PasswordStatus } from '@/models/password';
 import { cookies } from 'next/headers';
 import { getApiBaseUrl } from './api-config';
 import { fetchFromApi } from './api';
-import { getDirections, getDivisions, getNotificationFeed, getProjectMasters } from './data';
 
 export type Outcome<T> = { ok: true; data: T } | { ok: false; error: string };
 
@@ -35,12 +34,13 @@ const isNextControlFlow = (error: unknown) =>
   error !== null &&
   String((error as { digest?: unknown }).digest ?? '').startsWith('NEXT_');
 
+// On the server: lib/data's getters fetch from the browser (/api rewrite)
 const loaders: Record<StartupDataset, () => Promise<unknown>> = {
-  directions: getDirections,
-  divisions: getDivisions,
+  directions: () => fetchFromApi('directions'),
+  divisions: () => fetchFromApi('divisions'),
   users: () => fetchFromApi('users'),
-  projectMasters: getProjectMasters,
-  notifications: getNotificationFeed,
+  projectMasters: () => fetchFromApi('projectMasters'),
+  notifications: () => fetchFromApi('notifications/my-notifications/feed', { cache: 'no-store' }),
 };
 
 /** Loads the requested start-up datasets in parallel */

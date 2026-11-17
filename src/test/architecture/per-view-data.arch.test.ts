@@ -1,11 +1,12 @@
 /**
  * Fitness functions for perf/adr/0002 (SIGAO-API/perf/REPORT.md): the pages moved to per-view data must not go
- * back to the global project store’s full list. Only /reports, /projects-cadres/[id] and /dao/new read it.
+ * back to the global project store’s full list. No page reads it any more: /projects-cadres/[id] reads its own DAOs
+ * (projects/summary?projectMaster=) and /dao/new never used it (10 MB and 12 s for an Admin of 5,000 dossiers).
  *
  * Module-level imports can’t express every rule (dashboard.tsx imports the store for its KPI datasets), so this
  * reads the source with the TypeScript parser: starting from a component, it follows the functions and constants
- * of the same file that it references, and looks for uses of the store there. A detector check on /projects-cadres/[id] keeps
- * the detectors from passing vacuously.
+ * of the same file that it references, and looks for uses of the store there. A detector check on a fixture component
+ * (fixtures/reads-project-list.tsx) keeps the detectors from passing vacuously.
  */
 import fs from 'node:fs';
 import path from 'node:path';
@@ -105,10 +106,21 @@ function projectListReads(fns: { name: string; node: ts.Node }[]) {
   return hits;
 }
 
-describe('(detector check) the detectors find a page that does read the list', () => {
-  it('/projects-cadres/[id], which analyses every project of a cadre', () => {
-    expect(storeUses(reachable('app/projects-cadres/[id]/page.tsx', 'ProjectCadreDetailPage'))).not.toEqual([]);
-    expect(projectListReads(reachable('app/projects-cadres/[id]/page.tsx', 'ProjectCadreDetailPage'))).not.toEqual([]);
+describe('(detector check) the detectors find a component that does read the list', () => {
+  it('the fixture that reads it', () => {
+    const fns = reachable('test/architecture/fixtures/reads-project-list.tsx', 'ReadsProjectList');
+    expect(storeUses(fns)).not.toEqual([]);
+    expect(projectListReads(fns)).toHaveLength(2);
+  });
+});
+
+describe('the pages that used to read the full list', () => {
+  it('/projects-cadres/[id] reads its own DAOs, not the project store', () => {
+    expect(storeUses(reachable('app/projects-cadres/[id]/page.tsx', 'ProjectCadreDetailPage'))).toEqual([]);
+  });
+
+  it('/dao/new writes through the store but never reads the list', () => {
+    expect(projectListReads(reachable('app/dao/new/page.tsx', 'NewDaoPage'))).toEqual([]);
   });
 });
 

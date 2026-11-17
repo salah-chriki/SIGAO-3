@@ -64,13 +64,19 @@ export default function SbDaoView({ project, user }: SbDaoViewProps) {
     return Array.isArray(projectDocuments) && projectDocuments.length > 0 ? projectDocuments : storedDocuments;
   }, [project.dao.documents, storedDocuments]);
   const [documentsLoadFailed, setDocumentsLoadFailed] = useState(false);
+  // the dossier came without its documents: until the fetch answers, the gate would judge an empty list
+  const [documentsFetched, setDocumentsFetched] = useState(false);
+  const documentsLoading = isEstimationStage && documents.length === 0 && !documentsFetched && !documentsLoadFailed;
   useEffect(() => {
     const daoId = project.id || '';
     if (!isEstimationStage || !daoId || documents.length > 0) return;
     let cancelled = false;
     fetchDocuments(daoId)
       .then(() => {
-        if (!cancelled) setDocumentsLoadFailed(false);
+        if (!cancelled) {
+          setDocumentsLoadFailed(false);
+          setDocumentsFetched(true);
+        }
       })
       .catch(error => {
         logger.warn('Failed to load DAO documents for the estimation:', error);
@@ -83,13 +89,18 @@ export default function SbDaoView({ project, user }: SbDaoViewProps) {
 
   // The server refuses the estimation decision until the SB has read the required pieces (DossierPolicy,
   // VALIDATION_ESTIMATION_SB → READY_FOR_PUBLICATION): the buttons wait for the same rule, with the reason beside them
-  const { getConsultedIds } = useDocumentConsultation(project.id || '');
+  const { getConsultedIds, loaded: readsLoaded } = useDocumentConsultation(project.id || '');
   // per-version reviews (document versions, step 5): the SB decides on the CPS and the note before either decision
-  const { reviews } = useDaoReviews(project.id || '', isEstimationStage);
+  const { reviews, loading: reviewsLoading } = useDaoReviews(project.id || '', isEstimationStage);
+  // reads and reviews arrive after the page: until both are known the decision stays disabled, with no reason
+  // shown, rather than looking available for a moment and then switching off
+  const gatesPending =
+    isEstimationStage && !documentsLoadFailed && (reviewsLoading || !readsLoaded || documentsLoading);
   const uploaders = useMemo(() => new Map(documents.map(d => [d.id || '', d.uploadedBy || ''])), [documents]);
   // the « Documents » tab's hint: pieces still to read or decide on, at the stage this view decides
+  // no count until the reads and reviews are known: it used to show every piece, then drop
   const documentsTodo =
-    project.stage === PROJECT_STAGES.VALIDATION_ESTIMATION_SB
+    project.stage === PROJECT_STAGES.VALIDATION_ESTIMATION_SB && !gatesPending
       ? documentsTodoCount(
           documents,
           PROJECT_STAGES.VALIDATION_ESTIMATION_SB,
@@ -341,7 +352,7 @@ export default function SbDaoView({ project, user }: SbDaoViewProps) {
                 then: 'le dossier passe aussi au Service Marché, qui décide de publier ou non ; s’il publie malgré tout, il doit le justifier et vous en êtes informé.',
               },
             ]}
-            blockedReason={estimationBlockedReason}
+            blockedReason={gatesPending ? null : estimationBlockedReason}
             blockedId="sb-decision-blocked"
             stickyActions
             aside={
@@ -352,6 +363,7 @@ export default function SbDaoView({ project, user }: SbDaoViewProps) {
                 loadFailed={documentsLoadFailed}
                 decisions={['valider l’estimation', 'émettre une réserve']}
                 reviews={reviews}
+                pending={reviewsLoading || documentsLoading}
                 userId={user.id}
                 onOpenDocuments={() => setActiveTab('documents')}
               />
@@ -362,8 +374,8 @@ export default function SbDaoView({ project, user }: SbDaoViewProps) {
                   triggerButton={
                     <Button
                       variant="outline"
-                      disabled={!!estimationBlockedReason}
-                      aria-describedby={estimationBlockedReason ? 'sb-decision-blocked' : undefined}
+                      disabled={gatesPending || !!estimationBlockedReason}
+                      aria-describedby={estimationBlockedReason && !gatesPending ? 'sb-decision-blocked' : undefined}
                     >
                       <X aria-hidden="true" />
                       Émettre une réserve
@@ -385,8 +397,8 @@ export default function SbDaoView({ project, user }: SbDaoViewProps) {
                 <ActionDialogWithDate
                   triggerButton={
                     <Button
-                      disabled={!!estimationBlockedReason}
-                      aria-describedby={estimationBlockedReason ? 'sb-decision-blocked' : undefined}
+                      disabled={gatesPending || !!estimationBlockedReason}
+                      aria-describedby={estimationBlockedReason && !gatesPending ? 'sb-decision-blocked' : undefined}
                     >
                       <Check aria-hidden="true" />
                       Valider l’estimation

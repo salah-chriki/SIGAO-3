@@ -127,8 +127,11 @@ export function DocumentsSection({
     projectId,
     user?.fullName
   );
-  const { isConsulted, markAsConsulted } = useDocumentConsultation(projectId);
-  const { reviews, decide, reportMissing, answer } = useDaoReviews(projectId);
+  const { isConsulted, markAsConsulted, loaded: readsLoaded } = useDocumentConsultation(projectId);
+  const { reviews, loading: reviewsLoading, decide, reportMissing, answer } = useDaoReviews(projectId);
+  // the list, the reads and the reviews arrive separately: the rows, counts and « Lu » / decision badges wait for all
+  // three, or they showed « 0 sur N lus » and « Commencer la lecture » and then changed under the user
+  const view: typeof load = load === 'ready' && (!readsLoaded || reviewsLoading) ? 'loading' : load;
   /** The reviewer of this stage (document versions, step 5): decides on each piece's current version. */
   const reviewer = !!reviews?.reviewStage && reviews.reviewerRole === role;
   const reviewOf = (doc: DossierDocument): PieceReview | undefined => reviews?.documents.find(d => d.documentId === doc.id);
@@ -369,7 +372,7 @@ export function DocumentsSection({
           >
             {title}
           </h3>
-          {load === 'ready' && (
+          {view === 'ready' && (
             <Summary
               reader={reader}
               assembling={assembling}
@@ -384,7 +387,7 @@ export function DocumentsSection({
             />
           )}
         </div>
-        {load === 'ready' && (nextUnread || editable) && (
+        {view === 'ready' && (nextUnread || editable) && (
           <div className="flex flex-wrap gap-2">
             {/* the validator's one job here: read the next required piece; the preview then goes on to the others */}
             {reader && nextUnread && (
@@ -407,7 +410,7 @@ export function DocumentsSection({
         )}
       </header>
 
-      {!editable && load === 'ready' && (
+      {!editable && view === 'ready' && (
         <p className="mt-3 flex items-start gap-2 rounded-md bg-muted px-3 py-2 text-sm leading-5">
           {/* items-start + nudge: the icon stays on the first line when the sentence wraps */}
           <Lock className="mt-1 h-3.5 w-3.5 shrink-0 text-muted-foreground" aria-hidden />À l’étape{' '}
@@ -419,14 +422,14 @@ export function DocumentsSection({
       {archived && <ArchivePanel projectId={projectId} role={role} className="mt-3" />}
 
       <div className="mt-3">
-        {load === 'loading' && (
+        {view === 'loading' && (
           <LoadingRegion label="Chargement des documents" className="space-y-2">
             {[0, 1, 2, 3].map(i => (
               <Skeleton key={i} className="h-11 w-full" />
             ))}
           </LoadingRegion>
         )}
-        {load === 'error' && (
+        {view === 'error' && (
           <Alert variant="destructive">
             <AlertCircle className="h-4 w-4" />
             <AlertDescription className="flex flex-wrap items-center gap-3">
@@ -440,7 +443,7 @@ export function DocumentsSection({
             </AlertDescription>
           </Alert>
         )}
-        {load === 'ready' && (
+        {view === 'ready' && (
           <>
             {dropOn === 'section' && (
               <p className="mb-2 rounded-md bg-primary-subtle px-3 py-2 text-sm text-primary-text">

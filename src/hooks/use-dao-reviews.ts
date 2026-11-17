@@ -151,7 +151,10 @@ export function useDaoReviews(projectId: string, enabled = true) {
     [after]
   );
 
-  return { reviews, failed, reload, decide, reportMissing, answer };
+  // first load still running: no gate may be judged on « no reviews » yet (the buttons would flash enabled)
+  const loading = enabled && !!projectId && reviews === null && !failed;
+
+  return { reviews, failed, loading, reload, decide, reportMissing, answer };
 }
 
 /** Every file a document has had, oldest first. Throws when they can't be loaded. */

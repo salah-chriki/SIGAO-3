@@ -11,13 +11,14 @@ import { useNotificationStore } from './notification-store';
 import { useAlertStore } from './alert-store';
 import { useDirectionStore } from './direction-store';
 import { useDivisionStore } from './division-store';
-import { fetchFromApi, mutateApi } from '@/lib/api';
+import { mutateApi } from '@/lib/api';
 import { unwrap } from '@/lib/api-error';
 import { passwordApiService } from '@/lib/password-api-service';
 import { useLoadingStore } from './loading-store';
 import { isTokenExpired } from '../lib/auth-utils';
 import { isFlagOn } from '@/lib/feature-flags';
 import { homeReadsDashboardProjects } from '@/lib/per-view-data';
+import { getUsers } from '@/lib/data';
 import { prefetchDashboardProjects } from '@/lib/dashboard-projects';
 import { getSessionBootstrap, getStartupData, type StartupData, type StartupDataset } from '@/lib/session-bootstrap';
 import { logger } from '@/lib/logger';
@@ -29,10 +30,12 @@ const API_URL = getApiBaseUrl();
 // perf/adr/0001 (SESSION_BOOTSTRAP): the start-up datasets come from one server action instead of six.
 // Datasets whose store is already loaded aren't requested, as each store's own fetch guard would skip them.
 function pendingStartupDatasets(): StartupDataset[] {
-  const pending: StartupDataset[] = ['users', 'notifications'];
+  // Not 'users': only the user admin pages read the list, and they load it themselves (the session's start-up used
+  // to send every role its colleagues' emails, accesses and permissions). Nor 'projectMasters': the pages that pick a
+  // project load them (useProjectMasterOptions); the full list was 2 MB for an Admin, on every page.
+  const pending: StartupDataset[] = ['notifications'];
   if (!useDirectionStore.getState()._hydrated) pending.push('directions');
   if (!useDivisionStore.getState()._hydrated) pending.push('divisions');
-  if (!useProjectMasterStore.getState()._hydrated) pending.push('projectMasters');
   return pending;
 }
 
@@ -53,8 +56,9 @@ function applyStartupData(data: StartupData, fetchUsers: (preloaded?: Promise<Us
   return Promise.all([
     useDirectionStore.getState().fetchDirections(preloaded('directions')),
     useDivisionStore.getState().fetchDivisions(preloaded('divisions')),
-    fetchUsers(preloaded('users')),
-    useProjectMasterStore.getState().fetchProjectMasters(preloaded('projectMasters')),
+    // the users list is not a start-up dataset any more (pendingStartupDatasets): only applied when sent
+    data.users ? fetchUsers(preloaded('users')) : undefined,
+    data.projectMasters ? useProjectMasterStore.getState().fetchProjectMasters(preloaded('projectMasters')) : undefined,
     useNotificationStore.getState().fetchNotifications(preloaded('notifications')),
   ]);
 }
@@ -111,7 +115,7 @@ export const useAuthStore = create<AuthState>()(
       fetchUsers: async preloaded => {
         // Renamed from fetchAllUsers
         try {
-          const users = await (preloaded ?? fetchFromApi<User[]>('users'));
+          const users = await (preloaded ?? getUsers());
           if (Array.isArray(users)) {
             set({ allUsers: users });
           }
@@ -222,8 +226,6 @@ export const useAuthStore = create<AuthState>()(
             await Promise.all([
               useDirectionStore.getState().fetchDirections(),
               useDivisionStore.getState().fetchDivisions(),
-              get().fetchUsers(),
-              useProjectMasterStore.getState().fetchProjectMasters(),
               useNotificationStore.getState().fetchNotifications(),
             ]);
           }
@@ -383,8 +385,6 @@ export const useAuthStore = create<AuthState>()(
             await Promise.all([
               useDirectionStore.getState().fetchDirections(),
               useDivisionStore.getState().fetchDivisions(),
-              get().fetchUsers(),
-              useProjectMasterStore.getState().fetchProjectMasters(),
               useNotificationStore.getState().fetchNotifications(),
             ]);
           } catch (error) {

@@ -44,6 +44,8 @@ export interface Document {
     email: string;
     role: string; // User role for display when name is not available
   }; // Denormalized user information for display
+  /** The uploader's name, sent with each document (SIGAO-API DocumentMapper.UploaderName) */
+  uploaderName?: string | null;
 }
 
 export interface DocumentPermissions {
@@ -244,6 +246,9 @@ export interface ProjectSummary {
 
   /** Who holds the dossier now, since when, and its total duration (computed by the API, lib/follow-up) */
   followUp?: FollowUp | null;
+  /** The roles the dossier waits on and its latest activity (SIGAO-API DaoFollowUp): « Chez » when followUp is absent */
+  waitingOn?: string[] | null;
+  lastActivityAt?: string | null;
   /** The latest recorded action (draft saves excluded) */
   lastAction?: { action: string; at: string; userName?: string | null; role?: string | null } | null;
 }

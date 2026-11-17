@@ -27,13 +27,20 @@ interface DaoDocumentListProps {
   documents?: Document[];
   /** The DAO's page, where its documents are read and managed. */
   daoHref?: string;
+  /** The DAO (project id) whose documents to load when `documents` is not given; default: the page's /dao/[id] */
+  daoId?: string;
 }
 
 const order = (d: Document) => DOSSIER_PIECES.findIndex(p => p.category === d.category);
 
-export function DaoDocumentList({ title = 'Documents', documents: propDocuments, daoHref }: DaoDocumentListProps) {
+export function DaoDocumentList({
+  title = 'Documents',
+  documents: propDocuments,
+  daoHref,
+  daoId: propDaoId,
+}: DaoDocumentListProps) {
   const params = useParams<{ id: string }>();
-  const daoId = params?.id;
+  const daoId = propDaoId ?? params?.id;
   const [documents, setDocuments] = useState<Document[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [attempt, setAttempt] = useState(0);
@@ -80,14 +87,22 @@ export function DaoDocumentList({ title = 'Documents', documents: propDocuments,
 
   const download = async (doc: Document) => {
     if (!doc.id) {
-      toast({ variant: 'destructive', title: 'Téléchargement impossible', description: 'Ce document n’a pas de fichier enregistré.' });
+      toast({
+        variant: 'destructive',
+        title: 'Téléchargement impossible',
+        description: 'Ce document n’a pas de fichier enregistré.',
+      });
       return;
     }
     setDownloading(doc.id);
     try {
       saveBlob(await fetchFile({ id: doc.id }), doc.name);
     } catch (e) {
-      toast({ variant: 'destructive', title: 'Téléchargement impossible', description: downloadFailureMessage(e, doc.name) });
+      toast({
+        variant: 'destructive',
+        title: 'Téléchargement impossible',
+        description: downloadFailureMessage(e, doc.name),
+      });
     } finally {
       setDownloading(null);
     }
@@ -99,7 +114,10 @@ export function DaoDocumentList({ title = 'Documents', documents: propDocuments,
     <div className="space-y-2">
       {heading}
       {error ? (
-        <div role="alert" className="flex flex-wrap items-center gap-3 rounded-md bg-destructive-subtle px-3 py-2 text-sm">
+        <div
+          role="alert"
+          className="flex flex-wrap items-center gap-3 rounded-md bg-destructive-subtle px-3 py-2 text-sm"
+        >
           <AlertCircle className="h-4 w-4 shrink-0 text-destructive" aria-hidden />
           <span className="min-w-0 flex-1">Impossible de charger les documents. {error}</span>
           <Button size="sm" variant="outline" onClick={() => setAttempt(a => a + 1)}>
@@ -120,7 +138,9 @@ export function DaoDocumentList({ title = 'Documents', documents: propDocuments,
               name={doc.name}
               size={doc.size}
               mime={doc.type}
-              prefix={doc.description ? `${pieceOf(doc.category).label} · ${doc.description}` : pieceOf(doc.category).label}
+              prefix={
+                doc.description ? `${pieceOf(doc.category).label} · ${doc.description}` : pieceOf(doc.category).label
+              }
               actions={
                 <Button
                   variant="ghost"

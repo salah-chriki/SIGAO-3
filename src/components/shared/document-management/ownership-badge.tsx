@@ -5,7 +5,6 @@ import { Badge } from '@/components/ui/badge';
 import { User, UserX, Crown } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useDocumentOwnership } from '@/lib/document-ownership-context';
-import { useAuthStore } from '@/stores/auth-store';
 import type { Document } from '@/lib/types';
 
 /**
@@ -32,7 +31,6 @@ export interface OwnershipBadgeProps {
  */
 export function OwnershipBadge({ document, variant = 'compact', className }: OwnershipBadgeProps) {
   const { currentUser, isAdmin } = useDocumentOwnership();
-  const { allUsers } = useAuthStore();
 
   // Determine ownership status
   const isOwner = document.uploadedBy === currentUser?.id;
@@ -73,7 +71,7 @@ export function OwnershipBadge({ document, variant = 'compact', className }: Own
   }
 
   // Handle documents owned by other users
-  // Get user info from uploadedByUser or from allUsers lookup
+  // The owner's name: uploadedByUser when present, else the uploaderName the API sends
   let displayName = 'Unknown User';
   let displayRole = '';
   const displayEmail = ownerInfo?.email;
@@ -85,14 +83,10 @@ export function OwnershipBadge({ document, variant = 'compact', className }: Own
     if (ownerInfo.role) {
       displayRole = ownerInfo.role;
     }
-  } else if (document.uploadedBy) {
-    // If we don't have the name but have the user ID, try to find the user in allUsers
-    const user = allUsers.find(u => u.id === document.uploadedBy);
-    if (user) {
-      // Use the user's name if available, otherwise use role
-      displayName = user.fullName || user.role;
-      displayRole = user.role;
-    }
+  } else if (document.uploaderName) {
+    // The API sends the uploader's name with each document (DocumentMapper: UploaderName); the page no longer loads
+    // every user of the scope to look it up
+    displayName = document.uploaderName;
   }
 
   // Format display name with role if both are available
@@ -142,13 +136,12 @@ export function OwnershipBadge({ document, variant = 'compact', className }: Own
  */
 export function useOwnershipInfo(document: Document) {
   const { currentUser, isAdmin } = useDocumentOwnership();
-  const { allUsers } = useAuthStore();
 
   const isOwner = document.uploadedBy === currentUser?.id;
   const hasOwner = Boolean(document.uploadedBy);
   const ownerInfo = document.uploadedByUser;
 
-  // Get user info from uploadedByUser or from allUsers lookup
+  // The owner's name: uploadedByUser when present, else the uploaderName the API sends
   let displayName = 'Utilisateur inconnu';
   let displayRole = '';
 
@@ -161,14 +154,8 @@ export function useOwnershipInfo(document: Document) {
     if (ownerInfo.role) {
       displayRole = ownerInfo.role;
     }
-  } else if (document.uploadedBy) {
-    // If we don't have the name but have the user ID, try to find the user in allUsers
-    const user = allUsers.find(u => u.id === document.uploadedBy);
-    if (user) {
-      // Use the user's name if available, otherwise use role
-      displayName = user.fullName || user.role;
-      displayRole = user.role;
-    }
+  } else if (document.uploaderName) {
+    displayName = document.uploaderName;
   }
 
   // Format display name with role if both are available

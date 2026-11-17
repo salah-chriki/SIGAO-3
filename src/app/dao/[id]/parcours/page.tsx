@@ -46,11 +46,13 @@ function ParcoursPage() {
     }
   }, [id]);
 
+  // Two effects: in one, the dossier's arrival (detail.id) read the journey and the calendar a second time
   useEffect(() => {
-    if (!allowed) return;
-    if (detail?.id !== id) fetchProjectDetail(id);
-    void load();
-  }, [allowed, id, detail?.id, fetchProjectDetail, load]);
+    if (allowed && detail?.id !== id) fetchProjectDetail(id);
+  }, [allowed, id, detail?.id, fetchProjectDetail]);
+  useEffect(() => {
+    if (allowed) void load();
+  }, [allowed, load]);
 
   const project = detail?.id === id ? detail.project : null;
   const back = { href: `/dao/${id}?tab=historique`, label: 'Retour au dossier' };

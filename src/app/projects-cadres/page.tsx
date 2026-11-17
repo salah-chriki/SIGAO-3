@@ -5,7 +5,7 @@ import { DraftRestoreBanner, DraftSavedStatus } from '@/components/shared/form-d
 import { reviveDate } from '@/lib/form-drafts';
 import { Suspense, useState, useMemo, useEffect, useCallback } from 'react';
 import type { ProjectMaster, Priority, Nature, PassationMode } from '@/lib/types';
-import { useProjectMasterStore } from '@/stores/project-master-store';
+import { useProjectMasterOptions } from '@/stores/project-master-store';
 import { useToast } from '@/hooks/use-toast';
 import { useErrorHandler } from '@/hooks/useErrorHandler';
 import { Card, CardContent } from '@/components/ui/card';
@@ -14,7 +14,15 @@ import { PlusCircle } from 'lucide-react';
 import { FormField } from '@/components/ui/form-field';
 import { DateField } from '@/components/ui/date-field';
 import { categorizeError } from '@/lib/error-handling';
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from '@/components/ui/dialog';
 
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -105,7 +113,7 @@ function ProjectsCadresPage() {
   const { toast } = useToast();
   const { showSuccess } = useErrorHandler();
   const { user: currentUser } = useAuthStore();
-  const { projectMasters: allProjectMasters, addProjectMaster, updateProjectMaster } = useProjectMasterStore();
+  const { projectMasters: allProjectMasters, addProjectMaster, updateProjectMaster } = useProjectMasterOptions();
   const { directions } = useDirectionStore();
   const { divisions } = useDivisionStore();
 
@@ -134,7 +142,6 @@ function ProjectsCadresPage() {
     if (!directionId) return [];
     return divisions.filter(d => d.directionId === directionId);
   }, [directionId, divisions]);
-
 
   // The filters live in the URL (?q=&direction=&division=&priorite=): back from a project, a refresh or a shared link
   // shows the same list. The list is filtered and paged on the server (the store keeps the full list, which other
@@ -328,7 +335,6 @@ function ProjectsCadresPage() {
     if (d.passationMode) setPassationMode(d.passationMode);
     if (typeof d.isPpm === 'boolean') setIsPpm(d.isPpm);
   };
-
 
   const canCreateProject =
     currentUser?.role === 'ST' && currentUser.projectAccesses && currentUser.projectAccesses.length > 0;
@@ -715,7 +721,9 @@ function ProjectsCadresPage() {
                           division={divisionMap.get(project.divisionId) || project.divisionId}
                         />
                       </TableCell>
-                      <TableCell>{project.priority ? <PriorityBadge priority={project.priority} /> : EMPTY_CELL}</TableCell>
+                      <TableCell>
+                        {project.priority ? <PriorityBadge priority={project.priority} /> : EMPTY_CELL}
+                      </TableCell>
                       <TableCell className="whitespace-nowrap">
                         {project.expectedLaunchDate
                           ? formatDateTime(project.expectedLaunchDate, 'dd/MM/yyyy', false)

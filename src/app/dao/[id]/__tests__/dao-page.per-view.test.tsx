@@ -69,14 +69,14 @@ describe('/dao/[id] (the project from /projects/{id}/full)', () => {
   it('shows "non trouvé" for an id that does not exist (404)', async () => {
     backend.routeId = 'missing';
     render(<DaoDetailsPage />);
-    expect(await screen.findByText("Cet appel d’offres n’existe pas ou a été supprimé.")).toBeTruthy();
+    expect(await screen.findByText('Cet appel d’offres n’existe pas ou a été supprimé.')).toBeTruthy();
     expect(screen.queryByTestId('view')).toBeNull();
   });
 
   it('shows "accès refusé" for a project outside the user’s scope (403; the old path said "non trouvé")', async () => {
     backend.scope = ['p2'];
     render(<DaoDetailsPage />);
-    expect(await screen.findByText("Vous n’avez pas accès à cet appel d’offres.")).toBeTruthy();
+    expect(await screen.findByText('Vous n’avez pas accès à cet appel d’offres.')).toBeTruthy();
     expect(screen.queryByTestId('view')).toBeNull();
   });
 
@@ -90,12 +90,12 @@ describe('/dao/[id] (the project from /projects/{id}/full)', () => {
     expect(backend.patches).toEqual([{ id: 'p1', stage: 'VALIDATION_CE' }]);
     // the saved project is re-read, and the alert centre re-reads the moved dossier's alerts
     // (the journey is read again only when the saved dossier comes back with a new version)
-    expect(backend.gets.filter(path => path !== 'alerts' && path !== 'projects/p1/journey')).toEqual([
+    expect(backend.gets.filter(path => !path.startsWith('alerts') && path !== 'projects/p1/journey')).toEqual([
       'projects/p1/full',
       'projects/p1/full',
     ]);
     expect(backend.gets).toContain('projects/p1/journey');
-    expect(backend.gets).toContain('alerts');
+    expect(backend.gets).toContain('alerts?top=6');
     // every other dataset is re-fetched by the next page that reads it
     expect(useProjectStore.getState()).toMatchObject({
       _hydrated: false,
@@ -104,7 +104,7 @@ describe('/dao/[id] (the project from /projects/{id}/full)', () => {
     });
   });
 
-  it("keeps the list’s copy of the project as fresh as the detail", async () => {
+  it('keeps the list’s copy of the project as fresh as the detail', async () => {
     useProjectStore.setState({ projects: structuredClone(backend.projects), _hydrated: true });
     backend.projects[0] = { ...backend.projects[0], stage: 'VALIDATION_CE' } as never;
     render(<DaoDetailsPage />);

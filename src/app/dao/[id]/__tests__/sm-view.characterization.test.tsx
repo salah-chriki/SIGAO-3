@@ -84,6 +84,8 @@ async function show(project: Project) {
   render(<SmDaoView project={project} user={sm} />);
   // action panels are next/dynamic imports: wait for the stub (or the "nothing to do" panel) to replace the skeleton
   await waitFor(() => expect(document.querySelector('[data-stub$="Actions"], #no-action-heading')).not.toBeNull());
+  // the decision buttons wait for the reads and reviews, fetched after the first render
+  await settle();
 }
 
 async function settle() {

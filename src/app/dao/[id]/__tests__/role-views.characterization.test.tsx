@@ -75,9 +75,14 @@ const VIEWS: [string, View, User['role']][] = [
   ['Admin', AdminDaoView as View, 'Admin'],
 ];
 
-function show(View: View, project: Project, viewer: User) {
+/** Renders a view once its first fetches (reads, reviews) answered: the decision buttons wait for them */
+async function show(View: View, project: Project, viewer: User) {
   resetStores(viewer, [project]);
-  return render(<View project={project} user={viewer} />);
+  const result = render(<View project={project} user={viewer} />);
+  await act(async () => {
+    for (let i = 0; i < 5; i++) await new Promise(r => setTimeout(r, 0));
+  });
+  return result;
 }
 
 /** Open a decision dialog by its trigger, type the comment (when given) and confirm it */
@@ -120,13 +125,13 @@ afterEach(() => {
 });
 
 describe.each(VIEWS)('%s view', (name, View, role) => {
-  it.each(ALL_STAGES)('Actions tab at %s', stage => {
-    show(View, projectAt(stage as ProjectStage), user(role));
+  it.each(ALL_STAGES)('Actions tab at %s', async stage => {
+    await show(View, projectAt(stage as ProjectStage), user(role));
     expect(outline()).toMatchSnapshot();
   });
 
   it('the other tabs, and what they hand to the shared components', async () => {
-    show(View, projectAt('CONTRACTING'), user(role));
+    await show(View, projectAt('CONTRACTING'), user(role));
     const tabs = screen.getAllByRole('tab').map(t => t.textContent);
     const seen: Record<string, string> = {};
     for (const tab of tabs) {
@@ -136,13 +141,13 @@ describe.each(VIEWS)('%s view', (name, View, role) => {
     expect(seen).toMatchSnapshot();
   });
 
-  it('without the AccessAOHistory permission there is no history tab (Admin always has it)', () => {
-    show(View, projectAt('TENDERING'), user(role, { permissions: [] }));
+  it('without the AccessAOHistory permission there is no history tab (Admin always has it)', async () => {
+    await show(View, projectAt('TENDERING'), user(role, { permissions: [] }));
     expect(screen.getAllByRole('tab').map(t => t.textContent)).toMatchSnapshot();
   });
 
-  it(`is not affected by the viewer’s role field (${name} view rendered for an ST user)`, () => {
-    show(View, projectAt('VALIDATION_CE'), user('ST', { permissions: [] }));
+  it(`is not affected by the viewer’s role field (${name} view rendered for an ST user)`, async () => {
+    await show(View, projectAt('VALIDATION_CE'), user('ST', { permissions: [] }));
     expect(outline()).toMatchSnapshot();
   });
 });
@@ -152,7 +157,7 @@ describe('CE actions (VALIDATION_CE)', () => {
 
   it('validate and request revisions wait until every document is consulted, and say why', async () => {
     const p = projectAt('VALIDATION_CE');
-    show(CeDaoView as View, p, ce);
+    await show(CeDaoView as View, p, ce);
     for (const name of ["Valider l’appel d’offres", 'Demander des révisions']) {
       const button = screen.getByRole('button', { name }) as HTMLButtonElement;
       expect(button.disabled).toBe(true);
@@ -190,8 +195,8 @@ describe('CE actions (VALIDATION_CE)', () => {
 describe('SB actions', () => {
   const sb = user('SB');
 
-  it('validate and reserve wait until the required pieces are read, and say why', () => {
-    show(SbDaoView as View, projectAt('VALIDATION_ESTIMATION_SB'), sb);
+  it('validate and reserve wait until the required pieces are read, and say why', async () => {
+    await show(SbDaoView as View, projectAt('VALIDATION_ESTIMATION_SB'), sb);
     for (const name of ['Valider l’estimation', 'Émettre une réserve']) {
       const button = screen.getByRole('button', { name }) as HTMLButtonElement;
       expect(button.disabled).toBe(true);
@@ -233,13 +238,13 @@ describe('SB actions', () => {
     return p;
   };
 
-  it('a market signed and approved, not yet budget-approved, shows the approval panel', () => {
-    show(SbDaoView as View, signedBySt(), sb);
+  it('a market signed and approved, not yet budget-approved, shows the approval panel', async () => {
+    await show(SbDaoView as View, signedBySt(), sb);
     expect(outline()).toMatchSnapshot();
   });
 
-  it('a market signed by ST but not yet approved by the SM: nothing for the SB yet, as the inbox says', () => {
-    show(SbDaoView as View, signedBySt(false), sb);
+  it('a market signed by ST but not yet approved by the SM: nothing for the SB yet, as the inbox says', async () => {
+    await show(SbDaoView as View, signedBySt(false), sb);
     expect(screen.queryByRole('button', { name: 'Approuver' })).toBeNull();
     expect(screen.getByText('Rien à faire pour vous à cette étape')).toBeTruthy();
     expect(screen.getByText(/Plus tard à cette étape : approuver l’engagement budgétaire des marchés\./)).toBeTruthy();
@@ -247,14 +252,14 @@ describe('SB actions', () => {
 
   it('approve a market budget', async () => {
     const p = signedBySt();
-    show(SbDaoView as View, p, sb);
+    await show(SbDaoView as View, p, sb);
     await confirmAction('Approuver', 'Approuver le marché');
     expect(await sent(p, 1)).toMatchSnapshot();
   });
 
   it('reject a market budget (needs a comment)', async () => {
     const p = signedBySt();
-    show(SbDaoView as View, p, sb);
+    await show(SbDaoView as View, p, sb);
     await confirmAction('Rejeter', 'Rejeter le marché', 'Crédits insuffisants');
     expect(await sent(p, 2)).toMatchSnapshot();
   });
@@ -265,21 +270,21 @@ describe('SOR actions (payment "En examen SOR")', () => {
   const atReview = () =>
     projectAt('LIQUIDATION', { payment: { status: 'En examen SOR', paymentFileUrl: '#' } } as Partial<Project>);
 
-  it('shows the payment file panel', () => {
-    show(SorDaoView as View, atReview(), sor);
+  it('shows the payment file panel', async () => {
+    await show(SorDaoView as View, atReview(), sor);
     expect(outline()).toMatchSnapshot();
   });
 
   it('validate and transmit to TP', async () => {
     const p = atReview();
-    show(SorDaoView as View, p, sor);
+    await show(SorDaoView as View, p, sor);
     await confirmAction('Valider et transmettre', 'Valider et transmettre');
     expect(await sent(p, 2)).toMatchSnapshot();
   });
 
   it('reject is disabled without a comment; with one it returns to SM', async () => {
     const p = atReview();
-    show(SorDaoView as View, p, sor);
+    await show(SorDaoView as View, p, sor);
     expect((screen.getByRole('button', { name: /Rejeter le dossier/ }) as HTMLButtonElement).disabled).toBe(true);
     await userEvent.type(screen.getByRole('textbox'), 'Facture manquante');
     await confirmAction(/Rejeter le dossier/, 'Rejeter le dossier');
@@ -294,21 +299,21 @@ describe('TP actions (payment "En examen TP")', () => {
       payment: { status: 'En examen TP', paymentFileUrl: '#', paymentOrderUrl: '#' },
     } as Partial<Project>);
 
-  it('shows the payment approval panel', () => {
-    show(TpDaoView as View, atReview(), tp);
+  it('shows the payment approval panel', async () => {
+    await show(TpDaoView as View, atReview(), tp);
     expect(outline()).toMatchSnapshot();
   });
 
   it('approve the payment', async () => {
     const p = atReview();
-    show(TpDaoView as View, p, tp);
+    await show(TpDaoView as View, p, tp);
     await confirmAction('Valider et payer', 'Valider et payer');
     expect(await sent(p, 2)).toMatchSnapshot();
   });
 
   it('reject the payment with a comment', async () => {
     const p = atReview();
-    show(TpDaoView as View, p, tp);
+    await show(TpDaoView as View, p, tp);
     await userEvent.type(screen.getByRole('textbox'), 'Montant erroné');
     await confirmAction('Rejeter le dossier', 'Rejeter le dossier');
     expect(await sent(p, 2)).toMatchSnapshot();
@@ -316,18 +321,18 @@ describe('TP actions (payment "En examen TP")', () => {
 });
 
 describe('Admin view', () => {
-  it('names the responsible actor per contracting market', () => {
+  it('names the responsible actor per contracting market', async () => {
     const p = projectAt('CONTRACTING');
     p.markets = p.markets!.map((m, i) => ({
       ...m,
       contract: { ...m.contract!, signedByHolder: true, signedByST: i === 0, budgetApproved: false },
     }));
-    show(AdminDaoView as View, p, user('Admin'));
+    await show(AdminDaoView as View, p, user('Admin'));
     expect(outline()).toMatchSnapshot();
   });
 
-  it('a CLOSED project', () => {
-    show(AdminDaoView as View, projectAt('CLOSED'), user('Admin'));
+  it('a CLOSED project', async () => {
+    await show(AdminDaoView as View, projectAt('CLOSED'), user('Admin'));
     expect(outline()).toMatchSnapshot();
   });
 });

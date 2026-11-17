@@ -20,7 +20,8 @@ const redirect = vi.fn((url: string) => {
 vi.mock('next/navigation', () => ({ redirect: (url: string) => redirect(url) }));
 
 import { fetchFromApi } from '@/lib/api';
-import { getProjectInScope } from '@/lib/project-detail';
+import { getProjectInScope } from '@/lib/data';
+import { getFromBrowser } from '@/lib/browser-api';
 
 const NOW = new Date('2026-04-15T10:00:00.000Z');
 const jwt = (exp?: number) => `h.${btoa(JSON.stringify(exp === undefined ? {} : { exp }))}.s`;
@@ -189,7 +190,42 @@ describe('failures keep their status (B12: they used to all become one generic n
   });
 });
 
-describe('what the fix makes possible: getProjectInScope with the real fetchFromApi', () => {
+describe('getFromBrowser: the same errors as fetchFromApi, from the /api rewrite', () => {
+  it('reads /api/<path> with the session cookie, no cache', async () => {
+    answer(200, '{"id":"p1"}');
+    expect(await getFromBrowser('projects/p1/full')).toEqual({ id: 'p1' });
+    const [url, init] = fetchMock.mock.calls[0] as [string, RequestInit];
+    expect([url, init.cache, init.credentials]).toEqual(['/api/projects/p1/full', 'no-store', 'same-origin']);
+  });
+
+  it.each([
+    [401, 'Authentication required for x (401)'],
+    [403, 'Access forbidden for x (403)'],
+    [404, 'Resource not found: x (404)'],
+    [500, 'Request failed with status 500'],
+  ])('HTTP %i: %s, with the status', async (status, message) => {
+    answer(status, '{"message":"refus"}');
+    const error = (await getFromBrowser('x').catch(e => e)) as Error & {
+      status?: number;
+      response: { data: unknown };
+    };
+    expect([error.message, error.status]).toEqual([message, status]);
+    if (status === 403) expect(error.response.data).toEqual({ message: 'refus' });
+  });
+
+  it('a 401 ends the session (auth-error), a lost connection is the network error', async () => {
+    const listener = vi.fn();
+    window.addEventListener('auth-error', listener);
+    answer(401);
+    await getFromBrowser('x').catch(() => {});
+    window.removeEventListener('auth-error', listener);
+    expect(listener).toHaveBeenCalledTimes(1);
+    fetchMock.mockRejectedValueOnce(new TypeError('Failed to fetch'));
+    await expect(getFromBrowser('x')).rejects.toThrow('A network error occurred. Please check the backend connection.');
+  });
+});
+
+describe('getProjectInScope (the dossier page): 403 and 404 as values', () => {
   it.each([
     [403, { status: 403 }],
     [404, { status: 404 }],

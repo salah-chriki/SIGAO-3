@@ -27,6 +27,7 @@ describe('notification store', () => {
     useNotificationStore.getState().reset();
     api.calls = [];
     api.hold = false;
+    api.release = null;
   });
 
   it('keeps the latest notifications and the counts of all of them', async () => {
@@ -43,7 +44,7 @@ describe('notification store', () => {
     api.hold = true;
     const first = useNotificationStore.getState().fetchNotifications();
     const second = useNotificationStore.getState().fetchNotifications();
-    await Promise.resolve();
+    await vi.waitFor(() => expect(api.release).not.toBeNull());
     api.release?.();
     await Promise.all([first, second]);
     expect(api.calls).toHaveLength(1);

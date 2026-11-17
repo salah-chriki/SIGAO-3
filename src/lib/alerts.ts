@@ -57,6 +57,9 @@ export interface Alert {
 export interface AlertsResponse {
   generatedAt: string;
   alerts: Alert[];
+  /** Every visible alert (not info), even when `alerts` was cut to ?top=N. Absent from an older API. */
+  total?: number;
+  criticalCount?: number;
 }
 
 /** The levels the alert centre shows: the API never sends an info-level alert to a viewer (AlertRules.ForViewer). */

@@ -34,10 +34,12 @@
   "include": [
     "**/*.ts",
     "**/*.tsx",
+    ".next-docv/types/**/*.ts",
     ".next-followup/types/**/*.ts",
+    ".next-prod/types/**/*.ts",
     ".next/types/**/*.ts",
     "next-env.d.ts",
-    ".next-docv/types/**/*.ts"
+    ".next-perf/types/**/*.ts"
   ],
   "exclude": [
     "node_modules"

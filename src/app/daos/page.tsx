@@ -20,13 +20,13 @@ import {
   LinkRow,
   Reference,
   WaitingCell,
-  waitingOf,
+  waitingOfSummary,
   type Waiting,
 } from '@/components/shared/dao-table-cells';
 import { LoadError } from '@/components/shared/load-error';
 import type { ProjectSummary } from '@/models/project';
 import { useAuthStore } from '@/stores/auth-store';
-import { useProjectMasterStore } from '@/stores/project-master-store';
+import { useProjectMasterOptions } from '@/stores/project-master-store';
 import { Suspense, memo, useCallback, useMemo, useState, useEffect, useRef, type ReactNode } from 'react';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -47,7 +47,7 @@ import { useDirectionStore } from '@/stores/direction-store';
 import { withAuth } from '@/hooks/withAuth';
 import { useToast } from '@/hooks/use-toast';
 import { useSearchParams } from 'next/navigation';
-import { DashboardProjectsProvider, useDashboardProjects } from '@/hooks/use-dashboard-projects';
+import { DashboardProjectsProvider } from '@/hooks/use-dashboard-projects';
 import { StageBoard } from '@/components/shared/stage-board';
 import { DaosPageSkeleton } from '@/components/ui/loading-skeletons';
 import { exportToCSV, exportToExcel, formatProjectDataForExport } from '@/lib/export-utils';
@@ -394,7 +394,7 @@ function toProjectSummaries(items: unknown[]): ProjectSummary[] {
 // so only one page of rows is loaded and rendered.
 function ServerPagedDaosPage({ viewSwitch }: { viewSwitch?: ReactNode }) {
   const { user } = useAuthStore();
-  const { projectMasters } = useProjectMasterStore();
+  const { projectMasters } = useProjectMasterOptions();
   const { directions } = useDirectionStore();
   const { toast } = useToast();
 
@@ -419,19 +419,10 @@ function ServerPagedDaosPage({ viewSwitch }: { viewSwitch?: ReactNode }) {
   const [reload, setReload] = useState(0);
   const requestId = useRef(0);
 
-  // "En attente de" and "depuis": the inbox rules (lib/task-inbox) run on the dashboards' slim list, which covers the
-  // same scope as this list and is already fetched at sign-in. Joined by id; rows show "…" until it arrives.
-  const slim = useDashboardProjects();
-  const waitingById = useMemo(() => {
-    if (!slim.loaded || slim.error) return null;
-    const now = new Date();
-    const map = new Map<string, NonNullable<Waiting>>();
-    for (const project of slim.projects) {
-      if (project.id) map.set(project.id, waitingOf(project, user?.role, now));
-    }
-    return map;
-  }, [slim.loaded, slim.error, slim.projects, user]);
-  const waitingFor = (id: string): Waiting => (waitingById ? waitingById.get(id) : slim.error ? undefined : null);
+  // « Chez »: each row carries the API's follow-up (HolderCell). A row without one (no DAO stage yet) falls back to
+  // the roles the API says it waits on. The page used to load the whole dashboard list (every dossier of the scope,
+  // 160 KB to MBs) only for that fallback, and its rows showed "…" until it arrived.
+  const waitingFor = (p: ProjectSummary): Waiting => waitingOfSummary(p, user?.role);
 
   // The column sort (?tri=): not a filter, but a new order starts again at page 1
   const { sort, setSort, toggle: toggleSort } = useUrlSort(DAO_SORT_KEYS);
@@ -877,7 +868,7 @@ function ServerPagedDaosPage({ viewSwitch }: { viewSwitch?: ReactNode }) {
               </div>
               <ul aria-label="Liste des appels d’offres" className="space-y-3 md:hidden" aria-busy={loading}>
                 {result.items.map((p: ProjectSummary) => (
-                  <DaoCard key={p.id} p={p} waiting={waitingFor(p.id)} role={user?.role} />
+                  <DaoCard key={p.id} p={p} waiting={waitingFor(p)} role={user?.role} />
                 ))}
               </ul>
               <Table
@@ -974,7 +965,7 @@ function ServerPagedDaosPage({ viewSwitch }: { viewSwitch?: ReactNode }) {
                 </TableHeader>
                 <TableBody>
                   {result.items.map((p: ProjectSummary) => (
-                    <DaoRow key={p.id} p={p} waiting={waitingFor(p.id)} role={user?.role} />
+                    <DaoRow key={p.id} p={p} waiting={waitingFor(p)} role={user?.role} />
                   ))}
                 </TableBody>
               </Table>
@@ -1069,9 +1060,7 @@ function DaosViews() {
   return view === 'etapes' ? (
     <StageBoardView viewSwitch={viewSwitch} />
   ) : (
-    <DashboardProjectsProvider enabled>
-      <ServerPagedDaosPage viewSwitch={viewSwitch} />
-    </DashboardProjectsProvider>
+    <ServerPagedDaosPage viewSwitch={viewSwitch} />
   );
 }
 

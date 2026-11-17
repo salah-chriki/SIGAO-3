@@ -160,7 +160,7 @@ export function projectAt(stage: ProjectStage, overrides: Partial<Project> = {})
       stage,
       priority: 'Moyenne',
       nature: 'Travaux',
-      passationMode: "Appel d’offres ouvert",
+      passationMode: 'Appel d’offres ouvert',
       reference: '12/2026',
       expectedLaunchDate: '2026-04-01',
       lots,
@@ -219,7 +219,10 @@ export function resetStores(current: User, projects: Project[] = []) {
   useDivisionStore.setState({
     divisions: [{ id: 'div-a', name: 'Division A', abbreviation: 'DivA', directionId: 'dir-a' }],
   } as never);
-  useProjectMasterStore.setState({ projectMasters: [{ id: 'pm1', title: 'Programme froid 2026' }] } as never);
+  useProjectMasterStore.setState({
+    projectMasters: [{ id: 'pm1', title: 'Programme froid 2026' }],
+    _hydrated: true,
+  } as never);
   useDocumentStore.setState({ byDaoId: {} } as never); // caches a DAO's documents for the life of the module
 }
 

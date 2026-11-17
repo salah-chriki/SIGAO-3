@@ -37,6 +37,8 @@ interface ConsultationChecklistProps {
    * buttons: forwardBlockedByReviews / returnBlockedByReviews).
    */
   reviews?: DossierReviews | null;
+  /** The view's reviews or documents are still loading: nothing is counted or judged until they are known */
+  pending?: boolean;
   /** The viewer: their own uploads need no decision from them, like the view's gate */
   userId?: string;
   /** Opens « Documents du DAO », where the decisions on each piece are made */
@@ -67,11 +69,12 @@ export function ConsultationChecklist({
   loadFailed = false,
   decisions,
   reviews = null,
+  pending = false,
   userId,
   onOpenDocuments,
 }: ConsultationChecklistProps) {
   const { toast } = useToast();
-  const { isConsulted, markAsConsulted, getConsultedIds } = useDocumentConsultation(projectId);
+  const { isConsulted, markAsConsulted, getConsultedIds, loaded: readsLoaded } = useDocumentConsultation(projectId);
   const [downloadingKey, setDownloadingKey] = useState<string | null>(null);
   const [preview, setPreview] = useState<Document | null>(null);
   /** The user opened something here, or asked to see the list: never fold it away under them */
@@ -89,10 +92,14 @@ export function ConsultationChecklist({
 
   if (!isConsultationRequiredForStage(stage)) return null;
 
+  // the reads and decisions are fetched after the page: until both are known, no count, no list, no verdict, so
+  // the panel doesn't show « 0 sur N consultés » and then fold away
+  const checking = !loadFailed && (!readsLoaded || pending);
   const rows = scoped.map(doc => ({ doc, key: documentKey(doc), consulted: isConsulted(documentKey(doc)) }));
   const consultedCount = rows.filter(row => row.consulted).length;
   // The summary comes from the gate itself, so this panel can never say "ready" while the action would refuse
-  const allRead = !loadFailed && rows.length > 0 && checkPhaseGating(documents, stage, getConsultedIds()).canAdvance;
+  const allRead =
+    !loadFailed && !checking && rows.length > 0 && checkPhaseGating(documents, stage, getConsultedIds()).canAdvance;
   // Reading is not the whole gate: the view's buttons also wait for a decision on each piece
   const forwardBlocked = forwardBlockedByReviews(reviews, userId, uploaders);
   const returnBlocked = returnBlockedByReviews(reviews);
@@ -101,7 +108,7 @@ export function ConsultationChecklist({
   const reviewOf = (doc: Document) => reviews?.documents.find(r => r.documentId === doc.id);
   const nextKey = rows.find(row => !row.consulted && row.doc.id)?.key;
   const collapsed = ready && !engaged;
-  const hasList = !loadFailed && (rows.length > 0 || absentCategories.length > 0);
+  const hasList = !loadFailed && !checking && (rows.length > 0 || absentCategories.length > 0);
 
   /** Previous / next among the documents to consult that can be opened, in the list's order. */
   const navigationFor = (doc: Document) => {
@@ -140,17 +147,19 @@ export function ConsultationChecklist({
 
   const summary = loadFailed
     ? 'Les documents n’ont pas pu être chargés. Rechargez la page pour pouvoir continuer.'
-    : rows.length === 0
-      ? 'Aucun document à consulter à cette étape.'
-      : ready
-        ? `Tout est lu${decided ? ' et décidé' : ''}. Vous pouvez ${
-            returnBlocked ? decisions[0] : `${decisions[0]} ou ${decisions[1]}`
-          }.`
-        : allRead
-          ? `Tout est lu. ${forwardBlocked}`
-          : `${consultedCount} sur ${rows.length} consulté${consultedCount > 1 ? 's' : ''}. Requis avant ${de(
-              decisions[0]
-            )} ou ${de(decisions[1])}.`;
+    : checking
+      ? 'Vérification de vos lectures…'
+      : rows.length === 0
+        ? 'Aucun document à consulter à cette étape.'
+        : ready
+          ? `Tout est lu${decided ? ' et décidé' : ''}. Vous pouvez ${
+              returnBlocked ? decisions[0] : `${decisions[0]} ou ${decisions[1]}`
+            }.`
+          : allRead
+            ? `Tout est lu. ${forwardBlocked}`
+            : `${consultedCount} sur ${rows.length} consulté${consultedCount > 1 ? 's' : ''}. Requis avant ${de(
+                decisions[0]
+              )} ou ${de(decisions[1])}.`;
 
   return (
     <Card>
@@ -163,7 +172,7 @@ export function ConsultationChecklist({
         >
           {summary}
         </CardDescription>
-        {!loadFailed && rows.length > 0 && <Meter value={consultedCount} max={rows.length} />}
+        {!loadFailed && !checking && rows.length > 0 && <Meter value={consultedCount} max={rows.length} />}
         {allRead && !ready && onOpenDocuments && (
           <Button variant="outline" size="sm" className="self-start" onClick={onOpenDocuments}>
             Décider dans Documents du DAO

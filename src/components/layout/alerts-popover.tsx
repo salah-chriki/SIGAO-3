@@ -7,14 +7,14 @@ import { Button } from '@/components/ui/button';
 import { TransitionLink } from '@/components/shared/transition-link';
 import { AlertItem } from '@/components/shared/alert-item';
 import { useAuthStore } from '@/stores/auth-store';
-import { useAlertStore } from '@/stores/alert-store';
+import { HEADER_ALERTS, useAlertStore } from '@/stores/alert-store';
 import { hasAlertCentre, visibleAlerts, SUPERVISION_ROLES } from '@/lib/alerts';
 import { cn } from '@/lib/utils';
 import type { UserRole } from '@/lib/types';
 
 /** Same rhythm as the notifications bell: every 2 minutes while the tab is visible, and when it comes back. */
 const ALERTS_REFRESH_MS = 2 * 60 * 1000;
-const ALERTS_SHOWN = 6;
+const ALERTS_SHOWN = HEADER_ALERTS;
 
 /**
  * The header's alert button: the number of alerts, the same as on the dashboard and /alertes (lib/alerts
@@ -23,7 +23,7 @@ const ALERTS_SHOWN = 6;
  */
 export function AlertsPopover() {
   const user = useAuthStore(state => state.user);
-  const { alerts, loaded, error, refresh } = useAlertStore();
+  const { alerts, total, criticalCount, loaded, error, refresh } = useAlertStore();
   const [open, setOpen] = useState(false);
   const enabled = hasAlertCentre(user?.role);
 
@@ -47,9 +47,10 @@ export function AlertsPopover() {
   if (!user || !enabled) return null;
 
   const supervision = SUPERVISION_ROLES.includes(user.role as UserRole);
-  const critical = visible.some(a => a.severity === 'critical');
+  // the counts of every alert; only the most urgent are downloaded (alert-store HEADER_ALERTS)
+  const critical = criticalCount > 0;
   const shown = visible.slice(0, ALERTS_SHOWN);
-  const count = visible.length;
+  const count = total;
 
   return (
     <Popover

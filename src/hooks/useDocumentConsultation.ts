@@ -56,26 +56,46 @@ export function notifyConsultationsChanged(projectId: string) {
 }
 
 /**
+ * The user's reads of one dossier, one request at a time: the dossier view and its checklist both mount a copy of the
+ * hook, and each asked the same list. A request on its way is shared; a later refresh asks again.
+ */
+const readsOnTheirWay = new Map<string, Promise<{ ok: boolean; rows: { documentId: string }[] }>>();
+function readReads(projectId: string) {
+  let request = readsOnTheirWay.get(projectId);
+  if (!request) {
+    request = fetch(`/api/documents/dao/${encodeURIComponent(projectId)}/consultations?mine=current`, {
+      credentials: 'include',
+      headers: createAuthHeaders(),
+      cache: 'no-store',
+    })
+      .then(async res => ({
+        ok: res.ok,
+        rows: res.ok ? (((await res.json())?.data ?? []) as { documentId: string }[]) : [],
+      }))
+      .finally(() => readsOnTheirWay.delete(projectId));
+    readsOnTheirWay.set(projectId, request);
+  }
+  return request;
+}
+
+/**
  * Dossier v2 (decision 5): reads are recorded on the server per file version and stage, and the server enforces them
  * when the DAO moves on. The set holds the ids of documents whose CURRENT version the user read at the CURRENT stage.
  */
 function useServerDocumentConsultation(projectId: string, active: boolean) {
   const [ids, setIds] = useState<Set<string>>(new Set());
+  // false until the first answer (or failure): the gates must not judge the reads before they are known
+  const [loaded, setLoaded] = useState(false);
 
   const refresh = useCallback(async () => {
     if (!active || !projectId) return;
     try {
-      const res = await fetch(`/api/documents/dao/${encodeURIComponent(projectId)}/consultations?mine=current`, {
-        credentials: 'include',
-        headers: createAuthHeaders(),
-        cache: 'no-store',
-      });
-      if (!res.ok) return;
-      const json = await res.json();
-      const rows: { documentId: string }[] = json?.data ?? [];
-      setIds(new Set(rows.map(r => r.documentId)));
+      const { ok, rows } = await readReads(projectId);
+      if (ok) setIds(new Set(rows.map(r => r.documentId)));
     } catch (error) {
       logger.warn('Failed to load reading records:', error);
+    } finally {
+      setLoaded(true);
     }
   }, [active, projectId]);
 
@@ -138,6 +158,7 @@ function useServerDocumentConsultation(projectId: string, active: boolean) {
     getUnConsultedDocuments,
     clearHistory,
     refresh,
+    loaded: !active || !projectId || loaded,
   };
 }
 
@@ -291,5 +312,7 @@ function useLocalDocumentConsultation(projectId: string, active: boolean) {
     getUnConsultedDocuments,
     clearHistory,
     refresh,
+    // read from localStorage on mount, nothing to wait for
+    loaded: true,
   };
 }

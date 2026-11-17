@@ -131,12 +131,14 @@ const state = () => {
   };
 };
 
+// The users list and the projects are served but never requested at start-up: only the pages that read them load
+// them (the user admin pages; the project pickers, useProjectMasterOptions)
 const loaded = {
-  allUsers: fixtures.users,
+  allUsers: [],
   directions: fixtures.directions,
   divisions: fixtures.divisions,
   projects: [],
-  projectMasters: fixtures.projectMasters,
+  projectMasters: [],
   notifications: fixtures.notifications,
   unreadCount: 1,
 };
@@ -183,6 +185,8 @@ describe.each([
       const token = jwt(3600);
       useAuthStore.setState({ token });
       await expect(useAuthStore.getState().restoreSession()).resolves.toBe(true);
+      expect(backend.requested).not.toContain('users');
+      expect(backend.requested).not.toContain('projectMasters');
       expect(state()).toEqual({
         user: fixtures.user,
         token,
@@ -251,7 +255,7 @@ describe.each([
     });
 
     it('one dataset fails: that store stays empty, the others are filled', async () => {
-      backend.routes.set('projectMasters', { status: 500, body: { message: 'timeout' } });
+      backend.routes.set('directions', { status: 500, body: { message: 'timeout' } });
       const token = jwt(3600);
       useAuthStore.setState({ token });
       await expect(useAuthStore.getState().restoreSession()).resolves.toBe(true);
@@ -261,7 +265,7 @@ describe.each([
         isAuthenticated: true,
         passwordStatus: fixtures.passwordOk,
         ...loaded,
-        projectMasters: [],
+        directions: [],
       });
     });
 

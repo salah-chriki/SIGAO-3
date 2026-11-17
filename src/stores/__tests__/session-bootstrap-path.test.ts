@@ -72,8 +72,6 @@ describe('start-up path selection', () => {
       'directions',
       'divisions',
       'notifications',
-      'projectMasters',
-      'users',
     ]);
   });
 
@@ -86,8 +84,6 @@ describe('start-up path selection', () => {
     expect(vi.mocked(getSessionBootstrap).mock.calls[0][1].sort()).toEqual([
       'divisions',
       'notifications',
-      'projectMasters',
-      'users',
     ]);
   });
 

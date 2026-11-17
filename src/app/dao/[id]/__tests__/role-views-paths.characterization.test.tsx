@@ -245,10 +245,12 @@ describe('revisions are marked treated by the action', () => {
     expect({ sent: sent(p), toasts: [...toastLog] }).toMatchSnapshot();
   });
 
-  it('a CE revision still untreated is shown to SM, ST; for CE/SB the views have no such alert', () => {
+  it('a CE revision still untreated is shown to SM, ST; for CE/SB the views have no such alert', async () => {
     const ce = user('CE');
     const p = withRevisions(projectAt('VALIDATION_CE'));
     show(CeDaoView as View, p, ce);
+    // the decision buttons wait for the reads and reviews, fetched after the first render
+    await settle();
     expect(outline()).toMatchSnapshot();
   });
 });

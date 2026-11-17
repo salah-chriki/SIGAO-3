@@ -7,17 +7,33 @@ import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/re
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Alert } from '@/lib/alerts';
 
-const backend = vi.hoisted(() => ({ alerts: [] as unknown[], calls: 0, fail: false, gate: null as Promise<void> | null }));
+const backend = vi.hoisted(() => ({
+  alerts: [] as unknown[],
+  calls: 0,
+  paths: [] as string[],
+  fail: false,
+  gate: null as Promise<void> | null,
+}));
 
 vi.mock('@/lib/api', () => ({
   fetchFromApi: vi.fn(async (path: string) => {
-    if (path !== 'alerts') throw new Error(`Resource not found: ${path} (404)`);
+    const [p, qs] = path.split('?');
+    if (p !== 'alerts') throw new Error(`Resource not found: ${path} (404)`);
     backend.calls++;
+    backend.paths.push(path);
     // what the server holds when the request is read, not when it answers
-    const answer = structuredClone(backend.alerts);
+    const answer = structuredClone(backend.alerts) as { severity: string }[];
     if (backend.gate) await backend.gate;
     if (backend.fail) throw new Error('A network error occurred.');
-    return { generatedAt: '2026-11-12T08:00:00Z', alerts: answer };
+    // like the API (AlertsController): ?top=N keeps the N most urgent visible ones, with the counts of all of them
+    const top = Number(new URLSearchParams(qs).get('top') ?? 0);
+    const visible = answer.filter(x => x.severity !== 'info');
+    return {
+      generatedAt: '2026-11-12T08:00:00Z',
+      alerts: top > 0 ? visible.slice(0, top) : answer,
+      total: visible.length,
+      criticalCount: visible.filter(x => x.severity === 'critical').length,
+    };
   }),
 }));
 vi.mock('next/navigation', () => ({
@@ -50,10 +66,29 @@ const alert = (id: string, extra: Partial<Alert>): Alert => ({
 });
 
 const ALERTS: Alert[] = [
-  alert('late', { type: 'LAUNCH_LATE', category: 'overdue', severity: 'critical', message: 'Lancement prévu dépassé de 9 jours', days: 9, dueDate: '2026-11-03T00:00:00' }),
-  alert('soon', { type: 'MILESTONE_SOON', category: 'deadline', severity: 'warning', message: 'Approbation : échéance dans 3 jours', days: 3 }),
+  alert('late', {
+    type: 'LAUNCH_LATE',
+    category: 'overdue',
+    severity: 'critical',
+    message: 'Lancement prévu dépassé de 9 jours',
+    days: 9,
+    dueDate: '2026-11-03T00:00:00',
+  }),
+  alert('soon', {
+    type: 'MILESTONE_SOON',
+    category: 'deadline',
+    severity: 'warning',
+    message: 'Approbation : échéance dans 3 jours',
+    days: 3,
+  }),
   alert('turn', { severity: 'info', message: 'Examiner le DAO', days: 1 }),
-  alert('watch', { type: 'NO_ACTOR', category: 'workflow', severity: 'critical', forMe: false, actorRoles: ['Admin', 'FunctionalAdmin'] }),
+  alert('watch', {
+    type: 'NO_ACTOR',
+    category: 'workflow',
+    severity: 'critical',
+    forMe: false,
+    actorRoles: ['Admin', 'FunctionalAdmin'],
+  }),
 ];
 
 /** What the API sends an SM (AlertRules.ForViewer): its own alerts, not the access managers' */
@@ -66,6 +101,7 @@ function signIn(role: string) {
 beforeEach(() => {
   backend.alerts = ALERTS;
   backend.calls = 0;
+  backend.paths = [];
   backend.fail = false;
   backend.gate = null;
   useAlertStore.getState().reset();
@@ -105,6 +141,34 @@ describe('header alert button', () => {
     expect(screen.getByText('2 au total')).toBeTruthy();
     expect(screen.getByRole('link', { name: /Lancement prévu dépassé/ }).getAttribute('href')).toBe('/dao/p-late');
     expect(screen.getByRole('link', { name: 'Ouvrir le centre d’alertes' }).getAttribute('href')).toBe('/alertes');
+  });
+
+  it('downloads only the most urgent alerts, and counts all of them; /alertes reads the whole list', async () => {
+    backend.alerts = Array.from({ length: 9 }, (_, i) =>
+      alert(`c${i}`, {
+        type: 'LAUNCH_LATE',
+        category: 'overdue',
+        severity: i < 2 ? 'critical' : 'warning',
+        message: `Alerte ${i}`,
+      })
+    );
+    signIn('SM');
+    render(<AlertsPopover />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Alertes, 9 à traiter dont des critiques' }));
+    expect(await screen.findByText('9 au total')).toBeTruthy();
+    expect(screen.getByRole('link', { name: 'Voir les 9 alertes' })).toBeTruthy();
+    expect(screen.queryByText('Alerte 6')).toBeNull(); // only the first 6 came
+    expect(backend.paths.every(p => p === 'alerts?top=6')).toBe(true);
+
+    // a page listing every alert gets the whole list while it is open
+    const { useFullAlertList } = await import('@/stores/alert-store');
+    function FullList() {
+      useFullAlertList();
+      return <p>{useAlertStore(s => (s.complete ? `${s.alerts.length} chargées` : 'partiel'))}</p>;
+    }
+    render(<FullList />);
+    expect(await screen.findByText('9 chargées')).toBeTruthy();
+    expect(backend.paths).toContain('alerts');
   });
 
   it('says when there is nothing', async () => {

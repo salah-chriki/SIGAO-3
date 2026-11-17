@@ -1,12 +1,12 @@
 'use client';
 
-import { Suspense, useEffect, useMemo, useState } from 'react';
+import { Suspense, useMemo, useState } from 'react';
 import { format, parseISO } from 'date-fns';
 import { RefreshCw, ShieldCheck } from 'lucide-react';
 import { withAuth } from '@/hooks/withAuth';
 import { useUrlFilters, ANY } from '@/hooks/use-url-filters';
 import { useAuthStore } from '@/stores/auth-store';
-import { useAlertStore } from '@/stores/alert-store';
+import { useAlertStore, useFullAlertList } from '@/stores/alert-store';
 import { useDirectionStore } from '@/stores/direction-store';
 import { PageHeader } from '@/components/ui/page-header';
 import { Button } from '@/components/ui/button';
@@ -91,7 +91,9 @@ function CategoryTiles({
 
 function AlertsPage() {
   const user = useAuthStore(state => state.user);
-  const { alerts: received, loaded, error, loading, generatedAt, refresh } = useAlertStore();
+  const { alerts: received, loaded: anyLoaded, complete, error, loading, generatedAt, refresh } = useAlertStore();
+  // the header's short list (the most urgent only) is not this page's: wait for the whole one
+  const loaded = anyLoaded && (complete || error);
   // the list the header's badge and the dashboard count too (lib/alerts visibleAlerts)
   const alerts = useMemo(() => visibleAlerts(received), [received]);
   const { directions } = useDirectionStore();
@@ -101,9 +103,8 @@ function AlertsPage() {
     text: TEXT_FILTERS,
   });
 
-  useEffect(() => {
-    void refresh({ force: true });
-  }, [refresh]);
+  // the whole list while this page is open; the header and the dashboard read only the most urgent ones
+  useFullAlertList();
 
   const directionNames = useMemo(() => new Map(directions.map(d => [d.id, d.abbreviation || d.name])), [directions]);
   const roleOptions = useMemo(() => {

@@ -11,7 +11,7 @@ import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle }
 import { Button } from '@/components/ui/button';
 import { Save, Send } from 'lucide-react';
 import { PageHeader } from '@/components/ui/page-header';
-import { useProjectMasterStore } from '@/stores/project-master-store';
+import { useProjectMasterOptions } from '@/stores/project-master-store';
 import { DOCUMENTS_ADD_ID, DocumentUploader, missingAtCreation } from '@/components/shared/document-uploader';
 import type { DocumentUploaderRef } from '@/lib/types';
 import { useDirectionStore } from '@/stores/direction-store';
@@ -30,7 +30,6 @@ import { withAuth } from '@/hooks/withAuth';
 import { DocumentOwnershipProvider } from '@/lib/document-ownership-context';
 import { parseApiDate, toApiDate } from '@/lib/formatDateTime';
 import { DaoFormFields } from './components';
-import { useProjectsDataset } from '@/hooks/use-projects-dataset';
 import { useFormDraft } from '@/hooks/use-form-draft';
 import { DraftRestoreBanner, DraftSavedStatus } from '@/components/shared/form-draft-notice';
 import { reviveDate } from '@/lib/form-drafts';
@@ -43,14 +42,13 @@ import { categorizeError } from '@/lib/error-handling';
 import { logger } from '@/lib/logger';
 
 function NewDaoPage() {
-  useProjectsDataset();
   const router = useRouter();
   const { toast } = useToast();
   const { showSuccess } = useErrorHandler();
   const { user: currentUser } = useAuthStore();
   const addProject = useProjectStore(state => state.addProject);
   const addProjectWithDocuments = useProjectStore(state => state.addProjectWithDocuments);
-  const { projectMasters } = useProjectMasterStore();
+  const { projectMasters } = useProjectMasterOptions();
   const { directions } = useDirectionStore();
   const { divisions } = useDivisionStore();
 

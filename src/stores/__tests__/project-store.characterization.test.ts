@@ -201,7 +201,13 @@ describe('writes', () => {
     });
     backend.responses['projects/p1/full'] = project('p1', 'VALIDATION_CE');
     await store().updateProject(project('p1', 'VALIDATION_CE') as never);
-    expect(backend.calls.map(c => `${c.method} ${c.path}`)).toEqual(['PATCH projects/p1', 'GET alerts', 'GET projects/p1/full']); // the alert centre re-reads the moved dossier's alerts
+    // the alert centre re-reads the moved dossier's alerts (from the browser, so it may land after the detail)
+    await vi.waitFor(() => expect(backend.calls).toHaveLength(3));
+    expect(backend.calls.map(c => `${c.method} ${c.path}`).sort()).toEqual([
+      'GET alerts?top=6',
+      'GET projects/p1/full',
+      'PATCH projects/p1',
+    ]);
     expect(backend.calls[0].body).toEqual(project('p1', 'VALIDATION_CE'));
     expect([
       store()._hydrated,
@@ -218,11 +224,14 @@ describe('writes', () => {
     expect(store()._hydrated).toBe(true);
   });
 
-  it('addProject: POST projects, returns what the API answered, re-reads the list', async () => {
+  it('addProject: POST projects, returns what the API answered, marks the lists stale without re-reading them', async () => {
     backend.responses['POST projects'] = { id: 'new' };
-    backend.responses.projects = [project('new')];
+    useProjectStore.setState({ _hydrated: true });
     expect(await store().addProject(project('x') as never)).toEqual({ id: 'new' });
-    expect(backend.calls.map(c => `${c.method} ${c.path}`)).toEqual(['POST projects', 'GET alerts', 'GET projects']);
+    // the full list is not re-read (10 MB for an Admin of 5,000 dossiers): the pages that need it reload it
+    await vi.waitFor(() => expect(backend.calls).toHaveLength(2));
+    expect(backend.calls.map(c => `${c.method} ${c.path}`).sort()).toEqual(['GET alerts?top=6', 'POST projects']);
+    expect(store()._hydrated).toBe(false);
   });
 
   it('addProject: a refused POST is re-thrown with a French message the form can show', async () => {
@@ -257,7 +266,7 @@ describe('addProjectWithDocuments (bare fetch, not fetchFromApi)', () => {
     expect({ message: error.message, name: error.name, requests: fetchStub.mock.calls.length }).toMatchSnapshot();
   });
 
-  it('success: one multipart POST with the bearer token, then the list is re-read', async () => {
+  it('success: one multipart POST with the bearer token; the lists are marked stale, not re-read', async () => {
     const fetchStub = installFetchStub();
     useAuthStore.setState({ token: 'tok' } as never);
     backend.responses['/api/projects/with-documents'] = { id: 'p9' };

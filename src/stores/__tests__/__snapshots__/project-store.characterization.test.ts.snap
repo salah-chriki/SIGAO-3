@@ -34,7 +34,7 @@ exports[`addProjectWithDocuments (bare fetch, not fetchFromApi) > rejects its in
 
 exports[`addProjectWithDocuments (bare fetch, not fetchFromApi) > rejects its input: no project 1`] = `"Les données du projet sont requises"`;
 
-exports[`addProjectWithDocuments (bare fetch, not fetchFromApi) > success: one multipart POST with the bearer token, then the list is re-read 1`] = `
+exports[`addProjectWithDocuments (bare fetch, not fetchFromApi) > success: one multipart POST with the bearer token; the lists are marked stale, not re-read 1`] = `
 {
   "fields": [
     "ProjectData",
@@ -49,7 +49,7 @@ exports[`addProjectWithDocuments (bare fetch, not fetchFromApi) > success: one m
     "id": "p9",
   },
   "then": [
-    "GET projects",
+    "GET /api/alerts?top=6",
   ],
   "url": "/api/projects/with-documents",
 }
@@ -118,7 +118,7 @@ exports[`reads and their hydration flags > fetchSummary error message for 500 1`
 
 exports[`reads and their hydration flags > fetchSummary error message for a message containing fetch 1`] = `
 {
-  "error": "Impossible de se connecter au serveur. Vérifiez votre connexion internet.",
+  "error": "A network error occurred. Please check the backend connection.",
   "hydrated": false,
   "loading": false,
 }
@@ -126,7 +126,7 @@ exports[`reads and their hydration flags > fetchSummary error message for a mess
 
 exports[`reads and their hydration flags > fetchSummary error message for anything else 1`] = `
 {
-  "error": "Boom",
+  "error": "A network error occurred. Please check the backend connection.",
   "hydrated": false,
   "loading": false,
 }

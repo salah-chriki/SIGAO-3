@@ -20,31 +20,41 @@ const backend = vi.hoisted(() => ({
   board: [] as Record<string, unknown>[],
 }));
 
-vi.mock('@/lib/api', () => ({
-  fetchFromApi: vi.fn(async (path: string) => {
-    const [p, qs] = path.split('?');
-    backend.paths.push(p);
-    if (p === 'projects/summary/facets') return backend.facets;
-    if (p === 'projects/dashboard-projects') return backend.board;
-    if (p === 'projects/summary' && qs) {
-      const q = Object.fromEntries(new URLSearchParams(qs)) as Query;
-      backend.queries.push(q);
-      if (backend.failNext) {
-        backend.failNext = false;
-        throw new Error('Request failed with status 500');
-      }
-      // The server’s filtering is tested elsewhere; here a direction filter is enough to tell requests apart
-      const matching = backend.rows.filter(
-        r => !q.directionId || q.directionId === 'all' || r.directionId === q.directionId
-      );
-      const size = Number(q.pageSize ?? 0);
-      const page = Number(q.page ?? 1);
-      const items = size > 0 ? matching.slice((page - 1) * size, page * size) : matching;
-      return { items, total: matching.length };
+// The list and its facets come from the browser through the /api rewrite (lib/data getFromBrowser), the board's
+// slim list through a server action (fetchFromApi): both reach this fake API
+const serve = vi.hoisted(() => async (path: string): Promise<unknown> => {
+  const [p, qs] = path.split('?');
+  backend.paths.push(p);
+  if (p === 'projects/summary/facets') return backend.facets;
+  if (p === 'projects/dashboard-projects') return backend.board;
+  if (p === 'projects/summary' && qs) {
+    const q = Object.fromEntries(new URLSearchParams(qs)) as Query;
+    backend.queries.push(q);
+    if (backend.failNext) {
+      backend.failNext = false;
+      throw new Error('Request failed with status 500');
     }
-    throw new Error(`Resource not found: ${path} (404)`);
-  }),
-}));
+    // The server’s filtering is tested elsewhere; here a direction filter is enough to tell requests apart
+    const matching = backend.rows.filter(
+      r => !q.directionId || q.directionId === 'all' || r.directionId === q.directionId
+    );
+    const size = Number(q.pageSize ?? 0);
+    const page = Number(q.page ?? 1);
+    const items = size > 0 ? matching.slice((page - 1) * size, page * size) : matching;
+    return { items, total: matching.length };
+  }
+  throw new Error(`Resource not found: ${path} (404)`);
+});
+vi.mock('@/lib/api', () => ({ fetchFromApi: vi.fn(serve) }));
+async function browserFetch(url: string) {
+  try {
+    const body = await serve(url.replace(/^\/api\//, ''));
+    return new Response(JSON.stringify(body), { status: 200, headers: { 'content-type': 'application/json' } });
+  } catch (error) {
+    const status = /\((\d{3})\)/.exec(String(error));
+    return new Response('{}', { status: status ? Number(status[1]) : 500 });
+  }
+}
 vi.mock('@/hooks/withAuth', () => ({ withAuth: (Component: unknown) => Component }));
 vi.mock('next/navigation', async () => ({
   useRouter: (await import('@/test/url-search-params')).useRouter,
@@ -109,6 +119,7 @@ function names() {
 }
 
 beforeEach(async () => {
+  vi.stubGlobal('fetch', vi.fn(browserFetch));
   (await import('@/test/url-search-params')).setUrl('/daos');
   backend.rows = Array.from({ length: 120 }, (_, i) => row(i + 1, i < 70 ? 'dir-a' : 'dir-b'));
   backend.facets = {
@@ -136,6 +147,7 @@ beforeEach(async () => {
       { id: 'm1', title: 'Programme' },
       { id: 'm2', title: 'Autre' },
     ] as never,
+    _hydrated: true,
   });
 });
 afterEach(() => {
@@ -321,7 +333,7 @@ describe('/daos', () => {
       id: `m${i + 1}`,
       title: `P${String(i + 1).padStart(3, '0')}`,
     }));
-    useProjectMasterStore.setState({ projectMasters: many as never });
+    useProjectMasterStore.setState({ projectMasters: many as never, _hydrated: true });
     backend.facets = { ...backend.facets, projectMasterIds: many.map(m => m.id) };
     const user = userEvent.setup();
     render(<DaosPage />);
@@ -520,11 +532,7 @@ describe('the SM’s "Par étape" view', () => {
   });
 
   it('?vue=etapes shows the board from the slim dashboard list, not the paged summary', async () => {
-    backend.board = [
-      boardProject('a', 'EXAMEN_SM'),
-      boardProject('b', 'TENDERING'),
-      boardProject('c', 'EXECUTION'),
-    ];
+    backend.board = [boardProject('a', 'EXAMEN_SM'), boardProject('b', 'TENDERING'), boardProject('c', 'EXECUTION')];
     setUrl('/daos?vue=etapes');
     render(<DaosPage />);
     expect(await screen.findByRole('heading', { name: /Appels d’offres par étape/ })).toBeInTheDocument();
@@ -546,21 +554,13 @@ describe('the SM’s "Par étape" view', () => {
   });
 });
 
-describe('who each dossier waits on (from the dashboards’ slim list)', () => {
+describe('who a dossier without the API’s follow-up waits on (its own waitingOn / lastActivityAt)', () => {
   const daysAgo = (n: number) => new Date(Date.now() - n * 86_400_000).toISOString();
-  const slim = (id: string, stage: string, ago: number, extra: Record<string, unknown> = {}) => ({
-    id,
-    name: id,
-    stage,
-    directionId: 'dir-a',
-    dao: { title: id, lots: [], documents: [] },
-    history: [{ userId: 'u', action: 'X', timestamp: daysAgo(ago), actionDate: daysAgo(ago).slice(0, 10) }],
-    ...extra,
-  });
 
   it('shows the role waited on and since when, "Vous" for the user’s own, never judged late without the API level', async () => {
     useAuthStore.setState({ user: { id: 'me', fullName: 'Moi', email: 'me@x', role: 'SM' } as never });
-    backend.board = [slim('p1', 'EXAMEN_SM', 10), slim('p2', 'VALIDATION_CE', 2)];
+    Object.assign(backend.rows[0], { waitingOn: ['SM'], lastActivityAt: daysAgo(10) });
+    Object.assign(backend.rows[1], { waitingOn: ['CE'], lastActivityAt: daysAgo(2) });
     render(<DaosPage />);
     await screen.findByRole('table');
     // the table's row (the same dossier is also a card, shown instead of the table on phones)
@@ -572,8 +572,10 @@ describe('who each dossier waits on (from the dashboards’ slim list)', () => {
     expect(within(rowOf('DAO 001')).queryByText(/Attente longue/)).not.toBeInTheDocument();
     expect(within(rowOf('DAO 002')).getByText('CE')).toBeInTheDocument();
     expect(within(rowOf('DAO 002')).getByText('depuis 2 jours')).toBeInTheDocument();
-    // a dossier the slim list doesn't carry shows a dash, not a guess
+    // a dossier the API says waits on nobody shows a dash, not a guess
     expect(within(rowOf('DAO 003')).getAllByText('—').length).toBeGreaterThan(0);
+    // the list no longer loads the dashboards' whole slim list for this column
+    expect(backend.paths).not.toContain('projects/dashboard-projects');
     // the filter bar has no « À traiter par moi » shortcut: « Chez » › « Vous (à traiter) » filters the list instead
     expect(screen.queryByRole('link', { name: /À traiter par moi/ })).not.toBeInTheDocument();
   });

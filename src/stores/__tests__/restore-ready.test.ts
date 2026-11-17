@@ -51,6 +51,8 @@ beforeEach(() => {
         .replace(/^.*?\/api\//, '')
         .split('?')[0];
       backend.requested.push(p);
+      // the start-up datasets come from the browser (lib/data getFromBrowser): they can be held here too
+      if (backend.holdPaths.has(p)) await new Promise<void>(resolve => backend.held.set(p, resolve));
       return new Response(JSON.stringify(ok[p] ?? {}), {
         status: p in ok ? 200 : 404,
         headers: { 'Content-Type': 'application/json' },

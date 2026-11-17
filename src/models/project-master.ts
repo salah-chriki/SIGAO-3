@@ -18,3 +18,9 @@ export interface ProjectMaster {
   createdAt: Date;
   updatedAt: Date;
 }
+
+/** A project as the pickers read it (SIGAO-API GET projectMasters/options): what a new DAO inherits, no description */
+export type ProjectMasterOption = Pick<
+  ProjectMaster,
+  'id' | 'title' | 'directionId' | 'divisionId' | 'priority' | 'expectedLaunchDate' | 'nature' | 'passationMode'
+>;

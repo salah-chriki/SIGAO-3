@@ -21,6 +21,8 @@ interface ValidationActionsProps {
   forwardBlockedReason?: string | null;
   /** Per-version reviews: why « Retourner » waits (no piece declared « non conforme » or missing) */
   returnBlockedReason?: string | null;
+  /** The reads and reviews are still loading: both buttons wait, with no reason yet (nothing is known) */
+  checking?: boolean;
 }
 
 /** The id of the blocked reason the panel shows above these buttons */
@@ -34,6 +36,7 @@ export function ValidationActions({
   answersCeRemarks = false,
   forwardBlockedReason,
   returnBlockedReason,
+  checking = false,
 }: ValidationActionsProps) {
   const [daoReference, setDaoReference] = useState('');
   const [referenceError, setReferenceError] = useState<string>();
@@ -76,7 +79,7 @@ export function ValidationActions({
   // Buttons only: the Action panel shows the blocked reason (with this id) above them, and places them
   return (
     <>
-      {returnBlockedReason && !blockedReason && (
+      {returnBlockedReason && !blockedReason && !checking && (
         <span id={`${blockedId}-return`} className="sr-only">
           {returnBlockedReason}
         </span>
@@ -85,9 +88,11 @@ export function ValidationActions({
         triggerButton={
           <Button
             variant="outline"
-            disabled={!!blockedReason || !!returnBlockedReason}
-            title={!blockedReason ? (returnBlockedReason ?? undefined) : undefined}
-            aria-describedby={blockedReason ? blockedId : returnBlockedReason ? `${blockedId}-return` : undefined}
+            disabled={checking || !!blockedReason || !!returnBlockedReason}
+            title={!blockedReason && !checking ? (returnBlockedReason ?? undefined) : undefined}
+            aria-describedby={
+              checking ? undefined : blockedReason ? blockedId : returnBlockedReason ? `${blockedId}-return` : undefined
+            }
           >
             <X aria-hidden="true" />
             Retourner au ST pour corrections
@@ -110,8 +115,8 @@ export function ValidationActions({
       <ActionDialogWithDate
         triggerButton={
           <Button
-            disabled={!!blockedReason || !!forwardBlockedReason}
-            aria-describedby={blockedReason || forwardBlockedReason ? blockedId : undefined}
+            disabled={checking || !!blockedReason || !!forwardBlockedReason}
+            aria-describedby={!checking && (blockedReason || forwardBlockedReason) ? blockedId : undefined}
           >
             <Send aria-hidden="true" />
             Transmettre au CE pour validation

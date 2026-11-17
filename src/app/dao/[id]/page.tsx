@@ -17,9 +17,8 @@ import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { PageHeader } from '@/components/ui/page-header';
 import { useDocumentTitle } from '@/hooks/use-document-title';
-import dynamic from 'next/dynamic';
 import Link from 'next/link';
-import { useEffect, type ReactNode } from 'react';
+import { useEffect, useState, type ComponentType, type ReactNode } from 'react';
 import { useAuthStore } from '@/stores/auth-store';
 import { withAuth } from '@/hooks/withAuth';
 import { PROJECT_STAGES } from '@/lib/types';
@@ -31,29 +30,61 @@ import type { User } from '@/lib/types';
 // The page's frame in every state (loading, error, content), so nothing jumps when the dossier arrives
 const PAGE_FRAME = DAO_PAGE_FRAME;
 
-// Admin and Consultant open the dossier on its "Dossier" tab, every other role on "Action": each view's placeholder
-// draws the tab it opens on, at once since it takes over from the page skeleton
-const AdminDaoView = dynamic(() => import('@/app/dao/[id]/components/admin-dao-view'), {
-  loading: () => <DaoViewSkeleton panel="dossier" immediate />,
-});
-const StDaoView = dynamic(() => import('@/app/dao/[id]/components/st-dao-view'), {
-  loading: () => <DaoViewSkeleton immediate />,
-});
-const SmDaoView = dynamic(() => import('@/app/dao/[id]/components/sm-dao-view'), {
-  loading: () => <DaoViewSkeleton immediate />,
-});
-const CeDaoView = dynamic(() => import('@/app/dao/[id]/components/ce-dao-view'), {
-  loading: () => <DaoViewSkeleton immediate />,
-});
-const SbDaoView = dynamic(() => import('@/app/dao/[id]/components/sb-dao-view'), {
-  loading: () => <DaoViewSkeleton immediate />,
-});
-const SorDaoView = dynamic(() => import('@/app/dao/[id]/components/sor-dao-view'), {
-  loading: () => <DaoViewSkeleton immediate />,
-});
-const TpDaoView = dynamic(() => import('@/app/dao/[id]/components/tp-dao-view'), {
-  loading: () => <DaoViewSkeleton immediate />,
-});
+/**
+ * Each role's view is its own chunk (all seven in the page made it 146 kB heavier), loaded as soon as the user's role
+ * is known, in parallel with the dossier, and shown without React.lazy: a lazy view drew its placeholder first, and
+ * React holds a revealed placeholder for ~300 ms (its Suspense throttle), so the dossier appeared ~280 ms after its
+ * data on every role.
+ */
+type RoleView = ComponentType<{ project: Project; user: User }>;
+const VIEW_LOADERS: Record<string, () => Promise<{ default: RoleView }>> = {
+  Admin: () => import('@/app/dao/[id]/components/admin-dao-view'),
+  Consultant: () => import('@/app/dao/[id]/components/admin-dao-view'),
+  ST: () => import('@/app/dao/[id]/components/st-dao-view'),
+  SM: () => import('@/app/dao/[id]/components/sm-dao-view'),
+  CE: () => import('@/app/dao/[id]/components/ce-dao-view'),
+  SB: () => import('@/app/dao/[id]/components/sb-dao-view'),
+  SOR: () => import('@/app/dao/[id]/components/sor-dao-view'),
+  TP: () => import('@/app/dao/[id]/components/tp-dao-view'),
+};
+const loadedViews = new Map<string, RoleView>();
+const loadingViews = new Map<string, Promise<RoleView>>();
+
+function loadView(role: string): Promise<RoleView> {
+  let request = loadingViews.get(role);
+  if (!request) {
+    request = VIEW_LOADERS[role]().then(m => {
+      loadedViews.set(role, m.default);
+      return m.default;
+    });
+    request.catch(() => loadingViews.delete(role)); // a failed chunk is asked again next time
+    loadingViews.set(role, request);
+  }
+  return request;
+}
+
+/** The role's view once its chunk is there (null meanwhile); undefined for a role without a view. */
+function useRoleView(role: string | undefined): RoleView | null | undefined {
+  const known = !!role && role in VIEW_LOADERS;
+  const [view, setView] = useState<RoleView | null>(() => (known ? (loadedViews.get(role!) ?? null) : null));
+  useEffect(() => {
+    if (!known) return;
+    const ready = loadedViews.get(role!);
+    if (ready) {
+      setView(() => ready);
+      return;
+    }
+    let live = true;
+    loadView(role!).then(
+      loaded => live && setView(() => loaded),
+      () => {}
+    );
+    return () => {
+      live = false;
+    };
+  }, [role, known]);
+  return known ? view : undefined;
+}
 
 /** The panel a role's view opens on, for the placeholders drawn before the view */
 const panelFor = (role?: string): DaoPanel => (role === 'Admin' || role === 'Consultant' ? 'dossier' : 'action');
@@ -110,6 +141,7 @@ function DaoDetailsPage() {
   const { user } = useAuthStore();
   const detail = useProjectStore(state => state.detail);
   const fetchProjectDetail = useProjectStore(state => state.fetchProjectDetail);
+  useRoleView(user?.role); // the view's chunk loads while the dossier does
 
   useEffect(() => {
     if (user) {
@@ -198,27 +230,20 @@ function DaoDetailsContent({ project: displayProject, user }: { project: Project
     }
   };
 
+  const RoleView = useRoleView(user?.role);
   const renderView = () => {
     if (!user) return <DaoViewSkeleton />;
-    switch (user.role) {
-      case 'Admin':
-      case 'Consultant':
-        return <AdminDaoView project={displayProject} user={user} />;
-      case 'ST':
-        return <StDaoView project={displayProject} user={user} />;
-      case 'SM':
-        return <SmDaoView project={displayProject} user={user} />;
-      case 'CE':
-        return <CeDaoView project={displayProject} user={user} />;
-      case 'SB':
-        return <SbDaoView project={displayProject} user={user} />;
-      case 'SOR':
-        return <SorDaoView project={displayProject} user={user} />;
-      case 'TP':
-        return <TpDaoView project={displayProject} user={user} />;
-      default:
-        return <div>Aucune vue disponible pour votre rôle.</div>;
-    }
+    if (RoleView === undefined) return <div>Aucune vue disponible pour votre rôle.</div>;
+    // Admin and Consultant open the dossier on its "Dossier" tab, every other role on "Action": the placeholder
+    // draws the tab the view opens on
+    if (RoleView === null)
+      return (
+        <DaoViewSkeleton
+          panel={user.role === 'Admin' || user.role === 'Consultant' ? 'dossier' : undefined}
+          immediate
+        />
+      );
+    return <RoleView project={displayProject} user={user} />;
   };
 
   // The DAO title is often the project name itself: show it only when it adds something

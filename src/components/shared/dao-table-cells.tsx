@@ -140,6 +140,22 @@ export function waitingOf(project: Project, role: string | undefined, now: Date 
   };
 }
 
+/** « Chez » for a summary row without the API's follow-up: the roles the API says it waits on, since its latest activity */
+export function waitingOfSummary(
+  row: { waitingOn?: string[] | null; lastActivityAt?: string | null },
+  role: string | undefined,
+  now: Date = new Date()
+): NonNullable<Waiting> {
+  const roles = (row.waitingOn ?? []) as UserRole[];
+  const since = row.lastActivityAt ? new Date(row.lastActivityAt) : null;
+  return {
+    roles,
+    mine: !!role && roles.includes(role as UserRole),
+    days: roles.length > 0 && since ? Math.max(0, differenceInCalendarDays(now, since)) : undefined,
+    correction: false,
+  };
+}
+
 /**
  * « En attente de »: « Vous » in the primary colour when it is the user's turn (the dossiers to act on stand out from
  * those waiting on another service), the role codes otherwise (full name on hover and for screen readers), then

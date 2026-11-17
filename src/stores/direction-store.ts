@@ -12,6 +12,8 @@ interface DirectionState {
   _hydrated: boolean;
 }
 
+let loading: Promise<void> | null = null;
+
 const initialState = {
   directions: [],
   _hydrated: false,
@@ -19,21 +21,29 @@ const initialState = {
 
 export const useDirectionStore = create<DirectionState>((set, get) => ({
   ...initialState,
-  fetchDirections: async preloaded => {
-    if (get()._hydrated) return;
-    try {
-      const directions = await (preloaded ?? getDirections());
-      set({ directions, _hydrated: true });
-    } catch (error) {
-      logger.error('Error in fetchDirections:', error);
-      // If it's an authentication error, don't mark as hydrated so it can retry later
-      if (error instanceof Error && error.message.includes('401')) {
-        logger.warn('Authentication required for directions. Will retry when authenticated.');
-        return;
+  fetchDirections: preloaded => {
+    if (get()._hydrated) return Promise.resolve();
+    // a load on its way is shared: a page asking while the session start-up loads them used to ask a second time
+    if (!preloaded && loading) return loading;
+    const run = async () => {
+      try {
+        const directions = await (preloaded ?? getDirections());
+        set({ directions, _hydrated: true });
+      } catch (error) {
+        logger.error('Error in fetchDirections:', error);
+        // If it's an authentication error, don't mark as hydrated so it can retry later
+        if (error instanceof Error && error.message.includes('401')) {
+          logger.warn('Authentication required for directions. Will retry when authenticated.');
+          return;
+        }
+        // For other errors, still mark as hydrated to prevent infinite retries
+        set({ _hydrated: true });
       }
-      // For other errors, still mark as hydrated to prevent infinite retries
-      set({ _hydrated: true });
-    }
+    };
+    loading = run().finally(() => {
+      loading = null;
+    });
+    return loading;
   },
   retryFetch: async () => {
     // Force a retry by resetting hydration status

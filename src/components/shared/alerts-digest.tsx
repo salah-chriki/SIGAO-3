@@ -19,7 +19,7 @@ const DIGEST_SIZE = 4;
  * inbox.
  */
 export function AlertsDigest({ user }: { user: User }) {
-  const { alerts, loaded, refresh } = useAlertStore();
+  const { alerts, total, loaded, refresh } = useAlertStore();
   const supervision = SUPERVISION_ROLES.includes(user.role as UserRole);
 
   useEffect(() => {
@@ -30,7 +30,7 @@ export function AlertsDigest({ user }: { user: User }) {
 
   // While loading, the section's shape: the inbox under it used to jump down when the alerts arrived
   if (!loaded) return <AlertsDigestSkeleton />;
-  if (priority.length === 0) return null;
+  if (total === 0 || priority.length === 0) return null;
 
   const headingId = 'alertes-prioritaires';
   return (
@@ -40,9 +40,7 @@ export function AlertsDigest({ user }: { user: User }) {
           <h2 id={headingId} className="text-lg font-semibold">
             Alertes prioritaires
             <span className="ml-2 text-sm font-normal tabular-nums text-muted-foreground">
-              {priority.length > DIGEST_SIZE
-                ? `(les ${DIGEST_SIZE} plus urgentes sur ${priority.length})`
-                : `(${priority.length})`}
+              {total > DIGEST_SIZE ? `(les ${DIGEST_SIZE} plus urgentes sur ${total})` : `(${total})`}
             </span>
           </h2>
           <p className="text-sm text-muted-foreground">
@@ -53,7 +51,7 @@ export function AlertsDigest({ user }: { user: User }) {
         </div>
         <Button asChild variant="link" className="h-auto px-0">
           <TransitionLink href="/alertes">
-            {priority.length > DIGEST_SIZE ? `Voir les ${priority.length} alertes` : 'Toutes les alertes'}
+            {total > DIGEST_SIZE ? `Voir les ${total} alertes` : 'Toutes les alertes'}
             <ArrowRight aria-hidden="true" />
           </TransitionLink>
         </Button>
