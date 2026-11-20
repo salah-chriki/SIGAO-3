@@ -1,19 +1,45 @@
-// PreToolUse hook (Edit|Write|NotebookEdit): refuses edits to secrets, lock files,
-// generated EF Core migration files and build output in the SIGAO repos, and asks
-// before editing a migration that is already committed (it may have been applied).
+// PreToolUse hook (Edit|Write|NotebookEdit) for the SIGAO repos. See .claude/README.md.
+//  deny: secrets (.env*), package-lock.json, generated EF Core migration files, build output.
+//  ask:  editing a committed migration (it may already be applied);
+//        editing a baseline / ratchet file (known violations, layer rules, a11y baseline, secret-scan ignores…);
+//        adding a check suppression (eslint-disable, @ts-ignore, #pragma warning disable, nosemgrep, skipped tests…).
 import { spawnSync } from 'node:child_process';
+import { existsSync, readFileSync } from 'node:fs';
 import path from 'node:path';
+
+const BASELINES = [
+  [/\/\.dependency-cruiser-known-violations\.json$/, 'the dependency-cruiser known-violations baseline'],
+  [/\/\.dependency-cruiser\.cjs$/, 'the dependency-cruiser layering rules'],
+  [/\/e2e\/a11y-baseline\.json$/, 'the accessibility baseline'],
+  [/\/scripts\/perf\/budgets\.json$/, 'the bundle / Lighthouse budgets'],
+  [/\/perf\/scripts\/check_api_layers\.py$/, 'the API layer rules and their KNOWN exceptions'],
+  [/\/audit\/semgrep\/[^/]+\.ya?ml$/, 'the Semgrep security rules'],
+  [/\/\.gitleaksignore$/, 'the secret-scan ignore list'],
+];
+
+const SUPPRESSIONS = [
+  [/eslint-disable/g, 'eslint-disable'],
+  [/@ts-(?:ignore|expect-error|nocheck)/g, '@ts-ignore / @ts-expect-error'],
+  [/#pragma\s+warning\s+disable/g, '#pragma warning disable'],
+  [/\bSuppressMessage\s*\(/g, '[SuppressMessage]'],
+  [/\bnosemgrep\b/g, 'nosemgrep'],
+  [/<NoWarn>/g, '<NoWarn>'],
+  [/dotnet_diagnostic\.[\w.]+\.severity\s*=\s*(?:none|silent|suggestion)/g, 'analyzer severity lowered'],
+  [/\b(?:it|test|describe)\.(?:skip|only)\s*\(/g, 'skipped or focused test'],
+  [/\[(?:Fact|Theory)\s*\([^)]*\bSkip\s*=/g, 'skipped xUnit test'],
+];
 
 let input = '';
 process.stdin.on('data', c => (input += c));
 process.stdin.on('end', () => {
-  let file = '';
+  let data;
   try {
-    const data = JSON.parse(input);
-    file = data.tool_input?.file_path || data.tool_input?.notebook_path || '';
+    data = JSON.parse(input);
   } catch {
     process.exit(0);
   }
+  const ti = data.tool_input || {};
+  const file = ti.file_path || ti.notebook_path || '';
   const p = file.replace(/\\/g, '/');
   const name = p.split('/').pop() || '';
 
@@ -27,11 +53,12 @@ process.stdin.on('end', () => {
   const hit = rules.find(([match]) => match);
   if (hit) return decide('deny', `Blocked edit to ${name}: ${hit[1]}`);
 
-  // A migration tracked by git has been shared and may be applied to a database:
-  // changing it silently diverges schemas. Ask the user instead of editing freely.
+  // A migration tracked by git has been shared and may be applied to a database.
   if (/\/Migrations\/[^/]+\.cs$/.test(p)) {
-    const dir = path.dirname(path.resolve(file));
-    const tracked = spawnSync('git', ['ls-files', '--error-unmatch', name], { cwd: dir, encoding: 'utf8' });
+    const tracked = spawnSync('git', ['ls-files', '--error-unmatch', name], {
+      cwd: path.dirname(path.resolve(file)),
+      encoding: 'utf8',
+    });
     if (tracked.status === 0) {
       return decide(
         'ask',
@@ -39,12 +66,51 @@ process.stdin.on('end', () => {
       );
     }
   }
+
+  // Baselines only shrink: growing one hides a regression instead of fixing it.
+  const baseline = BASELINES.find(([re]) => re.test(p));
+  if (baseline) {
+    return decide(
+      'ask',
+      `${name} is ${baseline[1]}. Removing fixed entries is fine; adding exceptions or loosening rules needs your OK.`
+    );
+  }
+
+  // New check suppressions in source/config (not docs, not these hooks): compare new text with the text it replaces.
+  if (!/\.(?:[cm]?[jt]sx?|cs|csproj|props|targets|editorconfig)$/.test(name) || /\/\.claude\//.test(p)) return;
+  const { before, after } = texts(data.tool_name, ti, file);
+  const added = SUPPRESSIONS.filter(([re]) => count(after, re) > count(before, re)).map(([, label]) => label);
+  if (added.length) {
+    return decide(
+      'ask',
+      `This edit to ${name} adds a check suppression (${added.join(', ')}). Fix the underlying issue unless you approve the suppression.`
+    );
+  }
 });
+
+function texts(tool, ti, file) {
+  if (tool === 'Write') {
+    let before = '';
+    try {
+      if (existsSync(file)) before = readFileSync(file, 'utf8');
+    } catch {}
+    return { before, after: ti.content || '' };
+  }
+  if (Array.isArray(ti.edits)) {
+    return {
+      before: ti.edits.map(e => e.old_string || '').join('\n'),
+      after: ti.edits.map(e => e.new_string || '').join('\n'),
+    };
+  }
+  return { before: ti.old_string || '', after: ti.new_string || '' };
+}
+
+function count(text, re) {
+  return (String(text).match(re) || []).length;
+}
 
 function decide(permissionDecision, permissionDecisionReason) {
   process.stdout.write(
-    JSON.stringify({
-      hookSpecificOutput: { hookEventName: 'PreToolUse', permissionDecision, permissionDecisionReason },
-    })
+    JSON.stringify({ hookSpecificOutput: { hookEventName: 'PreToolUse', permissionDecision, permissionDecisionReason } })
   );
 }
