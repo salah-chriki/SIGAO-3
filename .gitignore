@@ -63,6 +63,8 @@ certificates
 
 *.md
 !README.md
+!CLAUDE.md
+!.claude/**/*.md
 
 sonar-project.properties
 docker-compose_2.yml
