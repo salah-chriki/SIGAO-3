@@ -227,4 +227,42 @@ test.describe('List filters', () => {
     await resultCount(page);
     await page.screenshot({ path: `${SHOTS}/delais.png`, fullPage: true });
   });
+  test('/overview: filters in the URL, and every count opens /daos with as many dossiers', async ({ asRole }) => {
+    const { page } = await asRole('ADMIN');
+    await page.goto('/overview');
+    const table = page.getByRole('table');
+    await expect(table.locator('tfoot')).toBeVisible();
+
+    // a division's stage count opens /daos filtered the same way: the list has that many rows
+    const stageLink = table.locator('tbody a[href*="etape="]').first();
+    const expected = Number(((await stageLink.getAttribute('aria-label')) ?? '').match(/^\d+/)![0]);
+    await stageLink.click();
+    await expect(page).toHaveURL(/\/daos\?.*etape=/);
+    expect(await resultCount(page)).toBe(expected);
+
+    // the phase filter goes to the URL and keeps only its stages as columns; its total opens /daos' phase filter
+    await page.goto('/overview');
+    await expect(table.locator('tfoot')).toBeVisible();
+    await page.getByLabel('Phase').click();
+    await page.getByRole('option', { name: 'Passation du marché' }).click();
+    await expect(page).toHaveURL(/phase=passation/);
+    await expect(table.locator('thead tr').nth(1).locator('th')).toHaveCount(3);
+    await page.screenshot({ path: `${SHOTS}/overview-phase.png`, fullPage: true });
+    const totalLink = table.locator('tfoot a').first();
+    if ((await totalLink.count()) > 0) {
+      const total = Number(((await totalLink.getAttribute('aria-label')) ?? '').match(/^\d+/)![0]);
+      await totalLink.click();
+      await expect(page).toHaveURL(/etape=PHASE_PASSATION/);
+      expect(await resultCount(page)).toBe(total);
+    }
+
+    // a reload keeps the filter; Réinitialiser clears it
+    await page.goto('/overview?phase=passation');
+    await expect(page.getByLabel('Phase')).toHaveText('Passation du marché');
+    await page
+      .getByRole('button', { name: /Réinitialiser/ })
+      .first()
+      .click();
+    await expect(page).not.toHaveURL(/phase=/);
+  });
 });

@@ -1,56 +1,72 @@
 'use client';
 
-import { useEffect, useMemo, useState } from 'react';
+import { Fragment, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { ArrowDown, ArrowUp, ArrowUpDown, Download } from 'lucide-react';
 import { useDirectionStore } from '@/stores/direction-store';
 import { useDivisionStore } from '@/stores/division-store';
 import { useProjectStore } from '@/stores/project-store';
-import type { Direction, ProjectStage } from '@/lib/types';
-import { STAGES, STAGE_DISPLAY_NAMES } from '@/lib/organization';
+import { STAGE_DISPLAY_NAMES } from '@/lib/organization';
+import {
+  OVERVIEW_PHASES,
+  buildOverview,
+  daosHref,
+  launchYearOf,
+  withoutEmptyDivisions,
+  type OverviewFilters,
+  type SortConfig,
+  type SortKey,
+} from '@/lib/process-overview';
+import { ANY, useUrlFilters } from '@/hooks/use-url-filters';
 import { Card, CardContent } from '@/components/ui/card';
 import { ProcessTableSkeleton } from '@/components/ui/loading-skeletons';
 import { LoadError } from '@/components/shared/load-error';
+import { FilterBar, NoResults } from '@/components/shared/list-filters';
+import { TransitionLink } from '@/components/shared/transition-link';
 import { PageHeader } from '@/components/ui/page-header';
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
-import { Badge } from '@/components/ui/badge';
+import { Table, TableBody, TableCell, TableFooter, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { SearchableSelect } from '@/components/ui/searchable-select';
 import { Label } from '@/components/ui/label';
+import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { ArrowDown, ArrowUp, ArrowUpDown, Download, SlidersHorizontal } from 'lucide-react';
 import { Switch } from '@/components/ui/switch';
 import { EmptyState } from '@/components/ui/empty-state';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
 import { cn } from '@/lib/utils';
 import { useToast } from '@/hooks/use-toast';
 import { exportToCSV, exportToExcel, type ExportRow } from '@/lib/export-utils';
 import { PAGE_STACK } from '@/lib/page-frames';
-
-type SortConfig = {
-  key: string | null;
-  direction: 'asc' | 'desc';
-};
-
-type DivisionData = {
-  name: string;
-  totalProjects: number;
-  stageCounts: { [key in ProjectStage]: number };
-};
-
-type DirectionGroup = {
-  name: string;
-  divisions: DivisionData[];
-  totalProjects: number;
-  totalStageCounts: { [key in ProjectStage]: number };
-};
 
 type ProcessOverviewProps = {
   description: string;
   exportFileName: string;
 };
 
-// A count is not a status: no red for "many drafts". Neutral, fixed-width digits so columns line up.
-const getCountBadge = (count: number) => {
-  if (count === 0) return <span className="text-muted-foreground">—</span>;
-  return <Badge variant="secondary">{count}</Badge>;
-};
+/** Each filter's URL parameter, the same names as /daos where they mean the same thing */
+const OVERVIEW_FILTER_PARAMS = {
+  directionId: 'direction',
+  divisionId: 'division',
+  phase: 'phase',
+  launchYear: 'annee',
+  projectMaster: 'projet',
+} as const;
+
+/**
+ * The direction and division columns stay in view while the stage columns scroll sideways (12 of them overflow a
+ * laptop screen), from md up: on a phone, two pinned columns would leave room for barely one count.
+ */
+const PIN_DIRECTION = 'md:sticky md:left-0 md:z-10 md:w-28 md:min-w-28';
+// Pinned cells need an opaque background (muted-subtle is translucent: the counts scrolling under would show through)
+const PIN_DIVISION =
+  'md:sticky md:left-28 md:z-10 md:after:absolute md:after:inset-y-0 md:after:right-0 md:after:w-px md:after:bg-border';
+
+const plural = (n: number, word: string) => `${n} ${word}${n > 1 ? 's' : ''}`;
 
 /** A sortable column header: a real button (keyboard, screen readers) and the direction shown. */
 function SortableHeader({
@@ -59,18 +75,20 @@ function SortableHeader({
   onSort,
   children,
   className,
+  rowSpan,
 }: {
-  sortKey: string;
+  sortKey: SortKey;
   sortConfig: SortConfig;
-  onSort: (key: string) => void;
-  children: React.ReactNode;
+  onSort: (key: SortKey) => void;
+  children: ReactNode;
   className?: string;
+  rowSpan?: number;
 }) {
-  // the header cell itself used to be the click target, with the same icon whichever way the column was sorted
   const sorted = sortConfig.key === sortKey;
   const Icon = !sorted ? ArrowUpDown : sortConfig.direction === 'asc' ? ArrowUp : ArrowDown;
   return (
     <TableHead
+      rowSpan={rowSpan}
       aria-sort={sorted ? (sortConfig.direction === 'asc' ? 'ascending' : 'descending') : 'none'}
       className={cn('whitespace-nowrap', className)}
     >
@@ -86,322 +104,471 @@ function SortableHeader({
   );
 }
 
+/**
+ * A count: a dash for none (a count is not a status, so no colour), otherwise a link to the dossiers it counts in the
+ * « Appels d’offres » list, with the same filters. `label` says what is counted, for screen readers and the tooltip.
+ */
+function CountCell({
+  count,
+  href,
+  label,
+  strong,
+}: {
+  count: number;
+  href: string | null;
+  label: string;
+  strong?: boolean;
+}) {
+  if (count === 0) {
+    return (
+      <span className="text-muted-foreground">
+        —<span className="sr-only">aucun dossier</span>
+      </span>
+    );
+  }
+  const text = <span className={cn('tabular-nums', strong && 'font-semibold')}>{count}</span>;
+  if (!href) return text;
+  const description = `${plural(count, 'dossier')} ${label} : voir la liste`;
+  return (
+    <TransitionLink
+      href={href}
+      title={description}
+      aria-label={description}
+      className="group inline-flex rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+    >
+      <Badge variant="secondary" className="min-w-8 justify-center underline-offset-2 group-hover:underline">
+        {text}
+      </Badge>
+    </TransitionLink>
+  );
+}
+
 export function ProcessOverview({ description, exportFileName }: ProcessOverviewProps) {
   const { directions } = useDirectionStore();
   const { divisions } = useDivisionStore();
   const { summaryProjects, fetchSummary, _summaryHydrated, _summaryError } = useProjectStore();
   const { toast } = useToast();
 
-  const [selectedDirection, setSelectedDirection] = useState('all');
+  // The filters live in the URL, like /daos: a refresh, the back button or a shared link shows the same table
+  const { applied, setFilter, setFilters, reset, activeCount, isFiltered } = useUrlFilters({
+    params: OVERVIEW_FILTER_PARAMS,
+  });
+  const filters: OverviewFilters = applied;
   const [sortConfig, setSortConfig] = useState<SortConfig>({ key: 'direction', direction: 'asc' });
-  // Most divisions have no dossier at a given time: their rows of zeros (40 of 41 on the audit data) buried the
-  // ones that matter. Hidden by default; the switch brings them back, and the export always has every row.
+  // Most divisions have no dossier at a given time: their rows of dashes buried the ones that matter. Hidden by
+  // default; the switch brings them back, and the export always has every division of the filtered scope.
   const [onlyActive, setOnlyActive] = useState(true);
 
   useEffect(() => {
-    if (!_summaryHydrated) {
-      fetchSummary();
-    }
+    if (!_summaryHydrated) fetchSummary();
   }, [fetchSummary, _summaryHydrated]);
 
-  const availableDirections = useMemo(() => {
-    return directions.filter(d => d.id !== 'dir-admin');
-  }, [directions]);
-
-  const availableDivisions = useMemo(() => {
-    return divisions;
-  }, [divisions]);
-
-  const directionMap = useMemo(() => new Map(directions.map(d => [d.id, d.abbreviation])), [directions]);
-  const divisionMap = useMemo(() => new Map(divisions.map(d => [d.id, d.abbreviation])), [divisions]);
-
-  const processedData: DirectionGroup[] = useMemo(() => {
-    const data: { [directionId: string]: { [divisionId: string]: { [key in ProjectStage]: number } } } = {};
-
-    availableDirections.forEach(dir => {
-      data[dir.id] = {};
-      availableDivisions
-        .filter(d => d.directionId === dir.id)
-        .forEach(div => {
-          const initialCounts = STAGES.reduce(
-            (acc, stage) => ({ ...acc, [stage]: 0 }),
-            {} as { [key in ProjectStage]: number }
-          );
-          data[dir.id][div.id] = initialCounts;
-        });
-    });
-
-    summaryProjects.forEach(project => {
-      if (
-        project.directionId &&
-        project.divisionId &&
-        data[project.directionId] &&
-        data[project.directionId][project.divisionId]
-      ) {
-        if (data[project.directionId][project.divisionId][project.stage] !== undefined) {
-          data[project.directionId][project.divisionId][project.stage]++;
-        }
-      }
-    });
-
-    const groupedData: DirectionGroup[] = Object.entries(data)
-      .filter(([dirId]) => selectedDirection === 'all' || selectedDirection === dirId)
-      .map(([dirId, divisionsData]) => {
-        const divisionData: DivisionData[] = Object.entries(divisionsData).map(([divId, counts]) => {
-          const totalProjects = Object.values(counts).reduce((sum, count) => sum + count, 0);
-          return {
-            name: divisionMap.get(divId) || divId,
-            stageCounts: counts,
-            totalProjects,
-          };
-        });
-
-        const totalProjectsInDirection = divisionData.reduce((sum, division) => sum + division.totalProjects, 0);
-        const totalStageCountsInDirection = STAGES.reduce(
-          (acc, stage) => {
-            acc[stage] = divisionData.reduce((sum, division) => sum + (division.stageCounts[stage] || 0), 0);
-            return acc;
-          },
-          {} as { [key in ProjectStage]: number }
-        );
-
-        return {
-          name: directionMap.get(dirId) || dirId,
-          divisions: divisionData,
-          totalProjects: totalProjectsInDirection,
-          totalStageCounts: totalStageCountsInDirection,
-        };
-      });
-
-    if (sortConfig.key) {
-      groupedData.sort((a, b) => {
-        let aValue: string | number;
-        let bValue: string | number;
-
-        if (sortConfig.key === 'direction') {
-          aValue = a.name;
-          bValue = b.name;
-        } else if (sortConfig.key === 'totalProjects') {
-          aValue = a.totalProjects;
-          bValue = b.totalProjects;
-        } else {
-          aValue = a.totalStageCounts[sortConfig.key as ProjectStage] || 0;
-          bValue = b.totalStageCounts[sortConfig.key as ProjectStage] || 0;
-        }
-
-        if (aValue < bValue) return sortConfig.direction === 'asc' ? -1 : 1;
-        if (aValue > bValue) return sortConfig.direction === 'asc' ? 1 : -1;
-        return 0;
-      });
-    }
-
-    return groupedData;
-  }, [
-    summaryProjects,
-    selectedDirection,
-    sortConfig,
-    availableDirections,
-    availableDivisions,
-    directionMap,
-    divisionMap,
-  ]);
-
-  const visibleData = useMemo(
+  const availableDirections = useMemo(() => directions.filter(d => d.id !== 'dir-admin'), [directions]);
+  const divisionsInScope = useMemo(
     () =>
-      onlyActive
-        ? processedData
-            .map(group => ({ ...group, divisions: group.divisions.filter(d => d.totalProjects > 0) }))
-            .filter(group => group.divisions.length > 0)
-        : processedData,
-    [processedData, onlyActive]
+      divisions.filter(
+        d =>
+          availableDirections.some(dir => dir.id === d.directionId) &&
+          (filters.directionId === ANY || d.directionId === filters.directionId)
+      ),
+    [divisions, availableDirections, filters.directionId]
   );
-  const allDivisionCount = processedData.reduce((sum, group) => sum + group.divisions.length, 0);
-  const hiddenDivisionCount = allDivisionCount - visibleData.reduce((sum, group) => sum + group.divisions.length, 0);
-  const dossierCount = processedData.reduce((sum, group) => sum + group.totalProjects, 0);
+  const directionAbbreviation = useMemo(
+    () => new Map(availableDirections.map(d => [d.id, d.abbreviation])),
+    [availableDirections]
+  );
+  const divisionOptions = useMemo(
+    () =>
+      divisionsInScope
+        .map(d => ({
+          value: d.id,
+          // with every direction listed, the direction tells two divisions of the same name apart
+          label:
+            filters.directionId === ANY
+              ? `${d.abbreviation} · ${directionAbbreviation.get(d.directionId) ?? ''}`
+              : `${d.abbreviation} — ${d.name}`,
+        }))
+        .sort((a, b) => a.label.localeCompare(b.label, 'fr')),
+    [divisionsInScope, filters.directionId, directionAbbreviation]
+  );
 
-  const exportData = useMemo(() => {
-    const data: ExportRow[] = [];
+  // The years and projects that have dossiers (and the one in the URL, so a shared link still shows its choice)
+  const yearOptions = useMemo(() => {
+    const years = new Set(summaryProjects.map(launchYearOf).filter((y): y is string => !!y));
+    if (filters.launchYear !== ANY) years.add(filters.launchYear);
+    return [...years].sort((a, b) => b.localeCompare(a));
+  }, [summaryProjects, filters.launchYear]);
+  const projectOptions = useMemo(() => {
+    const projects = new Map<string, string>();
+    for (const p of summaryProjects) if (p.projectMaster) projects.set(p.projectMaster.id, p.projectMaster.title);
+    return [...projects]
+      .map(([value, label]) => ({ value, label }))
+      .sort((a, b) => a.label.localeCompare(b.label, 'fr'));
+  }, [summaryProjects]);
 
-    processedData.forEach(group => {
-      group.divisions.forEach(division => {
+  const overview = useMemo(
+    () =>
+      buildOverview({
+        projects: summaryProjects,
+        directions: availableDirections,
+        divisions,
+        filters,
+        sort: sortConfig,
+      }),
+    [summaryProjects, availableDirections, divisions, filters, sortConfig]
+  );
+  const visibleGroups = useMemo(
+    () => (onlyActive ? withoutEmptyDivisions(overview.groups) : overview.groups),
+    [overview.groups, onlyActive]
+  );
+  const { stages } = overview;
+  const allDivisionCount = overview.groups.reduce((sum, g) => sum + g.divisions.length, 0);
+  const shownDivisionCount = visibleGroups.reduce((sum, g) => sum + g.divisions.length, 0);
+  const hiddenDivisionCount = allDivisionCount - shownDivisionCount;
+  // The stage header groups the columns by phase; one phase chosen, its stages are the only columns
+  const phaseGroups = OVERVIEW_PHASES.filter(phase => phase.stages.some(stage => stages.includes(stage)));
+
+  const requestSort = (key: SortKey) => {
+    // a count reads best largest first; a name, A to Z
+    const firstDirection = key === 'direction' || key === 'division' ? 'asc' : 'desc';
+    setSortConfig(current =>
+      current.key === key
+        ? { key, direction: current.direction === 'asc' ? 'desc' : 'asc' }
+        : { key, direction: firstDirection }
+    );
+  };
+
+  const exportRows = (): ExportRow[] =>
+    overview.groups.flatMap(group =>
+      group.divisions.map(division => {
         const row: ExportRow = {
-          Direction: group.name,
-          Division: division.name,
-          'Total projets': division.totalProjects,
+          Direction: group.abbreviation,
+          Division: division.abbreviation,
+          Dossiers: division.total,
         };
-
-        STAGES.forEach(stage => {
-          row[STAGE_DISPLAY_NAMES[stage]] = division.stageCounts[stage] || 0;
-        });
-
-        data.push(row);
-      });
-    });
-
-    return data;
-  }, [processedData]);
-
-  const handleExportCSV = async () => {
+        for (const stage of stages) row[STAGE_DISPLAY_NAMES[stage]] = division.counts[stage];
+        return row;
+      })
+    );
+  const handleExport = async (format: 'csv' | 'excel') => {
+    const label = format === 'csv' ? 'CSV' : 'Excel';
     try {
-      await exportToCSV(exportData, exportFileName);
-      toast({
-        title: 'Export réussi',
-        description: 'Les données ont été exportées au format CSV.',
-      });
+      await (format === 'csv' ? exportToCSV : exportToExcel)(exportRows(), exportFileName);
+      toast({ title: 'Export réussi', description: `Les données ont été exportées au format ${label}.` });
     } catch {
       toast({
         variant: 'destructive',
         title: 'Erreur d’export',
-        description: 'Impossible d’exporter les données au format CSV.',
+        description: `Impossible d’exporter les données au format ${label}.`,
       });
     }
   };
 
-  const handleExportExcel = async () => {
-    try {
-      await exportToExcel(exportData, exportFileName);
-      toast({
-        title: 'Export réussi',
-        description: 'Les données ont été exportées au format Excel.',
-      });
-    } catch {
-      toast({
-        variant: 'destructive',
-        title: 'Erreur d’export',
-        description: 'Impossible d’exporter les données au format Excel.',
-      });
-    }
-  };
-
-  const requestSort = (key: string) => {
-    let direction: 'asc' | 'desc' = 'asc';
-    if (sortConfig.key === key && sortConfig.direction === 'asc') {
-      direction = 'desc';
-    }
-    setSortConfig({ key, direction });
-  };
+  const loaded = _summaryHydrated;
+  const nothingAtAll = loaded && summaryProjects.length === 0;
 
   return (
     <div className={PAGE_STACK}>
-      <PageHeader title="Suivi des processus" description={description} />
+      <PageHeader
+        title="Suivi des processus"
+        description={description}
+        actions={
+          <DropdownMenu modal={false}>
+            <DropdownMenuTrigger asChild>
+              <Button variant="outline" disabled={!loaded || allDivisionCount === 0}>
+                <Download aria-hidden="true" />
+                Exporter
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end">
+              <DropdownMenuLabel className="font-normal text-muted-foreground">
+                {isFiltered ? 'Le périmètre filtré' : 'Tout le périmètre'} : {plural(allDivisionCount, 'division')},
+                sans dossier comprises
+              </DropdownMenuLabel>
+              <DropdownMenuItem onSelect={() => void handleExport('excel')}>Excel (.xlsx)</DropdownMenuItem>
+              <DropdownMenuItem onSelect={() => void handleExport('csv')}>CSV (.csv)</DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
+        }
+      />
       <Card>
-        <CardContent className="space-y-6">
-          <div className="flex flex-col flex-wrap gap-4 rounded-md border bg-muted-subtle p-4 md:flex-row md:items-center md:justify-between">
-            <div className="flex w-full min-w-0 items-center gap-4 md:w-auto">
-              <SlidersHorizontal className="size-5 shrink-0 text-muted-foreground" aria-hidden="true" />
-              <div className="flex min-w-0 flex-1 items-center gap-2">
-                <Label htmlFor="direction-filter">Direction</Label>
-                <Select value={selectedDirection} onValueChange={setSelectedDirection}>
-                  <SelectTrigger id="direction-filter" className="w-full md:w-72">
-                    <SelectValue placeholder="Filtrer par direction…" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="all">Toutes les directions</SelectItem>
-                    {availableDirections.map((direction: Direction) => (
-                      <SelectItem key={direction.id} value={direction.id}>
-                        {direction.abbreviation}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
+        <CardContent>
+          <FilterBar label="Filtrer le suivi des processus" activeCount={activeCount} onReset={reset} collapseOnPhone>
+            <div className="space-y-2">
+              <Label htmlFor="direction-filter">Direction</Label>
+              <Select
+                value={filters.directionId}
+                onValueChange={value => {
+                  // a division of another direction would leave the table empty
+                  const keepsDivision = divisions.some(d => d.id === filters.divisionId && d.directionId === value);
+                  setFilters({
+                    directionId: value,
+                    divisionId: value === ANY || keepsDivision ? filters.divisionId : ANY,
+                  });
+                }}
+              >
+                <SelectTrigger id="direction-filter">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value={ANY}>Toutes les directions</SelectItem>
+                  {availableDirections.map(direction => (
+                    <SelectItem key={direction.id} value={direction.id}>
+                      {direction.abbreviation} — {direction.name}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
             </div>
-            <div className="flex min-h-10 items-center gap-3">
-              <Switch id="only-active-divisions" checked={onlyActive} onCheckedChange={setOnlyActive} />
-              <Label htmlFor="only-active-divisions">Masquer les divisions sans dossier</Label>
+            <div className="space-y-2">
+              <Label htmlFor="division-filter">Division</Label>
+              <SearchableSelect
+                id="division-filter"
+                value={filters.divisionId}
+                onChange={value => setFilter('divisionId', value)}
+                leading={{ value: ANY, label: 'Toutes les divisions' }}
+                options={divisionOptions}
+                searchPlaceholder="Rechercher une division…"
+                className="md:w-56"
+              />
             </div>
-            <div className="flex flex-wrap gap-2">
-              <Button variant="outline" size="sm" onClick={handleExportCSV}>
-                <Download aria-hidden="true" />
-                Exporter en CSV
-              </Button>
-              <Button variant="outline" size="sm" onClick={handleExportExcel}>
-                <Download aria-hidden="true" />
-                Exporter en Excel
-              </Button>
+            <div className="space-y-2">
+              <Label htmlFor="phase-filter">Phase</Label>
+              <Select value={filters.phase} onValueChange={value => setFilter('phase', value)}>
+                <SelectTrigger id="phase-filter">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value={ANY}>Toutes les phases</SelectItem>
+                  {OVERVIEW_PHASES.map(phase => (
+                    <SelectItem key={phase.value} value={phase.value}>
+                      {phase.label}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
             </div>
-          </div>
+            <div className="space-y-2">
+              <Label htmlFor="year-filter">Lancement prévu</Label>
+              <Select value={filters.launchYear} onValueChange={value => setFilter('launchYear', value)}>
+                <SelectTrigger id="year-filter">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value={ANY}>Toutes les années</SelectItem>
+                  {yearOptions.map(year => (
+                    <SelectItem key={year} value={year}>
+                      {year}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="project-filter">Projet</Label>
+              <SearchableSelect
+                id="project-filter"
+                value={filters.projectMaster}
+                onChange={value => setFilter('projectMaster', value)}
+                leading={{ value: ANY, label: 'Tous les projets' }}
+                options={projectOptions}
+                searchPlaceholder="Rechercher un projet…"
+                className="md:w-64"
+              />
+            </div>
+          </FilterBar>
 
           {/* Until the summary answers every count would read 0: rows of placeholders instead, then the table */}
-          {_summaryError && !_summaryHydrated ? (
+          {_summaryError && !loaded ? (
             <LoadError title="Le suivi des processus n’a pas pu être chargé" onRetry={() => fetchSummary()} />
-          ) : !_summaryHydrated ? (
+          ) : !loaded ? (
             <ProcessTableSkeleton />
-          ) : visibleData.length === 0 && onlyActive ? (
+          ) : nothingAtAll ? (
             <EmptyState
               title="Aucun dossier pour le moment"
-              description="Aucune division n’a d’appel d’offres en cours dans ce périmètre."
-              action={
-                allDivisionCount > 0 ? (
-                  <Button variant="outline" size="sm" onClick={() => setOnlyActive(false)}>
-                    Afficher toutes les divisions
-                  </Button>
-                ) : undefined
-              }
+              description="Aucune division n’a d’appel d’offres dans votre périmètre."
             />
           ) : (
             <div className="space-y-2">
-              <p className="text-sm text-muted-foreground" role="status">
-                {dossierCount} dossier{dossierCount > 1 ? 's' : ''}
-                {onlyActive && hiddenDivisionCount > 0 && (
-                  <>
-                    {' · '}
-                    {hiddenDivisionCount} division{hiddenDivisionCount > 1 ? 's' : ''} sans dossier masquée
-                    {hiddenDivisionCount > 1 ? 's' : ''}
-                  </>
-                )}
-              </p>
-              <Table containerClassName="rounded-md border" scrollLabel="Dossiers par direction, division et étape">
-                <TableHeader>
-                  <TableRow>
-                    <SortableHeader sortConfig={sortConfig} onSort={requestSort} sortKey="direction">
-                      Direction
-                    </SortableHeader>
-                    <TableHead>Division</TableHead>
-                    <SortableHeader sortConfig={sortConfig} onSort={requestSort} sortKey="totalProjects">
-                      Dossiers
-                    </SortableHeader>
-                    {STAGES.map(stage => (
-                      <SortableHeader key={stage} sortConfig={sortConfig} onSort={requestSort} sortKey={stage}>
-                        {STAGE_DISPLAY_NAMES[stage]}
-                      </SortableHeader>
-                    ))}
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {visibleData.length > 0 ? (
-                    visibleData.map(group =>
-                      group.divisions.map((division, divisionIndex) => (
-                        <TableRow key={`${group.name}-${division.name}`}>
-                          {divisionIndex === 0 && (
-                            <TableCell
-                              rowSpan={group.divisions.length}
-                              className="font-semibold align-middle bg-muted-subtle"
-                            >
-                              {group.name}
-                            </TableCell>
-                          )}
-                          <TableCell>{division.name}</TableCell>
-                          <TableCell className="text-center font-medium tabular-nums">
-                            {division.totalProjects}
-                          </TableCell>
-                          {STAGES.map(stage => (
-                            <TableCell key={stage} className="text-center">
-                              {getCountBadge(division.stageCounts[stage] || 0)}
-                            </TableCell>
-                          ))}
-                        </TableRow>
-                      ))
-                    )
-                  ) : (
-                    <TableRow>
-                      <TableCell colSpan={STAGES.length + 3} className="h-24 text-center">
-                        Aucune donnée à afficher.
-                      </TableCell>
-                    </TableRow>
+              <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                <p className="text-sm text-muted-foreground" role="status" aria-live="polite">
+                  {plural(overview.total, 'dossier')} dans {plural(shownDivisionCount, 'division')}
+                  {onlyActive && hiddenDivisionCount > 0 && (
+                    <>
+                      {' · '}
+                      {plural(hiddenDivisionCount, 'division')} sans dossier masquée{hiddenDivisionCount > 1 ? 's' : ''}
+                    </>
                   )}
-                </TableBody>
-              </Table>
+                </p>
+                <div className="flex min-h-10 items-center gap-3">
+                  <Switch id="only-active-divisions" checked={onlyActive} onCheckedChange={setOnlyActive} />
+                  <Label htmlFor="only-active-divisions">Masquer les divisions sans dossier</Label>
+                </div>
+              </div>
+
+              {visibleGroups.length === 0 ? (
+                isFiltered ? (
+                  <NoResults
+                    filtered
+                    onReset={reset}
+                    emptyTitle="Aucun dossier"
+                    noMatchDescription="Aucune division n’a de dossier correspondant à ces filtres."
+                  />
+                ) : (
+                  <EmptyState
+                    title="Aucun dossier dans ces divisions"
+                    action={
+                      <Button variant="outline" size="sm" onClick={() => setOnlyActive(false)}>
+                        Afficher toutes les divisions
+                      </Button>
+                    }
+                  />
+                )
+              ) : (
+                <Table containerClassName="rounded-md border" scrollLabel="Dossiers par direction, division et étape">
+                  <TableHeader>
+                    <TableRow>
+                      <SortableHeader
+                        rowSpan={2}
+                        sortConfig={sortConfig}
+                        onSort={requestSort}
+                        sortKey="direction"
+                        className={cn(PIN_DIRECTION, 'bg-card')}
+                      >
+                        Direction
+                      </SortableHeader>
+                      <SortableHeader
+                        rowSpan={2}
+                        sortConfig={sortConfig}
+                        onSort={requestSort}
+                        sortKey="division"
+                        className={cn(PIN_DIVISION, 'bg-card')}
+                      >
+                        Division
+                      </SortableHeader>
+                      <SortableHeader
+                        rowSpan={2}
+                        sortConfig={sortConfig}
+                        onSort={requestSort}
+                        sortKey="total"
+                        className="border-r text-center"
+                      >
+                        Dossiers
+                      </SortableHeader>
+                      {phaseGroups.map(phase => (
+                        <TableHead
+                          key={phase.value}
+                          scope="colgroup"
+                          colSpan={phase.stages.filter(s => stages.includes(s)).length}
+                          className="h-9 border-b border-r text-center text-xs font-semibold uppercase tracking-wide text-muted-foreground last:border-r-0"
+                        >
+                          {phase.label}
+                        </TableHead>
+                      ))}
+                    </TableRow>
+                    <TableRow>
+                      {stages.map((stage, index) => {
+                        const lastOfPhase = phaseGroups.some(p => p.stages[p.stages.length - 1] === stage);
+                        return (
+                          <SortableHeader
+                            key={stage}
+                            sortConfig={sortConfig}
+                            onSort={requestSort}
+                            sortKey={stage}
+                            className={cn('text-center', lastOfPhase && index < stages.length - 1 && 'border-r')}
+                          >
+                            {STAGE_DISPLAY_NAMES[stage]}
+                          </SortableHeader>
+                        );
+                      })}
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {visibleGroups.map(group => (
+                      <Fragment key={group.id}>
+                        {group.divisions.map((division, divisionIndex) => (
+                          <TableRow key={division.id} className="group hover:bg-muted">
+                            {divisionIndex === 0 && (
+                              <TableHead
+                                scope="rowgroup"
+                                rowSpan={group.divisions.length}
+                                className={cn(PIN_DIRECTION, 'bg-muted align-top font-semibold text-foreground')}
+                              >
+                                <abbr title={group.name} className="no-underline">
+                                  {group.abbreviation}
+                                </abbr>
+                                <span className="block text-xs font-normal text-muted-foreground">
+                                  {plural(group.total, 'dossier')}
+                                </span>
+                              </TableHead>
+                            )}
+                            <TableHead
+                              scope="row"
+                              className={cn(PIN_DIVISION, 'bg-card font-normal text-foreground group-hover:bg-muted')}
+                            >
+                              <abbr title={division.name} className="no-underline">
+                                {division.abbreviation}
+                              </abbr>
+                            </TableHead>
+                            <TableCell className="border-r text-center">
+                              <CountCell
+                                strong
+                                count={division.total}
+                                label={`de la division ${division.abbreviation}`}
+                                href={daosHref({ filters, directionId: group.id, divisionId: division.id })}
+                              />
+                            </TableCell>
+                            {stages.map((stage, index) => {
+                              const lastOfPhase = phaseGroups.some(p => p.stages[p.stages.length - 1] === stage);
+                              return (
+                                <TableCell
+                                  key={stage}
+                                  className={cn('text-center', lastOfPhase && index < stages.length - 1 && 'border-r')}
+                                >
+                                  <CountCell
+                                    count={division.counts[stage]}
+                                    label={`de la division ${division.abbreviation} à l’étape ${STAGE_DISPLAY_NAMES[stage]}`}
+                                    href={daosHref({ filters, directionId: group.id, divisionId: division.id, stage })}
+                                  />
+                                </TableCell>
+                              );
+                            })}
+                          </TableRow>
+                        ))}
+                      </Fragment>
+                    ))}
+                  </TableBody>
+                  <TableFooter className="bg-muted">
+                    <TableRow>
+                      <TableHead
+                        scope="row"
+                        colSpan={2}
+                        className="bg-muted font-semibold text-foreground md:sticky md:left-0 md:z-10"
+                      >
+                        Total
+                      </TableHead>
+                      <TableCell className="border-r text-center">
+                        <CountCell strong count={overview.total} label="au total" href={daosHref({ filters })} />
+                      </TableCell>
+                      {stages.map((stage, index) => {
+                        const lastOfPhase = phaseGroups.some(p => p.stages[p.stages.length - 1] === stage);
+                        return (
+                          <TableCell
+                            key={stage}
+                            className={cn('text-center', lastOfPhase && index < stages.length - 1 && 'border-r')}
+                          >
+                            <CountCell
+                              count={overview.counts[stage]}
+                              label={`à l’étape ${STAGE_DISPLAY_NAMES[stage]}`}
+                              href={daosHref({ filters, stage })}
+                            />
+                          </TableCell>
+                        );
+                      })}
+                    </TableRow>
+                  </TableFooter>
+                </Table>
+              )}
             </div>
           )}
         </CardContent>

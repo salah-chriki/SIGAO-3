@@ -451,29 +451,20 @@ export function ProcessTableSkeleton() {
 export function OverviewPageSkeleton() {
   return (
     <LoadingRegion label="Chargement du suivi des processus" className={PAGE_STACK}>
-      <PageHeaderSkeleton />
+      <PageHeaderSkeleton actions={['w-28']} />
       <Card>
-        <CardContent className="space-y-6">
-          <div className="flex flex-col items-center justify-between gap-4 rounded-md border bg-muted-subtle p-4 md:flex-row">
-            <div className="flex w-full min-w-0 items-center gap-4 md:w-auto">
-              <Skeleton className="size-5 shrink-0" />
-              <div className="flex min-w-0 flex-1 items-center gap-2">
-                <LabelSkeleton className="w-16" />
-                <Skeleton className="h-10 w-full md:w-72" />
+        <CardContent>
+          {/* Direction, division, phase, planned launch year, project */}
+          <FilterSkeleton filters={5} search={false} showExport={false} />
+          <div className="space-y-2">
+            {/* "71 dossiers dans 12 divisions · 44 divisions sans dossier masquées", then the switch */}
+            <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+              <Skeleton className="h-4 w-72 max-w-full rounded-full" />
+              <div className="flex min-h-10 items-center gap-3">
+                <Skeleton className="h-6 w-11 shrink-0 rounded-full" />
+                <Skeleton className="my-0.5 h-4 w-56 rounded-full" />
               </div>
             </div>
-            <div className="flex items-center gap-3">
-              <Skeleton className="h-6 w-11 shrink-0 rounded-full" />
-              <Skeleton className="my-0.5 h-4 w-56 rounded-full" />
-            </div>
-            <div className="flex gap-2">
-              <Skeleton className="h-8 w-36" />
-              <Skeleton className="h-8 w-40" />
-            </div>
-          </div>
-          <div>
-            {/* "71 dossiers · 44 divisions sans dossier masquées" */}
-            <Skeleton className="mb-2 h-4 w-72 max-w-full rounded-full" />
             <TableSkeleton columns={PROCESS_COLUMNS} rows={8} />
           </div>
         </CardContent>

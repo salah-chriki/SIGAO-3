@@ -1,6 +1,8 @@
 'use client';
 
+import { Suspense } from 'react';
 import { ProcessOverview } from '@/app/overview/components/process-overview';
+import { OverviewPageSkeleton } from '@/components/ui/loading-skeletons';
 import { withAuth } from '@/hooks/withAuth';
 import { useAuthStore } from '@/stores/auth-store';
 
@@ -14,7 +16,12 @@ function ProcessOverviewPage() {
 
   const exportFileName = isSm ? 'suivi-processus-sm' : 'suivi-processus';
 
-  return <ProcessOverview description={description} exportFileName={exportFileName} />;
+  // useSearchParams (the filters live in the URL) needs a Suspense boundary
+  return (
+    <Suspense fallback={<OverviewPageSkeleton />}>
+      <ProcessOverview description={description} exportFileName={exportFileName} />
+    </Suspense>
+  );
 }
 
 export default withAuth(ProcessOverviewPage, ['Admin', 'SM', 'Consultant']);
