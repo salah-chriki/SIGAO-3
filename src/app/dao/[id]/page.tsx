@@ -20,6 +20,7 @@ import { useDocumentTitle } from '@/hooks/use-document-title';
 import Link from 'next/link';
 import { useEffect, useState, type ComponentType, type ReactNode } from 'react';
 import { useAuthStore } from '@/stores/auth-store';
+import { daoHome } from '@/lib/dao-navigation';
 import { withAuth } from '@/hooks/withAuth';
 import { PROJECT_STAGES } from '@/lib/types';
 import type { Project, ProjectStage } from '@/lib/types';
@@ -88,17 +89,6 @@ function useRoleView(role: string | undefined): RoleView | null | undefined {
 
 /** The panel a role's view opens on, for the placeholders drawn before the view */
 const panelFor = (role?: string): DaoPanel => (role === 'Admin' || role === 'Consultant' ? 'dossier' : 'action');
-
-const DAO_LIST_PATH = '/daos';
-/** Roles that have the "Appels d’offres" list (app/daos/page.tsx); the others work from their dashboard. */
-const LIST_ROLES = ['Admin', 'ST', 'SM', 'Consultant'];
-
-/** Where "back" leads for this user: the list when they have it, otherwise their dashboard (CE, SB, SOR, TP). */
-function daoHome(role?: string) {
-  return role && LIST_ROLES.includes(role)
-    ? { href: DAO_LIST_PATH, label: 'Appels d’offres', backLabel: 'Retour aux appels d’offres' }
-    : { href: '/dashboard', label: 'Tableau de bord', backLabel: 'Retour au tableau de bord' };
-}
 
 /** The not-found, access-denied and failed states: a message, and a way back to the list */
 function PageAlert({ title, children }: { title: string; children: ReactNode }) {

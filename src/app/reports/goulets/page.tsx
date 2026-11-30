@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { format, subMonths } from 'date-fns';
 import { withAuth } from '@/hooks/withAuth';
 import { useAuthStore } from '@/stores/auth-store';
@@ -9,7 +9,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow, EMPTY_CELL } from '@/components/ui/table';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Alert, AlertDescription } from '@/components/ui/alert';
+import { Button } from '@/components/ui/button';
 import { StageBadge, StatusBadge } from '@/components/ui/status-badge';
 import { LoadError } from '@/components/shared/load-error';
 import { TransitionLink } from '@/components/shared/transition-link';
@@ -265,57 +265,44 @@ function BottlenecksPage() {
   const [report, setReport] = useState<BottleneckReport | null>(null);
   const [failed, setFailed] = useState(false);
 
-  const load = useCallback(async () => {
-    setFailed(false);
-    try {
-      setReport(await getBottlenecks(from, to));
-    } catch {
-      setFailed(true);
-    }
-  }, [from, to]);
-
+  const [attempt, setAttempt] = useState(0);
+  const [groupBy, setGroupBy] = useState<'stage' | 'holder'>('stage');
+  const [loading, setLoading] = useState(true);
   useEffect(() => {
-    void load();
-  }, [load]);
+    let current = true;
+    setFailed(false);
+    setLoading(true);
+    getBottlenecks(from, to)
+      .then(data => {
+        if (current) setReport(data);
+      })
+      .catch(() => {
+        if (current) setFailed(true);
+      })
+      .finally(() => {
+        if (current) setLoading(false);
+      });
+    return () => {
+      current = false;
+    };
+  }, [from, to, attempt]);
 
-  if (failed) return <LoadError title="Le rapport n’a pas pu être chargé" onRetry={() => void load()} />;
+  if (failed && !report) return <LoadError title="Le rapport n’a pas pu être chargé" onRetry={() => setAttempt(n => n + 1)} />;
   if (!report) return <BottlenecksPageSkeleton />;
 
   return (
     <div className={PAGE_STACK}>
       <PageHeader
         title="Délais et goulets"
-        description="Où les dossiers attendent maintenant, et où le temps est passé sur la période, d’après les changements d’étape enregistrés. Durées en jours ouvrés (samedis, dimanches et jours fériés exclus)."
-        actions={
-          <div className="flex flex-wrap items-end gap-3">
-            <div className="grid gap-1">
-              <Label htmlFor="period-from">Du</Label>
-              <Input id="period-from" type="date" value={from} max={to} onChange={e => e.target.value && setFrom(e.target.value)} />
-            </div>
-            <div className="grid gap-1">
-              <Label htmlFor="period-to">Au</Label>
-              <Input id="period-to" type="date" value={to} min={from} onChange={e => e.target.value && setTo(e.target.value)} />
-            </div>
-          </div>
-        }
+        description="Attentes en cours et temps de traitement des dossiers, en jours ouvrés."
       />
-
-      {report.reconstructedVisits > 0 && (
-        <Alert>
-          <AlertDescription>
-            {report.reconstructedVisits} des {report.visits} séjours terminés sur la période viennent de dossiers antérieurs au
-            suivi des changements d’étape : leurs dates sont reconstituées à partir de l’historique et peuvent être moins
-            précises.
-          </AlertDescription>
-        </Alert>
-      )}
 
       <Card>
         <CardHeader>
           <CardTitle>Où attendent les dossiers maintenant</CardTitle>
           <CardDescription>
-            {report.dossiers} dossier{report.dossiers > 1 ? 's' : ''} dans le circuit, groupés par qui les détient. Les jours
-            cumulés additionnent les attentes en cours ; le délai légal de remise des offres n’y est pas compté.
+            {report.dossiers} dossier{report.dossiers > 1 ? 's' : ''} dans le circuit, groupés par qui les détient. Les
+            jours cumulés additionnent les attentes en cours ; le délai légal de remise des offres n’y est pas compté.
           </CardDescription>
         </CardHeader>
         <CardContent>
@@ -346,7 +333,11 @@ function BottlenecksPage() {
                       <span className="block text-xs text-muted-foreground">{KIND_LABELS[row.kind]}</span>
                     </TableCell>
                     <TableCell numeric>
-                      <CountLink count={row.dossiers} href={daos({ chez: row.party })} label={`${row.dossiers} dossiers chez ${row.label}`} />
+                      <CountLink
+                        count={row.dossiers}
+                        href={daos({ chez: row.party })}
+                        label={`${row.dossiers} dossiers chez ${row.label}`}
+                      />
                     </TableCell>
                     {row.buckets.map((n, i) => (
                       <TableCell key={i} numeric className="hidden tabular-nums lg:table-cell">
@@ -415,10 +406,15 @@ function BottlenecksPage() {
                 {report.oldest.map(o => (
                   <TableRow key={o.dossier.projectId}>
                     <TableCell className="max-w-xs">
-                      <DossierLink href={`/dao/${o.dossier.projectId}`} className="line-clamp-2 font-medium hover:underline">
+                      <DossierLink
+                        href={`/dao/${o.dossier.projectId}`}
+                        className="line-clamp-2 font-medium hover:underline"
+                      >
                         {o.dossier.title}
                       </DossierLink>
-                      {o.dossier.reference && <span className="text-xs text-muted-foreground">{o.dossier.reference}</span>}
+                      {o.dossier.reference && (
+                        <span className="text-xs text-muted-foreground">{o.dossier.reference}</span>
+                      )}
                     </TableCell>
                     <TableCell>
                       <StageBadge stage={o.stage as ProjectStage} />
@@ -444,47 +440,110 @@ function BottlenecksPage() {
         </CardContent>
       </Card>
 
-      <Card>
-        <CardHeader>
-          <CardTitle>Temps passé par étape</CardTitle>
-          <CardDescription>
-            Séjours terminés du {formatDay(report.from)} au {formatDay(report.to)}, en jours ouvrés : un séjour va de
-            l’arrivée à l’étape au départ et compte dans la période où le dossier en est parti. Médiane : la moitié des
-            séjours a duré autant ou moins. 90e centile : 9 séjours sur 10 ont duré autant ou moins (rang le plus
-            proche). Sous {report.minSample} séjours, ces deux valeurs ne sont pas calculées : un ou deux dossiers ne
-            font pas une tendance. Chaque point de la répartition est un séjour.
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
-          <DurationTable
-            rows={report.stageDurations.map(s => ({ ...s, key: s.stage, name: stageName(s.stage) }))}
-            minSample={report.minSample}
-            first="Étape"
-            current
-          />
-        </CardContent>
-      </Card>
+      <section aria-labelledby="period-title" className="space-y-3 border-t pt-6">
+        <h2 id="period-title" className="text-xl font-semibold">
+          Analyse sur la période
+        </h2>
+        <div className="flex flex-wrap items-end gap-3">
+          <div className="grid gap-1">
+            <Label htmlFor="period-from">Du</Label>
+            <Input
+              id="period-from"
+              type="date"
+              value={from}
+              max={to}
+              onChange={e => e.target.value && setFrom(e.target.value)}
+            />
+          </div>
+          <div className="grid gap-1">
+            <Label htmlFor="period-to">Au</Label>
+            <Input
+              id="period-to"
+              type="date"
+              value={to}
+              min={from}
+              onChange={e => e.target.value && setTo(e.target.value)}
+            />
+          </div>
+        </div>
+        {failed && (
+          <LoadError title="La période demandée n’a pas pu être chargée" onRetry={() => setAttempt(n => n + 1)} />
+        )}
+        <p role="status" className="text-sm text-muted-foreground">
+          {loading ? 'Mise à jour… ' : ''}Données affichées du {formatDay(report.from)} au {formatDay(report.to)}.
+        </p>
+      </section>
 
       <Card>
         <CardHeader>
-          <CardTitle>Temps passé par détenteur</CardTitle>
-          <CardDescription>
-            Les mêmes séjours, groupés par qui détient le dossier à l’étape : le service des marchés détient la validation
-            et la préparation de la publication ; l’appel à concurrence mêle le délai légal et le service des marchés.
-          </CardDescription>
+          <CardTitle>Temps de traitement</CardTitle>
+          <CardDescription>Durée des passages terminés sur la période, en jours ouvrés.</CardDescription>
+          <div role="group" aria-label="Regrouper les durées" className="flex flex-wrap gap-2 no-print">
+            <Button
+              size="sm"
+              variant={groupBy === 'stage' ? 'secondary' : 'outline'}
+              aria-pressed={groupBy === 'stage'}
+              onClick={() => setGroupBy('stage')}
+            >
+              Par étape
+            </Button>
+            <Button
+              size="sm"
+              variant={groupBy === 'holder' ? 'secondary' : 'outline'}
+              aria-pressed={groupBy === 'holder'}
+              onClick={() => setGroupBy('holder')}
+            >
+              Par détenteur
+            </Button>
+          </div>
         </CardHeader>
-        <CardContent>
-          <DurationTable
-            rows={report.holderDurations.map(h => ({
-              ...h,
-              key: h.holder,
-              name: h.holder,
-              holder: h.stages.map(stageName).join(', '),
-            }))}
-            minSample={report.minSample}
-            first="Détenteur"
-            holderLabel="Étapes"
-          />
+        <CardContent className="space-y-4">
+          {report.reconstructedVisits > 0 && (
+            <p className="text-sm text-muted-foreground">
+              Dates reconstituées à partir de l’historique pour {report.reconstructedVisits} des {report.visits} séjours
+              terminés. Ces dates peuvent être moins précises.
+            </p>
+          )}
+          <details className="text-sm">
+            <summary className="cursor-pointer font-medium text-primary-text">Comment lire les durées</summary>
+            <div className="mt-2 max-w-prose space-y-2 text-muted-foreground">
+              <p>
+                Un séjour commence à l’arrivée à une étape. Sa date de fin détermine la période où il est compté. Les
+                samedis, dimanches et jours fériés sont exclus.
+              </p>
+              <p>
+                La moitié des séjours durent au plus la médiane. Neuf sur dix durent au plus le 90e centile (rang le
+                plus proche). Ces valeurs sont calculées à partir de {report.minSample} séjours.
+              </p>
+              <p>
+                Le regroupement par détenteur réunit ses étapes. L’appel à concurrence inclut le délai légal et le
+                traitement par le service des marchés.
+              </p>
+            </div>
+          </details>
+          <div className={groupBy === 'stage' ? undefined : 'hidden print:block'}>
+            <h3 className="sr-only print:not-sr-only">Temps passé par étape</h3>
+            <DurationTable
+              rows={report.stageDurations.map(s => ({ ...s, key: s.stage, name: stageName(s.stage) }))}
+              minSample={report.minSample}
+              first="Étape"
+              current
+            />
+          </div>
+          <div className={groupBy === 'holder' ? undefined : 'hidden print:block'}>
+            <h3 className="sr-only print:not-sr-only">Temps passé par détenteur</h3>
+            <DurationTable
+              rows={report.holderDurations.map(h => ({
+                ...h,
+                key: h.holder,
+                name: h.holder,
+                holder: h.stages.map(stageName).join(', '),
+              }))}
+              minSample={report.minSample}
+              first="Détenteur"
+              holderLabel="Étapes"
+            />
+          </div>
         </CardContent>
       </Card>
 
@@ -499,8 +558,8 @@ function BottlenecksPage() {
                 href={daos({ situation: 'rework' })}
                 label={`${report.reworkedDossiers} dossiers retournés au moins deux fois`}
               />{' '}
-              dossier{report.reworkedDossiers > 1 ? 's' : ''} retourné{report.reworkedDossiers > 1 ? 's' : ''} au moins deux fois
-              depuis leur création.
+              dossier{report.reworkedDossiers > 1 ? 's' : ''} retourné{report.reworkedDossiers > 1 ? 's' : ''} au moins
+              deux fois depuis leur création.
             </CardDescription>
           </CardHeader>
           <CardContent>
@@ -543,13 +602,15 @@ function BottlenecksPage() {
           <CardHeader>
             <CardTitle>Durée de bout en bout</CardTitle>
             <CardDescription>
-              De la création du dossier à son arrivée en contractualisation, par mois d’arrivée. Médiane calculée à partir
-              de {report.minSample} dossiers.
+              De la création du dossier à son arrivée en contractualisation, par mois d’arrivée. Médiane calculée à
+              partir de {report.minSample} dossiers.
             </CardDescription>
           </CardHeader>
           <CardContent>
             {report.trend.length === 0 ? (
-              <p className="text-sm text-muted-foreground">Aucun dossier arrivé en contractualisation sur la période.</p>
+              <p className="text-sm text-muted-foreground">
+                Aucun dossier arrivé en contractualisation sur la période.
+              </p>
             ) : (
               <Table>
                 <TableHeader>

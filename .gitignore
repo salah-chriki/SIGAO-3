@@ -63,6 +63,7 @@ certificates
 
 *.md
 !README.md
+!/docs/design-audit/UI-UX-2026-11-17.md
 
 sonar-project.properties
 docker-compose_2.yml

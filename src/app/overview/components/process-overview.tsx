@@ -62,7 +62,7 @@ export function ProcessOverview({ description, exportFileName }: ProcessOverview
   const [sortConfig, setSortConfig] = useState<SortConfig>({ key: 'direction', direction: 'asc' });
   // Most divisions have no dossier at a given time: their rows of zeros (40 of 41 on the audit data) buried the
   // ones that matter. Hidden by default; the switch brings them back, and the export always has every row.
-  const [onlyActive, setOnlyActive] = useState(false);
+  const [onlyActive, setOnlyActive] = useState(true);
 
   useEffect(() => {
     if (!_summaryHydrated) {

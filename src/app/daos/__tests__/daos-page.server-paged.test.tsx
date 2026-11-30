@@ -419,7 +419,7 @@ describe('/daos', () => {
     backend.failNext = true;
     const user = userEvent.setup();
     render(<DaosPage />);
-    expect(await screen.findByText(/Une erreur est survenue lors du chargement/)).toBeInTheDocument();
+    expect(await screen.findByRole('alert')).toHaveTextContent('La liste des appels d’offres n’a pas pu être chargée');
     await user.click(screen.getByRole('button', { name: /Réessayer/ }));
     await screen.findByRole('table');
     await act(async () => {});

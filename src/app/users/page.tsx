@@ -207,7 +207,6 @@ function UsersPage() {
         titleAddon={
           <span className="text-2xl font-normal text-muted-foreground md:text-3xl">({total ?? pageUsers.length})</span>
         }
-        description="Tous les utilisateurs du système. Utilisez les filtres pour affiner la liste."
         actions={
           canManageUsers ? (
             <>

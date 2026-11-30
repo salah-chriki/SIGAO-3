@@ -16,10 +16,6 @@ import { PAGE_STACK } from '@/lib/page-frames';
 
 const SUPERVISION_ROLES = ['Admin', 'Consultant'];
 
-function greeting(user: User) {
-  return user.fullName ? `Bonjour, ${user.fullName}.` : 'Bonjour.';
-}
-
 /** Inbox of the user's own tasks, from the list the role dashboard below it reads too. */
 function MyTasks({ user }: { user: User }) {
   const { projects, loaded, error, reload } = useDashboardProjects();
@@ -30,7 +26,7 @@ function MyTasks({ user }: { user: User }) {
   return (
     <TaskInbox
       title="Dossiers en attente de votre action"
-      description="Les dossiers retournés d’abord, puis les plus anciens. Ouvrez une ligne pour agir sur le dossier."
+      description="Les dossiers retournés sont prioritaires, puis les plus anciens."
       tasks={tasks}
     />
   );
@@ -46,11 +42,11 @@ function SupervisionTasks() {
   return (
     <TaskInbox
       title="Actions en attente, tous services"
-      description="Ce qui bloque l’avancement des dossiers, et qui doit agir. Les plus anciens d’abord."
+      description="Les plus anciennes attentes apparaissent en premier."
       tasks={tasks}
       showWaitingFor
       directionNames={directionNames}
-      emptyMessage="Aucune action en attente : tous les dossiers avancent."
+      emptyMessage="Aucune action en attente dans ce périmètre."
     />
   );
 }
@@ -66,11 +62,7 @@ export function RoleHome({ user, actions, children }: { user: User; actions?: Re
     return (
       <SupervisionProvider>
         <div className={PAGE_STACK}>
-          <PageHeader
-            title="Tableau de bord"
-            description={`${greeting(user)} Voici les actions en attente dans tous les services.`}
-            actions={<DirectionFilter />}
-          />
+          <PageHeader title="Tableau de bord" actions={<DirectionFilter />} />
           <AlertsDigest user={user} />
           <SupervisionTasks />
           {children}
@@ -81,11 +73,7 @@ export function RoleHome({ user, actions, children }: { user: User; actions?: Re
 
   return (
     <div className={PAGE_STACK}>
-      <PageHeader
-        title="Tableau de bord"
-        description={`${greeting(user)} Voici ce qui attend votre action aujourd’hui.`}
-        actions={actions}
-      />
+      <PageHeader title="Tableau de bord" actions={actions} />
       {hasAlertCentre(user.role) && <AlertsDigest user={user} />}
       <MyTasks user={user} />
       {children}

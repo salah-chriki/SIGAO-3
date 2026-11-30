@@ -92,7 +92,12 @@ export function ForgotPasswordForm({ onSubmit, loading, error, success, onRetry 
       description={AUTH_TITLES.forgot.description}
       footer={<BackLink />}
     >
-      <form onSubmit={handleSubmit} className="space-y-6" noValidate aria-describedby={error ? 'forgot-error' : undefined}>
+      <form
+        onSubmit={handleSubmit}
+        className="space-y-6"
+        noValidate
+        aria-describedby={error ? 'forgot-error' : undefined}
+      >
         {error && (
           <Alert id="forgot-error" variant="destructive">
             <AlertCircle className="size-4" aria-hidden="true" />
@@ -111,7 +116,10 @@ export function ForgotPasswordForm({ onSubmit, loading, error, success, onRetry 
             spellCheck={false}
             placeholder="prenom.nom@onssa.gov.ma"
             value={email}
-            onChange={e => setEmail(e.target.value)}
+            onChange={e => {
+              setEmail(e.target.value);
+              if (fieldError) setFieldError(undefined);
+            }}
             disabled={loading}
           />
         </FormField>

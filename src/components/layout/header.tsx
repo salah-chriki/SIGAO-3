@@ -10,7 +10,7 @@ import { PAGE_GUTTER, PAGE_WIDTH } from '@/lib/page-frames';
 import { NotificationsPopover } from './notifications-popover';
 import { AlertsPopover } from './alerts-popover';
 import { useAuthStore } from '@/stores/auth-store';
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { Button } from '@/components/ui/button';
 import { hasUserPermission } from '@/lib/user-permissions';
 
@@ -101,6 +101,8 @@ export function Header() {
   const { user } = useAuthStore();
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
 
+  const menuButton = useRef<HTMLButtonElement>(null);
+
   // Close mobile menu on route change
   useEffect(() => {
     setIsMobileMenuOpen(false);
@@ -124,42 +126,29 @@ export function Header() {
     return true;
   });
 
-  // Six sections (Admin) don't fit next to the search box and the account name on a laptop: their labels then
-  // appear from xl instead of lg, and the search box from 2xl instead of xl. Nothing wraps or gets cut off.
+  // Prioritize readable destinations when the account name and search compete for laptop space.
   const manyItems = currentNavItems.length > 4;
-  // Three sections, the search box and the alert and notification buttons leave no room for the account name between
-  // xl and 2xl (it cut off "Suivi processus"): the name shows again from 2xl, it stays in the account menu meanwhile.
   const crowded = currentNavItems.length >= 3;
 
-  const NavContent = () =>
-    currentNavItems.map(item => {
-      const active = isActive(item.href, pathname);
-      return (
-        <TransitionLink
-          key={item.href}
-          href={item.href}
-          aria-current={active ? 'page' : undefined}
-          title={item.label}
-          className={cn(
-            'flex items-center gap-2 rounded-md border-b-2 border-transparent px-3 py-2 text-sm font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground whitespace-nowrap',
-            active &&
-              'rounded-b-none border-primary bg-primary-subtle text-primary-text hover:bg-primary-subtle hover:text-primary-text'
-          )}
-        >
-          <item.icon className="h-4 w-4" aria-hidden="true" />
-          {/* Icon-only between md and lg, but the label stays available to screen readers (WCAG 2.4.4) */}
-          {/* not-sr-only resets white-space, which let the labels wrap onto two lines: set it again */}
-          <span
-            className={cn(
-              'sr-only',
-              manyItems ? 'xl:not-sr-only xl:whitespace-nowrap' : 'lg:not-sr-only lg:whitespace-nowrap'
-            )}
-          >
-            {item.label}
-          </span>
-        </TransitionLink>
-      );
-    });
+  const navLinks = currentNavItems.map(item => {
+    const active = isActive(item.href, pathname);
+    return (
+      <TransitionLink
+        key={item.href}
+        href={item.href}
+        aria-current={active ? 'page' : undefined}
+        title={item.label}
+        className={cn(
+          'flex items-center gap-2 rounded-md border-b-2 border-transparent px-3 py-2 text-sm font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground whitespace-nowrap',
+          active &&
+            'rounded-b-none border-primary bg-primary-subtle text-primary-text hover:bg-primary-subtle hover:text-primary-text'
+        )}
+      >
+        <item.icon className="h-4 w-4" aria-hidden="true" />
+        <span>{item.label}</span>
+      </TransitionLink>
+    );
+  });
 
   return (
     <>
@@ -170,22 +159,38 @@ export function Header() {
       >
         Aller au contenu principal
       </a>
-      <header className="sticky top-0 z-40 border-b bg-card backdrop-blur supports-[backdrop-filter]:bg-card no-print">
-        <div className={cn(PAGE_WIDTH, PAGE_GUTTER, 'flex h-16 items-center gap-4')}>
+      <header
+        onKeyDown={event => {
+          if (event.key === 'Escape' && isMobileMenuOpen) {
+            setIsMobileMenuOpen(false);
+            menuButton.current?.focus();
+          }
+        }}
+        className="sticky top-0 z-40 border-b bg-card backdrop-blur supports-[backdrop-filter]:bg-card no-print"
+      >
+        <div className={cn(PAGE_WIDTH, PAGE_GUTTER, 'flex h-16 items-center gap-2 sm:gap-4')}>
           <TransitionLink
             href="/dashboard"
             className="flex items-center gap-2 transition-opacity hover:opacity-80"
             aria-label="ONSSA — Tableau de bord"
           >
-            <Image src="/images/onssa.png" alt="" width={110} height={110} className="object-contain" priority />
+            <Image
+              src="/images/onssa.png"
+              alt=""
+              width={110}
+              height={110}
+              className="w-20 object-contain sm:w-28"
+              priority
+            />
           </TransitionLink>
 
           {/* Main Navigation */}
           {currentNavItems.length > 0 && (
-            <nav aria-label="Navigation principale" className="hidden min-w-0 items-center overflow-hidden md:flex">
-              <div className="flex items-center gap-1">
-                <NavContent />
-              </div>
+            <nav
+              aria-label="Navigation principale"
+              className={cn('hidden min-w-0 items-center', manyItems ? 'xl:flex' : 'lg:flex')}
+            >
+              <div className="flex items-center gap-1">{navLinks}</div>
             </nav>
           )}
 
@@ -195,14 +200,17 @@ export function Header() {
             )}
             <AlertsPopover />
             <NotificationsPopover />
-            <AccountMenu nameClassName={crowded ? 'xl:hidden 2xl:block' : undefined} />
+            <AccountMenu
+              nameClassName={manyItems ? 'lg:hidden 3xl:block' : crowded ? 'lg:hidden 2xl:block' : undefined}
+            />
 
             {/* Mobile Menu Button */}
             {currentNavItems.length > 0 && (
               <Button
                 variant="ghost"
                 size="sm"
-                className="md:hidden"
+                ref={menuButton}
+                className={manyItems ? 'xl:hidden' : 'lg:hidden'}
                 onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
                 aria-label={isMobileMenuOpen ? 'Fermer le menu' : 'Ouvrir le menu'}
                 aria-expanded={isMobileMenuOpen}
@@ -213,6 +221,7 @@ export function Header() {
                 ) : (
                   <Menu className="h-5 w-5" aria-hidden="true" />
                 )}
+                <span className="hidden sm:inline">Menu</span>
               </Button>
             )}
           </div>
@@ -223,7 +232,10 @@ export function Header() {
           <nav
             id="mobile-navigation"
             aria-label="Navigation principale"
-            className="md:hidden border-t bg-muted-subtle px-4 py-2"
+            className={cn(
+              'max-h-[calc(100dvh-4rem)] overflow-y-auto border-t bg-muted-subtle px-4 py-2',
+              manyItems ? 'xl:hidden' : 'lg:hidden'
+            )}
           >
             <div className="flex flex-col space-y-1">
               {currentNavItems.map(item => {
@@ -232,6 +244,7 @@ export function Header() {
                   <TransitionLink
                     key={item.href}
                     href={item.href}
+                    onClick={() => setIsMobileMenuOpen(false)}
                     aria-current={active ? 'page' : undefined}
                     className={cn(
                       'flex items-center gap-3 rounded-md border-l-2 border-transparent px-3 py-3 text-base font-medium text-muted-foreground transition-colors hover:bg-card hover:text-foreground',

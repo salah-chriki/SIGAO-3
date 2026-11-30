@@ -105,7 +105,7 @@ const EDITORS_BY_STAGE: Record<ProjectStage, string> = {
 const FROZEN_STAGES: ProjectStage[] = ['EXECUTION', 'RECEPTION', 'LIQUIDATION', 'CLOSED'];
 
 /** A file is a line of its piece, not a grey box inside the piece's box (a failed one keeps its red fill). */
-const FLAT_ROW = 'bg-transparent px-0 py-1.5';
+const FLAT_ROW = 'bg-transparent px-0 py-2';
 
 /** From this many documents on, a search field helps find one (fewer fit on a screen and are found by eye). */
 const SEARCH_FROM = 6;

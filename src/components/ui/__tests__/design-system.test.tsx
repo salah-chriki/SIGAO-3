@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { render, screen, fireEvent, waitFor, within } from '@testing-library/react';
 import { FormField } from '../form-field';
 import { Input } from '../input';
+import { SearchableSelect } from '../searchable-select';
 import { DataTable, type DataTableColumn } from '../data-table';
 import { DecisionDialog } from '../decision-dialog';
 import { PageHeader } from '../page-header';
@@ -55,6 +56,29 @@ describe('FormField', () => {
       </FormField>
     );
     expect(screen.getByRole('button', { name: 'Projet' })).toHaveAttribute('aria-invalid', 'true');
+  });
+});
+
+describe('SearchableSelect', () => {
+  it('Enter picks the matching project and leaves the filter alone when the query has no match', () => {
+    const onChange = vi.fn();
+    render(
+      <SearchableSelect
+        value="all"
+        leading={{ value: 'all', label: 'Tous les projets' }}
+        options={[{ value: 'budget', label: 'Étude budgétaire' }]}
+        onChange={onChange}
+      />
+    );
+    fireEvent.click(screen.getByRole('combobox'));
+    const search = screen.getByRole('combobox', { name: 'Rechercher…' });
+    fireEvent.change(search, { target: { value: 'inexistant' } });
+    fireEvent.keyDown(search, { key: 'Enter' });
+    expect(onChange).not.toHaveBeenCalled();
+
+    fireEvent.change(search, { target: { value: 'etude' } });
+    fireEvent.keyDown(search, { key: 'Enter' });
+    expect(onChange).toHaveBeenCalledWith('budget');
   });
 });
 

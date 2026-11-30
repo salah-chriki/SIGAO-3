@@ -113,7 +113,12 @@ export default function LoginForm({ from }: LoginFormProps) {
         </>
       }
     >
-      <form onSubmit={handleLogin} className="space-y-6" noValidate aria-describedby={error ? 'login-error' : undefined}>
+      <form
+        onSubmit={handleLogin}
+        className="space-y-6"
+        noValidate
+        aria-describedby={error ? 'login-error' : undefined}
+      >
         {error && (
           <Alert id="login-error" variant="destructive" className="animate-in fade-in-50 motion-reduce:animate-none">
             <AlertCircle className="size-4" aria-hidden="true" />
@@ -131,7 +136,11 @@ export default function LoginForm({ from }: LoginFormProps) {
             spellCheck={false}
             placeholder="prenom.nom@onssa.gov.ma"
             value={email}
-            onChange={e => setEmail(e.target.value)}
+            onChange={e => {
+              setEmail(e.target.value);
+              setError(null);
+              if (fieldErrors.email) setFieldErrors(previous => ({ ...previous, email: undefined }));
+            }}
             disabled={isPending}
           />
         </FormField>
@@ -141,7 +150,11 @@ export default function LoginForm({ from }: LoginFormProps) {
             name="password"
             autoComplete="current-password"
             value={password}
-            onChange={e => setPassword(e.target.value)}
+            onChange={e => {
+              setPassword(e.target.value);
+              setError(null);
+              if (fieldErrors.password) setFieldErrors(previous => ({ ...previous, password: undefined }));
+            }}
             disabled={isPending}
           />
         </FormField>

@@ -75,7 +75,7 @@ export function PageLoader() {
       aria-valuemax={100}
       aria-valuenow={visible ? Math.round(Math.min(progress, 100)) : undefined}
       className={cn(
-        'pointer-events-none fixed inset-x-0 top-0 z-[90] h-[3px] transition-opacity ease-out',
+        'pointer-events-none fixed inset-x-0 top-0 z-[90] h-1 transition-opacity ease-out',
         visible ? 'opacity-100' : 'opacity-0'
       )}
       style={{
@@ -87,7 +87,7 @@ export function PageLoader() {
         className={cn(
           'relative h-full origin-left bg-primary',
           // No width animation when resetting to 0, so the next load starts from the left, not backwards
-          phase === 'idle' ? 'transition-none' : 'transition-[width] ease-out motion-reduce:transition-none'
+          phase === 'idle' ? 'transition-none' : 'transition-width ease-out motion-reduce:transition-none'
         )}
         style={{
           width: `${Math.min(progress, 100)}%`,

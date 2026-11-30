@@ -31,3 +31,12 @@ export const DAO_PAGE_FRAME =
   'mx-auto w-full max-w-page px-4 sm:px-12 lg:px-14 3xl:px-18 flex-1 space-y-6 py-4 md:space-y-8 md:py-6 lg:py-8';
 
 export const NEW_DAO_PAGE_FRAME = DAO_PAGE_FRAME;
+
+// Keep labels and counts readable when there is too little room for one row.
+export const DAO_TAB_COLUMNS: Record<number, string> = {
+  2: 'grid-cols-2',
+  3: 'grid-cols-2 min-[420px]:grid-cols-3',
+  4: 'grid-cols-2 sm:grid-cols-4',
+  5: 'grid-cols-2 min-[420px]:grid-cols-3 md:grid-cols-5',
+  6: 'grid-cols-2 min-[420px]:grid-cols-3 lg:grid-cols-6',
+};

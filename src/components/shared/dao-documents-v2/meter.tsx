@@ -9,7 +9,7 @@ export function Meter({ value, max, className }: { value: number; max: number; c
   return (
     <div className={cn('h-1.5 w-full max-w-xs overflow-hidden rounded-full bg-muted', className)} aria-hidden>
       <div
-        className={cn('h-full rounded-full transition-[width]', ratio === 1 ? 'bg-success' : 'bg-primary')}
+        className={cn('h-full rounded-full transition-width', ratio === 1 ? 'bg-success' : 'bg-primary')}
         style={{ width: `${ratio * 100}%` }}
       />
     </div>

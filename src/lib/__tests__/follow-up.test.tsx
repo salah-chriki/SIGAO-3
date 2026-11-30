@@ -77,8 +77,9 @@ describe('HolderCell', () => {
   it('flags a wait past the thresholds and says them', () => {
     render(<HolderCell followUp={followUp([hold({ workingDays: 20, level: 'critical' })])} role="SM" />);
     expect(screen.getByText('Vous')).toBeInTheDocument();
-    const badge = screen.getByText('depuis 20 j. ouvrés');
-    expect(badge.closest('[title]')?.getAttribute('title')).toContain('seuils par défaut');
+    expect(screen.getByText('Bloqué')).toBeVisible();
+    const duration = screen.getByText('depuis 20 j. ouvrés');
+    expect(duration.closest('[title]')?.getAttribute('title')).toContain('seuils par défaut');
   });
 
   it('shows nothing for a dossier out of the workflow', () => {

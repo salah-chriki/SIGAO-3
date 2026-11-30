@@ -17,7 +17,6 @@ import React, { useId, useMemo, useState } from 'react';
 import {
   CheckCircle,
   ChevronDown,
-  ChevronRight,
   Circle,
   CircleDot,
   History,
@@ -151,14 +150,14 @@ function StageRow({
 
   const body = (
     <>
-      <Icon className={cn('mt-0.5 h-4 w-4 shrink-0', iconClass)} aria-hidden="true" />
+      <Icon className={cn('mt-1 h-4 w-4 shrink-0', iconClass)} aria-hidden="true" />
       <span className="flex min-w-0 flex-1 flex-wrap items-baseline gap-x-2">
         <span className={cn('break-words', text, stage.status === 'not_reached' && 'line-through')}>
           {name}
           <span className="sr-only">, {sr}</span>
         </span>
         {(meta || returns > 0) && (
-          <span className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-muted-foreground">
+          <span className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground">
             {meta && <span className="tabular-nums">{meta}</span>}
             {returns > 0 && (
               <span
@@ -173,7 +172,7 @@ function StageRow({
         )}
       </span>
       {clickable && (
-        <span className="mt-0.5 inline-flex shrink-0 items-center gap-1 text-xs tabular-nums text-muted-foreground group-hover:text-primary-text">
+        <span className="mt-1 inline-flex shrink-0 items-center gap-1 text-xs tabular-nums text-muted-foreground group-hover:text-primary-text">
           <History className="h-3.5 w-3.5" aria-hidden="true" />
           {stage.eventCount}
           <span className="sr-only">{stage.eventCount > 1 ? ' actions' : ' action'} : voir dans l’historique</span>
@@ -392,23 +391,15 @@ export function LifecycleTracker({
     const nextStage = index >= 0 && index < journey.stages.length - 1 ? journey.stages[index + 1].stage : null;
 
     return (
-      <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground w-full">
-        {prevStage && (
-          <>
-            <CheckCircle className="h-3 w-3 text-success shrink-0" aria-hidden="true" />
-            <span className="truncate">{STAGE_DISPLAY_NAMES[prevStage]}</span>
-            <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />
-          </>
-        )}
-        <CircleDot className="h-3 w-3 text-primary shrink-0" aria-hidden="true" />
-        <span className="font-semibold text-primary-text truncate">{STAGE_DISPLAY_NAMES[currentStage]}</span>
-        {nextStage && (
-          <>
-            <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />
-            <Circle className="h-3 w-3 shrink-0" aria-hidden="true" />
-            <span className="truncate">{STAGE_DISPLAY_NAMES[nextStage]}</span>
-          </>
-        )}
+      <div className="space-y-1 text-sm">
+        <p className="font-semibold text-primary-text">
+          <span className="sr-only">Étape actuelle · </span>
+          {STAGE_DISPLAY_NAMES[currentStage]}
+        </p>
+        <div className="flex flex-wrap gap-x-3 gap-y-1 text-xs text-muted-foreground">
+          {prevStage && <span>Avant · {STAGE_DISPLAY_NAMES[prevStage]}</span>}
+          {nextStage && <span>Suite · {STAGE_DISPLAY_NAMES[nextStage]}</span>}
+        </div>
       </div>
     );
   }
@@ -461,7 +452,7 @@ export function LifecycleTracker({
         </ol>
 
         {(reworked > 0 || onSelectStage || (journey.endsAtContracting && !journey.closed)) && (
-          <ul className="space-y-0.5 text-xs text-muted-foreground">
+          <ul className="space-y-1 text-xs text-muted-foreground">
             {reworked > 0 && (
               <li className="flex items-start gap-2">
                 <RotateCcw className="mt-px h-3.5 w-3.5 shrink-0" aria-hidden="true" />

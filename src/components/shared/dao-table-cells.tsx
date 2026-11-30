@@ -256,14 +256,12 @@ export function HolderCell({ followUp, role }: { followUp: FollowUp; role?: stri
       {longest.kind === 'legal' ? (
         <span className="whitespace-nowrap text-xs text-muted-foreground">{holdDuration(longest)}</span>
       ) : longest.level !== 'normal' ? (
-        <StatusBadge
-          tone={longest.level === 'critical' ? 'danger' : 'warning'}
-          icon={null}
-          className="text-xs"
-          title={`${LEVEL_LABELS[longest.level]} · ${thresholdText(longest)}`}
-        >
-          {holdDuration(longest)}
-        </StatusBadge>
+        <div className="flex flex-wrap items-center gap-1" title={thresholdText(longest)}>
+          <StatusBadge tone={longest.level === 'critical' ? 'danger' : 'warning'} icon={null} className="text-xs">
+            {LEVEL_LABELS[longest.level]}
+          </StatusBadge>
+          <span className="text-xs text-muted-foreground">{holdDuration(longest)}</span>
+        </div>
       ) : (
         <span className="whitespace-nowrap text-xs text-muted-foreground">{holdDuration(longest)}</span>
       )}

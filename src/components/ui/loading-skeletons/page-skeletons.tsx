@@ -6,7 +6,7 @@ import { STAGES } from '@/lib/organization';
 import { Card, CardContent, CardHeader } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
 import { LoadingRegion } from './loading-region';
-import { PAGE_STACK } from '@/lib/page-frames';
+import { DAO_TAB_COLUMNS, PAGE_STACK } from '@/lib/page-frames';
 import {
   CardTitleSkeleton,
   ChartCardSkeleton,
@@ -568,14 +568,14 @@ export type DaoPanel = 'action' | 'dossier';
 
 /** The DAO tab bar (DaoTabsList): the muted strip, one cell per tab, the first one selected */
 function DaoTabsSkeleton({ tabs }: { tabs: number }) {
-  const columns = { 3: 'grid-cols-3', 4: 'grid-cols-4' }[tabs] ?? 'grid-cols-4';
+  const columns = DAO_TAB_COLUMNS[tabs] ?? 'grid-cols-2';
   return (
     <div className={cn('grid min-h-10 w-full gap-1 rounded-md bg-muted p-1', columns)}>
       {Array.from({ length: tabs }).map((_, i) => (
         <div
           key={i}
           className={cn(
-            'flex h-8 items-center justify-center rounded-sm',
+            'flex h-10 items-center justify-center rounded-sm',
             i === 0 && 'bg-card shadow-sm ring-1 ring-input'
           )}
         >
@@ -866,46 +866,26 @@ function ProfileField({ value = 'w-40', pill = false }: { value?: string; pill?:
   );
 }
 
-/**
- * /profile: header with "Changer le mot de passe", the identity card (avatar, name, role, e-mail and direction) and
- * the account card (four fields in two columns, then the project accesses). The layout keeps it within max-w-6xl.
- */
+/** Account details and project access below the password action. */
 export function ProfilePageSkeleton() {
   return (
     <LoadingRegion label="Chargement de votre profil" className={PAGE_STACK}>
       <PageHeaderSkeleton actions={['w-56']} />
-      <div className="flex flex-col gap-6 md:flex-row md:items-start">
-        <Card className="flex-shrink-0 md:w-1/3">
-          <CardHeader className="flex flex-col items-center">
-            <Skeleton className="mb-4 size-24 rounded-full" />
-            <Skeleton className="my-1 h-5 w-56 max-w-full" />
-            <Skeleton className="my-0.5 h-4 w-28 rounded-full" />
-          </CardHeader>
-          <CardContent className="space-y-3">
-            {['w-48', 'w-24'].map(width => (
-              <div key={width} className="flex items-center gap-2">
-                <Skeleton className="size-4 shrink-0" />
-                <Skeleton className={cn('my-0.5 h-4 rounded-full', width)} />
-              </div>
-            ))}
-          </CardContent>
-        </Card>
-        <Card className="min-w-0 flex-1">
-          <CardTitleSkeleton title="w-52" description={false} />
-          <CardContent className="space-y-8">
-            <div className="grid grid-cols-1 gap-x-6 gap-y-4 sm:grid-cols-2">
-              <ProfileField value="w-48" />
-              <ProfileField value="w-52" />
-              <ProfileField value="w-40" />
-              <ProfileField pill />
-            </div>
-            <div className="space-y-2">
-              <Skeleton className="my-1 h-4 w-36 rounded-full" />
-              <Skeleton className="my-0.5 h-4 w-96 max-w-full rounded-full" />
-            </div>
-          </CardContent>
-        </Card>
-      </div>
+      <Card className="max-w-4xl">
+        <CardTitleSkeleton title="w-52" description={false} />
+        <CardContent className="space-y-8">
+          <div className="grid grid-cols-1 gap-x-6 gap-y-4 sm:grid-cols-2">
+            <ProfileField value="w-48" />
+            <ProfileField value="w-52" />
+            <ProfileField value="w-40" />
+            <ProfileField pill />
+          </div>
+          <div className="space-y-2">
+            <Skeleton className="my-1 h-4 w-36 rounded-full" />
+            <Skeleton className="my-0.5 h-4 w-96 max-w-full rounded-full" />
+          </div>
+        </CardContent>
+      </Card>
     </LoadingRegion>
   );
 }
@@ -1063,7 +1043,7 @@ export function WorkCalendarPageSkeleton() {
 export function BottlenecksPageSkeleton() {
   return (
     <LoadingRegion label="Chargement du rapport" className={PAGE_STACK}>
-      <PageHeaderSkeleton actions={['w-40', 'w-40']} />
+      <PageHeaderSkeleton />
       {[6, 5, 8].map((rows, i) => (
         <Card key={i}>
           <CardTitleSkeleton title="w-72" />

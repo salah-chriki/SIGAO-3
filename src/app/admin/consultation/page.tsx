@@ -193,7 +193,7 @@ function ConsultationReviewPage() {
     <div className={PAGE_STACK}>
       <PageHeader
         title="Contributions à la consultation"
-        description="Les besoins et remarques envoyés par les services avant la mise en production. Une contribution ne modifie jamais l’application : « Retenu comme exigence » qualifie un besoin à traiter."
+        description="Examinez les propositions des services. Le statut « Retenu comme exigence » indique un besoin à traiter."
         breadcrumbs={[{ label: 'Consultation SIGAO', href: '/consultation' }, { label: 'Contributions' }]}
         actions={
           <>

@@ -45,7 +45,7 @@ function ConsultationPage() {
     <div className={PAGE_STACK}>
       <PageHeader
         title="Consultation SIGAO"
-        description="Vos besoins et vos remarques avant la mise en production : circuit de validation, informations, documents, fonctionnalités, suivi des délais et ergonomie."
+        description="Signalez une difficulté ou proposez une amélioration avant la mise en production."
         actions={
           questionnaire?.canReview ? (
             <Button asChild variant="outline">

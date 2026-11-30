@@ -167,7 +167,7 @@ export function Preparing({ label, progress }: { label: string; progress?: numbe
       </p>
       {pct !== null && pct < 100 && (
         <div className="h-1.5 w-full max-w-xs overflow-hidden rounded-full bg-muted" aria-hidden>
-          <div className="h-full rounded-full bg-primary transition-[width]" style={{ width: `${pct}%` }} />
+          <div className="h-full rounded-full bg-primary transition-width" style={{ width: `${pct}%` }} />
         </div>
       )}
     </div>

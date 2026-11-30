@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import { useParams } from 'next/navigation';
+import { daoHome } from '@/lib/dao-navigation';
 import { withAuth } from '@/hooks/withAuth';
 import { useAuthStore } from '@/stores/auth-store';
 import { useProjectStore } from '@/stores/project-store';
@@ -82,7 +83,7 @@ function ParcoursPage() {
       <PageHeader
         back={back}
         breadcrumbs={[
-          { label: 'Appels d’offres', href: '/daos' },
+          daoHome(user?.role),
           { label: reference || 'Dossier', href: `/dao/${id}` },
           { label: 'Parcours' },
         ]}

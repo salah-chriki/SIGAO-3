@@ -79,9 +79,11 @@ export function SearchableSelect({
   }, [open, count, matches.length]);
 
   React.useEffect(() => {
-    if (!open) setQuery('');
-    setActive(0);
-  }, [open, query]);
+    if (!open) {
+      setQuery('');
+      setActive(0);
+    }
+  }, [open]);
 
   const shown = matches.slice(0, count);
   const selected = [leading, ...options].find(o => o?.value === value);
@@ -129,13 +131,24 @@ export function SearchableSelect({
           <ChevronDown className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
         </button>
       </PopoverTrigger>
-      <PopoverContent className="w-[--radix-popover-trigger-width] min-w-64 p-0" align="start">
+      <PopoverContent
+        className="w-[--radix-popover-trigger-width] min-w-64 max-w-[var(--radix-popover-content-available-width)] p-0"
+        align="start"
+      >
         <div className="flex items-center gap-2 border-b px-3">
           <Search className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />
           <input
+            role="combobox"
+            aria-expanded="true"
+            aria-autocomplete="list"
             autoFocus
             value={query}
-            onChange={e => setQuery(e.target.value)}
+            onChange={e => {
+              const text = e.target.value;
+              setQuery(text);
+              // Enter selects the first match. The reset option stays reachable with ArrowUp.
+              setActive(leading && text.trim() ? 1 : 0);
+            }}
             onKeyDown={onKeyDown}
             placeholder={searchPlaceholder}
             aria-label={searchPlaceholder}

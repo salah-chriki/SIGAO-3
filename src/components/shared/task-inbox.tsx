@@ -381,7 +381,7 @@ export function TaskInbox({
                 <div className="min-w-0 flex-1">
                   <DossierLink task={t} clamp="line-clamp-3" />
                 </div>
-                <ChevronRight className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+                <ChevronRight className="mt-1 h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />
               </div>
               <p className="flex flex-wrap items-center gap-2 font-medium">
                 {t.action}

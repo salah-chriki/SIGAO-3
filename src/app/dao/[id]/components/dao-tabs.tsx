@@ -5,6 +5,7 @@ import { useSearchParams } from 'next/navigation';
 import { CalendarClock, ClipboardCheck, FileText, FolderOpen, History, Users, type LucideIcon } from 'lucide-react';
 import { TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { cn } from '@/lib/utils';
+import { DAO_TAB_COLUMNS } from '@/lib/page-frames';
 import type { Project, User } from '@/lib/types';
 import { buildProjectSchedule, overdueCount } from '@/lib/project-timeline';
 import { currentOwners } from './dao-status-strip';
@@ -80,9 +81,6 @@ export function openHistoryAtStage(stage: string) {
   }, 50);
 }
 
-// One row at every width: the labels are short enough, and a 2×2 grid on phones hid which tab was open
-const COLUMNS: Record<number, string> = { 2: 'grid-cols-2', 3: 'grid-cols-3', 4: 'grid-cols-4', 5: 'grid-cols-5' };
-
 /** What each tab shows next to its name: is it the user's turn, how many milestones are late, how many events */
 function useTabHints(project?: Project, user?: User) {
   return useMemo(() => {
@@ -114,11 +112,11 @@ export function DaoTabsList({
 }) {
   const hints = useTabHints(project, user);
   return (
-    <TabsList id={DAO_TABS_ID} className={cn('grid h-auto w-full scroll-mt-4', COLUMNS[tabs.length] ?? 'grid-cols-2')}>
+    <TabsList aria-label="Rubriques du dossier" id={DAO_TABS_ID} className={cn('grid h-auto w-full scroll-mt-20', DAO_TAB_COLUMNS[tabs.length] ?? 'grid-cols-2')}>
       {tabs.map(tab => {
         const { label, icon: Icon } = DAO_TABS[tab];
         return (
-          <TabsTrigger key={tab} value={tab} className="min-w-0 gap-2 px-1 text-xs sm:px-3 sm:text-sm">
+          <TabsTrigger key={tab} value={tab} className="min-h-10 min-w-0 gap-1 px-1 text-sm sm:px-2">
             <Icon className="hidden h-4 w-4 shrink-0 sm:block" aria-hidden="true" />
             <span className="truncate">{label}</span>
             {/* The spaces keep the accessible name readable: "Historique 20 événements" */}

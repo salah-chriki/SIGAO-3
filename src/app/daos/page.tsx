@@ -166,7 +166,7 @@ const DaoCard = memo(function DaoCard({ p, waiting, role }: { p: ProjectSummary;
   return (
     <li className="space-y-2 rounded-md border p-4 text-sm">
       <div className="flex flex-wrap items-start justify-between gap-2">
-        <Reference value={p.dao.reference} className="text-muted-foreground" />
+        {p.dao.reference && <Reference value={p.dao.reference} className="text-muted-foreground" />}
         <StageBadge stage={p.stage} contracted={!!p.followUp?.contracted} />
       </div>
       <TransitionLink
@@ -180,29 +180,50 @@ const DaoCard = memo(function DaoCard({ p, waiting, role }: { p: ProjectSummary;
           <dt className="text-xs text-muted-foreground">Chez</dt>
           <dd>{p.followUp ? <HolderCell followUp={p.followUp} role={role} /> : <WaitingCell waiting={waiting} />}</dd>
         </div>
-        <div>
-          <dt className="text-xs text-muted-foreground">Budget (MAD)</dt>
-          <dd className="font-semibold tabular-nums">{formatAmount(p.dao.estimatedBudget)}</dd>
-        </div>
-        <div>
-          <dt className="text-xs text-muted-foreground">Direction / Division</dt>
-          <dd>
-            <OrgUnit direction={p.directionAbbreviation} division={p.divisionAbbreviation} />
-          </dd>
-        </div>
-        <div>
-          <dt className="text-xs text-muted-foreground">Lancement prévu</dt>
-          <dd>
-            <LaunchDate stage={p.stage} date={p.dao.expectedLaunchDate} />
-          </dd>
-        </div>
+        {p.followUp?.stageEnteredAt && !p.followUp.finished && (
+          <div>
+            <dt className="text-xs text-muted-foreground">Arrivé à l’étape</dt>
+            <dd>
+              <ArrivalCell followUp={p.followUp} />
+            </dd>
+          </div>
+        )}
       </dl>
-      {/* The project, like the table's « Projet » column (the initiator was dropped from the list) */}
-      {p.projectMaster && (
-        <p className="line-clamp-2 text-xs text-muted-foreground" title={p.projectMaster.title}>
-          Projet : {p.projectMaster.title}
-        </p>
-      )}
+      <details className="border-t pt-2">
+        <summary className="cursor-pointer font-medium text-primary-text">Détails du dossier</summary>
+        <dl className="mt-2 grid grid-cols-2 gap-x-4 gap-y-2">
+          {p.lastAction && (
+            <div className="col-span-2">
+              <dt className="text-xs text-muted-foreground">Dernière action</dt>
+              <dd>
+                <LastActionCell action={p.lastAction} />
+              </dd>
+            </div>
+          )}
+          <div>
+            <dt className="text-xs text-muted-foreground">Budget (MAD)</dt>
+            <dd className="font-semibold tabular-nums">{formatAmount(p.dao.estimatedBudget)}</dd>
+          </div>
+          <div>
+            <dt className="text-xs text-muted-foreground">Direction / Division</dt>
+            <dd>
+              <OrgUnit direction={p.directionAbbreviation} division={p.divisionAbbreviation} />
+            </dd>
+          </div>
+          <div>
+            <dt className="text-xs text-muted-foreground">Lancement prévu</dt>
+            <dd>
+              <LaunchDate stage={p.stage} date={p.dao.expectedLaunchDate} />
+            </dd>
+          </div>
+        </dl>
+        {/* The project, like the table's « Projet » column (the initiator was dropped from the list) */}
+        {p.projectMaster && (
+          <p className="line-clamp-2 text-xs text-muted-foreground" title={p.projectMaster.title}>
+            Projet : {p.projectMaster.title}
+          </p>
+        )}
+      </details>
     </li>
   );
 });
@@ -557,9 +578,7 @@ function ServerPagedDaosPage({ viewSwitch }: { viewSwitch?: ReactNode }) {
 
   // The same name as the menu entry for every role, so the page is where the menu said it would be
   const pageTitle = 'Appels d’offres';
-  const pageDescription = isSt
-    ? 'Les appels d’offres de vos directions et divisions, du plus récent au plus ancien.'
-    : 'Tous les appels d’offres, du plus récent au plus ancien. Utilisez les filtres pour affiner la liste.';
+  const pageDescription = isSt ? 'Dossiers de vos directions et divisions.' : undefined;
 
   if (!result && loading) {
     // With the "Liste" / "Par étape" switch, the real header stays on screen while the list loads, so moving between
@@ -580,7 +599,7 @@ function ServerPagedDaosPage({ viewSwitch }: { viewSwitch?: ReactNode }) {
   if (error && !result) {
     return (
       <div className={PAGE_STACK}>
-        <PageHeader title={pageTitle} description="Une erreur est survenue lors du chargement." />
+        <PageHeader title={pageTitle} />
         <LoadError title="La liste des appels d’offres n’a pas pu être chargée" onRetry={() => setReload(n => n + 1)} />
       </div>
     );
@@ -642,7 +661,8 @@ function ServerPagedDaosPage({ viewSwitch }: { viewSwitch?: ReactNode }) {
               <Input
                 id="search-filter"
                 type="search"
-                placeholder="Titre, référence, initiateur, projet…"
+                placeholder="Titre, référence…"
+                aria-description="Recherche par titre, référence, initiateur ou projet."
                 value={filters.search}
                 onChange={e => setFilter('search', e.target.value)}
               />
@@ -853,7 +873,7 @@ function ServerPagedDaosPage({ viewSwitch }: { viewSwitch?: ReactNode }) {
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value={NO_SORT}>Les plus récents d’abord (par défaut)</SelectItem>
+                    <SelectItem value={NO_SORT}>Plus récents d’abord</SelectItem>
                     <SelectItem value="creation">{DAO_SORTS.creation.menu[0]}</SelectItem>
                     {DAO_SORT_KEYS.filter(key => key !== 'creation').flatMap(key => [
                       <SelectItem key={key} value={key}>

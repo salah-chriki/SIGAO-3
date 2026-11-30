@@ -445,7 +445,7 @@ export function ExcelPreview({
           <div
             role="group"
             aria-label="Colonnes"
-            className="flex shrink-0 items-center gap-0.5 border-l px-1 text-xs text-muted-foreground"
+            className="flex shrink-0 items-center gap-1 border-l px-1 text-xs text-muted-foreground"
           >
             <Button
               size="icon"
@@ -459,7 +459,7 @@ export function ExcelPreview({
             >
               <ChevronLeft />
             </Button>
-            <span className="min-w-[4.5rem] whitespace-nowrap text-center tabular-nums" aria-live="polite">
+            <span className="min-w-18 whitespace-nowrap text-center tabular-nums" aria-live="polite">
               <span className="sr-only">Colonnes affichées : </span>
               {columns.first === columns.last
                 ? columnName(columns.first)

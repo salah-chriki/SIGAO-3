@@ -46,6 +46,7 @@ export default {
       lg: '0 12px 24px -6px rgb(16 24 40 / 0.14), 0 4px 8px -4px rgb(16 24 40 / 0.08)',
     },
     extend: {
+      transitionProperty: { width: 'width' },
       screens: {
         // Content stops widening here (see src/lib/page-frames.ts)
         '3xl': '2036px',

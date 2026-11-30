@@ -362,11 +362,8 @@ function Progress({ steps, position }: { steps: QuestionnaireStep[]; position: n
   const current = Math.min(Math.max(position, 0), total);
   const label = position === 0 ? 'Introduction' : position > steps.length ? 'Récapitulatif' : steps[position - 1].title;
   return (
-    <nav aria-label="Progression du questionnaire" className="space-y-3">
-      <div className="flex items-baseline justify-between gap-4 text-sm">
-        <p className="font-medium">{position === 0 ? 'Introduction' : `Étape ${current} sur ${total} · ${label}`}</p>
-        <p className="shrink-0 text-muted-foreground">{Math.round((current / total) * 100)} %</p>
-      </div>
+    <section aria-label="Progression du questionnaire" className="space-y-3">
+      <p className="text-sm font-medium">{position === 0 ? 'Introduction' : `Étape ${current} sur ${total} · ${label}`}</p>
       <div
         role="progressbar"
         aria-label="Avancement"
@@ -381,19 +378,25 @@ function Progress({ steps, position }: { steps: QuestionnaireStep[]; position: n
           style={{ width: `${(current / total) * 100}%` }}
         />
       </div>
-      <ol className="hidden flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground lg:flex">
-        {[...steps.map(s => s.title), 'Récapitulatif'].map((title, i) => (
-          <li
-            key={title}
-            aria-current={i + 1 === position ? 'step' : undefined}
-            className={cn(i + 1 === position && 'font-semibold text-foreground', i + 1 < position && 'text-foreground')}
-          >
-            {i + 1 < position && <CheckCircle2 className="mr-1 inline size-3 text-success" aria-hidden="true" />}
-            {i + 1}. {title}
-          </li>
-        ))}
-      </ol>
-    </nav>
+      <details className="text-sm">
+        <summary className="cursor-pointer font-medium text-primary-text">Étapes du questionnaire</summary>
+        <ol className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-muted-foreground">
+          {[...steps.map(s => s.title), 'Récapitulatif'].map((title, i) => (
+            <li
+              key={title}
+              aria-current={i + 1 === position ? 'step' : undefined}
+              className={cn(
+                i + 1 === position && 'font-semibold text-foreground',
+                i + 1 < position && 'text-foreground'
+              )}
+            >
+              {i + 1 < position && <CheckCircle2 className="mr-1 inline size-3 text-success" aria-hidden="true" />}
+              {i + 1}. {title}
+            </li>
+          ))}
+        </ol>
+      </details>
+    </section>
   );
 }
 

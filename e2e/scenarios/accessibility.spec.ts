@@ -51,10 +51,13 @@ test.describe('Accessibility (axe, WCAG 2.1 AA)', () => {
   test('a DAO detail page, first dossier of the SM list', async ({ asRole }, testInfo) => {
     const { page } = await asRole('SM');
     await page.goto('/daos');
-    const firstDossier = page.locator('a[href^="/dao/"]').first();
-    test.skip(!(await firstDossier.count()), 'no dossier visible to this SM user');
+    const firstDossier = page.locator('main a[href^="/dao/"]:visible').first();
+    const empty = page.getByText('Aucun appel d’offres', { exact: true });
+    await expect(firstDossier.or(empty).first()).toBeVisible();
+    test.skip(await empty.isVisible(), 'no dossier visible to this SM user');
     await firstDossier.click();
     await expect(page).toHaveURL(/\/dao\/[^/]+$/);
+    await expect(page.getByRole('tablist', { name: 'Rubriques du dossier' })).toBeVisible();
     await expectNoNewA11yViolations(page, 'sm/dao-detail', testInfo);
   });
 });

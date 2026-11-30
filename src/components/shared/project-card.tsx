@@ -19,9 +19,10 @@ import { formatMAD } from '@/lib/format-amount';
 interface ProjectCardProps {
   project: Project;
   highlight?: boolean;
+  viewerId?: string;
 }
 
-export const ProjectCard = React.memo(function ProjectCard({ project, highlight = false }: ProjectCardProps) {
+export const ProjectCard = React.memo(function ProjectCard({ project, highlight = false, viewerId }: ProjectCardProps) {
   const { directions } = useDirectionStore();
   const { divisions } = useDivisionStore();
 
@@ -37,7 +38,7 @@ export const ProjectCard = React.memo(function ProjectCard({ project, highlight 
 
   return (
     <TransitionLink href={`/dao/${project.id}`} className="block h-full">
-      {/* A clickable card: raised, border darkens on hover. The stage is shown by the tracker below, not by a stripe */}
+      {/* The current stage sits next to the dossier’s identifying information. */}
       <Card
         interactive
         className={cn('group flex h-full flex-col', highlight && 'border-primary ring-2 ring-primary-border')}
@@ -49,7 +50,15 @@ export const ProjectCard = React.memo(function ProjectCard({ project, highlight 
           <CardTitle className="line-clamp-2" title={title}>
             {title}
           </CardTitle>
-          <CardDescription className="break-words">Initié par : {project.initiatorName}</CardDescription>
+          <LifecycleTracker
+            currentStage={project.stage!}
+            history={project.history}
+            variant="compact"
+            contracted={isContracted(project)}
+          />
+          {project.initiatorName && project.initiatorId !== viewerId && (
+            <CardDescription className="break-words">Initié par {project.initiatorName}</CardDescription>
+          )}
         </CardHeader>
         <CardContent className="flex-grow flex flex-col justify-end min-h-0">
           <div className="space-y-4">
@@ -68,19 +77,14 @@ export const ProjectCard = React.memo(function ProjectCard({ project, highlight 
               )}
               {project.dao.expectedLaunchDate && (
                 <div className="flex items-center gap-2 text-muted-foreground">
-                  <Calendar className="h-4 w-4 shrink-0" />
+                  <Calendar className="h-4 w-4 shrink-0" aria-hidden="true" />
+                  <span>Lancement prévu</span>
                   <span className="font-semibold text-foreground">
                     {formatDateTime(project.dao.expectedLaunchDate, 'd MMM yyyy', false)}
                   </span>
                 </div>
               )}
             </div>
-            <LifecycleTracker
-              currentStage={project.stage!}
-              history={project.history}
-              variant="compact"
-              contracted={isContracted(project)}
-            />
             {waitingOn.length > 0 && (
               <div className="flex items-center gap-2 text-xs text-muted-foreground">
                 <UserCheck className="h-3 w-3 shrink-0" aria-hidden="true" />

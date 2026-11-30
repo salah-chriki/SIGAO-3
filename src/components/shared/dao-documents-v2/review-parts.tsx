@@ -274,7 +274,7 @@ export function ReviewDialog({
             {rows.map((r, i) => {
               const title = `${pointName === 'motif' ? 'Motif' : 'Réserve'}${rows.length > 1 ? ` ${i + 1}` : ''}`;
               return (
-                <div key={r.key} className="grid gap-4 rounded-md border bg-muted/30 p-4">
+                <div key={r.key} className="grid gap-4 rounded-md border bg-muted-subtle p-4">
                   {/* what the point says comes first: category and reference only qualify it */}
                   <FormField
                     label={title}
