@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useRef, useState } from 'react';
 import { FileText, ImageIcon, Paperclip, X } from 'lucide-react';
 import {
   Dialog,
@@ -97,12 +97,15 @@ export function PointDialog({
   const summaryRef = useRef<HTMLDivElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
-  useEffect(() => {
+  // Start from the point given each time the dialog opens (or is given another point while open)
+  const [seen, setSeen] = useState({ open, initial });
+  if (seen.open !== open || seen.initial !== initial) {
+    setSeen({ open, initial });
     if (open) {
       setPoint(initial);
       setSubmitted(false);
     }
-  }, [open, initial]);
+  }
 
   if (!point) return null;
   const errors = pointErrors(point, questionnaire);

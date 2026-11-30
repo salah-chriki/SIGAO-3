@@ -13,7 +13,7 @@ export const TOKEN_PAIRS: { fg: string; bg: string; use: string; min: number }[]
   { fg: '--muted-foreground', bg: '--card', use: 'Texte secondaire sur carte', min: 4.5 },
   { fg: '--destructive', bg: '--muted', use: 'Texte d’erreur sur fond gris', min: 4.5 },
   { fg: '--destructive-foreground', bg: '--destructive', use: 'Bouton destructif', min: 4.5 },
-  { fg: '--destructive', bg: '--background', use: "Texte d’erreur", min: 4.5 },
+  { fg: '--destructive', bg: '--background', use: 'Texte d’erreur', min: 4.5 },
   { fg: '--success-foreground', bg: '--success', use: 'Bouton succès', min: 4.5 },
   { fg: '--success', bg: '--background', use: 'Texte succès', min: 4.5 },
   { fg: '--warning-foreground', bg: '--warning', use: 'Bouton / badge plein avertissement', min: 4.5 },
@@ -52,12 +52,14 @@ export function contrastRatio(a: [number, number, number], b: [number, number, n
   return (hi + 0.05) / (lo + 0.05);
 }
 
+const noSubscription = () => () => {};
+
 function useCssVar(name: string) {
-  const [value, setValue] = React.useState('');
-  React.useEffect(() => {
-    setValue(getComputedStyle(document.documentElement).getPropertyValue(name).trim());
-  }, [name]);
-  return value;
+  return React.useSyncExternalStore(
+    noSubscription,
+    () => getComputedStyle(document.documentElement).getPropertyValue(name).trim(),
+    () => ''
+  );
 }
 
 /** Swatches with the contrast measured live from globals.css, so the page can never drift from the code. */

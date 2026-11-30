@@ -1,6 +1,6 @@
 /**
  * The Content-Security-Policy of every page (security audit 2026-11-14). Scripts run only with the per-request nonce
- * that src/middleware.ts generates: Next.js reads it from this header and puts it on its own <script> tags, and
+ * that src/proxy.ts generates: Next.js reads it from this header and puts it on its own <script> tags, and
  * 'strict-dynamic' lets those load the app's chunks. An injected <script> or inline handler does not run, so an XSS
  * bug, should one appear, cannot read the page or act as the signed-in user.
  *

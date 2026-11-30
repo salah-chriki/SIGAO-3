@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState, useMemo, useRef } from 'react';
+import { useHasHydrated } from '@/hooks/use-has-hydrated';
 import { useRouter } from 'next/navigation';
 import { useProjectStore } from '@/stores/project-store';
 import type { Project, Document, Priority, Nature, PassationMode } from '@/lib/types';
@@ -40,6 +41,17 @@ import { FormField } from '@/components/ui/form-field';
 import { DateField, dateFieldError } from '@/components/ui/date-field';
 import { categorizeError } from '@/lib/error-handling';
 import { logger } from '@/lib/logger';
+
+/** The fields a chosen project filled in, to tell the user. */
+interface TakenOver {
+  changed: string[];
+  projectTitle: string;
+}
+
+const takenOverToast = ({ changed, projectTitle }: TakenOver) => ({
+  title: 'Champs repris du projet',
+  description: `${changed.join(', ')} : valeurs de « ${projectTitle} ». Vous pouvez les modifier.`,
+});
 
 function NewDaoPage() {
   const router = useRouter();
@@ -105,11 +117,11 @@ function NewDaoPage() {
   }, [divisionId, divisions]);
 
   // The project's priority, nature, mode and launch date are taken over, and the user is told which fields changed
-  const handleProjectMasterChange = (pmId: string) => {
+  const applyProjectMaster = (pmId: string): TakenOver | null => {
     setProjectMasterId(pmId === 'none' ? undefined : pmId);
-    if (pmId === 'none') return;
+    if (pmId === 'none') return null;
     const pm = projectMasters.find(p => p.id === pmId);
-    if (!pm) return;
+    if (!pm) return null;
     const changed: string[] = [];
     if (pm.priority && pm.priority !== priority) {
       setPriority(pm.priority as Priority);
@@ -128,12 +140,11 @@ function NewDaoPage() {
       setLaunchDate(pmLaunch);
       changed.push('date de lancement');
     }
-    if (changed.length > 0) {
-      toast({
-        title: 'Champs repris du projet',
-        description: `${changed.join(', ')} : valeurs de « ${pm.title} ». Vous pouvez les modifier.`,
-      });
-    }
+    return changed.length > 0 ? { changed, projectTitle: pm.title } : null;
+  };
+  const handleProjectMasterChange = (pmId: string) => {
+    const takenOver = applyProjectMaster(pmId);
+    if (takenOver) toast(takenOverToast(takenOver));
   };
 
   const formValues = { title, description, lots, projectMasterId, launchDate, priority, nature, passationMode };
@@ -315,15 +326,19 @@ function NewDaoPage() {
 
   // Opened from a project's page ("Créer un DAO pour ce projet", ?projet=…): that project is chosen and its values
   // taken over, once the project list has loaded. Read from location (no useSearchParams: the page has no Suspense).
-  const prefilled = useRef(false);
-  useEffect(() => {
-    if (prefilled.current || projectMasterId) return;
+  const hydrated = useHasHydrated();
+  const [prefilled, setPrefilled] = useState(false);
+  const [prefillNotice, setPrefillNotice] = useState<TakenOver | null>(null);
+  if (hydrated && !prefilled && !projectMasterId) {
     const id = new URLSearchParams(window.location.search).get('projet');
-    if (!id || !projectMasters.some(pm => pm.id === id)) return;
-    prefilled.current = true;
-    handleProjectMasterChange(id);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [projectMasters, projectMasterId]);
+    if (id && projectMasters.some(pm => pm.id === id)) {
+      setPrefilled(true);
+      setPrefillNotice(applyProjectMaster(id));
+    }
+  }
+  useEffect(() => {
+    if (prefillNotice) toast(takenOverToast(prefillNotice));
+  }, [prefillNotice, toast]);
   type DaoNewDraft = NonNullable<typeof draft.pending>['value'];
   const restoreDraft = (d: DaoNewDraft) => {
     setTitle(d.title ?? '');

@@ -2,7 +2,7 @@
  * The real JWT lives only in an HttpOnly cookie set by the server (src/app/api/auth/login/route.ts), so a script
  * running in the page (XSS, a compromised dependency) cannot read it. The browser keeps this placeholder instead: an
  * unsigned, JWT-shaped string that carries only the expiry, which is all the client-side session logic needs
- * (isTokenExpired, "is there a session"). The API rejects it; src/middleware.ts swaps in the cookie's token on /api.
+ * (isTokenExpired, "is there a session"). The API rejects it; src/proxy.ts swaps in the cookie's token on /api.
  */
 export const SESSION_COOKIE = 'token';
 

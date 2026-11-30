@@ -598,6 +598,10 @@ export function ExcelPreview({
  * Where a wide sheet's grid is scrolled to: which columns are in view (by their letter in the header row), whether
  * there is more on either side, and a page step that keeps one column of context. `resetKey` changes with the sheet.
  */
+function scrollToStart(el: HTMLElement) {
+  el.scrollLeft = 0;
+}
+
 function useColumnScroll(panel: React.RefObject<HTMLDivElement | null>, resetKey: string) {
   const [state, setState] = React.useState({
     overflows: false,
@@ -614,7 +618,7 @@ function useColumnScroll(panel: React.RefObject<HTMLDivElement | null>, resetKey
   React.useLayoutEffect(() => {
     const el = panel.current;
     if (!el) return;
-    el.scrollLeft = 0;
+    scrollToStart(el);
     let frame = 0;
     const measure = () => {
       const heads = Array.from(el.querySelectorAll<HTMLElement>('thead th[scope="col"]'));
@@ -707,15 +711,16 @@ export function ImagePreview({
   onRendered: () => void;
   onError: (e: PreviewError) => void;
 }) {
-  const [url, setUrl] = React.useState<string>();
+  const image = React.useRef<HTMLImageElement>(null);
   const [actual, setActual] = React.useState(false);
   const [ready, setReady] = React.useState(false);
   const frame = React.useRef<HTMLDivElement>(null);
   const { viewport } = useViewportWidth(frame);
   const pan = useDragPan(actual && ready);
+  // the picture's address lives as long as the blob is shown
   React.useEffect(() => {
     const u = URL.createObjectURL(blob);
-    setUrl(u);
+    if (image.current) image.current.src = u;
     return () => URL.revokeObjectURL(u);
   }, [blob]);
 
@@ -752,26 +757,24 @@ export function ImagePreview({
         </Button>
       </div>
       {!ready && <Preparing label="image" />}
-      {url && (
-        <div
-          {...pan.handlers}
-          className={cn(
-            'flex flex-1 p-2',
-            actual ? 'items-start justify-start' : 'items-center justify-center',
-            actual && ready && (pan.panning ? 'cursor-grabbing select-none' : 'cursor-grab')
-          )}
-        >
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img
-            src={url}
-            alt={alt}
-            draggable={false}
-            className={cn(!ready && 'hidden', actual ? 'max-w-none' : 'max-h-[70dvh] max-w-full object-contain')}
-            onLoad={e => void loaded(e.currentTarget)}
-            onError={() => onError(new PreviewError('damaged', 'image could not be decoded'))}
-          />
-        </div>
-      )}
+      <div
+        {...pan.handlers}
+        className={cn(
+          'flex flex-1 p-2',
+          actual ? 'items-start justify-start' : 'items-center justify-center',
+          actual && ready && (pan.panning ? 'cursor-grabbing select-none' : 'cursor-grab')
+        )}
+      >
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img
+          ref={image}
+          alt={alt}
+          draggable={false}
+          className={cn(!ready && 'hidden', actual ? 'max-w-none' : 'max-h-[70dvh] max-w-full object-contain')}
+          onLoad={e => void loaded(e.currentTarget)}
+          onError={() => onError(new PreviewError('damaged', 'image could not be decoded'))}
+        />
+      </div>
     </div>
   );
 }

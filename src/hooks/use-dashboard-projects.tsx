@@ -25,7 +25,9 @@ const DashboardProjectsContext = createContext<DashboardProjects>(NOT_LOADED);
 type State = Pick<DashboardProjects, 'projects' | 'loaded' | 'error'>;
 
 export function DashboardProjectsProvider({ enabled, children }: { enabled: boolean; children: ReactNode }) {
-  const [state, setState] = useState<State>(NOT_LOADED);
+  // the last answer and the attempt it answers: while the current attempt has none, the list is loading
+  // (the previous projects stay meanwhile)
+  const [result, setResult] = useState<{ attempt: number; projects: Project[]; error: boolean } | null>(null);
   // 0: the request login() may have started (takeDashboardProjects); a retry fetches anew
   const [attempt, setAttempt] = useState(0);
   const reload = useCallback(() => setAttempt(n => n + 1), []);
@@ -33,18 +35,18 @@ export function DashboardProjectsProvider({ enabled, children }: { enabled: bool
   useEffect(() => {
     if (!enabled) return;
     let current = true;
-    setState(s => ({ ...s, loaded: false, error: false }));
     (attempt === 0 ? takeDashboardProjects() : getDashboardProjects())
-      .then(projects => current && setState({ projects, loaded: true, error: false }))
-      .catch(() => current && setState({ projects: [], loaded: true, error: true }));
+      .then(projects => current && setResult({ attempt, projects, error: false }))
+      .catch(() => current && setResult({ attempt, projects: [], error: true }));
     return () => {
       current = false;
     };
   }, [enabled, attempt]);
 
-  return (
-    <DashboardProjectsContext.Provider value={{ ...state, reload }}>{children}</DashboardProjectsContext.Provider>
-  );
+  const loaded = result?.attempt === attempt;
+  const state: State = { projects: result?.projects ?? [], loaded, error: loaded && result.error };
+
+  return <DashboardProjectsContext.Provider value={{ ...state, reload }}>{children}</DashboardProjectsContext.Provider>;
 }
 
 export function useDashboardProjects(): DashboardProjects {

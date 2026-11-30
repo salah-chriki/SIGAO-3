@@ -153,7 +153,7 @@ export function newCorrelationId(): string {
     : `${Date.now().toString(16)}${Math.random().toString(16).slice(2, 18)}`;
 }
 
-/** The request's correlation id (set by middleware.ts on every /api call), or a new one. */
+/** The request's correlation id (set by proxy.ts on every /api call), or a new one. */
 export function correlationIdOf(request: { headers: Headers }): string {
   const incoming = request.headers.get(CORRELATION_HEADER);
   return incoming && VALID_ID.test(incoming) ? incoming : newCorrelationId();

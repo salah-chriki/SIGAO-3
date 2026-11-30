@@ -26,60 +26,53 @@ export function useUrlPaging(resetKey: string, total?: number | null) {
   const search = searchParams.toString();
   const fromUrl = parsePaging(searchParams);
 
-  const [forced, setForced] = useState<{ paging: Paging; at: string } | null>(null);
-  const latestSearch = useRef(search);
+  // a value asked for, held until the URL shows it; dropped once the URL has moved: to the value (done) or
+  // elsewhere (the back button)
+  const [forced, setForced] = useState<{ paging: Paging; at: string; mode: 'push' | 'replace' } | null>(null);
+  const held = forced && forced.at === search ? forced : null;
+  if (forced && !held) setForced(null);
+  const current = held ? held.paging : fromUrl;
   const issued = useRef('');
-  latestSearch.current = search;
-  const current = forced && forced.at === search ? forced.paging : fromUrl;
+
+  const write = useCallback(
+    (next: Paging, mode: 'push' | 'replace') => {
+      if (withPaging(search, next) === search) return; // the URL already says it
+      setForced({ paging: next, at: search, mode });
+    },
+    [search]
+  );
+
+  const [anchor, setAnchor] = useState(resetKey);
+  if (resetKey !== anchor) {
+    setAnchor(resetKey);
+    if (current.page !== 1) write({ page: 1, pageSize: current.pageSize }, 'replace');
+  }
+  const requested = resetKey === anchor ? current.page : 1;
+  const page = total == null ? requested : clampPage(requested, total, current.pageSize);
+  const pageSize = current.pageSize;
+  if (page !== requested) write({ page, pageSize }, 'replace');
 
   useEffect(() => {
     issued.current = ''; // the URL moved: the same navigation may be asked for again
   }, [search]);
 
-  // A held value is dropped once the URL has moved: to the value (done) or elsewhere (the back button).
-  // The timer is only a safety net for a router that never answers.
+  // Ask the router for the held value. The timer is only a safety net for a router that never answers.
   useEffect(() => {
-    if (!forced) return;
-    if (forced.at !== search) {
-      setForced(null);
-      return;
+    if (!held) return;
+    const query = withPaging(held.at, held.paging);
+    const key = `${held.at}→${query}`;
+    if (issued.current !== key) {
+      issued.current = key; // this very navigation is on its way: not asked for twice
+      router[held.mode](`${pathname}${query ? `?${query}` : ''}`, { scroll: false });
     }
     const timer = setTimeout(() => setForced(null), 15000);
     return () => clearTimeout(timer);
-  }, [forced, search]);
-
-  const write = useCallback(
-    (next: Paging, mode: 'push' | 'replace') => {
-      const query = withPaging(latestSearch.current, next);
-      if (query === latestSearch.current) return; // the URL already says it
-      const key = `${latestSearch.current}→${query}`;
-      if (issued.current === key) return; // this very navigation is already on its way
-      issued.current = key;
-      setForced({ paging: next, at: latestSearch.current });
-      router[mode](`${pathname}${query ? `?${query}` : ''}`, { scroll: false });
-    },
-    [router, pathname]
-  );
-
-  const [anchor, setAnchor] = useState(resetKey);
-  const requested = resetKey === anchor ? current.page : 1;
-  const page = total == null ? requested : clampPage(requested, total, current.pageSize);
-  const pageSize = current.pageSize;
-
-  useEffect(() => {
-    if (resetKey === anchor) return;
-    setAnchor(resetKey);
-    if (current.page !== 1) write({ page: 1, pageSize }, 'replace');
-  }, [resetKey, anchor, current.page, pageSize, write]);
-
-  useEffect(() => {
-    if (page !== requested) write({ page, pageSize }, 'replace');
-  }, [page, requested, pageSize, write]);
+  }, [held, router, pathname]);
 
   const setPage = useCallback((next: number) => write({ page: next, pageSize }, 'push'), [write, pageSize]);
   const setPageSize = useCallback((next: number) => write({ page: 1, pageSize: next }, 'push'), [write]);
 
-  const settled = forced === null && resetKey === anchor && page === requested;
+  const settled = held === null && resetKey === anchor && page === requested;
 
   return { page, pageSize, setPage, setPageSize, settled };
 }

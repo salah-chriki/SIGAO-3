@@ -38,10 +38,13 @@ function ThresholdEditor({ row, onSaved }: { row: ThresholdRow; onSaved: () => P
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  useEffect(() => {
+  // the saved values come back into the fields when they change
+  const [shown, setShown] = useState({ warningDays: row.warningDays, criticalDays: row.criticalDays });
+  if (shown.warningDays !== row.warningDays || shown.criticalDays !== row.criticalDays) {
+    setShown({ warningDays: row.warningDays, criticalDays: row.criticalDays });
     setWarning(String(row.warningDays));
     setCritical(String(row.criticalDays));
-  }, [row.warningDays, row.criticalDays]);
+  }
 
   const w = Number(warning);
   const c = Number(critical);
@@ -153,14 +156,17 @@ function WorkCalendarPage() {
   const [calendar, setCalendar] = useState<WorkCalendar | null>(null);
   const [failed, setFailed] = useState(false);
 
-  const load = useCallback(async () => {
-    try {
-      setCalendar(await getWorkCalendar());
-      setFailed(false);
-    } catch {
-      setFailed(true);
-    }
-  }, []);
+  const load = useCallback(
+    () =>
+      getWorkCalendar().then(
+        calendar => {
+          setCalendar(calendar);
+          setFailed(false);
+        },
+        () => setFailed(true)
+      ),
+    []
+  );
 
   useEffect(() => {
     void load();

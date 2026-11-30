@@ -22,7 +22,8 @@ type Rewrite = { source?: string; destination?: string };
 /** The destination `next build` recorded for the `/api/*` rewrite, or null when there is no build to read. */
 // The build folder next.config.ts uses (NEXT_DIST_DIR, else .next): a second build beside the usual one is checked against its own manifest
 export function builtApiDestination(
-  distDir = path.join(process.cwd(), process.env.NEXT_DIST_DIR || '.next')
+  // turbopackIgnore: a path computed at run time made Turbopack copy the whole project into the standalone build
+  distDir = path.join(/*turbopackIgnore: true*/ process.cwd(), process.env.NEXT_DIST_DIR || '.next')
 ): string | null {
   const manifest = path.join(distDir, 'routes-manifest.json');
   if (!existsSync(manifest)) return null;

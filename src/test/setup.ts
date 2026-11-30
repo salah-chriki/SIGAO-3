@@ -1,4 +1,9 @@
 import '@testing-library/jest-dom';
+import { configure } from '@testing-library/react';
+
+// React 19's development build renders about twice as slowly in jsdom as React 18 did: under the full suite's load
+// a findBy/waitFor that waits for a fetch-and-render used to fit in the default 1 s and no longer always does
+configure({ asyncUtilTimeout: 3000 });
 
 // Mock browser APIs not available in jsdom
 global.URL.createObjectURL = vi.fn(() => 'blob:mock-url');

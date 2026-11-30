@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { addDays, format } from 'date-fns';
 import { fr } from 'date-fns/locale';
 import { CalendarCheck, CalendarOff, Pencil, Plus, Trash2, Wand2 } from 'lucide-react';
@@ -203,8 +203,13 @@ export function HolidaysSection({ calendar, reload }: { calendar: WorkCalendar; 
     return [...set].sort((a, b) => b - a);
   }, [calendar.holidays, thisYear]);
   const [year, setYear] = useState(thisYear);
-  const [proposal, setProposal] = useState<HolidayProposal | null>(null);
-  const [proposalFailed, setProposalFailed] = useState(false);
+  // the estimate for one year and one list of holidays: a new year or list has none until it arrives
+  const [estimate, setEstimate] = useState<{
+    year: number;
+    holidays: WorkCalendar['holidays'];
+    proposal: HolidayProposal | null;
+    failed: boolean;
+  } | null>(null);
   const [applyOpen, setApplyOpen] = useState(false);
   const [confirming, setConfirming] = useState<Holiday | null>(null);
   const [deleting, setDeleting] = useState<Holiday | null>(null);
@@ -213,19 +218,20 @@ export function HolidaysSection({ calendar, reload }: { calendar: WorkCalendar; 
   const holidays = calendar.holidays.filter(h => h.date.startsWith(String(year)));
   const provisional = holidays.filter(h => h.status === 'provisional');
 
-  const loadProposal = useCallback(async () => {
-    setProposalFailed(false);
-    try {
-      setProposal(await getHolidayProposal(year));
-    } catch {
-      setProposalFailed(true);
-    }
-  }, [year]);
-
   useEffect(() => {
-    setProposal(null);
-    void loadProposal();
-  }, [loadProposal, calendar.holidays]);
+    const holidays = calendar.holidays;
+    let live = true;
+    getHolidayProposal(year).then(
+      proposal => live && setEstimate({ year, holidays, proposal, failed: false }),
+      () => live && setEstimate({ year, holidays, proposal: null, failed: true })
+    );
+    return () => {
+      live = false;
+    };
+  }, [year, calendar.holidays]);
+  const current = estimate && estimate.year === year && estimate.holidays === calendar.holidays ? estimate : null;
+  const proposal = current?.proposal ?? null;
+  const proposalFailed = current?.failed ?? false;
 
   const missing = proposal?.days.filter(d => d.state === 'missing') ?? [];
   // a confirmed date that differs from the estimate is the normal case (the estimate is a day late a third of the time):

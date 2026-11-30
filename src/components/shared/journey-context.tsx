@@ -26,11 +26,8 @@ export function JourneyProvider({
   const [journey, setJourney] = useState<Journey | null | undefined>(undefined);
 
   useEffect(() => {
+    if (!projectId) return;
     let cancelled = false;
-    if (!projectId) {
-      setJourney(null);
-      return;
-    }
     getProjectJourney(projectId)
       .then(result => {
         if (!cancelled) setJourney(result);
@@ -44,7 +41,8 @@ export function JourneyProvider({
     };
   }, [projectId, version]);
 
-  return <JourneyContext.Provider value={journey}>{children}</JourneyContext.Provider>;
+  // no dossier: nothing is coming
+  return <JourneyContext.Provider value={projectId ? journey : null}>{children}</JourneyContext.Provider>;
 }
 
 export const useJourney = () => useContext(JourneyContext);

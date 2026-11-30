@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useAuthStore } from '@/stores/auth-store';
+import { useHasHydrated } from '@/hooks/use-has-hydrated';
 import { loadDraft, removeDraft, saveDraft, type StoredDraft } from '@/lib/form-drafts';
 
 export interface UseFormDraftOptions<T> {
@@ -48,21 +49,36 @@ export function useFormDraft<T>({
   debounceMs = 800,
 }: UseFormDraftOptions<T>): FormDraft<T> {
   const userId = useAuthStore(state => state.user?.id);
-  const [pending, setPending] = useState<StoredDraft<T> | null>(null);
   const [savedAt, setSavedAt] = useState<number | null>(null);
   const initial = useRef<string | null>(null);
   const latest = useRef(value);
-  const decided = useRef(false); // no saving over a pending draft until the user has chosen
-  latest.current = value;
 
-  // Look for a draft each time the form opens (for a dialog: each time `enabled` turns on)
+  // Look for a draft each time the form opens (for a dialog: each time `enabled` turns on), once the page has
+  // hydrated (the server has no storage). `decided`: no saving over a pending draft until the user has chosen.
+  const hydrated = useHasHydrated();
+  const openKey =
+    hydrated && userId && enabled
+      ? `${userId}
+${formId}
+${version}`
+      : null;
+  const [draft, setDraft] = useState<{ key: string | null; pending: StoredDraft<T> | null; decided: boolean }>({
+    key: null,
+    pending: null,
+    decided: false,
+  });
+  if (draft.key !== openKey) {
+    const found = openKey !== null && userId ? loadDraft<T>(userId, formId, version) : null;
+    setDraft({ key: openKey, pending: found, decided: openKey !== null && !found });
+  }
+  const { pending, decided } = draft;
+
   useEffect(() => {
-    decided.current = false;
+    latest.current = value;
+  });
+
+  useEffect(() => {
     initial.current = null;
-    if (!userId || !enabled) return;
-    const found = loadDraft<T>(userId, formId, version);
-    setPending(found);
-    if (!found) decided.current = true;
   }, [userId, formId, version, enabled]);
 
   const worthSaving = useCallback(
@@ -75,10 +91,10 @@ export function useFormDraft<T>({
   );
 
   const flush = useCallback(() => {
-    if (!userId || !enabled || !decided.current) return;
+    if (!userId || !enabled || !decided) return;
     if (!worthSaving(latest.current)) return;
     if (saveDraft(userId, formId, latest.current, version)) setSavedAt(Date.now());
-  }, [userId, enabled, formId, version, worthSaving]);
+  }, [userId, enabled, decided, formId, version, worthSaving]);
 
   // Debounced save on every change
   useEffect(() => {
@@ -104,23 +120,21 @@ export function useFormDraft<T>({
 
   const restore = useCallback(() => {
     const value = pending?.value;
-    decided.current = true;
     initial.current = null; // the restored value becomes the new baseline
-    setPending(null);
+    setDraft(d => ({ ...d, pending: null, decided: true }));
     return value;
   }, [pending]);
 
   const discard = useCallback(() => {
     if (userId) removeDraft(userId, formId);
-    decided.current = true;
-    setPending(null);
+    setDraft(d => ({ ...d, pending: null, decided: true }));
   }, [userId, formId]);
 
   const clear = useCallback(() => {
     if (userId) removeDraft(userId, formId);
     initial.current = JSON.stringify(latest.current);
     setSavedAt(null);
-    setPending(null);
+    setDraft(d => ({ ...d, pending: null }));
   }, [userId, formId]);
 
   return { pending, restore, discard, savedAt, clear };

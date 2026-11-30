@@ -10,7 +10,7 @@ import { PAGE_GUTTER, PAGE_WIDTH } from '@/lib/page-frames';
 import { NotificationsPopover } from './notifications-popover';
 import { AlertsPopover } from './alerts-popover';
 import { useAuthStore } from '@/stores/auth-store';
-import { useState, useEffect, useRef } from 'react';
+import { useState, useRef } from 'react';
 import { Button } from '@/components/ui/button';
 import { hasUserPermission } from '@/lib/user-permissions';
 
@@ -104,9 +104,11 @@ export function Header() {
   const menuButton = useRef<HTMLButtonElement>(null);
 
   // Close mobile menu on route change
-  useEffect(() => {
+  const [menuPathname, setMenuPathname] = useState(pathname);
+  if (menuPathname !== pathname) {
+    setMenuPathname(pathname);
     setIsMobileMenuOpen(false);
-  }, [pathname]);
+  }
 
   if (!user) {
     return null; // Don't render header on login page or while loading

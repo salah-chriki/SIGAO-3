@@ -18,7 +18,7 @@
     "types": [
       "vitest/globals"
     ],
-    "jsx": "preserve",
+    "jsx": "react-jsx",
     "incremental": true,
     "plugins": [
       {
@@ -36,10 +36,12 @@
     "**/*.tsx",
     ".next-docv/types/**/*.ts",
     ".next-followup/types/**/*.ts",
+    ".next-perf/types/**/*.ts",
     ".next-prod/types/**/*.ts",
     ".next/types/**/*.ts",
     "next-env.d.ts",
-    ".next-perf/types/**/*.ts"
+    ".next-release/types/**/*.ts",
+    ".next-release/dev/types/**/*.ts"
   ],
   "exclude": [
     "node_modules"

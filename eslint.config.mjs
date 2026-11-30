@@ -1,14 +1,13 @@
-import { dirname } from 'node:path';
-import { fileURLToPath } from 'node:url';
-import { FlatCompat } from '@eslint/eslintrc';
-
-const __dirname = dirname(fileURLToPath(import.meta.url));
-const compat = new FlatCompat({ baseDirectory: __dirname });
+// eslint-config-next 16 ships flat configs: imported as they are (FlatCompat cannot wrap them any more)
+import nextCoreWebVitals from 'eslint-config-next/core-web-vitals';
+import nextTypescript from 'eslint-config-next/typescript';
 
 const eslintConfig = [
   {
     ignores: [
       '.next/**',
+      // other build folders (NEXT_DIST_DIR), e.g. .next-release from the Windows Server release build
+      '.next-*/**',
       'node_modules/**',
       'out/**',
       'build/**',
@@ -22,7 +21,8 @@ const eslintConfig = [
       'next-env.d.ts',
     ],
   },
-  ...compat.extends('next/core-web-vitals', 'next/typescript'),
+  ...nextCoreWebVitals,
+  ...nextTypescript,
   {
     rules: {
       // Allow intentionally unused args/vars when prefixed with `_`.
@@ -54,7 +54,16 @@ const eslintConfig = [
   },
   {
     // Tests, e2e and tooling scripts: relax rules that only matter for app code.
-    files: ['**/__tests__/**', '**/*.test.{ts,tsx}', '**/*.spec.{ts,tsx}', 'e2e/**', 'scripts/**', 'src/test/**', '**/*.stories.{ts,tsx}', '.storybook/**'],
+    files: [
+      '**/__tests__/**',
+      '**/*.test.{ts,tsx}',
+      '**/*.spec.{ts,tsx}',
+      'e2e/**',
+      'scripts/**',
+      'src/test/**',
+      '**/*.stories.{ts,tsx}',
+      '.storybook/**',
+    ],
     rules: {
       'no-console': 'off',
       '@typescript-eslint/no-explicit-any': 'off',

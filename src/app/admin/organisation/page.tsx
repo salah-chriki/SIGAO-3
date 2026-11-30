@@ -12,7 +12,14 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { EmptyState } from '@/components/ui/empty-state';
 import { DecisionDialog } from '@/components/ui/decision-dialog';
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog';
 import { useDirectionStore } from '@/stores/direction-store';
 import { useDivisionStore } from '@/stores/division-store';
 import { useToast } from '@/hooks/use-toast';
@@ -29,9 +36,7 @@ import { DirectionCardsSkeleton } from '@/components/ui/loading-skeletons';
  * divisions or accesses still refer to the entry (SIGAO-API Utilities/OrganisationUsage.cs); its reason is shown.
  */
 
-type Editing =
-  | { kind: 'direction'; item?: Direction }
-  | { kind: 'division'; item?: Division; directionId: string };
+type Editing = { kind: 'direction'; item?: Direction } | { kind: 'division'; item?: Division; directionId: string };
 
 type Deleting = { kind: 'direction'; item: Direction } | { kind: 'division'; item: Division };
 
@@ -56,14 +61,18 @@ function EntityDialog({
   const [saving, setSaving] = useState(false);
   const [serverError, setServerError] = useState<string | null>(null);
 
-  useEffect(() => {
-    if (!editing) return;
-    setName(editing.item?.name ?? '');
-    setAbbreviation(editing.item?.abbreviation ?? '');
-    setDirectionId(editing.kind === 'division' ? (editing.item?.directionId ?? editing.directionId) : '');
-    setSubmitted(false);
-    setServerError(null);
-  }, [editing]);
+  // the fields start from what is being edited
+  const [filledFrom, setFilledFrom] = useState<typeof editing>(null);
+  if (filledFrom !== editing) {
+    setFilledFrom(editing);
+    if (editing) {
+      setName(editing.item?.name ?? '');
+      setAbbreviation(editing.item?.abbreviation ?? '');
+      setDirectionId(editing.kind === 'division' ? (editing.item?.directionId ?? editing.directionId) : '');
+      setSubmitted(false);
+      setServerError(null);
+    }
+  }
 
   if (!editing) return null;
   const isDirection = editing.kind === 'direction';
@@ -164,7 +173,12 @@ function EntityDialog({
 
 function OrganisationPage() {
   const { toast } = useToast();
-  const { directions, fetchDirections, retryFetch: reloadDirections, _hydrated: directionsLoaded } = useDirectionStore();
+  const {
+    directions,
+    fetchDirections,
+    retryFetch: reloadDirections,
+    _hydrated: directionsLoaded,
+  } = useDirectionStore();
   const { divisions, fetchDivisions, retryFetch: reloadDivisions, _hydrated: divisionsLoaded } = useDivisionStore();
   const [editing, setEditing] = useState<Editing | null>(null);
   const [deleting, setDeleting] = useState<Deleting | null>(null);
@@ -246,7 +260,11 @@ function OrganisationPage() {
       {!directionsLoaded || !divisionsLoaded ? (
         <DirectionCardsSkeleton />
       ) : sortedDirections.length === 0 ? (
-        <EmptyState icon={Building2} title="Aucune direction" description="Créez la première direction de l’organisation." />
+        <EmptyState
+          icon={Building2}
+          title="Aucune direction"
+          description="Créez la première direction de l’organisation."
+        />
       ) : (
         <div className="grid gap-4 lg:grid-cols-2">
           {sortedDirections.map(direction => {
@@ -255,7 +273,8 @@ function OrganisationPage() {
               <Card key={direction.id}>
                 <CardHeader className="flex flex-row items-start justify-between gap-3 space-y-0">
                   <CardTitle className="min-w-0 text-base">
-                    {direction.name} <span className="font-normal text-muted-foreground">({direction.abbreviation})</span>
+                    {direction.name}{' '}
+                    <span className="font-normal text-muted-foreground">({direction.abbreviation})</span>
                   </CardTitle>
                   <span className="flex shrink-0 gap-1">
                     <Button

@@ -437,7 +437,10 @@ describe('/daos', () => {
       await waitFor(() => expect(window.location.search).toBe('?direction=dir-b'));
       await user.type(screen.getByLabelText('Recherche'), 'froid');
       await waitFor(() => expect(window.location.search).toBe('?direction=dir-b&q=froid'));
-      expect(backend.queries.at(-1)).toMatchObject({ directionId: 'dir-b', search: 'froid', page: '1' });
+      // the fetch waits for the URL to settle (useUrlPaging): React 19 commits the URL a moment before it starts
+      await waitFor(() =>
+        expect(backend.queries.at(-1)).toMatchObject({ directionId: 'dir-b', search: 'froid', page: '1' })
+      );
     });
 
     it('opens with the filters the URL names (back from a dossier, a refresh, a shared link)', async () => {

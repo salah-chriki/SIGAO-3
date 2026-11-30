@@ -8,6 +8,8 @@ export default defineConfig({
     environment: 'jsdom',
     globals: true,
     setupFiles: ['./src/test/setup.ts'],
+    // whole-page tests click through several renders; React 19's development build made them about twice as slow
+    testTimeout: 15_000,
     // Node 25 ships its own global localStorage (without a backing file it has no setItem) that shadows
     // jsdom's; turning Node's off lets the jsdom one through.
     poolOptions: { forks: { execArgv: ['--no-experimental-webstorage'] } },

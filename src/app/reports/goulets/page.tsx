@@ -263,29 +263,33 @@ function BottlenecksPage() {
   const [from, setFrom] = useState(format(subMonths(today, 12), 'yyyy-MM-dd'));
   const [to, setTo] = useState(format(today, 'yyyy-MM-dd'));
   const [report, setReport] = useState<BottleneckReport | null>(null);
-  const [failed, setFailed] = useState(false);
-
+  // Each request is keyed by its period and attempt: only the latest one updates the view, and another
+  // period is not in error until it fails too.
   const [attempt, setAttempt] = useState(0);
   const [groupBy, setGroupBy] = useState<'stage' | 'holder'>('stage');
-  const [loading, setLoading] = useState(true);
+  const request = `${from}|${to}|${attempt}`;
+  const [failedFor, setFailedFor] = useState<string | null>(null);
+  const [settledFor, setSettledFor] = useState<string | null>(null);
+  const failed = failedFor === request;
+  const loading = settledFor !== request;
   useEffect(() => {
     let current = true;
-    setFailed(false);
-    setLoading(true);
-    getBottlenecks(from, to)
-      .then(data => {
-        if (current) setReport(data);
-      })
-      .catch(() => {
-        if (current) setFailed(true);
-      })
-      .finally(() => {
-        if (current) setLoading(false);
-      });
+    getBottlenecks(from, to).then(
+      data => {
+        if (!current) return;
+        setReport(data);
+        setSettledFor(request);
+      },
+      () => {
+        if (!current) return;
+        setFailedFor(request);
+        setSettledFor(request);
+      }
+    );
     return () => {
       current = false;
     };
-  }, [from, to, attempt]);
+  }, [from, to, request]);
 
   if (failed && !report) return <LoadError title="Le rapport n’a pas pu être chargé" onRetry={() => setAttempt(n => n + 1)} />;
   if (!report) return <BottlenecksPageSkeleton />;

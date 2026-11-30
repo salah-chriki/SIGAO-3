@@ -137,7 +137,8 @@ function UsersPage() {
   );
   const { result, loading: pageLoading, error: pageError, reload } = useServerPage(fetchPage, settled);
   const pageUsers = result?.items ?? [];
-  useEffect(() => setTotal(result?.total ?? null), [result]);
+  // the total of the last page loaded, which pulls an out-of-range page back (useUrlPaging)
+  if (total !== (result?.total ?? null)) setTotal(result?.total ?? null);
 
   // Non-managers are sent away; the store's full list is refreshed for the pages that read it (not awaited: the
   // list below has its own request)

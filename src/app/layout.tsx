@@ -17,8 +17,8 @@ export const viewport: Viewport = {
 };
 export const metadata: Metadata = {
   title: 'SIGAO',
-  description: "Système informatique de gestion des appels d’offres",
-  keywords: "Tenders Manager, appels d’offres, gestion, tenders, procurement",
+  description: 'Système informatique de gestion des appels d’offres',
+  keywords: 'Tenders Manager, appels d’offres, gestion, tenders, procurement',
   authors: [{ name: 'ONSSA' }],
   robots: 'noindex, nofollow', // Since this is internal
 };
@@ -41,7 +41,7 @@ export default async function RootLayout({
   children: React.ReactNode;
 }>) {
   // Reading the request makes every page render per request, with the nonce of its Content-Security-Policy
-  // (src/middleware.ts): a page prerendered at build time would carry no nonce and its scripts would be blocked
+  // (src/proxy.ts): a page prerendered at build time would carry no nonce and its scripts would be blocked
   await headers();
   const apiHost = getApiHost();
 

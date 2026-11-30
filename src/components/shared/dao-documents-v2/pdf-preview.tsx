@@ -78,7 +78,9 @@ export function PdfPreview({
   const [pageInput, setPageInput] = React.useState('1');
   const reported = React.useRef(false);
   const errorRef = React.useRef(onError);
-  errorRef.current = onError;
+  React.useEffect(() => {
+    errorRef.current = onError;
+  });
 
   const { viewport, content: measured } = useViewportWidth(box);
   // no measurable width (no layout yet): an A4 page at a readable size rather than nothing
@@ -92,7 +94,8 @@ export function PdfPreview({
     (async () => {
       try {
         const lib = await loadPdfJs();
-        const bytes = typeof blob.arrayBuffer === 'function' ? await blob.arrayBuffer() : await new Response(blob).arrayBuffer();
+        const bytes =
+          typeof blob.arrayBuffer === 'function' ? await blob.arrayBuffer() : await new Response(blob).arrayBuffer();
         doc = await lib.getDocument({ data: new Uint8Array(bytes), isEvalSupported: false }).promise;
         if (cancelled) return void doc.destroy();
         const first = await doc.getPage(1);
@@ -150,7 +153,12 @@ export function PdfPreview({
     };
   }, [pdf]);
 
-  React.useEffect(() => setPageInput(String(current)), [current]);
+  // the page field follows the page being read
+  const [inputFor, setInputFor] = React.useState(current);
+  if (inputFor !== current) {
+    setInputFor(current);
+    setPageInput(String(current));
+  }
 
   // keep the page being read in place when the zoom changes
   const anchor = React.useRef<number | null>(null);
@@ -181,7 +189,9 @@ export function PdfPreview({
 
   // R turns the pages, like the zoom keys: only while the reading area (not a field) has the keyboard
   const rotateRef = React.useRef(rotate);
-  rotateRef.current = rotate;
+  React.useEffect(() => {
+    rotateRef.current = rotate;
+  });
   React.useEffect(() => {
     const el = scrollerRef.current;
     if (!el || !pdf) return;
@@ -319,7 +329,8 @@ const PdfPage = React.forwardRef<HTMLDivElement, PdfPageProps>(function PdfPage(
   const holder = React.useRef<HTMLDivElement | null>(null);
   const canvas = React.useRef<HTMLCanvasElement>(null);
   const text = React.useRef<HTMLDivElement>(null);
-  const [near, setNear] = React.useState(pageNumber <= 2);
+  // without IntersectionObserver every page is drawn at once
+  const [near, setNear] = React.useState(() => pageNumber <= 2 || typeof IntersectionObserver === 'undefined');
   // the page's size at scale 1, to reserve its space before it's drawn (no jumping while scrolling)
   const [raw, setBase] = React.useState<Size | null>(null);
   const base = raw && turned(raw, rotation);
@@ -346,7 +357,7 @@ const PdfPage = React.forwardRef<HTMLDivElement, PdfPageProps>(function PdfPage(
   React.useEffect(() => {
     const el = holder.current;
     if (!el) return;
-    if (typeof IntersectionObserver === 'undefined') return void setNear(true);
+    if (typeof IntersectionObserver === 'undefined') return; // drawn at once (see `near`)
     const scroller = el.closest('[data-preview-scroller]');
     const observer = new IntersectionObserver(([entry]) => setNear(entry.isIntersecting), {
       root: scroller,
@@ -397,7 +408,11 @@ const PdfPage = React.forwardRef<HTMLDivElement, PdfPageProps>(function PdfPage(
         if (layer && pdfjs.TextLayer && typeof page.streamTextContent === 'function') {
           layer.replaceChildren();
           layer.style.setProperty('--scale-factor', String(scale));
-          textLayer = new pdfjs.TextLayer({ textContentSource: page.streamTextContent(), container: layer, viewport: cssViewport });
+          textLayer = new pdfjs.TextLayer({
+            textContentSource: page.streamTextContent(),
+            container: layer,
+            viewport: cssViewport,
+          });
           await textLayer.render().catch(() => undefined);
         }
       } catch (e) {

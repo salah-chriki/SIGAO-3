@@ -341,7 +341,6 @@ function EditableDaoDocumentsV1({
     [documents, toast, normalizeDocumentCategories, handleAuthError, handlePermissionError, handleGenericError]
   );
 
-
   // Enhanced document viewing - opens in new tab with proper authentication
   const handleViewDocument = useCallback(
     (doc: Document) => {
@@ -690,14 +689,16 @@ function EditableDaoDocumentsV1({
     [documents, toast, normalizeDocumentCategories, handleAuthError, handlePermissionError, handleGenericError]
   );
 
-  // Initialize documents with normalized categories
+  // Initialize documents with normalized categories (again whenever the project's documents change)
+  const [initializedFrom, setInitializedFrom] = useState<Document[] | undefined | null>(null);
+  if (initializedFrom !== project.dao.documents) {
+    setInitializedFrom(project.dao.documents);
+    setDocuments(normalizeDocumentCategories(project.dao.documents || []));
+  }
   useEffect(() => {
-    const initialDocs = project.dao.documents || [];
-    const normalizedDocs = normalizeDocumentCategories(initialDocs);
-    setDocuments(normalizedDocs);
     const targetId = daoId || project.id || '';
     if (targetId) {
-      setDocsInStore(targetId, normalizedDocs);
+      setDocsInStore(targetId, normalizeDocumentCategories(project.dao.documents || []));
     }
   }, [project.dao.documents, normalizeDocumentCategories, daoId, project.id, setDocsInStore]);
 
@@ -793,7 +794,6 @@ function EditableDaoDocumentsV1({
     }
   }, [daoId, toast, normalizeDocumentCategories]);
 
-
   // Enhanced save metadata with comprehensive validation and loading states
   const handleSaveMetadata = useCallback(async () => {
     if (!documentToEdit) return;
@@ -878,7 +878,6 @@ function EditableDaoDocumentsV1({
       setIsMetadataSaving(false);
     }
   }, [documentToEdit, editForm, validateMetadataForm, handleUpdateDocumentMetadata, toast]);
-
 
   // Early return for non-editable view
   if (!canEdit) {
@@ -1201,7 +1200,9 @@ function EditableDaoDocumentsV1({
                   {selectedDocument.id && (
                     <div>
                       <label className="text-sm font-medium text-muted-foreground">ID du document</label>
-                      <p className="mt-1 text-sm font-mono bg-muted-subtle px-2 py-1 rounded-sm">{selectedDocument.id}</p>
+                      <p className="mt-1 text-sm font-mono bg-muted-subtle px-2 py-1 rounded-sm">
+                        {selectedDocument.id}
+                      </p>
                     </div>
                   )}
 

@@ -6,7 +6,7 @@
  * which `daoHref` links to. A download here is not recorded as a required read: that is done in the dossier.
  */
 
-import { useEffect, useState, useCallback } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useParams } from 'next/navigation';
 import Link from 'next/link';
 import { AlertCircle, ArrowRight, Download, Loader2, RefreshCw } from 'lucide-react';
@@ -33,6 +33,26 @@ interface DaoDocumentListProps {
 
 const order = (d: Document) => DOSSIER_PIECES.findIndex(p => p.category === d.category);
 
+const normalize = (docs: Document[]) =>
+  docs
+    .map(doc => ({ ...doc, category: doc.category ? mapCategoryToFrontend(doc.category) : 'Autre' }))
+    // in dossier order: the required pieces first, as in the dossier
+    .sort((a, b) => order(a) - order(b));
+
+/** The DAO's documents, in dossier order; throws with the message to show when they can't be loaded. */
+async function fetchDocuments(daoId: string | undefined): Promise<Document[]> {
+  if (!daoId) throw new Error('Le DAO n’est pas indiqué dans l’adresse de la page.');
+  const res = await fetch(`/api/documents/dao/${encodeURIComponent(daoId)}`, {
+    credentials: 'include',
+    headers: { 'content-type': 'application/json', ...createAuthHeaders() },
+  });
+  if (res.status === 401) throw new Error('Votre session a expiré : reconnectez-vous.');
+  if (res.status === 403) throw new Error('Vous n’avez pas accès aux documents de ce DAO.');
+  if (!res.ok) throw new Error('Le serveur n’a pas pu fournir la liste des documents.');
+  const json = await res.json();
+  return normalize(Array.isArray(json) ? json : (json?.data ?? []));
+}
+
 export function DaoDocumentList({
   title = 'Documents',
   documents: propDocuments,
@@ -41,49 +61,38 @@ export function DaoDocumentList({
 }: DaoDocumentListProps) {
   const params = useParams<{ id: string }>();
   const daoId = propDaoId ?? params?.id;
-  const [documents, setDocuments] = useState<Document[] | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  // the answer for one DAO and attempt: while the current one has none, the list is loading
+  const [loaded, setLoaded] = useState<{ key: string; documents: Document[] | null; error: string | null } | null>(
+    null
+  );
   const [attempt, setAttempt] = useState(0);
   const [downloading, setDownloading] = useState<string | null>(null);
   const { toast } = useToast();
-
-  const normalize = useCallback(
-    (docs: Document[]) =>
-      docs
-        .map(doc => ({ ...doc, category: doc.category ? mapCategoryToFrontend(doc.category) : 'Autre' }))
-        // in dossier order: the required pieces first, as in the dossier
-        .sort((a, b) => order(a) - order(b)),
-    []
-  );
+  const key = `${daoId ?? ''}
+${attempt}`;
 
   useEffect(() => {
-    if (propDocuments) {
-      setDocuments(normalize(propDocuments));
-      return;
-    }
+    if (propDocuments) return;
     let live = true;
-    setDocuments(null);
-    setError(null);
-    (async () => {
-      try {
-        if (!daoId) throw new Error('Le DAO n’est pas indiqué dans l’adresse de la page.');
-        const res = await fetch(`/api/documents/dao/${encodeURIComponent(daoId)}`, {
-          credentials: 'include',
-          headers: { 'content-type': 'application/json', ...createAuthHeaders() },
-        });
-        if (res.status === 401) throw new Error('Votre session a expiré : reconnectez-vous.');
-        if (res.status === 403) throw new Error('Vous n’avez pas accès aux documents de ce DAO.');
-        if (!res.ok) throw new Error('Le serveur n’a pas pu fournir la liste des documents.');
-        const json = await res.json();
-        if (live) setDocuments(normalize(Array.isArray(json) ? json : (json?.data ?? [])));
-      } catch (e) {
-        if (live) setError(e instanceof TypeError ? 'La connexion a été interrompue.' : (e as Error).message);
-      }
-    })();
+    fetchDocuments(daoId).then(
+      documents => live && setLoaded({ key, documents, error: null }),
+      e =>
+        live &&
+        setLoaded({
+          key,
+          documents: null,
+          error: e instanceof TypeError ? 'La connexion a été interrompue.' : (e as Error).message,
+        })
+    );
     return () => {
       live = false;
     };
-  }, [daoId, propDocuments, normalize, attempt]);
+  }, [daoId, propDocuments, key]);
+
+  const given = useMemo(() => (propDocuments ? normalize(propDocuments) : null), [propDocuments]);
+  const current = loaded?.key === key ? loaded : null;
+  const documents = given ?? current?.documents ?? null;
+  const error = given ? null : (current?.error ?? null);
 
   const download = async (doc: Document) => {
     if (!doc.id) {

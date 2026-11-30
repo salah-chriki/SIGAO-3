@@ -125,17 +125,27 @@ function ConsultationReviewPage() {
   const { page, pageSize, setPage, setPageSize, settled } = useUrlPaging(appliedKey, total);
   const fetchPage = useCallback(() => getFeedbackItems({ ...query(), page, pageSize }), [query, page, pageSize]);
   const { result, loading, error, reload } = useServerPage(fetchPage, settled);
-  useEffect(() => setTotal(result?.total ?? null), [result]);
+  // the total of the last page loaded, which pulls an out-of-range page back (useUrlPaging)
+  if (total !== (result?.total ?? null)) setTotal(result?.total ?? null);
 
-  const loadRules = useCallback(() => {
-    setRulesError(false);
+  const fetchRules = useCallback(() => {
     getFeedbackRules()
       .then(setRules)
       .catch(() => setRulesError(true));
   }, []);
+  const loadRules = useCallback(() => {
+    setRulesError(false);
+    fetchRules();
+  }, [fetchRules]);
+  // opening the tab asks again after a failure
+  const [rulesTab, setRulesTab] = useState(tab);
+  if (rulesTab !== tab) {
+    setRulesTab(tab);
+    if (tab === 'regles' && !rules) setRulesError(false);
+  }
   useEffect(() => {
-    if (tab === 'regles' && !rules) loadRules();
-  }, [tab, rules, loadRules]);
+    if (tab === 'regles' && !rules) fetchRules();
+  }, [tab, rules, fetchRules]);
 
   const exportPoints = async () => {
     if (!questionnaire) return;

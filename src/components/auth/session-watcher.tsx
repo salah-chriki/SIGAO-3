@@ -35,22 +35,24 @@ export function tokenExpiryMs(token: string | null | undefined): number | null {
  * so they come back to it (and to the draft of the form they were filling) after signing in again.
  * Sessions last 24 h, over the 20 h of WCAG 2.2.1's exception, but losing typed work is the real harm here.
  */
+function isInWarningWindow(expiry: number, now: number) {
+  return expiry > now && expiry - SESSION_WARNING_MS <= now;
+}
+
 export function SessionWatcher() {
   const { token, isAuthenticated, logout } = useAuthStore();
   const pathname = usePathname();
   const router = useRouter();
-  const [warnAt, setWarnAt] = useState<number | null>(null);
-  const [open, setOpen] = useState(false);
   const expiry = isAuthenticated ? tokenExpiryMs(token) : null;
+  // a session already inside the warning window opens with the warning shown
+  const [open, setOpen] = useState(() => !!expiry && isInWarningWindow(expiry, Date.now()));
 
   useEffect(() => {
     if (!expiry) return;
     const now = Date.now();
     const timers: ReturnType<typeof setTimeout>[] = [];
-    const warnIn = expiry - SESSION_WARNING_MS - now;
-    if (warnIn > 0) timers.push(setTimeout(() => setOpen(true), warnIn));
-    else if (expiry > now) setOpen(true);
-    setWarnAt(expiry);
+    // a later session already inside the warning window opens it at once
+    if (expiry > now) timers.push(setTimeout(() => setOpen(true), Math.max(0, expiry - SESSION_WARNING_MS - now)));
     // setTimeout holds 32-bit delays (~24.8 days): a 24 h session is well within
     timers.push(
       setTimeout(
@@ -66,7 +68,8 @@ export function SessionWatcher() {
     return () => timers.forEach(clearTimeout);
   }, [expiry, logout, router]);
 
-  if (!expiry || !warnAt) return null;
+  if (!expiry) return null;
+  const warnAt = expiry;
 
   return (
     <AlertDialog open={open} onOpenChange={setOpen}>

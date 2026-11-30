@@ -15,19 +15,20 @@ import { useProjectStore } from '@/stores/project-store';
 export function useProjectsDataset() {
   const user = useAuthStore(state => state.user);
   const loaded = useProjectStore(state => state._hydrated);
-  const [settled, setSettled] = useState(false);
+  // the user whose request has ended: a new user's request is still running until it ends too
+  const [settledFor, setSettledFor] = useState<typeof user>(null);
 
   useEffect(() => {
     if (!user) return;
     let current = true;
-    setSettled(false);
     Promise.resolve(useProjectStore.getState().fetchProjects()).finally(() => {
-      if (current) setSettled(true);
+      if (current) setSettledFor(user);
     });
     return () => {
       current = false;
     };
   }, [user]);
 
+  const settled = !!user && settledFor === user;
   return { loaded, failed: settled && !loaded };
 }

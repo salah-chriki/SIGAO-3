@@ -114,37 +114,36 @@ function UserManagementPage() {
 
   // Fill the form from the edited user once the lists have loaded — once only: a later refresh of the user list
   // (fetchUsers after any write) used to overwrite what the admin was typing
-  const filledFor = useRef<string | null>(null);
-  useEffect(() => {
-    if (!isEditMode || !userId || isDataLoading || filledFor.current === userId) return;
+  const [filledFor, setFilledFor] = useState<string | null>(null);
+  if (isEditMode && userId && !isDataLoading && filledFor !== userId) {
     const userToEdit = users.find(u => u.id === userId);
     if (!userToEdit) {
-      setUserNotFound(true);
-      return;
-    }
-    filledFor.current = userId;
-    setUserNotFound(false);
-    setFullName(userToEdit.fullName || '');
-    setEmail(userToEdit.email || '');
-    setRole(userToEdit.role || 'ST');
-    setEditedRole(userToEdit.role || null);
-    setIsActive(userToEdit.isActive !== false);
-    setPermissionGrants(getPermissionGrantsForRole(userToEdit.role || 'ST', userToEdit));
-    const userDirection = userToEdit.directionId || '';
-    setDirectionId(userDirection);
-    setAvailableDivisions(divisions.filter(d => d.directionId === userDirection));
-    setDivisionId(userToEdit.divisionId || '');
+      if (!userNotFound) setUserNotFound(true);
+    } else {
+      setFilledFor(userId);
+      setUserNotFound(false);
+      setFullName(userToEdit.fullName || '');
+      setEmail(userToEdit.email || '');
+      setRole(userToEdit.role || 'ST');
+      setEditedRole(userToEdit.role || null);
+      setIsActive(userToEdit.isActive !== false);
+      setPermissionGrants(getPermissionGrantsForRole(userToEdit.role || 'ST', userToEdit));
+      const userDirection = userToEdit.directionId || '';
+      setDirectionId(userDirection);
+      setAvailableDivisions(divisions.filter(d => d.directionId === userDirection));
+      setDivisionId(userToEdit.divisionId || '');
 
-    if (userToEdit.projectAccesses && userToEdit.projectAccesses.length > 0) {
-      // null divisionId (all divisions) becomes undefined, as in the rest of the form
-      const accesses: { directionId: string; divisionId?: string }[] = userToEdit.projectAccesses.map(pa => ({
-        directionId: pa.directionId,
-        divisionId: pa.divisionId === null ? undefined : pa.divisionId,
-      }));
-      setProjectAccesses(accesses);
-      setSelectedDirectionIds(Array.from(new Set(accesses.map(a => a.directionId))));
+      if (userToEdit.projectAccesses && userToEdit.projectAccesses.length > 0) {
+        // null divisionId (all divisions) becomes undefined, as in the rest of the form
+        const accesses: { directionId: string; divisionId?: string }[] = userToEdit.projectAccesses.map(pa => ({
+          directionId: pa.directionId,
+          divisionId: pa.divisionId === null ? undefined : pa.divisionId,
+        }));
+        setProjectAccesses(accesses);
+        setSelectedDirectionIds(Array.from(new Set(accesses.map(a => a.directionId))));
+      }
     }
-  }, [isEditMode, userId, users, divisions, isDataLoading]);
+  }
 
   const handleRoleChange = (newRole: UserRole) => {
     setRole(newRole);

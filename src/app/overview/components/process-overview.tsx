@@ -52,6 +52,40 @@ const getCountBadge = (count: number) => {
   return <Badge variant="secondary">{count}</Badge>;
 };
 
+/** A sortable column header: a real button (keyboard, screen readers) and the direction shown. */
+function SortableHeader({
+  sortKey,
+  sortConfig,
+  onSort,
+  children,
+  className,
+}: {
+  sortKey: string;
+  sortConfig: SortConfig;
+  onSort: (key: string) => void;
+  children: React.ReactNode;
+  className?: string;
+}) {
+  // the header cell itself used to be the click target, with the same icon whichever way the column was sorted
+  const sorted = sortConfig.key === sortKey;
+  const Icon = !sorted ? ArrowUpDown : sortConfig.direction === 'asc' ? ArrowUp : ArrowDown;
+  return (
+    <TableHead
+      aria-sort={sorted ? (sortConfig.direction === 'asc' ? 'ascending' : 'descending') : 'none'}
+      className={cn('whitespace-nowrap', className)}
+    >
+      <button
+        type="button"
+        onClick={() => onSort(sortKey)}
+        className="-mx-2 inline-flex items-center gap-1 rounded-sm px-2 py-1 font-medium hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+      >
+        {children}
+        <Icon className={cn('h-4 w-4', !sorted && 'text-muted-foreground')} aria-hidden="true" />
+      </button>
+    </TableHead>
+  );
+}
+
 export function ProcessOverview({ description, exportFileName }: ProcessOverviewProps) {
   const { directions } = useDirectionStore();
   const { divisions } = useDivisionStore();
@@ -217,8 +251,8 @@ export function ProcessOverview({ description, exportFileName }: ProcessOverview
     } catch {
       toast({
         variant: 'destructive',
-        title: "Erreur d’export",
-        description: "Impossible d’exporter les données au format CSV.",
+        title: 'Erreur d’export',
+        description: 'Impossible d’exporter les données au format CSV.',
       });
     }
   };
@@ -233,8 +267,8 @@ export function ProcessOverview({ description, exportFileName }: ProcessOverview
     } catch {
       toast({
         variant: 'destructive',
-        title: "Erreur d’export",
-        description: "Impossible d’exporter les données au format Excel.",
+        title: 'Erreur d’export',
+        description: 'Impossible d’exporter les données au format Excel.',
       });
     }
   };
@@ -245,36 +279,6 @@ export function ProcessOverview({ description, exportFileName }: ProcessOverview
       direction = 'desc';
     }
     setSortConfig({ key, direction });
-  };
-
-  const SortableHeader = ({
-    sortKey,
-    children,
-    className,
-  }: {
-    sortKey: string;
-    children: React.ReactNode;
-    className?: string;
-  }) => {
-    // A real button in the header (keyboard, screen readers) and the direction shown: the header cell itself used
-    // to be the click target, with the same icon whichever way the column was sorted
-    const sorted = sortConfig.key === sortKey;
-    const Icon = !sorted ? ArrowUpDown : sortConfig.direction === 'asc' ? ArrowUp : ArrowDown;
-    return (
-      <TableHead
-        aria-sort={sorted ? (sortConfig.direction === 'asc' ? 'ascending' : 'descending') : 'none'}
-        className={cn('whitespace-nowrap', className)}
-      >
-        <button
-          type="button"
-          onClick={() => requestSort(sortKey)}
-          className="-mx-2 inline-flex items-center gap-1 rounded-sm px-2 py-1 font-medium hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-        >
-          {children}
-          <Icon className={cn('h-4 w-4', !sorted && 'text-muted-foreground')} aria-hidden="true" />
-        </button>
-      </TableHead>
-    );
   };
 
   return (
@@ -336,60 +340,69 @@ export function ProcessOverview({ description, exportFileName }: ProcessOverview
               }
             />
           ) : (
-          <div className="space-y-2">
-            <p className="text-sm text-muted-foreground" role="status">
-              {dossierCount} dossier{dossierCount > 1 ? 's' : ''}
-              {onlyActive && hiddenDivisionCount > 0 && (
-                <>
-                  {' · '}
-                  {hiddenDivisionCount} division{hiddenDivisionCount > 1 ? 's' : ''} sans dossier masquée
-                  {hiddenDivisionCount > 1 ? 's' : ''}
-                </>
-              )}
-            </p>
-            <Table containerClassName="rounded-md border" scrollLabel="Dossiers par direction, division et étape">
-              <TableHeader>
-                <TableRow>
-                  <SortableHeader sortKey="direction">Direction</SortableHeader>
-                  <TableHead>Division</TableHead>
-                  <SortableHeader sortKey="totalProjects">Dossiers</SortableHeader>
-                  {STAGES.map(stage => (
-                    <SortableHeader key={stage} sortKey={stage}>
-                      {STAGE_DISPLAY_NAMES[stage]}
-                    </SortableHeader>
-                  ))}
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {visibleData.length > 0 ? (
-                  visibleData.map(group =>
-                    group.divisions.map((division, divisionIndex) => (
-                      <TableRow key={`${group.name}-${division.name}`}>
-                        {divisionIndex === 0 && (
-                          <TableCell rowSpan={group.divisions.length} className="font-semibold align-middle bg-muted-subtle">
-                            {group.name}
-                          </TableCell>
-                        )}
-                        <TableCell>{division.name}</TableCell>
-                        <TableCell className="text-center font-medium tabular-nums">{division.totalProjects}</TableCell>
-                        {STAGES.map(stage => (
-                          <TableCell key={stage} className="text-center">
-                            {getCountBadge(division.stageCounts[stage] || 0)}
-                          </TableCell>
-                        ))}
-                      </TableRow>
-                    ))
-                  )
-                ) : (
-                  <TableRow>
-                    <TableCell colSpan={STAGES.length + 3} className="h-24 text-center">
-                      Aucune donnée à afficher.
-                    </TableCell>
-                  </TableRow>
+            <div className="space-y-2">
+              <p className="text-sm text-muted-foreground" role="status">
+                {dossierCount} dossier{dossierCount > 1 ? 's' : ''}
+                {onlyActive && hiddenDivisionCount > 0 && (
+                  <>
+                    {' · '}
+                    {hiddenDivisionCount} division{hiddenDivisionCount > 1 ? 's' : ''} sans dossier masquée
+                    {hiddenDivisionCount > 1 ? 's' : ''}
+                  </>
                 )}
-              </TableBody>
-            </Table>
-          </div>
+              </p>
+              <Table containerClassName="rounded-md border" scrollLabel="Dossiers par direction, division et étape">
+                <TableHeader>
+                  <TableRow>
+                    <SortableHeader sortConfig={sortConfig} onSort={requestSort} sortKey="direction">
+                      Direction
+                    </SortableHeader>
+                    <TableHead>Division</TableHead>
+                    <SortableHeader sortConfig={sortConfig} onSort={requestSort} sortKey="totalProjects">
+                      Dossiers
+                    </SortableHeader>
+                    {STAGES.map(stage => (
+                      <SortableHeader key={stage} sortConfig={sortConfig} onSort={requestSort} sortKey={stage}>
+                        {STAGE_DISPLAY_NAMES[stage]}
+                      </SortableHeader>
+                    ))}
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {visibleData.length > 0 ? (
+                    visibleData.map(group =>
+                      group.divisions.map((division, divisionIndex) => (
+                        <TableRow key={`${group.name}-${division.name}`}>
+                          {divisionIndex === 0 && (
+                            <TableCell
+                              rowSpan={group.divisions.length}
+                              className="font-semibold align-middle bg-muted-subtle"
+                            >
+                              {group.name}
+                            </TableCell>
+                          )}
+                          <TableCell>{division.name}</TableCell>
+                          <TableCell className="text-center font-medium tabular-nums">
+                            {division.totalProjects}
+                          </TableCell>
+                          {STAGES.map(stage => (
+                            <TableCell key={stage} className="text-center">
+                              {getCountBadge(division.stageCounts[stage] || 0)}
+                            </TableCell>
+                          ))}
+                        </TableRow>
+                      ))
+                    )
+                  ) : (
+                    <TableRow>
+                      <TableCell colSpan={STAGES.length + 3} className="h-24 text-center">
+                        Aucune donnée à afficher.
+                      </TableCell>
+                    </TableRow>
+                  )}
+                </TableBody>
+              </Table>
+            </div>
           )}
         </CardContent>
       </Card>

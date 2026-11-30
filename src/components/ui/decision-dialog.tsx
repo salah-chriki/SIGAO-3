@@ -97,25 +97,14 @@ export function DecisionDialog({
     enabled: open && !!draftId && !!comment,
     isEmpty: v => !v.trim(),
   });
-  // A single comment: put the draft back straight away and say so, rather than asking
-  React.useEffect(() => {
-    if (!commentDraft.pending) return;
-    const savedAt = commentDraft.pending.savedAt;
-    const value = commentDraft.restore();
-    if (value) {
-      setCommentValue(value);
-      setRestoredAt(savedAt);
-    }
-  }, [commentDraft]);
   const [dateValue, setDateValue] = React.useState<Date | undefined>(date?.defaultValue ?? new Date());
   const [errors, setErrors] = React.useState<{ comment?: string; date?: string }>({});
   const [submitting, setSubmitting] = React.useState(false);
-  const commentRef = React.useRef<HTMLTextAreaElement>(null);
-  const dateRef = React.useRef<HTMLInputElement>(null);
-  const baseId = React.useId().replace(/:/g, '');
 
   // Start clean every time the dialog opens
-  React.useEffect(() => {
+  const [wasOpen, setWasOpen] = React.useState(open);
+  if (wasOpen !== open) {
+    setWasOpen(open);
     if (open) {
       setCommentValue('');
       setRestoredAt(null);
@@ -123,8 +112,19 @@ export function DecisionDialog({
       setErrors({});
       setSubmitting(false);
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [open]);
+  }
+  // A single comment: put the draft back straight away and say so, rather than asking
+  if (commentDraft.pending) {
+    const savedAt = commentDraft.pending.savedAt;
+    const value = commentDraft.restore();
+    if (value) {
+      setCommentValue(value);
+      setRestoredAt(savedAt);
+    }
+  }
+  const commentRef = React.useRef<HTMLTextAreaElement>(null);
+  const dateRef = React.useRef<HTMLInputElement>(null);
+  const baseId = React.useId().replace(/:/g, '');
 
   const commentLength = commentValue.trim().length;
 

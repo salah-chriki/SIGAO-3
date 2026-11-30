@@ -32,7 +32,10 @@ export function describeEvent(event: DocumentEvent, currentVersion: number): { t
   switch (event.kind) {
     case 'upload': {
       const size = number(details.size);
-      return { title: 'Fichier déposé', detail: ['Version 1', size !== undefined && formatSize(size)].filter(Boolean).join(' · ') };
+      return {
+        title: 'Fichier déposé',
+        detail: ['Version 1', size !== undefined && formatSize(size)].filter(Boolean).join(' · '),
+      };
     }
     case 'replace': {
       const previous = text(details.previousName);
@@ -46,12 +49,15 @@ export function describeEvent(event: DocumentEvent, currentVersion: number): { t
       const before = (details.before ?? {}) as Record<string, unknown>;
       const after = (details.after ?? {}) as Record<string, unknown>;
       const changes: string[] = [];
-      if (text(after.Name) && after.Name !== before.Name) changes.push(`Renommé : « ${text(before.Name) ?? '?'} » → « ${after.Name} »`);
+      if (text(after.Name) && after.Name !== before.Name)
+        changes.push(`Renommé : « ${text(before.Name) ?? '?'} » → « ${after.Name} »`);
       if (text(after.category) && after.category !== before.category)
         changes.push(`Changé de pièce : ${pieceLabel(before.category)} → ${pieceLabel(after.category)}`);
       if (typeof after.Description === 'string' && after.Description !== (text(before.Description) ?? ''))
         changes.push(after.Description ? `Libellé : « ${after.Description} »` : 'Libellé retiré');
-      return changes.length > 0 ? { title: changes[0], detail: changes.slice(1).join(' · ') || undefined } : { title: 'Modifié' };
+      return changes.length > 0
+        ? { title: changes[0], detail: changes.slice(1).join(' · ') || undefined }
+        : { title: 'Modifié' };
     }
     case 'read': {
       const version = event.fileVersion ?? undefined;
@@ -81,21 +87,29 @@ export function HistoryDialog({
   decisions?: VersionReview[];
   onCloseAutoFocus: (e: Event) => void;
 }) {
-  const [events, setEvents] = React.useState<DocumentEvent[] | 'loading' | 'error'>('loading');
+  // the answer for one document, loader and attempt: while the current one has none, the history is loading
+  const [attempt, setAttempt] = React.useState(0);
+  const [loaded, setLoaded] = React.useState<{
+    doc: DossierDocument;
+    load: typeof load;
+    attempt: number;
+    events: DocumentEvent[] | 'error';
+  } | null>(null);
+  const events =
+    loaded && loaded.doc === doc && loaded.load === load && loaded.attempt === attempt ? loaded.events : 'loading';
+  const fetchEvents = () => setAttempt(a => a + 1);
   const currentVersion = doc.fileVersion ?? 1;
 
-  const fetchEvents = React.useCallback(() => {
+  React.useEffect(() => {
     let current = true;
-    setEvents('loading');
     load(doc).then(
-      rows => current && setEvents(rows),
-      () => current && setEvents('error')
+      rows => current && setLoaded({ doc, load, attempt, events: rows }),
+      () => current && setLoaded({ doc, load, attempt, events: 'error' })
     );
     return () => {
       current = false;
     };
-  }, [doc, load]);
-  React.useEffect(fetchEvents, [fetchEvents]);
+  }, [doc, load, attempt]);
 
   // documents deposited before events were recorded have no "deposit" line: the document itself says who and when
   const rows = React.useMemo(() => {
@@ -125,7 +139,10 @@ export function HistoryDialog({
         </LoadingRegion>
       )}
       {events === 'error' && (
-        <div role="alert" className="flex flex-wrap items-center gap-3 rounded-md bg-destructive-subtle px-3 py-2 text-sm">
+        <div
+          role="alert"
+          className="flex flex-wrap items-center gap-3 rounded-md bg-destructive-subtle px-3 py-2 text-sm"
+        >
           <AlertCircle className="h-4 w-4 shrink-0 text-destructive" aria-hidden />
           <span className="min-w-0 flex-1">Impossible de charger l’historique.</span>
           <Button size="sm" variant="outline" onClick={fetchEvents}>
@@ -164,22 +181,26 @@ export function HistoryDialog({
  * replaced before 16/11/2026 were deleted by the old replace: the list says where it starts.
  */
 function VersionsSection({ doc, decisions }: { doc: DossierDocument; decisions: VersionReview[] }) {
-  const [data, setData] = React.useState<DocumentVersions | 'loading' | 'error'>('loading');
+  // the answer for one document and attempt: while the current one has none, the versions are loading
+  const [attempt, setAttempt] = React.useState(0);
+  const [loaded, setLoaded] = React.useState<{ key: string; data: DocumentVersions | 'error' } | null>(null);
+  const key = `${doc.id}
+${attempt}`;
+  const data = loaded?.key === key ? loaded.data : 'loading';
   const [busy, setBusy] = React.useState<number | null>(null);
   const [failed, setFailed] = React.useState<{ version: number; message: string } | null>(null);
 
-  const fetchData = React.useCallback(() => {
+  const fetchData = () => setAttempt(a => a + 1);
+  React.useEffect(() => {
     let current = true;
-    setData('loading');
     fetchVersions(doc.id).then(
-      d => current && setData(d),
-      () => current && setData('error')
+      d => current && setLoaded({ key, data: d }),
+      () => current && setLoaded({ key, data: 'error' })
     );
     return () => {
       current = false;
     };
-  }, [doc.id]);
-  React.useEffect(fetchData, [fetchData]);
+  }, [doc.id, key]);
 
   return (
     <section aria-labelledby="doc-versions-title" className="grid gap-2">
@@ -192,7 +213,10 @@ function VersionsSection({ doc, decisions }: { doc: DossierDocument; decisions: 
         </LoadingRegion>
       )}
       {data === 'error' && (
-        <div role="alert" className="flex flex-wrap items-center gap-3 rounded-md bg-destructive-subtle px-3 py-2 text-sm">
+        <div
+          role="alert"
+          className="flex flex-wrap items-center gap-3 rounded-md bg-destructive-subtle px-3 py-2 text-sm"
+        >
           <span className="min-w-0 flex-1">Impossible de charger les versions.</span>
           <Button size="sm" variant="outline" onClick={fetchData}>
             <RefreshCw /> Recharger les versions

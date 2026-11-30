@@ -31,37 +31,34 @@ interface AoActorsProps {
 }
 
 export function AoActors({ project }: AoActorsProps) {
-  const [actors, setActors] = useState<User[]>([]);
-  const [loading, setLoading] = useState(true);
-  // A failed load is said as such: it used to read « Aucun acteur identifié », as if the DAO had none
-  const [failed, setFailed] = useState(false);
+  // the answer for one DAO and attempt: while the current one has none, the actors are loading
+  const [loaded, setLoaded] = useState<{ key: string; actors: User[]; failed: boolean } | null>(null);
   const [attempt, setAttempt] = useState(0);
   const fetchProjectActors = useProjectStore(state => state.fetchProjectActors);
+  const key = `${project.id}
+${attempt}`;
 
   useEffect(() => {
     let mounted = true;
-    setLoading(true);
-    setFailed(false);
     fetchProjectActors(project.id!)
       .then(data => {
         if (mounted) {
           const sortedActors = (data || []).sort((a, b) => getRolePriority(a.role) - getRolePriority(b.role));
-          setActors(sortedActors);
+          setLoaded({ key, actors: sortedActors, failed: false });
         }
       })
       .catch(() => {
-        if (mounted) {
-          setActors([]);
-          setFailed(true);
-        }
-      })
-      .finally(() => {
-        if (mounted) setLoading(false);
+        if (mounted) setLoaded({ key, actors: [], failed: true });
       });
     return () => {
       mounted = false;
     };
-  }, [project.id, fetchProjectActors, attempt]);
+  }, [project.id, fetchProjectActors, key]);
+  const current = loaded?.key === key ? loaded : null;
+  const loading = !current;
+  const failed = current?.failed ?? false;
+  // the previous actors stay while another load runs (only the skeleton shows meanwhile)
+  const actors = loaded?.actors ?? [];
 
   return (
     <Card>

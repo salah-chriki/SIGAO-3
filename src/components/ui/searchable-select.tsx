@@ -31,11 +31,7 @@ interface SearchableSelectProps {
 // once and no single task blocks input for long (SIGAO-API perf/round-2, D1)
 const BATCH = 200;
 
-const normalize = (text: string) =>
-  text
-    .normalize('NFD')
-    .replace(/[̀-ͯ]/g, '')
-    .toLowerCase();
+const normalize = (text: string) => text.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
 
 /**
  * A select whose list can be searched: for long lists (projects) where the native type-ahead only matches first
@@ -67,23 +63,24 @@ export function SearchableSelect({
     return leading ? [leading, ...found] : found;
   }, [options, query, leading]);
 
+  // Closing clears the search and the batches; a reopening starts on the first option, and a search on its first
+  // match (Enter selects it; the reset option stays reachable with ArrowUp)
+  const [seen, setSeen] = React.useState({ open, query });
+  if (seen.open !== open || seen.query !== query) {
+    setSeen({ open, query });
+    if (!open) {
+      setQuery('');
+      setCount(BATCH);
+    }
+    setActive(open && leading && query.trim() ? 1 : 0);
+  }
+
   // Mount the rest of a long list one batch per frame
   React.useEffect(() => {
-    if (!open) {
-      setCount(BATCH);
-      return;
-    }
-    if (count >= matches.length) return;
+    if (!open || count >= matches.length) return;
     const frame = requestAnimationFrame(() => setCount(c => c + BATCH));
     return () => cancelAnimationFrame(frame);
   }, [open, count, matches.length]);
-
-  React.useEffect(() => {
-    if (!open) {
-      setQuery('');
-      setActive(0);
-    }
-  }, [open]);
 
   const shown = matches.slice(0, count);
   const selected = [leading, ...options].find(o => o?.value === value);
@@ -144,10 +141,7 @@ export function SearchableSelect({
             autoFocus
             value={query}
             onChange={e => {
-              const text = e.target.value;
-              setQuery(text);
-              // Enter selects the first match. The reset option stays reachable with ArrowUp.
-              setActive(leading && text.trim() ? 1 : 0);
+              setQuery(e.target.value);
             }}
             onKeyDown={onKeyDown}
             placeholder={searchPlaceholder}

@@ -44,21 +44,22 @@ export function AdminOverview() {
   const { direction, tasks } = useSupervision();
 
   const [kpis, setKpis] = useState<ProjectKpis[] | null>(null);
-  const [kpisError, setKpisError] = useState(false);
+  // the attempt that failed: a new attempt is not in error until it fails too
+  const [kpisFailedAt, setKpisFailedAt] = useState<number | null>(null);
   const [kpisAttempt, setKpisAttempt] = useState(0);
+  const kpisError = kpisFailedAt === kpisAttempt;
 
   const [history, setHistory] = useState<HistoryEvent[] | null>(null);
-  const [historyError, setHistoryError] = useState(false);
+  const [historyFailedFor, setHistoryFailedFor] = useState<string | null>(null);
   const [historyLimit, setHistoryLimit] = useState(ACTIVITY_STEP);
   const [historyAttempt, setHistoryAttempt] = useState(0);
   const [loadingMore, setLoadingMore] = useState(false);
 
   useEffect(() => {
     let current = true;
-    setKpisError(false);
     getProjectsForKpis()
       .then(list => current && setKpis(list))
-      .catch(() => current && setKpisError(true));
+      .catch(() => current && setKpisFailedAt(kpisAttempt));
     return () => {
       current = false;
     };
@@ -68,17 +69,20 @@ export function AdminOverview() {
 
   // The feed is filtered by direction on the server, before the limit: a quiet direction still shows its own latest
   // events (filtering a window of the 100 latest events here left it empty)
+  const historyKey = `${historyLimit}
+${filtered ? direction : ''}
+${historyAttempt}`;
+  const historyError = historyFailedFor === historyKey;
   useEffect(() => {
     let current = true;
-    setHistoryError(false);
     getRecentHistory(historyLimit, filtered ? direction : undefined)
       .then(list => current && setHistory(list))
-      .catch(() => current && setHistoryError(true))
+      .catch(() => current && setHistoryFailedFor(historyKey))
       .finally(() => current && setLoadingMore(false));
     return () => {
       current = false;
     };
-  }, [historyLimit, filtered, direction, historyAttempt]);
+  }, [historyLimit, filtered, direction, historyAttempt, historyKey]);
 
   const projects = useMemo(
     () => (kpis && filtered ? kpis.filter(p => p.directionId === direction) : kpis),

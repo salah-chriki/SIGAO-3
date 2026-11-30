@@ -64,20 +64,28 @@ function ProjectCadreDetailPage() {
   const { user } = useAuthStore();
   // This project's DAOs only, from the paged /daos list filtered by project (SIGAO-API projects/summary): the page
   // used to load every dossier of the user's scope to keep a handful (10 MB and 12 s for an Admin of 5,000)
-  const [associatedProjects, setAssociatedProjects] = useState<ProjectSummary[] | null>(null);
-  const [projectsFailed, setProjectsFailed] = useState(false);
+  // the answer for one project and user: while the current one has none, the DAOs are loading
+  const [loaded, setLoaded] = useState<{
+    id: string;
+    user: typeof user;
+    projects: ProjectSummary[] | null;
+    failed: boolean;
+  } | null>(null);
   useEffect(() => {
     if (!id || !user) return;
     let live = true;
-    setAssociatedProjects(null);
-    setProjectsFailed(false);
     getProjectsSummaryPage({ projectMaster: id, pageSize: 0 })
-      .then(r => live && setAssociatedProjects(transformAndValidateProjectSummaryArray(r.items)))
-      .catch(() => live && setProjectsFailed(true));
+      .then(
+        r => live && setLoaded({ id, user, projects: transformAndValidateProjectSummaryArray(r.items), failed: false })
+      )
+      .catch(() => live && setLoaded({ id, user, projects: null, failed: true }));
     return () => {
       live = false;
     };
   }, [id, user]);
+  const current = loaded && loaded.id === id && loaded.user === user ? loaded : null;
+  const associatedProjects = current?.projects ?? null;
+  const projectsFailed = current?.failed ?? false;
   const projectsLoaded = associatedProjects !== null;
   const { directions } = useDirectionStore();
   const { divisions } = useDivisionStore();

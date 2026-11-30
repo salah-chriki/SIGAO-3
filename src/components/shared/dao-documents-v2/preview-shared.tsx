@@ -213,8 +213,7 @@ export function ZoomControls({
         <ZoomOut />
       </Button>
       <span className="w-14 text-center text-xs tabular-nums" aria-live="polite">
-        {Math.round(effective * 100)} %
-        <span className="sr-only">{zoom === null ? ', ajusté à la largeur' : ''}</span>
+        {Math.round(effective * 100)} %<span className="sr-only">{zoom === null ? ', ajusté à la largeur' : ''}</span>
       </span>
       <Button
         size="icon"
@@ -252,7 +251,9 @@ export function useZoomKeys(
   enabled = true
 ) {
   const state = React.useRef({ effective, setZoom });
-  state.current = { effective, setZoom };
+  React.useEffect(() => {
+    state.current = { effective, setZoom };
+  });
   React.useEffect(() => {
     const el = target.current;
     if (!el || !enabled) return;
@@ -331,6 +332,10 @@ export function useViewportWidth(ref: React.RefObject<HTMLElement | null>) {
  * Keeps the part of the document the reader was looking at horizontally in the middle of the reading area when the
  * scale changes, instead of jumping back to the left edge. Call it after any layout effect that resizes the content.
  */
+function scrollLeftTo(el: HTMLElement, left: number) {
+  el.scrollLeft = left;
+}
+
 export function useHorizontalAnchor(scroller: React.RefObject<HTMLElement | null>, scale: number) {
   const centre = React.useRef(0.5);
   React.useEffect(() => {
@@ -344,7 +349,7 @@ export function useHorizontalAnchor(scroller: React.RefObject<HTMLElement | null
   }, [scroller]);
   React.useLayoutEffect(() => {
     const el = scroller.current;
-    if (el && el.scrollWidth > el.clientWidth) el.scrollLeft = centre.current * el.scrollWidth - el.clientWidth / 2;
+    if (el && el.scrollWidth > el.clientWidth) scrollLeftTo(el, centre.current * el.scrollWidth - el.clientWidth / 2);
   }, [scroller, scale]);
 }
 

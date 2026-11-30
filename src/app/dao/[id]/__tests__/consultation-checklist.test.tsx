@@ -8,13 +8,25 @@ vi.mock('@/lib/auth-utils', () => ({ downloadFile, createAuthHeaders: () => ({})
 vi.mock('@/hooks/use-toast', () => ({ useToast: () => ({ toast: vi.fn() }) }));
 
 // pdf.js in jsdom (no canvas, no worker): a 1-page document whose drawing the test finishes by hand
-let finishDrawing: () => void = () => undefined;
+let finishDrawing: (until: () => void) => Promise<void> = async () => undefined;
 vi.mock('pdfjs-dist', () => {
+  let drawing: (() => void) | null = null;
+  // Finishes every drawing pdf.js is asked for until `until` passes. Under React 19 the page's drawing starts a moment
+  // after its placeholder is on screen, and a re-render can cancel a drawing and start another.
+  finishDrawing = until =>
+    vi.waitFor(
+      () => {
+        drawing?.();
+        drawing = null;
+        until();
+      },
+      { timeout: 3000 }
+    );
   const page = {
     getViewport: ({ scale }: { scale: number }) => ({ width: 595 * scale, height: 842 * scale }),
     render: () => ({
       promise: new Promise<void>(resolve => {
-        finishDrawing = resolve;
+        drawing = resolve;
       }),
       cancel: () => undefined,
     }),
@@ -119,8 +131,7 @@ describe('ConsultationChecklist', () => {
     const dialog = await screen.findByRole('dialog');
     await within(dialog).findByRole('img', { name: 'Page 1 sur 1' });
     expect(within(row('RC.pdf')).getByText('À lire')).toBeInTheDocument();
-    finishDrawing();
-    await waitFor(() => expect(within(row('RC.pdf')).getByText('Lu')).toBeInTheDocument());
+    await finishDrawing(() => expect(within(row('RC.pdf')).getByText('Lu')).toBeInTheDocument());
     expect(screen.getByText(/1 sur 2 consulté\./)).toBeInTheDocument();
     await userEvent.keyboard('{Escape}');
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());

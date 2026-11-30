@@ -33,27 +33,34 @@ function ParcoursPage() {
   const fetchProjectDetail = useProjectStore(state => state.fetchProjectDetail);
   const [journey, setJourney] = useState<Journey | null>(null);
   const [calendar, setCalendar] = useState<WorkCalendar | null>(null);
-  const [failed, setFailed] = useState(false);
+  // the dossier whose journey failed to load: another dossier is not in error until it fails too
+  const [failedFor, setFailedFor] = useState<string | null>(null);
+  const failed = failedFor === id;
   const allowed = !!user && (user.role === 'Admin' || hasUserPermission(user, 'AccessAOHistory'));
 
-  const load = useCallback(async () => {
-    setFailed(false);
-    try {
-      const [j, c] = await Promise.all([getProjectJourney(id), getWorkCalendar().catch(() => null)]);
-      setJourney(j);
-      setCalendar(c);
-    } catch {
-      setFailed(true);
-    }
-  }, [id]);
+  const fetchJourney = useCallback(
+    () =>
+      Promise.all([getProjectJourney(id), getWorkCalendar().catch(() => null)]).then(
+        ([j, c]) => {
+          setJourney(j);
+          setCalendar(c);
+        },
+        () => setFailedFor(id)
+      ),
+    [id]
+  );
+  const load = useCallback(() => {
+    setFailedFor(null);
+    return fetchJourney();
+  }, [fetchJourney]);
 
   // Two effects: in one, the dossier's arrival (detail.id) read the journey and the calendar a second time
   useEffect(() => {
     if (allowed && detail?.id !== id) fetchProjectDetail(id);
   }, [allowed, id, detail?.id, fetchProjectDetail]);
   useEffect(() => {
-    if (allowed) void load();
-  }, [allowed, load]);
+    if (allowed) void fetchJourney();
+  }, [allowed, fetchJourney]);
 
   const project = detail?.id === id ? detail.project : null;
   const back = { href: `/dao/${id}?tab=historique`, label: 'Retour au dossier' };
