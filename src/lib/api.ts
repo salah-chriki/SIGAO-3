@@ -41,7 +41,7 @@ export async function fetchFromApi<T>(path: string, options: RequestInit = {}): 
   if (token) {
     headers.set('Authorization', `Bearer ${token}`);
   }
-  // Server actions do not pass through middleware.ts: each call gets its own id, sent to the API and logged here
+  // Server actions do not pass through proxy.ts: each call gets its own id, sent to the API and logged here
   const correlationId = newCorrelationId();
   headers.set(CORRELATION_HEADER, correlationId);
   const log = logger.child({ correlationId, path, method: options.method ?? 'GET' });

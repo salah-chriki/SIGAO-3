@@ -73,7 +73,7 @@ async function outcome(res: Response) {
   return { status: res.status, headers: Object.fromEntries(res.headers.entries()), body, forwarded };
 }
 
-// middleware.ts stamps every /api call with a correlation id; a fixed one keeps the snapshots stable
+// proxy.ts stamps every /api call with a correlation id; a fixed one keeps the snapshots stable
 const req = (url: string, init: { method?: string; headers?: Record<string, string>; body?: BodyInit } = {}) =>
   new NextRequest(new URL(url, 'http://app.test'), {
     ...init,
@@ -169,7 +169,9 @@ describe('GET /api/documents/[documentId]/download', () => {
 
     it('a plain download keeps the attachment and does not ask for the preview', async () => {
       upstream = file();
-      const res = await download.GET(req('/api/documents/d1/download'), { params: Promise.resolve({ documentId: 'd1' }) });
+      const res = await download.GET(req('/api/documents/d1/download'), {
+        params: Promise.resolve({ documentId: 'd1' }),
+      });
       expect(forwarded[0].url).toBe('http://backend.test/api/documents/d1/download');
       expect(res.headers.get('content-disposition')).toBe('attachment; filename="document-d1"');
     });
@@ -183,13 +185,20 @@ describe('GET /api/documents/[documentId]/download', () => {
     });
 
     it("passes the API's sandbox CSP and no-store through, and adds them when the API sent none", async () => {
-      upstream = file({ 'content-security-policy': "default-src 'none'; sandbox", 'cache-control': 'private, no-store' });
-      const passed = await download.GET(req('/api/documents/d1/download'), { params: Promise.resolve({ documentId: 'd1' }) });
+      upstream = file({
+        'content-security-policy': "default-src 'none'; sandbox",
+        'cache-control': 'private, no-store',
+      });
+      const passed = await download.GET(req('/api/documents/d1/download'), {
+        params: Promise.resolve({ documentId: 'd1' }),
+      });
       expect(passed.headers.get('content-security-policy')).toBe("default-src 'none'; sandbox");
       expect(passed.headers.get('cache-control')).toBe('private, no-store');
 
       upstream = file();
-      const added = await download.GET(req('/api/documents/d1/download'), { params: Promise.resolve({ documentId: 'd1' }) });
+      const added = await download.GET(req('/api/documents/d1/download'), {
+        params: Promise.resolve({ documentId: 'd1' }),
+      });
       expect(added.headers.get('content-security-policy')).toContain('sandbox');
       expect(added.headers.get('cache-control')).toBe('private, no-store');
     });
@@ -201,9 +210,14 @@ describe('GET /api/documents/[documentId]/download', () => {
         seen = init?.signal ?? undefined;
         return new Response('BYTES', { status: 200 });
       });
-      await download.GET(new NextRequest(new URL('/api/documents/d1/download?preview=true', 'http://app.test'), { signal: client.signal }), {
-        params: Promise.resolve({ documentId: 'd1' }),
-      });
+      await download.GET(
+        new NextRequest(new URL('/api/documents/d1/download?preview=true', 'http://app.test'), {
+          signal: client.signal,
+        }),
+        {
+          params: Promise.resolve({ documentId: 'd1' }),
+        }
+      );
       expect(seen?.aborted).toBe(false);
       client.abort();
       expect(seen?.aborted).toBe(true);

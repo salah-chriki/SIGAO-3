@@ -7,7 +7,7 @@ import { questionFieldId, type Answers, type DraftItem, type Questionnaire } fro
 /**
  * Calls of the user consultation (SIGAO-API Controllers/ConsultationController.cs). Reads go through the server
  * (getFromBrowser), the review through mutateApi; the contribution itself is a multipart form the browser sends to
- * /api (the session cookie authenticates it in middleware.ts), because it carries files.
+ * /api (the session cookie authenticates it in proxy.ts), because it carries files.
  */
 
 export interface ConsultationSubmitted {

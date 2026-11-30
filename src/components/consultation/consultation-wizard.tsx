@@ -624,7 +624,7 @@ function Confirmation({
 }: {
   result: ConsultationSubmitted;
   onAnother: () => void;
-  headingRef: React.RefObject<HTMLHeadingElement>;
+  headingRef: React.RefObject<HTMLHeadingElement | null>;
 }) {
   const at = new Intl.DateTimeFormat('fr-FR', { dateStyle: 'long', timeStyle: 'short' }).format(
     new Date(result.submittedAt)

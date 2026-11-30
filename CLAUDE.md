@@ -1,6 +1,6 @@
 # SIGAO-3 (web)
 
-Next.js 15 App Router, React 18, TypeScript, Tailwind 3, Radix UI, Zustand. UI text is in French.
+Next.js 16 App Router, React 19, TypeScript, Tailwind 3, Radix UI, Zustand. UI text is in French.
 The DAO workflow (phases, stages, roles ST / SM / CE / SB / SOR / TP / Prestataire) is described in `README.md`.
 
 ## Commands

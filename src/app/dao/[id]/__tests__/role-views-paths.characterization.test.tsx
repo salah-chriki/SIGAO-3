@@ -60,7 +60,7 @@ import SbDaoView from '../components/sb-dao-view';
 import SorDaoView from '../components/sor-dao-view';
 import TpDaoView from '../components/tp-dao-view';
 
-type View = (props: { project: Project; user: User }) => JSX.Element;
+type View = (props: { project: Project; user: User }) => React.JSX.Element;
 
 async function settle() {
   await act(async () => {
@@ -105,14 +105,21 @@ afterEach(() => {
 
 /** [name, view, role, project at the stage where this role acts, trigger, confirm] */
 const ACTIONS: [string, View, User['role'], () => Project, string, string][] = [
-  ['CE validate', CeDaoView as View, 'CE', () => projectAt('VALIDATION_CE'), "Valider l’appel d’offres", "Valider l’appel d’offres"],
+  [
+    'CE validate',
+    CeDaoView as View,
+    'CE',
+    () => projectAt('VALIDATION_CE'),
+    'Valider l’appel d’offres',
+    'Valider l’appel d’offres',
+  ],
   [
     'SB validate estimation',
     SbDaoView as View,
     'SB',
     () => projectAt('VALIDATION_ESTIMATION_SB'),
-    "Valider l’estimation",
-    "Valider l’estimation",
+    'Valider l’estimation',
+    'Valider l’estimation',
   ],
   [
     'SOR validate payment',
@@ -210,8 +217,8 @@ describe('revisions are marked treated by the action', () => {
     resetStores(ce, [p]);
     consult('p1', ce.id, ['doc-1', 'doc-2']);
     render(<CeDaoView project={p} user={ce} />);
-    await userEvent.click(screen.getByRole('button', { name: "Valider l’appel d’offres" }));
-    await userEvent.click(dialog().getByRole('button', { name: "Valider l’appel d’offres" }));
+    await userEvent.click(screen.getByRole('button', { name: 'Valider l’appel d’offres' }));
+    await userEvent.click(dialog().getByRole('button', { name: 'Valider l’appel d’offres' }));
     await settle();
     expect({ sent: sent(p), toasts: [...toastLog] }).toMatchSnapshot();
   });
@@ -230,7 +237,7 @@ describe('revisions are marked treated by the action', () => {
   });
 
   it.each([
-    ['SB validate estimation', "Valider l’estimation", "Valider l’estimation", false],
+    ['SB validate estimation', 'Valider l’estimation', 'Valider l’estimation', false],
     ['SB reserve on the estimation', 'Émettre une réserve', 'Émettre la réserve', true],
   ])('%s', async (_n, trigger, confirm, needsComment) => {
     const sb = user('SB');
@@ -277,7 +284,7 @@ describe('documents the project does not carry', () => {
     await waitFor(() => expect(backend.calls.some(c => c.via === 'fetch')).toBe(true));
     await settle();
     // the gate is shown before the click: the button waits, with the reason beside it
-    const validate = screen.getByRole('button', { name: "Valider l’appel d’offres" }) as HTMLButtonElement;
+    const validate = screen.getByRole('button', { name: 'Valider l’appel d’offres' }) as HTMLButtonElement;
     expect({
       requests: backend.calls.filter(c => c.via === 'fetch').map(c => `${c.method} ${c.path}`),
       validateDisabled: validate.disabled,

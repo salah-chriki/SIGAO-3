@@ -1,5 +1,5 @@
 /**
- * Reads from the browser through the /api rewrite (next.config.ts; middleware.ts puts the session cookie's JWT on
+ * Reads from the browser through the /api rewrite (next.config.ts; proxy.ts puts the session cookie's JWT on
  * them), not through server actions: Next.js runs a page's server actions one after the other, so every read of a
  * page waited behind the previous ones (the start-up datasets took ~1.5 s one by one, /daos showed its first row after
  * ~4 s, the dossier page read the dossier, then its journey). Writes stay server actions (mutateApi).

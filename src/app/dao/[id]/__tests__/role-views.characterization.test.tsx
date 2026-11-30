@@ -66,7 +66,7 @@ import SorDaoView from '../components/sor-dao-view';
 import TpDaoView from '../components/tp-dao-view';
 import AdminDaoView from '../components/admin-dao-view';
 
-type View = (props: { project: Project; user: User }) => JSX.Element;
+type View = (props: { project: Project; user: User }) => React.JSX.Element;
 const VIEWS: [string, View, User['role']][] = [
   ['CE', CeDaoView as View, 'CE'],
   ['SB', SbDaoView as View, 'SB'],
@@ -158,7 +158,7 @@ describe('CE actions (VALIDATION_CE)', () => {
   it('validate and request revisions wait until every document is consulted, and say why', async () => {
     const p = projectAt('VALIDATION_CE');
     await show(CeDaoView as View, p, ce);
-    for (const name of ["Valider l’appel d’offres", 'Demander des révisions']) {
+    for (const name of ['Valider l’appel d’offres', 'Demander des révisions']) {
       const button = screen.getByRole('button', { name }) as HTMLButtonElement;
       expect(button.disabled).toBe(true);
       expect(button.getAttribute('aria-describedby')).toBe('ce-decision-blocked');
@@ -172,7 +172,7 @@ describe('CE actions (VALIDATION_CE)', () => {
     resetStores(ce, [p]);
     consult('p1', ce.id, ['doc-1', 'doc-2']);
     render(<CeDaoView project={p} user={ce} />);
-    await confirmAction("Valider l’appel d’offres", "Valider l’appel d’offres");
+    await confirmAction('Valider l’appel d’offres', 'Valider l’appel d’offres');
     expect(await sent(p, 1)).toMatchSnapshot();
     expect(toasts()).toMatchSnapshot();
   });
@@ -212,7 +212,7 @@ describe('SB actions', () => {
     resetStores(sb, [p]);
     consult('p1', sb.id, ['doc-1', 'doc-2']);
     render(<SbDaoView project={p} user={sb} />);
-    await confirmAction("Valider l’estimation", "Valider l’estimation");
+    await confirmAction('Valider l’estimation', 'Valider l’estimation');
     expect(await sent(p, 1)).toMatchSnapshot();
   });
 
@@ -233,7 +233,12 @@ describe('SB actions', () => {
     const p = projectAt('CONTRACTING');
     p.markets = p.markets!.map((m, i) => ({
       ...m,
-      contract: { ...m.contract!, signedByHolder: i === 0, signedByST: i === 0, marketApproved: i === 0 && approvedBySm },
+      contract: {
+        ...m.contract!,
+        signedByHolder: i === 0,
+        signedByST: i === 0,
+        marketApproved: i === 0 && approvedBySm,
+      },
     }));
     return p;
   };

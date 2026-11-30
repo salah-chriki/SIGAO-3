@@ -15,7 +15,7 @@ import { contentSecurityPolicy, newNonce } from '@/lib/content-security-policy';
  * Next.js reads the nonce from the request's header and puts it on its scripts; the root layout reads the request
  * headers, so every page is rendered per request (a page prerendered at build time would carry no nonce).
  */
-export function middleware(req: NextRequest) {
+export function proxy(req: NextRequest) {
   if (!req.nextUrl.pathname.startsWith('/api/')) {
     const policy = contentSecurityPolicy(newNonce());
     const headers = new Headers(req.headers);
@@ -60,7 +60,10 @@ export function isCrossSiteWrite(req: NextRequest): boolean {
   if (fetchSite === 'cross-site' || fetchSite === 'same-site') return true;
   const origin = req.headers.get('origin');
   if (origin === null) return false;
-  const host = (req.headers.get('x-forwarded-host') ?? req.headers.get('host') ?? '').split(',')[0].trim().toLowerCase();
+  const host = (req.headers.get('x-forwarded-host') ?? req.headers.get('host') ?? '')
+    .split(',')[0]
+    .trim()
+    .toLowerCase();
   try {
     return new URL(origin).host.toLowerCase() !== host;
   } catch {

@@ -4,10 +4,11 @@ const nextConfig: NextConfig = {
   // A second dev server beside the usual one (another API build, another port) needs its own build folder:
   // NEXT_DIST_DIR=.next-alt. Unset, the default .next.
   distDir: process.env.NEXT_DIST_DIR || '.next',
-  // Type errors fail the build (CI has no separate tsc step). Lint runs separately via `npm run lint` (eslint.config.mjs).
-  eslint: {
-    ignoreDuringBuilds: true,
-  },
+  // NEXT_OUTPUT=standalone: a self-contained server (server.js plus only the node_modules it needs), what the Windows
+  // Server release ships (SIGAO-API/scripts/deploy/Build-SigaoRelease.ps1). Unset, the usual build for `next start`.
+  output: process.env.NEXT_OUTPUT === 'standalone' ? 'standalone' : undefined,
+  // Type errors fail the build (CI has no separate tsc step). Lint runs separately via `npm run lint`
+  // (eslint.config.mjs): since Next.js 16 `next build` no longer lints.
   // Performance optimizations
   experimental: {
     optimizePackageImports: ['lucide-react'],

@@ -13,14 +13,22 @@ const toast = vi.hoisted(() => vi.fn());
 vi.mock('@/hooks/use-toast', () => ({ useToast: () => ({ toast }) }));
 
 // pdf.js in jsdom (no canvas, no worker): a 2-page document whose drawing the test finishes by hand
-let finishDrawing: () => void = () => undefined;
+let finishDrawing: (until: () => void) => Promise<void> = async () => undefined;
 vi.mock('pdfjs-dist', () => {
   // each render waits for the test: no drawing finished by one test leaks into the next
   let pending: (() => void)[] = [];
-  finishDrawing = () => {
-    pending.forEach(resolve => resolve());
-    pending = [];
-  };
+  // Finishes every drawing pdf.js is asked for until `until` passes. Under React 19 a page's drawing starts a moment
+  // after its placeholder is on screen, and a re-render (the page's measured width) can cancel a drawing and start
+  // another: finishing only what was pending at one instant left the replacement waiting forever.
+  finishDrawing = until =>
+    vi.waitFor(
+      () => {
+        pending.forEach(resolve => resolve());
+        pending = [];
+        until();
+      },
+      { timeout: 3000 }
+    );
   const page = {
     rotate: 0,
     cleanup: () => undefined,
@@ -47,7 +55,9 @@ const doc = (id: string, name: string, category: string, extra: Record<string, u
   url: `/uploads/${name}`,
   size: 2048,
   category,
-  type: name.endsWith('.xlsx') ? 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' : 'application/pdf',
+  type: name.endsWith('.xlsx')
+    ? 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+    : 'application/pdf',
   uploadedBy: 'st',
   uploaderName: 'K. Alaoui',
   uploaderActive: true,
@@ -83,7 +93,9 @@ function mockApi() {
         return new Response(JSON.stringify({ data: {} }), { status: 200 });
       }
       if (url.endsWith('/reviews') && (!init?.method || init.method === 'GET'))
-        return reviews ? new Response(JSON.stringify({ data: reviews }), { status: 200 }) : new Response('{}', { status: 404 });
+        return reviews
+          ? new Response(JSON.stringify({ data: reviews }), { status: 200 })
+          : new Response('{}', { status: 404 });
       if (url.endsWith('/reviews') && init?.method === 'POST') {
         decisions.push(JSON.parse(String(init.body)));
         return new Response(JSON.stringify({ data: {} }), { status: 201 });
@@ -98,20 +110,25 @@ function mockApi() {
         return new Response(JSON.stringify({ data: documents }), { status: 200 });
       }
       if (url.endsWith('/history'))
-        return events ? new Response(JSON.stringify({ data: events }), { status: 200 }) : new Response('{}', { status: 500 });
+        return events
+          ? new Response(JSON.stringify({ data: events }), { status: 200 })
+          : new Response('{}', { status: 500 });
       if (init?.method === 'PATCH') {
         patches.push(JSON.parse(String(init.body)));
         return new Response('{}', { status: 200 });
       }
       if (url.includes('/download'))
-        return downloadStatus === 200 ? new Response(new Blob(['%PDF']), { status: 200 }) : new Response('{}', { status: downloadStatus });
+        return downloadStatus === 200
+          ? new Response(new Blob(['%PDF']), { status: 200 })
+          : new Response('{}', { status: downloadStatus });
       return new Response('{}', { status: 404 });
     })
   );
 }
 
 const project = (stage: string) => ({ id: 'p1', dao: { stage } });
-const user = (id: string, role: string) => ({ id, role, fullName: role, email: '', password: '', isActive: true }) as never;
+const user = (id: string, role: string) =>
+  ({ id, role, fullName: role, email: '', password: '', isActive: true }) as never;
 
 beforeEach(() => {
   window.__SIGAO_FLAGS__ = { DAO_DOCUMENTS_V2: true };
@@ -180,7 +197,10 @@ describe('DocumentsSection', () => {
   });
 
   it('never calls anything missing while the list is loading or failed', async () => {
-    vi.stubGlobal('fetch', vi.fn(async () => new Response('', { status: 500 })));
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => new Response('', { status: 500 }))
+    );
     render(<DocumentsSection project={project('ELABORATION')} user={user('st', 'ST')} canEdit />);
     expect(await screen.findByText('Impossible de charger les documents.')).toBeInTheDocument();
     expect(screen.queryByText('Manquant')).not.toBeInTheDocument();
@@ -208,8 +228,7 @@ describe('DocumentsSection', () => {
     // pdf.js is mocked: the read is recorded only once its first page has been drawn
     await within(dialog).findByRole('img', { name: 'Page 1 sur 2' });
     expect(posted).toEqual([]);
-    finishDrawing();
-    await waitFor(() => expect(posted).toEqual(['r1']));
+    await finishDrawing(() => expect(posted).toEqual(['r1']));
     await waitFor(() => expect(screen.getByText('2 sur 4 documents lus')).toBeInTheDocument());
   });
 
@@ -304,7 +323,9 @@ describe('DocumentsSection: finding and fixing the right file', () => {
     render(<DocumentsSection project={project('EXAMEN_SM')} user={user('sm', 'SM')} canEdit />);
     await userEvent.click(await screen.findByRole('button', { name: 'Télécharger Note.doc' }));
     await waitFor(() =>
-      expect(toast).toHaveBeenCalledWith(expect.objectContaining({ variant: 'destructive', description: expect.stringMatching(/pas été enregistrée/) }))
+      expect(toast).toHaveBeenCalledWith(
+        expect.objectContaining({ variant: 'destructive', description: expect.stringMatching(/pas été enregistrée/) })
+      )
     );
     expect(await screen.findByText('0 sur 1 documents lus')).toBeInTheDocument();
   });
@@ -330,14 +351,19 @@ describe('DocumentsSection: finding and fixing the right file', () => {
     await screen.findByRole('button', { name: /Ajouter des documents/ });
     const input = container.querySelector('input[type=file]') as HTMLInputElement;
     await userEvent.click(screen.getByRole('button', { name: /Ajouter des documents/ }));
-    await userEvent.upload(input, [new File(['x'], 'CPS.pdf', { type: 'application/pdf' }), new File(['y'], 'Bordereau.xlsx')]);
+    await userEvent.upload(input, [
+      new File(['x'], 'CPS.pdf', { type: 'application/pdf' }),
+      new File(['y'], 'Bordereau.xlsx'),
+    ]);
     await waitFor(() =>
       expect(toast).toHaveBeenCalledWith(
         expect.objectContaining({ description: expect.stringContaining('Bordereau.xlsx → Autres documents') })
       )
     );
     expect(toast).toHaveBeenCalledWith(
-      expect.objectContaining({ description: expect.stringContaining('CPS.pdf → Cahier des prescriptions spéciales (CPS) (nouvelle version)') })
+      expect.objectContaining({
+        description: expect.stringContaining('CPS.pdf → Cahier des prescriptions spéciales (CPS) (nouvelle version)'),
+      })
     );
     expect(toast).not.toHaveBeenCalledWith(expect.objectContaining({ title: 'Fichier déjà présent' }));
   });
@@ -421,7 +447,12 @@ describe('DocumentsSection: sending files', () => {
       setRequestHeader() {}
       send(form: FormData) {
         const f = form.get('File') as File;
-        sent.push({ method: this.method, url: this.url, name: f.name, category: form.get('Category') as string | null });
+        sent.push({
+          method: this.method,
+          url: this.url,
+          name: f.name,
+          category: form.get('Category') as string | null,
+        });
         const { status, body } = answer(this.method, this.url, form);
         this.status = status;
         this.responseText = JSON.stringify(body);
@@ -441,7 +472,9 @@ describe('DocumentsSection: sending files', () => {
   it('says why a file cannot be sent, in French, before sending it', () => {
     expect(fileProblem({ name: 'plans.zip', size: 10 })).toMatch(/Format non accepté/);
     expect(fileProblem({ name: 'CPS.PDF', size: 0 })).toMatch(/vide/);
-    expect(fileProblem({ name: 'CPS.pdf', size: 11 * 1024 * 1024 })).toBe('Fichier trop volumineux : 11,0 Mo (maximum 10 Mo).');
+    expect(fileProblem({ name: 'CPS.pdf', size: 11 * 1024 * 1024 })).toBe(
+      'Fichier trop volumineux : 11,0 Mo (maximum 10 Mo).'
+    );
     expect(fileProblem({ name: 'CPS.docx', size: 10 })).toBeNull();
   });
 
@@ -461,11 +494,17 @@ describe('DocumentsSection: sending files', () => {
     const cps = container.querySelector('[data-piece="Cps"]') as HTMLElement;
     await waitFor(() => expect(within(cps).getByText('Annexe technique.pdf')).toBeInTheDocument());
     expect(within(cps).queryByText('CPS.pdf')).not.toBeInTheDocument();
-    expect(sent).toEqual([{ method: 'PUT', url: '/api/documents/c1/replace-file', name: 'Annexe technique.pdf', category: null }]);
-    expect(toast).toHaveBeenCalledWith(expect.objectContaining({ title: 'Fichier non ajouté', description: expect.stringContaining('plans.pdf') }));
+    expect(sent).toEqual([
+      { method: 'PUT', url: '/api/documents/c1/replace-file', name: 'Annexe technique.pdf', category: null },
+    ]);
+    expect(toast).toHaveBeenCalledWith(
+      expect.objectContaining({ title: 'Fichier non ajouté', description: expect.stringContaining('plans.pdf') })
+    );
 
     // a refused format is never sent
-    drop(container.querySelector('[data-piece="Autre"]') ?? screen.getByTestId('dao-documents-v2'), [new File(['z'], 'plans.zip')]);
+    drop(container.querySelector('[data-piece="Autre"]') ?? screen.getByTestId('dao-documents-v2'), [
+      new File(['z'], 'plans.zip'),
+    ]);
     expect(await screen.findByText(/Échec : Format non accepté/)).toBeInTheDocument();
     expect(sent).toHaveLength(1);
 
@@ -479,7 +518,9 @@ describe('DocumentsSection: sending files', () => {
   it('gives a reader nowhere to drop files', async () => {
     documents = [doc('c1', 'CPS.pdf', 'Cps')];
     const sent = fakeXhr(() => ({ status: 201, body: {} }));
-    const { container } = render(<DocumentsSection project={project('VALIDATION_CE')} user={user('st', 'ST')} canEdit={false} />);
+    const { container } = render(
+      <DocumentsSection project={project('VALIDATION_CE')} user={user('st', 'ST')} canEdit={false} />
+    );
     await screen.findByText(/seul le CE/);
     drop(container.querySelector('[data-piece="Cps"]')!, [pdf('x.pdf')]);
     expect(sent).toEqual([]);
@@ -510,7 +551,12 @@ describe('DocumentsSection: sending files', () => {
   it('shows the API’s refusal in French and never its technical English', async () => {
     fakeXhr((_m, _u, form) =>
       (form.get('File') as File).name === 'a.pdf'
-        ? { status: 400, body: { error: { code: 'INVALID_FILE_TYPE', message: 'Le format du fichier « a.pdf » n’est pas accepté.' } } }
+        ? {
+            status: 400,
+            body: {
+              error: { code: 'INVALID_FILE_TYPE', message: 'Le format du fichier « a.pdf » n’est pas accepté.' },
+            },
+          }
         : { status: 500, body: { error: { code: 'OPERATION_ERROR', message: 'Failed to create document' } } }
     );
     const { container } = render(<DocumentsSection project={project('ELABORATION')} user={user('st', 'ST')} canEdit />);
@@ -527,10 +573,37 @@ describe('document history', () => {
   it('lists versions, changes and reads with who did them, latest first', async () => {
     documents = [doc('c1', 'CPS final.pdf', 'Cps', { fileVersion: 2 })];
     events = [
-      { kind: 'upload', at: '2026-10-20T09:00:00Z', userName: 'K. Alaoui', userRole: 'ST', fileVersion: 1, details: { size: 2048 } },
-      { kind: 'read', at: '2026-10-21T09:00:00Z', userName: 'F. Idrissi', userRole: 'SM', fileVersion: 1, details: { stage: 'EXAMEN_SM', method: 'preview' } },
-      { kind: 'replace', at: '2026-10-22T09:00:00Z', userName: 'K. Alaoui', userRole: 'ST', fileVersion: 2, details: { previousName: 'CPS.pdf', previousSize: 2048, previousVersion: 1 } },
-      { kind: 'update', at: '2026-10-23T09:00:00Z', userName: 'K. Alaoui', userRole: 'ST', details: { before: { Name: 'CPS.pdf', category: 'Cps' }, after: { Name: 'CPS final.pdf', category: null } } },
+      {
+        kind: 'upload',
+        at: '2026-10-20T09:00:00Z',
+        userName: 'K. Alaoui',
+        userRole: 'ST',
+        fileVersion: 1,
+        details: { size: 2048 },
+      },
+      {
+        kind: 'read',
+        at: '2026-10-21T09:00:00Z',
+        userName: 'F. Idrissi',
+        userRole: 'SM',
+        fileVersion: 1,
+        details: { stage: 'EXAMEN_SM', method: 'preview' },
+      },
+      {
+        kind: 'replace',
+        at: '2026-10-22T09:00:00Z',
+        userName: 'K. Alaoui',
+        userRole: 'ST',
+        fileVersion: 2,
+        details: { previousName: 'CPS.pdf', previousSize: 2048, previousVersion: 1 },
+      },
+      {
+        kind: 'update',
+        at: '2026-10-23T09:00:00Z',
+        userName: 'K. Alaoui',
+        userRole: 'ST',
+        details: { before: { Name: 'CPS.pdf', category: 'Cps' }, after: { Name: 'CPS final.pdf', category: null } },
+      },
     ];
     render(<DocumentsSection project={project('VALIDATION_CE')} user={user('ce', 'CE')} canEdit={false} />);
     await userEvent.click(await screen.findByRole('button', { name: 'Historique de CPS final.pdf' }));
@@ -549,7 +622,14 @@ describe('document history', () => {
 
   it('names a move between pieces, and falls back to the document for a deposit recorded nowhere else', async () => {
     expect(
-      describeEvent({ kind: 'update', at: '', details: { before: { Name: 'a.pdf', category: 'Autre' }, after: { Name: null, category: 'Cps' } } }, 1).title
+      describeEvent(
+        {
+          kind: 'update',
+          at: '',
+          details: { before: { Name: 'a.pdf', category: 'Autre' }, after: { Name: null, category: 'Cps' } },
+        },
+        1
+      ).title
     ).toBe('Changé de pièce : Autres documents → Cahier des prescriptions spéciales (CPS)');
 
     documents = [doc('c1', 'CPS.pdf', 'Cps', { createdAt: '2026-10-20T09:00:00Z' })];
@@ -584,7 +664,9 @@ describe('document preview', () => {
   it('asks the API for the bytes without Content-Disposition', async () => {
     await openRc();
     await waitFor(() =>
-      expect(vi.mocked(fetch).mock.calls.some(([u]) => String(u) === '/api/documents/r1/download?preview=true')).toBe(true)
+      expect(vi.mocked(fetch).mock.calls.some(([u]) => String(u) === '/api/documents/r1/download?preview=true')).toBe(
+        true
+      )
     );
   });
 
@@ -620,27 +702,30 @@ describe('document preview', () => {
     const dialog = await screen.findByRole('dialog');
     const nav = within(dialog).getByRole('navigation', { name: 'Documents' });
     expect(nav).toHaveTextContent(/\d sur 2/);
-    const [first, second] = within(nav).getByText(/sur 2/).textContent!.startsWith('1') ? ['RC.pdf', 'CPS.pdf'] : ['CPS.pdf', 'RC.pdf'];
+    const [first, second] = within(nav).getByText(/sur 2/).textContent!.startsWith('1')
+      ? ['RC.pdf', 'CPS.pdf']
+      : ['CPS.pdf', 'RC.pdf'];
     expect(within(dialog).getByRole('heading', { name: first })).toBeInTheDocument();
-    finishDrawing();
-    await waitFor(() => expect(posted).toHaveLength(1));
-    const step = within(nav).getByRole('button', { name: first === 'RC.pdf' ? 'Document suivant' : 'Document précédent' });
+    await finishDrawing(() => expect(posted).toHaveLength(1));
+    const step = within(nav).getByRole('button', {
+      name: first === 'RC.pdf' ? 'Document suivant' : 'Document précédent',
+    });
     await userEvent.click(step);
     const next = await screen.findByRole('dialog');
     expect(within(next).getByRole('heading', { name: second })).toBeInTheDocument();
     await waitFor(() =>
       expect(vi.mocked(fetch).mock.calls.filter(([u]) => String(u).endsWith('/download?preview=true'))).toHaveLength(2)
     );
-    finishDrawing();
-    await waitFor(() => expect(posted.sort()).toEqual(['c1', 'r1']));
+    await finishDrawing(() => expect(posted.sort()).toEqual(['c1', 'r1']));
   });
 
   it('shows in the dialog when the read was not recorded, and retries it', async () => {
     failReads = true;
     const dialog = await openRc();
     expect(within(dialog).getByText(/Lecture requise/)).toBeInTheDocument();
-    finishDrawing();
-    expect(await within(dialog).findByText('La lecture n’a pas été enregistrée.')).toBeInTheDocument();
+    await finishDrawing(() =>
+      expect(within(dialog).getByText('La lecture n’a pas été enregistrée.')).toBeInTheDocument()
+    );
     failReads = false;
     await userEvent.click(within(dialog).getByRole('button', { name: /Réessayer/ }));
     expect(await within(dialog).findByText('Lecture enregistrée')).toBeInTheDocument();
@@ -696,7 +781,13 @@ describe('preview rendering helpers', () => {
     const seen: number[] = [];
     vi.stubGlobal(
       'fetch',
-      vi.fn(async () => new Response('%PDF-1.7 abcdef', { status: 200, headers: { 'content-length': '15', 'content-type': 'application/pdf' } }))
+      vi.fn(
+        async () =>
+          new Response('%PDF-1.7 abcdef', {
+            status: 200,
+            headers: { 'content-length': '15', 'content-type': 'application/pdf' },
+          })
+      )
     );
     const blob = await fetchFile({ id: 'd1' }, { preview: true, onProgress: p => seen.push(p) });
     expect(blob.size).toBe(15);
@@ -791,7 +882,9 @@ describe('per-version reviews (document versions, step 5)', () => {
     await userEvent.type(within(dialog).getByRole('textbox', { name: /^Motif/ }), 'Le délai manque.');
     await userEvent.click(within(dialog).getByRole('button', { name: /Enregistrer la décision/ }));
     await waitFor(() =>
-      expect(decisions).toEqual([{ version: 1, decision: 'rejected', findings: [{ category: 'incomplete', text: 'Le délai manque.' }] }])
+      expect(decisions).toEqual([
+        { version: 1, decision: 'rejected', findings: [{ category: 'incomplete', text: 'Le délai manque.' }] },
+      ])
     );
   });
 
@@ -854,7 +947,9 @@ describe('per-version reviews (document versions, step 5)', () => {
     owner.unmount();
 
     editing('st-2');
-    expect(await screen.findByText(/Seul K\. Alaoui, qui a déposé ce fichier, peut en déposer une nouvelle version\./)).toBeInTheDocument();
+    expect(
+      await screen.findByText(/Seul K\. Alaoui, qui a déposé ce fichier, peut en déposer une nouvelle version\./)
+    ).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /Déposer une nouvelle version/ })).not.toBeInTheDocument();
   });
 
@@ -872,9 +967,11 @@ describe('per-version reviews (document versions, step 5)', () => {
     await userEvent.click(within(dialog).getByRole('button', { name: 'Retirer du dossier' }));
     await waitFor(() =>
       expect(
-        vi.mocked(fetch).mock.calls.some(
-          ([u, init]) => init?.method === 'DELETE' && String(u) === '/api/documents/c1?reason=Doublon%20du%20CPS'
-        )
+        vi
+          .mocked(fetch)
+          .mock.calls.some(
+            ([u, init]) => init?.method === 'DELETE' && String(u) === '/api/documents/c1?reason=Doublon%20du%20CPS'
+          )
       ).toBe(true)
     );
   });
