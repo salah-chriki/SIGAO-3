@@ -89,9 +89,11 @@ export default function SmDaoView({ project, user }: SmDaoViewProps) {
   // the dossier came without its documents: until the fetch answers, the gate would judge an empty list
   const [documentsFetched, setDocumentsFetched] = useState(false);
   const documentsLoading = sourceDocuments.length === 0 && !documentsFetched && !documentsLoadFailed;
-  useEffect(() => {
+  const [syncedFrom, setSyncedFrom] = useState(sourceDocuments);
+  if (syncedFrom !== sourceDocuments) {
+    setSyncedFrom(sourceDocuments);
     setDocuments(sourceDocuments);
-  }, [sourceDocuments]);
+  }
 
   useEffect(() => {
     const daoId = project.id || '';

@@ -413,7 +413,6 @@ function ServerPagedDaosPage({ viewSwitch }: { viewSwitch?: ReactNode }) {
   const { divisions } = useDivisionStore();
 
   const [result, setResult] = useState<{ items: ProjectSummary[]; total: number } | null>(null);
-  const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [facets, setFacets] = useState<ProjectsSummaryFacets | null>(null);
   const [reload, setReload] = useState(0);
@@ -432,10 +431,20 @@ function ServerPagedDaosPage({ viewSwitch }: { viewSwitch?: ReactNode }) {
     result?.total ?? null
   );
 
+  // Loading while the last request asked for has not answered (a new one is asked once the URL has settled)
+  const requestKey = `${appliedKey}
+${sortValue}
+${page}
+${pageSize}
+${reload}`;
+  const [startedKey, setStartedKey] = useState<string | null>(null);
+  if (settled && startedKey !== requestKey) setStartedKey(requestKey);
+  const [doneKey, setDoneKey] = useState<string | null>();
+  const loading = doneKey !== startedKey;
+
   useEffect(() => {
     if (!settled) return; // the URL is still catching up with the page (a fetch during a navigation can hang)
     const id = ++requestId.current;
-    setLoading(true);
     getProjectsSummaryPage({ ...query, sort: sortValue || undefined, page, pageSize })
       .then(r => {
         if (id !== requestId.current) return; // a newer request superseded this one
@@ -446,9 +455,9 @@ function ServerPagedDaosPage({ viewSwitch }: { viewSwitch?: ReactNode }) {
         if (id === requestId.current) setError('Une erreur inattendue est survenue');
       })
       .finally(() => {
-        if (id === requestId.current) setLoading(false);
+        if (id === requestId.current) setDoneKey(requestKey);
       });
-  }, [query, sortValue, page, pageSize, settled, reload]);
+  }, [query, sortValue, page, pageSize, settled, reload, requestKey]);
 
   useEffect(() => {
     getProjectsSummaryFacets()

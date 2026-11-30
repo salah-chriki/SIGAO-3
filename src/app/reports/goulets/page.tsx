@@ -263,20 +263,25 @@ function BottlenecksPage() {
   const [from, setFrom] = useState(format(subMonths(today, 12), 'yyyy-MM-dd'));
   const [to, setTo] = useState(format(today, 'yyyy-MM-dd'));
   const [report, setReport] = useState<BottleneckReport | null>(null);
-  const [failed, setFailed] = useState(false);
+  // the period whose report failed to load: another period is not in error until it fails too
+  const period = `${from}
+${to}`;
+  const [failedFor, setFailedFor] = useState<string | null>(null);
+  const failed = failedFor === period;
 
-  const load = useCallback(async () => {
-    setFailed(false);
-    try {
-      setReport(await getBottlenecks(from, to));
-    } catch {
-      setFailed(true);
-    }
-  }, [from, to]);
+  const fetchReport = useCallback(
+    () => getBottlenecks(from, to).then(setReport, () => setFailedFor(`${from}
+${to}`)),
+    [from, to]
+  );
+  const load = useCallback(() => {
+    setFailedFor(null);
+    return fetchReport();
+  }, [fetchReport]);
 
   useEffect(() => {
-    void load();
-  }, [load]);
+    void fetchReport();
+  }, [fetchReport]);
 
   if (failed) return <LoadError title="Le rapport n’a pas pu être chargé" onRetry={() => void load()} />;
   if (!report) return <BottlenecksPageSkeleton />;

@@ -74,7 +74,14 @@ import { HistoryDialog } from './history-dialog';
 import { ACCEPT, formatDate, isLegacy, kindOf } from './file-kinds';
 import { FileDropZone, FileRow, FileRowList } from '../file-upload';
 import { useDaoReviews } from '@/hooks/use-dao-reviews';
-import { decisionsOf, openFindingsOf, submitBlockedByReviews, type DossierReviews, type PieceReview, type ReviewFinding } from '@/lib/document-review';
+import {
+  decisionsOf,
+  openFindingsOf,
+  submitBlockedByReviews,
+  type DossierReviews,
+  type PieceReview,
+  type ReviewFinding,
+} from '@/lib/document-review';
 import { FindingsList, MissingPieceDialog, ReviewBadge, ReviewDialog } from './review-parts';
 import { ArchivePanel } from './archive-panel';
 
@@ -123,10 +130,8 @@ export function DocumentsSection({
   const role: string = user?.role ?? '';
   const { toast } = useToast();
   const setDocsInStore = useDocumentStore(state => state.setDocuments);
-  const { documents, pending, load, reload, upload, retry, dismiss, replace, update, remove, history } = useDaoDocuments(
-    projectId,
-    user?.fullName
-  );
+  const { documents, pending, load, reload, upload, retry, dismiss, replace, update, remove, history } =
+    useDaoDocuments(projectId, user?.fullName);
   const { isConsulted, markAsConsulted, loaded: readsLoaded } = useDocumentConsultation(projectId);
   const { reviews, loading: reviewsLoading, decide, reportMissing, answer } = useDaoReviews(projectId);
   // the list, the reads and the reviews arrive separately: the rows, counts and « Lu » / decision badges wait for all
@@ -134,7 +139,8 @@ export function DocumentsSection({
   const view: typeof load = load === 'ready' && (!readsLoaded || reviewsLoading) ? 'loading' : load;
   /** The reviewer of this stage (document versions, step 5): decides on each piece's current version. */
   const reviewer = !!reviews?.reviewStage && reviews.reviewerRole === role;
-  const reviewOf = (doc: DossierDocument): PieceReview | undefined => reviews?.documents.find(d => d.documentId === doc.id);
+  const reviewOf = (doc: DossierDocument): PieceReview | undefined =>
+    reviews?.documents.find(d => d.documentId === doc.id);
   const archived = FROZEN_STAGES.includes(stage);
 
   const editable = canEdit && role !== 'Consultant';
@@ -229,9 +235,8 @@ export function DocumentsSection({
     };
   };
 
-  const onFiles = async (files: File[], target = picking.current) => {
+  const onFiles = async (files: File[], target: typeof picking.current) => {
     if (files.length === 0 || !target) return;
-    if (fileInput.current) fileInput.current.value = '';
     if (target.replace) {
       const doc = target.replace;
       setReplacing(r => ({ ...r, [doc.id]: { progress: 0 } }));
@@ -289,7 +294,8 @@ export function DocumentsSection({
       ].join(' ; ');
       setAnnounce(`Classement : ${where}.`);
       toast({
-        title: items.length + versions.length > 1 ? `${items.length + versions.length} fichiers classés` : 'Fichier classé',
+        title:
+          items.length + versions.length > 1 ? `${items.length + versions.length} fichiers classés` : 'Fichier classé',
         description: `${where}. Pour corriger, menu ⋯ du document puis « Renommer ou changer de pièce ».`,
       });
     }
@@ -305,13 +311,16 @@ export function DocumentsSection({
   const onPreviewRead =
     (doc: DossierDocument, { inDialog = false } = {}) =>
     async (how: 'viewed' | 'downloaded'): Promise<boolean | undefined> => {
-      if (!(reader && pieceOf(doc.category).mustRead && doc.uploadedBy !== user?.id) || isConsulted(doc.id)) return undefined;
+      if (!(reader && pieceOf(doc.category).mustRead && doc.uploadedBy !== user?.id) || isConsulted(doc.id))
+        return undefined;
       const recorded = (await markAsConsulted(doc.id, how)) !== false;
       if (!recorded) {
         setAnnounce(`La lecture de ${doc.name} n’a pas été enregistrée.`);
         // the dialog shows it with its own retry; a download from the row has only this toast to say so
         if (!inDialog)
-          fail(`La lecture de « ${doc.name} » n’a pas été enregistrée. Téléchargez-le ou ouvrez-le à nouveau pour réessayer.`);
+          fail(
+            `La lecture de « ${doc.name} » n’a pas été enregistrée. Téléchargez-le ou ouvrez-le à nouveau pour réessayer.`
+          );
       } else setAnnounce(`${doc.name} enregistré comme lu.`);
       return recorded;
     };
@@ -356,7 +365,11 @@ export function DocumentsSection({
         className="hidden"
         tabIndex={-1}
         aria-hidden
-        onChange={e => void onFiles(Array.from(e.target.files ?? []))}
+        onChange={e => {
+          const files = Array.from(e.target.files ?? []);
+          e.target.value = ''; // the same file can be picked again
+          void onFiles(files, picking.current);
+        }}
       />
       <div aria-live="polite" className="sr-only">
         {announce}
@@ -812,14 +825,22 @@ export function DocumentsSection({
             ) : (
               doc.updatedAt && ` · ${formatDate(doc.updatedAt)}`
             )}
-            {doc.uploadedBy && doc.uploadedBy === user?.id ? ' · déposé par vous' : doc.uploaderName && ` · ${doc.uploaderName}`}
+            {doc.uploadedBy && doc.uploadedBy === user?.id
+              ? ' · déposé par vous'
+              : doc.uploaderName && ` · ${doc.uploaderName}`}
             {doc.uploaderActive === false && <span className="font-medium text-warning-text"> (compte désactivé)</span>}
           </>
         }
         actions={
           <>
             {mustRead && !read ? (
-              <Button size="sm" className="h-8 px-3" onClick={open} aria-label={`Lire ${doc.name}`} data-preview-for={doc.id}>
+              <Button
+                size="sm"
+                className="h-8 px-3"
+                onClick={open}
+                aria-label={`Lire ${doc.name}`}
+                data-preview-for={doc.id}
+              >
                 <Eye /> Lire
               </Button>
             ) : (
@@ -907,7 +928,9 @@ export function DocumentsSection({
                   >
                     Renommer ou changer de pièce…
                   </DropdownMenuItem>
-                  <DropdownMenuItem onSelect={() => pick({ replace: doc })}>Déposer une nouvelle version…</DropdownMenuItem>
+                  <DropdownMenuItem onSelect={() => pick({ replace: doc })}>
+                    Déposer une nouvelle version…
+                  </DropdownMenuItem>
                   <DropdownMenuSeparator />
                   <DropdownMenuItem variant="destructive" onSelect={() => setDeleting(doc)}>
                     Retirer du dossier…
@@ -932,7 +955,8 @@ export function DocumentsSection({
         )}
         {!review?.state && review?.lastDecision && (
           <p className="mt-1 flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
-            Dernière décision ({STAGE_DISPLAY_NAMES[review.lastDecision.stage as ProjectStage] ?? review.lastDecision.stage}) :
+            Dernière décision (
+            {STAGE_DISPLAY_NAMES[review.lastDecision.stage as ProjectStage] ?? review.lastDecision.stage}) :
             <ReviewBadge state={review.lastDecision.decision} />
           </p>
         )}
@@ -1065,8 +1089,7 @@ function Summary({
   }
   // the slots' Fourni / Manquant badges already give the count: only the author assembling the dossier gets a sentence
   if (!assembling) return null;
-  if (openPoints)
-    return <p className="mt-1 text-sm font-medium leading-5 text-warning-text">{openPoints}</p>;
+  if (openPoints) return <p className="mt-1 text-sm font-medium leading-5 text-warning-text">{openPoints}</p>;
   return (
     <p className="mt-1 text-sm leading-5 text-muted-foreground">
       {missing.length === 0
@@ -1078,7 +1101,7 @@ function Summary({
   );
 }
 
-const INVALID_NAME =/[\\/:*?"<>|]/;
+const INVALID_NAME = /[\\/:*?"<>|]/;
 
 /** "CPS final.docx" → base "CPS final", ext ".docx" (no extension: ext ""). */
 export function splitName(name: string): { base: string; ext: string } {
@@ -1186,7 +1209,11 @@ function EditDialog({
           )}
         </FormField>
         <FormField id="doc-label" label="Libellé (facultatif)" hint="Affiché avant le nom, ex. « Annexe 1 : plans ».">
-          <Input value={description} maxLength={200} onChange={e => (setDescription(e.target.value), setFailure(null))} />
+          <Input
+            value={description}
+            maxLength={200}
+            onChange={e => (setDescription(e.target.value), setFailure(null))}
+          />
         </FormField>
         {failure && (
           <p role="alert" className="flex items-start gap-2 text-sm text-destructive">
@@ -1245,7 +1272,9 @@ function DeleteDialog({
         }}
       >
         <DialogHeader>
-          <DialogTitle className="break-words [overflow-wrap:anywhere]">Retirer « {doc.name} » du dossier ?</DialogTitle>
+          <DialogTitle className="break-words [overflow-wrap:anywhere]">
+            Retirer « {doc.name} » du dossier ?
+          </DialogTitle>
           <DialogDescription>
             Le document n’apparaîtra plus dans le dossier. Son fichier, ses versions et ses lectures restent conservés
             dans l’archive, avec votre nom et le motif.

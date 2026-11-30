@@ -66,30 +66,41 @@ async function get(url: string): Promise<Response> {
   return fetch(url, { credentials: 'include', headers: createAuthHeaders() });
 }
 
+async function fetchArchive(projectId: string): Promise<ArchiveView> {
+  const res = await get(`/api/archive/${encodeURIComponent(projectId)}`);
+  if (!res.ok) throw new Error(String(res.status));
+  return (await res.json()).data as ArchiveView;
+}
+
 export function ArchivePanel({ projectId, role, className }: { projectId: string; role: string; className?: string }) {
-  const [view, setView] = React.useState<ArchiveView | 'loading' | 'error'>('loading');
+  // the answer for one dossier and attempt: while the current one has none, the archive is loading
+  const [attempt, setAttempt] = React.useState(0);
+  const [loaded, setLoaded] = React.useState<{ key: string; view: ArchiveView | 'error' } | null>(null);
+  const key = `${projectId}
+${attempt}`;
+  const view = loaded?.key === key ? loaded.view : 'loading';
+  const load = () => setAttempt(a => a + 1);
   const [check, setCheck] = React.useState<Check | 'running' | 'error' | null>(null);
   const [downloading, setDownloading] = React.useState(false);
   const [holdOpen, setHoldOpen] = React.useState(false);
 
-  const load = React.useCallback(async () => {
-    setView('loading');
-    try {
-      const res = await get(`/api/archive/${encodeURIComponent(projectId)}`);
-      if (!res.ok) throw new Error(String(res.status));
-      setView((await res.json()).data as ArchiveView);
-    } catch {
-      setView('error');
-    }
-  }, [projectId]);
-  React.useEffect(() => void load(), [load]);
+  React.useEffect(() => {
+    let current = true;
+    fetchArchive(projectId).then(
+      view => current && setLoaded({ key, view }),
+      () => current && setLoaded({ key, view: 'error' })
+    );
+    return () => {
+      current = false;
+    };
+  }, [projectId, key]);
 
   if (view === 'loading') return null;
   if (view === 'error')
     return (
       <p role="alert" className={cn('flex items-center gap-2 text-sm text-destructive', className)}>
         <AlertCircle className="h-4 w-4" aria-hidden /> Impossible de charger l’archive du dossier.
-        <Button size="sm" variant="outline" onClick={() => void load()}>
+        <Button size="sm" variant="outline" onClick={() => load()}>
           <RefreshCw /> Réessayer
         </Button>
       </p>
@@ -112,11 +123,15 @@ export function ArchivePanel({ projectId, role, className }: { projectId: string
           </h4>
           <p className="mt-1 text-sm leading-5 text-muted-foreground">
             Archivé le {formatDate(view.frozenAt ?? '')}
-            {view.backfilled && ' (reconstitué)'} · {RETENTION_LABELS[view.retentionCategory ?? ''] ?? view.retentionCategory}
-            . Les documents ne peuvent plus être modifiés ; rien n’est supprimé par SIGAO.
+            {view.backfilled && ' (reconstitué)'} ·{' '}
+            {RETENTION_LABELS[view.retentionCategory ?? ''] ?? view.retentionCategory}. Les documents ne peuvent plus
+            être modifiés ; rien n’est supprimé par SIGAO.
           </p>
           {view.manifestSha256 && (
-            <p className="mt-1 break-all font-mono text-xs text-muted-foreground" title="Empreinte SHA-256 du manifeste">
+            <p
+              className="mt-1 break-all font-mono text-xs text-muted-foreground"
+              title="Empreinte SHA-256 du manifeste"
+            >
               SHA-256 : {view.manifestSha256}
             </p>
           )}
@@ -134,7 +149,8 @@ export function ArchivePanel({ projectId, role, className }: { projectId: string
               try {
                 const res = await get(`/api/archive/${encodeURIComponent(projectId)}/manifest`);
                 if (!res.ok) throw new Error(String(res.status));
-                const name = /filename="?([^";]+)/.exec(res.headers.get('content-disposition') ?? '')?.[1] ?? 'sigao-archive.json';
+                const name =
+                  /filename="?([^";]+)/.exec(res.headers.get('content-disposition') ?? '')?.[1] ?? 'sigao-archive.json';
                 saveBlob(await res.blob(), name);
               } finally {
                 setDownloading(false);
@@ -173,7 +189,9 @@ export function ArchivePanel({ projectId, role, className }: { projectId: string
         {check && typeof check === 'object' && (
           <div className="mt-2 text-sm leading-5">
             {check.intact ? (
-              <StatusBadge tone="success">Intègre : {check.files.length} fichier(s) identiques à l’archivage</StatusBadge>
+              <StatusBadge tone="success">
+                Intègre : {check.files.length} fichier(s) identiques à l’archivage
+              </StatusBadge>
             ) : (
               <>
                 <StatusBadge tone="danger">
@@ -201,7 +219,7 @@ export function ArchivePanel({ projectId, role, className }: { projectId: string
           hold={!view.legalHold}
           onDone={() => {
             setHoldOpen(false);
-            void load();
+            load();
           }}
         />
       )}
@@ -231,7 +249,15 @@ export function ArchivePanel({ projectId, role, className }: { projectId: string
   );
 }
 
-function ArchivedVersionButton({ projectId, documentId, version }: { projectId: string; documentId: string; version: ManifestVersion }) {
+function ArchivedVersionButton({
+  projectId,
+  documentId,
+  version,
+}: {
+  projectId: string;
+  documentId: string;
+  version: ManifestVersion;
+}) {
   const [busy, setBusy] = React.useState(false);
   const [failed, setFailed] = React.useState(false);
   return (
@@ -299,7 +325,12 @@ function LegalHoldForm({ projectId, hold, onDone }: { projectId: string; hold: b
         required
         error={error ?? undefined}
       >
-        <Textarea rows={2} maxLength={1000} value={reason} onChange={e => (setReason(e.target.value), setError(null))} />
+        <Textarea
+          rows={2}
+          maxLength={1000}
+          value={reason}
+          onChange={e => (setReason(e.target.value), setError(null))}
+        />
       </FormField>
       <Button type="submit" size="sm" className="justify-self-start" disabled={busy}>
         {busy && <Loader2 className="animate-spin" />} {hold ? 'Activer le gel' : 'Lever le gel'}

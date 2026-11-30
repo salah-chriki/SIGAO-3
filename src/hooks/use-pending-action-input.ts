@@ -18,26 +18,21 @@ export interface PendingActionInput {
  * supervision inbox.
  */
 export function usePendingActionInput(): PendingActionInput {
-  const [projects, setProjects] = useState<Project[] | null>(null);
-  const [error, setError] = useState(false);
+  // the answer to one attempt: while the current attempt has none, the list is loading
+  const [result, setResult] = useState<{ attempt: number; projects: Project[]; error: boolean } | null>(null);
   const [attempt, setAttempt] = useState(0);
   const reload = useCallback(() => setAttempt(n => n + 1), []);
 
   useEffect(() => {
     let current = true;
-    setProjects(null);
-    setError(false);
     getPendingActionProjects()
-      .then(list => current && setProjects(list))
-      .catch(() => {
-        if (!current) return;
-        setProjects([]);
-        setError(true);
-      });
+      .then(list => current && setResult({ attempt, projects: list, error: false }))
+      .catch(() => current && setResult({ attempt, projects: [], error: true }));
     return () => {
       current = false;
     };
   }, [attempt]);
 
-  return { projects, error, reload };
+  const settled = result?.attempt === attempt ? result : null;
+  return { projects: settled?.projects ?? null, error: settled?.error ?? false, reload };
 }

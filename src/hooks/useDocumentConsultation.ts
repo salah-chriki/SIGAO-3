@@ -10,6 +10,7 @@ import { isFlagOn } from '@/lib/feature-flags';
 import { createAuthHeaders } from '@/lib/auth-utils';
 import { invalidateAlerts } from '@/stores/alert-store';
 import { logger } from '@/lib/logger';
+import { useHasHydrated } from '@/hooks/use-has-hydrated';
 
 interface ConsultationRecord {
   documentId: string;
@@ -89,14 +90,14 @@ function useServerDocumentConsultation(projectId: string, active: boolean) {
 
   const refresh = useCallback(async () => {
     if (!active || !projectId) return;
-    try {
-      const { ok, rows } = await readReads(projectId);
-      if (ok) setIds(new Set(rows.map(r => r.documentId)));
-    } catch (error) {
-      logger.warn('Failed to load reading records:', error);
-    } finally {
-      setLoaded(true);
-    }
+    await readReads(projectId)
+      .then(
+        ({ ok, rows }) => {
+          if (ok) setIds(new Set(rows.map(r => r.documentId)));
+        },
+        error => logger.warn('Failed to load reading records:', error)
+      )
+      .finally(() => setLoaded(true));
   }, [active, projectId]);
 
   useEffect(() => {
@@ -175,10 +176,18 @@ function useLocalDocumentConsultation(projectId: string, active: boolean) {
   // (different components mount their own copy of this hook, so a download
   // marking a doc as consulted must broadcast to all instances) AND with
   // other tabs via the native `storage` event.
+  // Read the stored ids once the page has hydrated (the server has no storage), and again for another key
+  const hydrated = useHasHydrated();
+  const loadKey = active && hydrated ? getStorageKey() : null;
+  const [loadedKey, setLoadedKey] = useState<string | null>(null);
+  if (loadKey !== loadedKey) {
+    setLoadedKey(loadKey);
+    if (loadKey !== null) setConsultedDocumentIds(readConsultedIds(loadKey));
+  }
+
   useEffect(() => {
     if (!active) return;
     const storageKey = getStorageKey();
-    setConsultedDocumentIds(readConsultedIds(storageKey));
 
     const handleSameTabUpdate = (event: Event) => {
       const detail = (event as CustomEvent<{ storageKey: string }>).detail;

@@ -4,8 +4,9 @@
  * Uses localStorage to persist validation state per project
  */
 
-import { useCallback, useState, useEffect } from 'react';
+import { useCallback, useState } from 'react';
 import { logger } from '@/lib/logger';
+import { useHasHydrated } from '@/hooks/use-has-hydrated';
 
 export type DocumentValidationStatus = 'validated' | 'rejected' | 'pending';
 
@@ -31,21 +32,22 @@ export function useDocumentValidation(projectId: string) {
     return `${STORAGE_KEY_PREFIX}${projectId}`;
   }, [projectId]);
 
-  // Load validation records from localStorage on mount
-  useEffect(() => {
-    const storageKey = getStorageKey();
-    const stored = localStorage.getItem(storageKey);
-
+  // Load validation records from localStorage once the page has hydrated (the server has no storage)
+  const hydrated = useHasHydrated();
+  const loadKey = hydrated ? getStorageKey() : null;
+  const [loadedKey, setLoadedKey] = useState<string | null>(null);
+  if (loadKey !== loadedKey) {
+    setLoadedKey(loadKey);
+    const stored = loadKey !== null ? localStorage.getItem(loadKey) : null;
     if (stored) {
       try {
         const records: DocumentValidation[] = JSON.parse(stored);
-        const map = new Map(records.map(r => [r.documentId, r]));
-        setValidations(map);
+        setValidations(new Map(records.map(r => [r.documentId, r])));
       } catch (error) {
         logger.warn('Failed to parse validation records:', error);
       }
     }
-  }, [getStorageKey]);
+  }
 
   /**
    * Persist validations map to localStorage

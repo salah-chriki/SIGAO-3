@@ -10,7 +10,7 @@ import { PAGE_GUTTER, PAGE_WIDTH } from '@/lib/page-frames';
 import { NotificationsPopover } from './notifications-popover';
 import { AlertsPopover } from './alerts-popover';
 import { useAuthStore } from '@/stores/auth-store';
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { hasUserPermission } from '@/lib/user-permissions';
 
@@ -102,9 +102,11 @@ export function Header() {
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
 
   // Close mobile menu on route change
-  useEffect(() => {
+  const [menuPathname, setMenuPathname] = useState(pathname);
+  if (menuPathname !== pathname) {
+    setMenuPathname(pathname);
     setIsMobileMenuOpen(false);
-  }, [pathname]);
+  }
 
   if (!user) {
     return null; // Don't render header on login page or while loading
@@ -131,35 +133,34 @@ export function Header() {
   // xl and 2xl (it cut off "Suivi processus"): the name shows again from 2xl, it stays in the account menu meanwhile.
   const crowded = currentNavItems.length >= 3;
 
-  const NavContent = () =>
-    currentNavItems.map(item => {
-      const active = isActive(item.href, pathname);
-      return (
-        <TransitionLink
-          key={item.href}
-          href={item.href}
-          aria-current={active ? 'page' : undefined}
-          title={item.label}
+  const navContent = currentNavItems.map(item => {
+    const active = isActive(item.href, pathname);
+    return (
+      <TransitionLink
+        key={item.href}
+        href={item.href}
+        aria-current={active ? 'page' : undefined}
+        title={item.label}
+        className={cn(
+          'flex items-center gap-2 rounded-md border-b-2 border-transparent px-3 py-2 text-sm font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground whitespace-nowrap',
+          active &&
+            'rounded-b-none border-primary bg-primary-subtle text-primary-text hover:bg-primary-subtle hover:text-primary-text'
+        )}
+      >
+        <item.icon className="h-4 w-4" aria-hidden="true" />
+        {/* Icon-only between md and lg, but the label stays available to screen readers (WCAG 2.4.4) */}
+        {/* not-sr-only resets white-space, which let the labels wrap onto two lines: set it again */}
+        <span
           className={cn(
-            'flex items-center gap-2 rounded-md border-b-2 border-transparent px-3 py-2 text-sm font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground whitespace-nowrap',
-            active &&
-              'rounded-b-none border-primary bg-primary-subtle text-primary-text hover:bg-primary-subtle hover:text-primary-text'
+            'sr-only',
+            manyItems ? 'xl:not-sr-only xl:whitespace-nowrap' : 'lg:not-sr-only lg:whitespace-nowrap'
           )}
         >
-          <item.icon className="h-4 w-4" aria-hidden="true" />
-          {/* Icon-only between md and lg, but the label stays available to screen readers (WCAG 2.4.4) */}
-          {/* not-sr-only resets white-space, which let the labels wrap onto two lines: set it again */}
-          <span
-            className={cn(
-              'sr-only',
-              manyItems ? 'xl:not-sr-only xl:whitespace-nowrap' : 'lg:not-sr-only lg:whitespace-nowrap'
-            )}
-          >
-            {item.label}
-          </span>
-        </TransitionLink>
-      );
-    });
+          {item.label}
+        </span>
+      </TransitionLink>
+    );
+  });
 
   return (
     <>
@@ -183,9 +184,7 @@ export function Header() {
           {/* Main Navigation */}
           {currentNavItems.length > 0 && (
             <nav aria-label="Navigation principale" className="hidden min-w-0 items-center overflow-hidden md:flex">
-              <div className="flex items-center gap-1">
-                <NavContent />
-              </div>
+              <div className="flex items-center gap-1">{navContent}</div>
             </nav>
           )}
 

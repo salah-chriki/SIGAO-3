@@ -31,15 +31,18 @@ function ConsultationPage() {
       .catch(() => setMine([]));
   }, []);
 
-  const load = useCallback(() => {
-    setError(false);
+  const fetchAll = useCallback(() => {
     getQuestionnaire()
       .then(setQuestionnaire)
       .catch(() => setError(true));
     loadMine();
   }, [loadMine]);
+  const load = useCallback(() => {
+    setError(false);
+    fetchAll();
+  }, [fetchAll]);
 
-  useEffect(load, [load]);
+  useEffect(fetchAll, [fetchAll]);
 
   return (
     <div className={PAGE_STACK}>

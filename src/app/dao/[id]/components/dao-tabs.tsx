@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { useCallback, useMemo, useState, type ReactNode } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { CalendarClock, ClipboardCheck, FileText, FolderOpen, History, Users, type LucideIcon } from 'lucide-react';
 import { TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
@@ -37,9 +37,11 @@ export function useDaoTab(tabs: readonly DaoTab[]) {
   const defaultTab = tabs[0];
 
   // The URL moved on its own (a link to another tab of this page)
-  useEffect(() => {
+  const [urlTab, setUrlTab] = useState(fromUrl);
+  if (urlTab !== fromUrl) {
+    setUrlTab(fromUrl);
     setTab(fromUrl);
-  }, [fromUrl]);
+  }
 
   const selectTab = useCallback(
     (next: string) => {

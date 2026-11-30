@@ -3,7 +3,7 @@
 import { useFormDraft } from '@/hooks/use-form-draft';
 import { DraftRestoreBanner, DraftSavedStatus } from '@/components/shared/form-draft-notice';
 import { reviveDate } from '@/lib/form-drafts';
-import { Suspense, useState, useMemo, useEffect, useCallback } from 'react';
+import { Suspense, useState, useMemo, useCallback } from 'react';
 import type { ProjectMaster, Priority, Nature, PassationMode } from '@/lib/types';
 import { useProjectMasterOptions } from '@/stores/project-master-store';
 import { useToast } from '@/hooks/use-toast';
@@ -200,7 +200,8 @@ function ProjectsCadresPage() {
   );
   const { result, loading: pageLoading, error: pageError, reload } = useServerPage(fetchPage, settled);
   const pageProjectMasters = result?.items ?? [];
-  useEffect(() => setTotal(result?.total ?? null), [result]);
+  // the total of the last page loaded, which pulls an out-of-range page back (useUrlPaging)
+  if (total !== (result?.total ?? null)) setTotal(result?.total ?? null);
 
   const handleDirectionChange = (newDirectionId: string) => {
     setDirectionId(newDirectionId);

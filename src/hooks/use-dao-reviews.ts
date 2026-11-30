@@ -60,6 +60,20 @@ async function send(url: string, body: unknown): Promise<Response> {
   });
 }
 
+/** A dossier's reviews; throws on a failed or malformed answer. */
+async function fetchReviews(projectId: string): Promise<DossierReviews> {
+  const res = await fetch(`/api/documents/dao/${encodeURIComponent(projectId)}/reviews`, {
+    credentials: 'include',
+    headers: createAuthHeaders(),
+  });
+  if (!res.ok) throw new Error(String(res.status));
+  const data = (await res.json())?.data;
+  // only a well-formed answer counts: anything else leaves the reviews unknown (no badge, no gate)
+  if (!data || !Array.isArray(data.documents) || !Array.isArray(data.reviews) || !Array.isArray(data.missing))
+    throw new Error('malformed');
+  return data as DossierReviews;
+}
+
 /**
  * A dossier's per-version reviews: each piece's state at the current stage, every decision and every point. The
  * actions resolve to null when the server recorded them, else to the message to show.
@@ -70,21 +84,13 @@ export function useDaoReviews(projectId: string, enabled = true) {
 
   const reload = useCallback(async () => {
     if (!projectId || !enabled) return;
-    try {
-      const res = await fetch(`/api/documents/dao/${encodeURIComponent(projectId)}/reviews`, {
-        credentials: 'include',
-        headers: createAuthHeaders(),
-      });
-      if (!res.ok) throw new Error(String(res.status));
-      const data = (await res.json())?.data;
-      // only a well-formed answer counts: anything else leaves the reviews unknown (no badge, no gate)
-      if (!data || !Array.isArray(data.documents) || !Array.isArray(data.reviews) || !Array.isArray(data.missing))
-        throw new Error('malformed');
-      setReviews(data as DossierReviews);
-      setFailed(false);
-    } catch {
-      setFailed(true);
-    }
+    await fetchReviews(projectId).then(
+      data => {
+        setReviews(data);
+        setFailed(false);
+      },
+      () => setFailed(true)
+    );
   }, [projectId, enabled]);
 
   useEffect(() => {

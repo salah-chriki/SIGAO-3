@@ -111,7 +111,9 @@ function JournalPage() {
   const to = filters.to === ANY ? '' : filters.to;
 
   useEffect(() => {
-    getAuditOperations().then(setOperations).catch(() => setOperations([]));
+    getAuditOperations()
+      .then(setOperations)
+      .catch(() => setOperations([]));
   }, []);
 
   // A new filter starts again from the first page, in the same render (no fetch with the old page number)
@@ -130,12 +132,22 @@ function JournalPage() {
     [applied, page, pageSize]
   );
   const { result, loading, error, reload } = useServerPage(fetchPage, settled);
-  useEffect(() => setTotal(result?.total ?? null), [result]);
+  // the total of the last page loaded, which pulls an out-of-range page back (useUrlPaging)
+  if (total !== (result?.total ?? null)) setTotal(result?.total ?? null);
 
   const visibleOperations = useMemo(
-    () => operations.filter(op =>
-        filters.category === ANY ||
-        op.startsWith(filters.category === 'Document' ? 'Document.' : filters.category === 'Consultation' ? 'Consultation.' : 'User.')),
+    () =>
+      operations.filter(
+        op =>
+          filters.category === ANY ||
+          op.startsWith(
+            filters.category === 'Document'
+              ? 'Document.'
+              : filters.category === 'Consultation'
+                ? 'Consultation.'
+                : 'User.'
+          )
+      ),
     [operations, filters.category]
   );
 
@@ -199,20 +211,13 @@ function JournalPage() {
               )}
             </FormField>
             <FormField label="Du" className="flex-1">
-              <Input
-                type="date"
-                value={from}
-                max={to || undefined}
-                onChange={e => setFilter('from', e.target.value)}
-              />
+              <Input type="date" value={from} max={to || undefined} onChange={e => setFilter('from', e.target.value)} />
             </FormField>
             <FormField label="Au" className="flex-1">
               <Input type="date" value={to} min={from || undefined} onChange={e => setFilter('to', e.target.value)} />
             </FormField>
           </FilterBar>
-          {!result || result.items.length === 0 ? null : (
-            <ResultCount total={result.total} loading={loading} />
-          )}
+          {!result || result.items.length === 0 ? null : <ResultCount total={result.total} loading={loading} />}
         </CardContent>
       </Card>
 
@@ -256,16 +261,22 @@ function JournalPage() {
                       <TableCell>
                         <div>{entry.userName ?? entry.userEmail ?? entry.userId}</div>
                         {entry.userRole && (
-                          <div className="text-xs text-muted-foreground">{getRoleLabel(entry.userRole as UserRole)}</div>
+                          <div className="text-xs text-muted-foreground">
+                            {getRoleLabel(entry.userRole as UserRole)}
+                          </div>
                         )}
                       </TableCell>
                       <TableCell>
                         <div>{operationLabel(entry.operation)}</div>
-                        <div className="text-xs text-muted-foreground">{CATEGORY_LABELS[entry.category] ?? entry.category}</div>
+                        <div className="text-xs text-muted-foreground">
+                          {CATEGORY_LABELS[entry.category] ?? entry.category}
+                        </div>
                       </TableCell>
                       <TableCell className="max-w-64 break-words">{entry.resourceName || entry.resourceId}</TableCell>
                       <TableCell className="text-sm text-muted-foreground">
-                        {entry.result !== 'Success' && <span className="font-medium text-destructive">{entry.result} </span>}
+                        {entry.result !== 'Success' && (
+                          <span className="font-medium text-destructive">{entry.result} </span>
+                        )}
                         {summary(entry)}
                       </TableCell>
                     </TableRow>

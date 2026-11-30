@@ -4,7 +4,14 @@ import * as React from 'react';
 import * as AlertDialogPrimitive from '@radix-ui/react-alert-dialog';
 
 import { cn } from '@/lib/utils';
-import { dialogDescription, dialogFooter, dialogHeader, dialogOverlay, dialogSurface, dialogTitle } from './dialog-styles';
+import {
+  dialogDescription,
+  dialogFooter,
+  dialogHeader,
+  dialogOverlay,
+  dialogSurface,
+  dialogTitle,
+} from './dialog-styles';
 import { buttonVariants } from '@/components/ui/button';
 import { Loader2 } from 'lucide-react';
 
@@ -33,7 +40,9 @@ function AlertDialog({
   const [pending, setPendingState] = React.useState(false);
   const pendingRef = React.useRef(false);
   const onOpenChangeRef = React.useRef(onOpenChange);
-  onOpenChangeRef.current = onOpenChange;
+  React.useEffect(() => {
+    onOpenChangeRef.current = onOpenChange;
+  });
   const controlled = openProp !== undefined;
 
   const setOpen = React.useCallback(
@@ -49,11 +58,15 @@ function AlertDialog({
     setPendingState(next);
   }, []);
   // A dialog closed from outside (the page re-rendered without it) must not stay locked
+  if (!open && pending) setPendingState(false);
   React.useEffect(() => {
-    if (!open) setPending(false);
-  }, [open, setPending]);
+    if (!open) pendingRef.current = false;
+  }, [open]);
 
-  const value = React.useMemo(() => ({ pending, setPending, close: () => setOpen(false) }), [pending, setPending, setOpen]);
+  const value = React.useMemo(
+    () => ({ pending, setPending, close: () => setOpen(false) }),
+    [pending, setPending, setOpen]
+  );
   return (
     <AlertDialogPendingContext.Provider value={value}>
       <AlertDialogPrimitive.Root open={open} onOpenChange={setOpen} {...props} />
@@ -70,14 +83,7 @@ const AlertDialogOverlay = React.forwardRef<
   React.ElementRef<typeof AlertDialogPrimitive.Overlay>,
   React.ComponentPropsWithoutRef<typeof AlertDialogPrimitive.Overlay>
 >(({ className, ...props }, ref) => (
-  <AlertDialogPrimitive.Overlay
-    className={cn(
-      dialogOverlay,
-      className
-    )}
-    {...props}
-    ref={ref}
-  />
+  <AlertDialogPrimitive.Overlay className={cn(dialogOverlay, className)} {...props} ref={ref} />
 ));
 AlertDialogOverlay.displayName = AlertDialogPrimitive.Overlay.displayName;
 
@@ -87,14 +93,7 @@ const AlertDialogContent = React.forwardRef<
 >(({ className, ...props }, ref) => (
   <AlertDialogPortal>
     <AlertDialogOverlay />
-    <AlertDialogPrimitive.Content
-      ref={ref}
-      className={cn(
-        dialogSurface,
-        className
-      )}
-      {...props}
-    />
+    <AlertDialogPrimitive.Content ref={ref} className={cn(dialogSurface, className)} {...props} />
   </AlertDialogPortal>
 ));
 AlertDialogContent.displayName = AlertDialogPrimitive.Content.displayName;

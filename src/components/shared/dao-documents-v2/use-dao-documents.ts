@@ -109,6 +109,19 @@ function send(
  * Fetch, upload, replace, update and delete the documents of one DAO, with one error path. Every change is saved
  * immediately (there is no "save" step).
  */
+/** The DAO's documents; throws when they can't be loaded. */
+async function fetchDocuments(projectId: string): Promise<DossierDocument[]> {
+  const res = await fetch(`/api/documents/dao/${encodeURIComponent(projectId)}`, {
+    credentials: 'include',
+    headers: { 'content-type': 'application/json', ...createAuthHeaders() },
+    cache: 'no-store',
+  });
+  if (!res.ok) throw new Error(`HTTP ${res.status}`);
+  const json = await res.json();
+  const rows: Record<string, unknown>[] = Array.isArray(json) ? json : (json?.data ?? []);
+  return rows.map(normalize);
+}
+
 export function useDaoDocuments(projectId: string, currentUserName?: string) {
   const [documents, setDocuments] = useState<DossierDocument[]>([]);
   const [pending, setPending] = useState<PendingUpload[]>([]);
@@ -125,6 +138,30 @@ export function useDaoDocuments(projectId: string, currentUserName?: string) {
     };
   }, []);
 
+  // A new DAO's list is loading until it arrives (the list shown meanwhile stays until then)
+  const [listFor, setListFor] = useState(projectId);
+  if (listFor !== projectId) {
+    setListFor(projectId);
+    if (projectId) setLoad('loading');
+  }
+
+  /** Fetches the list and shows it; a failure shows the error state unless `silent`. */
+  const request = useCallback(
+    (silent: boolean) =>
+      fetchDocuments(projectId).then(
+        documents => {
+          if (!mounted.current) return;
+          loadedAt.current = Date.now();
+          setDocuments(documents);
+          setLoad('ready');
+        },
+        () => {
+          if (mounted.current && !silent) setLoad('error');
+        }
+      ),
+    [projectId]
+  );
+
   /**
    * Loads the list. `silent` refreshes what is already shown: no skeleton, and a failure leaves the list as it is
    * (the rows on screen are still true enough, and their actions answer for themselves).
@@ -133,29 +170,14 @@ export function useDaoDocuments(projectId: string, currentUserName?: string) {
     async ({ silent = false }: { silent?: boolean } = {}) => {
       if (!projectId) return;
       if (!silent) setLoad('loading');
-      try {
-        const res = await fetch(`/api/documents/dao/${encodeURIComponent(projectId)}`, {
-          credentials: 'include',
-          headers: { 'content-type': 'application/json', ...createAuthHeaders() },
-          cache: 'no-store',
-        });
-        if (!res.ok) throw new Error(`HTTP ${res.status}`);
-        const json = await res.json();
-        const rows: Record<string, unknown>[] = Array.isArray(json) ? json : (json?.data ?? []);
-        if (!mounted.current) return;
-        loadedAt.current = Date.now();
-        setDocuments(rows.map(normalize));
-        setLoad('ready');
-      } catch {
-        if (mounted.current && !silent) setLoad('error');
-      }
+      await request(silent);
     },
-    [projectId]
+    [projectId, request]
   );
 
   useEffect(() => {
-    void reload();
-  }, [reload]);
+    if (projectId) void request(false);
+  }, [projectId, request]);
 
   // Someone else may have added, replaced or removed a file while this tab was in the background
   useEffect(() => {
@@ -193,7 +215,11 @@ export function useDaoDocuments(projectId: string, currentUserName?: string) {
         invalidateAlerts(); // a missing piece may have arrived
         const json = JSON.parse(res.body);
         // the upload response doesn't load the uploader: it's the current user
-        const stored = { ...normalize(json?.document ?? json?.data ?? {}), uploaderName: currentUserName, uploaderActive: true };
+        const stored = {
+          ...normalize(json?.document ?? json?.data ?? {}),
+          uploaderName: currentUserName,
+          uploaderActive: true,
+        };
         if (!mounted.current) return;
         setPending(prev => prev.filter(p => p.key !== item.key));
         setDocuments(prev => [...prev, stored]);
@@ -206,14 +232,17 @@ export function useDaoDocuments(projectId: string, currentUserName?: string) {
 
   /** Sends the queued files, MAX_PARALLEL_UPLOADS at a time, in the order they were added. */
   const drain = useCallback(() => {
-    while (sending.current < MAX_PARALLEL_UPLOADS && queue.current.length > 0) {
-      const item = queue.current.shift()!;
-      sending.current += 1;
-      void uploadOne(item).finally(() => {
-        sending.current -= 1;
-        drain();
-      });
-    }
+    const next = () => {
+      while (sending.current < MAX_PARALLEL_UPLOADS && queue.current.length > 0) {
+        const item = queue.current.shift()!;
+        sending.current += 1;
+        void uploadOne(item).finally(() => {
+          sending.current -= 1;
+          next();
+        });
+      }
+    };
+    next();
   }, [uploadOne]);
 
   const upload = useCallback(
@@ -260,7 +289,9 @@ export function useDaoDocuments(projectId: string, currentUserName?: string) {
       const form = new FormData();
       form.append('File', file);
       try {
-        const res = await send('PUT', `/api/documents/${encodeURIComponent(doc.id)}/replace-file`, form, p => onProgress?.(p));
+        const res = await send('PUT', `/api/documents/${encodeURIComponent(doc.id)}/replace-file`, form, p =>
+          onProgress?.(p)
+        );
         if (res.status >= 300) {
           refreshIfGone(res.status);
           return errorMessage(res, 'Le remplacement a échoué.');
@@ -292,7 +323,10 @@ export function useDaoDocuments(projectId: string, currentUserName?: string) {
   );
 
   const update = useCallback(
-    async (doc: DossierDocument, change: { name?: string; category?: DocumentCategory; description?: string }): Promise<string | null> => {
+    async (
+      doc: DossierDocument,
+      change: { name?: string; category?: DocumentCategory; description?: string }
+    ): Promise<string | null> => {
       try {
         const res = await fetch(`/api/documents/${encodeURIComponent(doc.id)}`, {
           method: 'PATCH',
@@ -312,7 +346,12 @@ export function useDaoDocuments(projectId: string, currentUserName?: string) {
         setDocuments(prev =>
           prev.map(d =>
             d.id === doc.id
-              ? { ...d, name: change.name ?? d.name, category: change.category ?? d.category, description: change.description ?? d.description }
+              ? {
+                  ...d,
+                  name: change.name ?? d.name,
+                  category: change.category ?? d.category,
+                  description: change.description ?? d.description,
+                }
               : d
           )
         );
@@ -324,26 +363,23 @@ export function useDaoDocuments(projectId: string, currentUserName?: string) {
     [refreshIfGone]
   );
 
-  const remove = useCallback(
-    async (doc: DossierDocument, reason?: string): Promise<string | null> => {
-      try {
-        const query = reason ? `?reason=${encodeURIComponent(reason)}` : '';
-        const res = await fetch(`/api/documents/${encodeURIComponent(doc.id)}${query}`, {
-          method: 'DELETE',
-          credentials: 'include',
-          headers: createAuthHeaders(),
-        });
-        // already deleted by someone else: the result the user wanted
-        if (!res.ok && res.status !== 404) return errorMessage(res, 'La suppression a échoué.');
-        setDocuments(prev => prev.filter(d => d.id !== doc.id));
-        invalidateAlerts();
-        return null;
-      } catch {
-        return 'Connexion perdue.';
-      }
-    },
-    []
-  );
+  const remove = useCallback(async (doc: DossierDocument, reason?: string): Promise<string | null> => {
+    try {
+      const query = reason ? `?reason=${encodeURIComponent(reason)}` : '';
+      const res = await fetch(`/api/documents/${encodeURIComponent(doc.id)}${query}`, {
+        method: 'DELETE',
+        credentials: 'include',
+        headers: createAuthHeaders(),
+      });
+      // already deleted by someone else: the result the user wanted
+      if (!res.ok && res.status !== 404) return errorMessage(res, 'La suppression a échoué.');
+      setDocuments(prev => prev.filter(d => d.id !== doc.id));
+      invalidateAlerts();
+      return null;
+    } catch {
+      return 'Connexion perdue.';
+    }
+  }, []);
 
   /** The document's events, oldest first. Throws when they can't be loaded. */
   const history = useCallback(async (doc: DossierDocument): Promise<DocumentEvent[]> => {

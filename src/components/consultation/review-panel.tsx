@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useRef, useState } from 'react';
 import { Paperclip, Trash2 } from 'lucide-react';
 import {
   Dialog,
@@ -102,7 +102,11 @@ export function ReviewPanel({
     setReviewNote(i.reviewNote ?? '');
     setPublicNote(i.publicNote ?? '');
   };
-  useEffect(() => fill(item), [item]);
+  const [filledWith, setFilledWith] = useState(item);
+  if (filledWith !== item) {
+    setFilledWith(item);
+    fill(item);
+  }
 
   const loadSubmission = () => {
     setSubmissionError(false);

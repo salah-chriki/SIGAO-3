@@ -8,38 +8,41 @@ export type ReferenceCheck =
   | { status: 'taken'; usedBy?: string | null }
   | { status: 'error' };
 
+const IDLE: ReferenceCheck = { status: 'idle' };
+const CHECKING: ReferenceCheck = { status: 'checking' };
+
 /**
  * Checks, as the user types, that a DAO or market reference isn't already used (audit R17).
  * The server refuses a duplicate anyway (409); this tells the user before they confirm.
  * A failed check doesn't block the user: the server remains the guard.
  */
 export function useReferenceCheck(kind: 'dao' | 'market', reference: string, excludeId?: string): ReferenceCheck {
-  const [check, setCheck] = useState<ReferenceCheck>({ status: 'idle' });
+  const value = reference.trim();
+  const key = `${kind}\n${value}\n${excludeId ?? ''}`;
+  // the answer for one reference: while the current one has none, it is being checked
+  const [result, setResult] = useState<{ key: string; check: ReferenceCheck } | null>(null);
 
   useEffect(() => {
-    const value = reference.trim();
-    if (!value) {
-      setCheck({ status: 'idle' });
-      return;
-    }
-    setCheck({ status: 'checking' });
+    if (!value) return;
     let cancelled = false;
     const timer = setTimeout(() => {
       checkReference(kind, value, excludeId)
         .then(r => {
-          if (!cancelled) setCheck(r.available ? { status: 'available' } : { status: 'taken', usedBy: r.usedBy });
+          if (!cancelled)
+            setResult({ key, check: r.available ? { status: 'available' } : { status: 'taken', usedBy: r.usedBy } });
         })
         .catch(() => {
-          if (!cancelled) setCheck({ status: 'error' });
+          if (!cancelled) setResult({ key, check: { status: 'error' } });
         });
     }, 400);
     return () => {
       cancelled = true;
       clearTimeout(timer);
     };
-  }, [kind, reference, excludeId]);
+  }, [kind, value, excludeId, key]);
 
-  return check;
+  if (!value) return IDLE;
+  return result?.key === key ? result.check : CHECKING;
 }
 
 /** French message for a check, or null when there is nothing to say. */

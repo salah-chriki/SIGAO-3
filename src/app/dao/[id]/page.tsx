@@ -66,24 +66,22 @@ function loadView(role: string): Promise<RoleView> {
 /** The role's view once its chunk is there (null meanwhile); undefined for a role without a view. */
 function useRoleView(role: string | undefined): RoleView | null | undefined {
   const known = !!role && role in VIEW_LOADERS;
-  const [view, setView] = useState<RoleView | null>(() => (known ? (loadedViews.get(role!) ?? null) : null));
+  // a chunk already loaded is used at once; another is loaded, then kept for the role it was asked for
+  const ready = known ? loadedViews.get(role!) : undefined;
+  const [loaded, setLoaded] = useState<{ role: string; view: RoleView } | null>(null);
   useEffect(() => {
-    if (!known) return;
-    const ready = loadedViews.get(role!);
-    if (ready) {
-      setView(() => ready);
-      return;
-    }
+    if (!known || loadedViews.get(role!)) return;
     let live = true;
     loadView(role!).then(
-      loaded => live && setView(() => loaded),
+      view => live && setLoaded({ role: role!, view }),
       () => {}
     );
     return () => {
       live = false;
     };
   }, [role, known]);
-  return known ? view : undefined;
+  if (!known) return undefined;
+  return ready ?? (loaded?.role === role ? loaded.view : null);
 }
 
 /** The panel a role's view opens on, for the placeholders drawn before the view */

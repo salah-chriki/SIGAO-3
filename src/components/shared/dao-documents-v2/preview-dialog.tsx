@@ -161,6 +161,14 @@ interface PreviewDialogProps {
   navigation?: PreviewNavigation;
 }
 
+interface LoadState {
+  key: string;
+  blob: Blob | null;
+  error: PreviewError | null;
+  progress: number | null;
+}
+const NOT_LOADED: Omit<LoadState, 'key'> = { blob: null, error: null, progress: null };
+
 function PreviewDialogBody({
   doc,
   readRequired,
@@ -172,18 +180,27 @@ function PreviewDialogBody({
 }: PreviewDialogProps & { full: boolean; setFull: React.Dispatch<React.SetStateAction<boolean>> }) {
   const kind = kindOf(doc.name, doc.type);
   const previewable = canPreview(kind);
-  const [blob, setBlob] = React.useState<Blob | null>(null);
-  const [error, setError] = React.useState<PreviewError | null>(null);
   const [attempt, setAttempt] = React.useState(0);
+  // the file, its failure and the download's progress, for one version of the document and attempt: a new one starts
+  // empty
+  const key = `${doc.id}
+${doc.fileVersion}
+${previewable}
+${attempt}`;
+  const [load, setLoad] = React.useState<LoadState | null>(null);
+  const { blob, error, progress } = load?.key === key ? load : NOT_LOADED;
+  const updateLoad = (patch: Partial<Omit<LoadState, 'key'>>) =>
+    setLoad(l => ({ ...(l?.key === key ? l : NOT_LOADED), ...patch, key }));
   const [shown, setShown] = React.useState(false);
   const [readState, setReadState] = React.useState<ReadState>('idle');
   const [lastHow, setLastHow] = React.useState<'viewed' | 'downloaded'>('viewed');
   const [downloading, setDownloading] = React.useState(false);
   const [downloadError, setDownloadError] = React.useState<string | null>(null);
-  const [progress, setProgress] = React.useState<number | null>(null);
 
   const onReadRef = React.useRef(onRead);
-  onReadRef.current = onRead;
+  React.useEffect(() => {
+    onReadRef.current = onRead;
+  });
   const recorded = React.useRef(false);
   // a read waiting for the tab to become visible must not be recorded once the dialog is gone
   const stopWaiting = React.useRef<(() => void) | null>(null);
@@ -192,16 +209,13 @@ function PreviewDialogBody({
   React.useEffect(() => {
     if (!previewable) return;
     const controller = new AbortController();
-    setBlob(null);
-    setError(null);
-    setProgress(null);
     fetchFile(doc, {
       preview: true,
       signal: controller.signal,
       // whole tenths: enough to see it move, without a re-render (and an announcement) per network chunk
-      onProgress: share => setProgress(Math.floor(share * 10) / 10),
+      onProgress: share => updateLoad({ progress: Math.floor(share * 10) / 10 }),
     })
-      .then(setBlob)
+      .then(blob => updateLoad({ blob }))
       .catch(e => {
         if (isAbort(e)) return;
         report(e);
@@ -216,7 +230,7 @@ function PreviewDialogBody({
     const err = toPreviewError(e);
     // the reason never reaches the reader as a stack trace, but support can find it in the console
     logger.warn(`[aperçu] ${doc.name}: ${err.kind}`, err.cause ?? err.message);
-    setError(err);
+    updateLoad({ error: err });
   }
 
   const record = React.useCallback(async (how: 'viewed' | 'downloaded') => {
