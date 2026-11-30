@@ -3,8 +3,13 @@
 Objectif : vérifier, avec les agents qui utilisent SIGAO chaque jour, que les deux décisions les plus sensibles du
 circuit se font **sans erreur, sans aide et sans perte de saisie** :
 
-1. **Retourner un dossier** (SM → ST, CE → SM, SOR/TP → ST) et le corriger côté ST ;
-2. **Enregistrer une réserve** (SB sur l’estimation, ST à la réception, SM qui publie malgré une réserve).
+1. **Retourner un dossier** (SM → ST, CE → SM) et le corriger côté ST ;
+2. **Enregistrer une réserve** (SB sur l’estimation, SM qui publie malgré une réserve).
+
+Et, avant tout nouveau chantier de conception, répondre aux hypothèses les plus risquées du registre
+(`../ux-process/evidence-and-assumptions.md`) : les décisions sont-elles saisies au moment où elles sont prises ou
+recopiées depuis le papier (A1), comment l’agent apprend-il qu’un dossier l’attend (A2), et les corrections déjà
+livrées aident-elles vraiment (A10). D’où l’entretien de 10 minutes en début de séance (`task-scripts.md`).
 
 Et vérifier que ces mêmes parcours fonctionnent **au lecteur d’écran** (NVDA + Brave, voir
 [`screen-reader-protocol.md`](screen-reader-protocol.md)).
@@ -15,16 +20,20 @@ Et vérifier que ces mêmes parcours fonctionnent **au lecteur d’écran** (NVD
 | [`screen-reader-protocol.md`](screen-reader-protocol.md) | Le passage NVDA + Brave, page par page, avec ce qui doit être annoncé |
 | [`results-log.csv`](results-log.csv) | Le tableau de saisie des résultats (une ligne par participant et par tâche) |
 
-## Participants : 5 par rôle, 30 séances
+## Participants : 5 par rôle, 20 séances
 
 | Rôle | Nombre | Profil à rechercher dans le panel |
 | --- | ---: | --- |
 | ST — Service Technique | 5 | au moins 2 qui ont déjà reçu un DAO retourné ; 1 qui élabore peu de DAO |
-| SM — Service Marché | 5 | au moins 2 qui publient régulièrement ; 1 arrivé depuis moins de 6 mois |
+| SM — Service Marché | 5 | au moins 2 qui publient régulièrement ; 1 arrivé depuis moins de 6 mois ; au moins 2 qui saisissent la contractualisation |
 | CE — Contrôleur d’État | 5 | toutes directions confondues |
 | SB — Service Budget | 5 | au moins 2 qui ont déjà émis une réserve |
-| SOR — Service Ordonnateur | 5 | |
-| TP — Trésorier Payeur | 5 | |
+
+SOR et TP ne sont pas recrutés : le paiement n’est pas dans l’application, ils n’auraient aucune tâche. Un entretien
+court reste possible (voir `task-scripts.md`).
+
+**Si le temps manque**, commencer par 2 ST et 2 SM (≈ 3 heures) : l’entretien et ces tâches répondent déjà à A1, A2
+et à la question du circuit de renvoi. Le reste des séances confirme et mesure.
 
 - Cinq personnes par rôle font apparaître l’essentiel des problèmes d’utilisabilité d’un parcours ; au-delà, on
   retrouve surtout les mêmes.
@@ -59,7 +68,7 @@ Et vérifier que ces mêmes parcours fonctionnent **au lecteur d’écran** (NVD
 ## Analyse et restitution
 
 1. Après chaque séance : l’observateur complète `results-log.csv` le jour même.
-2. Après les 30 séances : regrouper les observations par problème (pas par participant), noter pour chacun
+2. Après les 20 séances : regrouper les observations par problème (pas par participant), noter pour chacun
    **combien de participants** l’ont rencontré et sa **gravité** :
    - **bloquant** — la tâche échoue ou le dossier part dans un mauvais état ;
    - **majeur** — réussite avec difficulté, erreur rattrapée, perte de saisie ;
@@ -72,7 +81,7 @@ Et vérifier que ces mêmes parcours fonctionnent **au lecteur d’écran** (NVD
 | Semaine | Étape |
 | --- | --- |
 | S1 | Recrutement, comptes et données de test, séance pilote avec un collègue hors projet |
-| S2–S3 | 30 séances (3 par demi-journée maximum) + passage NVDA par l’équipe |
+| S2–S3 | 20 séances (3 par demi-journée maximum) + passage NVDA par l’équipe |
 | S4 | Analyse, restitution, tickets |
 
 ## Modèle de consentement

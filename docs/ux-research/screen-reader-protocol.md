@@ -14,7 +14,7 @@ ordre de lecture, annonces des changements, sens des libellés, pièges au clavi
 | Windows 10/11 | poste standard de l’agence |
 | **NVDA** | dernière version stable depuis nvaccess.org ; voix française ; « Lire la ponctuation : quelques » |
 | **Brave** | dernière version stable ; boucliers Brave **désactivés pour l’environnement de test** (ils peuvent bloquer des scripts de l’application) ; zoom 100 % |
-| Application | préproduction, comptes de test des rôles ST, SM, CE, SB, SOR, TP |
+| Application | préproduction, comptes de test des rôles ST, SM, CE, SB (SOR et TP n’ont pas de tâche dans l’application) |
 | Contre-test | refaire les points en échec avec **NVDA + Firefox** : un défaut présent dans les deux navigateurs vient de l’application, pas de Brave |
 
 Brave est basé sur Chromium : NVDA y lit les pages en **mode navigation** comme dans Chrome. Si une page reste muette,
@@ -63,8 +63,8 @@ sert à classer le défaut.
 | --- | --- | --- | --- |
 | 3.1 | `H` | « h1 » = nom du dossier ; les titres des cartes d’action suivent dans l’ordre | 1.3.1 |
 | 3.2 | Fil d’Ariane | « Fil d’Ariane, navigation » ; dernier élément « page actuelle » | 2.4.8 |
-| 3.3 | Onglet « Actions Contextuelles » | l’étape et ce qui est attendu de l’agent sont lus avant les boutons | 1.3.2 |
-| 3.4 | Liste des onglets | « Actions Contextuelles, onglet, sélectionné, 1 sur 4 » ; flèches pour changer d’onglet | 4.1.2 |
+| 3.3 | Onglet « Action » | l’étape et ce qui est attendu de l’agent sont lus avant les boutons | 1.3.2 |
+| 3.4 | Liste des onglets | « Action, onglet, sélectionné, 1 sur N » (Action, Documents, Dossier, Échéancier, Acteurs, Historique selon le rôle) ; flèches pour changer d’onglet | 4.1.2 |
 
 ### 4. Retourner un dossier (SM → ST)
 
