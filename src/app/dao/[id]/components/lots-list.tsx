@@ -59,7 +59,7 @@ export function LotsList({ lots, title, defaultCollapsed = false }: LotsListProp
             <TableRow key={lot.id || lot.lotNumber}>
               <TableCell className="font-medium tabular-nums">{lot.lotNumber}</TableCell>
               <TableCell className="min-w-40 font-medium">{lot.title}</TableCell>
-              <TableCell className="hidden min-w-48 max-w-prose text-muted-foreground md:table-cell">
+              <TableCell className="hidden min-w-48 text-muted-foreground md:table-cell">
                 {lot.description ? (
                   <span className="line-clamp-3" title={lot.description}>
                     {lot.description}

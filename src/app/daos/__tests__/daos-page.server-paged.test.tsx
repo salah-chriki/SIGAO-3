@@ -178,7 +178,8 @@ describe('/daos', () => {
       await user.click(screen.getByRole('button', { name: 'Suivant' }));
       await waitFor(() => expect(screen.getByText(`Page ${page} sur 6`)).toBeInTheDocument());
     }
-    expect(names()[0]).toBe('DAO 101');
+    // the page number changes at once; the previous rows stay until the new ones arrive
+    await waitFor(() => expect(names()[0]).toBe('DAO 101'));
     expect(screen.getByRole('button', { name: 'Suivant' })).toBeDisabled();
     expect(screen.getByText('101–120 sur 120')).toBeInTheDocument();
   });

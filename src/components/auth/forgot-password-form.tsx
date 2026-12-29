@@ -94,7 +94,7 @@ export function ForgotPasswordForm({ onSubmit, loading, error, success, onRetry 
     >
       <form
         onSubmit={handleSubmit}
-        className="space-y-6"
+        className="space-y-4"
         noValidate
         aria-describedby={error ? 'forgot-error' : undefined}
       >
@@ -125,7 +125,7 @@ export function ForgotPasswordForm({ onSubmit, loading, error, success, onRetry 
         </FormField>
 
         <Button type="submit" className="w-full" loading={loading}>
-          {!loading && <Send aria-hidden="true" />}
+          <Send aria-hidden="true" />
           {loading ? 'Envoi en cours…' : 'Envoyer le lien'}
         </Button>
       </form>

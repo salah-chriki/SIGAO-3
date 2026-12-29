@@ -324,7 +324,7 @@ export function ConsultationWizard({
           )}
           {position === reviewPosition && (
             <Button type="button" onClick={send} loading={sending} disabled={sending || !questionnaire.open}>
-              {!sending && <Send aria-hidden="true" />}
+              <Send aria-hidden="true" />
               {sending
                 ? 'Envoi en cours…'
                 : `Envoyer ma contribution${totalFiles ? ` (${totalFiles} fichier${totalFiles > 1 ? 's' : ''})` : ''}`}
@@ -363,7 +363,9 @@ function Progress({ steps, position }: { steps: QuestionnaireStep[]; position: n
   const label = position === 0 ? 'Introduction' : position > steps.length ? 'Récapitulatif' : steps[position - 1].title;
   return (
     <section aria-label="Progression du questionnaire" className="space-y-3">
-      <p className="text-sm font-medium">{position === 0 ? 'Introduction' : `Étape ${current} sur ${total} · ${label}`}</p>
+      <p className="text-sm font-medium">
+        {position === 0 ? 'Introduction' : `Étape ${current} sur ${total} · ${label}`}
+      </p>
       <div
         role="progressbar"
         aria-label="Avancement"

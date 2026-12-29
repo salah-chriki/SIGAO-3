@@ -6,7 +6,7 @@ import { STAGES } from '@/lib/organization';
 import { Card, CardContent, CardHeader } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
 import { LoadingRegion } from './loading-region';
-import { DAO_TAB_COLUMNS, PAGE_STACK } from '@/lib/page-frames';
+import { ALERT_STRIP, ALERT_STRIP_ITEM, ALERT_TILE, ALERT_TILES, DAO_TAB_COLUMNS, PAGE_STACK } from '@/lib/page-frames';
 import {
   CardTitleSkeleton,
   ChartCardSkeleton,
@@ -16,6 +16,7 @@ import {
   LabelSkeleton,
   PageHeaderSkeleton,
   SectionHeaderSkeleton,
+  StatusStripBodySkeleton,
   TableSkeleton,
   type SkeletonColumn,
 } from './building-blocks';
@@ -70,7 +71,7 @@ export function AuthCardSkeleton({
             ) : undefined
           }
         >
-          <div className="space-y-6">
+          <div className="space-y-4">
             {Array.from({ length: fields }).map((_, i) => (
               <Fragment key={i}>
                 <div className="space-y-2">
@@ -131,40 +132,45 @@ export function TaskInboxSkeleton({ supervision = false }: { supervision?: boole
   );
 }
 
-/** One compact AlertItem of the digest: severity rail, icon, title, two lines, meta, and its button */
+/** One stacked AlertItem of the digest: icon, title, reference line, detail, meta, then its button */
 function DigestAlertSkeleton({ index }: { index: number }) {
   return (
-    <div className="flex gap-3 rounded-md border border-l-4 bg-card p-4">
-      <Skeleton className="mt-1 size-5 shrink-0 rounded-full" />
-      <div className="min-w-0 flex-1 space-y-1">
-        <Skeleton className={cn('my-0.5 h-4 max-w-full rounded-full', ['w-64', 'w-56', 'w-48', 'w-60'][index % 4])} />
-        <Skeleton className="my-0.5 h-4 w-full max-w-sm rounded-full" />
-        <Skeleton className="my-0.5 h-4 w-52 max-w-full rounded-full" />
-        <Skeleton className="my-0.5 h-3 w-40 rounded-full" />
+    <div className="flex h-full flex-col gap-3 rounded-md border bg-card p-4">
+      <div className="flex gap-3">
+        <Skeleton className="size-5 shrink-0 rounded-full" />
+        <div className="min-w-0 flex-1 space-y-1">
+          <Skeleton className={cn('my-0.5 h-4 max-w-full rounded-full', ['w-64', 'w-56', 'w-48', 'w-60'][index % 4])} />
+          {/* the reference and title on two lines, then the category, dates and wait on up to three */}
+          <Skeleton className="h-10 w-full" />
+          <Skeleton className="h-12 w-52 max-w-full max-sm:h-20" />
+        </div>
       </div>
-      <Skeleton className="h-9 w-36 shrink-0" />
+      <Skeleton className="ml-8 h-8 w-36" />
     </div>
   );
 }
 
 /**
  * The dashboard's "Alertes prioritaires" while the alerts load: heading with its count, description and the link to
- * the alert centre, then four alerts in two columns. Every role with an alert centre gets the section above its
- * inbox, so the inbox no longer jumps down when the alerts arrive.
+ * the alert centre, then a row of four cards. Every role with an alert centre gets the section above its inbox, so
+ * the inbox no longer jumps down when the alerts arrive.
  */
 export function AlertsDigestSkeleton() {
   return (
-    <LoadingRegion label="Chargement des alertes prioritaires" className="space-y-3">
-      <div className="flex flex-wrap items-end justify-between gap-2">
-        <div className="space-y-1">
-          <Skeleton className="my-1 h-5 w-52" />
-          <Skeleton className="my-0.5 h-4 w-80 max-w-full rounded-full" />
+    <LoadingRegion label="Chargement des alertes prioritaires" className="space-y-2">
+      <div className="flex flex-wrap items-end justify-between gap-x-4 gap-y-1">
+        <div className="lg:flex lg:items-center lg:gap-3">
+          {/* the title and the sentence take two lines each on a phone */}
+          <Skeleton className="my-1 h-5 w-72 max-w-full max-sm:h-12" />
+          <Skeleton className="my-0.5 h-4 w-80 max-w-full rounded-full max-sm:h-9 max-sm:rounded-md" />
         </div>
         <Skeleton className="my-0.5 h-4 w-28 rounded-full" />
       </div>
-      <div className="grid gap-2 lg:grid-cols-2">
+      <div className={ALERT_STRIP}>
         {Array.from({ length: 4 }).map((_, i) => (
-          <DigestAlertSkeleton key={i} index={i} />
+          <div key={i} className={ALERT_STRIP_ITEM}>
+            <DigestAlertSkeleton index={i} />
+          </div>
         ))}
       </div>
     </LoadingRegion>
@@ -288,13 +294,14 @@ interface ListPageSkeletonProps {
   label: string;
   /** Select filters after the search field */
   filters: number;
-  showExport: boolean;
   columns: SkeletonColumn[];
   /** Widths of the header's action buttons */
   actions?: string[];
   back?: boolean;
   /** The "Plus de filtres" row under the filters */
   more?: boolean;
+  /** The page's own filter columns, as given to its FilterBar */
+  filterColumns?: string;
   /**
    * The page's real header, drawn instead of its placeholder. For a header whose controls must stay usable while
    * the list loads (the SM's "Liste" / "Par étape" switch): it is left out of the busy region and never fades in.
@@ -302,7 +309,16 @@ interface ListPageSkeletonProps {
   header?: ReactNode;
 }
 
-function ListPageSkeleton({ label, filters, showExport, columns, actions, back, header, more }: ListPageSkeletonProps) {
+function ListPageSkeleton({
+  label,
+  filters,
+  columns,
+  actions,
+  back,
+  header,
+  more,
+  filterColumns,
+}: ListPageSkeletonProps) {
   if (header) {
     return (
       <div className={PAGE_STACK}>
@@ -310,7 +326,7 @@ function ListPageSkeleton({ label, filters, showExport, columns, actions, back, 
         <LoadingRegion label={label}>
           <Card>
             <CardContent>
-              <FilterSkeleton filters={filters} showExport={showExport} more={more} />
+              <FilterSkeleton filters={filters} more={more} className={filterColumns} />
               <TableSkeleton columns={columns} />
             </CardContent>
           </Card>
@@ -323,7 +339,7 @@ function ListPageSkeleton({ label, filters, showExport, columns, actions, back, 
       <PageHeaderSkeleton back={back} actions={actions} />
       <Card>
         <CardContent>
-          <FilterSkeleton filters={filters} showExport={showExport} more={more} />
+          <FilterSkeleton filters={filters} more={more} className={filterColumns} />
           <TableSkeleton columns={columns} />
         </CardContent>
       </Card>
@@ -385,7 +401,7 @@ export function DaosPageSkeleton({
       // Direction, division, étape, projet, en attente de, situation; the ST has no direction filter
       filters={st ? 5 : 6}
       more
-      showExport={false}
+      filterColumns="lg:grid-cols-4 xl:grid-cols-4"
       columns={DAO_COLUMNS}
       actions={canCreate ? ['w-28', 'w-36'] : ['w-28']}
       header={header}
@@ -395,14 +411,7 @@ export function DaosPageSkeleton({
 
 /** /projects-cadres: search, direction (Admin / Consultant), division, priority; no export */
 export function ProjectsCadresPageSkeleton({ supervisor = true }: { supervisor?: boolean }) {
-  return (
-    <ListPageSkeleton
-      label="Chargement des projets"
-      filters={supervisor ? 3 : 2}
-      showExport={false}
-      columns={PROJECT_COLUMNS}
-    />
-  );
+  return <ListPageSkeleton label="Chargement des projets" filters={supervisor ? 7 : 6} columns={PROJECT_COLUMNS} />;
 }
 
 /** The projects table alone, while the first page of results loads under the filters */
@@ -420,7 +429,6 @@ export function UsersPageSkeleton({ canManage = true }: { canManage?: boolean })
     <ListPageSkeleton
       label="Chargement des utilisateurs"
       filters={4}
-      showExport={false}
       columns={USER_COLUMNS}
       actions={canManage ? ['w-64', 'w-48'] : []}
     />
@@ -455,18 +463,8 @@ export function OverviewPageSkeleton() {
       <Card>
         <CardContent>
           {/* Direction, division, phase, planned launch year, project */}
-          <FilterSkeleton filters={5} search={false} showExport={false} />
-          <div className="space-y-2">
-            {/* "71 dossiers dans 12 divisions · 44 divisions sans dossier masquées", then the switch */}
-            <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-              <Skeleton className="h-4 w-72 max-w-full rounded-full" />
-              <div className="flex min-h-10 items-center gap-3">
-                <Skeleton className="h-6 w-11 shrink-0 rounded-full" />
-                <Skeleton className="my-0.5 h-4 w-56 rounded-full" />
-              </div>
-            </div>
-            <TableSkeleton columns={PROCESS_COLUMNS} rows={8} />
-          </div>
+          <FilterSkeleton filters={5} search={false} />
+          <TableSkeleton columns={PROCESS_COLUMNS} rows={8} />
         </CardContent>
       </Card>
     </LoadingRegion>
@@ -481,22 +479,12 @@ export function OverviewPageSkeleton() {
 export function ReportsPageSkeleton() {
   return (
     <LoadingRegion label="Chargement du rapport" className={PAGE_STACK}>
-      <PageHeaderSkeleton />
+      <PageHeaderSkeleton actions={['w-28']} />
       <KpiGridSkeleton count={3} />
       <Card>
         <CardTitleSkeleton title="w-72" />
         <CardContent>
-          <div className="mb-4 flex flex-col justify-between gap-4 rounded-md border bg-muted-subtle p-4 md:flex-row">
-            <div className="flex w-full flex-col gap-4 md:w-auto md:flex-row md:items-end">
-              {['w-56', 'w-72', 'w-56'].map((width, i) => (
-                <div key={i} className="grid gap-2">
-                  <LabelSkeleton className="w-20" />
-                  <Skeleton className={cn('h-10 max-w-full', width)} />
-                </div>
-              ))}
-            </div>
-            <Skeleton className="h-10 w-28 md:ml-auto md:self-end" />
-          </div>
+          <FilterSkeleton filters={5} className="md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6" />
           <TableSkeleton columns={6} badgeColumns={[5]} header="muted" />
         </CardContent>
       </Card>
@@ -528,7 +516,7 @@ export function ActivityCardSkeleton() {
 export function OverviewFiguresSkeleton() {
   return (
     <>
-      <KpiGridSkeleton />
+      <KpiGridSkeleton trend />
       <div className="grid gap-4 lg:grid-cols-5">
         <ChartCardSkeleton className="lg:col-span-3" bars={7} />
         <ChartCardSkeleton className="lg:col-span-2" bars={5} />
@@ -736,31 +724,28 @@ export function DaoDetailSkeleton({ panel = 'action' }: { panel?: DaoPanel }) {
             <Skeleton className="size-10 shrink-0" />
             <div className="min-w-0 flex-1 space-y-1">
               <Skeleton className="my-0.5 h-7 w-full max-w-2xl md:my-1" />
-              <Skeleton className="h-6 w-40 rounded-sm" />
             </div>
           </div>
         </div>
         {/* the status strip: its heading line, one holder per line, the last action */}
-        <div className="rounded-lg border bg-card">
-          <div className="flex flex-wrap items-center gap-3 border-b px-4 py-3">
-            <Skeleton className="my-0.5 h-5 w-40" />
-            <Skeleton className="h-6 w-28 rounded-sm" />
-            <Skeleton className="h-4 w-48 max-w-full rounded-full" />
-          </div>
-          <div className="space-y-3 p-4">
-            <div className="flex flex-wrap items-center gap-2">
-              <Skeleton className="h-4 w-80 max-w-full rounded-full" />
+        <div className="space-y-2">
+          <div className="rounded-lg border bg-card">
+            <div className="flex flex-wrap items-center gap-3 border-b px-4 py-2">
+              <Skeleton className="my-0.5 h-5 w-40" />
               <Skeleton className="h-6 w-28 rounded-sm" />
+              <Skeleton className="h-4 w-48 max-w-full rounded-full" />
             </div>
-            <Skeleton className="h-4 w-96 max-w-full rounded-full" />
+            <div className="px-4 py-3">
+              <StatusStripBodySkeleton />
+            </div>
           </div>
+          <Card>
+            <CardContent className="px-4 py-3 first:pt-3 sm:px-4 sm:py-3 sm:first:pt-3">
+              <LifecycleTrackerSkeleton collapsed />
+            </CardContent>
+          </Card>
         </div>
       </div>
-      <Card>
-        <CardContent>
-          <LifecycleTrackerSkeleton collapsed />
-        </CardContent>
-      </Card>
       <DaoViewSkeleton panel={panel} />
     </LoadingRegion>
   );
@@ -781,12 +766,12 @@ export function FormPageSkeleton({ label, fields = 8 }: { label: string; fields?
 }
 
 /** The form card alone (CardTitle, description, fields in two columns, buttons), under a page's real header */
-export function FormCardSkeleton({ fields = 8 }: { fields?: number }) {
+export function FormCardSkeleton({ fields = 8, columns = 2 }: { fields?: number; columns?: 2 | 3 }) {
   return (
     <Card>
       <CardTitleSkeleton />
       <CardContent>
-        <FormSkeleton fields={fields} columns={2} />
+        <FormSkeleton fields={fields} columns={columns} />
       </CardContent>
     </Card>
   );
@@ -815,11 +800,11 @@ export function AssociatedDaosTableSkeleton() {
 export function ProjectCadreDetailSkeleton() {
   return (
     <LoadingRegion label="Chargement du projet" className={PAGE_STACK}>
-      <PageHeaderSkeleton back actions={['w-60']} />
+      <PageHeaderSkeleton back description={false} actions={['w-60']} />
       <Card>
         <CardTitleSkeleton title="w-48" description={false} />
-        <CardContent className="space-y-6">
-          <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+        <CardContent className="space-y-4">
+          <div className="grid gap-4 sm:grid-cols-2 md:grid-cols-3 xl:flex xl:justify-between">
             {Array.from({ length: 6 }).map((_, i) => (
               <div key={i} className="space-y-1">
                 <Skeleton className="my-0.5 h-4 w-24 rounded-full" />
@@ -862,18 +847,20 @@ export function ProfilePageSkeleton() {
   return (
     <LoadingRegion label="Chargement de votre profil" className={PAGE_STACK}>
       <PageHeaderSkeleton actions={['w-56']} />
-      <Card className="max-w-4xl">
+      <Card>
         <CardTitleSkeleton title="w-52" description={false} />
         <CardContent className="space-y-6">
-          <div className="grid grid-cols-1 gap-x-6 gap-y-4 sm:grid-cols-2">
+          <div className="grid grid-cols-1 gap-x-6 gap-y-4 sm:grid-cols-2 xl:grid-cols-3">
             <ProfileField value="w-48" />
             <ProfileField value="w-52" />
             <ProfileField value="w-40" />
             <ProfileField pill />
+            <ProfileField value="w-52 max-sm:h-9 max-sm:rounded-md" />
+            <ProfileField value="w-48" />
           </div>
           <div className="space-y-2">
             <Skeleton className="my-1 h-4 w-36 rounded-full" />
-            <Skeleton className="my-0.5 h-4 w-96 max-w-full rounded-full" />
+            <Skeleton className="my-0.5 h-4 w-96 max-w-full rounded-full max-sm:h-9 max-sm:rounded-md" />
           </div>
         </CardContent>
       </Card>
@@ -888,7 +875,7 @@ export function ProfilePageSkeleton() {
 /** One AlertItem: severity rail, icon, title, reference line, meta line, and the "Ouvrir" button */
 function AlertRowSkeleton({ index }: { index: number }) {
   return (
-    <div className="flex flex-col gap-3 rounded-md border border-l-4 bg-card p-4 sm:flex-row sm:items-start">
+    <div className="flex flex-col gap-3 rounded-md border bg-card p-4 sm:flex-row sm:items-start">
       <div className="flex min-w-0 flex-1 gap-3">
         <Skeleton className="mt-1 size-5 shrink-0 rounded-full" />
         <div className="min-w-0 flex-1 space-y-1">
@@ -902,15 +889,42 @@ function AlertRowSkeleton({ index }: { index: number }) {
   );
 }
 
-/** The alert groups while the alerts load under the real page header: a severity heading, then its alerts */
-export function AlertsListSkeleton({ rows = 4 }: { rows?: number }) {
+/** The five kinds of alert: count and name, description, icon */
+function AlertTilesSkeleton() {
   return (
-    <LoadingRegion label="Chargement des alertes" className="space-y-3">
+    <div className={ALERT_TILES}>
+      {Array.from({ length: 5 }).map((_, i) => (
+        <div key={i} className={cn('flex items-start gap-3 rounded-lg border bg-card p-3', ALERT_TILE)}>
+          <div className="min-w-0 flex-1">
+            <Skeleton className="my-1 h-5 w-32 max-w-full" />
+            <Skeleton className="my-0.5 h-3 w-full rounded-full" />
+          </div>
+          <Skeleton className="size-8 shrink-0" />
+        </div>
+      ))}
+    </div>
+  );
+}
+
+function AlertGroupSkeleton({ rows = 4 }: { rows?: number }) {
+  return (
+    <div className="space-y-2">
       <Skeleton className="my-1 h-5 w-40" />
-      <div className="space-y-2">
-        {Array.from({ length: rows }).map((_, i) => (
-          <AlertRowSkeleton key={i} index={i} />
-        ))}
+      {Array.from({ length: rows }).map((_, i) => (
+        <AlertRowSkeleton key={i} index={i} />
+      ))}
+    </div>
+  );
+}
+
+/** What the real page header introduces while the alerts load: the tiles, the filters, then a severity group */
+export function AlertsListSkeleton({ supervision = false }: { supervision?: boolean }) {
+  return (
+    <LoadingRegion label="Chargement des alertes" className={PAGE_STACK}>
+      <AlertTilesSkeleton />
+      <div>
+        <FilterSkeleton filters={supervision ? 4 : 2} className={supervision ? undefined : 'xl:grid-cols-3'} />
+        <AlertGroupSkeleton />
       </div>
     </LoadingRegion>
   );
@@ -921,17 +935,11 @@ export function AlertsPageSkeleton() {
   return (
     <LoadingRegion label="Chargement des alertes" className={PAGE_STACK}>
       <PageHeaderSkeleton actions={['w-28']} />
-      <div className="grid grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-5">
-        {Array.from({ length: 5 }).map((_, i) => (
-          <div key={i} className="space-y-1 rounded-lg border bg-card p-3">
-            <Skeleton className="my-1 h-6 w-10" />
-            <Skeleton className="my-0.5 h-4 w-28 max-w-full rounded-full" />
-            <Skeleton className="my-0.5 h-3 w-full rounded-full" />
-          </div>
-        ))}
+      <AlertTilesSkeleton />
+      <div>
+        <FilterSkeleton filters={2} className="xl:grid-cols-3" />
+        <AlertGroupSkeleton />
       </div>
-      <FilterSkeleton filters={2} showExport={false} />
-      <AlertsListSkeleton />
     </LoadingRegion>
   );
 }
@@ -952,24 +960,14 @@ export function AuditTableSkeleton({ rows = 8 }: { rows?: number }) {
   );
 }
 
-/** /admin/journal: header, the five filters in a card, then the events table */
+/** /admin/journal: header, then the card with the five filters and the events table */
 export function AuditJournalPageSkeleton() {
   return (
     <LoadingRegion label="Chargement du journal d’audit" className={PAGE_STACK}>
       <PageHeaderSkeleton />
       <Card>
-        <CardContent className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
-          {Array.from({ length: 5 }).map((_, i) => (
-            <div key={i} className="grid gap-2">
-              <LabelSkeleton className="w-16" />
-              <Skeleton className="h-10 w-full" />
-            </div>
-          ))}
-        </CardContent>
-      </Card>
-      <Card>
         <CardContent>
-          <Skeleton className="mb-3 h-4 w-28 rounded-full" />
+          <FilterSkeleton filters={4} />
           <TableSkeleton columns={AUDIT_COLUMNS} rows={8} />
         </CardContent>
       </Card>
@@ -1038,6 +1036,7 @@ export function BottlenecksPageSkeleton() {
   return (
     <LoadingRegion label="Chargement du rapport" className={PAGE_STACK}>
       <PageHeaderSkeleton />
+      <KpiGridSkeleton count={3} />
       {[6, 5, 8].map((rows, i) => (
         <Card key={i}>
           <CardTitleSkeleton title="w-72" />

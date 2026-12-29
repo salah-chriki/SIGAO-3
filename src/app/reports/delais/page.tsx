@@ -19,6 +19,7 @@ import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
 import { useDirectionStore } from '@/stores/direction-store';
 import { useDivisionStore } from '@/stores/division-store';
+import { Reference } from '@/components/shared/dao-table-cells';
 import { TransitionLink } from '@/components/shared/transition-link';
 import { withAuth } from '@/hooks/withAuth';
 import { ReportsPageSkeleton } from '@/components/ui/loading-skeletons';
@@ -393,9 +394,22 @@ function MilestoneDelayReportPage() {
       <PageHeader
         title="Rapport sur les délais des jalons"
         description="Respect des délais entre les dates prévues et réelles des étapes clés du cycle de vie des appels d’offres."
+        actions={
+          <Button variant="outline" className="no-print" onClick={() => window.print()}>
+            <Printer aria-hidden="true" />
+            Imprimer
+          </Button>
+        }
       />
 
-      <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+      <div className="grid gap-4 md:grid-cols-3">
+        <MetricCard
+          title="Taux de respect des délais"
+          value={kpiData.onTimeRate}
+          icon={Percent}
+          prominent
+          description="Pourcentage des jalons terminés à temps ou en avance."
+        />
         <MetricCard
           title="Jalons analysés"
           value={kpiData.totalAnalyzed}
@@ -407,12 +421,6 @@ function MilestoneDelayReportPage() {
           value={kpiData.averageDelay}
           icon={Clock}
           description="Retard moyen pour les jalons terminés en retard."
-        />
-        <MetricCard
-          title="Taux de respect des délais"
-          value={kpiData.onTimeRate}
-          icon={Percent}
-          description="Pourcentage des jalons terminés à temps ou en avance."
         />
       </div>
 
@@ -429,9 +437,10 @@ function MilestoneDelayReportPage() {
             label="Filtrer le rapport"
             activeCount={activeCount}
             onReset={resetFilters}
-            className="no-print md:flex-wrap"
+            className="md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6"
+            count={isFiltered && projectsLoaded && <ResultCount total={filteredReports.length} className="no-print" />}
           >
-            <div className="grid gap-2 md:w-64">
+            <div className="grid gap-2">
               <Label htmlFor="report-search">Recherche</Label>
               <Input
                 id="report-search"
@@ -441,7 +450,7 @@ function MilestoneDelayReportPage() {
                 onChange={e => setFilter('search', e.target.value)}
               />
             </div>
-            <div className="grid gap-2 md:w-56">
+            <div className="grid gap-2">
               <Label htmlFor="direction-filter">Direction</Label>
               <Select value={filters.directionId} onValueChange={setDirectionFilter}>
                 <SelectTrigger id="direction-filter">
@@ -458,7 +467,7 @@ function MilestoneDelayReportPage() {
               </Select>
             </div>
             {(divisionsForFilter.length > 1 || filters.divisionId !== ANY) && (
-              <div className="grid gap-2 md:w-48">
+              <div className="grid gap-2">
                 <Label htmlFor="division-filter">Division</Label>
                 <Select value={filters.divisionId} onValueChange={setDivisionFilter}>
                   <SelectTrigger id="division-filter">
@@ -475,7 +484,7 @@ function MilestoneDelayReportPage() {
                 </Select>
               </div>
             )}
-            <div className="grid gap-2 md:w-72">
+            <div className="grid gap-2">
               <Label htmlFor="dao-filter">Appel d’offres</Label>
               {/* Up to thousands of options on the full data: searchable, and mounted in batches */}
               <SearchableSelect
@@ -488,7 +497,7 @@ function MilestoneDelayReportPage() {
                 searchPlaceholder="Rechercher un appel d’offres…"
               />
             </div>
-            <div className="grid gap-2 md:w-44">
+            <div className="grid gap-2">
               <Label htmlFor="year-filter">Année de lancement</Label>
               <Select value={filters.launchYear} onValueChange={value => setFilter('launchYear', value)}>
                 <SelectTrigger id="year-filter">
@@ -504,7 +513,7 @@ function MilestoneDelayReportPage() {
                 </SelectContent>
               </Select>
             </div>
-            <div className="grid gap-2 md:w-56">
+            <div className="grid gap-2">
               <Label htmlFor="status-filter">Avec un jalon</Label>
               <Select value={filters.status} onValueChange={value => setFilter('status', value)}>
                 <SelectTrigger id="status-filter">
@@ -520,105 +529,157 @@ function MilestoneDelayReportPage() {
                 </SelectContent>
               </Select>
             </div>
-            <Button variant="outline" className="md:ml-auto" onClick={() => window.print()}>
-              <Printer className="h-4 w-4" />
-              Imprimer
-            </Button>
           </FilterBar>
-          {isFiltered && projectsLoaded && <ResultCount total={filteredReports.length} className="no-print" />}
-
           {/* Flat Report Table with Hierarchical Structure */}
           {/* The same frame and header style as the other DAO tables (no grey, bold header of its own); the
               border sits on the scroll container, so on a phone the table scrolls inside it instead of being cut */}
           <Table containerClassName="rounded-md border" scrollLabel="Analyse détaillée par appel d’offres">
-              <TableHeader>
-                <TableRow className="hover:bg-transparent">
-                  <TableHead className="w-1/5 min-w-56">Appel d’offres</TableHead>
-                  <TableHead className="w-1/6">Section</TableHead>
-                  <TableHead className="w-1/5 min-w-40">Étape jalon</TableHead>
-                  <TableHead className="w-1/12 whitespace-nowrap">Date prévue</TableHead>
-                  <TableHead className="w-1/12 whitespace-nowrap">Date réelle</TableHead>
-                  <TableHead className="text-right">Respect du délai</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {pageReports.length > 0 ? (
-                  pageReports.map((report, reportIdx) => {
-                    // Calculate total rows for this DAO (AO + all markets)
-                    const totalMilestones =
-                      report.aoMilestones.length +
-                      report.marketTimelines.reduce((sum, mt) => sum + mt.milestones.length, 0);
+            <TableHeader>
+              <TableRow className="hover:bg-transparent">
+                <TableHead className="w-1/5 min-w-56">Appel d’offres</TableHead>
+                <TableHead className="w-1/6">Section</TableHead>
+                <TableHead className="w-1/5 min-w-40">Étape jalon</TableHead>
+                <TableHead className="w-1/12 whitespace-nowrap">Date prévue</TableHead>
+                <TableHead className="w-1/12 whitespace-nowrap">Date réelle</TableHead>
+                <TableHead className="text-right">Respect du délai</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {pageReports.length > 0 ? (
+                pageReports.map((report, reportIdx) => {
+                  // Calculate total rows for this DAO (AO + all markets)
+                  const totalMilestones =
+                    report.aoMilestones.length +
+                    report.marketTimelines.reduce((sum, mt) => sum + mt.milestones.length, 0);
 
-                    // Build all rows for this DAO
-                    const rows: React.ReactNode[] = [];
-                    let rowIndex = 0;
+                  // Build all rows for this DAO
+                  const rows: React.ReactNode[] = [];
+                  let rowIndex = 0;
 
-                    // AO milestones
-                    report.aoMilestones.forEach((m, mIdx) => {
-                      const isFirstOfDao = rowIndex === 0;
+                  // AO milestones
+                  report.aoMilestones.forEach((m, mIdx) => {
+                    const isFirstOfDao = rowIndex === 0;
+                    const isFirstOfSection = mIdx === 0;
+
+                    rows.push(
+                      <TableRow
+                        key={`${report.project.id}-ao-${m.label}`}
+                        className={cn(
+                          // one band per DAO, kept on hover so the rows of one DAO never look split
+                          reportIdx % 2 === 0 ? 'hover:bg-transparent' : 'bg-muted-subtle hover:bg-muted-subtle'
+                        )}
+                      >
+                        {isFirstOfDao && (
+                          <TableCell rowSpan={totalMilestones} className="align-top border-r font-medium">
+                            <div className="space-y-2">
+                              <TransitionLink
+                                href={`/dao/${report.project.id}`}
+                                className="text-primary-text hover:underline font-semibold"
+                              >
+                                {report.project.name}
+                              </TransitionLink>
+                              <div className="text-xs text-muted-foreground space-y-1">
+                                <p className="flex items-center gap-2 font-medium text-foreground">
+                                  <Hash className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
+                                  {report.project.reference ? (
+                                    <Reference value={report.project.reference} />
+                                  ) : (
+                                    <span className="font-normal text-muted-foreground">Référence non définie</span>
+                                  )}
+                                </p>
+                                <p className="flex items-center gap-2 font-medium text-foreground">
+                                  <Coins className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
+                                  <span className="tabular-nums">{formatMAD(report.project.estimatedBudget)}</span>
+                                </p>
+                                <p>
+                                  <OrgUnit direction={report.direction} division={report.division} /> ·{' '}
+                                  {report.project.lotCount > 1
+                                    ? `${report.project.lotCount} lots`
+                                    : `${report.project.lotCount} lot`}
+                                </p>
+                                {report.project.expectedLaunchDate && (
+                                  <p>
+                                    Lancement prévu :{' '}
+                                    {formatDateTime(report.project.expectedLaunchDate, 'd MMMM yyyy', false)}
+                                  </p>
+                                )}
+                                {report.fromCeValidation && (
+                                  <p>Validation CE : {formatDateTime(report.launchDate, 'd MMMM yyyy')}</p>
+                                )}
+                                {report.marketTimelines.length > 0 && (
+                                  <p>
+                                    {report.marketTimelines.length === 1
+                                      ? '1 marché actif'
+                                      : `${report.marketTimelines.length} marchés actifs`}
+                                  </p>
+                                )}
+                              </div>
+                            </div>
+                          </TableCell>
+                        )}
+                        {isFirstOfSection && (
+                          <TableCell rowSpan={report.aoMilestones.length} className="align-top border-r">
+                            <div className="flex items-center gap-2">
+                              <FileText className="size-4 shrink-0 text-primary" aria-hidden="true" />
+                              <span className="font-medium text-sm">Appel d’offres</span>
+                            </div>
+                          </TableCell>
+                        )}
+                        <TableCell className="text-sm">{m.label}</TableCell>
+                        <TableCell className="text-sm">
+                          {m.plannedDate ? (
+                            <div className="flex flex-col">
+                              <span className="whitespace-nowrap">{formatDateTime(m.plannedDate, 'd MMMM yyyy')}</span>
+                              {/* {m.originalDate && m.plannedDate.getTime() !== m.originalDate.getTime() && (
+                                                                    <span className="text-xs text-muted-foreground line-through">
+                                                                        {formatDateTime(m.originalDate, 'd MMM')}
+                                                                    </span>
+                                                                )} */}
+                            </div>
+                          ) : (
+                            <Badge variant="outline">Non requis</Badge>
+                          )}
+                        </TableCell>
+                        <TableCell className="text-sm whitespace-nowrap">
+                          {m.actualDate ? (
+                            formatDateTime(m.actualDate, 'd MMMM yyyy')
+                          ) : (
+                            <span className="text-muted-foreground">—</span>
+                          )}
+                        </TableCell>
+                        <TableCell className="text-right">
+                          {getDelayBadge(m.delay, m.plannedDate, m.actualDate)}
+                        </TableCell>
+                      </TableRow>
+                    );
+                    rowIndex++;
+                  });
+
+                  // Market milestones
+                  report.marketTimelines.forEach((mt, mtIdx) => {
+                    mt.milestones.forEach((m, mIdx) => {
                       const isFirstOfSection = mIdx === 0;
 
                       rows.push(
                         <TableRow
-                          key={`${report.project.id}-ao-${m.label}`}
+                          key={`${report.project.id}-market-${mtIdx}-${m.label}`}
                           className={cn(
-                            // one band per DAO, kept on hover so the rows of one DAO never look split
-                            reportIdx % 2 === 0 ? 'hover:bg-transparent' : 'bg-muted-subtle hover:bg-muted-subtle'
+                            reportIdx % 2 === 0 ? 'hover:bg-transparent' : 'bg-muted-subtle hover:bg-muted-subtle',
+                            isFirstOfSection && 'border-t-2 border-t-primary-border'
                           )}
                         >
-                          {isFirstOfDao && (
-                            <TableCell rowSpan={totalMilestones} className="align-top border-r font-medium">
-                              <div className="space-y-2">
-                                <TransitionLink
-                                  href={`/dao/${report.project.id}`}
-                                  className="text-primary-text hover:underline font-semibold"
-                                >
-                                  {report.project.name}
-                                </TransitionLink>
-                                <div className="text-xs text-muted-foreground space-y-1">
-                                  <p className="flex items-center gap-2 font-medium text-foreground">
-                                    <Hash className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
-                                    {report.project.reference ? (
-                                      <span className="font-mono">{report.project.reference}</span>
-                                    ) : (
-                                      <span className="font-normal text-muted-foreground">Référence non définie</span>
-                                    )}
-                                  </p>
-                                  <p className="flex items-center gap-2 font-medium text-foreground">
-                                    <Coins className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
-                                    <span className="tabular-nums">{formatMAD(report.project.estimatedBudget)}</span>
-                                  </p>
-                                  <p>
-                                    <OrgUnit direction={report.direction} division={report.division} /> ·{' '}
-                                    {report.project.lotCount > 1
-                                      ? `${report.project.lotCount} lots`
-                                      : `${report.project.lotCount} lot`}
-                                  </p>
-                                  {report.project.expectedLaunchDate && (
-                                    <p>
-                                      Lancement prévu :{' '}
-                                      {formatDateTime(report.project.expectedLaunchDate, 'd MMMM yyyy', false)}
-                                    </p>
-                                  )}
-                                  {report.fromCeValidation && (
-                                    <p>Validation CE : {formatDateTime(report.launchDate, 'd MMMM yyyy')}</p>
-                                  )}
-                                  {report.marketTimelines.length > 0 && (
-                                    <p>
-                                      {report.marketTimelines.length === 1
-                                        ? '1 marché actif'
-                                        : `${report.marketTimelines.length} marchés actifs`}
-                                    </p>
-                                  )}
-                                </div>
-                              </div>
-                            </TableCell>
-                          )}
                           {isFirstOfSection && (
-                            <TableCell rowSpan={report.aoMilestones.length} className="align-top border-r">
-                              <div className="flex items-center gap-2">
-                                <FileText className="size-4 shrink-0 text-primary" aria-hidden="true" />
-                                <span className="font-medium text-sm">Appel d’offres</span>
+                            <TableCell rowSpan={mt.milestones.length} className="align-top border-r">
+                              <div className="space-y-1">
+                                <div className="flex items-center gap-2">
+                                  <Package className="size-4 text-muted-foreground" aria-hidden="true" />
+                                  {mt.market.reference ? (
+<Reference value={mt.market.reference} className="text-sm font-medium" />
+) : (
+<span className="font-medium text-sm">{mt.reference}</span>
+)}
+                                </div>
+                                <p className="text-xs text-muted-foreground">{formatMAD(mt.amount)}</p>
                               </div>
                             </TableCell>
                           )}
@@ -630,10 +691,10 @@ function MilestoneDelayReportPage() {
                                   {formatDateTime(m.plannedDate, 'd MMMM yyyy')}
                                 </span>
                                 {/* {m.originalDate && m.plannedDate.getTime() !== m.originalDate.getTime() && (
-                                                                    <span className="text-xs text-muted-foreground line-through">
-                                                                        {formatDateTime(m.originalDate, 'd MMM')}
-                                                                    </span>
-                                                                )} */}
+                                                                        <span className="text-xs text-muted-foreground line-through">
+                                                                            {formatDateTime(m.originalDate, 'd MMM')}
+                                                                        </span>
+                                                                    )} */}
                               </div>
                             ) : (
                               <Badge variant="outline">Non requis</Badge>
@@ -653,100 +714,44 @@ function MilestoneDelayReportPage() {
                       );
                       rowIndex++;
                     });
+                  });
 
-                    // Market milestones
-                    report.marketTimelines.forEach((mt, mtIdx) => {
-                      mt.milestones.forEach((m, mIdx) => {
-                        const isFirstOfSection = mIdx === 0;
+                  // Add separator row between DAOs (except for last one)
+                  if (reportIdx < pageReports.length - 1) {
+                    rows.push(
+                      // a visual gap only: hidden from screen readers, which would announce an empty row
+                      <TableRow
+                        key={`separator-${report.project.id}`}
+                        aria-hidden="true"
+                        className="h-2 bg-muted-subtle hover:bg-muted-subtle"
+                      >
+                        <TableCell colSpan={6} className="p-0"></TableCell>
+                      </TableRow>
+                    );
+                  }
 
-                        rows.push(
-                          <TableRow
-                            key={`${report.project.id}-market-${mtIdx}-${m.label}`}
-                            className={cn(
-                              reportIdx % 2 === 0 ? 'hover:bg-transparent' : 'bg-muted-subtle hover:bg-muted-subtle',
-                              isFirstOfSection && 'border-t-2 border-t-primary-border'
-                            )}
-                          >
-                            {isFirstOfSection && (
-                              <TableCell rowSpan={mt.milestones.length} className="align-top border-r">
-                                <div className="space-y-1">
-                                  <div className="flex items-center gap-2">
-                                    <Package className="size-4 text-muted-foreground" aria-hidden="true" />
-                                    <span className="font-medium text-sm">{mt.reference}</span>
-                                  </div>
-                                  <p className="text-xs text-muted-foreground">{formatMAD(mt.amount)}</p>
-                                </div>
-                              </TableCell>
-                            )}
-                            <TableCell className="text-sm">{m.label}</TableCell>
-                            <TableCell className="text-sm">
-                              {m.plannedDate ? (
-                                <div className="flex flex-col">
-                                  <span className="whitespace-nowrap">
-                                    {formatDateTime(m.plannedDate, 'd MMMM yyyy')}
-                                  </span>
-                                  {/* {m.originalDate && m.plannedDate.getTime() !== m.originalDate.getTime() && (
-                                                                        <span className="text-xs text-muted-foreground line-through">
-                                                                            {formatDateTime(m.originalDate, 'd MMM')}
-                                                                        </span>
-                                                                    )} */}
-                                </div>
-                              ) : (
-                                <Badge variant="outline">Non requis</Badge>
-                              )}
-                            </TableCell>
-                            <TableCell className="text-sm whitespace-nowrap">
-                              {m.actualDate ? (
-                                formatDateTime(m.actualDate, 'd MMMM yyyy')
-                              ) : (
-                                <span className="text-muted-foreground">—</span>
-                              )}
-                            </TableCell>
-                            <TableCell className="text-right">
-                              {getDelayBadge(m.delay, m.plannedDate, m.actualDate)}
-                            </TableCell>
-                          </TableRow>
-                        );
-                        rowIndex++;
-                      });
-                    });
-
-                    // Add separator row between DAOs (except for last one)
-                    if (reportIdx < pageReports.length - 1) {
-                      rows.push(
-                        // a visual gap only: hidden from screen readers, which would announce an empty row
-                        <TableRow
-                          key={`separator-${report.project.id}`}
-                          aria-hidden="true"
-                          className="h-2 bg-muted-subtle hover:bg-muted-subtle"
-                        >
-                          <TableCell colSpan={6} className="p-0"></TableCell>
-                        </TableRow>
-                      );
-                    }
-
-                    return rows;
-                  })
-                ) : (
-                  <TableRow>
-                    <TableCell colSpan={6} className="h-24 text-center">
-                      <div className="flex flex-col items-center gap-2">
-                        <FileText className="h-8 w-8 text-muted-foreground" aria-hidden="true" />
-                        <p className="text-muted-foreground">
-                          {isFiltered
-                            ? 'Aucun appel d’offres ne correspond aux filtres sélectionnés.'
-                            : 'Aucun appel d’offres n’a encore de date de lancement.'}
-                        </p>
-                        {isFiltered && (
-                          <Button variant="outline" size="sm" onClick={resetFilters} className="no-print">
-                            Réinitialiser les filtres
-                          </Button>
-                        )}
-                      </div>
-                    </TableCell>
-                  </TableRow>
-                )}
-              </TableBody>
+                  return rows;
+                })
+              ) : (
+                <TableRow>
+                  <TableCell colSpan={6} className="h-24 text-center">
+                    <div className="flex flex-col items-center gap-2">
+                      <FileText className="h-8 w-8 text-muted-foreground" aria-hidden="true" />
+                      <p className="text-muted-foreground">
+                        {isFiltered
+                          ? 'Aucun appel d’offres ne correspond aux filtres sélectionnés.'
+                          : 'Aucun appel d’offres n’a encore de date de lancement.'}
+                      </p>
+                      {isFiltered && (
+                        <Button variant="outline" size="sm" onClick={resetFilters} className="no-print">
+                          Réinitialiser les filtres
+                        </Button>
+                      )}
+                    </div>
+                  </TableCell>
+                </TableRow>
+              )}
+            </TableBody>
           </Table>
           <div className="no-print">
             <Pagination

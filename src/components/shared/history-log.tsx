@@ -371,7 +371,7 @@ export const HistoryLog = React.memo(function HistoryLog({
                                 </p>
                               )}
                               {event.details && (
-                                <blockquote className="mt-2 max-w-prose whitespace-pre-line break-words rounded-md border-l-2 border-primary-border bg-muted-subtle px-3 py-2 text-sm">
+                                <blockquote className="mt-2 whitespace-pre-line break-words rounded-md border-l-2 border-primary-border bg-muted-subtle px-3 py-2 text-sm">
                                   {withoutSingleLot(event.details, lots)}
                                 </blockquote>
                               )}

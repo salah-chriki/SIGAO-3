@@ -10,6 +10,7 @@ import { DataTable, type DataTableColumn } from '@/components/ui/data-table';
 import { StageBadge, StatusBadge } from '@/components/ui/status-badge';
 import { EmptyState } from '@/components/ui/empty-state';
 import { DashboardSectionSkeleton } from '@/components/ui/loading-skeletons';
+import { Reference } from '@/components/shared/dao-table-cells';
 import { TransitionLink } from '@/components/shared/transition-link';
 import { HISTORY_ACTIONS } from '@/lib/organization';
 
@@ -63,12 +64,12 @@ export default function CeDashboard(_props: CeDashboardProps) {
         header: 'Dossier',
         sortValue: d => d.project.dao?.reference ?? d.project.name,
         cell: d => (
-          <div className="min-w-56 max-w-xl space-y-1">
+          <div className="min-w-56 space-y-1">
             <TransitionLink
               href={`/dao/${d.project.id}`}
               className="inline-flex min-h-6 items-center font-medium text-primary-text underline-offset-4 hover:underline"
             >
-              {d.project.dao?.reference ? <span className="font-mono">{d.project.dao.reference}</span> : d.project.name}
+              {d.project.dao?.reference ? <Reference value={d.project.dao.reference} /> : d.project.name}
             </TransitionLink>
             {d.project.dao?.reference && (
               <p className="line-clamp-2 text-muted-foreground" title={d.project.name}>
@@ -96,7 +97,12 @@ export default function CeDashboard(_props: CeDashboardProps) {
           ),
       },
       { id: 'date', header: 'Date', sortValue: d => d.date, cell: d => format(d.date, 'dd/MM/yyyy') },
-      { id: 'stage', header: 'Étape actuelle', sortValue: d => d.project.stage, cell: d => <StageBadge stage={d.project.stage} /> },
+      {
+        id: 'stage',
+        header: 'Étape actuelle',
+        sortValue: d => d.project.stage,
+        cell: d => <StageBadge stage={d.project.stage} />,
+      },
     ],
     [abbr]
   );
@@ -129,7 +135,7 @@ export default function CeDashboard(_props: CeDashboardProps) {
                     href={`/dao/${d.project.id}`}
                     className="inline-flex min-h-6 items-center font-medium text-primary-text underline-offset-4 hover:underline"
                   >
-                    {d.project.dao?.reference ? <span className="font-mono">{d.project.dao.reference}</span> : d.project.name}
+                    {d.project.dao?.reference ? <Reference value={d.project.dao.reference} /> : d.project.name}
                   </TransitionLink>
                   <StageBadge stage={d.project.stage} />
                 </div>

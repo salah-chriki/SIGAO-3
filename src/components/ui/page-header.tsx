@@ -65,9 +65,10 @@ export function PageHeader({
             {breadcrumbs.map((crumb, index) => {
               const isLast = index === breadcrumbs.length - 1;
               const icon = crumb.icon ?? (crumb.href ? routeIcon(crumb.href) : undefined);
-              const iconElement = icon && React.createElement(icon, { className: 'size-4 shrink-0', 'aria-hidden': true });
+              const iconElement =
+                icon && React.createElement(icon, { className: 'size-4 shrink-0', 'aria-hidden': true });
               return (
-                <li key={`${crumb.label}-${index}`} className="flex items-center gap-1">
+                <li key={`${crumb.label}-${index}`} className="flex min-w-0 max-w-full items-center gap-1">
                   {crumb.href && !isLast ? (
                     <Link
                       href={crumb.href}
@@ -78,11 +79,13 @@ export function PageHeader({
                     </Link>
                   ) : (
                     <span
-                      aria-current={isLast ? 'page' : undefined}
-                      className={cn('inline-flex items-center gap-1', isLast && 'font-medium text-foreground')}
+                      className={cn('inline-flex min-w-0 items-center gap-1', isLast && 'font-medium text-foreground')}
                     >
                       {iconElement}
-                      {crumb.label}
+                      {/* one line: the h1 under it has the whole name */}
+                      <span aria-current={isLast ? 'page' : undefined} className="line-clamp-1 break-all">
+                        {crumb.label}
+                      </span>
                     </span>
                   )}
                   {!isLast && <ChevronRight className="size-4" aria-hidden="true" />}
@@ -92,8 +95,10 @@ export function PageHeader({
           </ol>
         </nav>
       )}
-      <div className="flex flex-col gap-4 md:flex-row md:items-start md:justify-between">
-        <div className="flex min-w-0 flex-1 items-start gap-3 md:gap-4">
+      {/* The actions sit on the title's line while the title keeps a readable width (md:min-w-80); wider ones wrap
+          under it instead of squeezing it to nothing. */}
+      <div className="flex flex-col gap-4 md:flex-row md:flex-wrap md:items-start md:justify-between">
+        <div className="flex min-w-0 flex-1 items-start gap-3 max-md:flex-none md:min-w-80 md:gap-4">
           {back &&
             (back.href ? (
               <Button asChild variant="outline" size="icon" className="mt-0 shrink-0 md:mt-px">
@@ -102,13 +107,7 @@ export function PageHeader({
                 </Link>
               </Button>
             ) : (
-              <Button
-                variant="outline"
-                size="icon"
-                className="shrink-0"
-                onClick={back.onClick}
-                aria-label={backLabel}
-              >
+              <Button variant="outline" size="icon" className="shrink-0" onClick={back.onClick} aria-label={backLabel}>
                 <ArrowLeft aria-hidden="true" />
               </Button>
             ))}
@@ -125,7 +124,10 @@ export function PageHeader({
             {description && <p className="text-base text-muted-foreground">{description}</p>}
           </div>
         </div>
-        {actions && <div className="flex shrink-0 flex-wrap items-center gap-2">{actions}</div>}
+        {/* phones: buttons that share the row grow to the same edges */}
+        {actions && (
+          <div className="flex max-w-full shrink-0 flex-wrap items-center gap-2 max-sm:[&>*]:grow">{actions}</div>
+        )}
       </div>
       {children}
     </div>

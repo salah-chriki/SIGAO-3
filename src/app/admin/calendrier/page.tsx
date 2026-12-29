@@ -131,22 +131,26 @@ function ThresholdEditor({ row, onSaved }: { row: ThresholdRow; onSaved: () => P
           aria-label={`Bloqué à partir de (jours ouvrés), ${stage}`}
         />
       </TableCell>
-      <TableCell className="whitespace-nowrap text-right">
-        <Button size="sm" onClick={save} disabled={saving || !changed} aria-busy={saving}>
-          Enregistrer
-        </Button>
-        {!row.isDefault && (
-          <Button
-            size="sm"
-            variant="ghost"
-            onClick={reset}
-            disabled={saving}
-            aria-label={`Rétablir les seuils par défaut, ${stage}`}
-            className="ml-1"
-          >
-            <RotateCcw />
+      <TableCell>
+        <div className="flex items-center justify-end gap-2">
+          <Button onClick={save} disabled={saving || !changed} aria-busy={saving}>
+            Enregistrer
           </Button>
-        )}
+          {/* the slot stays when there is nothing to reset, so every « Enregistrer » is in one column */}
+          {row.isDefault ? (
+            <span className="size-10 shrink-0" aria-hidden="true" />
+          ) : (
+            <Button
+              size="icon"
+              variant="ghost"
+              onClick={reset}
+              disabled={saving}
+              aria-label={`Rétablir les seuils par défaut, ${stage}`}
+            >
+              <RotateCcw />
+            </Button>
+          )}
+        </div>
       </TableCell>
     </TableRow>
   );
@@ -172,19 +176,29 @@ function WorkCalendarPage() {
     void load();
   }, [load]);
 
-  if (failed) return <LoadError title="Le calendrier n’a pas pu être chargé" onRetry={() => void load()} />;
+  const header = (
+    <PageHeader
+      title="Calendrier et seuils"
+      description="Les attentes des services se comptent en jours ouvrés : samedis, dimanches et jours fériés ci-dessous exclus. Les délais légaux restent en jours calendaires."
+    />
+  );
+
+  if (failed)
+    return (
+      <div className={PAGE_STACK}>
+        {header}
+        <LoadError title="Le calendrier n’a pas pu être chargé" onRetry={() => void load()} />
+      </div>
+    );
   if (!calendar) return <WorkCalendarPageSkeleton />;
 
   return (
     <div className={PAGE_STACK}>
-      <PageHeader
-        title="Calendrier et seuils"
-        description="Les attentes des services se comptent en jours ouvrés : samedis, dimanches et jours fériés ci-dessous exclus. Les délais légaux restent en jours calendaires."
-      />
+      {header}
 
       <Card>
         <CardHeader>
-          <CardTitle className="text-base">Seuils d’attente par étape</CardTitle>
+          <CardTitle>Seuils d’attente par étape</CardTitle>
           <CardDescription>
             À partir de ces durées, en jours ouvrés depuis l’arrivée du dossier chez celui qui le détient, le dossier
             est signalé « Attente longue » puis « Bloqué ». Sans réglage, les seuils par défaut s’appliquent (
@@ -193,7 +207,7 @@ function WorkCalendarPage() {
           </CardDescription>
         </CardHeader>
         <CardContent>
-          <Table>
+          <Table containerClassName="rounded-md border" scrollLabel="Seuils d’attente par étape">
             <TableHeader>
               <TableRow>
                 <TableHead>Étape</TableHead>

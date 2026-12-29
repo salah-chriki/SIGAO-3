@@ -5,6 +5,7 @@ import { differenceInCalendarDays, format } from 'date-fns';
 import { fr } from 'date-fns/locale';
 import { Clock, Route } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
+import { StatusStripBodySkeleton } from '@/components/ui/loading-skeletons/building-blocks';
 import { Skeleton } from '@/components/ui/skeleton';
 import { cn } from '@/lib/utils';
 import type { Project, User, UserRole } from '@/lib/types';
@@ -219,7 +220,7 @@ export function DaoStatusStrip({ project, user, now = new Date() }: { project: P
       aria-labelledby="dao-status-heading"
       className={cn('rounded-lg border bg-card', isMine && 'border-primary-border')}
     >
-      <div className="flex flex-wrap items-center gap-x-3 gap-y-2 border-b px-4 py-3">
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-2 border-b px-4 py-2">
         <h2 id="dao-status-heading" className="text-base font-semibold">
           Où en est le dossier
         </h2>
@@ -245,6 +246,13 @@ export function DaoStatusStrip({ project, user, now = new Date() }: { project: P
                 : ''}
           </span>
         )}
+        {/* on a phone the arrival date and the link take a line each: their places, or the page would drop */}
+        {loading && (
+          <>
+            <Skeleton variant="text" className="h-5 w-48 sm:hidden" />
+            {canSeeJourney && <Skeleton className="ml-auto h-6 w-36 sm:hidden" />}
+          </>
+        )}
         {canSeeJourney && journey && journey.steps.length > 0 && (
           <TransitionLink
             href={`/dao/${project.id}/parcours`}
@@ -257,13 +265,12 @@ export function DaoStatusStrip({ project, user, now = new Date() }: { project: P
       </div>
 
       {loading ? (
-        <div role="status" className="space-y-2 p-4">
+        <div role="status" className="px-4 py-3">
           <span className="sr-only">Chargement du suivi du dossier…</span>
-          <Skeleton variant="text" className="w-3/4" />
-          <Skeleton variant="text" className="w-1/2" />
+          <StatusStripBodySkeleton />
         </div>
       ) : (
-        <div className="space-y-3 p-4">
+        <div className="space-y-2 px-4 py-3">
           {holders.length > 0 && (
             <div className="divide-y">
               {holders.map(hold => (

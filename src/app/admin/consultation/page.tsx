@@ -21,6 +21,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Pagination } from '@/components/shared/pagination';
 import { LoadError } from '@/components/shared/load-error';
 import { Skeleton } from '@/components/ui/skeleton';
+import { LabelSkeleton } from '@/components/ui/loading-skeletons/building-blocks';
 import { AuditTableSkeleton } from '@/components/ui/loading-skeletons';
 import { FeedbackStatusBadge, PriorityBadge } from '@/components/consultation/consultation-badges';
 import { ReviewPanel } from '@/components/consultation/review-panel';
@@ -180,7 +181,7 @@ function ConsultationReviewPage() {
   };
 
   const select = (name: keyof typeof FILTER_PARAMS, label: string, options: QuestionOption[], allLabel: string) => (
-    <FormField label={label} className="flex-1 md:min-w-40">
+    <FormField label={label}>
       {control => (
         <Select value={filters[name]} onValueChange={v => setFilter(name, v)}>
           <SelectTrigger {...control}>
@@ -221,7 +222,7 @@ function ConsultationReviewPage() {
               loading={exporting}
               disabled={!questionnaire || exporting}
             >
-              {!exporting && <Download aria-hidden="true" />}
+              <Download aria-hidden="true" />
               Exporter (Excel)
             </Button>
             <Button type="button" onClick={() => setBriefOpen(true)} disabled={!questionnaire}>
@@ -245,7 +246,7 @@ function ConsultationReviewPage() {
       <Counters summary={summary} questionnaire={questionnaire} />
 
       <Tabs value={tab} onValueChange={setTab}>
-        <TabsList>
+        <TabsList className="max-sm:w-full max-sm:[&>*]:w-full">
           <TabsTrigger value="points">
             <Flag className="size-4" aria-hidden="true" />
             Points signalés
@@ -259,8 +260,14 @@ function ConsultationReviewPage() {
         <TabsContent value="points" className={PAGE_STACK}>
           <Card>
             <CardContent>
-              <FilterBar label="Filtrer les points" activeCount={activeCount} onReset={reset} collapseOnPhone>
-                <FormField label="Recherche" className="flex-1 md:min-w-56">
+              <FilterBar
+                label="Filtrer les points"
+                activeCount={activeCount}
+                onReset={reset}
+                collapseOnPhone
+                count={result && result.items.length > 0 && <ResultCount total={result.total} loading={loading} />}
+              >
+                <FormField label="Recherche">
                   <Input
                     type="search"
                     placeholder="Titre, contenu, auteur, référence…"
@@ -268,7 +275,7 @@ function ConsultationReviewPage() {
                     onChange={e => setFilter('search', e.target.value)}
                   />
                 </FormField>
-                {questionnaire && (
+                {questionnaire ? (
                   <>
                     {select('service', 'Service', questionnaire.services, 'Tous')}
                     {select('theme', 'Thème', questionnaire.themes, 'Tous')}
@@ -276,8 +283,16 @@ function ConsultationReviewPage() {
                     {select('priority', 'Priorité', questionnaire.priorities, 'Toutes')}
                     {select('status', 'Statut', questionnaire.statuses, 'Tous')}
                   </>
+                ) : (
+                  // their places, so the dates and the list under them don't move when the options arrive
+                  Array.from({ length: 5 }, (_, i) => (
+                    <div key={i} className="space-y-2" aria-hidden="true">
+                      <LabelSkeleton className="w-16" />
+                      <Skeleton className="h-10 w-full" />
+                    </div>
+                  ))
                 )}
-                <FormField label="Du" className="flex-1">
+                <FormField label="Du">
                   <Input
                     type="date"
                     value={from}
@@ -285,7 +300,7 @@ function ConsultationReviewPage() {
                     onChange={e => setFilter('from', e.target.value)}
                   />
                 </FormField>
-                <FormField label="Au" className="flex-1">
+                <FormField label="Au">
                   <Input
                     type="date"
                     value={to}
@@ -303,33 +318,22 @@ function ConsultationReviewPage() {
                   'Les plus récents d’abord'
                 )}
               </FilterBar>
-              {result && result.items.length > 0 && <ResultCount total={result.total} loading={loading} />}
-            </CardContent>
-          </Card>
-
-          {error ? (
-            <LoadError title="Les contributions n’ont pas pu être chargées" onRetry={reload} />
-          ) : !result || !questionnaire ? (
-            <Card>
-              <CardContent>
-                <Skeleton className="mb-3 h-4 w-28 rounded-full" />
+              {error ? (
+                <LoadError title="Les contributions n’ont pas pu être chargées" onRetry={reload} />
+              ) : !result || !questionnaire ? (
                 <AuditTableSkeleton />
-              </CardContent>
-            </Card>
-          ) : result.items.length === 0 ? (
-            <NoResults
-              filtered={isFiltered}
-              onReset={reset}
-              icon={Inbox}
-              emptyTitle="Aucune contribution pour l’instant"
-              emptyDescription="Partagez le lien du questionnaire (bouton « Copier le lien ») : les points envoyés apparaîtront ici."
-              noMatchDescription="Aucun point ne correspond à ces critères. Modifiez-les ou réinitialisez-les."
-            />
-          ) : (
-            <Card>
-              <CardContent>
-                <div className="overflow-x-auto">
-                  <Table aria-busy={loading}>
+              ) : result.items.length === 0 ? (
+                <NoResults
+                  filtered={isFiltered}
+                  onReset={reset}
+                  icon={Inbox}
+                  emptyTitle="Aucune contribution pour l’instant"
+                  emptyDescription="Partagez le lien du questionnaire (bouton « Copier le lien ») : les points envoyés apparaîtront ici."
+                  noMatchDescription="Aucun point ne correspond à ces critères. Modifiez-les ou réinitialisez-les."
+                />
+              ) : (
+                <>
+                  <Table aria-busy={loading} containerClassName="rounded-md border" scrollLabel="Points signalés">
                     <TableHeader>
                       <TableRow>
                         <TableHead>Référence</TableHead>
@@ -383,18 +387,18 @@ function ConsultationReviewPage() {
                       ))}
                     </TableBody>
                   </Table>
-                </div>
-                <Pagination
-                  page={page}
-                  pageSize={pageSize}
-                  total={result.total}
-                  onPageChange={setPage}
-                  onPageSizeChange={setPageSize}
-                  loading={loading}
-                />
-              </CardContent>
-            </Card>
-          )}
+                  <Pagination
+                    page={page}
+                    pageSize={pageSize}
+                    total={result.total}
+                    onPageChange={setPage}
+                    onPageSizeChange={setPageSize}
+                    loading={loading}
+                  />
+                </>
+              )}
+            </CardContent>
+          </Card>
         </TabsContent>
 
         <TabsContent value="regles">
@@ -445,10 +449,9 @@ function Counters({
 }) {
   if (!summary || !questionnaire) {
     return (
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        {[0, 1, 2, 3].map(i => (
-          <Skeleton key={i} className="h-24 rounded-lg" />
-        ))}
+      <div className="space-y-2">
+        <Skeleton className="h-36 rounded-lg lg:h-18" />
+        <Skeleton className="h-5 w-96 max-w-full rounded-full" />
       </div>
     );
   }
@@ -469,20 +472,17 @@ function Counters({
   ];
   const services = Object.entries(summary.byService).sort((a, b) => b[1] - a[1]);
   return (
-    <section aria-label="Synthèse" className="space-y-3">
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+    <section aria-label="Synthèse" className="space-y-2">
+      {/* One strip of figures, not four cards: a summary above the list, which is what the page is for */}
+      <Card className="grid grid-cols-2 lg:grid-cols-4">
         {tiles.map(t => (
-          <Card key={t.label}>
-            <CardContent>
-              <dl className="space-y-1">
-                <dt className="text-sm text-muted-foreground">{t.label}</dt>
-                <dd className="text-2xl font-semibold tabular-nums">{t.value}</dd>
-                <dd className="text-xs text-muted-foreground">{t.detail}</dd>
-              </dl>
-            </CardContent>
-          </Card>
+          <dl key={t.label} className="flex min-w-0 flex-wrap content-start items-baseline gap-x-2 px-4 py-2 sm:px-6">
+            <dt className="w-full text-sm text-muted-foreground">{t.label}</dt>
+            <dd className="text-2xl font-semibold tabular-nums">{t.value}</dd>
+            <dd className="min-w-0 flex-1 text-xs text-muted-foreground">{t.detail}</dd>
+          </dl>
         ))}
-      </div>
+      </Card>
       {services.length > 0 && (
         <p className="text-sm text-muted-foreground">
           Points par service :{' '}

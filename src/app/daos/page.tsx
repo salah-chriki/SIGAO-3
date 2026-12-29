@@ -380,8 +380,7 @@ function OptionFilter({
   onChange: (value: string) => void;
 }) {
   return (
-    // capped: a select that wraps onto its own row stays the size of a field instead of spanning the bar
-    <div className="grid flex-1 gap-2 md:max-w-64">
+    <div className="grid gap-2">
       <Label htmlFor={id}>{label}</Label>
       <Select value={value} onValueChange={onChange}>
         <SelectTrigger id={id}>
@@ -634,7 +633,7 @@ ${reload}`;
             <DropdownMenu modal={false}>
               <DropdownMenuTrigger asChild>
                 <Button variant="outline" loading={exporting} disabled={total === 0}>
-                  {!exporting && <Download aria-hidden="true" />}
+                  <Download aria-hidden="true" />
                   Exporter
                 </Button>
               </DropdownMenuTrigger>
@@ -664,8 +663,10 @@ ${reload}`;
             activeCount={activeCount}
             onReset={resetFilters}
             collapseOnPhone
+            count={isFiltered && <ResultCount total={result?.total ?? null} loading={loading} />}
+            className="lg:grid-cols-4 xl:grid-cols-4"
           >
-            <div className="grid gap-2 flex-1 md:min-w-48">
+            <div className="grid gap-2">
               <Label htmlFor="search-filter">Recherche</Label>
               <Input
                 id="search-filter"
@@ -677,7 +678,7 @@ ${reload}`;
               />
             </div>
             {user?.role !== 'ST' && (
-              <div className="grid gap-2 flex-1">
+              <div className="grid gap-2">
                 <Label htmlFor="direction-filter">Direction</Label>
                 <Select value={filters.directionId} onValueChange={setDirection}>
                   <SelectTrigger id="direction-filter">
@@ -695,7 +696,7 @@ ${reload}`;
               </div>
             )}
             {(availableDivisions.length > 1 || filters.divisionId !== ANY) && (
-              <div className="grid gap-2 flex-1">
+              <div className="grid gap-2">
                 <Label htmlFor="division-filter">Division</Label>
                 <Select value={filters.divisionId} onValueChange={value => setFilter('divisionId', value)}>
                   <SelectTrigger id="division-filter">
@@ -712,7 +713,7 @@ ${reload}`;
                 </Select>
               </div>
             )}
-            <div className="grid gap-2 flex-1">
+            <div className="grid gap-2">
               <Label htmlFor="stage-filter">Étape</Label>
               <Select value={filters.stage} onValueChange={value => setFilter('stage', value)}>
                 <SelectTrigger id="stage-filter">
@@ -740,7 +741,7 @@ ${reload}`;
                 </SelectContent>
               </Select>
             </div>
-            <div className="grid gap-2 flex-1">
+            <div className="grid gap-2">
               <Label htmlFor="pm-filter">Projet</Label>
               <ProjectFilter
                 value={filters.projectMaster}
@@ -782,7 +783,7 @@ ${reload}`;
                   options={MIN_DAYS}
                   onChange={value => setFilter('minDays', value)}
                 />
-                <div className="grid flex-1 gap-2">
+                <div className="grid gap-2">
                   <Label htmlFor="arrived-from">Arrivé à l’étape du</Label>
                   <Input
                     id="arrived-from"
@@ -791,7 +792,7 @@ ${reload}`;
                     onChange={e => setFilter('arrivedFrom', e.target.value)}
                   />
                 </div>
-                <div className="grid flex-1 gap-2">
+                <div className="grid gap-2">
                   <Label htmlFor="arrived-to">au</Label>
                   <Input
                     id="arrived-to"
@@ -835,13 +836,11 @@ ${reload}`;
               </>
             )}
             {moreActive === 0 && (
-              // Bottom-aligned with the fields, without a blank label above it: when it wrapped onto its own row
-              // that spacer made the row twice as tall
+              // The grid's last cell, on the line of the fields' boxes
               <Button
                 type="button"
                 variant="ghost"
-                size="sm"
-                className="h-10 self-start md:self-end"
+                className="justify-self-start md:self-end"
                 aria-expanded={showMore}
                 onClick={() => setMoreOpen(open => !open)}
               >
@@ -859,7 +858,6 @@ ${reload}`;
               />
             </div>
           )}
-          {isFiltered && <ResultCount total={result?.total ?? null} loading={loading} />}
           {result && result.items.length > 0 ? (
             <>
               {/* On a phone there are no column headers: the same sorts from a menu */}

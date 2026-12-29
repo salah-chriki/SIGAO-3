@@ -65,6 +65,7 @@ import { awaitsStSignature } from '@/lib/task-inbox';
 import { DaoDetails } from './dao-details';
 import { DaoDocumentsTab } from './dao-documents-tab';
 import { HistoryLog } from '@/components/shared/history-log';
+import { Reference } from '@/components/shared/dao-table-cells';
 import { ProvisionalTimeline } from './provisional-timeline';
 import { PROJECT_STAGES, HISTORY_ACTIONS, isClosedUnsuccessful, CE_FULL_NAME } from '@/lib/organization';
 import { toApiDate, parseApiDate } from '@/lib/formatDateTime';
@@ -895,7 +896,7 @@ export default function StDaoView({ project: initialProject, user }: StDaoViewPr
                     disabled={isLoading || !isDirty}
                     loading={savingDraft}
                   >
-                    {!savingDraft && <Save aria-hidden="true" />}
+                    <Save aria-hidden="true" />
                     Enregistrer le brouillon
                   </Button>
                   <ActionDialogWithDate
@@ -1022,7 +1023,9 @@ export default function StDaoView({ project: initialProject, user }: StDaoViewPr
                       className="flex flex-col gap-3 rounded-md border p-4 sm:flex-row sm:items-center sm:justify-between"
                     >
                       <div className="min-w-0 space-y-1">
-                        <p className="font-semibold">{market.reference || '—'}</p>
+                        <p className="font-semibold">
+                          <Reference value={market.reference} />
+                        </p>
                         <p className="break-words text-sm text-muted-foreground">Lots : {lotTitles}</p>
                         <p className="break-words text-sm">
                           <span className="text-muted-foreground">Attributaires : </span>

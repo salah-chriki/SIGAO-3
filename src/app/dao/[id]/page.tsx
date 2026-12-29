@@ -253,24 +253,19 @@ function DaoDetailsContent({ project: displayProject, user }: { project: Project
             ]}
             documentTitle={[displayProject.dao.reference, displayProject.name].filter(Boolean).join(' – ')}
             title={displayProject.name}
-            description={
-              displayProject.dao.reference || subtitle ? (
-                <span className="flex flex-wrap items-center gap-x-3 gap-y-1">
-                  {displayProject.dao.reference && (
-                    <Badge variant="outline" className="font-mono">
-                      {displayProject.dao.reference}
-                    </Badge>
-                  )}
-                  {subtitle && <span className="min-w-0 break-words">{subtitle}</span>}
-                </span>
-              ) : undefined
+            titleAddon={
+              displayProject.dao.reference && (
+                <Badge variant="outline" className="font-mono">
+                  {displayProject.dao.reference}
+                </Badge>
+              )
             }
+            description={subtitle ?? undefined}
             actions={
               process.env.NODE_ENV === 'development' ? (
                 // Dev only: never rendered in a production build
                 <Button
                   variant="destructive"
-                  size="sm"
                   onClick={handleDevGoBack}
                   title="Mode dev : retourner à l’étape précédente"
                 >
@@ -280,28 +275,31 @@ function DaoDetailsContent({ project: displayProject, user }: { project: Project
               ) : undefined
             }
           />
-          {user && <DaoStatusStrip project={displayProject} user={user} />}
-        </div>
-        {displayProject.stage && (
-          <Card>
-            <CardContent>
-              {/* folded to « Étapes du dossier · Étape 3 sur 8 … »: the strip above says where it is, the task comes
+          {/* One group: where the dossier is, then its stages; the task under it is what the page is for */}
+          <div className="space-y-2">
+            {user && <DaoStatusStrip project={displayProject} user={user} />}
+            {displayProject.stage && (
+              <Card>
+                <CardContent className="px-4 py-3 first:pt-3 sm:px-4 sm:py-3 sm:first:pt-3">
+                  {/* folded to « Étapes du dossier · Étape 3 sur 8 … »: the strip above says where it is, the task comes
                   next; the full stage-by-stage view opens on demand */}
-              <StageProgress
-                collapsible
-                contracted={isContracted(displayProject)}
-                currentStage={displayProject.stage}
-                history={displayProject.history ?? []}
-                // Same rule as the role views' history tab: without it, the stages are not links
-                onSelectStage={
-                  user && (user.role === 'Admin' || hasUserPermission(user, 'AccessAOHistory'))
-                    ? openHistoryAtStage
-                    : undefined
-                }
-              />
-            </CardContent>
-          </Card>
-        )}
+                  <StageProgress
+                    collapsible
+                    contracted={isContracted(displayProject)}
+                    currentStage={displayProject.stage}
+                    history={displayProject.history ?? []}
+                    // Same rule as the role views' history tab: without it, the stages are not links
+                    onSelectStage={
+                      user && (user.role === 'Admin' || hasUserPermission(user, 'AccessAOHistory'))
+                        ? openHistoryAtStage
+                        : undefined
+                    }
+                  />
+                </CardContent>
+              </Card>
+            )}
+          </div>
+        </div>
         {renderView()}
       </main>
     </JourneyProvider>

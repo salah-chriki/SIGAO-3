@@ -60,7 +60,7 @@ export default function LogoutPage() {
         }
       >
         <Button className="w-full" onClick={handleLogout} loading={isLoggingOut}>
-          {!isLoggingOut && <LogOut aria-hidden="true" />}
+          <LogOut aria-hidden="true" />
           {isLoggingOut ? 'Déconnexion en cours…' : 'Se déconnecter'}
         </Button>
       </AuthCard>

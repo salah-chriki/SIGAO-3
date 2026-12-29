@@ -105,18 +105,18 @@ export function HolderTotals({ journey }: { journey: Journey }) {
   const rows = timeByHolder(journey);
   if (rows.length === 0) return null;
   return (
-    <ul className="space-y-2" aria-label="Temps passé chez chaque détenteur">
+    <ul
+      className="grid gap-y-2 sm:grid-cols-[14rem_minmax(0,1fr)_auto] sm:gap-x-3"
+      aria-label="Temps passé chez chaque détenteur"
+    >
       {rows.map(row => (
         <li
           key={row.lane}
-          className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1 text-sm sm:grid-cols-[14rem_minmax(0,1fr)_auto]"
+          className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1 text-sm sm:col-span-3 sm:grid-cols-subgrid"
         >
           <span className="min-w-0 break-words font-medium">{row.lane}</span>
-          <span className="order-3 col-span-2 h-2 rounded-full bg-muted sm:order-none sm:col-span-1" aria-hidden="true">
-            <span
-              className="block h-2 rounded-full bg-primary"
-              style={{ width: `${Math.max(row.share, row.days > 0 ? 2 : 0)}%` }}
-            />
+          <span className="order-3 col-span-2 h-2 bg-muted sm:order-none sm:col-span-1" aria-hidden="true">
+            <span className="block h-2 bg-primary" style={{ width: `${Math.max(row.share, row.days > 0 ? 2 : 0)}%` }} />
           </span>
           <span className="whitespace-nowrap tabular-nums text-muted-foreground">
             {row.days === 0 ? '< 1 j. ouvré' : workingDaysText(row.days)} · {row.share} %
@@ -193,7 +193,7 @@ export function JourneySwimlane({
                         key={s.step.id}
                         title={`${stage} · ${formatDay(s.step.at)} → ${s.step.leftAt ? formatDay(s.step.leftAt) : 'en cours'} · ${workingDaysText(s.step.workingDays)}`}
                         className={cn(
-                          'absolute top-2 flex h-8 items-center gap-1 overflow-hidden whitespace-nowrap rounded-sm border px-1 text-xs font-medium tabular-nums',
+                          'absolute top-2 flex h-8 items-center gap-1 overflow-hidden whitespace-nowrap border px-1 text-xs font-medium tabular-nums',
                           BAR_STYLES[s.level],
                           s.step.current && 'border-r-2 border-dashed',
                           s.step.reconstructed && 'bg-stripes'
@@ -214,7 +214,7 @@ export function JourneySwimlane({
       <figcaption className="flex flex-wrap gap-x-4 gap-y-2 text-xs text-muted-foreground">
         {LEGEND.map(item => (
           <span key={item.level} className="inline-flex items-center gap-2">
-            <span className={cn('inline-block h-3 w-5 rounded-sm border', BAR_STYLES[item.level])} aria-hidden="true" />
+            <span className={cn('inline-block h-3 w-5 border', BAR_STYLES[item.level])} aria-hidden="true" />
             {item.label}
           </span>
         ))}
@@ -222,7 +222,7 @@ export function JourneySwimlane({
           <RotateCcw className="h-3 w-3" aria-hidden="true" /> Retour pour corrections
         </span>
         <span className="inline-flex items-center gap-2">
-          <span className="bg-stripes inline-block h-3 w-5 rounded-sm border bg-card" aria-hidden="true" />
+          <span className="bg-stripes inline-block h-3 w-5 border bg-card" aria-hidden="true" />
           Reconstitué depuis l’historique
         </span>
         <span className="inline-flex items-center gap-2">

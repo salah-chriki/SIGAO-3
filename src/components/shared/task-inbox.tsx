@@ -176,7 +176,7 @@ export function TaskInbox({
         header: 'Dossier',
         sortValue: t => t.reference ?? t.title,
         cell: t => (
-          <div className="min-w-44 max-w-xl">
+          <div className="min-w-44">
             <DossierLink task={t} />
           </div>
         ),
@@ -272,21 +272,32 @@ export function TaskInbox({
   return (
     <Card className={className} aria-labelledby={headingId}>
       <CardHeader className="space-y-3">
-        <div className="space-y-1">
-          <h2 id={headingId} className="text-xl font-semibold tracking-tight">
-            {title} <span className="font-normal text-muted-foreground">{tasks.length}</span>
-          </h2>
-          {description && <CardDescription>{description}</CardDescription>}
+        {/* The filtered count shares the description's line, which is there before any filter is: nothing moves */}
+        <div className="flex flex-wrap items-end justify-between gap-x-4 gap-y-1">
+          <div className="space-y-1">
+            <h2 id={headingId} className="text-xl font-semibold tracking-tight">
+              {title} <span className="font-normal text-muted-foreground">{tasks.length}</span>
+            </h2>
+            {description && <CardDescription>{description}</CardDescription>}
+          </div>
+          {tasks.length > 0 && showToolbar && (
+            <p className="min-h-5 text-sm text-muted-foreground max-md:w-full" aria-live="polite">
+              {filtered && `${plural(visibleTasks.length, 'dossier affiché', 'dossiers affichés')} sur ${tasks.length}`}
+            </p>
+          )}
         </div>
         {tasks.length > 0 && showToolbar && (
-          <div className="flex flex-col gap-3 md:flex-row md:items-end md:justify-between">
+          <div className="flex flex-col gap-3 md:flex-row md:flex-wrap md:items-end">
             {showFilterButtons && (
-              <div role="group" aria-label="Filtrer les dossiers" className="flex flex-wrap gap-2">
+              <div
+                role="group"
+                aria-label="Filtrer les dossiers"
+                className={cn('flex flex-wrap gap-2 md:mr-auto', showWaitingFor && 'max-xl:w-full')}
+              >
                 {availableFilters.map(f => (
                   <Button
                     key={f.id}
                     type="button"
-                    size="sm"
                     variant={filter === f.id ? 'default' : 'outline'}
                     aria-pressed={filter === f.id}
                     onClick={() => setFilter(f.id)}
@@ -305,7 +316,7 @@ export function TaskInbox({
               </div>
             )}
             {showRoleFilter && (
-              <div className="w-full space-y-1 md:w-48">
+              <div className="w-full space-y-1 md:w-auto md:flex-1 xl:w-48 xl:flex-none">
                 <Label htmlFor={roleId}>En attente de</Label>
                 <Select value={role} onValueChange={setRole}>
                   <SelectTrigger id={roleId}>
@@ -323,7 +334,7 @@ export function TaskInbox({
               </div>
             )}
             {showDirectionFilter && (
-              <div className="w-full space-y-1 md:w-40">
+              <div className="w-full space-y-1 md:w-auto md:flex-1 xl:w-40 xl:flex-none">
                 <Label htmlFor={directionId}>Direction</Label>
                 <Select value={direction} onValueChange={setDirection}>
                   <SelectTrigger id={directionId}>
@@ -341,7 +352,7 @@ export function TaskInbox({
               </div>
             )}
             {showSearch && (
-              <div className="w-full space-y-1 md:ml-auto md:w-72">
+              <div className="w-full space-y-1 md:w-72">
                 <label htmlFor={searchId} className="text-sm font-medium">
                   Rechercher
                 </label>
@@ -363,11 +374,6 @@ export function TaskInbox({
               </div>
             )}
           </div>
-        )}
-        {filtered && (
-          <p className="text-sm text-muted-foreground" aria-live="polite">
-            {plural(visibleTasks.length, 'dossier affiché', 'dossiers affichés')} sur {tasks.length}
-          </p>
         )}
       </CardHeader>
       <CardContent>

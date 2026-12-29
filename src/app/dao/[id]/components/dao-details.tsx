@@ -118,7 +118,7 @@ export function DaoDetails({ project, children, onOpenDocuments }: DaoDetailsPro
           </div>
           <div className="min-w-0 space-y-1 md:col-span-2">
             <dt className="text-muted-foreground">Description</dt>
-            <dd className="max-w-prose whitespace-pre-line break-words">
+            <dd className="whitespace-pre-line break-words">
               {project.dao.description?.trim() ? (
                 project.dao.description
               ) : (

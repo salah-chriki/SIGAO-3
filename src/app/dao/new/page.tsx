@@ -444,7 +444,7 @@ function NewDaoPage() {
                   <DraftSavedStatus savedAt={draft.savedAt} />
                 </div>
                 <Button variant="secondary" type="submit" loading={isFormDisabled}>
-                  {!isFormDisabled && <Save aria-hidden="true" />}
+                  <Save aria-hidden="true" />
                   {isUploading && busyAction === 'draft' ? 'Téléversement…' : 'Enregistrer en brouillon'}
                 </Button>
                 <Button
@@ -457,7 +457,7 @@ function NewDaoPage() {
                     setIsSubmitDialogOpen(true);
                   }}
                 >
-                  {!isFormDisabled && <Send aria-hidden="true" />}
+                  <Send aria-hidden="true" />
                   {isUploading && busyAction === 'submit' ? 'Téléversement…' : 'Soumettre pour validation'}
                 </Button>
               </CardFooter>

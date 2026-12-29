@@ -160,9 +160,15 @@ function JournalPage() {
 
       <Card>
         <CardContent>
-          <FilterBar label="Filtrer le journal" activeCount={activeCount} onReset={resetFilters} collapseOnPhone>
+          <FilterBar
+            label="Filtrer le journal"
+            activeCount={activeCount}
+            onReset={resetFilters}
+            collapseOnPhone
+            count={result && result.items.length > 0 && <ResultCount total={result.total} loading={loading} />}
+          >
             {/* As on the list pages: a placeholder, not a hint above the field (it pushed this input below the others in the row) */}
-            <FormField label="Recherche" className="flex-1 md:min-w-56">
+            <FormField label="Recherche">
               <Input
                 type="search"
                 placeholder="E-mail de l’auteur, nom ou identifiant…"
@@ -170,7 +176,7 @@ function JournalPage() {
                 onChange={e => setFilter('search', e.target.value)}
               />
             </FormField>
-            <FormField label="Domaine" className="flex-1">
+            <FormField label="Domaine">
               {control => (
                 <Select
                   value={filters.category}
@@ -189,7 +195,7 @@ function JournalPage() {
                 </Select>
               )}
             </FormField>
-            <FormField label="Opération" className="flex-1">
+            <FormField label="Opération">
               {control => (
                 <Select value={filters.operation} onValueChange={v => setFilter('operation', v)}>
                   <SelectTrigger {...control}>
@@ -210,41 +216,30 @@ function JournalPage() {
                 </Select>
               )}
             </FormField>
-            <FormField label="Du" className="flex-1">
+            <FormField label="Du">
               <Input type="date" value={from} max={to || undefined} onChange={e => setFilter('from', e.target.value)} />
             </FormField>
-            <FormField label="Au" className="flex-1">
+            <FormField label="Au">
               <Input type="date" value={to} min={from || undefined} onChange={e => setFilter('to', e.target.value)} />
             </FormField>
           </FilterBar>
-          {!result || result.items.length === 0 ? null : <ResultCount total={result.total} loading={loading} />}
-        </CardContent>
-      </Card>
-
-      {error ? (
-        <LoadError title="Le journal n’a pas pu être chargé" onRetry={reload} />
-      ) : !result ? (
-        // First load: the table's shape, not an empty header row under "Chargement…"
-        <Card>
-          <CardContent>
-            <Skeleton className="mb-3 h-4 w-28 rounded-full" />
+          {error ? (
+            <LoadError title="Le journal n’a pas pu être chargé" onRetry={reload} />
+          ) : !result ? (
+            // First load: the table's shape, not an empty header row under "Chargement…"
             <AuditTableSkeleton />
-          </CardContent>
-        </Card>
-      ) : result.items.length === 0 ? (
-        <NoResults
-          filtered={isFiltered}
-          onReset={resetFilters}
-          icon={ScrollText}
-          emptyTitle="Aucun événement"
-          emptyDescription="Les événements apparaîtront ici dès qu’un document ou un compte sera modifié."
-          noMatchDescription="Aucun événement ne correspond à ces critères. Modifiez-les ou réinitialisez-les."
-        />
-      ) : (
-        <Card>
-          <CardContent>
-            <div className="overflow-x-auto">
-              <Table aria-busy={loading}>
+          ) : result.items.length === 0 ? (
+            <NoResults
+              filtered={isFiltered}
+              onReset={resetFilters}
+              icon={ScrollText}
+              emptyTitle="Aucun événement"
+              emptyDescription="Les événements apparaîtront ici dès qu’un document ou un compte sera modifié."
+              noMatchDescription="Aucun événement ne correspond à ces critères. Modifiez-les ou réinitialisez-les."
+            />
+          ) : (
+            <>
+              <Table aria-busy={loading} containerClassName="rounded-md border" scrollLabel="Journal d’audit">
                 <TableHeader>
                   <TableRow>
                     <TableHead>Date</TableHead>
@@ -283,18 +278,18 @@ function JournalPage() {
                   ))}
                 </TableBody>
               </Table>
-            </div>
-            <Pagination
-              page={page}
-              pageSize={pageSize}
-              total={result.total}
-              onPageChange={setPage}
-              onPageSizeChange={setPageSize}
-              loading={loading}
-            />
-          </CardContent>
-        </Card>
-      )}
+              <Pagination
+                page={page}
+                pageSize={pageSize}
+                total={result.total}
+                onPageChange={setPage}
+                onPageSizeChange={setPageSize}
+                loading={loading}
+              />
+            </>
+          )}
+        </CardContent>
+      </Card>
     </div>
   );
 }

@@ -2,6 +2,7 @@
 
 import { useEffect, useState, type ReactNode } from 'react';
 import { format, subMonths } from 'date-fns';
+import { CalendarClock, Hourglass, OctagonAlert } from 'lucide-react';
 import { withAuth } from '@/hooks/withAuth';
 import { useAuthStore } from '@/stores/auth-store';
 import { PageHeader } from '@/components/ui/page-header';
@@ -11,7 +12,10 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Button } from '@/components/ui/button';
 import { StageBadge, StatusBadge } from '@/components/ui/status-badge';
+import { EmptyState } from '@/components/ui/empty-state';
+import { Reference } from '@/components/shared/dao-table-cells';
 import { LoadError } from '@/components/shared/load-error';
+import { MetricCard } from '@/components/shared/metric-card';
 import { TransitionLink } from '@/components/shared/transition-link';
 import { getBottlenecks } from '@/lib/data';
 import { formatDay, LEVEL_LABELS, workingDaysText, type BottleneckReport } from '@/lib/follow-up';
@@ -44,8 +48,23 @@ function useOpensDossiers() {
 }
 
 /** A link to a dossier, or its plain text for a role that cannot open it. */
-function DossierLink({ href, className, title, children }: { href: string; className: string; title?: string; children: ReactNode }) {
-  if (!useOpensDossiers()) return <span className={className.replace('hover:underline', '')} title={title}>{children}</span>;
+function DossierLink({
+  href,
+  className,
+  title,
+  children,
+}: {
+  href: string;
+  className: string;
+  title?: string;
+  children: ReactNode;
+}) {
+  if (!useOpensDossiers())
+    return (
+      <span className={className.replace('hover:underline', '')} title={title}>
+        {children}
+      </span>
+    );
   return (
     <TransitionLink href={href} className={className} title={title}>
       {children}
@@ -59,7 +78,11 @@ function CountLink({ count, href, label }: { count: number; href: string; label:
   if (count === 0) return <span className="text-muted-foreground">0</span>;
   if (!opens) return <span className="font-medium tabular-nums">{count}</span>;
   return (
-    <TransitionLink href={href} className="font-medium text-primary-text underline-offset-4 hover:underline" aria-label={label}>
+    <TransitionLink
+      href={href}
+      className="font-medium text-primary-text underline-offset-4 hover:underline"
+      aria-label={label}
+    >
       {count}
     </TransitionLink>
   );
@@ -83,21 +106,33 @@ interface DurationRow {
 }
 
 /**
- * Every stay as a dot on one shared scale (the longest stay of the table), the median as a bar and the 90th
- * percentile as a ring: where most stays fall and how far the long ones go, at a glance. Decorative: the same values
+ * Every stay as a square on one shared scale (the longest stay of the table), the median as a bar and the 90th
+ * percentile as an outlined square: where most stays fall and how far the long ones go, at a glance. Decorative: the same values
  * are in the row's cells.
  */
-function DotStrip({ values, median, p90, scaleMax }: { values: number[]; median?: number | null; p90?: number | null; scaleMax: number }) {
+function DotStrip({
+  values,
+  median,
+  p90,
+  scaleMax,
+}: {
+  values: number[];
+  median?: number | null;
+  p90?: number | null;
+  scaleMax: number;
+}) {
   if (values.length === 0) return <span className="text-muted-foreground">{EMPTY_CELL}</span>;
-  const x = (v: number) => 4 + (v / Math.max(scaleMax, 1)) * 152;
+  const x = (v: number) => 6 + (v / Math.max(scaleMax, 1)) * 148;
   return (
     <svg viewBox="0 0 160 24" className="h-6 w-40" aria-hidden="true" focusable="false">
-      <line x1="4" x2="156" y1="12" y2="12" className="stroke-border" strokeWidth="1" />
+      <line x1="6" x2="154" y1="12" y2="12" className="stroke-border" strokeWidth="1" />
       {values.map((v, i) => (
-        <circle key={i} cx={x(v)} cy={12} r={3} className="fill-primary" fillOpacity={0.45} />
+        <rect key={i} x={x(v) - 3} y={9} width={6} height={6} className="fill-primary" fillOpacity={0.45} />
       ))}
-      {median != null && <line x1={x(median)} x2={x(median)} y1="4" y2="20" className="stroke-foreground" strokeWidth="2" />}
-      {p90 != null && <circle cx={x(p90)} cy={12} r={5} className="fill-none stroke-destructive" strokeWidth="1.5" />}
+      {median != null && (
+        <line x1={x(median)} x2={x(median)} y1="4" y2="20" className="stroke-foreground" strokeWidth="2" />
+      )}
+      {p90 != null && <rect x={x(p90) - 5} y={7} width={10} height={10} className="fill-none stroke-destructive" strokeWidth="1.5" />}
     </svg>
   );
 }
@@ -153,7 +188,11 @@ function DurationTable({
                 <>
                   <dt className="text-muted-foreground">En cours</dt>
                   <dd>
-                    <CountLink count={r.current} href={daos({ etape: r.stage, tri: 'arrivee' })} label={`${r.current} dossiers à l’étape ${r.name}`} />
+                    <CountLink
+                      count={r.current}
+                      href={daos({ etape: r.stage, tri: 'arrivee' })}
+                      label={`${r.current} dossiers à l’étape ${r.name}`}
+                    />
                   </dd>
                 </>
               )}
@@ -175,7 +214,7 @@ function DurationTable({
         ))}
       </ul>
       <div className="hidden md:block">
-        <Table>
+        <Table containerClassName="rounded-md border" scrollLabel={`Temps de traitement, ${first.toLowerCase()}`}>
           <TableHeader>
             <TableRow>
               <TableHead>{first}</TableHead>
@@ -207,7 +246,11 @@ function DurationTable({
                 {current && (
                   <TableCell numeric>
                     {r.stage && r.current != null ? (
-                      <CountLink count={r.current} href={daos({ etape: r.stage, tri: 'arrivee' })} label={`${r.current} dossiers à l’étape ${r.name}`} />
+                      <CountLink
+                        count={r.current}
+                        href={daos({ etape: r.stage, tri: 'arrivee' })}
+                        label={`${r.current} dossiers à l’étape ${r.name}`}
+                      />
                     ) : (
                       EMPTY_CELL
                     )}
@@ -239,7 +282,7 @@ function DurationTable({
       <p className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted-foreground">
         <span className="inline-flex items-center gap-2">
           <svg viewBox="0 0 10 10" className="h-2.5 w-2.5" aria-hidden="true">
-            <circle cx="5" cy="5" r="4" className="fill-primary" fillOpacity={0.45} />
+            <rect x="1" y="1" width="8" height="8" className="fill-primary" fillOpacity={0.45} />
           </svg>
           un séjour
         </span>
@@ -248,7 +291,7 @@ function DurationTable({
         </span>
         <span className="inline-flex items-center gap-2">
           <svg viewBox="0 0 12 12" className="h-3 w-3" aria-hidden="true">
-            <circle cx="6" cy="6" r="4.5" className="fill-none stroke-destructive" strokeWidth="1.5" />
+            <rect x="1.5" y="1.5" width="9" height="9" className="fill-none stroke-destructive" strokeWidth="1.5" />
           </svg>
           90e centile
         </span>
@@ -291,15 +334,53 @@ function BottlenecksPage() {
     };
   }, [from, to, request]);
 
-  if (failed && !report) return <LoadError title="Le rapport n’a pas pu être chargé" onRetry={() => setAttempt(n => n + 1)} />;
-  if (!report) return <BottlenecksPageSkeleton />;
-
-  return (
-    <div className={PAGE_STACK}>
-      <PageHeader
+  const header = (
+    <PageHeader
         title="Délais et goulets"
         description="Attentes en cours et temps de traitement des dossiers, en jours ouvrés."
       />
+  );
+
+  if (failed && !report)
+    return (
+      <div className={PAGE_STACK}>
+        {header}
+        <LoadError title="Le rapport n’a pas pu être chargé" onRetry={() => setAttempt(n => n + 1)} />
+      </div>
+    );
+  if (!report) return <BottlenecksPageSkeleton />;
+
+  // the totals of the first table's columns
+  const blocked = report.backlog.reduce((sum, row) => sum + row.critical, 0);
+  const longWaits = report.backlog.reduce((sum, row) => sum + row.warning, 0);
+  const waitedDays = report.backlog.reduce((sum, row) => sum + (row.kind === 'legal' ? 0 : row.accumulatedDays), 0);
+
+  return (
+    <div className={PAGE_STACK}>
+      {header}
+
+      <div className="grid gap-4 md:grid-cols-3">
+        <MetricCard
+          title="Dossiers bloqués"
+          value={blocked}
+          icon={OctagonAlert}
+          alert={blocked > 0}
+          prominent
+          description={`sur ${report.dossiers} dossier${report.dossiers > 1 ? 's' : ''} dans le circuit`}
+        />
+        <MetricCard
+          title="Attente longue"
+          value={longWaits}
+          icon={Hourglass}
+          description="Dossiers au-delà du premier seuil de leur étape"
+        />
+        <MetricCard
+          title="Jours d’attente cumulés"
+          value={waitedDays.toLocaleString('fr-FR')}
+          icon={CalendarClock}
+          description="Jours ouvrés, délai légal exclu"
+        />
+      </div>
 
       <Card>
         <CardHeader>
@@ -311,9 +392,9 @@ function BottlenecksPage() {
         </CardHeader>
         <CardContent>
           {report.backlog.length === 0 ? (
-            <p className="text-sm text-muted-foreground">Aucun dossier en attente.</p>
+            <EmptyState compact title="Aucun dossier en attente" />
           ) : (
-            <Table>
+            <Table containerClassName="rounded-md border" scrollLabel="Attentes en cours par détenteur">
               <TableHeader>
                 <TableRow>
                   <TableHead>Chez</TableHead>
@@ -372,7 +453,11 @@ function BottlenecksPage() {
                           className="line-clamp-2 max-w-xs text-sm hover:underline"
                           title={row.oldest.title}
                         >
-                          {row.oldest.reference || row.oldest.title}
+                          {row.oldest.reference ? (
+<span className="font-mono">{row.oldest.reference}</span>
+) : (
+row.oldest.title
+)}
                           <span className="text-muted-foreground"> · {workingDaysText(row.oldest.workingDays)}</span>
                         </DossierLink>
                       ) : (
@@ -394,9 +479,9 @@ function BottlenecksPage() {
         </CardHeader>
         <CardContent>
           {report.oldest.length === 0 ? (
-            <p className="text-sm text-muted-foreground">Aucun dossier en attente.</p>
+            <EmptyState compact title="Aucun dossier en attente" />
           ) : (
-            <Table>
+            <Table containerClassName="rounded-md border" scrollLabel="Les plus longues attentes">
               <TableHeader>
                 <TableRow>
                   <TableHead>Dossier</TableHead>
@@ -417,7 +502,7 @@ function BottlenecksPage() {
                         {o.dossier.title}
                       </DossierLink>
                       {o.dossier.reference && (
-                        <span className="text-xs text-muted-foreground">{o.dossier.reference}</span>
+                        <Reference value={o.dossier.reference} className="text-xs text-muted-foreground" />
                       )}
                     </TableCell>
                     <TableCell>
@@ -510,7 +595,7 @@ function BottlenecksPage() {
           )}
           <details className="text-sm">
             <summary className="cursor-pointer font-medium text-primary-text">Comment lire les durées</summary>
-            <div className="mt-2 max-w-prose space-y-2 text-muted-foreground">
+            <div className="mt-2 space-y-2 text-muted-foreground">
               <p>
                 Un séjour commence à l’arrivée à une étape. Sa date de fin détermine la période où il est compté. Les
                 samedis, dimanches et jours fériés sont exclus.
@@ -568,9 +653,9 @@ function BottlenecksPage() {
           </CardHeader>
           <CardContent>
             {report.returns.length === 0 ? (
-              <p className="text-sm text-muted-foreground">Aucun retour sur la période.</p>
+              <EmptyState compact title="Aucun retour sur la période" />
             ) : (
-              <Table>
+              <Table containerClassName="rounded-md border" scrollLabel="Retours pour corrections">
                 <TableHeader>
                   <TableRow>
                     <TableHead>Depuis l’étape</TableHead>
@@ -612,11 +697,9 @@ function BottlenecksPage() {
           </CardHeader>
           <CardContent>
             {report.trend.length === 0 ? (
-              <p className="text-sm text-muted-foreground">
-                Aucun dossier arrivé en contractualisation sur la période.
-              </p>
+              <EmptyState compact title="Aucun dossier arrivé en contractualisation sur la période" />
             ) : (
-              <Table>
+              <Table containerClassName="rounded-md border" scrollLabel="Durée de bout en bout par mois">
                 <TableHeader>
                   <TableRow>
                     <TableHead>Mois</TableHead>

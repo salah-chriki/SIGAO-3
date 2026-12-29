@@ -143,9 +143,7 @@ export function AdminResetPasswordRouteSkeleton() {
   return (
     <LoadingRegion label="Chargement de la réinitialisation" className={PAGE_STACK}>
       <PageHeaderSkeleton back />
-      <div className="max-w-2xl">
-        <FormCardSkeleton fields={3} />
-      </div>
+      <FormCardSkeleton fields={3} columns={3} />
     </LoadingRegion>
   );
 }
@@ -173,7 +171,7 @@ export interface RouteSkeletonEntry {
 /** The reports' sub-navigation (ReportsNav): rounded links, the current one filled */
 function ReportsNavSkeleton() {
   return (
-    <div className="flex gap-1">
+    <div className="-mx-3 flex gap-1">
       {['w-28', 'w-32'].map((width, i) => (
         <div key={width} className={cn('flex min-h-10 items-center rounded-md px-3', i === 0 && 'bg-muted')}>
           <Skeleton className={cn('h-4 rounded-full', width)} />
@@ -211,7 +209,6 @@ export const ROUTE_SKELETONS: RouteSkeletonEntry[] = [
     match: /^\/profile\/?$/,
     frame: 'main',
     render: () => <ProfilePageSkeleton />,
-    layout: page => <div className="w-full max-w-6xl">{page}</div>,
   },
   { match: /^\/alertes\/?$/, frame: 'main', render: () => <AlertsPageSkeleton /> },
   { match: /^\/admin\/journal\/?$/, frame: 'main', render: () => <AuditJournalPageSkeleton /> },

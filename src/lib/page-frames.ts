@@ -32,6 +32,22 @@ export const DAO_PAGE_FRAME =
 
 export const NEW_DAO_PAGE_FRAME = DAO_PAGE_FRAME;
 
+// The dashboard's priority alerts and their placeholder: four in a row, two on a tablet, a sideways strip on a phone
+// (it runs to the screen's edges, so the cut card shows there is more).
+export const ALERT_STRIP =
+  'relative flex gap-2 overflow-x-auto max-sm:-mx-4 max-sm:px-4 sm:grid sm:grid-cols-2 sm:overflow-visible xl:grid-cols-4';
+export const ALERT_STRIP_ITEM = 'max-sm:w-72 max-sm:shrink-0';
+
+// The alert centre's five kinds of alert and their placeholder: five in a row, 3 + 2 on a tablet, 2 + 2 + 1 on a phone,
+// every row filled to the same edges.
+export const ALERT_TILES = 'grid grid-cols-2 gap-2 md:grid-cols-6 md:gap-3 xl:grid-cols-5';
+export const ALERT_TILE =
+  'max-md:last:col-span-2 md:col-span-2 md:[&:nth-child(n+4)]:col-span-3 xl:col-span-1 xl:[&:nth-child(n+4)]:col-span-1';
+
+// The fields of a list's filters (FilterBar) and their placeholder: equal columns, so the fields of every row share the
+// same edges and « Toutes les directions » is never cut.
+export const FILTER_GRID = 'grid gap-3 md:grid-cols-3 md:gap-4 xl:grid-cols-5';
+
 // Keep labels and counts readable when there is too little room for one row.
 export const DAO_TAB_COLUMNS: Record<number, string> = {
   2: 'grid-cols-2',

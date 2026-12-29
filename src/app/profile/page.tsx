@@ -60,12 +60,12 @@ export default function ProfilePage() {
           </Button>
         }
       />
-      <Card className="max-w-4xl">
+      <Card>
         <CardHeader>
           <CardTitle>Informations du compte</CardTitle>
         </CardHeader>
         <CardContent className="space-y-6">
-          <dl className="grid grid-cols-1 gap-x-6 gap-y-4 sm:grid-cols-2">
+          <dl className="grid grid-cols-1 gap-x-6 gap-y-4 sm:grid-cols-2 xl:grid-cols-3">
             <Detail label="Nom complet">{user.fullName}</Detail>
             <Detail label="Email">{user.email}</Detail>
             <Detail label="Rôle">
@@ -77,7 +77,10 @@ export default function ProfilePage() {
             </Detail>
             {(direction || user.directionAbbreviation) && (
               <Detail label="Direction">
-                {direction ? `${direction.name} (${direction.abbreviation})` : user.directionAbbreviation}
+                {/* the abbreviation shows first, then the full name: two lines on a phone, kept from the start */}
+                <span className="block max-sm:min-h-10">
+                  {direction ? `${direction.name} (${direction.abbreviation})` : user.directionAbbreviation}
+                </span>
               </Detail>
             )}
             {(division || user.divisionAbbreviation) && (

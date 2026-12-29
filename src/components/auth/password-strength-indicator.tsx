@@ -30,7 +30,7 @@ export function PasswordRequirements({ password, id, className }: PasswordRequir
           <span className="sr-only"> règles respectées</span>
         </span>
       </p>
-      <ul className="mt-2 space-y-1 text-sm">
+      <ul className="mt-2 grid gap-1 text-sm sm:grid-cols-2 sm:[&>li:last-child]:col-span-2">
         {PASSWORD_RULES.map(rule => {
           const ok = rule.test(password);
           return (
@@ -51,4 +51,3 @@ export function PasswordRequirements({ password, id, className }: PasswordRequir
     </div>
   );
 }
-

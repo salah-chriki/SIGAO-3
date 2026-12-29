@@ -36,13 +36,15 @@ export interface AlertItemProps {
   alert: Alert;
   /** Popover: the whole row is the link, no button, two lines at most */
   compact?: boolean;
+  /** Dashboard row of cards: the button under the text, at the bottom of every card */
+  stacked?: boolean;
   /** Supervision: say who has to act */
   showActors?: boolean;
   onNavigate?: () => void;
 }
 
 /** One alert: what is wrong, on which dossier, since or until when, and the way to act on it. */
-export function AlertItem({ alert, compact = false, showActors = false, onNavigate }: AlertItemProps) {
+export function AlertItem({ alert, compact = false, stacked = false, showActors = false, onNavigate }: AlertItemProps) {
   const style = SEVERITY_STYLES[alert.severity];
   const Icon = style.icon;
   const meta = [
@@ -62,7 +64,15 @@ export function AlertItem({ alert, compact = false, showActors = false, onNaviga
         {alert.reference && <span className="mr-2 font-mono text-foreground">{alert.reference}</span>}
         {alert.title}
       </p>
-      {alert.detail && !compact && <p className="text-sm text-foreground">{alert.detail}</p>}
+      {alert.detail && !compact && (
+        // four cards in a row share the height of the tallest: two lines, the rest on hover and on /alertes
+        <p
+          className={cn('text-sm text-foreground', stacked && 'line-clamp-2')}
+          title={stacked ? alert.detail : undefined}
+        >
+          {alert.detail}
+        </p>
+      )}
       {meta.length > 0 && <p className="text-xs text-muted-foreground">{meta.join(' · ')}</p>}
     </div>
   );
@@ -81,12 +91,22 @@ export function AlertItem({ alert, compact = false, showActors = false, onNaviga
   }
 
   return (
-    <div className="flex flex-col gap-3 rounded-md border bg-card p-4 sm:flex-row sm:items-start">
+    <div
+      className={cn(
+        'flex flex-col gap-3 rounded-md border bg-card p-4',
+        stacked ? 'h-full' : 'sm:flex-row sm:items-start'
+      )}
+    >
       <div className="flex min-w-0 flex-1 gap-3">
-        <Icon className={cn('mt-1 size-5 shrink-0', style.iconClass)} aria-hidden="true" />
+        <Icon className={cn('size-5 shrink-0', style.iconClass)} aria-hidden="true" />
         {body}
       </div>
-      <Button asChild variant="outline" size="sm" className="shrink-0 self-start sm:ml-auto">
+      <Button
+        asChild
+        variant="outline"
+        size="sm"
+        className={cn('shrink-0 self-start', stacked ? 'ml-8' : 'sm:ml-auto')}
+      >
         <TransitionLink href={alert.href} onClick={onNavigate}>
           {alert.actionLabel}
           <ArrowRight aria-hidden="true" />

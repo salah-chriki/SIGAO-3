@@ -22,7 +22,8 @@ export function ReportsNav() {
   if (reports.length < 2) return null;
   return (
     <nav aria-label="Rapports" className="no-print">
-      <ul className="flex gap-1 overflow-x-auto">
+      {/* pulled left by the links' padding: the first label starts under the page title's first letter */}
+      <ul className="-mx-3 flex gap-1 overflow-x-auto">
         {reports.map(r => {
           const current = pathname === r.href;
           return (

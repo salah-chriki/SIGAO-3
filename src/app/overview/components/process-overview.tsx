@@ -290,7 +290,35 @@ export function ProcessOverview({ description, exportFileName }: ProcessOverview
       />
       <Card>
         <CardContent>
-          <FilterBar label="Filtrer le suivi des processus" activeCount={activeCount} onReset={reset} collapseOnPhone>
+          <FilterBar
+            label="Filtrer le suivi des processus"
+            activeCount={activeCount}
+            onReset={reset}
+            collapseOnPhone
+            count={
+              loaded &&
+              !nothingAtAll && (
+                <p className="text-sm text-muted-foreground" role="status" aria-live="polite">
+                  {plural(overview.total, 'dossier')} dans {plural(shownDivisionCount, 'division')}
+                  {onlyActive && hiddenDivisionCount > 0 && (
+                    <>
+                      {' · '}
+                      {plural(hiddenDivisionCount, 'division')} sans dossier masquée{hiddenDivisionCount > 1 ? 's' : ''}
+                    </>
+                  )}
+                </p>
+              )
+            }
+            trailing={
+              loaded &&
+              !nothingAtAll && (
+                <div className="flex min-h-8 items-center gap-3">
+                  <Switch id="only-active-divisions" checked={onlyActive} onCheckedChange={setOnlyActive} />
+                  <Label htmlFor="only-active-divisions">Masquer les divisions sans dossier</Label>
+                </div>
+              )
+            }
+          >
             <div className="space-y-2">
               <Label htmlFor="direction-filter">Direction</Label>
               <Select
@@ -326,7 +354,6 @@ export function ProcessOverview({ description, exportFileName }: ProcessOverview
                 leading={{ value: ANY, label: 'Toutes les divisions' }}
                 options={divisionOptions}
                 searchPlaceholder="Rechercher une division…"
-                className="md:w-56"
               />
             </div>
             <div className="space-y-2">
@@ -370,7 +397,6 @@ export function ProcessOverview({ description, exportFileName }: ProcessOverview
                 leading={{ value: ANY, label: 'Tous les projets' }}
                 options={projectOptions}
                 searchPlaceholder="Rechercher un projet…"
-                className="md:w-64"
               />
             </div>
           </FilterBar>
@@ -386,23 +412,7 @@ export function ProcessOverview({ description, exportFileName }: ProcessOverview
               description="Aucune division n’a d’appel d’offres dans votre périmètre."
             />
           ) : (
-            <div className="space-y-2">
-              <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-                <p className="text-sm text-muted-foreground" role="status" aria-live="polite">
-                  {plural(overview.total, 'dossier')} dans {plural(shownDivisionCount, 'division')}
-                  {onlyActive && hiddenDivisionCount > 0 && (
-                    <>
-                      {' · '}
-                      {plural(hiddenDivisionCount, 'division')} sans dossier masquée{hiddenDivisionCount > 1 ? 's' : ''}
-                    </>
-                  )}
-                </p>
-                <div className="flex min-h-10 items-center gap-3">
-                  <Switch id="only-active-divisions" checked={onlyActive} onCheckedChange={setOnlyActive} />
-                  <Label htmlFor="only-active-divisions">Masquer les divisions sans dossier</Label>
-                </div>
-              </div>
-
+            <>
               {visibleGroups.length === 0 ? (
                 isFiltered ? (
                   <NoResults
@@ -566,7 +576,7 @@ export function ProcessOverview({ description, exportFileName }: ProcessOverview
                   </TableFooter>
                 </Table>
               )}
-            </div>
+            </>
           )}
         </CardContent>
       </Card>

@@ -64,8 +64,8 @@ function AdminPasswordResetPage() {
     return (
       <div className={PAGE_STACK}>
         {header}
-        <LoadingRegion label="Chargement de la réinitialisation" className="max-w-2xl">
-          <FormCardSkeleton fields={3} />
+        <LoadingRegion label="Chargement de la réinitialisation">
+          <FormCardSkeleton fields={3} columns={3} />
         </LoadingRegion>
       </div>
     );
@@ -100,20 +100,18 @@ function AdminPasswordResetPage() {
   return (
     <div className={PAGE_STACK}>
       {header}
-      <div className="max-w-2xl">
-        <AdminPasswordResetForm
-          onSubmit={handleSubmit}
-          loading={loading}
-          error={error}
-          success={success}
-          onReset={() => {
-            setSuccess(false);
-            setError(null);
-          }}
-          users={nonAdminUsers}
-          disabled={user?.role === 'Consultant'}
-        />
-      </div>
+      <AdminPasswordResetForm
+        onSubmit={handleSubmit}
+        loading={loading}
+        error={error}
+        success={success}
+        onReset={() => {
+          setSuccess(false);
+          setError(null);
+        }}
+        users={nonAdminUsers}
+        disabled={user?.role === 'Consultant'}
+      />
     </div>
   );
 }

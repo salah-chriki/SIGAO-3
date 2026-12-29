@@ -115,7 +115,7 @@ export default function LoginForm({ from }: LoginFormProps) {
     >
       <form
         onSubmit={handleLogin}
-        className="space-y-6"
+        className="space-y-4"
         noValidate
         aria-describedby={error ? 'login-error' : undefined}
       >
@@ -159,7 +159,7 @@ export default function LoginForm({ from }: LoginFormProps) {
           />
         </FormField>
         <Button type="submit" className="w-full" loading={isPending}>
-          {!isPending && <LogIn aria-hidden="true" />}
+          <LogIn aria-hidden="true" />
           {isPending ? 'Vérification…' : 'Se connecter'}
         </Button>
       </form>

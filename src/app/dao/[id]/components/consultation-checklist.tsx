@@ -164,7 +164,7 @@ export function ConsultationChecklist({
   return (
     <Card>
       <CardHeader className="space-y-2 pb-3">
-        <CardTitle className="text-base">Documents à consulter</CardTitle>
+        <CardTitle>Documents à consulter</CardTitle>
         {/* a live region: each document read is announced, and so is "Tout est lu" */}
         <CardDescription
           role={loadFailed ? undefined : 'status'}
@@ -228,7 +228,7 @@ export function ConsultationChecklist({
                     <Button
                       size="icon"
                       variant="ghost"
-                      className="h-9 w-9"
+                      className="size-8"
                       onClick={() => handleDownload(doc, key)}
                       disabled={downloadingKey === key}
                       aria-label={`Télécharger : ${doc.name}`}

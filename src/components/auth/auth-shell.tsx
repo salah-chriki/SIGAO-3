@@ -20,7 +20,7 @@ export function AuthBrand({ className }: { className?: string }) {
         alt="ONSSA – Office national de sécurité sanitaire des produits alimentaires"
         width={LOGO.width}
         height={LOGO.height}
-        className="h-auto w-28 object-contain sm:w-36"
+        className="h-auto w-28 object-contain"
         priority
       />
       <p className="text-sm font-medium text-muted-foreground">
@@ -45,12 +45,9 @@ export function AuthShell({ children, landmark = true, className }: AuthShellPro
   return (
     <Root
       id={landmark ? 'main-content' : undefined}
-      className={cn(
-        'flex min-h-dvh w-full flex-col items-center justify-center bg-muted-subtle px-4 py-8 sm:py-12',
-        className
-      )}
+      className={cn('flex min-h-dvh w-full flex-col items-center justify-center bg-muted-subtle p-4', className)}
     >
-      <div className="flex w-full max-w-md flex-col gap-6">
+      <div className="flex w-full max-w-md flex-col gap-4">
         <AuthBrand />
         {children}
         <p className="text-balance text-center text-xs text-muted-foreground">
@@ -81,21 +78,28 @@ const TONES = {
 } as const;
 
 /** The card of an auth screen: icon, the page's h1 and what to do, the form, then the way back */
-export function AuthCard({ icon: Icon, tone = 'primary', title, description, children, footer, className }: AuthCardProps) {
+export function AuthCard({
+  icon: Icon,
+  tone = 'primary',
+  title,
+  description,
+  children,
+  footer,
+  className,
+}: AuthCardProps) {
   return (
     <Card className={cn('w-full', className)}>
       <CardHeader className="items-center gap-2 text-center">
         {Icon && (
-          <div className={cn('flex size-12 items-center justify-center rounded-full', TONES[tone])}>
-            <Icon className="size-6" aria-hidden="true" />
+          <div className={cn('flex size-10 items-center justify-center rounded-full', TONES[tone])}>
+            <Icon className="size-5" aria-hidden="true" />
           </div>
         )}
         <h1 className="text-balance text-xl font-semibold tracking-tight sm:text-2xl">{title}</h1>
         {description && <CardDescription className="text-pretty">{description}</CardDescription>}
       </CardHeader>
       {children && <CardContent>{children}</CardContent>}
-      {footer && <CardFooter className="flex-col items-stretch gap-2 border-t pt-4 sm:pt-6">{footer}</CardFooter>}
+      {footer && <CardFooter className="flex-col items-stretch gap-2 border-t py-3 sm:py-3">{footer}</CardFooter>}
     </Card>
   );
 }
-

@@ -227,8 +227,14 @@ function UsersPage() {
       />
       <Card>
         <CardContent>
-          <FilterBar label="Filtrer les utilisateurs" activeCount={activeCount} onReset={resetFilters} collapseOnPhone>
-            <div className="grid gap-2 flex-1 md:min-w-56">
+          <FilterBar
+            label="Filtrer les utilisateurs"
+            activeCount={activeCount}
+            onReset={resetFilters}
+            collapseOnPhone
+            count={isFiltered && <ResultCount total={total} loading={pageLoading} />}
+          >
+            <div className="grid gap-2">
               <Label htmlFor="search-filter">Recherche</Label>
               <Input
                 id="search-filter"
@@ -238,7 +244,7 @@ function UsersPage() {
                 onChange={e => setFilter('search', e.target.value)}
               />
             </div>
-            <div className="grid gap-2 flex-1">
+            <div className="grid gap-2">
               <Label htmlFor="role-filter">Rôle</Label>
               <Select value={filters.role} onValueChange={value => setFilter('role', value)}>
                 <SelectTrigger id="role-filter">
@@ -254,7 +260,7 @@ function UsersPage() {
                 </SelectContent>
               </Select>
             </div>
-            <div className="grid gap-2 flex-1">
+            <div className="grid gap-2">
               <Label htmlFor="direction-filter">Direction</Label>
               <Select value={filters.directionId} onValueChange={setDirection}>
                 <SelectTrigger id="direction-filter">
@@ -270,7 +276,7 @@ function UsersPage() {
                 </SelectContent>
               </Select>
             </div>
-            <div className="grid gap-2 flex-1">
+            <div className="grid gap-2">
               <Label htmlFor="division-filter">Division</Label>
               <Select value={filters.divisionId} onValueChange={value => setFilter('divisionId', value)}>
                 <SelectTrigger id="division-filter">
@@ -286,7 +292,7 @@ function UsersPage() {
                 </SelectContent>
               </Select>
             </div>
-            <div className="grid gap-2 flex-1">
+            <div className="grid gap-2">
               <Label htmlFor="status-filter">Statut du compte</Label>
               <Select value={filters.status} onValueChange={value => setFilter('status', value)}>
                 <SelectTrigger id="status-filter">
@@ -308,7 +314,6 @@ function UsersPage() {
               <LoadError title="La liste des utilisateurs n’a pas pu être chargée" onRetry={reload} />
             </div>
           ) : null}
-          {isFiltered && <ResultCount total={total} loading={pageLoading} />}
           {result && pageUsers.length === 0 ? (
             <NoResults
               filtered={isFiltered}
@@ -380,7 +385,7 @@ function UsersPage() {
                   <TableRow>
                     <TableHead>Nom</TableHead>
                     <TableHead>Rôle</TableHead>
-                    <TableHead>Direction / Division</TableHead>
+                    <TableHead className="whitespace-nowrap">Direction / Division</TableHead>
                     <TableHead>Email</TableHead>
                     <TableHead className="text-right">Actions</TableHead>
                   </TableRow>
@@ -399,7 +404,7 @@ function UsersPage() {
                         <TableCell>
                           <RoleBadge>{getRoleLabel(u.role)}</RoleBadge>
                         </TableCell>
-                        <TableCell>
+                        <TableCell className="whitespace-nowrap">
                           {u.directionAbbreviation}
                           {u.divisionAbbreviation && (
                             <span className="text-muted-foreground">
@@ -408,7 +413,7 @@ function UsersPage() {
                             </span>
                           )}
                         </TableCell>
-                        <TableCell className="break-all">{u.email}</TableCell>
+                        <TableCell className="min-w-52 break-words">{u.email}</TableCell>
                         {!isSelf && canManageUsers && (
                           <TableCell className="text-right">
                             <div className="flex items-center justify-end gap-2">

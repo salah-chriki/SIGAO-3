@@ -5,17 +5,21 @@ import type { LucideIcon } from 'lucide-react';
 import { ChevronDown, Filter, SlidersHorizontal, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { EmptyState } from '@/components/ui/empty-state';
+import { FILTER_GRID } from '@/lib/page-frames';
 import { cn } from '@/lib/utils';
 
 /**
- * The filter panel every list shares: the controls side by side (stacked on a phone), and the reset button once a
- * filter narrows the list. A `search` landmark, so screen-reader users can jump to it.
+ * The filters every list shares: the fields in an even grid (stacked on a phone), then one line with the count and the
+ * reset button. That line keeps its height when it is empty, so filtering never moves the list under it. No box of its
+ * own: it sits in the list's card. A `search` landmark, so screen-reader users can jump to it.
  */
 export function FilterBar({
   label,
   activeCount,
   onReset,
   children,
+  count,
+  trailing,
   className,
   collapseOnPhone = false,
 }: {
@@ -24,6 +28,11 @@ export function FilterBar({
   activeCount: number;
   onReset: () => void;
   children: ReactNode;
+  /** The list's ResultCount, on the line under the fields */
+  count?: ReactNode;
+  /** A control on the list as a whole, at the end of the count's line */
+  trailing?: ReactNode;
+  /** The grid's columns, for a list whose number of fields leaves a better split than three then five */
   className?: string;
   /**
    * On a phone, show only the first control (the search box) and put the others behind « Filtres ». Stacked, five
@@ -34,48 +43,54 @@ export function FilterBar({
   const [open, setOpen] = useState(false);
   const panelId = useId();
   return (
-    <div role="search" aria-label={label} className="mb-4 rounded-md border bg-muted-subtle p-4">
+    <div role="search" aria-label={label} className="mb-1">
       <div
         id={panelId}
         className={cn(
-          // the controls wrap onto a second row rather than shrink until their values are cut off
-          'flex flex-col gap-4 md:flex-row md:flex-wrap md:items-end md:[&>div]:min-w-40',
+          FILTER_GRID,
+          '[&>*]:min-w-0',
           collapseOnPhone && !open && 'max-md:[&>*:not(:first-child)]:hidden',
           className
         )}
       >
         {children}
+      </div>
+      <div className="mt-2 flex min-h-8 flex-wrap items-center gap-2">
         {activeCount > 0 && (
           <ResetFiltersButton
             count={activeCount}
             onReset={onReset}
-            className={cn('md:self-end', collapseOnPhone && 'max-md:hidden')}
+            className={cn('order-last', collapseOnPhone && 'max-md:hidden')}
           />
         )}
+        {collapseOnPhone && (
+          <div className="flex w-full items-center justify-between gap-2 md:hidden">
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              aria-expanded={open}
+              aria-controls={panelId}
+              onClick={() => setOpen(value => !value)}
+            >
+              <SlidersHorizontal aria-hidden="true" />
+              {open ? 'Masquer les filtres' : 'Filtres'}
+              {!open && activeCount > 0 && (
+                <span className="rounded-sm bg-primary px-2 text-xs font-semibold text-primary-foreground">
+                  {activeCount}
+                  <span className="sr-only"> {activeCount > 1 ? 'filtres actifs' : 'filtre actif'}</span>
+                </span>
+              )}
+              <ChevronDown className={cn('transition-transform', open && 'rotate-180')} aria-hidden="true" />
+            </Button>
+            {activeCount > 0 && <ResetFiltersButton count={activeCount} onReset={onReset} />}
+          </div>
+        )}
+        {count !== undefined && (
+          <div className={cn('min-h-5 md:mr-auto', collapseOnPhone ? 'max-md:w-full' : 'max-md:flex-1')}>{count}</div>
+        )}
+        {trailing && <div className="max-md:w-full md:order-last">{trailing}</div>}
       </div>
-      {collapseOnPhone && (
-        <div className="mt-3 flex flex-wrap items-center justify-between gap-2 md:hidden">
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            aria-expanded={open}
-            aria-controls={panelId}
-            onClick={() => setOpen(value => !value)}
-          >
-            <SlidersHorizontal aria-hidden="true" />
-            {open ? 'Masquer les filtres' : 'Filtres'}
-            {!open && activeCount > 0 && (
-              <span className="rounded-sm bg-primary px-2 text-xs font-semibold text-primary-foreground">
-                {activeCount}
-                <span className="sr-only"> {activeCount > 1 ? 'filtres actifs' : 'filtre actif'}</span>
-              </span>
-            )}
-            <ChevronDown className={cn('transition-transform', open && 'rotate-180')} aria-hidden="true" />
-          </Button>
-          {activeCount > 0 && <ResetFiltersButton count={activeCount} onReset={onReset} />}
-        </div>
-      )}
     </div>
   );
 }
@@ -112,7 +127,7 @@ export function ResultCount({
   className?: string;
 }) {
   return (
-    <p role="status" aria-live="polite" className={cn('mb-2 text-sm text-muted-foreground', className)}>
+    <p role="status" aria-live="polite" className={cn('text-sm text-muted-foreground', className)}>
       {/* none: the empty state below says so (and announces it), so it isn't said twice */}
       {total === null || loading ? 'Recherche…' : total === 0 ? '' : `${total} résultat${total > 1 ? 's' : ''}`}
     </p>

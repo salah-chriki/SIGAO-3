@@ -103,55 +103,60 @@ export function AdminPasswordResetForm({
             </Alert>
           )}
 
-          <FormField id="user" label="Utilisateur" required error={fieldErrors.user}>
-            {control => (
-              <SearchableSelect
-                {...control}
-                value={selectedUserId || undefined}
-                onChange={setSelectedUserId}
-                options={userOptions}
-                placeholder="Sélectionner un utilisateur…"
-                searchPlaceholder="Rechercher un utilisateur…"
+          {/* the account and its new password on one line: the three fields are one group */}
+          <div className="grid gap-4 lg:grid-cols-3">
+            <FormField id="user" label="Utilisateur" required error={fieldErrors.user}>
+              {control => (
+                <SearchableSelect
+                  {...control}
+                  value={selectedUserId || undefined}
+                  onChange={setSelectedUserId}
+                  options={userOptions}
+                  placeholder="Sélectionner un utilisateur…"
+                  searchPlaceholder="Rechercher un utilisateur…"
+                  disabled={loading || disabled}
+                />
+              )}
+            </FormField>
+
+            <FormField
+              id="newPassword"
+              label="Nouveau mot de passe"
+              hint={NEW_PASSWORD_HINT}
+              required
+              error={fieldErrors.newPassword}
+            >
+              <PasswordInput
+                name="new-password"
+                autoComplete="new-password"
+                value={newPassword}
+                onChange={e => setNewPassword(e.target.value)}
                 disabled={loading || disabled}
               />
-            )}
-          </FormField>
+            </FormField>
 
-          <FormField
-            id="newPassword"
-            label="Nouveau mot de passe"
-            hint={NEW_PASSWORD_HINT}
-            required
-            error={fieldErrors.newPassword}
-          >
-            <PasswordInput
-              name="new-password"
-              autoComplete="new-password"
-              value={newPassword}
-              onChange={e => setNewPassword(e.target.value)}
-              disabled={loading || disabled}
-            />
-          </FormField>
-
-          <FormField
-            id="confirmPassword"
-            label="Confirmer le mot de passe"
-            required
-            error={fieldErrors.confirmPassword}
-          >
-            <PasswordInput
-              name="confirm-password"
-              autoComplete="new-password"
-              value={confirmPassword}
-              onChange={e => setConfirmPassword(e.target.value)}
-              disabled={loading || disabled}
-            />
-          </FormField>
+            <FormField
+              id="confirmPassword"
+              label="Confirmer le mot de passe"
+              required
+              error={fieldErrors.confirmPassword}
+            >
+              <PasswordInput
+                name="confirm-password"
+                autoComplete="new-password"
+                value={confirmPassword}
+                onChange={e => setConfirmPassword(e.target.value)}
+                disabled={loading || disabled}
+              />
+            </FormField>
+          </div>
 
           {!disabled && (
-            <Button type="submit" className="w-full" loading={loading}>
-              Réinitialiser le mot de passe
-            </Button>
+            <div className="flex justify-end">
+              <Button type="submit" className="max-sm:w-full" loading={loading}>
+                Réinitialiser le mot de passe
+              </Button>
+            </div>
           )}
         </form>
       </CardContent>

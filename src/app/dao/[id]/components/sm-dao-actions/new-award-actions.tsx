@@ -12,7 +12,15 @@ import { Badge } from '@/components/ui/badge';
 import { StatusBadge } from '@/components/ui/status-badge';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { EMPTY_CELL, Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogClose } from '@/components/ui/dialog';
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+  DialogClose,
+} from '@/components/ui/dialog';
 import { Label } from '@/components/ui/label';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
@@ -241,7 +249,8 @@ export function NewAwardActions({ project }: NewAwardActionsProps) {
   if (!companyName.trim()) awardErrors['company-name'] = 'Saisissez le nom de l’entreprise.';
   if (!taxId) awardErrors['tax-id'] = 'Saisissez l’ICE de l’entreprise.';
   else if (!keepsRecordedIce && !isIceValid)
-    awardErrors['tax-id'] = `L’ICE doit contenir exactement 15 chiffres (${taxId.length} saisi${taxId.length > 1 ? 's' : ''}).`;
+    awardErrors['tax-id'] =
+      `L’ICE doit contenir exactement 15 chiffres (${taxId.length} saisi${taxId.length > 1 ? 's' : ''}).`;
   const amountProblem = amountError(bidAmount, { label: 'le montant de l’offre' });
   if (amountProblem) awardErrors['bid-amount'] = amountProblem;
   if (!timeframeValue.trim()) awardErrors['execution-timeframe'] = 'Saisissez le délai d’exécution.';
@@ -306,7 +315,11 @@ export function NewAwardActions({ project }: NewAwardActionsProps) {
       return true;
     } catch (error) {
       // used to be an unhandled rejection: no message at all
-      toast({ variant: 'destructive', title: 'Échec de l’enregistrement', description: categorizeError(error).userMessage });
+      toast({
+        variant: 'destructive',
+        title: 'Échec de l’enregistrement',
+        description: categorizeError(error).userMessage,
+      });
       return false;
     } finally {
       setIsSubmitting(false);
@@ -495,7 +508,11 @@ export function NewAwardActions({ project }: NewAwardActionsProps) {
       setIsContractualizationDialogOpen(false);
       return true;
     } catch (error) {
-      toast({ variant: 'destructive', title: 'Échec de l’enregistrement', description: categorizeError(error).userMessage });
+      toast({
+        variant: 'destructive',
+        title: 'Échec de l’enregistrement',
+        description: categorizeError(error).userMessage,
+      });
       return false;
     } finally {
       setIsSubmitting(false);
@@ -520,7 +537,7 @@ export function NewAwardActions({ project }: NewAwardActionsProps) {
       {/* The task and how to do it are the Action panel's title and instruction */}
       <Card>
         <CardHeader>
-          <CardTitle className="text-base">Lots et offres retenues</CardTitle>
+          <CardTitle>Lots et offres retenues</CardTitle>
         </CardHeader>
         <CardContent>
           {/* The budget was an outline badge, which read as a status beside the real one: it is a plain right-aligned
@@ -801,11 +818,7 @@ export function NewAwardActions({ project }: NewAwardActionsProps) {
                     aria-describedby="bid-amount-check"
                   />
                 </FormField>
-                <FormFieldset
-                  legend="Délai d’exécution"
-                  required
-                  error={visibleAwardErrors['execution-timeframe']}
-                >
+                <FormFieldset legend="Délai d’exécution" required error={visibleAwardErrors['execution-timeframe']}>
                   <div className="flex gap-2">
                     <Input
                       id="execution-timeframe"
@@ -873,7 +886,7 @@ export function NewAwardActions({ project }: NewAwardActionsProps) {
                   Annuler
                 </Button>
                 <Button onClick={handleSubmitAwardedBid} loading={isSubmitting}>
-                  {!isSubmitting && <Trophy aria-hidden="true" />}
+                  <Trophy aria-hidden="true" />
                   {editingBid ? 'Enregistrer la correction' : 'Enregistrer l’attributaire'}
                 </Button>
               </>

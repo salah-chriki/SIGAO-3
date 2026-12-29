@@ -43,7 +43,7 @@ import {
   type AlertCategory,
 } from '@/lib/alerts';
 import type { UserRole } from '@/lib/types';
-import { PAGE_STACK } from '@/lib/page-frames';
+import { ALERT_TILE, ALERT_TILES, PAGE_STACK } from '@/lib/page-frames';
 
 const FILTER_PARAMS = {
   search: 'q',
@@ -80,28 +80,30 @@ function CategoryTiles({
   onSelect: (category: string) => void;
 }) {
   return (
-    <ul className="grid grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-5" aria-label="Alertes par type">
+    <ul className={ALERT_TILES} aria-label="Alertes par type">
       {CATEGORY_ORDER.map(category => {
         const count = counts[category] ?? 0;
         const selected = active === category;
         return (
-          <li key={category}>
+          <li key={category} className={ALERT_TILE}>
             <button
               type="button"
               aria-pressed={selected}
               disabled={count === 0 && !selected}
               onClick={() => onSelect(selected ? ANY : category)}
               className={cn(
-                'flex h-full w-full flex-col items-start gap-1 rounded-lg border bg-card p-3 text-left transition-colors hover:bg-muted-subtle focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-default disabled:opacity-60 disabled:hover:bg-card',
+                'flex h-full w-full items-start gap-3 rounded-lg border bg-card p-3 text-left transition-colors hover:bg-muted-subtle focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-default disabled:opacity-60 disabled:hover:bg-card',
                 selected && 'border-primary bg-primary-subtle hover:bg-primary-subtle'
               )}
             >
-              <span className="flex w-full items-start justify-between gap-2">
-                <span className="text-2xl font-semibold tabular-nums">{count}</span>
-                <IconTile {...CATEGORY_TILES[category]} />
+              <span className="min-w-0 flex-1">
+                <span className="flex flex-wrap items-baseline gap-x-2">
+                  <span className="text-xl font-semibold tabular-nums">{count}</span>
+                  <span className="text-sm font-medium">{CATEGORY_LABELS[category]}</span>
+                </span>
+                <span className="block text-xs text-muted-foreground">{CATEGORY_DESCRIPTIONS[category]}</span>
               </span>
-              <span className="text-sm font-medium">{CATEGORY_LABELS[category]}</span>
-              <span className="text-xs text-muted-foreground">{CATEGORY_DESCRIPTIONS[category]}</span>
+              <IconTile {...CATEGORY_TILES[category]} />
             </button>
           </li>
         );
@@ -188,7 +190,7 @@ function AlertsPage() {
       />
 
       {!loaded ? (
-        <AlertsListSkeleton />
+        <AlertsListSkeleton supervision={supervision} />
       ) : error && alerts.length === 0 ? (
         <LoadError title="Les alertes n’ont pas pu être chargées" onRetry={() => void refresh({ force: true })} />
       ) : alerts.length === 0 ? (
@@ -208,99 +210,107 @@ function AlertsPage() {
             onSelect={value => setFilter('category', value)}
           />
 
-          <FilterBar label="Filtrer les alertes" activeCount={activeCount} onReset={reset} collapseOnPhone>
-            <div className="grid flex-1 gap-2 md:min-w-56">
-              <Label htmlFor="alert-search">Recherche</Label>
-              <Input
-                id="alert-search"
-                type="search"
-                placeholder="Référence, titre, alerte…"
-                value={values.search}
-                onChange={e => setFilter('search', e.target.value)}
-              />
-            </div>
-            <div className="grid flex-1 gap-2">
-              <Label htmlFor="alert-severity">Gravité</Label>
-              <Select value={values.severity} onValueChange={value => setFilter('severity', value)}>
-                <SelectTrigger id="alert-severity">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value={ANY}>Toutes</SelectItem>
-                  {SEVERITY_ORDER.map(severity => (
-                    <SelectItem key={severity} value={severity}>
-                      {SEVERITY_LABELS[severity]}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
-            <div className="grid flex-1 gap-2">
-              <Label htmlFor="alert-category">Type</Label>
-              <Select value={values.category} onValueChange={value => setFilter('category', value)}>
-                <SelectTrigger id="alert-category">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value={ANY}>Tous les types</SelectItem>
-                  {CATEGORY_ORDER.map(category => (
-                    <SelectItem key={category} value={category}>
-                      {CATEGORY_LABELS[category]}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
-            {supervision && (roleOptions.length > 1 || values.role !== ANY) && (
-              <div className="grid flex-1 gap-2">
-                <Label htmlFor="alert-role">À faire par</Label>
-                <Select value={values.role} onValueChange={value => setFilter('role', value)}>
-                  <SelectTrigger id="alert-role">
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value={ANY}>Tous les rôles</SelectItem>
-                    {(values.role === ANY || roleOptions.includes(values.role as UserRole)
-                      ? roleOptions
-                      : [...roleOptions, values.role as UserRole]
-                    ).map(role => (
-                      <SelectItem key={role} value={role}>
-                        {getRoleLabel(role)}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
-            )}
-            {supervision && (directionOptions.length > 1 || values.direction !== ANY) && (
-              <div className="grid flex-1 gap-2">
-                <Label htmlFor="alert-direction">Direction</Label>
-                <Select value={values.direction} onValueChange={value => setFilter('direction', value)}>
-                  <SelectTrigger id="alert-direction">
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value={ANY}>Toutes les directions</SelectItem>
-                    {(values.direction === ANY || directionOptions.some(d => d.id === values.direction)
-                      ? directionOptions
-                      : [
-                          ...directionOptions,
-                          { id: values.direction, label: directionNames.get(values.direction) ?? 'Direction inconnue' },
-                        ]
-                    ).map(d => (
-                      <SelectItem key={d.id} value={d.id}>
-                        {d.label}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
-            )}
-          </FilterBar>
-
-          {/* The count belongs to the list: 8 px above it (ResultCount's mb-2), not a page section's 24–32 px */}
           <div>
-            <ResultCount total={visible.length} />
+            <FilterBar
+              label="Filtrer les alertes"
+              activeCount={activeCount}
+              onReset={reset}
+              collapseOnPhone
+              count={<ResultCount total={visible.length} />}
+              className={supervision ? undefined : 'xl:grid-cols-3'}
+            >
+              <div className="grid gap-2">
+                <Label htmlFor="alert-search">Recherche</Label>
+                <Input
+                  id="alert-search"
+                  type="search"
+                  placeholder="Référence, titre, alerte…"
+                  value={values.search}
+                  onChange={e => setFilter('search', e.target.value)}
+                />
+              </div>
+              <div className="grid gap-2">
+                <Label htmlFor="alert-severity">Gravité</Label>
+                <Select value={values.severity} onValueChange={value => setFilter('severity', value)}>
+                  <SelectTrigger id="alert-severity">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value={ANY}>Toutes</SelectItem>
+                    {SEVERITY_ORDER.map(severity => (
+                      <SelectItem key={severity} value={severity}>
+                        {SEVERITY_LABELS[severity]}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+              <div className="grid gap-2">
+                <Label htmlFor="alert-category">Type</Label>
+                <Select value={values.category} onValueChange={value => setFilter('category', value)}>
+                  <SelectTrigger id="alert-category">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value={ANY}>Tous les types</SelectItem>
+                    {CATEGORY_ORDER.map(category => (
+                      <SelectItem key={category} value={category}>
+                        {CATEGORY_LABELS[category]}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+              {supervision && (roleOptions.length > 1 || values.role !== ANY) && (
+                <div className="grid gap-2">
+                  <Label htmlFor="alert-role">À faire par</Label>
+                  <Select value={values.role} onValueChange={value => setFilter('role', value)}>
+                    <SelectTrigger id="alert-role">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value={ANY}>Tous les rôles</SelectItem>
+                      {(values.role === ANY || roleOptions.includes(values.role as UserRole)
+                        ? roleOptions
+                        : [...roleOptions, values.role as UserRole]
+                      ).map(role => (
+                        <SelectItem key={role} value={role}>
+                          {getRoleLabel(role)}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+              )}
+              {supervision && (directionOptions.length > 1 || values.direction !== ANY) && (
+                <div className="grid gap-2">
+                  <Label htmlFor="alert-direction">Direction</Label>
+                  <Select value={values.direction} onValueChange={value => setFilter('direction', value)}>
+                    <SelectTrigger id="alert-direction">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value={ANY}>Toutes les directions</SelectItem>
+                      {(values.direction === ANY || directionOptions.some(d => d.id === values.direction)
+                        ? directionOptions
+                        : [
+                            ...directionOptions,
+                            {
+                              id: values.direction,
+                              label: directionNames.get(values.direction) ?? 'Direction inconnue',
+                            },
+                          ]
+                      ).map(d => (
+                        <SelectItem key={d.id} value={d.id}>
+                          {d.label}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+              )}
+            </FilterBar>
+
             {visible.length === 0 ? (
               <NoResults
                 filtered={isFiltered}

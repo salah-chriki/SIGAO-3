@@ -130,7 +130,7 @@ export function ResetPasswordForm({
     >
       <form
         onSubmit={handleSubmit}
-        className="space-y-6"
+        className="space-y-4"
         noValidate
         aria-describedby={error ? 'password-form-error' : undefined}
       >
@@ -179,7 +179,12 @@ export function ResetPasswordForm({
 
         <PasswordRequirements id="password-rules" password={password} />
 
-        <FormField id="confirmPassword" label="Confirmer le nouveau mot de passe" required error={fieldErrors.confirmPassword}>
+        <FormField
+          id="confirmPassword"
+          label="Confirmer le nouveau mot de passe"
+          required
+          error={fieldErrors.confirmPassword}
+        >
           <PasswordInput
             name="confirm-password"
             autoComplete="new-password"

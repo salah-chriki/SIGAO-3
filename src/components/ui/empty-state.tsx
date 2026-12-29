@@ -31,7 +31,7 @@ export function EmptyState({ title, description, icon: Icon = Inbox, action, com
     >
       <Icon className="size-8 text-muted-foreground" aria-hidden="true" />
       <p className="text-base font-medium text-foreground">{title}</p>
-      {description && <p className="max-w-prose text-sm text-muted-foreground">{description}</p>}
+      {description && <p className="text-sm text-muted-foreground">{description}</p>}
       {action && <div className="mt-2">{action}</div>}
     </div>
   );

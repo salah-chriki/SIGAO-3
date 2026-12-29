@@ -18,7 +18,7 @@ import { useSupervision } from './supervision-context';
 // Dynamic imports: recharts stays out of the first load
 const DashboardKpis = dynamic(
   () => import('@/components/admin/dashboard/dashboard-kpis').then(mod => mod.DashboardKpis),
-  { loading: () => <KpiGridSkeleton />, ssr: false }
+  { loading: () => <KpiGridSkeleton trend />, ssr: false }
 );
 const RecentActivity = dynamic(
   () => import('@/components/admin/dashboard/recent-activity').then(mod => mod.RecentActivity),

@@ -3,6 +3,7 @@
 import { useParams } from 'next/navigation';
 import { useProjectMaster } from '@/stores/project-master-store';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import {
   ArrowLeft,
@@ -142,7 +143,11 @@ function ProjectCadreDetailPage() {
           { label: projectMaster.title || 'Projet', icon: FileText },
         ]}
         title={projectMaster.title}
-        description={<span className="font-mono text-sm">{projectMaster.identifier}</span>}
+        titleAddon={
+          <Badge variant="outline" className="font-mono">
+            {projectMaster.identifier}
+          </Badge>
+        }
         actions={
           canCreateDao ? (
             <Button asChild>
@@ -159,8 +164,8 @@ function ProjectCadreDetailPage() {
         <CardHeader>
           <CardTitle>Détails du projet</CardTitle>
         </CardHeader>
-        <CardContent className="space-y-6">
-          <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-4 text-sm">
+        <CardContent className="space-y-4">
+          <div className="grid gap-4 text-sm sm:grid-cols-2 md:grid-cols-3 xl:flex xl:justify-between">
             <div className="space-y-1">
               <p className="font-medium text-muted-foreground flex items-center gap-2">
                 <Building2 className="h-4 w-4" aria-hidden="true" /> Direction et division
@@ -209,7 +214,7 @@ function ProjectCadreDetailPage() {
           {projectMaster.description?.trim() && (
             <div>
               <h3 className="text-sm font-medium text-muted-foreground">Description</h3>
-              <p className="mt-1 max-w-prose whitespace-pre-line text-sm">{projectMaster.description}</p>
+              <p className="mt-1 whitespace-pre-line text-sm">{projectMaster.description}</p>
             </div>
           )}
         </CardContent>

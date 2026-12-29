@@ -1,3 +1,4 @@
+import { FILTER_GRID } from '@/lib/page-frames';
 import { cn } from '@/lib/utils';
 import { Card, CardContent, CardHeader } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -38,8 +39,13 @@ export function PageHeaderSkeleton({
   className,
 }: PageHeaderSkeletonProps) {
   const header = (
-    <div className={cn('flex flex-col gap-4 md:flex-row md:items-start md:justify-between', !breadcrumbs && className)}>
-      <div className="flex min-w-0 flex-1 items-start gap-3 md:gap-4">
+    <div
+      className={cn(
+        'flex flex-col gap-4 md:flex-row md:flex-wrap md:items-start md:justify-between',
+        !breadcrumbs && className
+      )}
+    >
+      <div className="flex min-w-0 flex-1 items-start gap-3 max-md:flex-none md:min-w-80 md:gap-4">
         {back && <Skeleton className="size-10 shrink-0" />}
         <div className="min-w-0 flex-1 space-y-1">
           <Skeleton className="my-0.5 h-7 w-full max-w-md md:my-1" />
@@ -47,7 +53,7 @@ export function PageHeaderSkeleton({
         </div>
       </div>
       {actions.length > 0 && (
-        <div className="flex shrink-0 flex-wrap items-center gap-2">
+        <div className="flex max-w-full shrink-0 flex-wrap items-center gap-2 max-sm:[&>*]:grow">
           {actions.map((width, i) => (
             <Skeleton key={i} className={cn('h-10', width)} />
           ))}
@@ -91,42 +97,34 @@ export function CardTitleSkeleton({
 interface FilterSkeletonProps {
   /** Select filters after the search field */
   filters?: number;
-  /** The CSV / Excel export buttons at the end of the bar */
-  showExport?: boolean;
   /** No search field: only the select filters */
   search?: boolean;
-  /** The "Plus de filtres" button on its own row under the fields (/daos) */
+  /** The "Plus de filtres" button in the grid's last cell (/daos) */
   more?: boolean;
+  /** The page's own grid columns, as given to its FilterBar */
+  className?: string;
 }
 
 /**
- * The muted filter bar above a list (shared/list-filters FilterBar): search field, select filters, export buttons.
- * Laid out like FilterBar: the fields wrap onto a second row at their 160 px minimum rather than shrink.
+ * The filters above a list (shared/list-filters FilterBar): the fields in FILTER_GRID, then the line kept for the
+ * count and the reset button. On a phone, the first field and the « Filtres » button.
  */
-export function FilterSkeleton({ filters = 3, showExport = true, search = true, more = false }: FilterSkeletonProps) {
+export function FilterSkeleton({ filters = 3, search = true, more = false, className }: FilterSkeletonProps) {
   const fields = filters + (search ? 1 : 0);
   return (
-    <div className="mb-4 flex flex-col gap-4 rounded-md border bg-muted-subtle p-4 md:flex-row md:flex-wrap md:items-end">
-      {Array.from({ length: fields }).map((_, i) => (
-        <div key={i} className="grid flex-1 gap-2 md:min-w-40">
-          <LabelSkeleton className={i === 0 && search ? 'w-20' : 'w-16'} />
-          <Skeleton className="h-10 w-full" />
-        </div>
-      ))}
-      {showExport && (
-        <div className="grid gap-2">
-          <LabelSkeleton className="w-14" />
-          <div className="flex gap-2">
-            <Skeleton className="h-8 w-20" />
-            <Skeleton className="h-8 w-20" />
+    <div className="mb-1">
+      <div className={cn(FILTER_GRID, 'max-md:[&>*:not(:first-child)]:hidden', className)}>
+        {Array.from({ length: fields }).map((_, i) => (
+          <div key={i} className="grid gap-2">
+            <LabelSkeleton className={i === 0 && search ? 'w-20' : 'w-16'} />
+            <Skeleton className="h-10 w-full" />
           </div>
-        </div>
-      )}
-      {more && (
-        <div className="hidden basis-full md:block">
-          <Skeleton className="h-9 w-36" />
-        </div>
-      )}
+        ))}
+        {more && <Skeleton className="h-10 w-40 self-end" />}
+      </div>
+      <div className="mt-2 min-h-15 md:min-h-8">
+        <Skeleton className="h-8 w-28 md:hidden" />
+      </div>
     </div>
   );
 }
@@ -193,8 +191,10 @@ export function TableSkeleton({
 }: TableSkeletonProps) {
   const specs = toColumns(columns, badgeColumns, align);
 
+  // Hidden from assistive tech: the region around it already says « Chargement… », and an empty table announced as a
+  // real one misleads (tests waiting for the list's table found this one too)
   return (
-    <div className={className}>
+    <div aria-hidden="true" className={className}>
       {mobileCards && (
         <div className="space-y-3 md:hidden">
           {Array.from({ length: Math.min(rows, 4) }).map((_, i) => (
@@ -244,10 +244,10 @@ export function TableSkeleton({
 }
 
 /** A form: labelled fields in one or two columns, then the action buttons */
-export function FormSkeleton({ fields = 5, columns = 1 }: { fields?: number; columns?: 1 | 2 }) {
+export function FormSkeleton({ fields = 5, columns = 1 }: { fields?: number; columns?: 1 | 2 | 3 }) {
   return (
     <div className="space-y-6">
-      <div className={cn('grid gap-4', columns === 2 && 'md:grid-cols-2')}>
+      <div className={cn('grid gap-4', columns === 2 && 'md:grid-cols-2', columns === 3 && 'lg:grid-cols-3')}>
         {Array.from({ length: fields }).map((_, i) => (
           <div key={i} className="space-y-2">
             <LabelSkeleton className="w-28" />
@@ -264,9 +264,11 @@ export function FormSkeleton({ fields = 5, columns = 1 }: { fields?: number; col
 }
 
 /** A row of KPI cards, shaped like KpiCard: title and icon, big number (text-2xl), caption (text-xs) */
-export function KpiGridSkeleton({ count = 4 }: { count?: number }) {
+export function KpiGridSkeleton({ count = 4, trend = false }: { count?: number; trend?: boolean }) {
   return (
-    <div className={cn('grid gap-4 md:grid-cols-2', count === 3 ? 'lg:grid-cols-3' : 'lg:grid-cols-4')}>
+    <div
+      className={cn('grid gap-4', count !== 3 && 'md:grid-cols-2', count === 3 ? 'md:grid-cols-3' : 'lg:grid-cols-4')}
+    >
       {Array.from({ length: count }).map((_, i) => (
         <Card key={i}>
           <CardHeader className="flex flex-row items-center justify-between gap-2 pb-1 sm:pb-1">
@@ -276,6 +278,8 @@ export function KpiGridSkeleton({ count = 4 }: { count?: number }) {
           <CardContent>
             <Skeleton className="my-1 h-6 w-16" />
             <Skeleton className="my-0.5 h-3 w-40 max-w-full rounded-full" />
+            {/* the twelve-month dots of the first figure on /reports */}
+            {trend && i === 0 && <Skeleton className="mt-3 h-16 w-32" />}
           </CardContent>
         </Card>
       ))}
@@ -320,10 +324,10 @@ export function SectionHeaderSkeleton({
         <Skeleton className="my-0.5 h-4 w-full max-w-lg rounded-full" />
       </div>
       {(pills > 0 || search) && (
-        <div className="flex flex-col gap-3 md:flex-row md:items-end md:justify-between">
-          <div className="flex flex-wrap gap-2">
+        <div className="flex flex-col gap-3 md:flex-row md:flex-wrap md:items-end">
+          <div className="flex flex-wrap gap-2 md:mr-auto">
             {Array.from({ length: pills }).map((_, i) => (
-              <Skeleton key={i} className={cn('h-8', ['w-20', 'w-32', 'w-24'][i % 3])} />
+              <Skeleton key={i} className={cn('h-10', ['w-20', 'w-56', 'w-32'][i % 3])} />
             ))}
           </div>
           {search && (
@@ -357,6 +361,25 @@ export function DocumentRowsSkeleton({ count = 5 }: { count?: number }) {
           </div>
         </div>
       ))}
+    </div>
+  );
+}
+
+/** Under « Où en est le dossier »: one line for the holder and one for the last action; on a phone, one fact per line */
+export function StatusStripBodySkeleton() {
+  return (
+    <div className="space-y-2">
+      <div className="space-y-1">
+        <Skeleton variant="text" className="w-3/4 max-sm:h-5" />
+        {['w-40', 'w-36', 'w-24', 'w-52'].map(width => (
+          <Skeleton key={width} variant="text" className={cn('h-5 sm:hidden', width)} />
+        ))}
+      </div>
+      <div className="space-y-1">
+        <Skeleton variant="text" className="w-full max-sm:h-5 sm:w-1/2" />
+        <Skeleton variant="text" className="h-5 w-3/4 sm:hidden" />
+        <Skeleton variant="text" className="h-5 w-40 sm:hidden" />
+      </div>
     </div>
   );
 }

@@ -14,6 +14,7 @@ import { StatusBadge } from '@/components/ui/status-badge';
 import { DashboardSectionSkeleton } from '@/components/ui/loading-skeletons';
 import { TransitionLink } from '@/components/shared/transition-link';
 import { LoadError } from '@/components/shared/load-error';
+import { Reference } from '@/components/shared/dao-table-cells';
 import { PROJECT_STAGES, STAGE_DISPLAY_NAMES } from '@/lib/organization';
 import { lastActivity, rolesWaitedOn } from '@/lib/task-inbox';
 import { CONTRACTED_LABEL, isContracted } from '@/lib/dao-follow-up';
@@ -62,7 +63,7 @@ function BoardCard({ item, directionAbbr }: { item: BoardItem; directionAbbr?: s
       )}
     >
       <div className="flex items-start justify-between gap-2">
-        <span className="font-mono text-xs text-muted-foreground">{project.dao?.reference || '—'}</span>
+        <Reference value={project.dao?.reference} className="text-xs text-muted-foreground" />
         {directionAbbr && <span className="text-xs text-muted-foreground">{directionAbbr}</span>}
       </div>
       <p className="mt-1 line-clamp-2 font-medium text-foreground" title={title}>
@@ -258,6 +259,22 @@ export function StageBoard() {
               </h2>
               <CardDescription>Toutes les directions. « À vous » signale ce qui attend le SM.</CardDescription>
             </div>
+            {/* its line is kept when no filter is on, so filtering never moves the board */}
+            <p
+              className="flex min-h-8 items-center text-sm text-muted-foreground max-md:order-last max-md:min-h-10 max-md:w-full md:ml-auto"
+              aria-live="polite"
+            >
+              {(filteredOut || isFiltered) && (
+                <>
+                  <span>{`${filtered.length} dossier${filtered.length > 1 ? 's' : ''} affiché${filtered.length > 1 ? 's' : ''} sur ${items.length}`}</span>
+                  {isFiltered && (
+                    <Button type="button" variant="ghost" size="sm" className="ml-2" onClick={resetFilters}>
+                      Réinitialiser les filtres
+                    </Button>
+                  )}
+                </>
+              )}
+            </p>
             <div className="flex gap-2">
               <Button type="button" variant="outline" size="icon" onClick={() => scrollBy(-1)} disabled={!canPrev}>
                 <ChevronLeft aria-hidden="true" />
@@ -269,8 +286,8 @@ export function StageBoard() {
               </Button>
             </div>
           </div>
-          <div className="flex flex-col gap-3 md:flex-row md:items-end md:justify-between">
-            <div role="group" aria-label="Filtrer le tableau" className="flex flex-wrap gap-2">
+          <div className="flex flex-col gap-3 md:flex-row md:flex-wrap md:items-end">
+            <div role="group" aria-label="Filtrer le tableau" className="flex flex-wrap gap-2 max-lg:w-full md:mr-auto">
               {[
                 { mine: false, label: 'Tous', count: items.length },
                 { mine: true, label: 'En attente du SM', count: mineCount },
@@ -278,7 +295,6 @@ export function StageBoard() {
                 <Button
                   key={f.label}
                   type="button"
-                  size="sm"
                   variant={onlyMine === f.mine ? 'default' : 'outline'}
                   aria-pressed={onlyMine === f.mine}
                   onClick={() => setOnlyMine(f.mine)}
@@ -296,7 +312,7 @@ export function StageBoard() {
               ))}
             </div>
             {directionOptions.length > 1 && (
-              <div className="w-full space-y-1 md:w-48">
+              <div className="w-full space-y-1 md:w-auto md:flex-1 lg:w-56 lg:flex-none">
                 <label htmlFor={directionId} className="text-sm font-medium">
                   Direction
                 </label>
@@ -336,17 +352,6 @@ export function StageBoard() {
               </div>
             </div>
           </div>
-          {(filteredOut || isFiltered) && (
-            <p className="text-sm text-muted-foreground" aria-live="polite">
-              {filtered.length} dossier{filtered.length > 1 ? 's' : ''} affiché{filtered.length > 1 ? 's' : ''} sur{' '}
-              {items.length}
-              {isFiltered && (
-                <Button type="button" variant="ghost" size="sm" className="ml-2" onClick={resetFilters}>
-                  Réinitialiser les filtres
-                </Button>
-              )}
-            </p>
-          )}
         </CardHeader>
         <CardContent>
           {items.length === 0 ? (

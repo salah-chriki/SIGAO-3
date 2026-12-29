@@ -90,7 +90,7 @@ function ProjectOptionFilter({
   onChange: (value: string) => void;
 }) {
   return (
-    <div className="grid flex-1 gap-2">
+    <div className="grid gap-2">
       <Label htmlFor={id}>{label}</Label>
       <Select value={value} onValueChange={onChange}>
         <SelectTrigger id={id}>
@@ -538,8 +538,14 @@ function ProjectsCadresPage() {
       />
       <Card>
         <CardContent>
-          <FilterBar label="Filtrer les projets" activeCount={activeCount} onReset={resetFilters} collapseOnPhone>
-            <div className="grid gap-2 flex-1 md:min-w-56">
+          <FilterBar
+            label="Filtrer les projets"
+            activeCount={activeCount}
+            onReset={resetFilters}
+            collapseOnPhone
+            count={isFiltered && <ResultCount total={total} loading={pageLoading} />}
+          >
+            <div className="grid gap-2">
               <Label htmlFor="search-filter">Recherche</Label>
               <Input
                 id="search-filter"
@@ -550,7 +556,7 @@ function ProjectsCadresPage() {
               />
             </div>
             {(currentUser?.role === 'Admin' || currentUser?.role === 'Consultant') && (
-              <div className="grid gap-2 flex-1">
+              <div className="grid gap-2">
                 <Label htmlFor="direction-filter">Direction</Label>
                 <Select value={filters.directionId} onValueChange={setDirectionFilter}>
                   <SelectTrigger id="direction-filter">
@@ -567,8 +573,9 @@ function ProjectsCadresPage() {
                 </Select>
               </div>
             )}
-            {(filterDivisions.length > 1 || filters.divisionId !== ANY) && (
-              <div className="grid gap-2 flex-1">
+            {/* there from the start: a field added when the divisions arrive would move the others */}
+            {(divisions.length === 0 || filterDivisions.length > 1 || filters.divisionId !== ANY) && (
+              <div className="grid gap-2">
                 <Label htmlFor="division-filter">Division</Label>
                 <Select value={filters.divisionId} onValueChange={value => setFilter('divisionId', value)}>
                   <SelectTrigger id="division-filter">
@@ -585,7 +592,7 @@ function ProjectsCadresPage() {
                 </Select>
               </div>
             )}
-            <div className="grid gap-2 flex-1">
+            <div className="grid gap-2">
               <Label htmlFor="priority-filter">Priorité</Label>
               <Select value={filters.priority} onValueChange={value => setFilter('priority', value)}>
                 <SelectTrigger id="priority-filter">
@@ -645,7 +652,6 @@ function ProjectsCadresPage() {
               <LoadError title="La liste des projets n’a pas pu être chargée" onRetry={reload} />
             </div>
           ) : null}
-          {isFiltered && <ResultCount total={total} loading={pageLoading} />}
           {result === null ? (
             <ProjectsCadresTableSkeleton />
           ) : pageProjectMasters.length > 0 ? (

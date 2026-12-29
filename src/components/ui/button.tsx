@@ -12,7 +12,8 @@ import { Loader2 } from 'lucide-react';
  * - active: pressed, slightly darker
  * - disabled: grey surface and grey text — not a faded copy of the variant, so a disabled destructive button
  *   doesn't read as a soft pink one
- * - loading: keeps its colour and label (accessible name), spinner first, aria-busy, not clickable
+ * - loading: keeps its colour, label (accessible name) and width, spinner first, aria-busy, not clickable. The spinner
+ *   takes the leading icon's place; a button without one gives the spinner's 24 px from its side padding
  */
 const buttonVariants = cva(
   [
@@ -27,12 +28,15 @@ const buttonVariants = cva(
   {
     variants: {
       variant: {
-        default: 'bg-primary text-primary-foreground hover:bg-primary-hover',
+        // a transparent border: as wide as the outline variant, so a filter that switches between the two never moves
+        default:
+          'border border-transparent bg-primary text-primary-foreground hover:bg-primary-hover [&:disabled:not([aria-busy=true])]:!border-transparent',
         destructive: 'bg-destructive text-destructive-foreground hover:bg-destructive-hover',
         success: 'bg-success text-success-foreground hover:bg-success-hover',
         warning: 'bg-warning text-warning-foreground hover:bg-warning-hover',
         outline: 'border border-input bg-card text-foreground hover:bg-muted',
-        secondary: 'bg-secondary text-secondary-foreground hover:bg-border',
+        secondary:
+          'border border-transparent [&:disabled:not([aria-busy=true])]:!border-transparent bg-secondary text-secondary-foreground hover:bg-border',
         /** @deprecated same as secondary; kept so existing call sites compile */
         accent: 'bg-secondary text-secondary-foreground hover:bg-border',
         ghost: 'text-foreground hover:bg-muted [&:disabled]:!bg-transparent',
@@ -53,6 +57,15 @@ const buttonVariants = cva(
   }
 );
 
+// Half of the spinner (16 px) and its gap (8 px) off each side
+const LOADING_PADDING = {
+  default: '[&:not(:has(>svg:not([data-spinner])))]:px-1',
+  sm: '[&:not(:has(>svg:not([data-spinner])))]:px-0',
+  lg: '[&:not(:has(>svg:not([data-spinner])))]:px-3',
+  icon: '',
+  'icon-sm': '',
+} as const;
+
 export interface ButtonProps
   extends React.ButtonHTMLAttributes<HTMLButtonElement>,
     VariantProps<typeof buttonVariants> {
@@ -66,7 +79,10 @@ const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
 
     return (
       <Comp
-        className={cn(buttonVariants({ variant, size, className }))}
+        className={cn(
+          buttonVariants({ variant, size, className }),
+          loading && !asChild && ['[&>svg:not([data-spinner])]:hidden', LOADING_PADDING[size ?? 'default']]
+        )}
         ref={ref}
         {...props}
         // A plain button by default: an HTML button without a type submits its form, so the "Retirer" of a file
@@ -82,7 +98,7 @@ const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
           children
         ) : (
           <>
-            {loading && <Loader2 className="animate-spin" aria-hidden="true" />}
+            {loading && <Loader2 data-spinner className="animate-spin" aria-hidden="true" />}
             {children}
           </>
         )}

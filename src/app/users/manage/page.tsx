@@ -461,29 +461,30 @@ function UserManagementPage() {
                 </div>
               )}
 
-              <FormField id="role" label="Rôle" required error={visibleErrors.role}>
-                {control => (
-                  <Select value={role} onValueChange={v => handleRoleChange(v as UserRole)} disabled={isReadOnly}>
-                    <SelectTrigger {...control}>
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {roleOptions.map(r => (
-                        <SelectItem key={r} value={r} disabled={!assignableRoles.includes(r)}>
-                          {/* « ST » alone means nothing to a new administrator: the service's name with it */}
-                          {getRoleFullName(r) === getRoleLabel(r)
-                            ? getRoleLabel(r)
-                            : `${getRoleLabel(r)} – ${getRoleFullName(r)}`}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                )}
-              </FormField>
+              {/* the role, then where it applies, on one line: choosing a role adds the fields beside it */}
+              <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+                <FormField id="role" label="Rôle" required error={visibleErrors.role}>
+                  {control => (
+                    <Select value={role} onValueChange={v => handleRoleChange(v as UserRole)} disabled={isReadOnly}>
+                      <SelectTrigger {...control}>
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {roleOptions.map(r => (
+                          <SelectItem key={r} value={r} disabled={!assignableRoles.includes(r)}>
+                            {/* « ST » alone means nothing to a new administrator: the service's name with it */}
+                            {getRoleFullName(r) === getRoleLabel(r)
+                              ? getRoleLabel(r)
+                              : `${getRoleLabel(r)} – ${getRoleFullName(r)}`}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  )}
+                </FormField>
 
-              {isDirectionalRole && (
-                <>
-                  <div className="grid gap-4 md:grid-cols-2">
+                {isDirectionalRole && (
+                  <>
                     <FormField id="direction" label="Direction" required error={visibleErrors.direction}>
                       {control => (
                         <Select value={directionId} onValueChange={handleDirectionChange} disabled={isReadOnly}>
@@ -529,88 +530,90 @@ function UserManagementPage() {
                         </Select>
                       )}
                     </FormField>
+                  </>
+                )}
+              </div>
+
+              {/* User Access Management Section */}
+              {isDirectionalRole && (
+                <FormFieldset
+                  legend="Accès aux projets"
+                  hint="Les directions (et, si besoin, les divisions) dont l’utilisateur voit les projets."
+                  className="space-y-2"
+                >
+                  <div className="max-h-80 divide-y overflow-y-auto rounded-md border">
+                    {directions.map(direction => {
+                      const isDirectionSelected = selectedDirectionIds.includes(direction.id);
+                      const directionDivisions = divisions.filter(d => d.directionId === direction.id);
+                      const directionAccesses = projectAccesses.filter(pa => pa.directionId === direction.id);
+                      // "all divisions" is an access without divisionId
+                      const hasAllDivisionsAccess = directionAccesses.some(pa => !pa.divisionId);
+                      const selectedDivisionIds = directionAccesses
+                        .filter(pa => pa.divisionId !== undefined)
+                        .map(pa => pa.divisionId);
+
+                      return (
+                        <div key={direction.id}>
+                          <label
+                            htmlFor={`direction-${direction.id}`}
+                            className="flex min-h-11 cursor-pointer items-center gap-3 px-3 text-sm font-medium"
+                          >
+                            <input
+                              type="checkbox"
+                              id={`direction-${direction.id}`}
+                              checked={isDirectionSelected}
+                              onChange={e => handleDirectionSelect(direction.id, e.target.checked)}
+                              className={checkboxBase}
+                            />
+                            {direction.abbreviation} – {direction.name}
+                          </label>
+
+                          {isDirectionSelected && directionDivisions.length > 0 && (
+                            <fieldset className="min-w-0 pb-3 pl-10 pr-3">
+                              <legend className="mb-1 text-xs text-muted-foreground">
+                                Divisions de {direction.abbreviation} (facultatif)
+                              </legend>
+                              <label
+                                htmlFor={`division-all-${direction.id}`}
+                                className="flex min-h-8 cursor-pointer items-center gap-3 text-sm"
+                              >
+                                <input
+                                  type="checkbox"
+                                  id={`division-all-${direction.id}`}
+                                  checked={hasAllDivisionsAccess}
+                                  onChange={() => handleDivisionSelectByDirection(direction.id, undefined)}
+                                  className={checkboxBase}
+                                />
+                                Toutes les divisions
+                              </label>
+                              {directionDivisions.map(division => {
+                                // checked when "all divisions" is, or this one is
+                                const isVisuallyChecked =
+                                  hasAllDivisionsAccess || selectedDivisionIds.includes(division.id);
+                                return (
+                                  <label
+                                    key={division.id}
+                                    htmlFor={`division-${division.id}`}
+                                    className="ml-6 flex min-h-8 cursor-pointer items-center gap-3 text-sm"
+                                  >
+                                    <input
+                                      type="checkbox"
+                                      id={`division-${division.id}`}
+                                      checked={isVisuallyChecked}
+                                      onChange={() => handleDivisionSelectByDirection(direction.id, division.id)}
+                                      className={checkboxBase}
+                                    />
+                                    {division.abbreviation} – {division.name}
+                                  </label>
+                                );
+                              })}
+                            </fieldset>
+                          )}
+                        </div>
+                      );
+                    })}
                   </div>
-
-                  {/* User Access Management Section */}
-                  <FormFieldset
-                    legend="Accès aux projets"
-                    hint="Les directions (et, si besoin, les divisions) dont l’utilisateur voit les projets."
-                    className="space-y-3 rounded-md border p-4"
-                  >
-                    <div className="max-h-80 space-y-2 overflow-y-auto rounded-md border bg-muted-subtle p-2">
-                      {directions.map(direction => {
-                        const isDirectionSelected = selectedDirectionIds.includes(direction.id);
-                        const directionDivisions = divisions.filter(d => d.directionId === direction.id);
-                        const directionAccesses = projectAccesses.filter(pa => pa.directionId === direction.id);
-                        // "all divisions" is an access without divisionId
-                        const hasAllDivisionsAccess = directionAccesses.some(pa => !pa.divisionId);
-                        const selectedDivisionIds = directionAccesses
-                          .filter(pa => pa.divisionId !== undefined)
-                          .map(pa => pa.divisionId);
-
-                        return (
-                          <div key={direction.id} className="rounded-md border bg-card">
-                            <label
-                              htmlFor={`direction-${direction.id}`}
-                              className="flex min-h-11 cursor-pointer items-center gap-3 px-3 text-sm font-medium"
-                            >
-                              <input
-                                type="checkbox"
-                                id={`direction-${direction.id}`}
-                                checked={isDirectionSelected}
-                                onChange={e => handleDirectionSelect(direction.id, e.target.checked)}
-                                className={checkboxBase}
-                              />
-                              {direction.abbreviation} – {direction.name}
-                            </label>
-
-                            {isDirectionSelected && directionDivisions.length > 0 && (
-                              <fieldset className="min-w-0 pb-3 pl-10 pr-3">
-                                <legend className="mb-1 text-xs text-muted-foreground">
-                                  Divisions de {direction.abbreviation} (facultatif)
-                                </legend>
-                                <label
-                                  htmlFor={`division-all-${direction.id}`}
-                                  className="flex min-h-8 cursor-pointer items-center gap-3 text-sm"
-                                >
-                                  <input
-                                    type="checkbox"
-                                    id={`division-all-${direction.id}`}
-                                    checked={hasAllDivisionsAccess}
-                                    onChange={() => handleDivisionSelectByDirection(direction.id, undefined)}
-                                    className={checkboxBase}
-                                  />
-                                  Toutes les divisions
-                                </label>
-                                {directionDivisions.map(division => {
-                                  // checked when "all divisions" is, or this one is
-                                  const isVisuallyChecked =
-                                    hasAllDivisionsAccess || selectedDivisionIds.includes(division.id);
-                                  return (
-                                    <label
-                                      key={division.id}
-                                      htmlFor={`division-${division.id}`}
-                                      className="ml-6 flex min-h-8 cursor-pointer items-center gap-3 text-sm"
-                                    >
-                                      <input
-                                        type="checkbox"
-                                        id={`division-${division.id}`}
-                                        checked={isVisuallyChecked}
-                                        onChange={() => handleDivisionSelectByDirection(direction.id, division.id)}
-                                        className={checkboxBase}
-                                      />
-                                      {division.abbreviation} – {division.name}
-                                    </label>
-                                  );
-                                })}
-                              </fieldset>
-                            )}
-                          </div>
-                        );
-                      })}
-                    </div>
-                  </FormFieldset>
-                </>
+                </FormFieldset>
               )}
 
               {!isFunctionalAdminRole && (
@@ -649,7 +652,7 @@ function UserManagementPage() {
             </CardContent>
           </fieldset>
 
-          <CardFooter className="justify-end gap-4">
+          <CardFooter className="justify-end">
             <Button type="button" variant="outline" onClick={() => router.push('/users')} disabled={isLoading}>
               Annuler
             </Button>

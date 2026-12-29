@@ -54,7 +54,7 @@ export function DirectionFilter() {
         Direction
       </label>
       <Select value={direction} onValueChange={setDirection}>
-        <SelectTrigger id="direction-filter" className="w-56">
+        <SelectTrigger id="direction-filter" className="w-56 max-sm:w-full">
           <SelectValue />
         </SelectTrigger>
         <SelectContent>

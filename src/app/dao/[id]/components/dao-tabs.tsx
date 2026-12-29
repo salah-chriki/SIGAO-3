@@ -114,12 +114,17 @@ export function DaoTabsList({
 }) {
   const hints = useTabHints(project, user);
   return (
-    <TabsList aria-label="Rubriques du dossier" id={DAO_TABS_ID} className={cn('grid h-auto w-full scroll-mt-20', DAO_TAB_COLUMNS[tabs.length] ?? 'grid-cols-2')}>
+    <TabsList
+      aria-label="Rubriques du dossier"
+      id={DAO_TABS_ID}
+      className={cn('grid h-auto w-full scroll-mt-20', DAO_TAB_COLUMNS[tabs.length] ?? 'grid-cols-2')}
+    >
       {tabs.map(tab => {
         const { label, icon: Icon } = DAO_TABS[tab];
         return (
           <TabsTrigger key={tab} value={tab} className="min-h-10 min-w-0 gap-2 px-1 text-sm sm:px-2">
-            <Icon className="size-4 shrink-0" aria-hidden="true" />
+            {/* five tabs with counts fit a tablet only without the icons: the names stay whole */}
+            <Icon className="size-4 shrink-0 md:max-lg:hidden" aria-hidden="true" />
             <span className="truncate">{label}</span>
             {/* The spaces keep the accessible name readable: "Historique 20 événements" */}
             {tab === 'actions' && hints.mine && (
