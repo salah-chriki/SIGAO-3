@@ -1,7 +1,8 @@
 'use client';
 
 import { useEffect, useMemo, useState } from 'react';
-import { Building2, Pencil, Plus, Trash2 } from 'lucide-react';
+import { Building2, Network, Pencil, Plus, Trash2 } from 'lucide-react';
+import { IconTile } from '@/components/ui/icon-tile';
 import { withAuth } from '@/hooks/withAuth';
 import { PageHeader } from '@/components/ui/page-header';
 import { Button } from '@/components/ui/button';
@@ -218,10 +219,13 @@ function OrganisationPage() {
   };
 
   const divisionRow = (division: Division) => (
-    <li key={division.id} className="flex items-center justify-between gap-3 py-2">
-      <span className="min-w-0">
-        <span className="font-medium">{division.name}</span>{' '}
-        <span className="text-muted-foreground">({division.abbreviation})</span>
+    <li key={division.id} className="tree-item flex items-center justify-between gap-3 py-1 [--tree-x:1rem]">
+      <span className="flex min-w-0 items-center gap-2">
+        <Network className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+        <span className="min-w-0">
+          <span className="font-medium">{division.name}</span>{' '}
+          <span className="text-muted-foreground">{division.abbreviation}</span>
+        </span>
       </span>
       <span className="flex shrink-0 gap-1">
         <Button
@@ -272,10 +276,13 @@ function OrganisationPage() {
             return (
               <Card key={direction.id}>
                 <CardHeader className="flex flex-row items-start justify-between gap-3 space-y-0">
-                  <CardTitle className="min-w-0 text-base">
-                    {direction.name}{' '}
-                    <span className="font-normal text-muted-foreground">({direction.abbreviation})</span>
-                  </CardTitle>
+                  <div className="flex min-w-0 items-center gap-3">
+                    <IconTile icon={Building2} />
+                    <CardTitle className="text-base">
+                      {direction.name}{' '}
+                      <span className="font-normal text-muted-foreground">{direction.abbreviation}</span>
+                    </CardTitle>
+                  </div>
                   <span className="flex shrink-0 gap-1">
                     <Button
                       variant="ghost"
@@ -299,7 +306,7 @@ function OrganisationPage() {
                   {own.length === 0 ? (
                     <p className="text-sm text-muted-foreground">Aucune division.</p>
                   ) : (
-                    <ul className="divide-y text-sm" aria-label={`Divisions de ${direction.name}`}>
+                    <ul className="text-sm" aria-label={`Divisions de ${direction.name}`}>
                       {own.map(divisionRow)}
                     </ul>
                   )}
@@ -320,13 +327,13 @@ function OrganisationPage() {
       {directionsLoaded && divisionsLoaded && orphans.length > 0 && (
         <Card>
           <CardHeader>
-            <CardTitle className="text-base">Divisions sans direction</CardTitle>
+            <CardTitle>Divisions sans direction</CardTitle>
           </CardHeader>
           <CardContent>
             <p className="mb-2 text-sm text-muted-foreground">
               Leur direction n’existe plus. Rattachez-les à une direction pour que leurs dossiers restent visibles.
             </p>
-            <ul className="divide-y text-sm">{orphans.map(divisionRow)}</ul>
+            <ul className="text-sm">{orphans.map(divisionRow)}</ul>
           </CardContent>
         </Card>
       )}

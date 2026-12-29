@@ -188,7 +188,8 @@ export function rulesFor(project: Project): Rule[] {
       // Legacy single-contract projects (project.contract) and per-market contracts
       // Legacy single contract: no holder signature recorded on it, the ST signs as before
       if (markets.some(awaitsStSignature) || (project.contract && !project.contract.signedByST)) {
-        rules.push({ role: 'ST', action: 'Signer le(s) contrat(s) (signature technique)' });
+        const several = markets.filter(awaitsStSignature).length > 1;
+        rules.push({ role: 'ST', action: `Signer ${several ? 'les contrats' : 'le contrat'} (signature technique)` });
       }
       if (markets.some(awaitsSbBudget)) {
         rules.push({ role: 'SB', action: 'Approuver l’engagement budgétaire' });

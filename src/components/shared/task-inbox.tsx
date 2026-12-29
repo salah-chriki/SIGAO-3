@@ -126,7 +126,7 @@ export function TaskInbox({
   const directionOptions = useMemo(() => {
     const ids = [...new Set(tasks.map(t => t.directionId).filter((id): id is string => !!id))];
     return ids
-      .map(id => ({ id, label: directionNames?.get(id) ?? id }))
+      .map(id => ({ id, label: directionNames?.get(id) ?? 'Direction inconnue' }))
       .sort((a, b) => a.label.localeCompare(b.label, 'fr'));
   }, [tasks, directionNames]);
 
@@ -272,9 +272,9 @@ export function TaskInbox({
   return (
     <Card className={className} aria-labelledby={headingId}>
       <CardHeader className="space-y-3">
-        <div className="space-y-2">
+        <div className="space-y-1">
           <h2 id={headingId} className="text-xl font-semibold tracking-tight">
-            {title} <span className="font-normal text-muted-foreground">({tasks.length})</span>
+            {title} <span className="font-normal text-muted-foreground">{tasks.length}</span>
           </h2>
           {description && <CardDescription>{description}</CardDescription>}
         </div>
@@ -294,8 +294,8 @@ export function TaskInbox({
                     {f.label}
                     <span
                       className={cn(
-                        'rounded-full px-2 text-xs font-semibold',
-                        filter === f.id ? 'bg-primary-foreground text-primary' : 'bg-muted text-foreground'
+                        'text-xs tabular-nums',
+                        filter === f.id ? 'text-primary-foreground' : 'text-muted-foreground'
                       )}
                     >
                       {counts[f.id]}

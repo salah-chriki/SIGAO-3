@@ -57,7 +57,7 @@ function BoardCard({ item, directionAbbr }: { item: BoardItem; directionAbbr?: s
     <TransitionLink
       href={`/dao/${project.id}${forSm ? '?tab=action' : ''}`}
       className={cn(
-        'block rounded-md border bg-card p-3 text-sm transition-colors hover:border-primary-border focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
+        'block rounded-sm border bg-card p-3 text-sm transition-colors hover:border-primary-border focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
         forSm && 'border-primary-border'
       )}
     >
@@ -116,20 +116,18 @@ function BoardColumn({ stage, items, abbr }: { stage: ProjectStage; items: Board
   const visible = expanded ? items : items.slice(0, COLUMN_PAGE);
   return (
     <section aria-labelledby={headingId} className="flex w-72 shrink-0 snap-start flex-col">
-      <div className="mb-3 flex flex-wrap items-center gap-2 px-1">
+      <div className="mb-2 flex items-center gap-2 px-2">
         <h3 id={headingId} className="text-base font-semibold">
           {STAGE_DISPLAY_NAMES[stage]}
         </h3>
-        <span className="inline-flex h-6 min-w-6 items-center justify-center rounded-full bg-muted px-2 text-sm font-semibold">
-          {items.length}
-        </span>
         {forSm > 0 && (
           <span className="rounded-sm bg-primary-subtle px-2 text-xs font-semibold text-primary-text">
             {forSm} pour vous
           </span>
         )}
+        <span className="ml-auto text-sm tabular-nums text-muted-foreground">{items.length}</span>
       </div>
-      <div className="flex-1 space-y-3 rounded-md bg-muted-subtle p-3">
+      <div className="flex-1 space-y-2 rounded-md bg-muted-subtle p-2">
         {items.length === 0 ? (
           <p className="py-6 text-center text-sm text-muted-foreground">Aucun dossier à cette étape</p>
         ) : (
@@ -208,7 +206,7 @@ export function StageBoard() {
   const directionOptions = useMemo(
     () =>
       [...new Set(items.map(i => i.project.directionId).filter((id): id is string => !!id))]
-        .map(id => ({ id, label: abbr.get(id) ?? id }))
+        .map(id => ({ id, label: abbr.get(id) ?? 'Direction inconnue' }))
         .sort((a, b) => a.label.localeCompare(b.label, 'fr')),
     [items, abbr]
   );
@@ -256,7 +254,7 @@ export function StageBoard() {
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div className="space-y-1">
               <h2 id="sm-board" className="text-xl font-semibold tracking-tight">
-                Appels d’offres par étape <span className="font-normal text-muted-foreground">({items.length})</span>
+                Appels d’offres par étape <span className="font-normal text-muted-foreground">{items.length}</span>
               </h2>
               <CardDescription>Toutes les directions. « À vous » signale ce qui attend le SM.</CardDescription>
             </div>
@@ -288,8 +286,8 @@ export function StageBoard() {
                   {f.label}
                   <span
                     className={cn(
-                      'rounded-full px-2 text-xs font-semibold',
-                      onlyMine === f.mine ? 'bg-primary-foreground text-primary' : 'bg-muted text-foreground'
+                      'text-xs tabular-nums',
+                      onlyMine === f.mine ? 'text-primary-foreground' : 'text-muted-foreground'
                     )}
                   >
                     {f.count}

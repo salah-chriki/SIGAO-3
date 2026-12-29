@@ -2,7 +2,7 @@
 
 import { Suspense, useCallback, useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { Bot, Download, Inbox, Link2 } from 'lucide-react';
+import { Bot, ClipboardList, Download, Flag, Inbox, Link2, ListChecks } from 'lucide-react';
 import { withAuth } from '@/hooks/withAuth';
 import { useServerPage } from '@/hooks/use-server-page';
 import { useUrlFilters, ANY } from '@/hooks/use-url-filters';
@@ -204,7 +204,10 @@ function ConsultationReviewPage() {
       <PageHeader
         title="Contributions à la consultation"
         description="Examinez les propositions des services. Le statut « Retenu comme exigence » indique un besoin à traiter."
-        breadcrumbs={[{ label: 'Consultation SIGAO', href: '/consultation' }, { label: 'Contributions' }]}
+        breadcrumbs={[
+          { label: 'Consultation SIGAO', href: '/consultation' },
+          { label: 'Contributions', icon: ClipboardList },
+        ]}
         actions={
           <>
             <Button type="button" variant="outline" onClick={() => void copyLink()}>
@@ -243,8 +246,14 @@ function ConsultationReviewPage() {
 
       <Tabs value={tab} onValueChange={setTab}>
         <TabsList>
-          <TabsTrigger value="points">Points signalés</TabsTrigger>
-          <TabsTrigger value="regles">Règles à confirmer</TabsTrigger>
+          <TabsTrigger value="points">
+            <Flag className="size-4" aria-hidden="true" />
+            Points signalés
+          </TabsTrigger>
+          <TabsTrigger value="regles">
+            <ListChecks className="size-4" aria-hidden="true" />
+            Règles à confirmer
+          </TabsTrigger>
         </TabsList>
 
         <TabsContent value="points" className={PAGE_STACK}>

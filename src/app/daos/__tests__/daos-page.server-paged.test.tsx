@@ -162,7 +162,7 @@ describe('/daos', () => {
     expect(names()).toHaveLength(20);
     expect(names()[0]).toBe('DAO 001');
     expect(screen.getByRole('heading', { level: 1, name: /Appels d’offres/ })).toBeInTheDocument();
-    expect(screen.getByText('(120)')).toBeInTheDocument();
+    expect(screen.getByText('120')).toBeInTheDocument();
     expect(screen.getByText('Page 1 sur 6')).toBeInTheDocument();
     // filters left at « all » are not sent (lib/data getProjectsSummaryPage)
     expect(backend.queries[0]).toEqual({ page: '1', pageSize: '20' });
@@ -201,7 +201,7 @@ describe('/daos', () => {
     await screen.findByRole('table');
     await user.click(screen.getByRole('combobox', { name: 'Direction' }));
     await user.click(await screen.findByRole('option', { name: 'Direction B' }));
-    await waitFor(() => expect(screen.getByText('(50)')).toBeInTheDocument());
+    await waitFor(() => expect(screen.getByText('50')).toBeInTheDocument());
     expect(backend.queries.at(-1)).toMatchObject({ directionId: 'dir-b', page: '1' });
   });
 

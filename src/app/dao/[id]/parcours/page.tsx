@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import { useParams } from 'next/navigation';
+import { Route } from 'lucide-react';
 import { daoHome } from '@/lib/dao-navigation';
 import { withAuth } from '@/hooks/withAuth';
 import { useAuthStore } from '@/stores/auth-store';
@@ -78,6 +79,7 @@ function ParcoursPage() {
   if (failed)
     return (
       <main className={DAO_PAGE_FRAME}>
+        <PageHeader title="Parcours du dossier" back={back} />
         <LoadError title="Le parcours n’a pas pu être chargé" onRetry={() => void load()} />
       </main>
     );
@@ -92,7 +94,7 @@ function ParcoursPage() {
         breadcrumbs={[
           daoHome(user?.role),
           { label: reference || 'Dossier', href: `/dao/${id}` },
-          { label: 'Parcours' },
+          { label: 'Parcours', icon: Route },
         ]}
         documentTitle={['Parcours', reference].filter(Boolean).join(' – ')}
         title="Parcours du dossier"

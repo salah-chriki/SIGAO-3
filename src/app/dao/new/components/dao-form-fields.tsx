@@ -54,7 +54,7 @@ export function DaoFormFields({
 }: DaoFormFieldsProps) {
   return (
     <>
-      <div className="grid gap-6 md:grid-cols-2">
+      <div className="grid gap-4 md:grid-cols-2">
         <FormField id="project-title" label="Titre de l’appel d’offres" required error={errors['project-title']}>
           <Input
             placeholder="ex. : Rénovation du système IT"
@@ -79,7 +79,7 @@ export function DaoFormFields({
         </FormField>
       </div>
 
-      <div className="grid gap-6 md:grid-cols-2">
+      <div className="grid gap-4 md:grid-cols-2">
         <FormField id="dao-direction" label="Direction" hint="Reprise du projet associé.">
           <Input value={directionAbbr} readOnly placeholder="—" />
         </FormField>
@@ -90,7 +90,7 @@ export function DaoFormFields({
 
       <LotSection lots={values.lots} onLotsChange={setLots} disabled={disabled} errors={errors} />
 
-      <div className="grid gap-6 md:grid-cols-2">
+      <div className="grid gap-4 md:grid-cols-2">
         <FormField id="dao-priority" label="Priorité">
           {control => (
             <Select value={values.priority} onValueChange={v => setPriority(v as Priority)} disabled={disabled}>
@@ -125,7 +125,7 @@ export function DaoFormFields({
         </FormField>
       </div>
 
-      <div className="grid gap-6 md:grid-cols-2">
+      <div className="grid gap-4 md:grid-cols-2">
         <FormField id="dao-nature" label="Nature des travaux">
           {control => (
             <Select value={values.nature} onValueChange={v => setNature(v as Nature)} disabled={disabled}>

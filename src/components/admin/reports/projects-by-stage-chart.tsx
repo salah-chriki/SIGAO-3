@@ -62,7 +62,7 @@ export default function ProjectsByStageChart({ projects }: ProjectsByStageChartP
                   <XAxis type="number" allowDecimals={false} tick={{ fontSize: 12 }} />
                   <YAxis type="category" dataKey="name" width={170} tick={{ fontSize: 12 }} interval={0} />
                   <Tooltip formatter={(value: number) => [`${value}`, 'Dossiers']} cursor={{ fill: 'hsl(var(--muted))' }} />
-                  <Bar dataKey="value" fill="hsl(var(--primary))" name="Dossiers" radius={[0, 4, 4, 0]} isAnimationActive={false}>
+                  <Bar dataKey="value" fill="hsl(var(--primary))" name="Dossiers" isAnimationActive={false}>
                     <LabelList dataKey="value" position="right" className="fill-foreground" fontSize={12} />
                   </Bar>
                 </BarChart>

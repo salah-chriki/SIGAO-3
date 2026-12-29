@@ -45,7 +45,7 @@ Calculé en direct à partir de `globals.css` : si un token change, ce tableau c
 
 | Classe | px / interligne | Usage |
 | --- | --- | --- |
-| `text-xs` | 12 / 16 | Métadonnées, compteurs, surtitre (`uppercase tracking-wide font-medium`). Jamais une donnée de tableau ni une erreur |
+| `text-xs` | 12 / 16 | Métadonnées, compteurs, surtitre (`font-medium`, phrase en minuscules, jamais en capitales). Jamais une donnée de tableau ni une erreur |
 | `text-sm` | 14 / 20 | **Par défaut** : texte, tableaux, champs, boutons, badges, erreurs |
 | `text-base` | 16 / 24 | Texte de lecture, description de page, champs sur téléphone (pas de zoom iOS) |
 | `text-lg` | 18 / 28 | Titre de carte, titre de dialogue |
@@ -65,7 +65,8 @@ Calculé en direct à partir de `globals.css` : si un token change, ce tableau c
 ## Espacement, rayons, élévation, bordures
 
 - **Espacement** : grille de 4 px — `1, 2, 3, 4, 5, 6, 8, 10, 12, 16`. Pas de demi-pas (`1.5`, `2.5`) dans les pages.
-  8 px dans un composant, 16 px entre champs, 24 px entre sections d'une carte, 32 px entre sections de page.
+  8 px dans un composant, 16 px entre champs, 24 px entre sections de page
+  (16 px sur téléphone), 12 px entre l'en-tête d'une carte et son contenu, 4 px entre un titre et son sous-titre.
 - **Rayons** — le rayon suit le **rôle** et la **profondeur**, jamais le goût du moment :
   - `rounded-lg` 12 px : surfaces posées directement sur le fond de page — `Card`, dialogue, bandeau d'état du DAO,
     panneau Action, tuiles et liens cliquables de premier niveau (`/alertes`, tableau de bord).
@@ -75,13 +76,17 @@ Calculé en direct à partir de `globals.css` : si un token change, ce tableau c
   - `rounded-sm` 4 px : petits éléments en ligne — `Badge`, puce de texte (« Lot 1 », « 3 pour vous »), code, case à
     cocher, élément de menu ou d'onglet (dans un conteneur 8 px avec `p-1`), citation dans un encadré 8 px, anneau
     de focus d'un lien texte.
-  - `rounded-full` : avatars, points d'état, interrupteurs, barres de progression et **compteurs numériques**.
+  - `rounded-full` : avatars, points d'état, interrupteurs, barres de progression. Un compteur est un chiffre simple (`tabular-nums`,
+    `text-muted-foreground`), aligné à droite dans une liste ; une étiquette de statut est en `rounded-sm`.
   - Un enfant ne prend jamais un rayon plus grand que son parent. `rounded` seul est interdit (token-lint) : nommez le
     pas.
 - **Ombres** : aucune dans la page (une carte a une bordure de 1 px) · `shadow-sm` pour une carte cliquable
   (`<Card interactive>`) · `shadow-lg` pour les couches flottantes (dialogue, menu, popover, toast). Jamais
   d'ombre au survol.
 - **Bordures** : 1 px partout ; 2 px seulement pour l'état sélectionné. Pas de bande colorée décorative.
+- **Navigation** : fond `bg-nav` (dégradé très léger), élément actif sur `bg-muted` avec l'icône en `text-primary-text`.
+- **Icônes** : Lucide uniquement ; une icône par destination dans `lib/route-icons.ts` (menu, onglets, fil d'Ariane).
+  `IconTile` marque une catégorie de premier niveau ; `tree-item` relie ses éléments imbriqués par un filet.
 
 ## États des composants
 

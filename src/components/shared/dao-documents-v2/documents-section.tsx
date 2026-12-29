@@ -515,7 +515,7 @@ export function DocumentsSection({
             )}
             {shownRequired.length > 0 && (
               <>
-                <h4 className="mb-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+                <h4 className="mb-2 text-xs font-semibold text-muted-foreground">
                   {reader ? 'À lire avant de valider' : 'Pièces requises'}
                 </h4>
                 <ul className="divide-y rounded-md border">
@@ -527,9 +527,7 @@ export function DocumentsSection({
             )}
             {shownOthers.length > 0 && (
               <div className={cn(shownRequired.length > 0 && 'mt-4')}>
-                <h4 className="mb-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-                  Pièces complémentaires
-                </h4>
+                <h4 className="mb-2 text-xs font-semibold text-muted-foreground">Pièces complémentaires</h4>
                 <ul className="divide-y rounded-md border">
                   {shownOthers.map(piece => (
                     <React.Fragment key={piece.category}>{renderSlot(piece)}</React.Fragment>

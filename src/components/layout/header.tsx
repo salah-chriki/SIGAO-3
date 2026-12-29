@@ -2,30 +2,31 @@
 import { TransitionLink } from '@/components/shared/transition-link';
 import { AccountMenu } from '@/components/layout/account-menu';
 import Image from 'next/image';
-import { Users, FolderKanban, AreaChart, LayoutDashboard, Library, Network, Menu, Search, X } from 'lucide-react';
+import { FileText, Menu, Search, X } from 'lucide-react';
 import { usePathname, useRouter } from 'next/navigation';
 import { Input } from '@/components/ui/input';
 import { cn } from '@/lib/utils';
+import { routeIcon } from '@/lib/route-icons';
 import { PAGE_GUTTER, PAGE_WIDTH } from '@/lib/page-frames';
 import { NotificationsPopover } from './notifications-popover';
 import { AlertsPopover } from './alerts-popover';
 import { useAuthStore } from '@/stores/auth-store';
-import { useState, useRef } from 'react';
+import { createElement, useState, useRef } from 'react';
 import { Button } from '@/components/ui/button';
 import { hasUserPermission } from '@/lib/user-permissions';
 
-type NavItem = { href: string; label: string; icon: typeof LayoutDashboard };
+type NavItem = { href: string; label: string };
 
 // One label per route, whatever the role, so users and support staff talk about the same screen (WCAG 3.2.4).
 const NAV = {
-  dashboard: { href: '/dashboard', label: 'Tableau de bord', icon: LayoutDashboard },
-  users: { href: '/users', label: 'Utilisateurs', icon: Users },
-  projects: { href: '/projects-cadres', label: 'Projets', icon: Library },
-  daos: { href: '/daos', label: 'Appels d’offres', icon: FolderKanban },
-  overview: { href: '/overview', label: 'Suivi processus', icon: Network },
-  reports: { href: '/reports', label: 'Rapports', icon: AreaChart },
+  dashboard: { href: '/dashboard', label: 'Tableau de bord' },
+  users: { href: '/users', label: 'Utilisateurs' },
+  projects: { href: '/projects-cadres', label: 'Projets' },
+  daos: { href: '/daos', label: 'Appels d’offres' },
+  overview: { href: '/overview', label: 'Suivi processus' },
+  reports: { href: '/reports', label: 'Rapports' },
   // the bottleneck report, for FunctionalAdmin, who has no « Rapports » (Admin and Consultant reach it from there)
-  bottlenecks: { href: '/reports/goulets', label: 'Délais et goulets', icon: AreaChart },
+  bottlenecks: { href: '/reports/goulets', label: 'Délais et goulets' },
 } satisfies Record<string, NavItem>;
 
 const navItemsByRole: Record<string, NavItem[]> = {
@@ -40,6 +41,14 @@ const navItemsByRole: Record<string, NavItem[]> = {
   SOR: [NAV.dashboard],
   TP: [NAV.dashboard],
 };
+
+/** The destination's icon; in the accent colour on the current section, beside its neutral fill and aria-current. */
+function NavIcon({ href, active, className }: { href: string; active: boolean; className?: string }) {
+  return createElement(routeIcon(href) ?? FileText, {
+    className: cn('size-4 shrink-0', active ? 'text-primary-text' : 'text-muted-foreground', className),
+    'aria-hidden': true,
+  });
+}
 
 /** A section stays highlighted on its detail pages, e.g. "Appels d’offres" on /dao/123. */
 function isActive(href: string, pathname: string): boolean {
@@ -141,12 +150,11 @@ export function Header() {
         aria-current={active ? 'page' : undefined}
         title={item.label}
         className={cn(
-          'flex items-center gap-2 rounded-md border-b-2 border-transparent px-3 py-2 text-sm font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground whitespace-nowrap',
-          active &&
-            'rounded-b-none border-primary bg-primary-subtle text-primary-text hover:bg-primary-subtle hover:text-primary-text'
+          'flex items-center gap-2 whitespace-nowrap rounded-md px-3 py-2 text-sm font-medium text-foreground transition-colors hover:bg-muted-subtle focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
+          active && 'bg-muted hover:bg-muted'
         )}
       >
-        <item.icon className="h-4 w-4" aria-hidden="true" />
+        <NavIcon href={item.href} active={active} />
         <span>{item.label}</span>
       </TransitionLink>
     );
@@ -168,7 +176,7 @@ export function Header() {
             menuButton.current?.focus();
           }
         }}
-        className="sticky top-0 z-40 border-b bg-card backdrop-blur supports-[backdrop-filter]:bg-card no-print"
+        className="sticky top-0 z-40 border-b bg-nav no-print"
       >
         <div className={cn(PAGE_WIDTH, PAGE_GUTTER, 'flex h-16 items-center gap-2 sm:gap-4')}>
           <TransitionLink
@@ -235,7 +243,7 @@ export function Header() {
             id="mobile-navigation"
             aria-label="Navigation principale"
             className={cn(
-              'max-h-[calc(100dvh-4rem)] overflow-y-auto border-t bg-muted-subtle px-4 py-2',
+              'max-h-[calc(100dvh-4rem)] overflow-y-auto border-t bg-nav px-4 py-2',
               manyItems ? 'xl:hidden' : 'lg:hidden'
             )}
           >
@@ -249,11 +257,11 @@ export function Header() {
                     onClick={() => setIsMobileMenuOpen(false)}
                     aria-current={active ? 'page' : undefined}
                     className={cn(
-                      'flex items-center gap-3 rounded-md border-l-2 border-transparent px-3 py-3 text-base font-medium text-muted-foreground transition-colors hover:bg-card hover:text-foreground',
-                      active && 'rounded-l-none border-primary bg-card text-primary-text shadow-sm'
+                      'flex items-center gap-3 rounded-md px-3 py-3 text-base font-medium text-foreground transition-colors hover:bg-muted-subtle focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
+                      active && 'bg-muted hover:bg-muted'
                     )}
                   >
-                    <item.icon className="h-5 w-5" aria-hidden="true" />
+                    <NavIcon href={item.href} active={active} className="size-5" />
                     {item.label}
                   </TransitionLink>
                 );

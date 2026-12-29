@@ -3,7 +3,8 @@
 import * as React from 'react';
 import { useDocumentTitle } from '@/hooks/use-document-title';
 import Link from 'next/link';
-import { ArrowLeft, ChevronRight } from 'lucide-react';
+import { ArrowLeft, ChevronRight, type LucideIcon } from 'lucide-react';
+import { routeIcon } from '@/lib/route-icons';
 import { cn } from '@/lib/utils';
 import { Button } from './button';
 
@@ -11,6 +12,8 @@ export interface Breadcrumb {
   label: string;
   /** Omit on the current page (the last crumb). */
   href?: string;
+  /** Defaults to the destination's icon (lib/route-icons); pass one for the current page. */
+  icon?: LucideIcon;
 }
 
 export interface PageHeaderProps {
@@ -55,26 +58,30 @@ export function PageHeader({
   // Every tab used to be named « SIGAO »: with several dossiers open, or in the history, they couldn't be told apart
   useDocumentTitle(documentTitle === undefined ? (typeof title === 'string' ? title : null) : documentTitle);
   return (
-    <div className={cn('min-w-0 space-y-3', className)}>
+    <div className={cn('min-w-0 space-y-2', className)}>
       {breadcrumbs && breadcrumbs.length > 0 && (
         <nav aria-label="Fil d’Ariane">
           <ol className="flex flex-wrap items-center gap-1 text-sm text-muted-foreground">
             {breadcrumbs.map((crumb, index) => {
               const isLast = index === breadcrumbs.length - 1;
+              const icon = crumb.icon ?? (crumb.href ? routeIcon(crumb.href) : undefined);
+              const iconElement = icon && React.createElement(icon, { className: 'size-4 shrink-0', 'aria-hidden': true });
               return (
                 <li key={`${crumb.label}-${index}`} className="flex items-center gap-1">
                   {crumb.href && !isLast ? (
                     <Link
                       href={crumb.href}
-                      className="rounded-sm underline-offset-4 hover:text-foreground hover:underline"
+                      className="inline-flex items-center gap-1 rounded-sm underline-offset-4 hover:text-foreground hover:underline"
                     >
+                      {iconElement}
                       {crumb.label}
                     </Link>
                   ) : (
                     <span
                       aria-current={isLast ? 'page' : undefined}
-                      className={cn(isLast && 'font-medium text-foreground')}
+                      className={cn('inline-flex items-center gap-1', isLast && 'font-medium text-foreground')}
                     >
+                      {iconElement}
                       {crumb.label}
                     </span>
                   )}

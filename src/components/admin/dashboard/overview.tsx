@@ -12,6 +12,7 @@ import {
   OverviewFiguresSkeleton,
 } from '@/components/ui/loading-skeletons';
 import { LoadError } from '@/components/shared/load-error';
+import { PAGE_STACK } from '@/lib/page-frames';
 import { useSupervision } from './supervision-context';
 
 // Dynamic imports: recharts stays out of the first load
@@ -100,18 +101,18 @@ ${historyAttempt}`;
   }, []);
 
   return (
-    <div className="space-y-6">
+    <div className={PAGE_STACK}>
       {kpisError ? (
         <LoadError title="Les chiffres n’ont pas pu être chargés" onRetry={() => setKpisAttempt(n => n + 1)} />
       ) : !projects ? (
         // The charts keep their 3 / 2 columns while loading, so nothing reflows when they arrive
-        <LoadingRegion label="Chargement des chiffres" className="space-y-6">
+        <LoadingRegion label="Chargement des chiffres" className={PAGE_STACK}>
           <OverviewFiguresSkeleton />
         </LoadingRegion>
       ) : (
         <>
           <DashboardKpis projects={projects} tasks={tasks} />
-          <div className="grid gap-6 lg:grid-cols-5">
+          <div className="grid gap-4 lg:grid-cols-5">
             <div className="min-w-0 lg:col-span-3">
               <ProjectsByStageChart projects={projects} />
             </div>

@@ -10,6 +10,10 @@
     --card: 0 0% 100%; /* white */
     --card-foreground: 224 71.4% 4.1%; /* deep-navy */
 
+    /* Navigation surface: a gradient of under 3 % (bg-nav) */
+    --nav-from: 0 0% 100%;
+    --nav-to: 220 40% 97.5%;
+
     --popover: 0 0% 100%;
     --popover-foreground: 224 71.4% 4.1%;
 
@@ -79,6 +83,8 @@
     /* Cards and popovers sit one step above the page (they were identical to it, so a card had no edge but its border) */
     --card: 224 55% 8%;
     --card-foreground: 220 60% 99%;
+    --nav-from: 224 55% 9%;
+    --nav-to: 224 60% 6%;
     --popover: 224 55% 8%;
     --popover-foreground: 220 60% 99%;
     --primary: 202 100% 34%;
@@ -233,6 +239,37 @@
     .scrollbar-themed::-webkit-scrollbar-thumb:active {
       background-color: hsl(var(--muted-foreground));
     }
+  }
+
+  /*
+   * Nested items under a parent icon or marker: a hairline down from the parent and a tick to each item.
+   * --tree-x: the parent icon's centre; --tree-y: where the tick meets the item (its icon's centre).
+   */
+  .tree-item {
+    position: relative;
+    padding-left: calc(var(--tree-x, 0.625rem) + 1.125rem);
+  }
+  .tree-item::before,
+  .tree-item::after {
+    content: '';
+    position: absolute;
+    left: var(--tree-x, 0.625rem);
+    border-color: hsl(var(--border));
+    pointer-events: none;
+  }
+  .tree-item::before {
+    top: 0;
+    bottom: 0;
+    border-left-width: 1px;
+  }
+  .tree-item:last-child::before {
+    bottom: auto;
+    height: var(--tree-y, 50%);
+  }
+  .tree-item::after {
+    top: var(--tree-y, 50%);
+    width: 0.75rem;
+    border-top-width: 1px;
   }
 
   /*

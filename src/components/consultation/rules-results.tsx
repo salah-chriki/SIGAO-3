@@ -48,63 +48,61 @@ export function RulesResults({ rules, questionnaire }: { rules: RuleQuestionResu
             </CardHeader>
             {rule.respondents > 0 && (
               <CardContent className="space-y-4">
-                <div className="overflow-x-auto">
-                  {rule.type === 'number' ? (
-                    <Table>
-                      <TableHeader>
-                        <TableRow>
-                          <TableHead>Service</TableHead>
-                          <TableHead className="text-right">Réponses</TableHead>
-                          <TableHead className="text-right">Médiane (jours ouvrés)</TableHead>
-                          <TableHead className="text-right">Min.</TableHead>
-                          <TableHead className="text-right">Max.</TableHead>
+                {rule.type === 'number' ? (
+                  <Table containerClassName="rounded-md border" scrollLabel={rule.label}>
+                    <TableHeader>
+                      <TableRow>
+                        <TableHead>Service</TableHead>
+                        <TableHead className="text-right">Réponses</TableHead>
+                        <TableHead className="text-right">Médiane (jours ouvrés)</TableHead>
+                        <TableHead className="text-right">Min.</TableHead>
+                        <TableHead className="text-right">Max.</TableHead>
+                      </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                      {Object.entries(rule.numbers).map(([service, values]) => (
+                        <TableRow key={service}>
+                          <TableCell>{serviceLabel(service)}</TableCell>
+                          <TableCell className="text-right">{values.length}</TableCell>
+                          <TableCell className="text-right">{median(values).toLocaleString('fr-FR')}</TableCell>
+                          <TableCell className="text-right">{Math.min(...values)}</TableCell>
+                          <TableCell className="text-right">{Math.max(...values)}</TableCell>
                         </TableRow>
-                      </TableHeader>
-                      <TableBody>
-                        {Object.entries(rule.numbers).map(([service, values]) => (
-                          <TableRow key={service}>
-                            <TableCell>{serviceLabel(service)}</TableCell>
-                            <TableCell className="text-right">{values.length}</TableCell>
-                            <TableCell className="text-right">{median(values).toLocaleString('fr-FR')}</TableCell>
-                            <TableCell className="text-right">{Math.min(...values)}</TableCell>
-                            <TableCell className="text-right">{Math.max(...values)}</TableCell>
+                      ))}
+                    </TableBody>
+                  </Table>
+                ) : (
+                  <Table containerClassName="rounded-md border" scrollLabel={rule.label}>
+                    <TableHeader>
+                      <TableRow>
+                        <TableHead>Réponse</TableHead>
+                        {services.map(s => (
+                          <TableHead key={s} className="text-right">
+                            {serviceLabel(s)}
+                          </TableHead>
+                        ))}
+                        <TableHead className="text-right">Total</TableHead>
+                      </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                      {(question?.options ?? [])
+                        .filter(o => rule.counts[o.value])
+                        .map(o => (
+                          <TableRow key={o.value}>
+                            <TableCell>{o.label}</TableCell>
+                            {services.map(s => (
+                              <TableCell key={s} className="text-right">
+                                {rule.counts[o.value]?.[s] ?? 0}
+                              </TableCell>
+                            ))}
+                            <TableCell className="text-right font-medium">
+                              {Object.values(rule.counts[o.value]).reduce((a, b) => a + b, 0)}
+                            </TableCell>
                           </TableRow>
                         ))}
-                      </TableBody>
-                    </Table>
-                  ) : (
-                    <Table>
-                      <TableHeader>
-                        <TableRow>
-                          <TableHead>Réponse</TableHead>
-                          {services.map(s => (
-                            <TableHead key={s} className="text-right">
-                              {serviceLabel(s)}
-                            </TableHead>
-                          ))}
-                          <TableHead className="text-right">Total</TableHead>
-                        </TableRow>
-                      </TableHeader>
-                      <TableBody>
-                        {(question?.options ?? [])
-                          .filter(o => rule.counts[o.value])
-                          .map(o => (
-                            <TableRow key={o.value}>
-                              <TableCell>{o.label}</TableCell>
-                              {services.map(s => (
-                                <TableCell key={s} className="text-right">
-                                  {rule.counts[o.value]?.[s] ?? 0}
-                                </TableCell>
-                              ))}
-                              <TableCell className="text-right font-medium">
-                                {Object.values(rule.counts[o.value]).reduce((a, b) => a + b, 0)}
-                              </TableCell>
-                            </TableRow>
-                          ))}
-                      </TableBody>
-                    </Table>
-                  )}
-                </div>
+                    </TableBody>
+                  </Table>
+                )}
                 {rule.texts.length > 0 && (
                   <div className="space-y-2">
                     <p className="text-sm font-medium">Précisions données</p>

@@ -104,7 +104,7 @@ describe('/projects-cadres paging', () => {
     expect(identifiers()[0]).toBe('PM-001');
     expect(screen.getByText('1–20 sur 45')).toBeInTheDocument();
     expect(screen.getByRole('heading', { level: 1, name: /Projets/ })).toBeInTheDocument();
-    expect(screen.getByText('(45)')).toBeInTheDocument();
+    expect(screen.getByText('45')).toBeInTheDocument();
     expect(backend.pageQueries[0]).toEqual({ page: '1', pageSize: '20' });
   });
 
@@ -148,7 +148,7 @@ describe('/projects-cadres paging', () => {
     await user.click(screen.getByRole('combobox', { name: 'Priorité' }));
     await user.click(await screen.findByRole('option', { name: 'Faible' }));
     await waitFor(() => expect(backend.pageQueries.at(-1)).toMatchObject({ priority: 'Faible', page: '1' }));
-    await waitFor(() => expect(screen.getByText('(22)')).toBeInTheDocument());
+    await waitFor(() => expect(screen.getByText('22')).toBeInTheDocument());
     expect(window.location.search).toBe('?priorite=Faible');
   });
 

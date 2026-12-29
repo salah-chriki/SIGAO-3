@@ -118,7 +118,7 @@ describe('/users paging', () => {
     expect(names()[0]).toBe('Utilisateur 01');
     expect(screen.getByText('1–20 sur 45')).toBeInTheDocument();
     expect(screen.getByRole('heading', { level: 1, name: /Utilisateurs/ })).toBeInTheDocument();
-    expect(screen.getByText('(45)')).toBeInTheDocument();
+    expect(screen.getByText('45')).toBeInTheDocument();
     expect(backend.pageQueries[0]).toEqual({ page: '1', pageSize: '20' });
   });
 
@@ -164,7 +164,7 @@ describe('/users paging', () => {
     await user.click(screen.getByRole('combobox', { name: 'Rôle' }));
     await user.click(await screen.findByRole('option', { name: 'ST' }));
     await waitFor(() => expect(backend.pageQueries.at(-1)).toMatchObject({ role: 'ST', page: '1' }));
-    await waitFor(() => expect(screen.getByText('(23)')).toBeInTheDocument());
+    await waitFor(() => expect(screen.getByText('23')).toBeInTheDocument());
     expect(window.location.search).toBe('?role=ST');
   });
 

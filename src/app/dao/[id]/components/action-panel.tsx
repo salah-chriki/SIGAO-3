@@ -138,7 +138,7 @@ export function ActionPanel({
 
   if (!aside) return card;
   return (
-    <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(28rem,40rem)]">
+    <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(28rem,40rem)]">
       {card}
       {/* Narrow screens stack them: what to read comes first, so the disabled decision below already has its reason */}
       <div className="order-first min-w-0 lg:order-none">{aside}</div>

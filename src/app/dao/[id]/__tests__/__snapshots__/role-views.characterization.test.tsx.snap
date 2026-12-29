@@ -218,7 +218,7 @@ exports[`Admin view > names the responsible actor per contracting market 1`] = `
   [DaoDetails.onOpenDocuments]
   children:
 Action en attente
-Le projet est en attente de signature(s) technique(s). Le projet est en attente des actions de contractualisation.
+Le projet est en attente de signature technique. Le projet est en attente des actions de contractualisation.
 Responsable: ST, SM"
 `;
 
@@ -369,7 +369,7 @@ exports[`CE view > Actions tab at CONTRACTING 1`] = `
 ## Action
 Aucune action pour vous
 ### Rien à faire pour vous à cette étape
-En ce moment Service technique : signer le(s) contrat(s) (signature technique) . Service des marchés : enregistrer la signature du titulaire .
+En ce moment Service technique : signer les contrats (signature technique) . Service des marchés : enregistrer la signature du titulaire .
 Votre prochaine intervention Aucune autre intervention n’est prévue pour vous sur ce dossier.
 [button: Consulter le dossier]
 [button: Voir l’échéancier]
@@ -586,7 +586,7 @@ exports[`CE view > the other tabs, and what they hand to the shared components 1
   "Action": "## Action
 Aucune action pour vous
 ### Rien à faire pour vous à cette étape
-En ce moment Service technique : signer le(s) contrat(s) (signature technique) . Service des marchés : enregistrer la signature du titulaire .
+En ce moment Service technique : signer les contrats (signature technique) . Service des marchés : enregistrer la signature du titulaire .
 Votre prochaine intervention Aucune autre intervention n’est prévue pour vous sur ce dossier.
 [button: Consulter le dossier]
 [button: Voir l’échéancier]
@@ -625,7 +625,7 @@ exports[`SB actions > a market signed and approved, not yet budget-approved, sho
 Chaque marché ci-dessous est signé et approuvé : engagez son budget ou rejetez-le avec un motif.
 M-001/2026
 Chambres froides A
-Attributaire(s) : Alpha 1
+Attributaires : Alpha 1
 Montant attribué : 180 000,00 MAD
 [button: Rejeter]
 [button: Approuver]
@@ -803,7 +803,7 @@ exports[`SB view > Actions tab at CONTRACTING 1`] = `
 ## Action
 Aucune action pour vous
 ### Rien à faire pour vous à cette étape
-En ce moment Service technique : signer le(s) contrat(s) (signature technique) . Service des marchés : enregistrer la signature du titulaire .
+En ce moment Service technique : signer les contrats (signature technique) . Service des marchés : enregistrer la signature du titulaire .
 Votre prochaine intervention Plus tard à cette étape : approuver l’engagement budgétaire des marchés . Vous serez notifié quand ce sera à vous.
 [button: Consulter le dossier]
 [button: Voir l’échéancier]
@@ -987,7 +987,7 @@ Aucune action pour vous
 ### Rien à faire pour vous à cette étape
 Votre dernière action : DAO soumis pour examen SM , le 3 février 2026
 En ce moment Contrôleur d’État : examiner et valider le DAO .
-Votre prochaine intervention À l’étape « Contractualisation » : signer le(s) marché(s) (signature technique) . Vous serez notifié quand ce sera à vous.
+Votre prochaine intervention À l’étape « Contractualisation » : signer les marchés (signature technique) . Vous serez notifié quand ce sera à vous.
 [button: Consulter le dossier]
 [button: Voir l’échéancier]
 [link: Mes autres tâches]"
@@ -998,7 +998,7 @@ exports[`SB view > the other tabs, and what they hand to the shared components 1
   "Action": "## Action
 Aucune action pour vous
 ### Rien à faire pour vous à cette étape
-En ce moment Service technique : signer le(s) contrat(s) (signature technique) . Service des marchés : enregistrer la signature du titulaire .
+En ce moment Service technique : signer les contrats (signature technique) . Service des marchés : enregistrer la signature du titulaire .
 Votre prochaine intervention Plus tard à cette étape : approuver l’engagement budgétaire des marchés . Vous serez notifié quand ce sera à vous.
 [button: Consulter le dossier]
 [button: Voir l’échéancier]
@@ -1161,7 +1161,7 @@ exports[`SOR view > Actions tab at CONTRACTING 1`] = `
 ## Action
 Aucune action pour vous
 ### Rien à faire pour vous à cette étape
-En ce moment Service technique : signer le(s) contrat(s) (signature technique) . Service des marchés : enregistrer la signature du titulaire .
+En ce moment Service technique : signer les contrats (signature technique) . Service des marchés : enregistrer la signature du titulaire .
 Votre prochaine intervention Aucune autre intervention n’est prévue pour vous sur ce dossier.
 [button: Consulter le dossier]
 [button: Voir l’échéancier]"
@@ -1312,7 +1312,7 @@ Aucune action pour vous
 ### Rien à faire pour vous à cette étape
 Votre dernière action : DAO soumis pour examen SM , le 3 février 2026
 En ce moment Contrôleur d’État : examiner et valider le DAO .
-Votre prochaine intervention À l’étape « Contractualisation » : signer le(s) marché(s) (signature technique) . Vous serez notifié quand ce sera à vous.
+Votre prochaine intervention À l’étape « Contractualisation » : signer les marchés (signature technique) . Vous serez notifié quand ce sera à vous.
 [button: Consulter le dossier]
 [button: Voir l’échéancier]
 [link: Mes autres tâches]"
@@ -1323,7 +1323,7 @@ exports[`SOR view > the other tabs, and what they hand to the shared components 
   "Action": "## Action
 Aucune action pour vous
 ### Rien à faire pour vous à cette étape
-En ce moment Service technique : signer le(s) contrat(s) (signature technique) . Service des marchés : enregistrer la signature du titulaire .
+En ce moment Service technique : signer les contrats (signature technique) . Service des marchés : enregistrer la signature du titulaire .
 Votre prochaine intervention Aucune autre intervention n’est prévue pour vous sur ce dossier.
 [button: Consulter le dossier]
 [button: Voir l’échéancier]",
@@ -1484,7 +1484,7 @@ exports[`TP view > Actions tab at CONTRACTING 1`] = `
 ## Action
 Aucune action pour vous
 ### Rien à faire pour vous à cette étape
-En ce moment Service technique : signer le(s) contrat(s) (signature technique) . Service des marchés : enregistrer la signature du titulaire .
+En ce moment Service technique : signer les contrats (signature technique) . Service des marchés : enregistrer la signature du titulaire .
 Votre prochaine intervention Aucune autre intervention n’est prévue pour vous sur ce dossier.
 [button: Consulter le dossier]
 [button: Voir l’échéancier]"
@@ -1635,7 +1635,7 @@ Aucune action pour vous
 ### Rien à faire pour vous à cette étape
 Votre dernière action : DAO soumis pour examen SM , le 3 février 2026
 En ce moment Contrôleur d’État : examiner et valider le DAO .
-Votre prochaine intervention À l’étape « Contractualisation » : signer le(s) marché(s) (signature technique) . Vous serez notifié quand ce sera à vous.
+Votre prochaine intervention À l’étape « Contractualisation » : signer les marchés (signature technique) . Vous serez notifié quand ce sera à vous.
 [button: Consulter le dossier]
 [button: Voir l’échéancier]
 [link: Mes autres tâches]"
@@ -1646,7 +1646,7 @@ exports[`TP view > the other tabs, and what they hand to the shared components 1
   "Action": "## Action
 Aucune action pour vous
 ### Rien à faire pour vous à cette étape
-En ce moment Service technique : signer le(s) contrat(s) (signature technique) . Service des marchés : enregistrer la signature du titulaire .
+En ce moment Service technique : signer les contrats (signature technique) . Service des marchés : enregistrer la signature du titulaire .
 Votre prochaine intervention Aucune autre intervention n’est prévue pour vous sur ce dossier.
 [button: Consulter le dossier]
 [button: Voir l’échéancier]",

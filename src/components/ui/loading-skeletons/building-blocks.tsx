@@ -56,9 +56,9 @@ export function PageHeaderSkeleton({
     </div>
   );
   if (!breadcrumbs) return header;
-  // PageHeader's space-y-3 between the breadcrumb line (text-sm, 20 px) and the title row
+  // PageHeader's space-y-2 between the breadcrumb line (text-sm, 20 px) and the title row
   return (
-    <div className={cn('space-y-3', className)}>
+    <div className={cn('space-y-2', className)}>
       <Skeleton className="my-0.5 h-4 w-48 rounded-full" />
       {header}
     </div>
@@ -173,7 +173,7 @@ export function RowCardSkeleton() {
     <div className="space-y-2 rounded-md border p-4">
       <div className="flex items-start justify-between gap-2">
         <Skeleton className="my-1 h-4 w-28 rounded-full" />
-        <Skeleton className="h-6 w-20 rounded-full" />
+        <Skeleton className="h-6 w-20 rounded-sm" />
       </div>
       <Skeleton className="my-0.5 h-4 w-full max-w-xs rounded-full" />
       <Skeleton className="my-0.5 h-4 w-40 rounded-full" />
@@ -222,7 +222,7 @@ export function TableSkeleton({
                   return (
                     <TableCell key={i} className={col.className}>
                       {col.badge ? (
-                        <Skeleton className={cn('h-6 w-20 rounded-full', bar)} />
+                        <Skeleton className={cn('h-6 w-20 rounded-sm', bar)} />
                       ) : col.twoLines ? (
                         <div className="space-y-1">
                           <Skeleton className={cn('my-0.5 h-4 rounded-full', width, bar)} />
@@ -247,7 +247,7 @@ export function TableSkeleton({
 export function FormSkeleton({ fields = 5, columns = 1 }: { fields?: number; columns?: 1 | 2 }) {
   return (
     <div className="space-y-6">
-      <div className={cn('grid gap-6', columns === 2 && 'md:grid-cols-2')}>
+      <div className={cn('grid gap-4', columns === 2 && 'md:grid-cols-2')}>
         {Array.from({ length: fields }).map((_, i) => (
           <div key={i} className="space-y-2">
             <LabelSkeleton className="w-28" />
@@ -269,7 +269,7 @@ export function KpiGridSkeleton({ count = 4 }: { count?: number }) {
     <div className={cn('grid gap-4 md:grid-cols-2', count === 3 ? 'lg:grid-cols-3' : 'lg:grid-cols-4')}>
       {Array.from({ length: count }).map((_, i) => (
         <Card key={i}>
-          <CardHeader className="flex flex-row items-center justify-between gap-2 pb-2">
+          <CardHeader className="flex flex-row items-center justify-between gap-2 pb-1 sm:pb-1">
             <Skeleton className="my-0.5 h-4 w-28 rounded-full" />
             <Skeleton className="size-4 shrink-0" />
           </CardHeader>
@@ -352,7 +352,7 @@ export function DocumentRowsSkeleton({ count = 5 }: { count?: number }) {
             </div>
           </div>
           <div className="flex items-center gap-2">
-            <Skeleton className="hidden h-5 w-16 rounded-full sm:block" />
+            <Skeleton className="hidden h-5 w-16 rounded-sm sm:block" />
             <Skeleton className="size-8 rounded-full" />
           </div>
         </div>

@@ -390,4 +390,6 @@ export interface ProjectKpis {
   directionId: string;
   estimatedBudget: number;
   revisionsCount: number;
+  /** Absent from an API older than the field */
+  createdAt?: string;
 }

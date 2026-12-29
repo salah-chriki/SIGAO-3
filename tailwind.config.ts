@@ -52,16 +52,23 @@ export default {
         '3xl': '2036px',
       },
       spacing: {
-        '18': '4.5rem', // 72 px page gutter on very wide screens
+        '15': '3.75rem', // 60 px page gutter on very wide screens
+        '18': '4.5rem', // 72 px: page-size and zoom controls
         '144': '36rem', // 576 px: kanban column height
       },
       maxWidth: {
         page: '2036px',
       },
+      backgroundImage: {
+        // the navigation surface (header, mobile menu): barely darker at the bottom
+        nav: 'linear-gradient(to bottom, hsl(var(--nav-from)), hsl(var(--nav-to)))',
+      },
       fontFamily: {
         body: ['var(--font-inter)', 'sans-serif'],
         headline: ['var(--font-inter)', 'sans-serif'],
         code: ['var(--font-jetbrains-mono)', 'monospace'],
+        // font-mono used to fall back to the system's monospace while JetBrains Mono was loaded for nothing
+        mono: ['var(--font-jetbrains-mono)', 'monospace'],
       },
       colors: {
         border: 'hsl(var(--border))',

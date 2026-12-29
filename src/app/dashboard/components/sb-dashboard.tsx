@@ -107,10 +107,10 @@ export default function SbDashboard(_props: SbDashboardProps) {
   return (
     <section aria-labelledby="sb-engagements">
       <Card>
-        <CardHeader className="space-y-2">
+        <CardHeader>
           <h2 id="sb-engagements" className="text-xl font-semibold tracking-tight">
             Marchés en attente d’engagement budgétaire{' '}
-            <span className="font-normal text-muted-foreground">({engagements.length})</span>
+            <span className="font-normal text-muted-foreground">{engagements.length}</span>
           </h2>
           <CardDescription>
             Un marché par ligne, signé par le titulaire et le ST et approuvé par le SM.

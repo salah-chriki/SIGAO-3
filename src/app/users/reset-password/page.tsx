@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useEffect } from 'react';
+import { KeyRound } from 'lucide-react';
 import { AdminPasswordResetForm } from '@/components/admin/admin-password-reset-form';
 import { useAuthStore } from '@/stores/auth-store';
 import { categorizeError } from '@/lib/error-handling';
@@ -49,7 +50,10 @@ function AdminPasswordResetPage() {
   const header = (
     <PageHeader
       back={{ href: '/users', label: 'Retour aux utilisateurs' }}
-      breadcrumbs={[{ label: 'Utilisateurs', href: '/users' }, { label: 'Réinitialiser un mot de passe' }]}
+      breadcrumbs={[
+        { label: 'Utilisateurs', href: '/users' },
+        { label: 'Réinitialiser un mot de passe', icon: KeyRound },
+      ]}
       title="Réinitialiser un mot de passe"
       description="Choisissez un utilisateur et saisissez son nouveau mot de passe. Les comptes administrateurs ne sont pas proposés."
     />

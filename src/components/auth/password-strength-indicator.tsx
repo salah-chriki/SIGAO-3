@@ -38,7 +38,7 @@ export function PasswordRequirements({ password, id, className }: PasswordRequir
               {ok ? (
                 <Check className="size-4 shrink-0" aria-hidden="true" />
               ) : (
-                <Circle className="size-4 shrink-0" strokeWidth={1.5} aria-hidden="true" />
+                <Circle className="size-4 shrink-0" aria-hidden="true" />
               )}
               <span>
                 {rule.label}

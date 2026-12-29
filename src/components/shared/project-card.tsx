@@ -5,6 +5,7 @@ import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle }
 import { Badge } from '@/components/ui/badge';
 import type { Project } from '@/lib/types';
 import { cn } from '@/lib/utils';
+import { Reference } from './dao-table-cells';
 import { LifecycleTracker } from './lifecycle-tracker';
 import { isContracted } from '@/lib/dao-follow-up';
 import { Banknote, Calendar, UserCheck, Layers } from 'lucide-react';
@@ -29,8 +30,8 @@ export const ProjectCard = React.memo(function ProjectCard({ project, highlight 
   const directionAbbrMap = useMemo(() => new Map(directions.map(d => [d.id, d.abbreviation])), [directions]);
   const divisionAbbrMap = useMemo(() => new Map(divisions.map(d => [d.id, d.abbreviation])), [divisions]);
 
-  const directionAbbr = directionAbbrMap.get(project.directionId) || project.directionId;
-  const divisionAbbr = divisionAbbrMap.get(project.divisionId) || project.divisionId;
+  const directionAbbr = directionAbbrMap.get(project.directionId) || '—';
+  const divisionAbbr = divisionAbbrMap.get(project.divisionId) || '—';
 
   // Who must act next: the same rules as the "Mes tâches" inbox, so the card and the inbox never disagree
   const waitingOn = useMemo(() => rolesWaitedOn(project), [project]);
@@ -45,7 +46,7 @@ export const ProjectCard = React.memo(function ProjectCard({ project, highlight 
       >
         <CardHeader className="flex-shrink-0">
           {project.dao.reference && (
-            <p className="text-xs font-mono text-muted-foreground break-words">{project.dao.reference}</p>
+            <Reference value={project.dao.reference} className="text-xs text-muted-foreground" />
           )}
           <CardTitle className="line-clamp-2" title={title}>
             {title}
@@ -98,7 +99,7 @@ export const ProjectCard = React.memo(function ProjectCard({ project, highlight 
         </CardContent>
         <CardFooter>
           <Badge variant="secondary">
-            {directionAbbr} &gt; {divisionAbbr}
+            {directionAbbr} · {divisionAbbr}
           </Badge>
         </CardFooter>
       </Card>

@@ -2,7 +2,17 @@
 
 import { Suspense, useMemo, useState } from 'react';
 import { format, parseISO } from 'date-fns';
-import { RefreshCw, ShieldCheck } from 'lucide-react';
+import {
+  CalendarClock,
+  CalendarX2,
+  CircleSlash,
+  FileWarning,
+  Hourglass,
+  RefreshCw,
+  ShieldCheck,
+  type LucideIcon,
+} from 'lucide-react';
+import { IconTile, type IconTileTone } from '@/components/ui/icon-tile';
 import { withAuth } from '@/hooks/withAuth';
 import { useUrlFilters, ANY } from '@/hooks/use-url-filters';
 import { useAuthStore } from '@/stores/auth-store';
@@ -51,6 +61,14 @@ const ROLE_ORDER: UserRole[] = ['ST', 'SM', 'CE', 'SB', 'Admin', 'FunctionalAdmi
  */
 const ALERT_PAGE = 50;
 
+const CATEGORY_TILES: Record<AlertCategory, { icon: LucideIcon; tone: IconTileTone }> = {
+  overdue: { icon: CalendarX2, tone: 'destructive' },
+  workflow: { icon: CircleSlash, tone: 'destructive' },
+  deadline: { icon: CalendarClock, tone: 'primary' },
+  action: { icon: Hourglass, tone: 'warning' },
+  document: { icon: FileWarning, tone: 'neutral' },
+};
+
 /** The five kinds of alert as filter buttons, each with its count: the page's summary. */
 function CategoryTiles({
   counts,
@@ -78,7 +96,10 @@ function CategoryTiles({
                 selected && 'border-primary bg-primary-subtle hover:bg-primary-subtle'
               )}
             >
-              <span className="text-2xl font-semibold tabular-nums">{count}</span>
+              <span className="flex w-full items-start justify-between gap-2">
+                <span className="text-2xl font-semibold tabular-nums">{count}</span>
+                <IconTile {...CATEGORY_TILES[category]} />
+              </span>
               <span className="text-sm font-medium">{CATEGORY_LABELS[category]}</span>
               <span className="text-xs text-muted-foreground">{CATEGORY_DESCRIPTIONS[category]}</span>
             </button>
@@ -114,7 +135,7 @@ function AlertsPage() {
   const directionOptions = useMemo(
     () =>
       [...new Set(alerts.map(a => a.directionId).filter(Boolean))]
-        .map(id => ({ id, label: directionNames.get(id) ?? id }))
+        .map(id => ({ id, label: directionNames.get(id) ?? 'Direction inconnue' }))
         .sort((a, b) => a.label.localeCompare(b.label, 'fr')),
     [alerts, directionNames]
   );
@@ -264,7 +285,7 @@ function AlertsPage() {
                       ? directionOptions
                       : [
                           ...directionOptions,
-                          { id: values.direction, label: directionNames.get(values.direction) ?? values.direction },
+                          { id: values.direction, label: directionNames.get(values.direction) ?? 'Direction inconnue' },
                         ]
                     ).map(d => (
                       <SelectItem key={d.id} value={d.id}>
@@ -288,7 +309,7 @@ function AlertsPage() {
                 noMatchDescription="Aucune alerte ne correspond à ces filtres."
               />
             ) : (
-              <div className="space-y-8">
+              <div className="space-y-6">
                 {bySeverity
                   .filter(group => group.items.length > 0)
                   .map(group => (
@@ -324,11 +345,11 @@ function AlertGroup({
   const remaining = items.length - shown;
   const next = Math.min(ALERT_PAGE, remaining);
   return (
-    <section aria-labelledby={headingId} className="space-y-3">
+    <section aria-labelledby={headingId} className="space-y-2">
       <h2 id={headingId} className="flex items-center gap-2 text-lg font-semibold">
         <Icon className={cn('size-5', SEVERITY_STYLES[severity].iconClass)} aria-hidden="true" />
         {SEVERITY_LABELS[severity]}
-        <span className="text-sm font-normal tabular-nums text-muted-foreground">({items.length})</span>
+        <span className="text-sm font-normal tabular-nums text-muted-foreground">{items.length}</span>
       </h2>
       <ul className="space-y-2">
         {items.slice(0, shown).map(alert => (

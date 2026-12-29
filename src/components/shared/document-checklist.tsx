@@ -56,7 +56,7 @@ export function DocumentChecklist({
   }
 
   return (
-    <Card className={cn('bg-muted border-border shadow-sm overflow-hidden', className)}>
+    <Card className={cn('bg-muted-subtle overflow-hidden', className)}>
       <div className="px-4 py-3 border-b bg-card flex items-center justify-between">
         <h3 className="text-sm font-semibold flex items-center gap-2 text-muted-foreground">
           {isComplete ? (
@@ -66,7 +66,7 @@ export function DocumentChecklist({
           )}
           Documents requis pour cette étape
         </h3>
-        <span className="text-xs font-medium text-muted-foreground bg-muted px-2 py-1 rounded-full">
+        <span className="text-xs tabular-nums text-muted-foreground">
           {completedCount}/{checklistItems.length}
         </span>
       </div>
@@ -90,10 +90,10 @@ export function DocumentChecklist({
               {item.category}
             </span>
 
-            <span className="text-xs font-medium uppercase tracking-wide">
+            <span className="text-xs font-medium">
               {item.status === 'completed' && 'OK'}
-              {item.status === 'pending' && 'À LIRE'}
-              {item.status === 'missing' && 'MANQUANT'}
+              {item.status === 'pending' && 'À lire'}
+              {item.status === 'missing' && 'Manquant'}
             </span>
           </div>
         ))}

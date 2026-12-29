@@ -130,14 +130,17 @@ function ProjectCadreDetailPage() {
   }
 
   const canCreateDao = user.role === 'ST' || user.role === 'Admin';
-  const directionName = directionMap.get(projectMaster.directionId) || projectMaster.directionId;
-  const divisionName = divisionMap.get(projectMaster.divisionId) || projectMaster.divisionId;
+  const directionName = directionMap.get(projectMaster.directionId) || '—';
+  const divisionName = divisionMap.get(projectMaster.divisionId) || '—';
 
   return (
     <div className={PAGE_STACK}>
       <PageHeader
         back={{ href: '/projects-cadres', label: 'Retour aux projets' }}
-        breadcrumbs={[{ label: 'Projets', href: '/projects-cadres' }, { label: projectMaster.identifier || 'Projet' }]}
+        breadcrumbs={[
+          { label: 'Projets', href: '/projects-cadres' },
+          { label: projectMaster.title || 'Projet', icon: FileText },
+        ]}
         title={projectMaster.title}
         description={<span className="font-mono text-sm">{projectMaster.identifier}</span>}
         actions={
@@ -217,7 +220,7 @@ function ProjectCadreDetailPage() {
           <CardTitle>
             Appels d’offres associés
             {projectsLoaded && !projectsFailed && (
-              <span className="font-normal text-muted-foreground"> ({associatedProjects!.length})</span>
+              <span className="font-normal text-muted-foreground"> {associatedProjects!.length}</span>
             )}
           </CardTitle>
           <CardDescription>Les appels d’offres lancés dans le cadre de ce projet.</CardDescription>

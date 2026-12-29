@@ -74,8 +74,8 @@ export default function AdminDaoView({ project, user }: AdminDaoViewProps) {
         // Markets/lots may sit at different steps, so we report every blocking role.
         const contractingMarkets = project.markets?.filter(m => m.stage === PROJECT_STAGES.CONTRACTING) ?? [];
         const stepMessages: Record<'ST' | 'SB' | 'SM', string> = {
-          ST: `Le projet est en attente de signature(s) technique(s).`,
-          SB: `Le projet est en attente d’approbation(s) budgétaire(s).`,
+          ST: `Le projet est en attente de signature technique.`,
+          SB: `Le projet est en attente d’approbation budgétaire.`,
           SM: `Le projet est en attente des actions de contractualisation.`,
         };
         const blockingRoleForMarket = (m: (typeof contractingMarkets)[number]): 'ST' | 'SB' | 'SM' => {
@@ -139,7 +139,7 @@ export default function AdminDaoView({ project, user }: AdminDaoViewProps) {
       <DaoTabsList tabs={tabs} project={project} user={user} />
       <DaoTabPanel value="dao">
         <DaoDetails project={project} user={user} onOpenDocuments={() => setActiveTab('documents')}>
-          <Alert variant="default" className="bg-primary-subtle border-primary-border mt-6">
+          <Alert variant="default" className="bg-primary-subtle border-primary-border mt-4">
             <UserCheck className="h-4 w-4" />
             {/* « Action en attente » only when someone has to act: a contracted or closed dossier says it is done */}
             <AlertTitle>
@@ -170,7 +170,7 @@ export default function AdminDaoView({ project, user }: AdminDaoViewProps) {
                     </CardHeader>
                     <CardContent>
                         {project.bids && project.bids.length > 0 ? (
-                            <Table>
+                            <Table containerClassName="rounded-md border" scrollLabel="Soumissionnaires">
                                 <TableHeader>
                                     <TableRow>
                                         <TableHead>Prestataire</TableHead>
@@ -297,7 +297,7 @@ export default function AdminDaoView({ project, user }: AdminDaoViewProps) {
                                     </DialogContent>
                                 </Dialog>
                             )}
-                            <Textarea value={project.contract.content || "Le brouillon du contrat n’a pas encore été généré."} readOnly rows={10} className="font-code bg-muted-subtle" />
+                            <Textarea value={project.contract.content || "Le brouillon du contrat n’a pas encore été généré."} readOnly rows={10} className="bg-muted-subtle" />
                         </CardContent>
                     </Card>
                 )}

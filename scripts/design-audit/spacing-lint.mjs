@@ -42,7 +42,7 @@ const GAPPED = { Button: 2, DropdownMenuItem: 2, DropdownMenuSubTrigger: 2, Badg
 const CARD_PARTS = new Set(['CardHeader', 'CardContent', 'CardFooter']);
 const DIALOGS = new Set(['DialogContent', 'AlertDialogContent']);
 const OFF_GRID = new Set(['5', '7', '9', '11', '13', '15', '18', '22']);
-const GUTTER_OK = /\b(sm:|lg:|3xl:)?px-(12|14|18)\b/; // the page gutters (page-frames.ts)
+const GUTTER_OK = /\b(sm:|lg:|3xl:)?px-(10|12|15)\b/; // the page gutters (page-frames.ts)
 
 /** Every string literal / template piece inside a className attribute value (handles cn(), ternaries, &&). */
 function classStrings(expr) {

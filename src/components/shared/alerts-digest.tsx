@@ -34,13 +34,13 @@ export function AlertsDigest({ user }: { user: User }) {
 
   const headingId = 'alertes-prioritaires';
   return (
-    <section aria-labelledby={headingId} className="space-y-3">
+    <section aria-labelledby={headingId} className="space-y-2">
       <div className="flex flex-wrap items-end justify-between gap-2">
         <div>
           <h2 id={headingId} className="text-lg font-semibold">
             Alertes prioritaires
             <span className="ml-2 text-sm font-normal tabular-nums text-muted-foreground">
-              {total > DIGEST_SIZE ? `(les ${DIGEST_SIZE} plus urgentes sur ${total})` : `(${total})`}
+              {total > DIGEST_SIZE ? `les ${DIGEST_SIZE} plus urgentes sur ${total}` : total}
             </span>
           </h2>
           <p className="text-sm text-muted-foreground">

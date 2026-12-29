@@ -142,7 +142,7 @@ export default function TpDaoView({ project, user }: TpDaoViewProps) {
         {!isPaymentStage ? (
           <NoActionPanel project={project} user={user} onOpenTab={setActiveTab} />
         ) : (
-          <div className="grid md:grid-cols-2 gap-6">
+          <div className="grid md:grid-cols-2 gap-4">
             <Card>
               <CardHeader>
                 <CardTitle>Dossier de paiement</CardTitle>
@@ -221,7 +221,7 @@ export default function TpDaoView({ project, user }: TpDaoViewProps) {
                   <div className="space-y-2">
                     <Label htmlFor="comments" className="text-sm font-semibold flex items-center justify-between">
                       <span>Raison du rejet (si applicable)</span>
-                      <span className="text-xs uppercase tracking-wide text-muted-foreground font-semibold bg-muted px-2 py-1 rounded-sm">
+                      <span className="text-xs text-muted-foreground font-semibold bg-muted px-2 py-1 rounded-sm">
                         Obligatoire pour le rejet
                       </span>
                     </Label>
@@ -244,7 +244,7 @@ export default function TpDaoView({ project, user }: TpDaoViewProps) {
                 <CardFooter className="flex-row gap-4 border-t bg-muted-subtle pt-4 sm:pt-6">
                   <ActionDialogWithDate
                     triggerButton={
-                      <Button className="flex-1 h-11 font-semibold shadow-sm" variant="success" loading={isLoading}>
+                      <Button className="flex-1 h-11 font-semibold" variant="success" loading={isLoading}>
                         <Check className="h-5 w-5" />
                         Valider et payer
                       </Button>
@@ -260,7 +260,7 @@ export default function TpDaoView({ project, user }: TpDaoViewProps) {
                     triggerButton={
                       <Button
                         variant="destructive"
-                        className="flex-1 h-11 font-semibold shadow-sm"
+                        className="flex-1 h-11 font-semibold"
                         disabled={!comments}
                         loading={isLoading}
                       >

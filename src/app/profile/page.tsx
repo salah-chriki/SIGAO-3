@@ -64,7 +64,7 @@ export default function ProfilePage() {
         <CardHeader>
           <CardTitle>Informations du compte</CardTitle>
         </CardHeader>
-        <CardContent className="space-y-8">
+        <CardContent className="space-y-6">
           <dl className="grid grid-cols-1 gap-x-6 gap-y-4 sm:grid-cols-2">
             <Detail label="Nom complet">{user.fullName}</Detail>
             <Detail label="Email">{user.email}</Detail>

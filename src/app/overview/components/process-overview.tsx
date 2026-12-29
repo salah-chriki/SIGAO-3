@@ -27,7 +27,6 @@ import { Table, TableBody, TableCell, TableFooter, TableHead, TableHeader, Table
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { SearchableSelect } from '@/components/ui/searchable-select';
 import { Label } from '@/components/ui/label';
-import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Switch } from '@/components/ui/switch';
 import { EmptyState } from '@/components/ui/empty-state';
@@ -134,11 +133,9 @@ function CountCell({
       href={href}
       title={description}
       aria-label={description}
-      className="group inline-flex rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+      className="inline-flex min-h-6 min-w-6 items-center justify-end rounded-sm text-primary-text underline-offset-2 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
     >
-      <Badge variant="secondary" className="min-w-8 justify-center underline-offset-2 group-hover:underline">
-        {text}
-      </Badge>
+      {text}
     </TransitionLink>
   );
 }
@@ -451,7 +448,7 @@ export function ProcessOverview({ description, exportFileName }: ProcessOverview
                         sortConfig={sortConfig}
                         onSort={requestSort}
                         sortKey="total"
-                        className="border-r text-center"
+                        className="border-r text-right"
                       >
                         Dossiers
                       </SortableHeader>
@@ -460,7 +457,7 @@ export function ProcessOverview({ description, exportFileName }: ProcessOverview
                           key={phase.value}
                           scope="colgroup"
                           colSpan={phase.stages.filter(s => stages.includes(s)).length}
-                          className="h-9 border-b border-r text-center text-xs font-semibold uppercase tracking-wide text-muted-foreground last:border-r-0"
+                          className="h-9 border-b border-r text-center text-xs font-semibold text-muted-foreground last:border-r-0"
                         >
                           {phase.label}
                         </TableHead>
@@ -475,7 +472,7 @@ export function ProcessOverview({ description, exportFileName }: ProcessOverview
                             sortConfig={sortConfig}
                             onSort={requestSort}
                             sortKey={stage}
-                            className={cn('text-center', lastOfPhase && index < stages.length - 1 && 'border-r')}
+                            className={cn('text-right', lastOfPhase && index < stages.length - 1 && 'border-r')}
                           >
                             {STAGE_DISPLAY_NAMES[stage]}
                           </SortableHeader>
@@ -510,7 +507,7 @@ export function ProcessOverview({ description, exportFileName }: ProcessOverview
                                 {division.abbreviation}
                               </abbr>
                             </TableHead>
-                            <TableCell className="border-r text-center">
+                            <TableCell className="border-r text-right">
                               <CountCell
                                 strong
                                 count={division.total}
@@ -523,7 +520,7 @@ export function ProcessOverview({ description, exportFileName }: ProcessOverview
                               return (
                                 <TableCell
                                   key={stage}
-                                  className={cn('text-center', lastOfPhase && index < stages.length - 1 && 'border-r')}
+                                  className={cn('text-right', lastOfPhase && index < stages.length - 1 && 'border-r')}
                                 >
                                   <CountCell
                                     count={division.counts[stage]}
@@ -547,7 +544,7 @@ export function ProcessOverview({ description, exportFileName }: ProcessOverview
                       >
                         Total
                       </TableHead>
-                      <TableCell className="border-r text-center">
+                      <TableCell className="border-r text-right">
                         <CountCell strong count={overview.total} label="au total" href={daosHref({ filters })} />
                       </TableCell>
                       {stages.map((stage, index) => {
@@ -555,7 +552,7 @@ export function ProcessOverview({ description, exportFileName }: ProcessOverview
                         return (
                           <TableCell
                             key={stage}
-                            className={cn('text-center', lastOfPhase && index < stages.length - 1 && 'border-r')}
+                            className={cn('text-right', lastOfPhase && index < stages.length - 1 && 'border-r')}
                           >
                             <CountCell
                               count={overview.counts[stage]}

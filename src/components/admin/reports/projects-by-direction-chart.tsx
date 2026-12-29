@@ -31,7 +31,7 @@ export default function ProjectsByDirectionChart({ projects }: ProjectsByDirecti
     return [...counts.entries()]
       .map(([id, value]) => {
         const direction = byId.get(id);
-        return { name: direction?.abbreviation || direction?.name || id, fullName: direction?.name || id, value };
+        return { name: direction?.abbreviation || direction?.name || 'Inconnue', fullName: direction?.name || 'Direction inconnue', value };
       })
       .sort((a, b) => b.value - a.value || a.name.localeCompare(b.name, 'fr'));
   }, [projects, directions]);
@@ -63,7 +63,7 @@ export default function ProjectsByDirectionChart({ projects }: ProjectsByDirecti
                     labelFormatter={(_label, payload) => payload?.[0]?.payload?.fullName ?? _label}
                     cursor={{ fill: 'hsl(var(--muted))' }}
                   />
-                  <Bar dataKey="value" fill="hsl(var(--chart-1))" name="Dossiers" radius={[0, 4, 4, 0]} isAnimationActive={false}>
+                  <Bar dataKey="value" fill="hsl(var(--chart-1))" name="Dossiers" isAnimationActive={false}>
                     <LabelList dataKey="value" position="right" className="fill-foreground" fontSize={12} />
                   </Bar>
                 </BarChart>

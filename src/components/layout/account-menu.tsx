@@ -52,8 +52,8 @@ export function AccountMenu({ nameClassName }: { nameClassName?: string }) {
             <span className="block truncate text-sm font-semibold">{user.fullName}</span>
             <span className="block truncate text-xs text-muted-foreground">
               {getRoleLabel(user.role)}
-              {user.directionAbbreviation ? ` - ${user.directionAbbreviation}` : ''}
-              {user.divisionAbbreviation ? ` > ${user.divisionAbbreviation}` : ''}
+              {user.directionAbbreviation ? ` · ${user.directionAbbreviation}` : ''}
+              {user.divisionAbbreviation ? ` · ${user.divisionAbbreviation}` : ''}
             </span>
           </span>
           <Avatar className="size-10 border border-input transition-colors hover:border-primary">

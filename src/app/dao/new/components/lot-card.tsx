@@ -28,7 +28,7 @@ export function LotCard({ lot, lotIndex, totalLots, showDelete, disabled, errors
     // one group per lot, named after it: "Lot 2, Titre du lot" rather than three "Titre du lot" in a row
     <fieldset className="relative min-w-0 space-y-4 rounded-md border bg-muted-subtle p-4" disabled={disabled}>
       {/* first child of the fieldset (or it names nothing); floated so it sits inside the card, not on its border */}
-      <legend className="float-left inline-flex items-center rounded-sm bg-primary-subtle px-3 py-1 text-sm font-medium text-primary-text">
+      <legend className="float-left mb-2 inline-flex items-center rounded-sm bg-primary-subtle px-3 py-1 text-sm font-medium text-primary-text">
         {name}
       </legend>
       {showDelete && (

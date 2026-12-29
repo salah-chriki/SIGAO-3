@@ -118,8 +118,8 @@ export function DaoTabsList({
       {tabs.map(tab => {
         const { label, icon: Icon } = DAO_TABS[tab];
         return (
-          <TabsTrigger key={tab} value={tab} className="min-h-10 min-w-0 gap-1 px-1 text-sm sm:px-2">
-            <Icon className="hidden h-4 w-4 shrink-0 sm:block" aria-hidden="true" />
+          <TabsTrigger key={tab} value={tab} className="min-h-10 min-w-0 gap-2 px-1 text-sm sm:px-2">
+            <Icon className="size-4 shrink-0" aria-hidden="true" />
             <span className="truncate">{label}</span>
             {/* The spaces keep the accessible name readable: "Historique 20 événements" */}
             {tab === 'actions' && hints.mine && (
@@ -131,21 +131,21 @@ export function DaoTabsList({
             )}
             {tab === 'documents' && !!documentsTodo && ' '}
             {tab === 'documents' && !!documentsTodo && (
-              <span className="rounded-full bg-warning-subtle px-2 text-xs font-semibold text-warning-text tabular-nums ring-1 ring-warning-border">
+              <span className="rounded-sm bg-warning-subtle px-2 text-xs font-semibold text-warning-text tabular-nums ring-1 ring-warning-border">
                 {documentsTodo}
                 <span className="sr-only"> {documentsTodo > 1 ? 'pièces à traiter' : 'pièce à traiter'}</span>
               </span>
             )}
             {tab === 'timeline' && !!hints.late && ' '}
             {tab === 'timeline' && !!hints.late && (
-              <span className="rounded-full bg-destructive-subtle px-2 text-xs font-semibold text-destructive tabular-nums">
+              <span className="rounded-sm bg-destructive-subtle px-2 text-xs font-semibold text-destructive tabular-nums">
                 {hints.late}
                 <span className="sr-only"> {hints.late > 1 ? 'jalons en retard' : 'jalon en retard'}</span>
               </span>
             )}
             {tab === 'history' && !!hints.events && ' '}
             {tab === 'history' && !!hints.events && (
-              <span className="hidden rounded-full bg-muted-subtle px-2 text-xs text-muted-foreground tabular-nums ring-1 ring-border sm:inline">
+              <span className="hidden text-xs text-muted-foreground tabular-nums sm:inline">
                 {hints.events}
                 <span className="sr-only"> événements</span>
               </span>
@@ -160,7 +160,7 @@ export function DaoTabsList({
 /** A tab's panel, opened by a visually hidden H2 so the page outline goes H1 → H2 → card titles */
 export function DaoTabPanel({ value, children }: { value: DaoTab; children: ReactNode }) {
   return (
-    <TabsContent value={value} className="mt-6">
+    <TabsContent value={value} className="mt-3">
       <h2 className="sr-only">{DAO_TABS[value].label}</h2>
       {children}
     </TabsContent>

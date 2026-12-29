@@ -206,7 +206,7 @@ function UsersPage() {
       <PageHeader
         title="Utilisateurs"
         titleAddon={
-          <span className="text-2xl font-normal text-muted-foreground md:text-3xl">({total ?? pageUsers.length})</span>
+          <span className="text-2xl font-normal text-muted-foreground md:text-3xl">{total ?? pageUsers.length}</span>
         }
         actions={
           canManageUsers ? (
@@ -333,7 +333,7 @@ function UsersPage() {
                       {u.directionAbbreviation && (
                         <p className="text-muted-foreground">
                           {u.directionAbbreviation}
-                          {u.divisionAbbreviation && ` > ${u.divisionAbbreviation}`}
+                          {u.divisionAbbreviation && ` · ${u.divisionAbbreviation}`}
                         </p>
                       )}
                       {isSelf ? (

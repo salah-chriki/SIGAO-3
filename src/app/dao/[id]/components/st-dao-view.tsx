@@ -102,8 +102,8 @@ export default function StDaoView({ project: initialProject, user }: StDaoViewPr
   // perf/adr/0002 step 3: the page passes the project it just fetched
   const project = initialProject;
 
-  const directionAbbr = directionAbbrMap.get(project.directionId) || project.directionId;
-  const divisionAbbr = divisionAbbrMap.get(project.divisionId) || project.divisionId;
+  const directionAbbr = directionAbbrMap.get(project.directionId) || '—';
+  const divisionAbbr = divisionAbbrMap.get(project.divisionId) || '—';
 
   const isElaboration = project.stage === PROJECT_STAGES.ELABORATION;
 

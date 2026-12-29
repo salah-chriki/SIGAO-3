@@ -40,7 +40,7 @@ export function DocumentItem({
     <article
       className={cn(
         'group relative p-2 border rounded-md transition-all duration-200',
-        'hover:shadow-sm hover:border-primary-border focus-within:ring-1 focus-within:ring-primary-border',
+        'hover:border-primary-border focus-within:ring-1 focus-within:ring-primary-border',
         status.status === 'draft' && 'border-dashed border-warning-border bg-warning-subtle',
         status.status === 'uploaded' && 'border-success-border bg-success-subtle',
         status.status === 'pending' && 'border-primary-border bg-primary-subtle'
@@ -50,7 +50,7 @@ export function DocumentItem({
       <div className="flex items-start gap-2">
         {/* File Icon with status indicator */}
         <div className="relative flex-shrink-0">
-          <div className="flex items-center justify-center w-8 h-8 rounded-md bg-card shadow-sm border">
+          <div className="flex items-center justify-center w-8 h-8 rounded-md bg-card border">
             {React.createElement(getFileIcon(document.name), {
               className: 'h-4 w-4 text-muted-foreground',
               'aria-hidden': true,
@@ -59,7 +59,7 @@ export function DocumentItem({
           <div className="absolute -top-1 -right-1">
             <Badge
               variant={status.variant}
-              className="text-xs px-1 py-0 h-4 flex items-center gap-1 shadow-sm"
+              className="text-xs px-1 py-0 h-4 flex items-center gap-1"
               aria-label={`Statut: ${status.label}`}
             >
               <StatusIcon className="h-2 w-2" aria-hidden="true" />

@@ -25,7 +25,7 @@ import { withAuth } from '@/hooks/withAuth';
 import { PROJECT_STAGES } from '@/lib/types';
 import type { Project, ProjectStage } from '@/lib/types';
 import { resetFlagsForStage } from '@/lib/dev-stage-utils';
-import { RefreshCw } from 'lucide-react';
+import { FileText, RefreshCw } from 'lucide-react';
 import type { User } from '@/lib/types';
 
 // The page's frame in every state (loading, error, content), so nothing jumps when the dossier arrives
@@ -247,7 +247,10 @@ function DaoDetailsContent({ project: displayProject, user }: { project: Project
             when it differs from the project name sit under it */}
           <PageHeader
             back={{ onClick: goBack }}
-            breadcrumbs={[{ label: home.label, href: home.href }, { label: displayProject.dao.reference || 'Dossier' }]}
+            breadcrumbs={[
+              { label: home.label, href: home.href },
+              { label: displayProject.dao.reference || 'Dossier', icon: FileText },
+            ]}
             documentTitle={[displayProject.dao.reference, displayProject.name].filter(Boolean).join(' – ')}
             title={displayProject.name}
             description={

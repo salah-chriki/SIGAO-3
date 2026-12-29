@@ -21,7 +21,7 @@ import { ErrorSummary, focusErrorSummary } from '@/components/ui/error-summary';
 import { EmptyState } from '@/components/ui/empty-state';
 import { checkboxBase } from '@/components/ui/field-styles';
 import { categorizeError } from '@/lib/error-handling';
-import { UserX } from 'lucide-react';
+import { UserCog, UserPlus, UserX } from 'lucide-react';
 import {
   ALL_USER_ROLES,
   buildPermissionPayload,
@@ -347,7 +347,7 @@ function UserManagementPage() {
       back={{ href: '/users', label: 'Retour aux utilisateurs' }}
       breadcrumbs={[
         { label: 'Utilisateurs', href: '/users' },
-        { label: isEditMode ? 'Modifier' : 'Nouvel utilisateur' },
+        { label: isEditMode ? 'Modifier' : 'Nouvel utilisateur', icon: isEditMode ? UserCog : UserPlus },
       ]}
       title={isEditMode ? 'Modifier un utilisateur' : 'Créer un utilisateur'}
       description={
@@ -402,7 +402,7 @@ function UserManagementPage() {
           <fieldset disabled={isReadOnly || isLoading} className="min-w-0">
             {/* first inside the fieldset, but under the CardHeader: no top padding of its own */}
             <CardContent className="space-y-6 first:pt-0 sm:first:pt-0">
-              <div className="grid gap-6 md:grid-cols-2">
+              <div className="grid gap-4 md:grid-cols-2">
                 <FormField id="fullName" label="Nom complet" required error={visibleErrors.fullName}>
                   <Input
                     name="fullName"
@@ -429,7 +429,7 @@ function UserManagementPage() {
               </div>
 
               {!isEditMode && (
-                <div className="grid gap-6 md:grid-cols-2">
+                <div className="grid gap-4 md:grid-cols-2">
                   <FormField
                     id="password"
                     label="Mot de passe"
@@ -483,7 +483,7 @@ function UserManagementPage() {
 
               {isDirectionalRole && (
                 <>
-                  <div className="grid gap-6 md:grid-cols-2">
+                  <div className="grid gap-4 md:grid-cols-2">
                     <FormField id="direction" label="Direction" required error={visibleErrors.direction}>
                       {control => (
                         <Select value={directionId} onValueChange={handleDirectionChange} disabled={isReadOnly}>

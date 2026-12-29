@@ -66,7 +66,7 @@ export function FilterBar({
             <SlidersHorizontal aria-hidden="true" />
             {open ? 'Masquer les filtres' : 'Filtres'}
             {!open && activeCount > 0 && (
-              <span className="rounded-full bg-primary px-2 text-xs font-semibold text-primary-foreground">
+              <span className="rounded-sm bg-primary px-2 text-xs font-semibold text-primary-foreground">
                 {activeCount}
                 <span className="sr-only"> {activeCount > 1 ? 'filtres actifs' : 'filtre actif'}</span>
               </span>

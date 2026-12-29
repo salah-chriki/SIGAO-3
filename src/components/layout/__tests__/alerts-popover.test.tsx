@@ -207,7 +207,7 @@ describe('dashboard digest', () => {
     expect(screen.getByText('Approbation : échéance dans 3 jours')).toBeTruthy();
     expect(screen.queryByText('Examiner le DAO')).toBeNull();
     // the same number as the header's badge
-    expect(screen.getByText('(2)')).toBeTruthy();
+    expect(screen.getByText('2')).toBeTruthy();
   });
 
   it('says when it shows only the most urgent, with the same total as the badge', async () => {
@@ -216,7 +216,7 @@ describe('dashboard digest', () => {
     );
     signIn('SM');
     render(<AlertsDigest user={useAuthStore.getState().user!} />);
-    await screen.findByText('(les 4 plus urgentes sur 6)');
+    await screen.findByText('les 4 plus urgentes sur 6');
     expect(screen.getAllByText(/^Échéance \d$/)).toHaveLength(4);
     expect(screen.getByRole('link', { name: /Voir les 6 alertes/ }).getAttribute('href')).toBe('/alertes');
   });

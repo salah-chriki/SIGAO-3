@@ -2,7 +2,6 @@
 
 import React from 'react';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { Badge } from '@/components/ui/badge';
 import { FileText, User } from 'lucide-react';
 import { useDocumentOwnership } from '@/lib/document-ownership-context';
 import type { Document } from '@/lib/types';
@@ -46,7 +45,7 @@ export function DocumentFilters({ currentFilter, onFilterChange, documents, clas
     <div className={`flex items-center gap-3 ${className}`}>
       <div className="flex items-center gap-2 text-sm text-muted-foreground">
         <FileText className="h-4 w-4" aria-hidden="true" />
-        <span>Filtrer:</span>
+        <span>Filtrer</span>
       </div>
 
       <Tabs
@@ -62,13 +61,7 @@ export function DocumentFilters({ currentFilter, onFilterChange, documents, clas
           >
             <FileText className="h-3.5 w-3.5" aria-hidden="true" />
             <span>Tous les documents</span>
-            <Badge
-              variant="secondary"
-              className="text-xs"
-              aria-label={`${totalCount} documents au total`}
-            >
-              {totalCount}
-            </Badge>
+            <span className="text-xs tabular-nums text-muted-foreground">{totalCount}</span>
           </TabsTrigger>
 
           <TabsTrigger
@@ -79,13 +72,7 @@ export function DocumentFilters({ currentFilter, onFilterChange, documents, clas
           >
             <User className="h-3.5 w-3.5" aria-hidden="true" />
             <span>Mes documents</span>
-            <Badge
-              variant="secondary"
-              className="text-xs"
-              aria-label={`${ownedCount} documents que vous possédez`}
-            >
-              {ownedCount}
-            </Badge>
+            <span className="text-xs tabular-nums text-muted-foreground">{ownedCount}</span>
           </TabsTrigger>
         </TabsList>
       </Tabs>

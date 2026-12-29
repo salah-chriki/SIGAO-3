@@ -7,6 +7,7 @@ import { Clock, Coins, FileText, Hash, ListChecks, Package, Percent, Printer } f
 import { OrgUnit } from '@/components/shared/org-unit';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Badge } from '@/components/ui/badge';
+import { MetricCard } from '@/components/shared/metric-card';
 import { PageHeader } from '@/components/ui/page-header';
 import { differenceInDays } from 'date-fns';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
@@ -108,29 +109,6 @@ const launchDateSource = (row: DelayReportRow): LaunchDateSource => ({
   history: row.history,
   dao: { expectedLaunchDate: row.expectedLaunchDate },
 });
-
-const KpiCard = ({
-  title,
-  value,
-  icon: Icon,
-  description,
-}: {
-  title: string;
-  value: string | number;
-  icon: React.ElementType;
-  description?: string;
-}) => (
-  <Card>
-    <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-      <CardTitle className="text-sm font-medium">{title}</CardTitle>
-      <Icon className="h-4 w-4 text-muted-foreground" />
-    </CardHeader>
-    <CardContent>
-      <div className="text-2xl font-semibold">{value}</div>
-      {description && <p className="text-xs text-muted-foreground">{description}</p>}
-    </CardContent>
-  </Card>
-);
 
 function MilestoneDelayReportPage() {
   // perf/adr/0002: this page's own rows (GET /projects/delay-report), not the global project list
@@ -307,7 +285,7 @@ function MilestoneDelayReportPage() {
 
         return {
           project,
-          direction: directionMap.get(project.directionId) || project.directionId,
+          direction: directionMap.get(project.directionId) || '—',
           division: divisionMap.get(project.divisionId || '') || '',
           launchDate,
           fromCeValidation,
@@ -418,19 +396,19 @@ function MilestoneDelayReportPage() {
       />
 
       <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-        <KpiCard
+        <MetricCard
           title="Jalons analysés"
           value={kpiData.totalAnalyzed}
           icon={ListChecks}
           description="Nombre total de jalons avec une date réelle."
         />
-        <KpiCard
+        <MetricCard
           title="Retard moyen"
           value={kpiData.averageDelay}
           icon={Clock}
           description="Retard moyen pour les jalons terminés en retard."
         />
-        <KpiCard
+        <MetricCard
           title="Taux de respect des délais"
           value={kpiData.onTimeRate}
           icon={Percent}
@@ -639,7 +617,7 @@ function MilestoneDelayReportPage() {
                           {isFirstOfSection && (
                             <TableCell rowSpan={report.aoMilestones.length} className="align-top border-r">
                               <div className="flex items-center gap-2">
-                                <FileText className="h-3.5 w-3.5 text-primary" aria-hidden="true" />
+                                <FileText className="size-4 shrink-0 text-primary" aria-hidden="true" />
                                 <span className="font-medium text-sm">Appel d’offres</span>
                               </div>
                             </TableCell>

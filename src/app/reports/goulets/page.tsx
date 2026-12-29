@@ -482,7 +482,7 @@ function BottlenecksPage() {
         <CardHeader>
           <CardTitle>Temps de traitement</CardTitle>
           <CardDescription>Durée des passages terminés sur la période, en jours ouvrés.</CardDescription>
-          <div role="group" aria-label="Regrouper les durées" className="flex flex-wrap gap-2 no-print">
+          <div role="group" aria-label="Regrouper les durées" className="no-print flex flex-wrap gap-2 pt-2">
             <Button
               size="sm"
               variant={groupBy === 'stage' ? 'secondary' : 'outline'}

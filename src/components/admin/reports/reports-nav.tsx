@@ -1,8 +1,10 @@
 'use client';
 
+import { createElement } from 'react';
 import { usePathname } from 'next/navigation';
 import { TransitionLink } from '@/components/shared/transition-link';
 import { cn } from '@/lib/utils';
+import { routeIcon } from '@/lib/route-icons';
 import { useAuthStore } from '@/stores/auth-store';
 
 // Each report and the roles that may open it (the pages' withAuth)
@@ -19,7 +21,7 @@ export function ReportsNav() {
   const reports = REPORTS.filter(r => !role || r.roles.includes(role));
   if (reports.length < 2) return null;
   return (
-    <nav aria-label="Rapports" className="no-print border-b">
+    <nav aria-label="Rapports" className="no-print">
       <ul className="flex gap-1 overflow-x-auto">
         {reports.map(r => {
           const current = pathname === r.href;
@@ -29,12 +31,14 @@ export function ReportsNav() {
                 href={r.href}
                 aria-current={current ? 'page' : undefined}
                 className={cn(
-                  'inline-flex min-h-10 items-center whitespace-nowrap border-b-2 px-3 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
-                  current
-                    ? 'border-primary text-foreground'
-                    : 'border-transparent text-muted-foreground hover:text-foreground'
+                  'inline-flex min-h-10 items-center gap-2 whitespace-nowrap rounded-md px-3 text-sm font-medium text-foreground transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring',
+                  current ? 'bg-muted' : 'hover:bg-muted-subtle'
                 )}
               >
+                {createElement(routeIcon(r.href) ?? 'span', {
+                  className: cn('size-4 shrink-0', current ? 'text-primary-text' : 'text-muted-foreground'),
+                  'aria-hidden': true,
+                })}
                 {r.label}
               </TransitionLink>
             </li>

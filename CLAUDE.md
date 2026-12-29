@@ -19,6 +19,7 @@ npm run lint:tokens   # design-token lint
 ```
 
 Before calling work done: `typecheck`, `lint`, `test:run` and `check:deps` must pass.
+For any UI change, also follow `.claude/rules/ui-design.md`, including its browser screenshots at computer, tablet and phone sizes.
 
 ## Layout
 

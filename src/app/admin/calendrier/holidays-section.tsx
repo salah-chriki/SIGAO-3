@@ -14,6 +14,7 @@ import { DecisionDialog } from '@/components/ui/decision-dialog';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { StatusBadge } from '@/components/ui/status-badge';
+import { Reference } from '@/components/shared/dao-table-cells';
 import { TransitionLink } from '@/components/shared/transition-link';
 import { useToast } from '@/hooks/use-toast';
 import { mutateApi } from '@/lib/api';
@@ -75,43 +76,41 @@ function ImpactPanel({ impact, onClose }: { impact: Impact; onClose: () => void 
       </AlertTitle>
       <AlertDescription className="space-y-3">
         {moved.length > 0 && (
-          <div className="overflow-x-auto">
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Dossier</TableHead>
-                  <TableHead>Chez</TableHead>
-                  <TableHead>Attente</TableHead>
-                  <TableHead>Délai</TableHead>
-                  <TableHead>Attente longue / bloqué à partir du</TableHead>
+          <Table containerClassName="rounded-md border" scrollLabel="Attentes recalculées">
+            <TableHeader>
+              <TableRow>
+                <TableHead>Dossier</TableHead>
+                <TableHead>Chez</TableHead>
+                <TableHead>Attente</TableHead>
+                <TableHead>Délai</TableHead>
+                <TableHead>Attente longue / bloqué à partir du</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {moved.map(m => (
+                <TableRow key={`${m.projectId}:${m.holder}`}>
+                  <TableCell>
+                    <TransitionLink href={`/dao/${m.projectId}`} className="font-medium hover:underline">
+                      {m.reference ? <Reference value={m.reference} /> : m.title}
+                    </TransitionLink>
+                  </TableCell>
+                  <TableCell className="text-sm">{m.holder}</TableCell>
+                  <TableCell className="whitespace-nowrap tabular-nums">
+                    {workingDaysText(m.workingDaysBefore)} → {workingDaysText(m.workingDaysAfter)}
+                  </TableCell>
+                  <TableCell className="whitespace-nowrap">
+                    {m.levelBefore === m.levelAfter
+                      ? LEVEL_LABELS[m.levelAfter]
+                      : `${LEVEL_LABELS[m.levelBefore]} → ${LEVEL_LABELS[m.levelAfter]}`}
+                  </TableCell>
+                  <TableCell className="whitespace-nowrap tabular-nums text-sm">
+                    {formatDay(m.warningBefore)} → {formatDay(m.warningAfter)} · {formatDay(m.criticalBefore)} →{' '}
+                    {formatDay(m.criticalAfter)}
+                  </TableCell>
                 </TableRow>
-              </TableHeader>
-              <TableBody>
-                {moved.map(m => (
-                  <TableRow key={`${m.projectId}:${m.holder}`}>
-                    <TableCell>
-                      <TransitionLink href={`/dao/${m.projectId}`} className="font-medium hover:underline">
-                        {m.reference || m.title}
-                      </TransitionLink>
-                    </TableCell>
-                    <TableCell className="text-sm">{m.holder}</TableCell>
-                    <TableCell className="whitespace-nowrap tabular-nums">
-                      {workingDaysText(m.workingDaysBefore)} → {workingDaysText(m.workingDaysAfter)}
-                    </TableCell>
-                    <TableCell className="whitespace-nowrap">
-                      {m.levelBefore === m.levelAfter
-                        ? LEVEL_LABELS[m.levelAfter]
-                        : `${LEVEL_LABELS[m.levelBefore]} → ${LEVEL_LABELS[m.levelAfter]}`}
-                    </TableCell>
-                    <TableCell className="whitespace-nowrap tabular-nums text-sm">
-                      {formatDay(m.warningBefore)} → {formatDay(m.warningAfter)} · {formatDay(m.criticalBefore)} →{' '}
-                      {formatDay(m.criticalAfter)}
-                    </TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
-          </div>
+              ))}
+            </TableBody>
+          </Table>
         )}
         <Button variant="outline" size="sm" onClick={onClose}>
           Fermer
@@ -245,7 +244,7 @@ export function HolidaysSection({ calendar, reload }: { calendar: WorkCalendar; 
   const done = async (change: { impact: Impact }, title: string) => {
     await reload();
     setImpact(change.impact);
-    toast({ title, description: `${change.impact.moved.length} attente(s) de dossier recalculée(s).` });
+    toast({ title, description: `Attentes de dossiers recalculées : ${change.impact.moved.length}.` });
   };
 
   const apply = async (): Promise<boolean> => {
@@ -253,7 +252,7 @@ export function HolidaysSection({ calendar, reload }: { calendar: WorkCalendar; 
       const change = unwrap(
         await mutateApi<HolidayChange<Holiday[]>>(`work-calendar/holidays/proposal/${year}`, { method: 'POST' })
       );
-      await done(change, `${change.result.length} jour(s) ajouté(s) pour ${year}`);
+      await done(change, `Jours ajoutés pour ${year} : ${change.result.length}`);
       return true;
     } catch (e) {
       toast({ variant: 'destructive', title: 'Ajout impossible', description: categorizeError(e).userMessage });
@@ -296,7 +295,7 @@ export function HolidaysSection({ calendar, reload }: { calendar: WorkCalendar; 
     <Card>
       <CardHeader className="gap-3 sm:flex-row sm:items-start sm:justify-between sm:space-y-0">
         <div className="space-y-2">
-          <CardTitle className="text-base">Jours fériés</CardTitle>
+          <CardTitle>Jours fériés</CardTitle>
           <CardDescription>
             Les jours à date fixe viennent de la liste légale. Les fêtes religieuses sont estimées (calendrier Umm
             al-Qura, décalé d’un jour) et restent « provisoires » jusqu’à l’annonce du ministère des Habous, en général
@@ -407,7 +406,7 @@ export function HolidaysSection({ calendar, reload }: { calendar: WorkCalendar; 
               ))}
             </ul>
             <div className="hidden md:block">
-              <Table>
+              <Table containerClassName="rounded-md border" scrollLabel={`Jours fériés ${year}`}>
                 <caption className="sr-only">Jours fériés {year}</caption>
                 <TableHeader>
                   <TableRow>

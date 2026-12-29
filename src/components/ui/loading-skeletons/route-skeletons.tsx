@@ -170,15 +170,12 @@ export interface RouteSkeletonEntry {
   layout?: (page: React.ReactNode) => React.ReactNode;
 }
 
-/** The reports' sub-navigation (ReportsNav): two links over a bottom border, the current one underlined */
+/** The reports' sub-navigation (ReportsNav): rounded links, the current one filled */
 function ReportsNavSkeleton() {
   return (
-    <div className="flex gap-1 border-b">
+    <div className="flex gap-1">
       {['w-28', 'w-32'].map((width, i) => (
-        <div
-          key={width}
-          className={cn('flex min-h-10 items-center border-b-2 border-transparent px-3', i === 0 && 'border-border')}
-        >
+        <div key={width} className={cn('flex min-h-10 items-center rounded-md px-3', i === 0 && 'bg-muted')}>
           <Skeleton className={cn('h-4 rounded-full', width)} />
         </div>
       ))}

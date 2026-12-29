@@ -107,9 +107,9 @@ export default function CeDashboard(_props: CeDashboardProps) {
   return (
     <section aria-labelledby="ce-decisions">
       <Card>
-        <CardHeader className="space-y-2">
+        <CardHeader>
           <h2 id="ce-decisions" className="text-xl font-semibold tracking-tight">
-            Mes derniers avis <span className="font-normal text-muted-foreground">({decisions.length})</span>
+            Mes derniers avis <span className="font-normal text-muted-foreground">{decisions.length}</span>
           </h2>
           <CardDescription>
             Les DAO que vous avez validés ou renvoyés pour révision, toutes directions, et leur étape actuelle.

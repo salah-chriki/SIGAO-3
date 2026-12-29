@@ -20,7 +20,7 @@ import { formatDateTime } from '@/lib/formatDateTime';
 const ROLE_STEPS: Partial<Record<UserRole, { stage: ProjectStage; action: string }[]>> = {
   ST: [
     { stage: PROJECT_STAGES.ELABORATION, action: 'élaborer le DAO et le soumettre' },
-    { stage: PROJECT_STAGES.CONTRACTING, action: 'signer le(s) marché(s) (signature technique)' },
+    { stage: PROJECT_STAGES.CONTRACTING, action: 'signer les marchés (signature technique)' },
   ],
   SM: [
     { stage: PROJECT_STAGES.EXAMEN_SM, action: 'valider le DAO et le transmettre au CE' },

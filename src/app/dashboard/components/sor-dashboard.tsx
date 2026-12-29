@@ -6,7 +6,6 @@ import { ProjectCard } from '@/components/shared/project-card';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { FileSearch } from 'lucide-react';
 import { EmptyState } from '@/components/ui/empty-state';
-import { PAGE_STACK } from '@/lib/page-frames';
 
 interface SorDashboardProps {
   user: User;
@@ -19,35 +18,34 @@ export default function SorDashboard({ user }: SorDashboardProps) {
   );
 
   return (
-    <div className={PAGE_STACK}>
-      <div>
-        <h2 className="text-xl font-semibold">Tableau de bord (Service Ordonnateur)</h2>
+    <section aria-labelledby="sor-payments" className="space-y-4">
+      <div className="space-y-1">
+        <h2 id="sor-payments" className="text-xl font-semibold tracking-tight">
+          Dossiers pour examen
+        </h2>
         <p className="text-muted-foreground">
           Examinez et validez les dossiers de paiement soumis par le Service Marché.
         </p>
       </div>
-
-      <section>
-        <h3 className="text-lg font-semibold mb-4">Dossiers pour examen</h3>
-        {projectsForReview.length > 0 ? (
-          <>
-            <Alert className="mb-6">
-              <FileSearch className="h-4 w-4" />
-              <AlertTitle>Dossiers en attente d’Examen</AlertTitle>
-              <AlertDescription>
-                Vous avez {projectsForReview.length} dossier(s) de paiement en attente de votre examen.
-              </AlertDescription>
-            </Alert>
-            <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-              {projectsForReview.map(project => (
-                <ProjectCard key={project.id} project={project} highlight />
-              ))}
-            </div>
-          </>
-        ) : (
-          <EmptyState title="Il n’y a aucun dossier de paiement nécessitant un examen pour le moment." />
-        )}
-      </section>
-    </div>
+      {projectsForReview.length > 0 ? (
+        <>
+          <Alert className="mb-4">
+            <FileSearch className="h-4 w-4" />
+            <AlertTitle>Dossiers en attente d’examen</AlertTitle>
+            <AlertDescription>
+              Vous avez {projectsForReview.length} dossier{projectsForReview.length > 1 ? 's' : ''} de paiement en
+              attente de votre examen.
+            </AlertDescription>
+          </Alert>
+          <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+            {projectsForReview.map(project => (
+              <ProjectCard key={project.id} project={project} highlight />
+            ))}
+          </div>
+        </>
+      ) : (
+        <EmptyState title="Il n’y a aucun dossier de paiement nécessitant un examen pour le moment." />
+      )}
+    </section>
   );
 }

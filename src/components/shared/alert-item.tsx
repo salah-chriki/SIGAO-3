@@ -8,23 +8,20 @@ import { cn } from '@/lib/utils';
 import { getRoleLabel } from '@/lib/role-labels';
 import { CATEGORY_LABELS, SEVERITY_LABELS, waitingText, type Alert, type AlertSeverity } from '@/lib/alerts';
 
-export const SEVERITY_STYLES: Record<AlertSeverity, { icon: LucideIcon; iconClass: string; rail: string; chip: string }> = {
+export const SEVERITY_STYLES: Record<AlertSeverity, { icon: LucideIcon; iconClass: string; chip: string }> = {
   critical: {
     icon: OctagonAlert,
     iconClass: 'text-destructive',
-    rail: 'border-l-destructive',
     chip: 'border-destructive-border bg-destructive-subtle text-destructive',
   },
   warning: {
     icon: AlertTriangle,
     iconClass: 'text-warning-text',
-    rail: 'border-l-warning',
     chip: 'border-warning-border bg-warning-subtle text-warning-text',
   },
   info: {
     icon: Info,
     iconClass: 'text-primary-text',
-    rail: 'border-l-primary',
     chip: 'border-primary-border bg-primary-subtle text-primary-text',
   },
 };
@@ -75,7 +72,7 @@ export function AlertItem({ alert, compact = false, showActors = false, onNaviga
       <TransitionLink
         href={alert.href}
         onClick={onNavigate}
-        className={cn('flex gap-3 border-b border-l-4 p-3 hover:bg-muted-subtle focus-visible:bg-muted-subtle', style.rail)}
+        className="flex gap-3 border-b p-3 hover:bg-muted-subtle focus-visible:bg-muted-subtle"
       >
         <Icon className={cn('mt-1 size-4 shrink-0', style.iconClass)} aria-hidden="true" />
         {body}
@@ -84,7 +81,7 @@ export function AlertItem({ alert, compact = false, showActors = false, onNaviga
   }
 
   return (
-    <div className={cn('flex flex-col gap-3 rounded-md border border-l-4 bg-card p-4 sm:flex-row sm:items-start', style.rail)}>
+    <div className="flex flex-col gap-3 rounded-md border bg-card p-4 sm:flex-row sm:items-start">
       <div className="flex min-w-0 flex-1 gap-3">
         <Icon className={cn('mt-1 size-5 shrink-0', style.iconClass)} aria-hidden="true" />
         {body}

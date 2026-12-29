@@ -38,8 +38,8 @@ export function DaoDetails({ project, children, onOpenDocuments }: DaoDetailsPro
   const projectDirection = directions.find(d => d.id === project.directionId);
   const projectDivision = divisions.find(d => d.id === project.divisionId);
 
-  const projectDirectionName = projectDirection?.abbreviation || project.directionId;
-  const projectDivisionName = projectDivision?.abbreviation || project.divisionId;
+  const projectDirectionName = projectDirection?.abbreviation || '—';
+  const projectDivisionName = projectDivision?.abbreviation || '—';
 
   const launchDate = project.dao.expectedLaunchDate
     ? formatDateTime(project.dao.expectedLaunchDate, 'd MMMM yyyy', false)
@@ -63,7 +63,7 @@ export function DaoDetails({ project, children, onOpenDocuments }: DaoDetailsPro
           Ce qui a été arrêté pour cet appel d’offres : budget, calendrier, lots et marchés.
         </CardDescription>
       </CardHeader>
-      <CardContent className="space-y-8">
+      <CardContent className="space-y-6">
         <dl className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-5">
           {keyFacts.map(fact => (
             <div key={fact.label} className="min-w-0 rounded-md border bg-muted-subtle p-3">

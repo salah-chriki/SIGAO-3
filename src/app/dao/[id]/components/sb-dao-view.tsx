@@ -30,6 +30,7 @@ import { hasUserPermission } from '@/lib/user-permissions';
 import { useDaoReviews } from '@/hooks/use-dao-reviews';
 import { forwardBlockedByReviews } from '@/lib/document-review';
 import { logger } from '@/lib/logger';
+import { Reference } from '@/components/shared/dao-table-cells';
 
 interface SbDaoViewProps {
   project: Project;
@@ -466,7 +467,9 @@ export default function SbDaoView({ project, user }: SbDaoViewProps) {
                     className="flex flex-col gap-3 rounded-md border p-4 sm:flex-row sm:items-center sm:justify-between"
                   >
                     <div className="min-w-0 space-y-1">
-                      <p className="font-semibold">{market.reference}</p>
+                      <p className="font-semibold">
+                        <Reference value={market.reference} />
+                      </p>
                       <p className="break-words text-sm text-muted-foreground">
                         {marketLots
                           .map(l => l.title)
@@ -474,7 +477,7 @@ export default function SbDaoView({ project, user }: SbDaoViewProps) {
                           .join(', ') || '—'}
                       </p>
                       <p className="text-sm">
-                        <span className="text-muted-foreground">Attributaire(s) : </span>
+                        <span className="text-muted-foreground">Attributaires : </span>
                         {awardedCompanies || '—'}
                       </p>
                       {total > 0 && (

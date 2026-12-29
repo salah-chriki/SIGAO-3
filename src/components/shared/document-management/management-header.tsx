@@ -50,7 +50,7 @@ export function ManagementHeader({ managementMode, documentsCount, onModeChange,
     >
       <div className="flex items-center justify-between gap-3 flex-wrap">
         <div className="flex items-center gap-3 min-w-0 flex-1">
-          <div className={`p-2 rounded-md bg-card shadow-sm ${content.color}`}>
+          <div className={`p-2 rounded-md bg-card ${content.color}`}>
             <IconComponent className="h-5 w-5" aria-hidden="true" />
           </div>
           <div className="min-w-0 flex-1">

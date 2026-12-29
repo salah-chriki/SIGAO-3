@@ -66,12 +66,14 @@ export default function StDashboard({ user }: StDashboardProps) {
     <section aria-labelledby="st-follow-up">
       <Card>
         <CardHeader className="space-y-3">
-          <h2 id="st-follow-up" className="text-xl font-semibold tracking-tight">
-            Suivi de mes appels d’offres
-          </h2>
-          <CardDescription>
-            Les dossiers qui avancent chez d’autres services : aucune action n’est attendue de vous pour le moment.
-          </CardDescription>
+          <div className="space-y-1">
+            <h2 id="st-follow-up" className="text-xl font-semibold tracking-tight">
+              Suivi de mes appels d’offres
+            </h2>
+            <CardDescription>
+              Les dossiers qui avancent chez d’autres services : aucune action n’est attendue de vous pour le moment.
+            </CardDescription>
+          </div>
           {!canCreate && (
             <p className="text-sm text-muted-foreground">
               Pour créer un DAO, un accès à un projet doit vous être attribué : contactez l’administrateur.
@@ -93,8 +95,8 @@ export default function StDashboard({ user }: StDashboardProps) {
                 {tab.label}
                 <span
                   className={cn(
-                    'rounded-full px-2 text-xs font-semibold',
-                    view === tab.id ? 'bg-primary-foreground text-primary' : 'bg-muted text-foreground'
+                    'text-xs tabular-nums',
+                    view === tab.id ? 'text-primary-foreground' : 'text-muted-foreground'
                   )}
                 >
                   {tab.count}
@@ -115,7 +117,7 @@ export default function StDashboard({ user }: StDashboardProps) {
             />
           ) : (
             <>
-              <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+              <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
                 {visible.map(project => (
                   <ProjectCard key={project.id} project={project} viewerId={user.id} />
                 ))}

@@ -70,8 +70,8 @@ function summary(entry: AuditLogEntry): string {
     change('reviewPriority', 'priorité');
     change('requirementRef', 'exigence');
     if (typeof m.reference === 'string') parts.push(String(m.reference));
-    if (typeof m.items === 'number') parts.push(`${m.items} point(s)`);
-    if (typeof m.count === 'number') parts.push(`${m.count} point(s)`);
+    if (typeof m.items === 'number') parts.push(`${m.items} point${m.items > 1 ? 's' : ''}`);
+    if (typeof m.count === 'number') parts.push(`${m.count} point${m.count > 1 ? 's' : ''}`);
     if (typeof m.role === 'string') parts.push(`rôle : ${getRoleLabel(m.role as UserRole)}`);
     if (typeof m.stage === 'string') parts.push(`étape : ${m.stage}`);
     if (typeof m.fileVersion === 'number') parts.push(`version ${m.fileVersion}`);

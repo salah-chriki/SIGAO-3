@@ -10,7 +10,7 @@ import { useErrorHandler } from '@/hooks/useErrorHandler';
 import { ToastAction } from '@/components/ui/toast';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { Save, Send } from 'lucide-react';
+import { FilePlus2, Save, Send } from 'lucide-react';
 import { PageHeader } from '@/components/ui/page-header';
 import { useProjectMasterOptions } from '@/stores/project-master-store';
 import { DOCUMENTS_ADD_ID, DocumentUploader, missingAtCreation } from '@/components/shared/document-uploader';
@@ -384,7 +384,10 @@ function NewDaoPage() {
         <DocumentOwnershipProvider>
           <PageHeader
             back={{ onClick: () => router.back() }}
-            breadcrumbs={[{ label: 'Appels d’offres', href: '/daos' }, { label: 'Nouveau DAO' }]}
+            breadcrumbs={[
+              { label: 'Appels d’offres', href: '/daos' },
+              { label: 'Nouveau DAO', icon: FilePlus2 },
+            ]}
             title="Créer un dossier d’appel d’offres (DAO)"
             description="Remplissez les informations ci-dessous pour lancer un nouveau DAO. Les champs marqués d’un * sont obligatoires."
           />

@@ -152,11 +152,11 @@ describe('role home pages from /projects/dashboard-projects', () => {
 
   it.each([
     // ST: the inbox has the correction, the signature and the drafts; the follow-up has what other services hold
-    ['ST', ['Corriger le DAO retourné', 'Signer le(s) contrat(s)', 'Compléter et soumettre le brouillon', 'Suivi de mes appels d’offres', 'Chez d’autres services7', 'Contractualisés1']],
+    ['ST', ['Corriger le DAO retourné', 'Signer le contrat', 'Compléter et soumettre le brouillon', 'Suivi de mes appels d’offres', 'Chez d’autres services7', 'Contractualisés1']],
     // SM: tender and contracting steps are tasks now; the board is a view of /daos, linked from here
     ['SM', ['Examiner le DAO', 'Réserve du SB sur l’estimation', 'Clôturer l’appel d’offres et passer à l’attribution', 'Enregistrer la signature du titulaire', 'Notifier l’approbation au titulaire', 'Appels d’offres par étape', 'dans Appels d’offres']],
-    ['CE', ['Examiner et valider le DAO', 'Mes derniers avis (1)', 'Validé']],
-    ['SB', ['Valider l’estimation', 'Approuver l’engagement budgétaire', 'Marchés en attente d’engagement budgétaire (1)', 'M-2/2026', 'Total à engager']],
+    ['CE', ['Examiner et valider le DAO', 'Mes derniers avis 1', 'Validé']],
+    ['SB', ['Valider l’estimation', 'Approuver l’engagement budgétaire', 'Marchés en attente d’engagement budgétaire 1', 'M-2/2026', 'Total à engager']],
     ['SOR', ["Il n’y a aucun dossier de paiement nécessitant un examen"]],
     ['TP', ['Aucun dossier de paiement ne nécessite votre intervention']],
   ])('the %s page shows its cases', async (role, expected) => {

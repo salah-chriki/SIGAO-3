@@ -623,7 +623,7 @@ ${reload}`;
         title={pageTitle}
         titleAddon={
           <>
-            <span className="text-2xl font-normal text-muted-foreground md:text-3xl">({total})</span>
+            <span className="text-2xl font-normal text-muted-foreground md:text-3xl">{total}</span>
             {loading && <RefreshCw className="size-4 animate-spin text-muted-foreground" aria-hidden="true" />}
           </>
         }

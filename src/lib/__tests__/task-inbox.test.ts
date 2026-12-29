@@ -84,7 +84,7 @@ describe('getTasksForUser', () => {
       stage: 'CONTRACTING',
       markets: [{ stage: 'CONTRACTING', lots: [], contract: { content: '' } }],
     });
-    expect(actions(getTasksForUser([p], user('ST'), NOW))).toEqual(['Signer le(s) contrat(s) (signature technique)']);
+    expect(actions(getTasksForUser([p], user('ST'), NOW))).toEqual(['Signer le contrat (signature technique)']);
   });
 
   it('SM: validation, publication with the SB reservation noted, tender, award and contracting', () => {

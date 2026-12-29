@@ -210,13 +210,13 @@ function ProjectCardSkeleton() {
 function BoardColumnSkeleton({ cards }: { cards: number }) {
   return (
     <div className="flex w-72 shrink-0 flex-col">
-      <div className="mb-3 flex items-center gap-2 px-1">
+      <div className="mb-2 flex items-center gap-2 px-2">
         <Skeleton className="my-1 h-4 w-32 rounded-full" />
-        <Skeleton className="h-6 w-6 rounded-full" />
+        <Skeleton className="ml-auto h-4 w-4" />
       </div>
-      <div className="flex-1 space-y-3 rounded-md bg-muted-subtle p-3">
+      <div className="flex-1 space-y-2 rounded-md bg-muted-subtle p-2">
         {Array.from({ length: cards }).map((_, i) => (
-          <div key={i} className="space-y-2 rounded-md border bg-card p-3">
+          <div key={i} className="space-y-2 rounded-sm border bg-card p-3">
             <Skeleton className="h-3 w-24 rounded-full" />
             <Skeleton className="h-4 w-full rounded-full" />
             <Skeleton className="h-3 w-20 rounded-full" />
@@ -255,7 +255,7 @@ export function DashboardSectionSkeleton({ variant }: { variant: DashboardSectio
           <>
             <SectionHeaderSkeleton title="w-64" pills={2} />
             <CardContent>
-              <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+              <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
                 {Array.from({ length: 4 }).map((_, i) => (
                   <ProjectCardSkeleton key={i} />
                 ))}
@@ -529,7 +529,7 @@ export function OverviewFiguresSkeleton() {
   return (
     <>
       <KpiGridSkeleton />
-      <div className="grid gap-6 lg:grid-cols-5">
+      <div className="grid gap-4 lg:grid-cols-5">
         <ChartCardSkeleton className="lg:col-span-3" bars={7} />
         <ChartCardSkeleton className="lg:col-span-2" bars={5} />
       </div>
@@ -542,7 +542,7 @@ export function ReportsOverviewSkeleton() {
   return (
     <LoadingRegion label="Chargement de la vue d’ensemble" className={PAGE_STACK}>
       <PageHeaderSkeleton actions={['w-56']} />
-      <div className="space-y-6">
+      <div className={PAGE_STACK}>
         <OverviewFiguresSkeleton />
         <ActivityCardSkeleton />
       </div>
@@ -584,7 +584,7 @@ function ActionPanelSkeleton() {
     <div className="min-w-0 rounded-lg border bg-card">
       <div className="flex flex-col gap-3 p-4 sm:p-6 sm:pb-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <Skeleton className="h-6 w-24 rounded-full" />
+          <Skeleton className="h-6 w-24 rounded-sm" />
           <Skeleton className="my-0.5 h-4 w-40 rounded-full" />
         </div>
         <div className="space-y-1">
@@ -640,7 +640,7 @@ function DossierPanelSkeleton() {
               <div key={i} className="space-y-2 p-3">
                 <div className="flex items-center gap-2">
                   <Skeleton className={cn('h-4 rounded-full', ['w-44', 'w-56', 'w-64'][i])} />
-                  <Skeleton className="h-6 w-20 rounded-full" />
+                  <Skeleton className="h-6 w-20 rounded-sm" />
                 </div>
                 <Skeleton className="h-3 w-28 rounded-full" />
               </div>
@@ -669,7 +669,7 @@ export function DaoViewSkeleton({
   return (
     <LoadingRegion label="Chargement du dossier" immediate={immediate}>
       <DaoTabsSkeleton tabs={tabs} />
-      <div className="mt-6">{panel === 'dossier' ? <DossierPanelSkeleton /> : <ActionPanelSkeleton />}</div>
+      <div className="mt-3">{panel === 'dossier' ? <DossierPanelSkeleton /> : <ActionPanelSkeleton />}</div>
     </LoadingRegion>
   );
 }
@@ -730,13 +730,13 @@ export function DaoDetailSkeleton({ panel = 'action' }: { panel?: DaoPanel }) {
   return (
     <LoadingRegion label="Chargement du dossier" className={PAGE_STACK}>
       <div className="space-y-4">
-        <div className="space-y-3">
+        <div className="space-y-2">
           <Skeleton className="my-0.5 h-4 w-40 rounded-full" />
           <div className="flex items-start gap-3 md:gap-4">
             <Skeleton className="size-10 shrink-0" />
             <div className="min-w-0 flex-1 space-y-1">
               <Skeleton className="my-0.5 h-7 w-full max-w-2xl md:my-1" />
-              <Skeleton className="h-6 w-40 rounded-full" />
+              <Skeleton className="h-6 w-40 rounded-sm" />
             </div>
           </div>
         </div>
@@ -744,13 +744,13 @@ export function DaoDetailSkeleton({ panel = 'action' }: { panel?: DaoPanel }) {
         <div className="rounded-lg border bg-card">
           <div className="flex flex-wrap items-center gap-3 border-b px-4 py-3">
             <Skeleton className="my-0.5 h-5 w-40" />
-            <Skeleton className="h-6 w-28 rounded-full" />
+            <Skeleton className="h-6 w-28 rounded-sm" />
             <Skeleton className="h-4 w-48 max-w-full rounded-full" />
           </div>
           <div className="space-y-3 p-4">
             <div className="flex flex-wrap items-center gap-2">
               <Skeleton className="h-4 w-80 max-w-full rounded-full" />
-              <Skeleton className="h-6 w-28 rounded-full" />
+              <Skeleton className="h-6 w-28 rounded-sm" />
             </div>
             <Skeleton className="h-4 w-96 max-w-full rounded-full" />
           </div>
@@ -849,7 +849,7 @@ function ProfileField({ value = 'w-40', pill = false }: { value?: string; pill?:
     <div className="space-y-1">
       <Skeleton className="my-0.5 h-4 w-20 rounded-full" />
       {pill ? (
-        <Skeleton className="h-6 w-16 rounded-full" />
+        <Skeleton className="h-6 w-16 rounded-sm" />
       ) : (
         <Skeleton className={cn('my-0.5 h-4 rounded-full', value)} />
       )}
@@ -864,7 +864,7 @@ export function ProfilePageSkeleton() {
       <PageHeaderSkeleton actions={['w-56']} />
       <Card className="max-w-4xl">
         <CardTitleSkeleton title="w-52" description={false} />
-        <CardContent className="space-y-8">
+        <CardContent className="space-y-6">
           <div className="grid grid-cols-1 gap-x-6 gap-y-4 sm:grid-cols-2">
             <ProfileField value="w-48" />
             <ProfileField value="w-52" />
@@ -984,16 +984,19 @@ export function DirectionCardsSkeleton({ count = 4 }: { count?: number }) {
       {Array.from({ length: count }).map((_, card) => (
         <Card key={card}>
           <CardHeader className="flex flex-row items-start justify-between gap-3 space-y-0">
-            <Skeleton className={cn('my-0.5 h-5 max-w-full', ['w-64', 'w-48', 'w-56', 'w-72'][card % 4])} />
+            <div className="flex min-w-0 items-center gap-3">
+              <Skeleton className="size-8 shrink-0" />
+              <Skeleton className={cn('my-0.5 h-5 max-w-full', ['w-64', 'w-48', 'w-56', 'w-72'][card % 4])} />
+            </div>
             <div className="flex shrink-0 gap-1">
               <Skeleton className="size-9" />
               <Skeleton className="size-9" />
             </div>
           </CardHeader>
           <CardContent className="space-y-2">
-            <div className="divide-y">
+            <div>
               {Array.from({ length: 3 }).map((_, row) => (
-                <div key={row} className="flex items-center justify-between gap-3 py-2">
+                <div key={row} className="flex items-center justify-between gap-3 py-1 pl-8">
                   <Skeleton className={cn('my-0.5 h-4 rounded-full', ['w-40', 'w-52', 'w-32'][(row + card) % 3])} />
                   <div className="flex shrink-0 gap-1">
                     <Skeleton className="size-9" />

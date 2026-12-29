@@ -349,7 +349,7 @@ function ProjectsCadresPage() {
           total === null ? (
             <TitleCountSkeleton />
           ) : (
-            <span className="text-2xl font-normal text-muted-foreground md:text-3xl">({total})</span>
+            <span className="text-2xl font-normal text-muted-foreground md:text-3xl">{total}</span>
           )
         }
         description="Un projet regroupe plusieurs appels d’offres sous une même entité thématique ou budgétaire."
@@ -666,8 +666,8 @@ function ProjectsCadresPage() {
                     </TransitionLink>
                     <p className="text-muted-foreground">
                       <OrgUnit
-                        direction={directionMap.get(project.directionId) || project.directionId}
-                        division={divisionMap.get(project.divisionId) || project.divisionId}
+                        direction={directionMap.get(project.directionId) || '—'}
+                        division={divisionMap.get(project.divisionId) || '—'}
                       />
                       {project.expectedLaunchDate &&
                         ` · Lancement prévu le ${formatDateTime(project.expectedLaunchDate, 'dd/MM/yyyy', false)}`}
@@ -718,8 +718,8 @@ function ProjectsCadresPage() {
                       </TableCell>
                       <TableCell>
                         <OrgUnit
-                          direction={directionMap.get(project.directionId) || project.directionId}
-                          division={divisionMap.get(project.divisionId) || project.divisionId}
+                          direction={directionMap.get(project.directionId) || '—'}
+                          division={divisionMap.get(project.divisionId) || '—'}
                         />
                       </TableCell>
                       <TableCell>

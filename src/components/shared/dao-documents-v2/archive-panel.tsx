@@ -190,7 +190,8 @@ ${attempt}`;
           <div className="mt-2 text-sm leading-5">
             {check.intact ? (
               <StatusBadge tone="success">
-                Intègre : {check.files.length} fichier(s) identiques à l’archivage
+                Intègre : {check.files.length} {check.files.length > 1 ? 'fichiers identiques' : 'fichier identique'} à
+                l’archivage
               </StatusBadge>
             ) : (
               <>
@@ -226,7 +227,7 @@ ${attempt}`;
 
       {withdrawn.length > 0 && (
         <div className="mt-3">
-          <h5 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Documents retirés</h5>
+          <h5 className="text-xs font-semibold text-muted-foreground">Documents retirés</h5>
           <ul className="mt-1 divide-y rounded-md border bg-card">
             {withdrawn.map(d => (
               <li key={d.id} className="px-3 py-2 text-sm leading-5">

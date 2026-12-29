@@ -182,18 +182,18 @@ function StageRow({
   );
 
   return (
-    <li aria-current={stage.status === 'current' ? 'step' : undefined}>
+    <li className="tree-item [--tree-y:1rem]" aria-current={stage.status === 'current' ? 'step' : undefined}>
       {clickable ? (
         <button
           type="button"
           onClick={() => onSelectStage!(stage.stage)}
           title={`Voir ${plural(stage.eventCount, 'action')} de l’étape ${quoted(name)} dans l’historique`}
-          className="group -mx-2 flex w-[calc(100%+1rem)] items-start gap-2 rounded-md px-2 py-1 text-left text-sm hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          className="group flex w-full items-start gap-2 rounded-sm px-1 py-1 text-left text-sm hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
         >
           {body}
         </button>
       ) : (
-        <div className="flex items-start gap-2 py-1 text-sm">{body}</div>
+        <div className="flex items-start gap-2 px-1 py-1 text-sm">{body}</div>
       )}
     </li>
   );

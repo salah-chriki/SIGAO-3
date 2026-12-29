@@ -24,9 +24,14 @@ const Card = React.forwardRef<HTMLDivElement, CardProps>(({ className, interacti
 ));
 Card.displayName = 'Card';
 
+/** The title block: 12 px above the content it introduces (8 px on phones), a full inset when it is alone. */
 const CardHeader = React.forwardRef<HTMLDivElement, React.HTMLAttributes<HTMLDivElement>>(
   ({ className, ...props }, ref) => (
-    <div ref={ref} className={cn('flex min-w-0 flex-col gap-1 p-4 sm:p-6', className)} {...props} />
+    <div
+      ref={ref}
+      className={cn('flex min-w-0 flex-col gap-1 p-4 pb-2 last:pb-4 sm:p-6 sm:pb-3 sm:last:pb-6', className)}
+      {...props}
+    />
   )
 );
 CardHeader.displayName = 'CardHeader';
