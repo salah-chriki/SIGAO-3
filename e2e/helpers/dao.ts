@@ -90,7 +90,7 @@ export async function uploadDocumentViaUi(
 }
 
 /**
- * Switch to the "Dossier" tab and click the Download
+ * Switch to the "Documents" tab and click the Download
  * button for every document, then switch back to "Action".
  *
  * Each successful download fires `markAsConsulted` in the document list which
@@ -98,7 +98,7 @@ export async function uploadDocumentViaUi(
  * by Playwright — nothing actually lands on disk.
  */
 export async function consultAllDocumentsViaUi(page: Page): Promise<void> {
-  await page.getByRole('tab', { name: 'Dossier', exact: true }).click();
+  await page.getByRole('tab', { name: /^Documents/ }).click();
 
   const downloadButtons = page.getByRole('button', { name: /^Télécharger / });
   await expect(downloadButtons.first()).toBeVisible({ timeout: 10_000 });
@@ -128,12 +128,15 @@ export async function approveAllDocumentsViaUi(page: Page): Promise<void> {
   const decide = page.getByRole('button', { name: /^Décider : / });
   // the reviews load after the documents: give the first button a moment, then work through them
   await decide.first().waitFor({ state: 'visible', timeout: 5_000 }).catch(() => undefined);
-  for (let left = await decide.count(); left > 0; left = await decide.count()) {
-    await decide.first().click();
+  while ((await decide.count()) > 0) {
+    // follow this piece's own button: the total can still grow while the last reads are being recorded
+    const name = (await decide.first().getAttribute('aria-label'))!;
+    const button = page.getByRole('button', { name, exact: true });
+    await button.click();
     const dialog = page.getByRole('dialog');
     await dialog.getByRole('radio', { name: /^Conforme(?! avec)/ }).check();
     await dialog.getByRole('button', { name: /Enregistrer la décision/ }).click();
     await expect(dialog).toBeHidden({ timeout: 10_000 });
-    await expect(decide).toHaveCount(left - 1, { timeout: 10_000 });
+    await expect(button).toHaveCount(0, { timeout: 10_000 });
   }
 }

@@ -14,7 +14,7 @@ test('/daos: sorting by budget orders the rows, both ways, then back to the defa
   const table = page.getByRole('table');
   // the budget cell is the row's right-aligned amount (page.tsx DaoRow)
   const budgets = async () =>
-    (await table.locator('tbody tr td.text-right.tabular-nums').allTextContents()).map(parseAmount);
+    (await table.locator('tbody tr td.text-right').allTextContents()).map(parseAmount);
   const stable = async () => {
     let last = '';
     await expect

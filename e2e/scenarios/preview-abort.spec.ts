@@ -21,7 +21,7 @@ test('closing the preview mid-download raises no uncaught error', async ({ asRol
   test.skip(!doc, 'no previewable document on this stack');
 
   await page.goto(`/dao/${doc!.documentableId}`);
-  await page.getByRole('tab', { name: 'Dossier', exact: true }).click();
+  await page.getByRole('tab', { name: /^Documents/ }).click();
   const open = page
     .getByRole('button', { name: new RegExp(`^(Aperçu : |Lire )${doc!.name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`) })
     .first();

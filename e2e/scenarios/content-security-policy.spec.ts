@@ -112,11 +112,17 @@ test.describe('Content Security Policy', () => {
       const doc = docs.find(d => d.documentableId && new RegExp(`\\.${ext}$`, 'i').test(d.name));
       if (!doc) continue;
       await page.goto(`/dao/${doc.documentableId}`);
-      await page.getByRole('tab', { name: 'Dossier', exact: true }).click();
+      await page.getByRole('tab', { name: /^Documents/ }).click();
       const name = doc.name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
       await page.getByRole('button', { name: new RegExp(`^(Aperçu : |Lire )${name}$`) }).first().click();
       await expect(page.getByRole('dialog')).toBeVisible();
       await check();
+      if (ext === 'xlsx') {
+        // ExcelJS asks once, in a try/catch, whether it may build a function from text: refused, as it should be,
+        // and the sheet is drawn all the same. Only that one refusal is expected.
+        const probe = violations.findIndex(v => v.endsWith(':: script-src blocked eval'));
+        if (probe >= 0) violations.splice(probe, 1);
+      }
       opened.push(ext);
       await page.keyboard.press('Escape');
     }

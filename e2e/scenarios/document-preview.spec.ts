@@ -22,7 +22,7 @@ interface ListedDoc {
 
 /**
  * The document of a format to preview: one with real content when the stack has one. The other e2e suites upload
- * a 1 KB blank PDF (e2e/fixtures/files/sample.pdf) as CPS, RC… and it is then the newest PDF of the stack: its page
+ * a small PDF (e2e/fixtures/files/sample.pdf, blank until 2026-12-30) as CPS, RC… and it is then the newest PDF of the stack: its page
  * is drawn, but it has no ink for « the canvas holds non-white pixels » to find.
  */
 const pick = (docs: ListedDoc[], ext: RegExp) =>
@@ -105,7 +105,7 @@ for (const kind of KINDS) {
     ]) {
       await page.setViewportSize({ width: w, height: h });
       await page.goto(`/dao/${doc!.documentableId}`);
-      await page.getByRole('tab', { name: 'Dossier', exact: true }).click();
+      await page.getByRole('tab', { name: /^Documents/ }).click();
       const open = page.getByRole('button', { name: new RegExp(`^(Aperçu : |Lire )${doc!.name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`) }).first();
       await open.click();
       const dialog = page.getByRole('dialog');
@@ -145,7 +145,7 @@ for (const kind of KINDS.filter(k => k.label !== 'excel')) {
 
     await page.setViewportSize({ width: 1280, height: 900 });
     await page.goto(`/dao/${doc!.documentableId}`);
-    await page.getByRole('tab', { name: 'Dossier', exact: true }).click();
+    await page.getByRole('tab', { name: /^Documents/ }).click();
     await page
       .getByRole('button', { name: new RegExp(`^(Aperçu : |Lire )${doc!.name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`) })
       .first()
@@ -212,7 +212,7 @@ test('preview: a wide spreadsheet can be paged across with the column buttons', 
 
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.goto(`/dao/${doc!.documentableId}`);
-  await page.getByRole('tab', { name: 'Dossier', exact: true }).click();
+  await page.getByRole('tab', { name: /^Documents/ }).click();
   await page
     .getByRole('button', { name: new RegExp(`^(Aperçu : |Lire )${doc!.name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`) })
     .first()

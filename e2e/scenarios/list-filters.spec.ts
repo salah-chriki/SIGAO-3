@@ -12,6 +12,8 @@ const SHOTS = 'test-results/list-filters';
 
 async function resultCount(page: import('@playwright/test').Page): Promise<number> {
   // the count line reads "12 résultats", or nothing when the list's empty state says there is none
+  // nor is there a count while the page is still a skeleton
+  await expect(page.locator('main [aria-busy="true"]').filter({ visible: true })).toHaveCount(0);
   await expect(page.getByRole('status').filter({ hasText: 'Recherche…' })).toHaveCount(0);
   const count = page.getByRole('status').filter({ hasText: /^\d+ résultats?$/ });
   if ((await count.count()) === 0) return 0;

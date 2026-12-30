@@ -61,7 +61,7 @@ test('Reviews: the SM rejects the CPS, the ST answers with version 2, the SM app
 
   const { page: sm } = await asRole('SM');
   await sm.goto(`/dao/${daoId}`);
-  await sm.getByRole('tab', { name: 'Dossier', exact: true }).click();
+  await sm.getByRole('tab', { name: /^Documents/ }).click();
   const smSection = sm.getByTestId('dao-documents-v2').first();
 
   await test.step('SM: every piece « en attente d’examen » until read and decided', async () => {
@@ -106,7 +106,7 @@ test('Reviews: the SM rejects the CPS, the ST answers with version 2, the SM app
 
   await test.step('ST sees the motif, replaces the CPS and answers', async () => {
     await st.goto(`/dao/${daoId}`);
-    await st.getByRole('tab', { name: 'Dossier', exact: true }).click();
+    await st.getByRole('tab', { name: /^Documents/ }).click();
     const section = st.getByTestId('dao-documents-v2').first();
     await expect(section.getByText('Le délai d’exécution du lot 1 manque.')).toBeVisible({ timeout: 20_000 });
     await expect(section.getByText(/Déposez une nouvelle version/)).toBeVisible();
@@ -114,7 +114,7 @@ test('Reviews: the SM rejects the CPS, the ST answers with version 2, the SM app
 
     // the next version is uploaded from the point itself, no menu to find
     const chooser = st.waitForEvent('filechooser');
-    await section.getByRole('button', { name: /Déposer une nouvelle version/ }).click();
+    await section.getByRole('button', { name: 'Déposer une nouvelle version', exact: true }).click();
     await (await chooser).setFiles([docx('CPS_v2.docx')]);
     await expect(section.getByText('Version 2')).toBeVisible({ timeout: 20_000 });
     await section.getByRole('button', { name: 'Répondre' }).click();
@@ -131,7 +131,7 @@ test('Reviews: the SM rejects the CPS, the ST answers with version 2, the SM app
 
   await test.step('SM: version 2 starts « en attente », the others keep « Conforme »; history lists both versions', async () => {
     await sm.goto(`/dao/${daoId}`);
-    await sm.getByRole('tab', { name: 'Dossier', exact: true }).click();
+    await sm.getByRole('tab', { name: /^Documents/ }).click();
     await expect(smSection.getByText('En attente d’examen')).toHaveCount(1, { timeout: 20_000 });
     await expect(smSection.getByText('Conforme', { exact: true })).toHaveCount(3);
 
@@ -140,7 +140,9 @@ test('Reviews: the SM rejects the CPS, the ST answers with version 2, the SM app
     await expect(dialog.getByRole('heading', { name: 'Versions' })).toBeVisible({ timeout: 15_000 });
     await expect(dialog.getByText(/^Version 1/).first()).toBeVisible({ timeout: 15_000 });
     await expect(dialog.getByText('Remplacée', { exact: true })).toBeVisible();
-    await expect(dialog.getByText(/SHA-256 : [0-9A-F]{64}/).first()).toBeVisible();
+    // folded: proof for a dispute, noise otherwise
+    await dialog.getByText('Empreinte SHA-256').first().click();
+    await expect(dialog.getByText(/^[0-9A-F]{64}$/i).first()).toBeVisible();
     await axe(sm, '[role="dialog"]', 'versions');
     await dialog.screenshot({ path: path.join(shots, 'sm-versions.png') });
     await sm.keyboard.press('Escape');
@@ -159,7 +161,7 @@ test('Archive: a closed dossier shows its archive, the manifest and an intact ch
   fs.mkdirSync(shots, { recursive: true });
   const { page } = await asRole('ADMIN');
   await page.goto(`/dao/${projectId}`);
-  await page.getByRole('tab', { name: 'Dossier', exact: true }).click();
+  await page.getByRole('tab', { name: /^Documents/ }).click();
   const archive = page.getByRole('region', { name: /Dossier archivé/ });
   await expect(archive).toBeVisible({ timeout: 20_000 });
   await expect(archive.getByText(/SHA-256 : [0-9A-F]{64}/)).toBeVisible();

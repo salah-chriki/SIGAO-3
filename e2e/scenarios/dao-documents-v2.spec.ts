@@ -91,29 +91,27 @@ test('Dossier v2: ST assembles, SM and CE read, CE validates', async ({ asRole }
     st.on('request', r => r.url().includes('/api/documents/upload') && uploads.push(r.url()));
 
     await dropOnCps('plans.zip', 'application/zip');
-    await expect(cps.getByText(/Échec : Format non accepté/)).toBeVisible();
+    await expect(cps.getByText(/Format non accepté/)).toBeVisible();
     expect(uploads).toEqual([]);
-    await cps.getByRole('button', { name: 'Retirer' }).click();
     await expect(cps.getByText('plans.zip')).toHaveCount(0);
 
-    // a name that says nothing of the piece: it goes where it was dropped
+    // one document per piece: a file dropped on a filled piece is its next version, under the name it already has
     // (a Word file the browser gives no type for is covered by the API tests: it needs the API's extension check)
     await dropOnCps('Annexe_technique.docx', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document');
-    await expect(cps.getByText('Annexe_technique.docx', { exact: true })).toBeVisible({ timeout: 20_000 });
+    await expect(cps.getByText('Version 2')).toBeVisible({ timeout: 20_000 });
     await expect(cps.getByRole('progressbar')).toHaveCount(0, { timeout: 20_000 });
-    await expect(cps.getByText(/Échec/)).toHaveCount(0);
-    await expect(cps.getByRole('button', { name: 'Autres actions : Annexe_technique.docx' })).toBeVisible();
-    expect(uploads).toHaveLength(1);
+    await expect(cps.getByText(/Format non accepté/)).toHaveCount(0);
+    await expect(cps.getByRole('button', { name: 'Autres actions : CPS_AO.docx' })).toBeVisible();
   });
 
-  await test.step('ST replaces the CPS: version 2 shows in its row, the list does not reload', async () => {
+  await test.step('ST replaces the CPS: version 3 shows in its row, the list does not reload', async () => {
     const chooser = st.waitForEvent('filechooser');
     await stSection.getByRole('button', { name: 'Autres actions : CPS_AO.docx' }).click();
     await st.getByRole('menuitem', { name: /Déposer une nouvelle version/ }).click();
     const picker = await chooser;
     expect(picker.isMultiple()).toBe(false);
     await picker.setFiles([file('CPS_AO_v2.docx', 'cps.docx')]);
-    await expect(stSection.getByText('Version 2')).toBeVisible({ timeout: 20_000 });
+    await expect(stSection.getByText('Version 3')).toBeVisible({ timeout: 20_000 });
     await expect(stSection.getByText('Chargement des documents')).toHaveCount(0);
     // the name the ST gave the document is kept
     await expect(stSection.getByText('CPS_AO.docx', { exact: true })).toBeVisible();
@@ -147,38 +145,32 @@ test('Dossier v2: ST assembles, SM and CE read, CE validates', async ({ asRole }
   // ---------------- CE ----------------
   const { page: ce } = await asRole('CE');
   await ce.goto(`/dao/${daoId}`);
-  await ce.getByRole('tab', { name: 'Dossier', exact: true }).click();
+  await ce.getByRole('tab', { name: /^Documents/ }).click();
   const ceSection = ce.getByTestId('dao-documents-v2').first();
 
   await test.step('CE sees what is left to read; the optional Excel never blocks', async () => {
-    await expect(ceSection.getByText(/0 sur 5 pièces examinées · 0 sur 5 lues/)).toBeVisible({ timeout: 20_000 });
+    await expect(ceSection.getByText(/0 sur 4 pièces examinées · 0 sur 4 lues/)).toBeVisible({ timeout: 20_000 });
     await expect(ceSection.getByRole('button', { name: 'Lire Bordereau_des_prix.xlsx' })).toHaveCount(0);
     await expectNoAxeViolations(ce, ceSection, 'CE to read');
     await ceSection.screenshot({ path: path.join(shots, 'ce-to-read.png') });
   });
 
-  await test.step('CE finds a document by searching; the reading shortcut is offered', async () => {
+  await test.step('CE is offered the reading shortcut; five documents need no search field', async () => {
     await expect(ceSection.getByRole('button', { name: 'Commencer la lecture' })).toBeVisible();
-    const search = ceSection.getByRole('searchbox', { name: 'Rechercher un document' });
-    await search.fill('bordereau');
-    await expect(ceSection.getByText('1 sur 6 documents')).toBeVisible();
-    await expect(ceSection.getByText('CPS_AO.docx')).toHaveCount(0);
-    await expectNoAxeViolations(ce, ceSection, 'CE search');
-    await ceSection.screenshot({ path: path.join(shots, 'ce-search.png') });
-    await search.press('Escape');
     await expect(ceSection.getByText('CPS_AO.docx')).toBeVisible();
+    await expect(ceSection.getByRole('searchbox', { name: 'Rechercher un document' })).toHaveCount(0);
   });
 
   await test.step('CE opens the history of the CPS: its versions and who read it', async () => {
     await ceSection.getByRole('button', { name: 'Historique de CPS_AO.docx' }).click();
     const dialog = ce.getByRole('dialog');
-    await expect(dialog.getByText(/Version actuelle : 2/)).toBeVisible();
+    await expect(dialog.getByText(/3 versions du fichier/)).toBeVisible();
     // an API started before this endpoint existed answers 404: the dialog then offers a retry (restart the API)
     const unavailable = dialog.getByText('Impossible de charger l’historique.');
     await expect(dialog.getByRole('listitem').first().or(unavailable)).toBeVisible({ timeout: 15_000 });
     const served = (await unavailable.count()) === 0;
     if (served) {
-      await expect(dialog.getByText('Fichier remplacé : version 2')).toBeVisible({ timeout: 15_000 });
+      await expect(dialog.getByText('Fichier remplacé : version 3')).toBeVisible({ timeout: 15_000 });
       await expect(dialog.getByText('Fichier déposé')).toBeVisible();
       await expect(dialog.getByText('Lu (téléchargé)')).toBeVisible(); // the SM, at its stage
       await expectNoAxeViolations(ce, dialog, 'history dialog');
@@ -201,7 +193,7 @@ test('Dossier v2: ST assembles, SM and CE read, CE validates', async ({ asRole }
     await ce.keyboard.press('Escape');
     await expect(dialog).toBeHidden();
     await expect(ce.locator(':focus')).toHaveAttribute('aria-label', /CPS_AO\.docx/);
-    await expect(ceSection.getByText(/· 1 sur 5 lues/)).toBeVisible();
+    await expect(ceSection.getByText(/· 1 sur 4 lues/)).toBeVisible();
   });
 
   await test.step('CE opens the Excel bordereau: sheets as tabs, formatted amounts', async () => {
@@ -217,21 +209,21 @@ test('Dossier v2: ST assembles, SM and CE read, CE validates', async ({ asRole }
   });
 
   await test.step('CE reads the remaining pieces', async () => {
-    for (const name of ['Avis_AO.docx', 'RC_AO.docx', 'Annexe_technique.docx', 'Note_de_presentation.docx']) {
+    for (const name of ['Avis_AO.docx', 'RC_AO.docx', 'Note_de_presentation.docx']) {
       await ceSection.getByRole('button', { name: `Lire ${name}` }).click();
       const dialog = ce.getByRole('dialog');
       await expect(dialog.getByText('Lecture enregistrée')).toBeVisible({ timeout: 20_000 });
       await ce.keyboard.press('Escape');
       await expect(dialog).toBeHidden();
     }
-    await expect(ceSection.getByText(/· 5 sur 5 lues/)).toBeVisible();
+    await expect(ceSection.getByText(/· 4 sur 4 lues/)).toBeVisible();
     await expectNoAxeViolations(ce, ceSection, 'CE all read');
     await ceSection.screenshot({ path: path.join(shots, 'ce-all-read.png') });
   });
 
   await test.step('CE decides « Conforme » on each piece it read', async () => {
     await approveAllDocumentsViaUi(ce);
-    await expect(ceSection.getByText(/5 sur 5 pièces examinées/)).toBeVisible();
+    await expect(ceSection.getByText(/4 sur 4 pièces examinées/)).toBeVisible();
   });
 
   await test.step('CE validates (server checks the reads and the decisions)', async () => {
@@ -245,7 +237,7 @@ test('Dossier v2: ST assembles, SM and CE read, CE validates', async ({ asRole }
   await test.step('mobile 375 px: the section fits, nothing inside it overflows', async () => {
     // (the DAO page itself overflows by a few px at 375: its phase cards, outside this component)
     await ce.setViewportSize({ width: 375, height: 812 });
-    await ce.getByRole('tab', { name: 'Dossier', exact: true }).click();
+    await ce.getByRole('tab', { name: /^Documents/ }).click();
     await expect(ceSection).toBeVisible();
     const overflow = await ceSection.evaluate(section => {
       const W = window.innerWidth;

@@ -1,4 +1,4 @@
-import type { Locator } from '@playwright/test';
+import type { Locator, Page } from '@playwright/test';
 import { test, expect } from '../helpers/session';
 import {
   consultAllDocumentsViaUi,
@@ -35,6 +35,13 @@ import {
  */
 const primary = (dialog: Locator) =>
   dialog.getByRole('button').filter({ hasNotText: /^(Annuler|Fermer|Close)$/ }).last();
+
+/** Clicks and waits for the server to have saved (a server action of the page): the page behind an open dialog is hidden, so it proves nothing. */
+const clickAndSave = async (page: Page, button: Locator) => {
+  const saved = page.waitForResponse(r => r.request().method() === 'POST' && /^\/dao\/[^/]+$/.test(new URL(r.url()).pathname));
+  await button.click();
+  expect((await saved).ok()).toBe(true);
+};
 
 test('Full DAO journey: ST draft → SM/CE/SB handoffs → Ordre de Service', async ({
   asRole,
@@ -183,7 +190,7 @@ test('Full DAO journey: ST draft → SM/CE/SB handoffs → Ordre de Service', as
   });
 
   await test.step('SM uploads the DG agreement (required before publication)', async () => {
-    await smPage.getByRole('tab', { name: 'Dossier', exact: true }).click();
+    await smPage.getByRole('tab', { name: /^Documents/ }).click();
     await uploadDocumentViaUi(smPage, { fileName: 'accord-dg.pdf', category: 'Accord du DG' });
     await smPage.getByRole('tab', { name: /^Action/ }).click();
   });
@@ -331,7 +338,7 @@ test('Full DAO journey: ST draft → SM/CE/SB handoffs → Ordre de Service', as
     // scope to pick the right one.
     const confirm = primary(dialog);
     await expect(confirm).toBeEnabled({ timeout: 5_000 });
-    await confirm.click();
+    await clickAndSave(stContractPage, confirm);
 
     await expect(
       stContractPage.getByRole('button', { name: /^Signer$/i }),
@@ -350,7 +357,7 @@ test('Full DAO journey: ST draft → SM/CE/SB handoffs → Ordre de Service', as
     await expect(dialog).toBeVisible();
     const confirm = primary(dialog);
     await expect(confirm).toBeEnabled({ timeout: 5_000 });
-    await confirm.click();
+    await clickAndSave(smPage, confirm);
 
     await expect(
       smPage.getByRole('button', { name: /Approuver le Marché/i }),
@@ -368,7 +375,7 @@ test('Full DAO journey: ST draft → SM/CE/SB handoffs → Ordre de Service', as
     await expect(dialog).toBeVisible();
     const confirm = primary(dialog);
     await expect(confirm).toBeEnabled({ timeout: 5_000 });
-    await confirm.click();
+    await clickAndSave(sbPage, confirm);
 
     await expect(
       sbPage.getByRole('button', { name: /^Approuver$/i }),
@@ -384,7 +391,7 @@ test('Full DAO journey: ST draft → SM/CE/SB handoffs → Ordre de Service', as
 
     const dialog = smPage.getByRole('dialog');
     await expect(dialog).toBeVisible();
-    await primary(dialog).click();
+    await clickAndSave(smPage, primary(dialog));
 
     await expect(
       smPage.getByRole('button', { name: /Notifier l’Approbation/i }),
@@ -398,7 +405,7 @@ test('Full DAO journey: ST draft → SM/CE/SB handoffs → Ordre de Service', as
 
     const dialog = smPage.getByRole('dialog');
     await expect(dialog).toBeVisible();
-    await primary(dialog).click();
+    await clickAndSave(smPage, primary(dialog));
 
     await expect(
       smPage.getByRole('button', { name: /Confirmer la remise|Remise du marché/i }),
@@ -412,7 +419,7 @@ test('Full DAO journey: ST draft → SM/CE/SB handoffs → Ordre de Service', as
 
     const dialog = smPage.getByRole('dialog');
     await expect(dialog).toBeVisible();
-    await primary(dialog).click();
+    await clickAndSave(smPage, primary(dialog));
 
     await expect(
       smPage.getByRole('button', { name: /Confirmer le dépôt|Dépôt caution/i }),
@@ -430,7 +437,7 @@ test('Full DAO journey: ST draft → SM/CE/SB handoffs → Ordre de Service', as
     // Both date pickers auto-fill to today on dialog open — confirm directly.
     const confirm = primary(dialog);
     await expect(confirm).toBeEnabled({ timeout: 5_000 });
-    await confirm.click();
+    await clickAndSave(smPage, confirm);
 
     // OS issuance flips the market’s serviceOrderUrl. The project-level
     // dao.stage stays at CONTRACTING in the current app — only the market’s
