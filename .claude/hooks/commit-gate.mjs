@@ -42,13 +42,13 @@ const stampFile = repo => path.resolve(repo, git(repo, ['rev-parse', '--git-path
 if (process.argv[2] === '--stamp') {
   const repo = repoRoot(path.resolve(process.argv[3] || '.'));
   if (!repo) {
-    console.error('commit-gate: not a git repository');
+    process.stderr.write('commit-gate: not a git repository\n');
     process.exit(1);
   }
   const id = worktreeId(repo);
   if (!id) process.exit(1);
   writeFileSync(stampFile(repo), `${id}\n${new Date().toISOString()}\n`);
-  console.log(`preflight stamp recorded for ${path.basename(repo)} (${id.slice(0, 10)})`);
+  process.stdout.write(`preflight stamp recorded for ${path.basename(repo)} (${id.slice(0, 10)})\n`);
   process.exit(0);
 }
 

@@ -1,4 +1,4 @@
-import type { UserRole } from '@/lib/types';
+import type { UserRole } from '@/models/role';
 
 /**
  * Where a dossier stands, as the API computes it (SIGAO-API Utilities/DossierHold.cs, Services/DossierHoldService.cs):

@@ -15,7 +15,7 @@ export * from '@/lib/document-upload-types';
 // Project store types and interfaces
 export * from '@/types/project-store';
 
-export type UserRole = 'Admin' | 'FunctionalAdmin' | 'Consultant' | 'ST' | 'SM' | 'CE' | 'SOR' | 'TP' | 'SB';
+export * from '@/models/role';
 
 export type UserPermission = 'ManageUsers' | 'AccessAOHistory' | 'ReviewFeedback';
 
