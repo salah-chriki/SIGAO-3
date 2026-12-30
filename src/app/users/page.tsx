@@ -14,7 +14,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { PlusCircle, Edit, Trash2, KeyRound } from 'lucide-react';
+import { PlusCircle, Trash2, KeyRound } from 'lucide-react';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -43,6 +43,15 @@ import { Pagination } from '@/components/shared/pagination';
 import { useUrlFilters, ANY } from '@/hooks/use-url-filters';
 import { FilterBar, NoResults, ResultCount } from '@/components/shared/list-filters';
 import { LoadError } from '@/components/shared/load-error';
+import {
+  ROW_CONTROL,
+  ROW_LINK,
+  ROW_LINK_TEXT,
+  ROW_TARGET,
+  RowChevron,
+  RowChevronCell,
+  RowChevronHead,
+} from '@/components/shared/row-link';
 import { logger } from '@/lib/logger';
 import { PAGE_STACK } from '@/lib/page-frames';
 
@@ -75,6 +84,16 @@ function AccountStatusBadge({ status }: { status?: string }) {
     <StatusBadge tone={known.tone} className="mt-1 w-fit">
       {known.label}
     </StatusBadge>
+  );
+}
+
+/** The row's link: the account's form, or your own profile */
+function UserLink({ user, isSelf }: { user: User; isSelf: boolean }) {
+  return (
+    <Link href={isSelf ? '/profile' : `/users/manage?id=${user.id}`} data-row-link className={ROW_LINK}>
+      <span className="sr-only">{isSelf ? 'Voir votre profil : ' : 'Modifier '}</span>
+      <span className={ROW_LINK_TEXT}>{user.fullName}</span>
+    </Link>
   );
 }
 
@@ -196,8 +215,8 @@ function UsersPage() {
     </AlertDialog>
   );
 
-  // Show loading skeleton while data is being fetched
-  if (!hasHydrated) {
+  // Until the first page answers: a count of 0 over an empty table would say there is no user
+  if (!hasHydrated || (!result && !pageError)) {
     return <UsersPageSkeleton canManage={canManageUsers} />;
   }
 
@@ -206,7 +225,7 @@ function UsersPage() {
       <PageHeader
         title="Utilisateurs"
         titleAddon={
-          <span className="text-2xl font-normal text-muted-foreground md:text-3xl">{total ?? pageUsers.length}</span>
+          total !== null && <span className="text-2xl font-normal text-muted-foreground md:text-3xl">{total}</span>
         }
         actions={
           canManageUsers ? (
@@ -314,7 +333,7 @@ function UsersPage() {
               <LoadError title="La liste des utilisateurs n’a pas pu être chargée" onRetry={reload} />
             </div>
           ) : null}
-          {result && pageUsers.length === 0 ? (
+          {!result ? null : pageUsers.length === 0 ? (
             <NoResults
               filtered={isFiltered}
               onReset={resetFilters}
@@ -328,10 +347,13 @@ function UsersPage() {
                 {pageUsers.map(u => {
                   const isSelf = user && u.id === user.id;
                   return (
-                    <li key={u.id} className="space-y-2 rounded-md border p-4 text-sm">
+                    <li key={u.id} className={cn(ROW_TARGET, 'space-y-2 rounded-md border p-4 text-sm')}>
                       <div className="flex flex-wrap items-start justify-between gap-2">
-                        <span className="font-medium">{u.fullName}</span>
-                        <RoleBadge>{getRoleLabel(u.role)}</RoleBadge>
+                        <UserLink user={u} isSelf={!!isSelf} />
+                        <span className="flex items-center gap-2">
+                          <RoleBadge>{getRoleLabel(u.role)}</RoleBadge>
+                          <RowChevron />
+                        </span>
                       </div>
                       <AccountStatusBadge status={u.accountStatus} />
                       <p className="break-all text-muted-foreground">{u.email}</p>
@@ -342,18 +364,10 @@ function UsersPage() {
                         </p>
                       )}
                       {isSelf ? (
-                        <Button variant="link" size="sm" className="h-auto px-0" asChild>
-                          <Link href="/profile">Votre compte : voir le profil</Link>
-                        </Button>
+                        <p className="text-muted-foreground">Votre compte</p>
                       ) : (
                         canManageUsers && (
-                          <div className="flex flex-wrap gap-2">
-                            <Button variant="outline" size="sm" asChild>
-                              <Link href={`/users/manage?id=${u.id}`}>
-                                <Edit aria-hidden="true" />
-                                Modifier<span className="sr-only"> {u.fullName}</span>
-                              </Link>
-                            </Button>
+                          <div className={cn(ROW_CONTROL, 'w-fit')}>
                             {deleteDialog(
                               u,
                               <Button
@@ -381,23 +395,24 @@ function UsersPage() {
                 )}
                 scrollLabel="Liste des utilisateurs"
               >
-                <TableHeader className="sticky top-0 z-10 bg-card border-b">
+                <TableHeader className="sticky top-0 z-20 bg-card border-b">
                   <TableRow>
                     <TableHead>Nom</TableHead>
                     <TableHead>Rôle</TableHead>
                     <TableHead className="whitespace-nowrap">Direction / Division</TableHead>
                     <TableHead>Email</TableHead>
                     <TableHead className="text-right">Actions</TableHead>
+                    <RowChevronHead />
                   </TableRow>
                 </TableHeader>
                 <TableBody>
                   {pageUsers.map(u => {
                     const isSelf = user && u.id === user.id;
                     return (
-                      <TableRow key={u.id}>
+                      <TableRow key={u.id} className={ROW_TARGET}>
                         <TableCell className="font-medium">
                           <div className="flex flex-col">
-                            <span>{u.fullName}</span>
+                            <UserLink user={u} isSelf={!!isSelf} />
                             <AccountStatusBadge status={u.accountStatus} />
                           </div>
                         </TableCell>
@@ -416,13 +431,7 @@ function UsersPage() {
                         <TableCell className="min-w-52 break-words">{u.email}</TableCell>
                         {!isSelf && canManageUsers && (
                           <TableCell className="text-right">
-                            <div className="flex items-center justify-end gap-2">
-                              <Button variant="ghost" size="icon" asChild>
-                                <Link href={`/users/manage?id=${u.id}`} title="Modifier">
-                                  <Edit className="h-4 w-4" aria-hidden="true" />
-                                  <span className="sr-only">Modifier {u.fullName}</span>
-                                </Link>
-                              </Button>
+                            <div className={cn(ROW_CONTROL, 'inline-flex')}>
                               {deleteDialog(
                                 u,
                                 <Button
@@ -440,16 +449,13 @@ function UsersPage() {
                           </TableCell>
                         )}
                         {(isSelf || !canManageUsers) && (
-                          <TableCell className="text-right">
+                          <TableCell className="whitespace-nowrap text-right text-muted-foreground">
                             {/* Your own account is changed from the profile page, never deleted from here: say so
-                                rather than show two greyed-out buttons with no reason */}
-                            {isSelf && (
-                              <Button variant="link" size="sm" className="h-auto px-0" asChild>
-                                <Link href="/profile">Votre compte : voir le profil</Link>
-                              </Button>
-                            )}
+                                rather than show a greyed-out button with no reason */}
+                            {isSelf && 'Votre compte'}
                           </TableCell>
                         )}
+                        <RowChevronCell />
                       </TableRow>
                     );
                   })}

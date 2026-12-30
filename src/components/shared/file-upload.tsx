@@ -6,11 +6,17 @@
  */
 
 import * as React from 'react';
-import { AlertCircle, FileSpreadsheet, FileText, Loader2, Upload } from 'lucide-react';
+import { AlertCircle, FileText, Loader2, Upload } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { BrandLogo } from '@/components/shared/brand-logo';
 import { ACCEPT, KIND_LABEL, formatSize, kindOf } from '@/components/shared/dao-documents-v2/file-kinds';
 
-export const UPLOAD_HINT = 'PDF, Word ou Excel · 10 Mo max';
+export const UPLOAD_HINT = (
+  <>
+    <BrandLogo brand="pdf" className="align-text-bottom" />, <BrandLogo brand="word" className="align-text-bottom" /> ou{' '}
+    <BrandLogo brand="excel" className="align-text-bottom" /> · 10 Mo max
+  </>
+);
 
 interface FileDropZoneProps {
   /** Called with the picked or dropped files (never empty). */
@@ -138,7 +144,10 @@ export function FileRow({
   className,
 }: FileRowProps) {
   const kind = kindOf(name, mime);
-  const Icon = kind.includes('excel') ? FileSpreadsheet : FileText;
+  const brand = kind.includes('excel') ? 'excel' : kind.includes('word') ? 'word' : kind === 'pdf' ? 'pdf' : null;
+  // the logo already names the format: only what it doesn't say stays in words (« 97-2003 »)
+  const kindText = brand ? KIND_LABEL[kind].replace(/^(Word|Excel|PDF) ?/, '') : KIND_LABEL[kind];
+  const facts = [kindText, size !== undefined && formatSize(size)].filter(Boolean).join(' · ') || KIND_LABEL[kind];
   return (
     <li
       className={cn(
@@ -148,15 +157,18 @@ export function FileRow({
       )}
     >
       <div className="flex min-w-0 flex-1 items-start gap-2">
-        <Icon className="mt-1 h-4 w-4 shrink-0 text-muted-foreground" aria-hidden />
+        {brand ? (
+          <BrandLogo brand={brand} className="mt-1" />
+        ) : (
+          <FileText className="mt-1 h-4 w-4 shrink-0 text-muted-foreground" aria-hidden />
+        )}
         <div className="min-w-0">
           <p className="break-words text-sm font-medium leading-5 [overflow-wrap:anywhere]">
             {prefix && <span className="text-muted-foreground">{prefix} · </span>}
             {name}
           </p>
           <p className="text-xs leading-4 text-muted-foreground">
-            {KIND_LABEL[kind]}
-            {size !== undefined && ` · ${formatSize(size)}`}
+            {facts}
             {meta}
           </p>
           {progress !== undefined && !error && (

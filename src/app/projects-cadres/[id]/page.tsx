@@ -39,6 +39,9 @@ import {
   DialogTrigger,
 } from '@/components/ui/dialog';
 import { TransitionLink } from '@/components/shared/transition-link';
+import { RowChevronCell, RowChevronHead } from '@/components/shared/row-link';
+import { ShowMoreButton, useShowMore } from '@/components/shared/show-more';
+import { LoadingGate } from '@/components/ui/loading-gate';
 import { DaoDocumentList } from '@/components/shared/dao-document-list';
 import {
   AssociatedDaosTableSkeleton,
@@ -56,6 +59,9 @@ import { PageHeader } from '@/components/ui/page-header';
 import { EmptyState } from '@/components/ui/empty-state';
 import { LoadError } from '@/components/shared/load-error';
 import { PAGE_STACK } from '@/lib/page-frames';
+
+/** Dossiers listed before « Afficher plus » */
+const DAOS_SHOWN = 10;
 
 function ProjectCadreDetailPage() {
   const params = useParams();
@@ -88,6 +94,7 @@ function ProjectCadreDetailPage() {
   const associatedProjects = current?.projects ?? null;
   const projectsFailed = current?.failed ?? false;
   const projectsLoaded = associatedProjects !== null;
+  const { visible: shownProjects, remaining, more } = useShowMore(associatedProjects ?? [], DAOS_SHOWN, id);
   const { directions } = useDirectionStore();
   const { divisions } = useDivisionStore();
 
@@ -144,7 +151,7 @@ function ProjectCadreDetailPage() {
         ]}
         title={projectMaster.title}
         titleAddon={
-          <Badge variant="outline" className="font-mono">
+          <Badge variant="outline" className="max-w-full whitespace-normal break-words font-mono">
             {projectMaster.identifier}
           </Badge>
         }
@@ -244,79 +251,85 @@ function ProjectCadreDetailPage() {
           ) : associatedProjects && associatedProjects.length > 0 ? (
             // The /daos columns that matter within one project, in the same order and style: who the dossier waits
             // on and the planned launch included (the project and its direction are the page's own)
-            <Table containerClassName="rounded-md border" scrollLabel="Appels d’offres associés">
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Référence</TableHead>
-                  <TableHead>Titre</TableHead>
-                  <TableHead>Étape</TableHead>
-                  <TableHead className="whitespace-nowrap">En attente de</TableHead>
-                  <TableHead className="hidden whitespace-nowrap lg:table-cell">Lancement prévu</TableHead>
-                  <TableHead className="hidden sm:table-cell">Documents</TableHead>
-                  <TableHead numeric>Budget (MAD)</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {associatedProjects.map(p => {
-                  return (
-                    // Clicks inside the documents dialog (a portal) are left alone by LinkRow
-                    <LinkRow key={p.id} href={`/dao/${p.id}`}>
-                      <TableCell className="min-w-28 max-w-44 text-muted-foreground">
-                        <Reference value={p.dao.reference} />
-                      </TableCell>
-                      <TableCell className="min-w-48 max-w-md font-medium">
-                        <TransitionLink href={`/dao/${p.id}`} className="line-clamp-2 hover:underline" title={p.name}>
-                          {p.name}
-                        </TransitionLink>
-                      </TableCell>
-                      <TableCell>
-                        <StageBadge stage={p.stage} contracted={!!p.followUp?.contracted} />
-                      </TableCell>
-                      <TableCell className="min-w-28">
-                        {p.followUp ? (
-                          <HolderCell followUp={p.followUp} role={user.role} />
-                        ) : (
-                          <WaitingCell waiting={waitingOfSummary(p, user.role, now)} />
-                        )}
-                      </TableCell>
-                      <TableCell className="hidden lg:table-cell">
-                        <LaunchDate stage={p.stage} date={p.dao.expectedLaunchDate} />
-                      </TableCell>
-                      <TableCell className="hidden sm:table-cell">
-                        {p.dao.documentsCount > 0 ? (
-                          <Dialog>
-                            <DialogTrigger asChild>
-                              <Button variant="outline" size="sm" className="gap-2">
-                                <FileText aria-hidden="true" />
-                                {p.dao.documentsCount} {p.dao.documentsCount > 1 ? 'fichiers' : 'fichier'}
-                              </Button>
-                            </DialogTrigger>
-                            <DialogContent className="max-h-[85vh] overflow-y-auto">
-                              <DialogHeader>
-                                <DialogTitle className="break-words [overflow-wrap:anywhere]">
-                                  Documents de « {p.name} »
-                                </DialogTitle>
-                                <DialogDescription>
-                                  Consultation seule. La lecture, l’examen et les modifications se font dans le dossier.
-                                </DialogDescription>
-                              </DialogHeader>
-                              {/* This DAO's documents: without them the list looked up the page's id, which is
+            <>
+              <Table containerClassName="rounded-md border" scrollLabel="Appels d’offres associés">
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>Référence</TableHead>
+                    <TableHead>Titre</TableHead>
+                    <TableHead>Étape</TableHead>
+                    <TableHead className="whitespace-nowrap">En attente de</TableHead>
+                    <TableHead className="hidden whitespace-nowrap lg:table-cell">Lancement prévu</TableHead>
+                    <TableHead className="hidden sm:table-cell">Documents</TableHead>
+                    <TableHead numeric>Budget (MAD)</TableHead>
+                    <RowChevronHead />
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {shownProjects.map(p => {
+                    return (
+                      // Clicks inside the documents dialog (a portal) are left alone by LinkRow
+                      <LinkRow key={p.id} href={`/dao/${p.id}`}>
+                        <TableCell className="min-w-28 max-w-44 text-muted-foreground">
+                          <Reference value={p.dao.reference} />
+                        </TableCell>
+                        <TableCell className="min-w-48 max-w-md font-medium">
+                          <TransitionLink href={`/dao/${p.id}`} className="line-clamp-2 hover:underline" title={p.name}>
+                            {p.name}
+                          </TransitionLink>
+                        </TableCell>
+                        <TableCell>
+                          <StageBadge stage={p.stage} contracted={!!p.followUp?.contracted} />
+                        </TableCell>
+                        <TableCell className="min-w-28">
+                          {p.followUp ? (
+                            <HolderCell followUp={p.followUp} role={user.role} />
+                          ) : (
+                            <WaitingCell waiting={waitingOfSummary(p, user.role, now)} />
+                          )}
+                        </TableCell>
+                        <TableCell className="hidden lg:table-cell">
+                          <LaunchDate stage={p.stage} date={p.dao.expectedLaunchDate} />
+                        </TableCell>
+                        <TableCell className="hidden sm:table-cell">
+                          {p.dao.documentsCount > 0 ? (
+                            <Dialog>
+                              <DialogTrigger asChild>
+                                <Button variant="outline" size="sm" className="gap-2">
+                                  <FileText aria-hidden="true" />
+                                  {p.dao.documentsCount} {p.dao.documentsCount > 1 ? 'fichiers' : 'fichier'}
+                                </Button>
+                              </DialogTrigger>
+                              <DialogContent className="max-h-[85vh] overflow-y-auto">
+                                <DialogHeader>
+                                  <DialogTitle className="break-words [overflow-wrap:anywhere]">
+                                    Documents de « {p.name} »
+                                  </DialogTitle>
+                                  <DialogDescription>
+                                    Consultation seule. La lecture, l’examen et les modifications se font dans le
+                                    dossier.
+                                  </DialogDescription>
+                                </DialogHeader>
+                                {/* This DAO's documents: without them the list looked up the page's id, which is
                                   the project's, not a DAO's */}
-                              <DaoDocumentList title={null} daoId={p.id} daoHref={`/dao/${p.id}`} />
-                            </DialogContent>
-                          </Dialog>
-                        ) : (
-                          EMPTY_CELL
-                        )}
-                      </TableCell>
-                      <TableCell numeric className="font-semibold">
-                        {formatAmount(p.dao.estimatedBudget ?? 0)}
-                      </TableCell>
-                    </LinkRow>
-                  );
-                })}
-              </TableBody>
-            </Table>
+                                <DaoDocumentList title={null} daoId={p.id} daoHref={`/dao/${p.id}`} />
+                              </DialogContent>
+                            </Dialog>
+                          ) : (
+                            EMPTY_CELL
+                          )}
+                        </TableCell>
+                        <TableCell numeric className="font-semibold">
+                          {formatAmount(p.dao.estimatedBudget ?? 0)}
+                        </TableCell>
+                        <RowChevronCell />
+                      </LinkRow>
+                    );
+                  })}
+                </TableBody>
+              </Table>
+              <ShowMoreButton remaining={remaining} onClick={more} label="appels d’offres du projet" />
+            </>
           ) : (
             <EmptyState
               title="Aucun appel d’offres pour ce projet"
@@ -331,4 +344,12 @@ function ProjectCadreDetailPage() {
   );
 }
 
-export default withAuth(ProjectCadreDetailPage, ['Admin', 'ST', 'Consultant']);
+const AuthedProjectCadreDetailPage = withAuth(ProjectCadreDetailPage, ['Admin', 'ST', 'Consultant']);
+
+export default function ProjectCadreDetailRoute() {
+  return (
+    <LoadingGate skeleton={<ProjectCadreDetailSkeleton />}>
+      <AuthedProjectCadreDetailPage />
+    </LoadingGate>
+  );
+}

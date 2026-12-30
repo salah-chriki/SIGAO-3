@@ -444,7 +444,7 @@ export default function SbDaoView({ project, user }: SbDaoViewProps) {
             ]}
           >
             <ul className="space-y-3" aria-label="Marchés à approuver">
-              {pendingBudgetMarkets.map(market => {
+              {pendingBudgetMarkets.map((market, index) => {
                 // Fallback to using market.lots if lotIds is not present
                 const marketLots =
                   market.lots || project.dao.lots.filter(lot => (market as any).lotIds?.includes(lot.id!));
@@ -506,7 +506,7 @@ export default function SbDaoView({ project, user }: SbDaoViewProps) {
                       />
                       <ActionDialogWithDate
                         triggerButton={
-                          <Button size="sm">
+                          <Button size="sm" variant={index === 0 ? 'default' : 'outline'}>
                             <Check aria-hidden="true" />
                             Approuver
                           </Button>

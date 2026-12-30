@@ -3,6 +3,7 @@
 import type { Project, User, Document, ProjectStage, Priority, Nature, PassationMode } from '@/lib/types';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
+import { ConfirmStep, useConfirmStep } from '@/components/shared/confirm-step';
 import { Textarea } from '@/components/ui/textarea';
 import { Label } from '@/components/ui/label';
 import { Input } from '@/components/ui/input';
@@ -177,6 +178,8 @@ export default function StDaoView({ project: initialProject, user }: StDaoViewPr
   const [terminationOpen, setTerminationOpen] = useState(false);
   const [commissionOpen, setCommissionOpen] = useState(false);
   const [receptionOpen, setReceptionOpen] = useState(false);
+  const commissionStep = useConfirmStep();
+  const receptionStep = useConfirmStep();
   // The draft button's own spinner: the shared isLoading also runs during the other actions
   const [savingDraft, setSavingDraft] = useState(false);
   const [receptionStatus, setReceptionStatus] = useState<'Validé' | 'Non validé'>('Validé');
@@ -618,8 +621,12 @@ export default function StDaoView({ project: initialProject, user }: StDaoViewPr
     }
   };
 
+  const completeMembers = commissionMembers.filter(m => m.firstName && m.lastName);
+  // a line left empty is not worth a word; a half-filled one is a name that would be lost
+  const incompleteMembers = commissionMembers.filter(m => !m.firstName !== !m.lastName).length;
+
   const handleDesignateCommission = async () => {
-    const members = commissionMembers.filter(m => m.firstName && m.lastName).map(m => `${m.firstName} ${m.lastName}`);
+    const members = completeMembers.map(m => `${m.firstName} ${m.lastName}`);
     if (members.length === 0) {
       const errorDetails = handleApiError(
         new Error('Veuillez ajouter au moins un membre valide.'),
@@ -997,7 +1004,7 @@ export default function StDaoView({ project: initialProject, user }: StDaoViewPr
               ]}
             >
               <ul className="space-y-3" aria-label="Marchés à signer">
-                {pendingSignatureMarkets.map(market => {
+                {pendingSignatureMarkets.map((market, index) => {
                   const marketLots = market.lots || [];
                   const totalAwarded = marketLots.reduce((sum, lot) => {
                     const bid = lot.bids?.find(b => b.id === lot.awardedBidId);
@@ -1045,7 +1052,7 @@ export default function StDaoView({ project: initialProject, user }: StDaoViewPr
                       </div>
                       <ActionDialogWithDate
                         triggerButton={
-                          <Button size="sm" className="shrink-0">
+                          <Button size="sm" variant={index === 0 ? 'default' : 'outline'} className="shrink-0">
                             <FileSignature aria-hidden="true" />
                             Signer
                           </Button>
@@ -1138,7 +1145,7 @@ export default function StDaoView({ project: initialProject, user }: StDaoViewPr
                     <>
                       <AlertDialog>
                         <AlertDialogTrigger asChild>
-                          <Button disabled={!!project.execution?.stopOrder?.requestedBy || isLoading} variant="warning">
+                          <Button disabled={!!project.execution?.stopOrder?.requestedBy || isLoading} variant="outline">
                             Demander la suspension
                           </Button>
                         </AlertDialogTrigger>
@@ -1159,7 +1166,7 @@ export default function StDaoView({ project: initialProject, user }: StDaoViewPr
                       </AlertDialog>
                       <AlertDialog>
                         <AlertDialogTrigger asChild>
-                          <Button disabled={project.execution?.status === 'Suspendu' || isLoading} variant="secondary">
+                          <Button disabled={project.execution?.status === 'Suspendu' || isLoading}>
                             Demander la réception des prestations
                           </Button>
                         </AlertDialogTrigger>
@@ -1179,7 +1186,12 @@ export default function StDaoView({ project: initialProject, user }: StDaoViewPr
                           </AlertDialogFooter>
                         </AlertDialogContent>
                       </AlertDialog>
-                      <Button variant="destructive" disabled={isLoading} onClick={() => setTerminationOpen(true)}>
+                      <Button
+                        variant="outline"
+                        className="text-destructive"
+                        disabled={isLoading}
+                        onClick={() => setTerminationOpen(true)}
+                      >
                         Demander la résiliation
                       </Button>
                       <DecisionDialog
@@ -1210,6 +1222,7 @@ export default function StDaoView({ project: initialProject, user }: StDaoViewPr
                         if (isLoading) return; // not while the commission is being saved
                         setCommissionOpen(o);
                         if (!o) {
+                          commissionStep.reset();
                           setCommissionMembers([{ firstName: '', lastName: '' }]);
                         }
                       }}
@@ -1220,93 +1233,103 @@ export default function StDaoView({ project: initialProject, user }: StDaoViewPr
                           Désigner la commission de réception
                         </Button>
                       </DialogTrigger>
-                      <DialogContent>
-                        <DialogHeader>
-                          <DialogTitle>Désigner la commission</DialogTitle>
-                          <DialogDescription>
-                            Ajoutez chaque membre avec son prénom et son nom. Les lignes incomplètes sont ignorées.
-                          </DialogDescription>
-                        </DialogHeader>
-                        <div className="space-y-4 py-4 max-h-96 overflow-y-auto pr-2">
-                          {commissionMembers.map((member, index) => (
-                            <div key={index} className="flex items-end gap-2">
-                              <div className="grid gap-1 flex-1">
-                                <Label htmlFor={`firstName-${index}`}>Prénom</Label>
-                                <Input
-                                  id={`firstName-${index}`}
-                                  value={member.firstName}
-                                  onChange={e => handleMemberChange(index, 'firstName', e.target.value)}
-                                />
-                              </div>
-                              <div className="grid gap-1 flex-1">
-                                <Label htmlFor={`lastName-${index}`}>Nom</Label>
-                                <Input
-                                  id={`lastName-${index}`}
-                                  value={member.lastName}
-                                  onChange={e => handleMemberChange(index, 'lastName', e.target.value)}
-                                />
-                              </div>
-                              <Button
-                                type="button"
-                                variant="ghost"
-                                size="icon"
-                                onClick={() => removeMember(index)}
-                                disabled={commissionMembers.length <= 1}
-                                aria-label={`Retirer le membre ${index + 1}`}
-                                title="Retirer ce membre"
-                              >
-                                <Trash2 className="h-4 w-4" aria-hidden="true" />
-                              </Button>
+                      <DialogContent {...commissionStep.contentProps}>
+                        {commissionStep.confirming ? (
+                          <ConfirmStep
+                            step={commissionStep}
+                            title="Désigner cette commission ?"
+                            description="Les membres seront officiellement désignés pour la commission de réception."
+                            onConfirm={async () => {
+                              if (!(await handleDesignateCommission())) return;
+                              setCommissionOpen(false);
+                              commissionStep.reset();
+                              setCommissionMembers([{ firstName: '', lastName: '' }]);
+                            }}
+                          >
+                            <p className="font-medium">
+                              {completeMembers.length} membre{completeMembers.length > 1 ? 's' : ''}
+                            </p>
+                            <ul className="mt-2 list-disc space-y-1 pl-5">
+                              {completeMembers.map((m, i) => (
+                                <li key={i} className="break-words">
+                                  {m.firstName} {m.lastName}
+                                </li>
+                              ))}
+                            </ul>
+                            {incompleteMembers > 0 && (
+                              <p className="mt-3 text-muted-foreground">
+                                {incompleteMembers > 1
+                                  ? `${incompleteMembers} lignes incomplètes ne seront pas enregistrées.`
+                                  : '1 ligne incomplète ne sera pas enregistrée.'}
+                              </p>
+                            )}
+                          </ConfirmStep>
+                        ) : (
+                          <>
+                            <DialogHeader>
+                              <DialogTitle>Désigner la commission</DialogTitle>
+                              <DialogDescription>
+                                Ajoutez chaque membre avec son prénom et son nom. Les lignes incomplètes sont ignorées.
+                              </DialogDescription>
+                            </DialogHeader>
+                            <div className="space-y-4 py-4 max-h-96 overflow-y-auto pr-2">
+                              {commissionMembers.map((member, index) => (
+                                <div key={index} className="flex items-end gap-2">
+                                  <div className="grid gap-1 flex-1">
+                                    <Label htmlFor={`firstName-${index}`}>Prénom</Label>
+                                    <Input
+                                      id={`firstName-${index}`}
+                                      value={member.firstName}
+                                      onChange={e => handleMemberChange(index, 'firstName', e.target.value)}
+                                    />
+                                  </div>
+                                  <div className="grid gap-1 flex-1">
+                                    <Label htmlFor={`lastName-${index}`}>Nom</Label>
+                                    <Input
+                                      id={`lastName-${index}`}
+                                      value={member.lastName}
+                                      onChange={e => handleMemberChange(index, 'lastName', e.target.value)}
+                                    />
+                                  </div>
+                                  <Button
+                                    type="button"
+                                    variant="ghost"
+                                    size="icon"
+                                    onClick={() => removeMember(index)}
+                                    disabled={commissionMembers.length <= 1}
+                                    aria-label={`Retirer le membre ${index + 1}`}
+                                    title="Retirer ce membre"
+                                  >
+                                    <Trash2 className="h-4 w-4" aria-hidden="true" />
+                                  </Button>
+                                </div>
+                              ))}
                             </div>
-                          ))}
-                        </div>
-                        <Button
-                          type="button"
-                          variant="outline"
-                          size="sm"
-                          onClick={addMember}
-                          className="mt-2 self-start"
-                        >
-                          <Plus aria-hidden="true" />
-                          Ajouter un membre
-                        </Button>
-                        <DialogFooter>
-                          <DialogClose asChild>
-                            <Button variant="outline" disabled={isLoading}>
-                              Annuler
+                            <Button
+                              type="button"
+                              variant="outline"
+                              size="sm"
+                              onClick={addMember}
+                              className="mt-2 self-start"
+                            >
+                              <Plus aria-hidden="true" />
+                              Ajouter un membre
                             </Button>
-                          </DialogClose>
-                          <AlertDialog>
-                            <AlertDialogTrigger asChild>
-                              <Button disabled={commissionMembers.every(m => !m.firstName || !m.lastName) || isLoading}>
+                            <DialogFooter>
+                              <DialogClose asChild>
+                                <Button variant="outline" disabled={isLoading}>
+                                  Annuler
+                                </Button>
+                              </DialogClose>
+                              <Button
+                                {...commissionStep.triggerProps}
+                                disabled={completeMembers.length === 0 || isLoading}
+                              >
                                 Enregistrer
                               </Button>
-                            </AlertDialogTrigger>
-                            <AlertDialogContent>
-                              <AlertDialogHeader>
-                                <AlertDialogTitle>Désigner cette commission ?</AlertDialogTitle>
-                                <AlertDialogDescription>
-                                  Les membres seront officiellement désignés pour la commission de réception.
-                                </AlertDialogDescription>
-                              </AlertDialogHeader>
-                              <AlertDialogFooter>
-                                <AlertDialogCancel>Annuler</AlertDialogCancel>
-                                <AlertDialogAction
-                                  onClick={async () => {
-                                    const recorded = await handleDesignateCommission();
-                                    if (recorded) {
-                                      setCommissionOpen(false);
-                                      setCommissionMembers([{ firstName: '', lastName: '' }]);
-                                    }
-                                    return recorded;
-                                  }}
-                                >
-                                  Désigner la commission
-                                </AlertDialogAction>
-                              </AlertDialogFooter>
-                            </AlertDialogContent>
-                          </AlertDialog>
-                        </DialogFooter>
+                            </DialogFooter>
+                          </>
+                        )}
                       </DialogContent>
                     </Dialog>
                   )}
@@ -1318,7 +1341,10 @@ export default function StDaoView({ project: initialProject, user }: StDaoViewPr
                         onOpenChange={o => {
                           if (isLoading) return; // not while the decision is being saved
                           setReceptionOpen(o);
-                          if (!o) setComments('');
+                          if (!o) {
+                            receptionStep.reset();
+                            setComments('');
+                          }
                         }}
                       >
                         <DialogTrigger asChild>
@@ -1327,83 +1353,87 @@ export default function StDaoView({ project: initialProject, user }: StDaoViewPr
                             Valider ou rejeter la réception
                           </Button>
                         </DialogTrigger>
-                        <DialogContent>
-                          <DialogHeader>
-                            <DialogTitle>Valider les prestations</DialogTitle>
-                            <DialogDescription>
-                              Choisissez la décision de la commission. Les remarques sont obligatoires si la réception
-                              n’est pas validée.
-                            </DialogDescription>
-                          </DialogHeader>
-                          <RadioGroup
-                            value={receptionStatus}
-                            onValueChange={(value: 'Validé' | 'Non validé') => setReceptionStatus(value)}
-                            aria-label="Décision de la commission"
-                          >
-                            <div className="flex items-center gap-2">
-                              <RadioGroupItem value="Validé" id="r-yes" />
-                              <Label htmlFor="r-yes">Validé</Label>
-                            </div>
-                            <div className="flex items-center gap-2">
-                              <RadioGroupItem value="Non validé" id="r-no" />
-                              <Label htmlFor="r-no">Non validé (constatation des manquements)</Label>
-                            </div>
-                          </RadioGroup>
-                          {receptionStatus === 'Non validé' && (
+                        <DialogContent {...receptionStep.contentProps}>
+                          {receptionStep.confirming ? (
+                            <ConfirmStep
+                              step={receptionStep}
+                              title="Enregistrer la décision ?"
+                              description={
+                                receptionStatus === 'Validé'
+                                  ? 'Le projet passera à l’étape de Liquidation.'
+                                  : 'Des réserves seront notifiées au prestataire.'
+                              }
+                              variant={receptionStatus === 'Validé' ? 'default' : 'destructive'}
+                              onConfirm={async () => {
+                                if (!(await handleReception())) return;
+                                setReceptionOpen(false);
+                                receptionStep.reset();
+                                setComments('');
+                              }}
+                            >
+                              <dl className="space-y-3">
+                                <div>
+                                  <dt className="text-muted-foreground">Décision de la commission</dt>
+                                  <dd className="font-medium">{receptionStatus}</dd>
+                                </div>
+                                {receptionStatus === 'Non validé' && (
+                                  <div>
+                                    <dt className="text-muted-foreground">Remarques</dt>
+                                    <dd className="whitespace-pre-line break-words">{comments}</dd>
+                                  </div>
+                                )}
+                              </dl>
+                            </ConfirmStep>
+                          ) : (
                             <>
-                              <Label htmlFor="reception-remarks">Remarques (obligatoires si non validé)</Label>
-                              <Textarea
-                                id="reception-remarks"
-                                value={comments}
-                                onChange={e => setComments(e.target.value)}
-                                placeholder="Constatation des manquements…"
-                                aria-required="true"
-                              />
-                            </>
-                          )}
-                          <DialogFooter>
-                            <DialogClose asChild>
-                              <Button variant="outline" disabled={isLoading}>
-                                Annuler
-                              </Button>
-                            </DialogClose>
-                            <AlertDialog>
-                              <AlertDialogTrigger asChild>
-                                <Button disabled={(receptionStatus === 'Non validé' && !comments) || isLoading}>
+                              <DialogHeader>
+                                <DialogTitle>Valider les prestations</DialogTitle>
+                                <DialogDescription>
+                                  Choisissez la décision de la commission. Les remarques sont obligatoires si la
+                                  réception n’est pas validée.
+                                </DialogDescription>
+                              </DialogHeader>
+                              <RadioGroup
+                                value={receptionStatus}
+                                onValueChange={(value: 'Validé' | 'Non validé') => setReceptionStatus(value)}
+                                aria-label="Décision de la commission"
+                              >
+                                <div className="flex items-center gap-2">
+                                  <RadioGroupItem value="Validé" id="r-yes" />
+                                  <Label htmlFor="r-yes">Validé</Label>
+                                </div>
+                                <div className="flex items-center gap-2">
+                                  <RadioGroupItem value="Non validé" id="r-no" />
+                                  <Label htmlFor="r-no">Non validé (constatation des manquements)</Label>
+                                </div>
+                              </RadioGroup>
+                              {receptionStatus === 'Non validé' && (
+                                <>
+                                  <Label htmlFor="reception-remarks">Remarques (obligatoires si non validé)</Label>
+                                  <Textarea
+                                    id="reception-remarks"
+                                    value={comments}
+                                    onChange={e => setComments(e.target.value)}
+                                    placeholder="Constatation des manquements…"
+                                    aria-required="true"
+                                  />
+                                </>
+                              )}
+                              <DialogFooter>
+                                <DialogClose asChild>
+                                  <Button variant="outline" disabled={isLoading}>
+                                    Annuler
+                                  </Button>
+                                </DialogClose>
+                                <Button
+                                  {...receptionStep.triggerProps}
+                                  disabled={(receptionStatus === 'Non validé' && !comments) || isLoading}
+                                >
                                   Enregistrer
                                 </Button>
-                              </AlertDialogTrigger>
-                              <AlertDialogContent>
-                                <AlertDialogHeader>
-                                  <AlertDialogTitle>Enregistrer la décision ?</AlertDialogTitle>
-                                  <AlertDialogDescription>
-                                    Vous êtes sur le point d’enregistrer le statut de la réception comme «{' '}
-                                    {receptionStatus}
-                                    ».
-                                    {receptionStatus === 'Validé'
-                                      ? ' Le projet passera à l’étape de Liquidation.'
-                                      : ' Des réserves seront notifiées au prestataire.'}
-                                  </AlertDialogDescription>
-                                </AlertDialogHeader>
-                                <AlertDialogFooter>
-                                  <AlertDialogCancel>Annuler</AlertDialogCancel>
-                                  <AlertDialogAction
-                                    variant={receptionStatus === 'Validé' ? 'default' : 'destructive'}
-                                    onClick={async () => {
-                                      const recorded = await handleReception();
-                                      if (recorded) {
-                                        setReceptionOpen(false);
-                                        setComments('');
-                                      }
-                                      return recorded;
-                                    }}
-                                  >
-                                    Enregistrer
-                                  </AlertDialogAction>
-                                </AlertDialogFooter>
-                              </AlertDialogContent>
-                            </AlertDialog>
-                          </DialogFooter>
+                              </DialogFooter>
+                            </>
+                          )}
                         </DialogContent>
                       </Dialog>
                     )}

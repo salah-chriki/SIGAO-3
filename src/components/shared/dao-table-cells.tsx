@@ -27,18 +27,29 @@ import { actionLabel } from '@/lib/history-labels';
 // « who it waits on » reads the same wherever a dossier is listed.
 
 /** What a click inside a row must leave alone: the row's own controls, and dialogs or menus opened from it */
-const INTERACTIVE = 'a, button, input, select, textarea, label, [role="dialog"], [role="menu"], [role="listbox"]';
+const INTERACTIVE =
+  '[data-row-ignore], a, button, input, select, textarea, label, [role="dialog"], [role="menu"], [role="listbox"]';
 
 /**
  * A row that opens `href` when clicked anywhere, like /daos always did. The row's title stays the real link, for the
  * keyboard and screen readers (a row is not focusable); the row lights up while that link has the focus. Clicks on
  * the row's own links and buttons, inside a dialog opened from it (a portal whose events still bubble through
  * React), or that end a text selection are left alone; Ctrl/⌘-click and the middle button open a new tab, like the
- * link itself would.
+ * link itself would. The visible cue is a RowChevron in the row (row-link.tsx). `data-row-ignore` on a cell leaves it
+ * out (one shared by several rows). Without an `href` (nothing to open) it is a plain row.
  */
-export function LinkRow({ href, className, children }: { href: string; className?: string; children: ReactNode }) {
+export function LinkRow({
+  href,
+  className,
+  children,
+}: {
+  href: string | null | undefined;
+  className?: string;
+  children: ReactNode;
+}) {
   const router = useRouter();
   const { startLoading } = useLoadingStore();
+  if (!href) return <TableRow className={className}>{children}</TableRow>;
   const open = (event: MouseEvent<HTMLTableRowElement>, newTab: boolean) => {
     const target = event.target as HTMLElement;
     if (!event.currentTarget.contains(target) || target.closest(INTERACTIVE)) return;
@@ -52,7 +63,7 @@ export function LinkRow({ href, className, children }: { href: string; className
   };
   return (
     <TableRow
-      className={cn('cursor-pointer focus-within:bg-muted-subtle', className)}
+      className={cn('group row-surface cursor-pointer hover:bg-card', className)}
       onClick={event => open(event, event.ctrlKey || event.metaKey)}
       onAuxClick={event => event.button === 1 && open(event, true)}
     >

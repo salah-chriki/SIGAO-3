@@ -7,6 +7,8 @@ import { Bell, History, Loader2, MailCheck, RefreshCw } from 'lucide-react';
 import { isUnreadNow, useNotificationStore } from '@/stores/notification-store';
 import { useAuthStore } from '@/stores/auth-store';
 import { TransitionLink } from '@/components/shared/transition-link';
+import { RowChevron } from '@/components/shared/row-link';
+import { ShowMoreButton, useShowMore } from '@/components/shared/show-more';
 import { formatDistanceToNow } from 'date-fns';
 import { fr } from 'date-fns/locale';
 import { cn } from '@/lib/utils';
@@ -15,14 +17,15 @@ import type { Notification, ProjectStage, UserRole } from '@/lib/types';
 import { STAGE_DISPLAY_NAMES } from '@/lib/organization';
 
 const NOTIFICATIONS_REFRESH_MS = 2 * 60 * 1000;
-/** The panel listed every notification ever received; the recent ones are what people act on. */
-const NOTIFICATIONS_SHOWN = 30;
+/** Listed first, and added by each « Afficher plus »: the recent ones are what people act on */
+const NOTIFICATIONS_SHOWN = 10;
 
 export function NotificationsPopover() {
   const { user } = useAuthStore();
   const { notifications, unreadCount, total, loaded, failed, markAsRead, markAllAsRead, fetchNotifications } =
     useNotificationStore();
   const signedIn = !!user;
+  const { visible, remaining, more } = useShowMore(notifications, NOTIFICATIONS_SHOWN);
 
   // The bell used to be loaded only at sign-in: someone who kept SIGAO open all day never saw their turn come.
   // Refreshed when the tab comes back to the front, and every 2 minutes while it is visible.
@@ -111,15 +114,16 @@ export function NotificationsPopover() {
           // A plain scroll box: Radix ScrollArea's inner table layout let long lines run under the panel's edge
           <div className="header-panel-scroll overflow-y-auto overscroll-contain">
             <ul aria-label="Notifications">
-              {notifications.slice(0, NOTIFICATIONS_SHOWN).map(notification => (
+              {visible.map(notification => (
                 <li key={notification.id} className="border-b last:border-b-0">
                   <NotificationItem notification={notification} onOpen={handleMarkAsRead} />
                 </li>
               ))}
             </ul>
-            {Math.max(total, notifications.length) > NOTIFICATIONS_SHOWN && (
+            <ShowMoreButton remaining={remaining} onClick={more} feminine label="notifications" className="pb-3" />
+            {remaining === 0 && total > notifications.length && (
               <p className="border-t p-3 text-center text-xs text-muted-foreground">
-                Les {NOTIFICATIONS_SHOWN} notifications les plus récentes sont affichées.
+                Les {notifications.length} notifications les plus récentes sont affichées.
               </p>
             )}
           </div>
@@ -176,7 +180,7 @@ function NotificationItem({ notification, onOpen }: { notification: Notification
       href={`/dao/${notification.projectId}`}
       onClick={() => unread && notification.id && onOpen(notification.id)}
       className={cn(
-        'flex gap-3 p-4 text-sm hover:bg-muted-subtle focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring',
+        'group flex gap-3 p-4 text-sm hover:bg-muted-subtle focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring',
         unread && 'bg-primary-subtle'
       )}
     >
@@ -212,6 +216,7 @@ function NotificationItem({ notification, onOpen }: { notification: Notification
               </span>
             )}
       </span>
+      <RowChevron className="mt-1" />
     </TransitionLink>
   );
 }

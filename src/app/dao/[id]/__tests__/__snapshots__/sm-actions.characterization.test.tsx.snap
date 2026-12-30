@@ -1275,7 +1275,8 @@ Observations (facultatif)
               {
                 "action": "LOT_AWARDED",
                 "actionDate": "2026-04-15",
-                "details": "Le marché du lot 2 a été attribué à Texte de test.",
+                "details": "Le marché du lot 2 a été attribué à Texte de test (ICE 001234567000089) : offre de 1 000,00 MAD, délai 12 Mois.
+Observations : Texte de test",
                 "stage": "AWARDING",
                 "timestamp": "2026-04-15T10:00:00.000Z",
                 "userId": "sm1",
@@ -1593,7 +1594,8 @@ Observations (facultatif)
               {
                 "action": "LOT_AWARDED",
                 "actionDate": "2026-04-15",
-                "details": "Le marché du lot 2 a été attribué à Texte de test.",
+                "details": "Le marché du lot 2 a été attribué à Texte de test (ICE 001234567000089) : offre de 1 000,00 MAD, délai 12 Mois.
+Observations : Texte de test",
                 "stage": "AWARDING",
                 "timestamp": "2026-04-15T10:00:00.000Z",
                 "userId": "sm1",
@@ -1914,7 +1916,8 @@ Observations (facultatif)
               {
                 "action": "LOT_AWARDED",
                 "actionDate": "2026-04-15",
-                "details": "Le marché du lot 1 a été attribué à Texte de test.",
+                "details": "Le marché du lot 1 a été attribué à Texte de test (ICE 001234567000089) : offre de 1 000,00 MAD, délai 12 Mois.
+Observations : Texte de test",
                 "stage": "AWARDING",
                 "timestamp": "2026-04-15T10:00:00.000Z",
                 "userId": "sm1",
@@ -1992,7 +1995,8 @@ Observations (facultatif)
               {
                 "action": "LOT_AWARDED",
                 "actionDate": "2026-04-15",
-                "details": "Le marché du lot 2 a été attribué à Texte de test.",
+                "details": "Le marché du lot 2 a été attribué à Texte de test (ICE 001234567000089) : offre de 1 000,00 MAD, délai 12 Mois.
+Observations : Texte de test",
                 "stage": "AWARDING",
                 "timestamp": "2026-04-15T10:00:00.000Z",
                 "userId": "sm1",
@@ -2300,7 +2304,8 @@ Observations (facultatif)
               {
                 "action": "LOT_AWARDED",
                 "actionDate": "2026-04-15",
-                "details": "Le marché du lot 1 a été attribué à Texte de test.",
+                "details": "Le marché du lot 1 a été attribué à Texte de test (ICE 001234567000089) : offre de 1 000,00 MAD, délai 12 Mois.
+Observations : Texte de test",
                 "stage": "AWARDING",
                 "timestamp": "2026-04-15T10:00:00.000Z",
                 "userId": "sm1",
@@ -2378,7 +2383,8 @@ Observations (facultatif)
               {
                 "action": "LOT_AWARDED",
                 "actionDate": "2026-04-15",
-                "details": "Le marché du lot 2 a été attribué à Texte de test.",
+                "details": "Le marché du lot 2 a été attribué à Texte de test (ICE 001234567000089) : offre de 1 000,00 MAD, délai 12 Mois.
+Observations : Texte de test",
                 "stage": "AWARDING",
                 "timestamp": "2026-04-15T10:00:00.000Z",
                 "userId": "sm1",
@@ -2693,7 +2699,8 @@ Observations (facultatif)
               {
                 "action": "LOT_AWARDED",
                 "actionDate": "2026-04-15",
-                "details": "Le marché du lot 1 a été attribué à Texte de test.",
+                "details": "Le marché du lot 1 a été attribué à Texte de test (ICE 001234567000089) : offre de 1 000,00 MAD, délai 12 Mois.
+Observations : Texte de test",
                 "stage": "AWARDING",
                 "timestamp": "2026-04-15T10:00:00.000Z",
                 "userId": "sm1",
@@ -2769,7 +2776,8 @@ Observations (facultatif)
               {
                 "action": "LOT_AWARDED",
                 "actionDate": "2026-04-15",
-                "details": "Le marché du lot 2 a été attribué à Texte de test.",
+                "details": "Le marché du lot 2 a été attribué à Texte de test (ICE 001234567000089) : offre de 1 000,00 MAD, délai 12 Mois.
+Observations : Texte de test",
                 "stage": "AWARDING",
                 "timestamp": "2026-04-15T10:00:00.000Z",
                 "userId": "sm1",
@@ -3131,7 +3139,8 @@ Observations (facultatif)
               {
                 "action": "LOT_AWARDED",
                 "actionDate": "2026-04-15",
-                "details": "Le marché du lot 1 a été attribué à Texte de test.",
+                "details": "Le marché du lot 1 a été attribué à Texte de test (ICE 001234567000089) : offre de 1 000,00 MAD, délai 12 Mois.
+Observations : Texte de test",
                 "stage": "AWARDING",
                 "timestamp": "2026-04-15T10:00:00.000Z",
                 "userId": "sm1",
@@ -3207,7 +3216,8 @@ Observations (facultatif)
               {
                 "action": "LOT_AWARDED",
                 "actionDate": "2026-04-15",
-                "details": "Le marché du lot 2 a été attribué à Texte de test.",
+                "details": "Le marché du lot 2 a été attribué à Texte de test (ICE 001234567000089) : offre de 1 000,00 MAD, délai 12 Mois.
+Observations : Texte de test",
                 "stage": "AWARDING",
                 "timestamp": "2026-04-15T10:00:00.000Z",
                 "userId": "sm1",

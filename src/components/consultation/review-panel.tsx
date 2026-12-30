@@ -17,16 +17,7 @@ import { FormField } from '@/components/ui/form-field';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { ErrorSummary, focusErrorSummary } from '@/components/ui/error-summary';
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from '@/components/ui/alert-dialog';
+import { ConfirmStep, useConfirmStep } from '@/components/shared/confirm-step';
 import { useToast } from '@/hooks/use-toast';
 import { FeedbackStatusBadge, PriorityBadge } from './consultation-badges';
 import {
@@ -88,7 +79,8 @@ export function ReviewPanel({
   const [saving, setSaving] = useState(false);
   const [submission, setSubmission] = useState<FeedbackSubmission | null>(null);
   const [submissionError, setSubmissionError] = useState(false);
-  const [confirmDelete, setConfirmDelete] = useState(false);
+  const deleteStep = useConfirmStep();
+  const [deleteError, setDeleteError] = useState<string | null>(null);
   const summaryRef = useRef<HTMLDivElement>(null);
 
   const fill = (i: FeedbackItem) => {
@@ -170,10 +162,10 @@ export function ReviewPanel({
   };
 
   const remove = async () => {
+    setDeleteError(null);
     const result = await deleteFeedbackSubmission(current.submissionId);
-    setConfirmDelete(false);
     if (!result.ok) {
-      setSaveError({ message: apiErrorMessage(result.status, result.serverMessage), stale: false });
+      setDeleteError(apiErrorMessage(result.status, result.serverMessage));
       return;
     }
     toast({
@@ -211,240 +203,258 @@ export function ReviewPanel({
   );
 
   return (
-    <>
-      <Dialog open onOpenChange={o => !o && onClose()}>
-        <DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-3xl">
-          <DialogHeader>
-            <DialogTitle className="break-words">
-              <span className="mr-2 font-mono text-sm text-muted-foreground">{current.reference}</span>
-              {current.title}
-            </DialogTitle>
-            <DialogDescription>
-              Envoyé le {dateTime.format(new Date(current.submittedAt))} par {current.authorName}
-              {' · '}
-              {labelOf(questionnaire.services, current.service)}
-              {current.serviceOther ? ` (${current.serviceOther})` : ''}
-              {current.function ? ` · ${current.function}` : ''}
-              {current.directionName ? ` · ${current.directionName}` : ''}
-            </DialogDescription>
-          </DialogHeader>
-
-          <div className="space-y-6">
-            <div className="flex flex-wrap items-center gap-2">
-              <FeedbackStatusBadge status={current.status} />
-              <PriorityBadge priority={current.priority} />
-              {current.reviewPriority && current.reviewPriority !== current.priority && (
-                <span className="flex items-center gap-1 text-sm text-muted-foreground">
-                  examen : <PriorityBadge priority={current.reviewPriority} reviewed />
-                </span>
-              )}
-            </div>
-
-            <dl className="grid gap-4 sm:grid-cols-2">
-              <Detail label="Thème">{labelOf(questionnaire.themes, current.theme)}</Detail>
-              <Detail label="Étape concernée">{labelOf(questionnaire.stages, current.stage)}</Detail>
-              <Detail wide label="Situation actuelle">
-                {current.currentSituation}
+    <Dialog open onOpenChange={o => !o && !deleteStep.pending && onClose()}>
+      <DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-3xl" {...deleteStep.contentProps}>
+        {deleteStep.confirming ? (
+          <ConfirmStep
+            step={deleteStep}
+            title={`Supprimer la contribution ${current.submissionReference} ?`}
+            description="Tous ses points, réponses et pièces jointes seront supprimés définitivement. À réserver aux contenus abusifs. La suppression est inscrite au journal d’audit."
+            variant="destructive"
+            onConfirm={remove}
+          >
+            <dl className="space-y-3">
+              <Detail label="Envoyée par">
+                {current.authorName}, le {dateTime.format(new Date(current.submittedAt))}
               </Detail>
-              <Detail wide label="Comportement attendu">
-                {current.expectedBehaviour}
+              <Detail label="Point ouvert">
+                {current.reference} · {current.title}
               </Detail>
-              <Detail label="Impact opérationnel">
-                {labelOf(questionnaire.impacts, current.impact)}
-                {current.impactDetail ? `\n${current.impactDetail}` : ''}
-              </Detail>
-              <Detail label="Exemple">{current.example || '—'}</Detail>
-              <Detail label="Contact">
-                {current.mayContact
-                  ? (current.authorEmail ?? 'Accepte d’être recontacté(e)')
-                  : 'Ne souhaite pas être recontacté(e)'}
-              </Detail>
-              {current.attachments.length > 0 && (
-                <Detail label="Pièces jointes">
-                  <ul className="space-y-1">
-                    {current.attachments.map(a => (
-                      <li key={a.id}>
-                        <a
-                          href={attachmentUrl(a.id)}
-                          className="inline-flex items-center gap-1 text-primary-text underline underline-offset-2"
-                        >
-                          <Paperclip className="size-3" aria-hidden="true" />
-                          {a.fileName}
-                        </a>{' '}
-                        <span className="text-muted-foreground">({formatBytes(a.size)})</span>
-                      </li>
-                    ))}
-                  </ul>
-                </Detail>
-              )}
             </dl>
+            {deleteError && (
+              <Alert variant="destructive" className="mt-4">
+                <AlertTitle>La contribution n’a pas été supprimée</AlertTitle>
+                <AlertDescription>{deleteError}</AlertDescription>
+              </Alert>
+            )}
+          </ConfirmStep>
+        ) : (
+          <>
+            <DialogHeader>
+              <DialogTitle className="break-words">
+                <span className="mr-2 font-mono text-sm text-muted-foreground">{current.reference}</span>
+                {current.title}
+              </DialogTitle>
+              <DialogDescription>
+                Envoyé le {dateTime.format(new Date(current.submittedAt))} par {current.authorName}
+                {' · '}
+                {labelOf(questionnaire.services, current.service)}
+                {current.serviceOther ? ` (${current.serviceOther})` : ''}
+                {current.function ? ` · ${current.function}` : ''}
+                {current.directionName ? ` · ${current.directionName}` : ''}
+              </DialogDescription>
+            </DialogHeader>
 
-            <section aria-labelledby="review-submission" className="space-y-3 rounded-md border p-4">
-              <div className="flex items-center justify-between gap-4">
-                <h3 id="review-submission" className="text-sm font-medium">
-                  Contribution {current.submissionReference}
-                </h3>
-                {!submission && (
-                  <Button type="button" variant="outline" size="sm" onClick={loadSubmission}>
-                    Voir les autres réponses
-                  </Button>
+            <div className="space-y-6">
+              <div className="flex flex-wrap items-center gap-2">
+                <FeedbackStatusBadge status={current.status} />
+                <PriorityBadge priority={current.priority} />
+                {current.reviewPriority && current.reviewPriority !== current.priority && (
+                  <span className="flex items-center gap-1 text-sm text-muted-foreground">
+                    examen : <PriorityBadge priority={current.reviewPriority} reviewed />
+                  </span>
                 )}
               </div>
-              {submissionError && (
-                <p className="text-sm text-destructive">La contribution n’a pas pu être chargée. Réessayez.</p>
-              )}
-              {submission && (
-                <SubmissionAnswers submission={submission} questionnaire={questionnaire} currentItemId={current.id} />
-              )}
-            </section>
 
-            <form
-              noValidate
-              aria-labelledby="review-form-title"
-              className="space-y-4 rounded-md border border-primary-border p-4"
-              onSubmit={e => {
-                e.preventDefault();
-                void save();
-              }}
-            >
-              <h3 id="review-form-title" className="font-medium">
-                Examen
-              </h3>
-              <p className="text-sm text-muted-foreground">
-                « Retenu comme exigence » qualifie le besoin pour la suite du projet : cela ne modifie pas
-                l’application.
-              </p>
-              <ErrorSummary ref={summaryRef} errors={errors} />
-              <div className="grid gap-4 sm:grid-cols-2">
-                {selectField('review-status', 'Statut', status, setStatus, questionnaire.statuses)}
-                {selectField(
-                  'review-priority',
-                  'Priorité après examen',
-                  reviewPriority,
-                  setReviewPriority,
-                  questionnaire.priorities,
-                  'Celle du participant'
+              <dl className="grid gap-4 sm:grid-cols-2">
+                <Detail label="Thème">{labelOf(questionnaire.themes, current.theme)}</Detail>
+                <Detail label="Étape concernée">{labelOf(questionnaire.stages, current.stage)}</Detail>
+                <Detail wide label="Situation actuelle">
+                  {current.currentSituation}
+                </Detail>
+                <Detail wide label="Comportement attendu">
+                  {current.expectedBehaviour}
+                </Detail>
+                <Detail label="Impact opérationnel">
+                  {labelOf(questionnaire.impacts, current.impact)}
+                  {current.impactDetail ? `\n${current.impactDetail}` : ''}
+                </Detail>
+                <Detail label="Exemple">{current.example || '—'}</Detail>
+                <Detail label="Contact">
+                  {current.mayContact
+                    ? (current.authorEmail ?? 'Accepte d’être recontacté(e)')
+                    : 'Ne souhaite pas être recontacté(e)'}
+                </Detail>
+                {current.attachments.length > 0 && (
+                  <Detail label="Pièces jointes">
+                    <ul className="space-y-1">
+                      {current.attachments.map(a => (
+                        <li key={a.id}>
+                          <a
+                            href={attachmentUrl(a.id)}
+                            className="inline-flex items-center gap-1 text-primary-text underline underline-offset-2"
+                          >
+                            <Paperclip className="size-3" aria-hidden="true" />
+                            {a.fileName}
+                          </a>{' '}
+                          <span className="text-muted-foreground">({formatBytes(a.size)})</span>
+                        </li>
+                      ))}
+                    </ul>
+                  </Detail>
                 )}
-                {selectField(
-                  'review-theme',
-                  'Thème après examen',
-                  reviewTheme,
-                  setReviewTheme,
-                  questionnaire.themes,
-                  'Celui du participant'
-                )}
-                {selectField(
-                  'review-stage',
-                  'Étape après examen',
-                  reviewStage,
-                  setReviewStage,
-                  questionnaire.stages,
-                  'Celle du participant'
-                )}
-                {status === 'DOUBLON' && (
-                  <FormField
-                    id="review-duplicate"
-                    label="Doublon de"
-                    hint="Référence du point d’origine, par exemple CONS-2026-0012-1."
-                    error={errors['review-duplicate']}
-                    required
-                  >
-                    <Input value={duplicateRef} onChange={e => setDuplicateRef(e.target.value)} autoComplete="off" />
-                  </FormField>
-                )}
-                {(status === 'RETENU' || status === 'TRAITE') && (
-                  <FormField id="review-requirement" label="N° d’exigence" hint="Facultatif, par exemple EX-012.">
-                    <Input
-                      value={requirementRef}
-                      maxLength={40}
-                      onChange={e => setRequirementRef(e.target.value)}
-                      autoComplete="off"
-                    />
-                  </FormField>
-                )}
-              </div>
-              <FormField
-                id="review-note"
-                label="Note interne"
-                hint="Visible des seules personnes qui examinent les contributions."
-              >
-                <Textarea rows={3} maxLength={2000} value={reviewNote} onChange={e => setReviewNote(e.target.value)} />
-              </FormField>
-              <FormField
-                id="review-public-note"
-                label="Réponse au participant"
-                hint="Facultatif : affichée au participant dans « Mes contributions »."
-              >
-                <Textarea rows={2} maxLength={1000} value={publicNote} onChange={e => setPublicNote(e.target.value)} />
-              </FormField>
-              {current.reviewedAt && (
-                <p className="text-xs text-muted-foreground">
-                  Dernier examen le {dateTime.format(new Date(current.reviewedAt))}
-                  {current.reviewedByName ? ` par ${current.reviewedByName}` : ''}.
-                </p>
-              )}
-              {saveError && (
-                <Alert variant="destructive">
-                  <AlertTitle>L’examen n’a pas été enregistré</AlertTitle>
-                  <AlertDescription className="space-y-2">
-                    <p>{saveError.message}</p>
-                    {saveError.stale && (
-                      <Button type="button" variant="outline" size="sm" onClick={() => void reload()}>
-                        Recharger le point
-                      </Button>
-                    )}
-                  </AlertDescription>
-                </Alert>
-              )}
-              <DialogFooter className="items-stretch sm:items-center sm:justify-between">
-                {canDelete ? (
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    className="text-destructive"
-                    onClick={() => setConfirmDelete(true)}
-                  >
-                    <Trash2 aria-hidden="true" />
-                    Supprimer la contribution
-                  </Button>
-                ) : (
-                  <span />
-                )}
-                <div className="flex flex-col-reverse gap-2 sm:flex-row">
-                  <Button type="button" variant="outline" onClick={onClose}>
-                    Fermer
-                  </Button>
-                  <Button type="submit" loading={saving}>
-                    Enregistrer l’examen
-                  </Button>
+              </dl>
+
+              <section aria-labelledby="review-submission" className="space-y-3 rounded-md border p-4">
+                <div className="flex items-center justify-between gap-4">
+                  <h3 id="review-submission" className="text-sm font-medium">
+                    Contribution {current.submissionReference}
+                  </h3>
+                  {!submission && (
+                    <Button type="button" variant="outline" size="sm" onClick={loadSubmission}>
+                      Voir les autres réponses
+                    </Button>
+                  )}
                 </div>
-              </DialogFooter>
-            </form>
-          </div>
-        </DialogContent>
-      </Dialog>
+                {submissionError && (
+                  <p className="text-sm text-destructive">La contribution n’a pas pu être chargée. Réessayez.</p>
+                )}
+                {submission && (
+                  <SubmissionAnswers submission={submission} questionnaire={questionnaire} currentItemId={current.id} />
+                )}
+              </section>
 
-      <AlertDialog open={confirmDelete} onOpenChange={setConfirmDelete}>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>Supprimer la contribution {current.submissionReference} ?</AlertDialogTitle>
-            <AlertDialogDescription>
-              Tous ses points, réponses et pièces jointes seront supprimés définitivement. À réserver aux contenus
-              abusifs. La suppression est inscrite au journal d’audit.
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>Annuler</AlertDialogCancel>
-            <AlertDialogAction
-              className="bg-destructive text-destructive-foreground hover:bg-destructive-hover"
-              onClick={() => void remove()}
-            >
-              Supprimer définitivement
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
-    </>
+              <form
+                noValidate
+                aria-labelledby="review-form-title"
+                className="space-y-4 rounded-md border border-primary-border p-4"
+                onSubmit={e => {
+                  e.preventDefault();
+                  void save();
+                }}
+              >
+                <h3 id="review-form-title" className="font-medium">
+                  Examen
+                </h3>
+                <p className="text-sm text-muted-foreground">
+                  « Retenu comme exigence » qualifie le besoin pour la suite du projet : cela ne modifie pas
+                  l’application.
+                </p>
+                <ErrorSummary ref={summaryRef} errors={errors} />
+                <div className="grid gap-4 sm:grid-cols-2">
+                  {selectField('review-status', 'Statut', status, setStatus, questionnaire.statuses)}
+                  {selectField(
+                    'review-priority',
+                    'Priorité après examen',
+                    reviewPriority,
+                    setReviewPriority,
+                    questionnaire.priorities,
+                    'Celle du participant'
+                  )}
+                  {selectField(
+                    'review-theme',
+                    'Thème après examen',
+                    reviewTheme,
+                    setReviewTheme,
+                    questionnaire.themes,
+                    'Celui du participant'
+                  )}
+                  {selectField(
+                    'review-stage',
+                    'Étape après examen',
+                    reviewStage,
+                    setReviewStage,
+                    questionnaire.stages,
+                    'Celle du participant'
+                  )}
+                  {status === 'DOUBLON' && (
+                    <FormField
+                      id="review-duplicate"
+                      label="Doublon de"
+                      hint="Référence du point d’origine, par exemple CONS-2026-0012-1."
+                      error={errors['review-duplicate']}
+                      required
+                    >
+                      <Input value={duplicateRef} onChange={e => setDuplicateRef(e.target.value)} autoComplete="off" />
+                    </FormField>
+                  )}
+                  {(status === 'RETENU' || status === 'TRAITE') && (
+                    <FormField id="review-requirement" label="N° d’exigence" hint="Facultatif, par exemple EX-012.">
+                      <Input
+                        value={requirementRef}
+                        maxLength={40}
+                        onChange={e => setRequirementRef(e.target.value)}
+                        autoComplete="off"
+                      />
+                    </FormField>
+                  )}
+                </div>
+                <FormField
+                  id="review-note"
+                  label="Note interne"
+                  hint="Visible des seules personnes qui examinent les contributions."
+                >
+                  <Textarea
+                    rows={3}
+                    maxLength={2000}
+                    value={reviewNote}
+                    onChange={e => setReviewNote(e.target.value)}
+                  />
+                </FormField>
+                <FormField
+                  id="review-public-note"
+                  label="Réponse au participant"
+                  hint="Facultatif : affichée au participant dans « Mes contributions »."
+                >
+                  <Textarea
+                    rows={2}
+                    maxLength={1000}
+                    value={publicNote}
+                    onChange={e => setPublicNote(e.target.value)}
+                  />
+                </FormField>
+                {current.reviewedAt && (
+                  <p className="text-xs text-muted-foreground">
+                    Dernier examen le {dateTime.format(new Date(current.reviewedAt))}
+                    {current.reviewedByName ? ` par ${current.reviewedByName}` : ''}.
+                  </p>
+                )}
+                {saveError && (
+                  <Alert variant="destructive">
+                    <AlertTitle>L’examen n’a pas été enregistré</AlertTitle>
+                    <AlertDescription className="space-y-2">
+                      <p>{saveError.message}</p>
+                      {saveError.stale && (
+                        <Button type="button" variant="outline" size="sm" onClick={() => void reload()}>
+                          Recharger le point
+                        </Button>
+                      )}
+                    </AlertDescription>
+                  </Alert>
+                )}
+                <DialogFooter className="items-stretch sm:items-center sm:justify-between">
+                  {canDelete ? (
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      className="text-destructive"
+                      {...deleteStep.triggerProps}
+                      onClick={() => {
+                        setDeleteError(null); // not the failure of an earlier try
+                        deleteStep.triggerProps.onClick();
+                      }}
+                    >
+                      <Trash2 aria-hidden="true" />
+                      Supprimer la contribution
+                    </Button>
+                  ) : (
+                    <span />
+                  )}
+                  <div className="flex flex-col-reverse gap-2 sm:flex-row">
+                    <Button type="button" variant="outline" onClick={onClose}>
+                      Fermer
+                    </Button>
+                    <Button type="submit" loading={saving}>
+                      Enregistrer l’examen
+                    </Button>
+                  </div>
+                </DialogFooter>
+              </form>
+            </div>
+          </>
+        )}
+      </DialogContent>
+    </Dialog>
   );
 }
 

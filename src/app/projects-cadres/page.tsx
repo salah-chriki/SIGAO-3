@@ -34,6 +34,16 @@ import { PriorityBadge, YesNoBadge } from '@/components/ui/status-badge';
 import { PageHeader } from '@/components/ui/page-header';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { TransitionLink } from '@/components/shared/transition-link';
+import {
+  ROW_LINK,
+  ROW_LINK_TEXT,
+  ROW_TARGET,
+  RowChevron,
+  RowChevronCell,
+  RowChevronHead,
+} from '@/components/shared/row-link';
+import { LoadingGate } from '@/components/ui/loading-gate';
+import { cn } from '@/lib/utils';
 import { useDirectionStore } from '@/stores/direction-store';
 import { useDivisionStore } from '@/stores/division-store';
 import { Switch } from '@/components/ui/switch';
@@ -659,16 +669,16 @@ function ProjectsCadresPage() {
               {/* Phones: one card per project instead of a nine-column table in a small scrolling box */}
               <ul aria-label="Liste des projets" className="space-y-3 md:hidden" aria-busy={pageLoading}>
                 {pageProjectMasters.map((project: ProjectMaster) => (
-                  <li key={project.id} className="space-y-2 rounded-md border p-4 text-sm">
+                  <li key={project.id} className={cn(ROW_TARGET, 'space-y-2 rounded-md border p-4 text-sm')}>
                     <div className="flex flex-wrap items-start justify-between gap-2">
                       <Reference value={project.identifier} className="text-muted-foreground" />
-                      <PriorityBadge priority={project.priority} />
+                      <span className="flex items-center gap-2">
+                        <PriorityBadge priority={project.priority} />
+                        <RowChevron />
+                      </span>
                     </div>
-                    <TransitionLink
-                      href={`/projects-cadres/${project.id}`}
-                      className="block font-medium text-primary-text underline-offset-4 hover:underline"
-                    >
-                      {project.title}
+                    <TransitionLink href={`/projects-cadres/${project.id}`} className={ROW_LINK}>
+                      <span className={ROW_LINK_TEXT}>{project.title}</span>
                     </TransitionLink>
                     <p className="text-muted-foreground">
                       <OrgUnit
@@ -692,7 +702,7 @@ function ProjectsCadresPage() {
                 containerClassName="table-fit-screen hidden rounded-md border md:block"
                 scrollLabel="Liste des projets"
               >
-                <TableHeader className="sticky top-0 z-10 bg-card border-b">
+                <TableHeader className="sticky top-0 z-20 bg-card border-b">
                   <TableRow>
                     {/* Left-aligned like every DAO table: badges and dates used to be centred here only */}
                     <TableHead>Identifiant</TableHead>
@@ -704,6 +714,7 @@ function ProjectsCadresPage() {
                     <TableHead className="hidden xl:table-cell">Mode de passation</TableHead>
                     <TableHead className="whitespace-nowrap">Inscrit au PPM</TableHead>
                     <TableHead className="hidden 2xl:table-cell">Créé le</TableHead>
+                    <RowChevronHead />
                   </TableRow>
                 </TableHeader>
                 <TableBody>
@@ -744,6 +755,7 @@ function ProjectsCadresPage() {
                       <TableCell className="hidden whitespace-nowrap text-muted-foreground 2xl:table-cell">
                         {project.createdAt ? formatDateTime(project.createdAt, 'dd/MM/yyyy') : EMPTY_CELL}
                       </TableCell>
+                      <RowChevronCell />
                     </LinkRow>
                   ))}
                 </TableBody>
@@ -778,7 +790,9 @@ const AuthedProjectsCadresPage = withAuth(ProjectsCadresPage, ['Admin', 'ST', 'C
 export default function ProjectsCadresRoute() {
   return (
     <Suspense fallback={<ProjectsCadresPageSkeleton />}>
-      <AuthedProjectsCadresPage />
+      <LoadingGate skeleton={<ProjectsCadresPageSkeleton />}>
+        <AuthedProjectsCadresPage />
+      </LoadingGate>
     </Suspense>
   );
 }

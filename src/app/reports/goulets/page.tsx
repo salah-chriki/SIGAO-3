@@ -13,7 +13,11 @@ import { Label } from '@/components/ui/label';
 import { Button } from '@/components/ui/button';
 import { StageBadge, StatusBadge } from '@/components/ui/status-badge';
 import { EmptyState } from '@/components/ui/empty-state';
-import { Reference } from '@/components/shared/dao-table-cells';
+import { LinkRow, Reference } from '@/components/shared/dao-table-cells';
+import { ROW_CHEVRON_COLUMN, ROW_CONTROL, ROW_LINK, ROW_LINK_TEXT, ROW_TARGET, RowChevron, RowChevronCell, RowChevronHead } from '@/components/shared/row-link';
+import { ANY, useUrlFilters } from '@/hooks/use-url-filters';
+import { useUrlParam } from '@/hooks/use-url-param';
+import { cn } from '@/lib/utils';
 import { LoadError } from '@/components/shared/load-error';
 import { MetricCard } from '@/components/shared/metric-card';
 import { TransitionLink } from '@/components/shared/transition-link';
@@ -87,6 +91,20 @@ function CountLink({ count, href, label }: { count: number; href: string; label:
     </TransitionLink>
   );
 }
+
+/** Where a stage's row leads: its dossiers in progress (nowhere for a role without the DAO list, or with none) */
+const stageHref = (r: DurationRow, opens: boolean) =>
+  opens && r.stage && r.current ? daos({ etape: r.stage, tri: 'arrivee' }) : null;
+
+/** A cell that leaves the row's chevron column in place when this row opens nothing */
+const EmptyChevronCell = () => <TableCell className={ROW_CHEVRON_COLUMN} />;
+
+/** The period and the grouping in the URL: a shared link shows the same analysis */
+const PERIOD_PARAMS = { from: 'du', to: 'au' } as const;
+// typed date by date: applied after a pause
+const PERIOD_TEXT = ['from', 'to'] as const;
+const GROUPINGS: readonly ('etape' | 'detenteur')[] = ['etape', 'detenteur'];
+const isDay = (value: string) => /^\d{4}-\d{2}-\d{2}$/.test(value) && !Number.isNaN(Date.parse(value));
 
 interface DurationRow {
   key: string;
@@ -172,14 +190,27 @@ function DurationTable({
   holderLabel?: string;
   current?: boolean;
 }) {
+  const opens = useOpensDossiers();
   const scaleMax = Math.max(1, ...rows.map(r => r.max ?? 0));
+  const anyOpens = rows.some(r => stageHref(r, opens));
   return (
     <>
       {/* phones: one card per row */}
       <ul className="divide-y rounded-md border md:hidden">
-        {rows.map(r => (
-          <li key={r.key} className="space-y-2 p-3 text-sm">
-            <p className="font-medium">{r.name}</p>
+        {rows.map(r => {
+          const href = stageHref(r, opens);
+          return (
+          <li key={r.key} className={cn('space-y-2 p-3 text-sm', href && ROW_TARGET)}>
+            {href ? (
+              <div className="flex items-start justify-between gap-2">
+                <TransitionLink href={href} className={ROW_LINK}>
+                  <span className={ROW_LINK_TEXT}>{r.name}</span>
+                </TransitionLink>
+                <RowChevron className="mt-1" />
+              </div>
+            ) : (
+              <p className="font-medium">{r.name}</p>
+            )}
             <p className="text-xs text-muted-foreground">
               {r.holder} · {KIND_LABELS[r.holderKind]}
             </p>
@@ -187,7 +218,7 @@ function DurationTable({
               {current && r.current != null && r.stage && (
                 <>
                   <dt className="text-muted-foreground">En cours</dt>
-                  <dd>
+                  <dd className={cn(href && ROW_CONTROL, 'w-fit')}>
                     <CountLink
                       count={r.current}
                       href={daos({ etape: r.stage, tri: 'arrivee' })}
@@ -211,7 +242,8 @@ function DurationTable({
             </dl>
             <DotStrip values={r.values} median={r.median} p90={r.p90} scaleMax={scaleMax} />
           </li>
-        ))}
+          );
+        })}
       </ul>
       <div className="hidden md:block">
         <Table containerClassName="rounded-md border" scrollLabel={`Temps de traitement, ${first.toLowerCase()}`}>
@@ -230,11 +262,12 @@ function DurationTable({
                 Répartition<span className="sr-only"> (graphique, valeurs dans les autres colonnes)</span>
               </TableHead>
               <TableHead numeric>Part du temps</TableHead>
+              {anyOpens && <RowChevronHead />}
             </TableRow>
           </TableHeader>
           <TableBody>
             {rows.map(r => (
-              <TableRow key={r.key}>
+              <LinkRow key={r.key} href={stageHref(r, opens)}>
                 <TableCell className="font-medium">
                   {r.name}
                   <span className="block text-xs font-normal text-muted-foreground xl:hidden">{r.holder}</span>
@@ -274,7 +307,8 @@ function DurationTable({
                 <TableCell numeric className="tabular-nums">
                   {r.share == null ? EMPTY_CELL : `${r.share.toLocaleString('fr-FR')} %`}
                 </TableCell>
-              </TableRow>
+                {anyOpens && (stageHref(r, opens) ? <RowChevronCell /> : <EmptyChevronCell />)}
+              </LinkRow>
             ))}
           </TableBody>
         </Table>
@@ -303,13 +337,21 @@ function DurationTable({
 
 function BottlenecksPage() {
   const today = new Date();
-  const [from, setFrom] = useState(format(subMonths(today, 12), 'yyyy-MM-dd'));
-  const [to, setTo] = useState(format(today, 'yyyy-MM-dd'));
+  const opens = useOpensDossiers();
+  const {
+    values: period,
+    applied,
+    setFilter,
+  } = useUrlFilters({ params: PERIOD_PARAMS, text: PERIOD_TEXT, local: true });
+  // the last twelve months unless the URL gives another period
+  const defaults = { from: format(subMonths(today, 12), 'yyyy-MM-dd'), to: format(today, 'yyyy-MM-dd') };
+  const from = isDay(applied.from) ? applied.from : defaults.from;
+  const to = isDay(applied.to) ? applied.to : defaults.to;
   const [report, setReport] = useState<BottleneckReport | null>(null);
   // Each request is keyed by its period and attempt: only the latest one updates the view, and another
   // period is not in error until it fails too.
   const [attempt, setAttempt] = useState(0);
-  const [groupBy, setGroupBy] = useState<'stage' | 'holder'>('stage');
+  const [groupBy, setGroupBy] = useUrlParam('regroupement', 'etape', { allowed: GROUPINGS });
   const request = `${from}|${to}|${attempt}`;
   const [failedFor, setFailedFor] = useState<string | null>(null);
   const [settledFor, setSettledFor] = useState<string | null>(null);
@@ -408,11 +450,12 @@ function BottlenecksPage() {
                   <TableHead numeric>Bloqués</TableHead>
                   <TableHead numeric>Jours cumulés</TableHead>
                   <TableHead>Le plus ancien</TableHead>
+                  {opens && <RowChevronHead />}
                 </TableRow>
               </TableHeader>
               <TableBody>
                 {report.backlog.map(row => (
-                  <TableRow key={row.party}>
+                  <LinkRow key={row.party} href={opens && row.dossiers > 0 ? daos({ chez: row.party }) : null}>
                     <TableCell>
                       <span className="font-medium">{row.label}</span>
                       <span className="block text-xs text-muted-foreground">{KIND_LABELS[row.kind]}</span>
@@ -464,7 +507,8 @@ row.oldest.title
                         EMPTY_CELL
                       )}
                     </TableCell>
-                  </TableRow>
+                    {opens && (row.dossiers > 0 ? <RowChevronCell /> : <EmptyChevronCell />)}
+                  </LinkRow>
                 ))}
               </TableBody>
             </Table>
@@ -489,12 +533,13 @@ row.oldest.title
                   <TableHead>Chez</TableHead>
                   <TableHead>Depuis</TableHead>
                   <TableHead>Délai</TableHead>
+                  {opens && <RowChevronHead />}
                 </TableRow>
               </TableHeader>
               <TableBody>
                 {report.oldest.map(o => (
-                  <TableRow key={o.dossier.projectId}>
-                    <TableCell className="max-w-xs">
+                  <LinkRow key={o.dossier.projectId} href={opens ? `/dao/${o.dossier.projectId}` : null}>
+                    <TableCell className="min-w-48 max-w-md">
                       <DossierLink
                         href={`/dao/${o.dossier.projectId}`}
                         className="line-clamp-2 font-medium hover:underline"
@@ -521,7 +566,8 @@ row.oldest.title
                         </StatusBadge>
                       )}
                     </TableCell>
-                  </TableRow>
+                    {opens && <RowChevronCell />}
+                  </LinkRow>
                 ))}
               </TableBody>
             </Table>
@@ -539,9 +585,9 @@ row.oldest.title
             <Input
               id="period-from"
               type="date"
-              value={from}
+              value={period.from || defaults.from}
               max={to}
-              onChange={e => e.target.value && setFrom(e.target.value)}
+              onChange={e => e.target.value && setFilter('from', e.target.value)}
             />
           </div>
           <div className="grid gap-1">
@@ -549,9 +595,9 @@ row.oldest.title
             <Input
               id="period-to"
               type="date"
-              value={to}
+              value={period.to || defaults.to}
               min={from}
-              onChange={e => e.target.value && setTo(e.target.value)}
+              onChange={e => e.target.value && setFilter('to', e.target.value)}
             />
           </div>
         </div>
@@ -570,17 +616,17 @@ row.oldest.title
           <div role="group" aria-label="Regrouper les durées" className="no-print flex flex-wrap gap-2 pt-2">
             <Button
               size="sm"
-              variant={groupBy === 'stage' ? 'secondary' : 'outline'}
-              aria-pressed={groupBy === 'stage'}
-              onClick={() => setGroupBy('stage')}
+              variant={groupBy === 'etape' ? 'secondary' : 'outline'}
+              aria-pressed={groupBy === 'etape'}
+              onClick={() => setGroupBy('etape')}
             >
               Par étape
             </Button>
             <Button
               size="sm"
-              variant={groupBy === 'holder' ? 'secondary' : 'outline'}
-              aria-pressed={groupBy === 'holder'}
-              onClick={() => setGroupBy('holder')}
+              variant={groupBy === 'detenteur' ? 'secondary' : 'outline'}
+              aria-pressed={groupBy === 'detenteur'}
+              onClick={() => setGroupBy('detenteur')}
             >
               Par détenteur
             </Button>
@@ -610,7 +656,7 @@ row.oldest.title
               </p>
             </div>
           </details>
-          <div className={groupBy === 'stage' ? undefined : 'hidden print:block'}>
+          <div className={groupBy === 'etape' ? undefined : 'hidden print:block'}>
             <h3 className="sr-only print:not-sr-only">Temps passé par étape</h3>
             <DurationTable
               rows={report.stageDurations.map(s => ({ ...s, key: s.stage, name: stageName(s.stage) }))}
@@ -619,7 +665,7 @@ row.oldest.title
               current
             />
           </div>
-          <div className={groupBy === 'holder' ? undefined : 'hidden print:block'}>
+          <div className={groupBy === 'detenteur' ? undefined : 'hidden print:block'}>
             <h3 className="sr-only print:not-sr-only">Temps passé par détenteur</h3>
             <DurationTable
               rows={report.holderDurations.map(h => ({

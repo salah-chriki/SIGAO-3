@@ -1,7 +1,7 @@
 import { act, renderHook } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { useUrlPaging } from '../use-url-paging';
-import { router, setUrl } from '@/test/url-search-params';
+import { router, setUrl, useSearchParams } from '@/test/url-search-params';
 
 vi.mock('next/navigation', async () => {
   const helper = await import('@/test/url-search-params');
@@ -142,5 +142,16 @@ describe('useUrlPaging', () => {
       act(() => setUrl('/users?page=3'));
       expect(result.current.page).toBe(3);
     });
+  });
+});
+
+describe('useUrlPaging and Back', () => {
+  it('keeps the page of the URL when the URL itself went back to other filters', () => {
+    setUrl('/users?role=ST');
+    // the filters' key comes from the URL, as in the pages
+    const { result } = renderHook(() => useUrlPaging(useSearchParams().get('role') ?? 'all', null));
+    act(() => setUrl('/users?page=3'));
+    expect(result.current.page).toBe(3);
+    expect(window.location.search).toBe('?page=3');
   });
 });

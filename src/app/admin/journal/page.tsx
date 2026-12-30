@@ -2,6 +2,7 @@
 
 import { Suspense, useCallback, useEffect, useMemo, useState } from 'react';
 import { ScrollText } from 'lucide-react';
+import { LoadingGate } from '@/components/ui/loading-gate';
 import { withAuth } from '@/hooks/withAuth';
 import { useServerPage } from '@/hooks/use-server-page';
 import { useUrlFilters, ANY } from '@/hooks/use-url-filters';
@@ -20,7 +21,7 @@ import { getRoleLabel } from '@/lib/role-labels';
 import type { UserRole } from '@/lib/types';
 import { PAGE_STACK } from '@/lib/page-frames';
 import { Skeleton } from '@/components/ui/skeleton';
-import { AuditTableSkeleton } from '@/components/ui/loading-skeletons';
+import { AuditJournalPageSkeleton, AuditTableSkeleton } from '@/components/ui/loading-skeletons';
 
 /**
  * Audit journal (Admin): who did what on documents and accounts, newest first (GET /api/audit-logs). Workflow
@@ -299,8 +300,10 @@ const AuthedJournalPage = withAuth(JournalPage, ['Admin']);
 // useSearchParams (the filters and the page live in the URL) needs a Suspense boundary
 export default function JournalRoute() {
   return (
-    <Suspense fallback={<AuditTableSkeleton />}>
-      <AuthedJournalPage />
+    <Suspense fallback={<AuditJournalPageSkeleton />}>
+      <LoadingGate skeleton={<AuditJournalPageSkeleton />}>
+        <AuthedJournalPage />
+      </LoadingGate>
     </Suspense>
   );
 }

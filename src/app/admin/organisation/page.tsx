@@ -3,6 +3,8 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Building2, Network, Pencil, Plus, Trash2 } from 'lucide-react';
 import { IconTile } from '@/components/ui/icon-tile';
+import { LoadingGate } from '@/components/ui/loading-gate';
+import { ShowMoreButton, useShowMore } from '@/components/shared/show-more';
 import { withAuth } from '@/hooks/withAuth';
 import { PageHeader } from '@/components/ui/page-header';
 import { Button } from '@/components/ui/button';
@@ -29,7 +31,7 @@ import { unwrap } from '@/lib/api-error';
 import { categorizeError } from '@/lib/error-handling';
 import type { Direction, Division } from '@/lib/types';
 import { PAGE_STACK } from '@/lib/page-frames';
-import { DirectionCardsSkeleton } from '@/components/ui/loading-skeletons';
+import { DirectionCardsSkeleton, OrganisationPageSkeleton } from '@/components/ui/loading-skeletons';
 
 /**
  * Directions and divisions (Admin). The API has had their CRUD since the start; nothing in the app used it, so the
@@ -172,6 +174,27 @@ function EntityDialog({
   );
 }
 
+/** A direction's divisions, the first ones until « Afficher plus » */
+function DivisionList({
+  divisions,
+  label,
+  row,
+}: {
+  divisions: Division[];
+  label: string;
+  row: (division: Division) => React.ReactNode;
+}) {
+  const { visible, remaining, more } = useShowMore(divisions, 6);
+  return (
+    <>
+      <ul className="text-sm" aria-label={label}>
+        {visible.map(row)}
+      </ul>
+      <ShowMoreButton remaining={remaining} onClick={more} feminine label={label} className="pt-1" />
+    </>
+  );
+}
+
 function OrganisationPage() {
   const { toast } = useToast();
   const {
@@ -306,9 +329,7 @@ function OrganisationPage() {
                   {own.length === 0 ? (
                     <p className="text-sm text-muted-foreground">Aucune division.</p>
                   ) : (
-                    <ul className="text-sm" aria-label={`Divisions de ${direction.name}`}>
-                      {own.map(divisionRow)}
-                    </ul>
+                    <DivisionList divisions={own} label={`Divisions de ${direction.name}`} row={divisionRow} />
                   )}
                   <Button
                     variant="outline"
@@ -333,7 +354,7 @@ function OrganisationPage() {
             <p className="mb-2 text-sm text-muted-foreground">
               Leur direction n’existe plus. Rattachez-les à une direction pour que leurs dossiers restent visibles.
             </p>
-            <ul className="text-sm">{orphans.map(divisionRow)}</ul>
+            <DivisionList divisions={orphans} label="Divisions sans direction" row={divisionRow} />
           </CardContent>
         </Card>
       )}
@@ -357,4 +378,12 @@ function OrganisationPage() {
   );
 }
 
-export default withAuth(OrganisationPage, ['Admin']);
+const AuthedOrganisationPage = withAuth(OrganisationPage, ['Admin']);
+
+export default function OrganisationRoute() {
+  return (
+    <LoadingGate skeleton={<OrganisationPageSkeleton />}>
+      <AuthedOrganisationPage />
+    </LoadingGate>
+  );
+}

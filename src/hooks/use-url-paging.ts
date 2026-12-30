@@ -9,6 +9,7 @@ import { clampPage, parsePaging, withPaging, type Paging } from '@/lib/paginatio
  * shared link keep the position.
  * - `resetKey` stands for the list's filters: when it changes the list goes back to page 1, in the same render
  *   (so the new filters are fetched once, not first with the old page number).
+ *   When the URL itself moved with the filters (Back to an earlier view, a link), its page is the right one: kept.
  * - `total`, once known, pulls an out-of-range page (?page=99) back to the last page.
  * Changing the page adds a history entry; the resets and the clamp replace the current one.
  *
@@ -42,13 +43,19 @@ export function useUrlPaging(resetKey: string, total?: number | null) {
     [search]
   );
 
-  const [anchor, setAnchor] = useState(resetKey);
-  if (resetKey !== anchor) {
-    setAnchor(resetKey);
-    if (current.page !== 1) write({ page: 1, pageSize: current.pageSize }, 'replace');
-  }
-  const requested = resetKey === anchor ? current.page : 1;
-  const page = total == null ? requested : clampPage(requested, total, current.pageSize);
+  const [anchor, setAnchor] = useState({ key: resetKey, search });
+  // the total still on screen when the filters changed: it counts the earlier list, so it can't judge the new page
+  const [staleTotal, setStaleTotal] = useState<number | null>(null);
+  const filtersChanged = resetKey !== anchor.key;
+  const resets = filtersChanged && search === anchor.search;
+  if (filtersChanged || search !== anchor.search) setAnchor({ key: resetKey, search });
+  if (filtersChanged) {
+    setStaleTotal(total ?? null);
+    if (resets && current.page !== 1) write({ page: 1, pageSize: current.pageSize }, 'replace');
+  } else if (staleTotal !== null && total !== staleTotal) setStaleTotal(null);
+  const requested = resets ? 1 : current.page;
+  const judged = total != null && !filtersChanged && total !== staleTotal;
+  const page = judged ? clampPage(requested, total, current.pageSize) : requested;
   const pageSize = current.pageSize;
   if (page !== requested) write({ page, pageSize }, 'replace');
 
@@ -72,7 +79,7 @@ export function useUrlPaging(resetKey: string, total?: number | null) {
   const setPage = useCallback((next: number) => write({ page: next, pageSize }, 'push'), [write, pageSize]);
   const setPageSize = useCallback((next: number) => write({ page: 1, pageSize: next }, 'push'), [write]);
 
-  const settled = held === null && resetKey === anchor && page === requested;
+  const settled = held === null && !filtersChanged && page === requested;
 
   return { page, pageSize, setPage, setPageSize, settled };
 }

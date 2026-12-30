@@ -14,7 +14,7 @@ function ListPage({ rows }: { rows: number }) {
           <h1 className="text-2xl font-semibold">Liste des projets ({rows})</h1>
           <div className="h-20 rounded-md border bg-muted-subtle" aria-hidden="true" />
           <Table fitScreen containerClassName="table-fit-screen rounded-md border" scrollLabel="Liste des projets">
-            <TableHeader className="sticky top-0 z-10 bg-card border-b">
+            <TableHeader className="sticky top-0 z-20 bg-card border-b">
               <TableRow>
                 <TableHead>Identifiant</TableHead>
                 <TableHead>Titre</TableHead>
@@ -49,7 +49,7 @@ const meta = {
     docs: {
       description: {
         component:
-          "`<Table fitScreen>` descend jusqu’au bas de la fenêtre en gardant la pagination visible, et ne défile à l’intérieur que si les lignes ne tiennent pas. Minimum 24 rem.",
+          '`<Table fitScreen>` descend jusqu’au bas de la fenêtre en gardant la pagination visible, et ne défile à l’intérieur que si les lignes ne tiennent pas. Minimum 24 rem.',
       },
     },
   },

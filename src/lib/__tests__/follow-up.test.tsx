@@ -261,6 +261,25 @@ describe('JourneySwimlane', () => {
   });
 });
 
+describe('JourneySummaryCard', () => {
+  it('says the whole duration and the returns, and links to the parcours from the history tab', async () => {
+    const { JourneySummaryCard } = await import('@/components/shared/journey-swimlane');
+    const journey = {
+      followUp: followUp([hold()], { totalWorkingDays: 30, finished: false }),
+      returns: 2,
+      steps: [step({ id: '1', toStage: 'ELABORATION', kind: 'creation' as const })],
+    };
+    render(<JourneySummaryCard journey={journey} projectId="p1" />);
+    const card = within(screen.getByRole('region', { name: 'Parcours du dossier' }));
+    expect(card.getByText('en cours depuis 30 j. ouvrés · 2 retours')).toBeInTheDocument();
+    expect(card.getByRole('link', { name: 'Voir le parcours complet' })).toHaveAttribute(
+      'href',
+      '/dao/p1/parcours?tab=historique'
+    );
+    expect(card.queryByRole('list')).not.toBeInTheDocument();
+  });
+});
+
 describe('list cells', () => {
   it('shows the arrival at the stage, marked when rebuilt', async () => {
     const { ArrivalCell } = await import('@/components/shared/dao-table-cells');

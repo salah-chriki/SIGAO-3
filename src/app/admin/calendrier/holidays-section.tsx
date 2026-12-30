@@ -14,8 +14,12 @@ import { DecisionDialog } from '@/components/ui/decision-dialog';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { StatusBadge } from '@/components/ui/status-badge';
-import { Reference } from '@/components/shared/dao-table-cells';
+import { LinkRow, Reference } from '@/components/shared/dao-table-cells';
 import { TransitionLink } from '@/components/shared/transition-link';
+import { RowChevronCell, RowChevronHead } from '@/components/shared/row-link';
+import { ShowMoreButton, useShowMore } from '@/components/shared/show-more';
+import { Skeleton } from '@/components/ui/skeleton';
+import { useUrlParam } from '@/hooks/use-url-param';
 import { useToast } from '@/hooks/use-toast';
 import { mutateApi } from '@/lib/api';
 import { getHolidayProposal } from '@/lib/data';
@@ -49,6 +53,9 @@ const parseDay = (value: string) => {
 const weekday = (value: string) => format(parseDay(value), 'EEE d MMM', { locale: fr });
 const KIND_LABELS = { fixed: 'Date fixe', religious: 'Fête religieuse', other: 'Ajouté à la main' } as const;
 
+/** Holidays listed before « Afficher plus » (the year's summary above counts them all) */
+const HOLIDAYS_SHOWN = 10;
+
 function StatusCell({ holiday }: { holiday: Holiday }) {
   if (holiday.status === 'provisional')
     return (
@@ -66,6 +73,7 @@ function StatusCell({ holiday }: { holiday: Holiday }) {
 /** What a holiday change did to the dossiers in progress. */
 function ImpactPanel({ impact, onClose }: { impact: Impact; onClose: () => void }) {
   const moved = impact.moved;
+  const { visible, remaining, more } = useShowMore(moved, 5);
   return (
     <Alert role="status">
       <CalendarCheck className="h-4 w-4" aria-hidden="true" />
@@ -84,11 +92,12 @@ function ImpactPanel({ impact, onClose }: { impact: Impact; onClose: () => void 
                 <TableHead>Attente</TableHead>
                 <TableHead>Délai</TableHead>
                 <TableHead>Attente longue / bloqué à partir du</TableHead>
+                <RowChevronHead />
               </TableRow>
             </TableHeader>
             <TableBody>
-              {moved.map(m => (
-                <TableRow key={`${m.projectId}:${m.holder}`}>
+              {visible.map(m => (
+                <LinkRow key={`${m.projectId}:${m.holder}`} href={`/dao/${m.projectId}`}>
                   <TableCell>
                     <TransitionLink href={`/dao/${m.projectId}`} className="font-medium hover:underline">
                       {m.reference ? <Reference value={m.reference} /> : m.title}
@@ -107,11 +116,13 @@ function ImpactPanel({ impact, onClose }: { impact: Impact; onClose: () => void 
                     {formatDay(m.warningBefore)} → {formatDay(m.warningAfter)} · {formatDay(m.criticalBefore)} →{' '}
                     {formatDay(m.criticalAfter)}
                   </TableCell>
-                </TableRow>
+                  <RowChevronCell />
+                </LinkRow>
               ))}
             </TableBody>
           </Table>
         )}
+        <ShowMoreButton remaining={remaining} onClick={more} feminine label="attentes recalculées" />
         <Button variant="outline" size="sm" onClick={onClose}>
           Fermer
         </Button>
@@ -201,7 +212,8 @@ export function HolidaysSection({ calendar, reload }: { calendar: WorkCalendar; 
     for (const h of calendar.holidays) set.add(Number(h.date.slice(0, 4)));
     return [...set].sort((a, b) => b - a);
   }, [calendar.holidays, thisYear]);
-  const [year, setYear] = useState(thisYear);
+  const [yearParam, setYearParam] = useUrlParam('annee', String(thisYear));
+  const year = years.find(y => String(y) === yearParam) ?? thisYear;
   // the estimate for one year and one list of holidays: a new year or list has none until it arrives
   const [estimate, setEstimate] = useState<{
     year: number;
@@ -216,6 +228,7 @@ export function HolidaysSection({ calendar, reload }: { calendar: WorkCalendar; 
 
   const holidays = calendar.holidays.filter(h => h.date.startsWith(String(year)));
   const provisional = holidays.filter(h => h.status === 'provisional');
+  const list = useShowMore(holidays, HOLIDAYS_SHOWN, String(year));
 
   useEffect(() => {
     const holidays = calendar.holidays;
@@ -307,7 +320,7 @@ export function HolidaysSection({ calendar, reload }: { calendar: WorkCalendar; 
           <span id="holiday-year-label" className="text-sm font-medium">
             Année
           </span>
-          <Select value={String(year)} onValueChange={v => setYear(Number(v))}>
+          <Select value={String(year)} onValueChange={setYearParam}>
             <SelectTrigger aria-labelledby="holiday-year-label">
               <SelectValue />
             </SelectTrigger>
@@ -342,6 +355,8 @@ export function HolidaysSection({ calendar, reload }: { calendar: WorkCalendar; 
             {proposal && missing.length === 0 && '. Tous les jours de la liste légale y sont.'}
             {proposalFailed && '. La proposition n’a pas pu être chargée.'}
           </p>
+          {/* the proposal comes after the calendar: its place is held, and the first load waits for it (LoadingGate) */}
+          {!current && <Skeleton className="h-10 w-full shrink-0 sm:w-44" />}
           {missing.length > 0 && (
             <Button onClick={() => setApplyOpen(true)}>
               <Wand2 /> Compléter {year}
@@ -372,7 +387,7 @@ export function HolidaysSection({ calendar, reload }: { calendar: WorkCalendar; 
         ) : (
           <>
             <ul className="divide-y rounded-md border md:hidden">
-              {holidays.map(h => (
+              {list.visible.map(h => (
                 <li key={h.id} className="space-y-2 p-3 text-sm">
                   <div className="flex items-start justify-between gap-2">
                     <div>
@@ -385,11 +400,7 @@ export function HolidaysSection({ calendar, reload }: { calendar: WorkCalendar; 
                     {KIND_LABELS[h.kind]} · {h.source ?? 'Source non indiquée'}
                   </p>
                   <div className="flex gap-2">
-                    <Button
-                      size="sm"
-                      variant={h.status === 'provisional' ? 'default' : 'outline'}
-                      onClick={() => setConfirming(h)}
-                    >
+                    <Button size="sm" variant="outline" onClick={() => setConfirming(h)}>
                       {h.status === 'provisional' ? <CalendarCheck /> : <Pencil />}
                       {h.status === 'provisional' ? 'Confirmer la date' : 'Changer la date'}
                     </Button>
@@ -420,7 +431,7 @@ export function HolidaysSection({ calendar, reload }: { calendar: WorkCalendar; 
                   </TableRow>
                 </TableHeader>
                 <TableBody>
-                  {holidays.map(h => (
+                  {list.visible.map(h => (
                     <TableRow key={h.id}>
                       <TableCell className="whitespace-nowrap tabular-nums">{weekday(h.date)}</TableCell>
                       <TableCell>
@@ -443,7 +454,7 @@ export function HolidaysSection({ calendar, reload }: { calendar: WorkCalendar; 
                       <TableCell className="whitespace-nowrap text-right">
                         <Button
                           size="sm"
-                          variant={h.status === 'provisional' ? 'default' : 'ghost'}
+                          variant={h.status === 'provisional' ? 'outline' : 'ghost'}
                           onClick={() => setConfirming(h)}
                         >
                           {h.status === 'provisional' ? <CalendarCheck /> : <Pencil />}
@@ -468,6 +479,7 @@ export function HolidaysSection({ calendar, reload }: { calendar: WorkCalendar; 
                 </TableBody>
               </Table>
             </div>
+            <ShowMoreButton remaining={list.remaining} onClick={list.more} label={`jours fériés ${year}`} />
           </>
         )}
 

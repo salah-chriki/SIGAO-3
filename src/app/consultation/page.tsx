@@ -7,8 +7,7 @@ import { withAuth } from '@/hooks/withAuth';
 import { PageHeader } from '@/components/ui/page-header';
 import { Button } from '@/components/ui/button';
 import { LoadError } from '@/components/shared/load-error';
-import { Card, CardContent, CardHeader } from '@/components/ui/card';
-import { Skeleton } from '@/components/ui/skeleton';
+import { ConsultationPageSkeleton } from '@/components/ui/loading-skeletons';
 import { ConsultationWizard } from '@/components/consultation/consultation-wizard';
 import { MyContributions } from '@/components/consultation/my-contributions';
 import { getMySubmissions, getQuestionnaire, type MySubmission } from '@/lib/consultation';
@@ -22,7 +21,8 @@ import { PAGE_STACK } from '@/lib/page-frames';
  */
 function ConsultationPage() {
   const [questionnaire, setQuestionnaire] = useState<Questionnaire | null>(null);
-  const [mine, setMine] = useState<MySubmission[]>([]);
+  // null until they answer: the page appears once, with them under the questionnaire
+  const [mine, setMine] = useState<MySubmission[] | null>(null);
   const [error, setError] = useState(false);
 
   const loadMine = useCallback(() => {
@@ -44,6 +44,7 @@ function ConsultationPage() {
 
   useEffect(fetchAll, [fetchAll]);
 
+  if (!error && (!questionnaire || !mine)) return <ConsultationPageSkeleton />;
   return (
     <div className={PAGE_STACK}>
       <PageHeader
@@ -66,36 +67,12 @@ function ConsultationPage() {
           description="Vérifiez votre connexion puis réessayez. Vos réponses déjà saisies sont conservées sur cet appareil."
           onRetry={load}
         />
-      ) : !questionnaire ? (
-        <QuestionnaireSkeleton />
-      ) : (
+      ) : !questionnaire ? null : (
         <>
           <ConsultationWizard questionnaire={questionnaire} onSubmitted={loadMine} />
-          <MyContributions submissions={mine} themes={questionnaire.themes} />
+          <MyContributions submissions={mine ?? []} themes={questionnaire.themes} />
         </>
       )}
-    </div>
-  );
-}
-
-/** The questionnaire's shape while it loads: the progress line, then a card with a title and a few fields. */
-function QuestionnaireSkeleton() {
-  return (
-    <div className="space-y-6" aria-busy="true" aria-label="Chargement du questionnaire">
-      <div className="space-y-3">
-        <Skeleton className="h-4 w-48 rounded-full" />
-        <Skeleton className="h-2 w-full rounded-full" />
-      </div>
-      <Card>
-        <CardHeader>
-          <Skeleton className="h-6 w-56 rounded-full" />
-        </CardHeader>
-        <CardContent className="space-y-4">
-          <Skeleton className="h-4 w-full rounded-full" />
-          <Skeleton className="h-4 w-5/6 rounded-full" />
-          <Skeleton className="h-4 w-2/3 rounded-full" />
-        </CardContent>
-      </Card>
     </div>
   );
 }

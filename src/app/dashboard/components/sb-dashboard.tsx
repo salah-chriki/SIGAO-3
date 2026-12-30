@@ -9,6 +9,8 @@ import { DataTable, type DataTableColumn } from '@/components/ui/data-table';
 import { EmptyState } from '@/components/ui/empty-state';
 import { DashboardSectionSkeleton } from '@/components/ui/loading-skeletons';
 import { Reference } from '@/components/shared/dao-table-cells';
+import { ROW_CHEVRON_COLUMN, ROW_LINK, ROW_LINK_TEXT, ROW_TARGET, RowChevron } from '@/components/shared/row-link';
+import { cn } from '@/lib/utils';
 import { TransitionLink } from '@/components/shared/transition-link';
 import { PROJECT_STAGES } from '@/lib/organization';
 import { awaitsSbBudget } from '@/lib/task-inbox';
@@ -65,11 +67,10 @@ export default function SbDashboard(_props: SbDashboardProps) {
         sortValue: e => e.project.dao?.reference ?? e.project.name,
         cell: e => (
           <div className="min-w-56 space-y-1">
-            <TransitionLink
-              href={`/dao/${e.project.id}?tab=action`}
-              className="inline-flex min-h-6 items-center font-medium text-primary-text underline-offset-4 hover:underline"
-            >
-              {e.project.dao?.reference ? <Reference value={e.project.dao.reference} /> : e.project.name}
+            <TransitionLink href={`/dao/${e.project.id}?tab=action`} data-row-link className={ROW_LINK}>
+              <span className={ROW_LINK_TEXT}>
+                {e.project.dao?.reference ? <Reference value={e.project.dao.reference} /> : e.project.name}
+              </span>
             </TransitionLink>
             {e.project.dao?.reference && (
               <p className="line-clamp-2 text-muted-foreground" title={e.project.name}>
@@ -99,6 +100,13 @@ export default function SbDashboard(_props: SbDashboardProps) {
         cell: e => (
           <span className="whitespace-nowrap tabular-nums">{e.amount === null ? '—' : formatMAD(e.amount)}</span>
         ),
+      },
+      {
+        id: 'open',
+        header: <span className="sr-only">Ouvrir</span>,
+        headerLabel: 'Ouvrir',
+        className: cn(ROW_CHEVRON_COLUMN, 'pointer-events-none'),
+        cell: () => <RowChevron />,
       },
     ],
     [abbr]
@@ -133,13 +141,14 @@ export default function SbDashboard(_props: SbDashboardProps) {
             getRowId={e => e.id}
             caption="Marchés en attente d’engagement budgétaire"
             pageSize={10}
+            urlPrefix="marches_"
+            rowClassName={() => ROW_TARGET}
             renderCard={e => (
               <div className="space-y-2">
-                <TransitionLink
-                  href={`/dao/${e.project.id}?tab=action`}
-                  className="inline-flex min-h-6 items-center font-medium text-primary-text underline-offset-4 hover:underline"
-                >
-                  {e.project.dao?.reference ? <Reference value={e.project.dao.reference} /> : e.project.name}
+                <TransitionLink href={`/dao/${e.project.id}?tab=action`} data-row-link className={ROW_LINK}>
+                  <span className={ROW_LINK_TEXT}>
+                    {e.project.dao?.reference ? <Reference value={e.project.dao.reference} /> : e.project.name}
+                  </span>
                 </TransitionLink>
                 {e.project.dao?.reference && <p className="text-muted-foreground">{e.project.name}</p>}
                 <p className="text-muted-foreground">

@@ -5,7 +5,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import React from 'react';
 import { Clock, Coins, FileText, Hash, ListChecks, Package, Percent, Printer } from 'lucide-react';
 import { OrgUnit } from '@/components/shared/org-unit';
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { EMPTY_CELL, Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Badge } from '@/components/ui/badge';
 import { MetricCard } from '@/components/shared/metric-card';
 import { PageHeader } from '@/components/ui/page-header';
@@ -19,7 +19,8 @@ import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
 import { useDirectionStore } from '@/stores/direction-store';
 import { useDivisionStore } from '@/stores/division-store';
-import { Reference } from '@/components/shared/dao-table-cells';
+import { LinkRow, Reference } from '@/components/shared/dao-table-cells';
+import { RowChevron } from '@/components/shared/row-link';
 import { TransitionLink } from '@/components/shared/transition-link';
 import { withAuth } from '@/hooks/withAuth';
 import { ReportsPageSkeleton } from '@/components/ui/loading-skeletons';
@@ -350,12 +351,13 @@ function MilestoneDelayReportPage() {
 
     const onTimeCount = completedMilestones.filter(m => m.delay !== null && m.delay <= 0).length;
     const onTimeRate =
-      completedMilestones.length > 0 ? ((onTimeCount / completedMilestones.length) * 100).toFixed(0) : '100';
+      // no milestone yet is no result, not « 100% »
+      completedMilestones.length > 0 ? `${((onTimeCount / completedMilestones.length) * 100).toFixed(0)}%` : EMPTY_CELL;
 
     return {
       totalAnalyzed: completedMilestones.length,
       averageDelay: `${averageDelay} jours`,
-      onTimeRate: `${onTimeRate}%`,
+      onTimeRate,
     };
   }, [filteredReports]);
 
@@ -562,22 +564,26 @@ function MilestoneDelayReportPage() {
                     const isFirstOfSection = mIdx === 0;
 
                     rows.push(
-                      <TableRow
+                      <LinkRow
+                        href={`/dao/${report.project.id}`}
                         key={`${report.project.id}-ao-${m.label}`}
                         className={cn(
                           // one band per DAO, kept on hover so the rows of one DAO never look split
-                          reportIdx % 2 === 0 ? 'hover:bg-transparent' : 'bg-muted-subtle hover:bg-muted-subtle'
+                          reportIdx % 2 === 0 ? 'bg-none hover:bg-transparent' : 'bg-none bg-muted-subtle hover:bg-muted-subtle'
                         )}
                       >
                         {isFirstOfDao && (
                           <TableCell rowSpan={totalMilestones} className="align-top border-r font-medium">
                             <div className="space-y-2">
-                              <TransitionLink
-                                href={`/dao/${report.project.id}`}
-                                className="text-primary-text hover:underline font-semibold"
-                              >
-                                {report.project.name}
-                              </TransitionLink>
+                              <div className="flex items-start justify-between gap-2">
+                                <TransitionLink
+                                  href={`/dao/${report.project.id}`}
+                                  className="text-primary-text hover:underline font-semibold"
+                                >
+                                  {report.project.name}
+                                </TransitionLink>
+                                <RowChevron className="no-print mt-1" />
+                              </div>
                               <div className="text-xs text-muted-foreground space-y-1">
                                 <p className="flex items-center gap-2 font-medium text-foreground">
                                   <Hash className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
@@ -650,7 +656,7 @@ function MilestoneDelayReportPage() {
                         <TableCell className="text-right">
                           {getDelayBadge(m.delay, m.plannedDate, m.actualDate)}
                         </TableCell>
-                      </TableRow>
+                      </LinkRow>
                     );
                     rowIndex++;
                   });
@@ -661,10 +667,11 @@ function MilestoneDelayReportPage() {
                       const isFirstOfSection = mIdx === 0;
 
                       rows.push(
-                        <TableRow
+                        <LinkRow
+                          href={`/dao/${report.project.id}`}
                           key={`${report.project.id}-market-${mtIdx}-${m.label}`}
                           className={cn(
-                            reportIdx % 2 === 0 ? 'hover:bg-transparent' : 'bg-muted-subtle hover:bg-muted-subtle',
+                            reportIdx % 2 === 0 ? 'bg-none hover:bg-transparent' : 'bg-none bg-muted-subtle hover:bg-muted-subtle',
                             isFirstOfSection && 'border-t-2 border-t-primary-border'
                           )}
                         >
@@ -710,7 +717,7 @@ function MilestoneDelayReportPage() {
                           <TableCell className="text-right">
                             {getDelayBadge(m.delay, m.plannedDate, m.actualDate)}
                           </TableCell>
-                        </TableRow>
+                        </LinkRow>
                       );
                       rowIndex++;
                     });

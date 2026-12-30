@@ -5,6 +5,7 @@ import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle }
 import { Badge } from '@/components/ui/badge';
 import type { Project } from '@/lib/types';
 import { cn } from '@/lib/utils';
+import { RowChevron } from './row-link';
 import { Reference } from './dao-table-cells';
 import { LifecycleTracker } from './lifecycle-tracker';
 import { isContracted } from '@/lib/dao-follow-up';
@@ -38,16 +39,20 @@ export const ProjectCard = React.memo(function ProjectCard({ project, highlight 
   const title = project.dao?.title || project.name;
 
   return (
-    <TransitionLink href={`/dao/${project.id}`} className="block h-full">
+    <TransitionLink
+      href={`/dao/${project.id}`}
+      className="block h-full rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+    >
       {/* The current stage sits next to the dossier’s identifying information. */}
       <Card
         interactive
         className={cn('group flex h-full flex-col', highlight && 'border-primary ring-2 ring-primary-border')}
       >
         <CardHeader className="flex-shrink-0">
-          {project.dao.reference && (
-            <Reference value={project.dao.reference} className="text-xs text-muted-foreground" />
-          )}
+          <span className="flex items-start justify-between gap-2 text-xs text-muted-foreground">
+            {project.dao.reference ? <Reference value={project.dao.reference} /> : <span>Sans référence</span>}
+            <RowChevron />
+          </span>
           <CardTitle className="line-clamp-2" title={title}>
             {title}
           </CardTitle>

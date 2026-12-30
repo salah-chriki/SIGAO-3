@@ -18,6 +18,7 @@ vi.mock('next/navigation', () => ({
   useParams: () => ({ id: backend.routeId }),
   useRouter: () => ({ push: vi.fn(), replace: vi.fn(), back: vi.fn(), prefetch: vi.fn() }),
   usePathname: () => `/dao/${backend.routeId}`,
+  useSearchParams: () => new URLSearchParams(),
 }));
 vi.mock('@/components/shared/lifecycle-tracker', () => ({
   LifecycleTracker: ({ currentStage }: { currentStage: string }) => <div data-testid="tracker">{currentStage}</div>,
@@ -83,7 +84,7 @@ describe('/dao/[id] (the project from /projects/{id}/full)', () => {
   it('after a mutation, shows the saved project without unmounting the view or loading the list', async () => {
     render(<DaoDetailsPage />);
     const view = await screen.findByTestId('view');
-    await userEvent.click(screen.getByRole('button', { name: 'act' }));
+    await userEvent.click(await screen.findByRole('button', { name: 'act' }));
     expect(screen.getByTestId('view')).toBe(view);
     await waitFor(() => expect(screen.getByTestId('view').textContent).toBe('SM view: p1 VALIDATION_CE'));
     expect(screen.getByTestId('tracker').textContent).toBe('VALIDATION_CE');

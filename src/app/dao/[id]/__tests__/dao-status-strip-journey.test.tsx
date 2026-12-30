@@ -24,6 +24,8 @@ const hold = (overrides: Partial<Hold> = {}): Hold => ({
 });
 
 let journey: Journey | null | undefined = null;
+let search = '';
+vi.mock('next/navigation', () => ({ useSearchParams: () => new URLSearchParams(search) }));
 vi.mock('@/components/shared/journey-context', () => ({ useJourney: () => journey }));
 vi.mock('@/components/shared/transition-link', () => ({
   TransitionLink: ({ href, children, ...props }: { href: string; children: React.ReactNode }) => (
@@ -99,6 +101,17 @@ describe('DaoStatusStrip with the journey', () => {
     expect(within(region).getByRole('link', { name: /Voir le parcours/ })).toHaveAttribute('href', '/dao/p1/parcours');
     // the holder already says who acts: the inbox line is not repeated
     expect(within(region).queryByText(/En attente de/)).not.toBeInTheDocument();
+  });
+
+  it('sends the open tab along to the parcours, so its back link returns there', () => {
+    journey = withJourney([hold()]);
+    search = 'tab=documents';
+    render(<DaoStatusStrip project={project} user={{ id: 'u', role: 'Admin' } as unknown as User} />);
+    search = '';
+    expect(screen.getByRole('link', { name: /Voir le parcours/ })).toHaveAttribute(
+      'href',
+      '/dao/p1/parcours?tab=documents'
+    );
   });
 
   it('says « Vous » to the holder and warns when an estimated holiday is counted', () => {

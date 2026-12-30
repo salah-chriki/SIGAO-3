@@ -235,34 +235,33 @@ export function JourneySwimlane({
 }
 
 /**
- * The parcours in the « Historique » tab: the time per holder and a link to the full page (/dao/[id]/parcours), which
- * has the swimlane and the table. The tab used to hold the whole table, cut to two columns on phones.
+ * The parcours in the « Historique » tab, on one line so the events stay in view: the whole duration, the returns and
+ * a link to the full page (/dao/[id]/parcours), which has the time per holder, the swimlane and the table.
  */
 export function JourneySummaryCard({ journey, projectId }: { journey: Journey; projectId: string }) {
   if (journey.steps.length === 0) return null;
   const f = journey.followUp;
+  const facts = [
+    f.totalWorkingDays != null &&
+      `${f.finished ? 'traité en' : 'en cours depuis'} ${workingDaysText(f.totalWorkingDays)}`,
+    journey.returns > 0 && `${journey.returns} retour${journey.returns > 1 ? 's' : ''}`,
+  ].filter(Boolean);
   return (
-    <section aria-labelledby="journey-summary-title" className="space-y-4 rounded-lg border bg-card p-4 md:p-6">
-      <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <h3 id="journey-summary-title" className="text-lg font-semibold">
-          Parcours du dossier
-        </h3>
-        <TransitionLink
-          href={`/dao/${projectId}/parcours`}
-          className="inline-flex min-h-6 items-center gap-1 text-sm font-medium text-primary-text underline-offset-4 hover:underline"
-        >
-          Voir le parcours complet
-          <ArrowRight className="h-4 w-4" aria-hidden="true" />
-        </TransitionLink>
-      </div>
-      <p className="text-sm text-muted-foreground">
-        {journey.steps.length} changement{journey.steps.length > 1 ? 's' : ''} d’étape
-        {journey.returns > 0 && `, ${journey.returns} retour${journey.returns > 1 ? 's' : ''} pour corrections`}
-        {f.totalWorkingDays != null &&
-          ` · ${f.finished ? 'traité en' : 'en cours depuis'} ${workingDaysText(f.totalWorkingDays)}`}
-        . Temps passé chez chaque détenteur :
-      </p>
-      <HolderTotals journey={journey} />
+    <section
+      aria-labelledby="journey-summary-title"
+      className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-lg border bg-card px-4 py-3 text-sm md:px-6"
+    >
+      <h3 id="journey-summary-title" className="font-semibold">
+        Parcours du dossier
+      </h3>
+      {facts.length > 0 && <p className="tabular-nums text-muted-foreground">{facts.join(' · ')}</p>}
+      <TransitionLink
+        href={`/dao/${projectId}/parcours?tab=historique`}
+        className="inline-flex min-h-6 items-center gap-1 font-medium text-primary-text underline-offset-4 hover:underline sm:ml-auto"
+      >
+        Voir le parcours complet
+        <ArrowRight className="h-4 w-4" aria-hidden="true" />
+      </TransitionLink>
     </section>
   );
 }

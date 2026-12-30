@@ -8,6 +8,8 @@ import TpDashboard from '@/app/dashboard/components/tp-dashboard';
 import SorDashboard from '@/app/dashboard/components/sor-dashboard';
 import { MoreLink } from '@/app/dashboard/components/more-link';
 import { RoleHome } from '@/app/dashboard/components/role-home';
+import { LoadingGate } from '@/components/ui/loading-gate';
+import { DashboardPageSkeleton } from '@/components/ui/loading-skeletons';
 import { Button } from '@/components/ui/button';
 import { TransitionLink } from '@/components/shared/transition-link';
 import { AreaChart, Columns3, PlusCircle } from 'lucide-react';
@@ -30,9 +32,11 @@ export default function DashboardPage() {
   // perf/adr/0002 step 4: the role home loads its own slim list
   return (
     <DashboardProjectsProvider enabled={homeReadsDashboardProjects(user.role)}>
-      <RoleHome user={user} actions={roleActions(user)}>
-        {renderRoleDashboard(user)}
-      </RoleHome>
+      <LoadingGate skeleton={<DashboardPageSkeleton role={user.role} />}>
+        <RoleHome user={user} actions={roleActions(user)}>
+          {renderRoleDashboard(user)}
+        </RoleHome>
+      </LoadingGate>
     </DashboardProjectsProvider>
   );
 }

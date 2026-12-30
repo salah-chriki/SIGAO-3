@@ -2,6 +2,7 @@
 
 import { EMPTY_CELL, Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Badge } from '@/components/ui/badge';
+import { ShowMoreButton, useShowMore } from '@/components/shared/show-more';
 import type { Market } from '@/models/project';
 import { StageBadge, StatusBadge, type StatusTone } from '@/components/ui/status-badge';
 import { Reference } from '@/components/shared/dao-table-cells';
@@ -20,6 +21,7 @@ interface MarketsListProps {
  * Shows market reference, lots, stage, and contract status in a table format
  */
 export function MarketsList({ markets, title, defaultCollapsed = false }: MarketsListProps) {
+  const { visible, remaining, more } = useShowMore(markets ?? [], 10);
   if (!markets || markets.length === 0) {
     return null;
   }
@@ -102,7 +104,7 @@ export function MarketsList({ markets, title, defaultCollapsed = false }: Market
           </TableRow>
         </TableHeader>
         <TableBody>
-          {markets.map((market, index) => {
+          {visible.map((market, index) => {
             const awardedBidInfo = getAwardedBidInfo(market);
             const contractStatus = getContractStatus(market);
             return (
@@ -152,6 +154,7 @@ export function MarketsList({ markets, title, defaultCollapsed = false }: Market
           })}
         </TableBody>
       </Table>
+      <ShowMoreButton remaining={remaining} onClick={more} label="marchés" />
     </DossierSection>
   );
 }

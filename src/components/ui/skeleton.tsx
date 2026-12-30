@@ -1,4 +1,7 @@
+'use client';
+
 import { cn } from '@/lib/utils';
+import { usePendingSkeleton } from './loading-gate';
 
 export interface SkeletonProps extends React.HTMLAttributes<HTMLDivElement> {
   variant?: 'default' | 'circle' | 'rect' | 'text';
@@ -6,6 +9,7 @@ export interface SkeletonProps extends React.HTMLAttributes<HTMLDivElement> {
 
 // A placeholder shape: hidden from assistive technology, which hears the surrounding LoadingRegion instead
 function Skeleton({ className, variant = 'default', ...props }: SkeletonProps) {
+  usePendingSkeleton();
   const baseClasses = 'animate-pulse motion-reduce:animate-none rounded-md bg-muted';
 
   const variantClasses = {

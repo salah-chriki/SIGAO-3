@@ -22,7 +22,7 @@ export const sortParam = (sort: SortState | null) => (sort ? `${sort.direction =
 
 /**
  * A list's column sort, kept in the URL (?tri=) like its filters and page: coming back from a dossier or sharing the
- * link keeps the order. It is not a filter (« Réinitialiser » leaves it alone). Changing it goes back to page 1, in
+ * link keeps the order; Back restores the earlier one. It is not a filter (« Réinitialiser » leaves it alone). Changing it goes back to page 1, in
  * the same navigation. A header cycles: ascending → descending → the default order.
  */
 export function useUrlSort(keys: readonly string[], param = 'tri') {
@@ -41,7 +41,7 @@ export function useUrlSort(keys: readonly string[], param = 'tri') {
       url.delete('page');
       const query = url.toString();
       if (query === urlQuery) return;
-      router.replace(`${pathname}${query ? `?${query}` : ''}`, { scroll: false });
+      router.push(`${pathname}${query ? `?${query}` : ''}`, { scroll: false });
     },
     [router, pathname, urlQuery, param]
   );

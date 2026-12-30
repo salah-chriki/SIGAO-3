@@ -13,6 +13,7 @@ import {
   type LucideIcon,
 } from 'lucide-react';
 import { IconTile, type IconTileTone } from '@/components/ui/icon-tile';
+import { LoadingGate } from '@/components/ui/loading-gate';
 import { withAuth } from '@/hooks/withAuth';
 import { useUrlFilters, ANY } from '@/hooks/use-url-filters';
 import { useAuthStore } from '@/stores/auth-store';
@@ -124,6 +125,7 @@ function AlertsPage() {
   const { values, applied, setFilter, reset, activeCount, isFiltered } = useUrlFilters({
     params: FILTER_PARAMS,
     text: TEXT_FILTERS,
+    local: true,
   });
 
   // the whole list while this page is open; the header and the dashboard read only the most urgent ones
@@ -386,7 +388,9 @@ const AuthedAlertsPage = withAuth(AlertsPage, ['Admin', 'Consultant', 'Functiona
 export default function AlertsRoute() {
   return (
     <Suspense fallback={<AlertsPageSkeleton />}>
-      <AuthedAlertsPage />
+      <LoadingGate skeleton={<AlertsPageSkeleton />}>
+        <AuthedAlertsPage />
+      </LoadingGate>
     </Suspense>
   );
 }

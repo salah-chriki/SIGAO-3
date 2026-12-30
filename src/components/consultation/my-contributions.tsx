@@ -2,6 +2,7 @@
 
 import { Paperclip } from 'lucide-react';
 import { Card, CardContent, CardDescription, CardHeader } from '@/components/ui/card';
+import { ShowMoreButton, useShowMore } from '@/components/shared/show-more';
 import { FeedbackStatusBadge } from './consultation-badges';
 import { attachmentUrl, type MySubmission } from '@/lib/consultation';
 import { labelOf, type QuestionOption } from '@/lib/consultation-rules';
@@ -10,6 +11,7 @@ const dateTime = new Intl.DateTimeFormat('fr-FR', { dateStyle: 'long', timeStyle
 
 /** The participant's own contributions and what became of each point (status and the note meant for them). */
 export function MyContributions({ submissions, themes }: { submissions: MySubmission[]; themes: QuestionOption[] }) {
+  const { visible, remaining, more } = useShowMore(submissions, 3);
   if (submissions.length === 0) return null;
   return (
     <Card>
@@ -18,7 +20,7 @@ export function MyContributions({ submissions, themes }: { submissions: MySubmis
         <CardDescription>La suite donnée à chacun de vos points, mise à jour au fil de l’examen.</CardDescription>
       </CardHeader>
       <CardContent className="space-y-6">
-        {submissions.map(s => (
+        {visible.map(s => (
           <section key={s.id} aria-labelledby={`mine-${s.id}`} className="space-y-3">
             <h3 id={`mine-${s.id}`} className="flex flex-wrap items-baseline gap-x-3 text-sm">
               <span className="font-mono font-semibold">{s.reference}</span>
@@ -65,6 +67,7 @@ export function MyContributions({ submissions, themes }: { submissions: MySubmis
             )}
           </section>
         ))}
+        <ShowMoreButton remaining={remaining} onClick={more} feminine label="contributions" className="pt-0" />
       </CardContent>
     </Card>
   );

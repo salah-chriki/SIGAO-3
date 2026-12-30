@@ -1,15 +1,16 @@
 'use client';
 
-import { createContext, useContext, useMemo, useState, type ReactNode } from 'react';
+import { createContext, useContext, useMemo, type ReactNode } from 'react';
 import { usePendingActionInput, type PendingActionInput } from '@/hooks/use-pending-action-input';
 import { getAllPendingTasks, type InboxTask } from '@/lib/task-inbox';
+import { useUrlParam } from '@/hooks/use-url-param';
 import { useDirectionStore } from '@/stores/direction-store';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 
 /**
  * Admin / Consultant: the pending-action list, loaded once per page and shared by what reads it (the supervision
  * inbox on /dashboard, the "Actions en attente" figure on /reports, the same count), and the page's one direction
- * filter, shown in its header, which scopes everything on the page.
+ * filter, shown in its header, which scopes everything on the page. The filter is in the URL (?direction=).
  */
 export interface Supervision extends PendingActionInput {
   /** Every pending task, all directions; null while loading */
@@ -21,11 +22,14 @@ export interface Supervision extends PendingActionInput {
   setDirection: (direction: string) => void;
 }
 
+/** A new direction starts the inbox again from its first page */
+const CLEARED = ['page'] as const;
+
 const SupervisionContext = createContext<Supervision | null>(null);
 
 export function SupervisionProvider({ children }: { children: ReactNode }) {
   const input = usePendingActionInput();
-  const [direction, setDirection] = useState('all');
+  const [direction, setDirection] = useUrlParam<string>('direction', 'all', { clear: CLEARED });
   const allTasks = useMemo(() => (input.projects ? getAllPendingTasks(input.projects) : null), [input.projects]);
   const tasks = useMemo(
     () => (allTasks && direction !== 'all' ? allTasks.filter(t => t.directionId === direction) : allTasks),

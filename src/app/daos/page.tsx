@@ -9,6 +9,15 @@ import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
 import { RefreshCw, PlusCircle, Download, List, Columns3, SlidersHorizontal } from 'lucide-react';
 import { TransitionLink } from '@/components/shared/transition-link';
+import {
+  ROW_CONTROL,
+  ROW_LINK,
+  ROW_LINK_TEXT,
+  ROW_TARGET,
+  RowChevron,
+  RowChevronCell,
+  RowChevronHead,
+} from '@/components/shared/row-link';
 import type { ProjectStage, UserRole } from '@/lib/types';
 import { getRoleLabel } from '@/lib/role-labels';
 import { workingDaysText } from '@/lib/follow-up';
@@ -49,8 +58,10 @@ import { useToast } from '@/hooks/use-toast';
 import { useSearchParams } from 'next/navigation';
 import { DashboardProjectsProvider } from '@/hooks/use-dashboard-projects';
 import { StageBoard } from '@/components/shared/stage-board';
+import { BOARD_ROLES } from '@/lib/alerts';
 import { DaosPageSkeleton } from '@/components/ui/loading-skeletons';
 import { exportToCSV, exportToExcel, formatProjectDataForExport } from '@/lib/export-utils';
+import { BrandLogo } from '@/components/shared/brand-logo';
 import { formatDateTime } from '@/lib/formatDateTime';
 import { getProjectsSummaryPage, getProjectsSummaryFacets, type ProjectsSummaryFacets } from '@/lib/data';
 import { useUrlPaging } from '@/hooks/use-url-paging';
@@ -154,6 +165,7 @@ const DaoRow = memo(function DaoRow({ p, waiting, role }: { p: ProjectSummary; w
           : EMPTY_CELL}
         {p.createdAt && <span className="block text-xs">créé le {formatDateTime(p.createdAt, 'dd/MM/yyyy')}</span>}
       </TableCell>
+      <RowChevronCell />
     </LinkRow>
   );
 });
@@ -164,16 +176,16 @@ const DaoRow = memo(function DaoRow({ p, waiting, role }: { p: ProjectSummary; w
  */
 const DaoCard = memo(function DaoCard({ p, waiting, role }: { p: ProjectSummary; waiting: Waiting; role?: string }) {
   return (
-    <li className="space-y-2 rounded-md border p-4 text-sm">
+    <li className={cn(ROW_TARGET, 'space-y-2 rounded-md border p-4 text-sm')}>
       <div className="flex flex-wrap items-start justify-between gap-2">
         {p.dao.reference && <Reference value={p.dao.reference} className="text-muted-foreground" />}
-        <StageBadge stage={p.stage} contracted={!!p.followUp?.contracted} />
+        <span className="flex items-center gap-2">
+          <StageBadge stage={p.stage} contracted={!!p.followUp?.contracted} />
+          <RowChevron />
+        </span>
       </div>
-      <TransitionLink
-        href={`/dao/${p.id}`}
-        className="block font-medium text-primary-text underline-offset-4 hover:underline"
-      >
-        {p.name}
+      <TransitionLink href={`/dao/${p.id}`} className={ROW_LINK}>
+        <span className={ROW_LINK_TEXT}>{p.name}</span>
       </TransitionLink>
       <dl className="grid grid-cols-2 gap-x-4 gap-y-2">
         <div>
@@ -189,7 +201,7 @@ const DaoCard = memo(function DaoCard({ p, waiting, role }: { p: ProjectSummary;
           </div>
         )}
       </dl>
-      <details className="border-t pt-2">
+      <details className={cn(ROW_CONTROL, 'cursor-auto border-t pt-2')}>
         <summary className="cursor-pointer font-medium text-primary-text">Détails du dossier</summary>
         <dl className="mt-2 grid grid-cols-2 gap-x-4 gap-y-2">
           {p.lastAction && (
@@ -641,7 +653,10 @@ ${reload}`;
                 <DropdownMenuLabel className="font-normal text-muted-foreground">
                   {isFiltered ? `Les ${total} résultats filtrés` : `Les ${total} appels d’offres`}
                 </DropdownMenuLabel>
-                <DropdownMenuItem onSelect={() => void exportRows('excel')}>Excel (.xlsx)</DropdownMenuItem>
+                <DropdownMenuItem onSelect={() => void exportRows('excel')}>
+                  <BrandLogo brand="excel" />
+                  .xlsx
+                </DropdownMenuItem>
                 <DropdownMenuItem onSelect={() => void exportRows('csv')}>CSV (.csv)</DropdownMenuItem>
               </DropdownMenuContent>
             </DropdownMenu>
@@ -904,7 +919,7 @@ ${reload}`;
                 containerClassName="table-fit-screen hidden rounded-md border md:block"
                 scrollLabel="Liste des appels d’offres"
               >
-                <TableHeader className="sticky top-0 z-10 bg-card border-b">
+                <TableHeader className="sticky top-0 z-20 bg-card border-b">
                   <TableRow>
                     <SortableHead
                       sortKey="reference"
@@ -988,6 +1003,7 @@ ${reload}`;
                     >
                       Traitement
                     </SortableHead>
+                    <RowChevronHead />
                   </TableRow>
                 </TableHeader>
                 <TableBody>
@@ -1020,14 +1036,25 @@ ${reload}`;
   );
 }
 
-/** Roles that get the "Par étape" board besides the list. */
-const BOARD_ROLES = ['SM'];
+/** The filters both views have: switching view keeps them */
+const SHARED_FILTERS = ['q', 'direction', 'attente'] as const;
 
 /** "Liste" / "Par étape", kept in ?vue= so a link or a refresh opens the same view. */
 function DaosViewSwitch({ view }: { view: 'liste' | 'etapes' }) {
+  const params = useSearchParams();
+  const hrefOf = (id: 'liste' | 'etapes') => {
+    if (id === view) return `/daos${params?.size ? `?${params}` : ''}`;
+    const next = new URLSearchParams();
+    if (id === 'etapes') next.set('vue', 'etapes');
+    for (const name of SHARED_FILTERS) {
+      const value = params?.get(name);
+      if (value) next.set(name, value);
+    }
+    return `/daos${next.size ? `?${next}` : ''}`;
+  };
   const options = [
-    { id: 'liste', label: 'Liste', href: '/daos', icon: List },
-    { id: 'etapes', label: 'Par étape', href: '/daos?vue=etapes', icon: Columns3 },
+    { id: 'liste', label: 'Liste', href: hrefOf('liste'), icon: List },
+    { id: 'etapes', label: 'Par étape', href: hrefOf('etapes'), icon: Columns3 },
   ] as const;
   return (
     // A segmented control, not two buttons: one bordered 40 px box (the height of "Exporter" beside it), the current

@@ -1,6 +1,8 @@
 'use client';
 
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
+import { ANY, useUrlFilters } from '@/hooks/use-url-filters';
+import { RowChevron } from '@/components/shared/row-link';
 import { ChevronLeft, ChevronRight, Search, UserCheck } from 'lucide-react';
 import type { Project, ProjectStage } from '@/lib/types';
 import { useDashboardProjects } from '@/hooks/use-dashboard-projects';
@@ -37,6 +39,10 @@ const COLUMNS: ProjectStage[] = [
   PROJECT_STAGES.CONTRACTING,
 ];
 
+/** The board's filters in the URL: `q` and `direction` are the list view's too, so switching view keeps them */
+const BOARD_PARAMS = { query: 'q', direction: 'direction', turn: 'attente' } as const;
+const BOARD_TEXT = ['query'] as const;
+
 /** Cards shown per column before "Afficher les N autres": the page scrolls, never a column inside it. */
 const COLUMN_PAGE = 5;
 
@@ -58,13 +64,16 @@ function BoardCard({ item, directionAbbr }: { item: BoardItem; directionAbbr?: s
     <TransitionLink
       href={`/dao/${project.id}${forSm ? '?tab=action' : ''}`}
       className={cn(
-        'block rounded-sm border bg-card p-3 text-sm transition-colors hover:border-primary-border focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
+        'group block rounded-sm border bg-card p-3 text-sm transition-colors hover:border-primary-border focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
         forSm && 'border-primary-border'
       )}
     >
       <div className="flex items-start justify-between gap-2">
         <Reference value={project.dao?.reference} className="text-xs text-muted-foreground" />
-        {directionAbbr && <span className="text-xs text-muted-foreground">{directionAbbr}</span>}
+        <span className="flex shrink-0 items-center gap-1 text-xs text-muted-foreground">
+          {directionAbbr}
+          <RowChevron />
+        </span>
       </div>
       <p className="mt-1 line-clamp-2 font-medium text-foreground" title={title}>
         {title}
@@ -160,9 +169,16 @@ function BoardColumn({ stage, items, abbr }: { stage: ProjectStage; items: Board
 export function StageBoard() {
   const { projects, loaded, error, reload } = useDashboardProjects();
   const { directions } = useDirectionStore();
-  const [query, setQuery] = useState('');
-  const [onlyMine, setOnlyMine] = useState(false);
-  const [directionFilter, setDirectionFilter] = useState('all');
+  const {
+    values,
+    applied,
+    setFilter,
+    reset: resetFilters,
+    isFiltered,
+  } = useUrlFilters({ params: BOARD_PARAMS, text: BOARD_TEXT, local: true });
+  const query = values.query;
+  const onlyMine = applied.turn === 'SM';
+  const directionFilter = applied.direction;
   const scroller = useRef<HTMLDivElement>(null);
   const [canPrev, setCanPrev] = useState(false);
   const [canNext, setCanNext] = useState(false);
@@ -241,12 +257,6 @@ export function StageBoard() {
   if (!loaded) return <DashboardSectionSkeleton variant="board" />;
 
   const filteredOut = filtered.length !== items.length;
-  const isFiltered = onlyMine || directionFilter !== 'all' || query.trim() !== '';
-  const resetFilters = () => {
-    setOnlyMine(false);
-    setDirectionFilter('all');
-    setQuery('');
-  };
 
   return (
     <section aria-labelledby="sm-board">
@@ -295,19 +305,12 @@ export function StageBoard() {
                 <Button
                   key={f.label}
                   type="button"
-                  variant={onlyMine === f.mine ? 'default' : 'outline'}
+                  variant={onlyMine === f.mine ? 'secondary' : 'outline'}
                   aria-pressed={onlyMine === f.mine}
-                  onClick={() => setOnlyMine(f.mine)}
+                  onClick={() => setFilter('turn', f.mine ? 'SM' : ANY)}
                 >
                   {f.label}
-                  <span
-                    className={cn(
-                      'text-xs tabular-nums',
-                      onlyMine === f.mine ? 'text-primary-foreground' : 'text-muted-foreground'
-                    )}
-                  >
-                    {f.count}
-                  </span>
+                  <span className="text-xs tabular-nums text-muted-foreground">{f.count}</span>
                 </Button>
               ))}
             </div>
@@ -316,7 +319,7 @@ export function StageBoard() {
                 <label htmlFor={directionId} className="text-sm font-medium">
                   Direction
                 </label>
-                <Select value={directionFilter} onValueChange={setDirectionFilter}>
+                <Select value={directionFilter} onValueChange={value => setFilter('direction', value)}>
                   <SelectTrigger id={directionId}>
                     <SelectValue />
                   </SelectTrigger>
@@ -344,7 +347,7 @@ export function StageBoard() {
                   id={searchId}
                   type="search"
                   value={query}
-                  onChange={e => setQuery(e.target.value)}
+                  onChange={e => setFilter('query', e.target.value)}
                   placeholder="Référence, intitulé, direction…"
                   className="pl-8"
                   autoComplete="off"

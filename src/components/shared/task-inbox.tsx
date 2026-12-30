@@ -1,12 +1,21 @@
 'use client';
 
-import { useId, useMemo, useState } from 'react';
-import { CheckCircle2, ChevronRight, Search, X } from 'lucide-react';
+import { useId, useMemo } from 'react';
+import { CheckCircle2, Search, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { TransitionLink } from '@/components/shared/transition-link';
+import {
+  ROW_CONTROL,
+  ROW_CHEVRON_COLUMN,
+  ROW_LINK,
+  ROW_LINK_TEXT,
+  ROW_TARGET,
+  RowChevron,
+} from '@/components/shared/row-link';
+import { ANY, useUrlFilters } from '@/hooks/use-url-filters';
 import { DataTable, type DataTableColumn } from '@/components/ui/data-table';
 import { StageBadge, StatusBadge } from '@/components/ui/status-badge';
 import { Card, CardContent, CardDescription, CardHeader } from '@/components/ui/card';
@@ -51,14 +60,6 @@ const plural = (n: number, one: string, many: string) => `${n} ${n > 1 ? many : 
 /** The dossier opened on its Action tab: that is where the task is done. */
 const taskHref = (t: InboxTask) => `/dao/${t.projectId}?tab=action`;
 
-/**
- * The dossier link, stretched over its whole row or card (the row is `relative`): one destination per row, so the
- * whole row opens it, while it stays a real link (new tab, copy link) with one tab stop per row. The focus ring is
- * drawn on the stretched area so it outlines the row. Anything interactive added to a row needs `relative z-10`.
- */
-const ROW_LINK =
-  'block min-h-6 font-medium text-foreground focus-visible:outline-none after:absolute after:inset-0 after:rounded-md focus-visible:after:ring-2 focus-visible:after:ring-inset focus-visible:after:ring-ring';
-
 /** Below this many tasks the list fits on one screen: no search box, it would only add noise. */
 const SEARCH_FROM = 6;
 
@@ -68,14 +69,14 @@ const SEARCH_FROM = 6;
  */
 function DossierLink({ task: t, clamp = 'line-clamp-2' }: { task: InboxTask; clamp?: string }) {
   return (
-    <TransitionLink href={taskHref(t)} className={ROW_LINK}>
+    <TransitionLink href={taskHref(t)} data-row-link className={ROW_LINK}>
       <span className={clamp} title={t.title}>
         {t.reference && (
           <span data-reference className="mr-2 font-mono font-normal text-muted-foreground">
             {t.reference}
           </span>
         )}
-        <span className="underline-offset-4 group-hover:text-primary-text group-hover:underline">{t.title}</span>
+        <span className={ROW_LINK_TEXT}>{t.title}</span>
       </span>
     </TransitionLink>
   );
@@ -96,7 +97,13 @@ const FILTERS: { id: Filter; label: string; test: (t: InboxTask) => boolean }[] 
   { id: 'draft', label: 'Brouillons', test: t => t.kind === 'draft' },
 ];
 
-/** Accent-insensitive "contains", so "reseau" finds "Réseau". */
+/**
+ * The inbox's filters in the URL, so a refresh, a shared link and Back show the same queue. « dossiers_de », not
+ * « direction »: that one is the page's own filter, in its header (SupervisionProvider).
+ */
+const INBOX_PARAMS = { filter: 'filtre', query: 'q', role: 'attente', direction: 'dossiers_de' } as const;
+const INBOX_TEXT = ['query'] as const;
+
 /** The dossiers waiting for an action, as a sortable table with the next action on each row. */
 export function TaskInbox({
   tasks,
@@ -108,11 +115,22 @@ export function TaskInbox({
   className,
   pageSize = 10,
 }: TaskInboxProps) {
-  const [filter, setFilter] = useState<Filter>('all');
-  const [query, setQuery] = useState('');
+  const {
+    values,
+    applied,
+    setFilter,
+    reset: clearFilters,
+    isFiltered: filtered,
+  } = useUrlFilters({
+    params: INBOX_PARAMS,
+    text: INBOX_TEXT,
+    local: true,
+  });
+  const query = values.query;
+  const filter: Filter = FILTERS.find(f => f.id === applied.filter)?.id ?? 'all';
   // Supervision only: whose turn it is and which direction ('all': no filter)
-  const [role, setRole] = useState('all');
-  const [direction, setDirection] = useState('all');
+  const role = showWaitingFor ? applied.role : ANY;
+  const direction = showWaitingFor ? applied.direction : ANY;
   const searchId = useId();
   const headingId = useId();
   const roleId = useId();
@@ -135,7 +153,7 @@ export function TaskInbox({
     [tasks]
   );
   // Only the filters that would show something, so no button leads to an empty list; "Tous" alone filters nothing
-  const availableFilters = FILTERS.filter(f => f.id === 'all' || counts[f.id] > 0);
+  const availableFilters = FILTERS.filter(f => f.id === 'all' || f.id === filter || counts[f.id] > 0);
   const showFilterButtons = availableFilters.length > 1;
   const showSearch = tasks.length >= SEARCH_FROM || query !== '';
   const showRoleFilter = showWaitingFor && (roleOptions.length > 1 || role !== 'all');
@@ -160,14 +178,6 @@ export function TaskInbox({
         ])
     );
   }, [tasks, filter, query, role, direction]);
-
-  const filtered = filter !== 'all' || query.trim() !== '' || role !== 'all' || direction !== 'all';
-  const clearFilters = () => {
-    setFilter('all');
-    setQuery('');
-    setRole('all');
-    setDirection('all');
-  };
 
   const columns = useMemo(() => {
     const cols: DataTableColumn<InboxTask>[] = [
@@ -206,7 +216,7 @@ export function TaskInbox({
           cell: t => (
             <p className="font-medium">
               {/* Above the row link, so its tooltip still shows where the full name is hidden */}
-              <abbr title={getRoleFullName(t.waitingFor)} className="relative z-10 cursor-help no-underline">
+              <abbr title={getRoleFullName(t.waitingFor)} className={cn(ROW_CONTROL, 'cursor-help no-underline')}>
                 {getRoleLabel(t.waitingFor)}
               </abbr>
               <span className="block font-normal text-muted-foreground max-2xl:sr-only">
@@ -258,13 +268,8 @@ export function TaskInbox({
       id: 'open',
       header: <span className="sr-only">Ouvrir</span>,
       headerLabel: 'Ouvrir',
-      className: 'w-10 px-2',
-      cell: () => (
-        <ChevronRight
-          className="h-4 w-4 text-muted-foreground transition-transform group-hover:translate-x-0.5 group-hover:text-foreground"
-          aria-hidden="true"
-        />
-      ),
+      className: cn(ROW_CHEVRON_COLUMN, 'pointer-events-none'),
+      cell: () => <RowChevron />,
     });
     return cols;
   }, [showWaitingFor, directionNames]);
@@ -298,19 +303,12 @@ export function TaskInbox({
                   <Button
                     key={f.id}
                     type="button"
-                    variant={filter === f.id ? 'default' : 'outline'}
+                    variant={filter === f.id ? 'secondary' : 'outline'}
                     aria-pressed={filter === f.id}
-                    onClick={() => setFilter(f.id)}
+                    onClick={() => setFilter('filter', f.id)}
                   >
                     {f.label}
-                    <span
-                      className={cn(
-                        'text-xs tabular-nums',
-                        filter === f.id ? 'text-primary-foreground' : 'text-muted-foreground'
-                      )}
-                    >
-                      {counts[f.id]}
-                    </span>
+                    <span className="text-xs tabular-nums text-muted-foreground">{counts[f.id]}</span>
                   </Button>
                 ))}
               </div>
@@ -318,7 +316,7 @@ export function TaskInbox({
             {showRoleFilter && (
               <div className="w-full space-y-1 md:w-auto md:flex-1 xl:w-48 xl:flex-none">
                 <Label htmlFor={roleId}>En attente de</Label>
-                <Select value={role} onValueChange={setRole}>
+                <Select value={role} onValueChange={value => setFilter('role', value)}>
                   <SelectTrigger id={roleId}>
                     <SelectValue />
                   </SelectTrigger>
@@ -336,7 +334,7 @@ export function TaskInbox({
             {showDirectionFilter && (
               <div className="w-full space-y-1 md:w-auto md:flex-1 xl:w-40 xl:flex-none">
                 <Label htmlFor={directionId}>Direction</Label>
-                <Select value={direction} onValueChange={setDirection}>
+                <Select value={direction} onValueChange={value => setFilter('direction', value)}>
                   <SelectTrigger id={directionId}>
                     <SelectValue />
                   </SelectTrigger>
@@ -365,7 +363,7 @@ export function TaskInbox({
                     id={searchId}
                     type="search"
                     value={query}
-                    onChange={e => setQuery(e.target.value)}
+                    onChange={e => setFilter('query', e.target.value)}
                     placeholder="Référence, intitulé, action…"
                     className="pl-8"
                     autoComplete="off"
@@ -381,13 +379,14 @@ export function TaskInbox({
           columns={columns}
           rows={visibleTasks}
           pageSize={pageSize}
+          urlPrefix=""
           renderCard={t => (
             <div className="space-y-2">
               <div className="flex items-start gap-2">
                 <div className="min-w-0 flex-1">
                   <DossierLink task={t} clamp="line-clamp-3" />
                 </div>
-                <ChevronRight className="mt-1 h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+                <RowChevron className="mt-1" />
               </div>
               <p className="flex flex-wrap items-center gap-2 font-medium">
                 {t.action}
@@ -420,9 +419,9 @@ export function TaskInbox({
           caption={title}
           rowClassName={t =>
             cn(
-              'group relative cursor-pointer transition-colors hover:bg-muted-subtle',
-              t.level === 'warning' && 'bg-warning-subtle hover:bg-warning-subtle-hover',
-              t.level === 'critical' && 'bg-destructive-subtle hover:bg-destructive-subtle'
+              ROW_TARGET,
+              t.level === 'warning' && 'row-surface-warning',
+              t.level === 'critical' && 'row-surface-critical'
             )
           }
           emptyState={

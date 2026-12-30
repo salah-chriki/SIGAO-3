@@ -9,6 +9,7 @@ import { DAO_TAB_COLUMNS } from '@/lib/page-frames';
 import type { Project, User } from '@/lib/types';
 import { buildProjectSchedule, overdueCount } from '@/lib/project-timeline';
 import { currentOwners } from './dao-status-strip';
+import { writeUrlParams } from '@/hooks/use-url-param';
 import { HISTORY_STAGE_PARAM } from '@/components/shared/history-log';
 
 /**
@@ -28,8 +29,8 @@ export type DaoTab = keyof typeof DAO_TABS;
 
 /**
  * The active tab among `tabs` (the first is the default), kept in ?tab=. An unknown or unavailable slug falls back
- * to the default. The URL is written with history.replaceState, which Next follows without a server round trip:
- * switching tabs adds no history entry and fetches nothing.
+ * to the default. The URL is written with the browser's history, which Next follows without a server round trip:
+ * switching tabs fetches nothing, and Back returns to the tab before.
  */
 export function useDaoTab(tabs: readonly DaoTab[]) {
   const slug = useSearchParams()?.get('tab') ?? null;
@@ -48,10 +49,7 @@ export function useDaoTab(tabs: readonly DaoTab[]) {
     (next: string) => {
       const value = next as DaoTab;
       setTab(value);
-      const url = new URL(window.location.href);
-      if (value === defaultTab) url.searchParams.delete('tab');
-      else url.searchParams.set('tab', DAO_TABS[value].slug);
-      window.history.replaceState(window.history.state, '', url);
+      writeUrlParams({ tab: value === defaultTab ? null : DAO_TABS[value].slug });
     },
     [defaultTab]
   );
@@ -64,15 +62,11 @@ export const DAO_TABS_ID = 'dao-tabs';
 
 /**
  * Opens the history tab narrowed to a stage, from outside the tabs (the stage tracker above them): the URL changes
- * like a tab switch (replaceState, followed by useSearchParams), then the tab bar scrolls into view and the history
+ * like a tab switch, then the tab bar scrolls into view and the history
  * tab gets the focus, so keyboard and screen-reader users land where the result is.
  */
 export function openHistoryAtStage(stage: string) {
-  const url = new URL(window.location.href);
-  url.searchParams.set('tab', DAO_TABS.history.slug);
-  url.searchParams.set(HISTORY_STAGE_PARAM, stage);
-  // `null`, not history.state: Next skips its useSearchParams sync when given its own internal state
-  window.history.replaceState(null, '', url);
+  writeUrlParams({ tab: DAO_TABS.history.slug, [HISTORY_STAGE_PARAM]: stage });
   // After React has switched the tab
   window.setTimeout(() => {
     const bar = document.getElementById(DAO_TABS_ID);

@@ -1,9 +1,18 @@
-import { describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { ReactNode } from 'react';
 import { TaskInbox } from '../task-inbox';
 import type { InboxTask } from '@/lib/task-inbox';
+import { setUrl } from '@/test/url-search-params';
+
+// the filters, the order and the page live in the URL
+vi.mock('next/navigation', async () => ({
+  useRouter: (await import('@/test/url-search-params')).useRouter,
+  usePathname: (await import('@/test/url-search-params')).usePathname,
+  useSearchParams: (await import('@/test/url-search-params')).useSearchParams,
+}));
+beforeEach(() => setUrl('/dashboard'));
 
 vi.mock('@/components/shared/transition-link', () => ({
   TransitionLink: ({ href, children, className }: { href: string; children: ReactNode; className?: string }) => (
@@ -149,7 +158,12 @@ describe('TaskInbox', () => {
         title="Supervision"
         tasks={tasks}
         showWaitingFor
-        directionNames={new Map([['dir-a', 'DA'], ['dir-b', 'DB']])}
+        directionNames={
+          new Map([
+            ['dir-a', 'DA'],
+            ['dir-b', 'DB'],
+          ])
+        }
       />
     );
     await user.click(screen.getByRole('combobox', { name: 'En attente de' }));
@@ -170,7 +184,12 @@ describe('TaskInbox', () => {
   });
 
   it('shows no role or direction filter outside supervision', () => {
-    render(<TaskInbox title="Mes tâches" tasks={[task(1, { directionId: 'dir-a' }), task(2, { waitingFor: 'CE', directionId: 'dir-b' })]} />);
+    render(
+      <TaskInbox
+        title="Mes tâches"
+        tasks={[task(1, { directionId: 'dir-a' }), task(2, { waitingFor: 'CE', directionId: 'dir-b' })]}
+      />
+    );
     expect(screen.queryByRole('combobox', { name: 'En attente de' })).not.toBeInTheDocument();
     expect(screen.queryByRole('combobox', { name: 'Direction' })).not.toBeInTheDocument();
   });

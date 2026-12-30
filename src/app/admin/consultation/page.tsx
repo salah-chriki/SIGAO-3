@@ -2,7 +2,7 @@
 
 import { Suspense, useCallback, useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { Bot, ClipboardList, Download, Flag, Inbox, Link2, ListChecks } from 'lucide-react';
+import { ClipboardList, Download, Flag, Inbox, Link2, ListChecks } from 'lucide-react';
 import { withAuth } from '@/hooks/withAuth';
 import { useServerPage } from '@/hooks/use-server-page';
 import { useUrlFilters, ANY } from '@/hooks/use-url-filters';
@@ -22,7 +22,7 @@ import { Pagination } from '@/components/shared/pagination';
 import { LoadError } from '@/components/shared/load-error';
 import { Skeleton } from '@/components/ui/skeleton';
 import { LabelSkeleton } from '@/components/ui/loading-skeletons/building-blocks';
-import { AuditTableSkeleton } from '@/components/ui/loading-skeletons';
+import { AuditTableSkeleton, ConsultationReviewPageSkeleton } from '@/components/ui/loading-skeletons';
 import { FeedbackStatusBadge, PriorityBadge } from '@/components/consultation/consultation-badges';
 import { ReviewPanel } from '@/components/consultation/review-panel';
 import { RulesResults } from '@/components/consultation/rules-results';
@@ -40,7 +40,11 @@ import {
 import { labelOf, type QuestionOption, type Questionnaire } from '@/lib/consultation-rules';
 import { consultationSheets } from '@/lib/consultation-export';
 import { exportSheetsToExcel } from '@/lib/export-utils';
+import { BrandLogo } from '@/components/shared/brand-logo';
 import { PAGE_STACK } from '@/lib/page-frames';
+import { ROW_LINK, ROW_LINK_TEXT, ROW_TARGET, RowChevronCell, RowChevronHead } from '@/components/shared/row-link';
+import { LoadingGate } from '@/components/ui/loading-gate';
+import { useUrlParam } from '@/hooks/use-url-param';
 
 /**
  * Review of the user consultation (Admin, or the ReviewFeedback permission): counters, the points filtered and
@@ -60,6 +64,7 @@ const FILTER_PARAMS = {
   sort: 'tri',
 } as const;
 const TEXT_FILTERS = ['search'] as const;
+const TABS: readonly ('points' | 'regles')[] = ['points', 'regles'];
 
 const day = new Intl.DateTimeFormat('fr-FR', { dateStyle: 'short' });
 
@@ -74,7 +79,7 @@ function ConsultationReviewPage() {
   const [selected, setSelected] = useState<FeedbackItem | null>(null);
   const [exporting, setExporting] = useState(false);
   const [total, setTotal] = useState<number | null>(null);
-  const [tab, setTab] = useState('points');
+  const [tab, setTab] = useUrlParam('onglet', 'points', { allowed: TABS });
   const [briefOpen, setBriefOpen] = useState(false);
 
   const {
@@ -223,10 +228,12 @@ function ConsultationReviewPage() {
               disabled={!questionnaire || exporting}
             >
               <Download aria-hidden="true" />
-              Exporter (Excel)
+              Exporter
+              <BrandLogo brand="excel" />
             </Button>
             <Button type="button" onClick={() => setBriefOpen(true)} disabled={!questionnaire}>
-              <Bot aria-hidden="true" />
+              {/* on white: its orange is unreadable on the blue button */}
+              <BrandLogo brand="claude" decorative className="size-6 rounded-sm bg-background p-1" />
               Brief pour Claude Code
             </Button>
           </>
@@ -245,7 +252,7 @@ function ConsultationReviewPage() {
 
       <Counters summary={summary} questionnaire={questionnaire} />
 
-      <Tabs value={tab} onValueChange={setTab}>
+      <Tabs value={tab} onValueChange={value => setTab(value as (typeof TABS)[number])}>
         <TabsList className="max-sm:w-full max-sm:[&>*]:w-full">
           <TabsTrigger value="points">
             <Flag className="size-4" aria-hidden="true" />
@@ -342,11 +349,12 @@ function ConsultationReviewPage() {
                         <TableHead>Étape</TableHead>
                         <TableHead>Priorité</TableHead>
                         <TableHead>Statut</TableHead>
+                        <RowChevronHead />
                       </TableRow>
                     </TableHeader>
                     <TableBody>
                       {result.items.map(item => (
-                        <TableRow key={item.id}>
+                        <TableRow key={item.id} className={ROW_TARGET}>
                           <TableCell className="whitespace-nowrap align-top">
                             <div className="font-mono text-xs">{item.reference}</div>
                             <div className="text-xs text-muted-foreground">
@@ -354,12 +362,8 @@ function ConsultationReviewPage() {
                             </div>
                           </TableCell>
                           <TableCell className="min-w-64 align-top">
-                            <button
-                              type="button"
-                              onClick={() => setSelected(item)}
-                              className="text-left font-medium text-primary-text underline-offset-2 hover:underline focus-visible:underline"
-                            >
-                              {item.title}
+                            <button type="button" onClick={() => setSelected(item)} data-row-link className={ROW_LINK}>
+                              <span className={ROW_LINK_TEXT}>{item.title}</span>
                             </button>
                             <div className="text-xs text-muted-foreground">
                               {labelOf(questionnaire.themes, item.reviewTheme ?? item.theme)} · {item.authorName}
@@ -383,6 +387,7 @@ function ConsultationReviewPage() {
                             <FeedbackStatusBadge status={item.status} />
                             {item.requirementRef && <div className="mt-1 font-mono text-xs">{item.requirementRef}</div>}
                           </TableCell>
+                          <RowChevronCell className="align-top" />
                         </TableRow>
                       ))}
                     </TableBody>
@@ -506,8 +511,10 @@ const AuthedPage = withAuth(ConsultationReviewPage);
 // useSearchParams (filters and page in the URL) needs a Suspense boundary
 export default function ConsultationReviewRoute() {
   return (
-    <Suspense fallback={<AuditTableSkeleton />}>
-      <AuthedPage />
+    <Suspense fallback={<ConsultationReviewPageSkeleton />}>
+      <LoadingGate skeleton={<ConsultationReviewPageSkeleton />}>
+        <AuthedPage />
+      </LoadingGate>
     </Suspense>
   );
 }

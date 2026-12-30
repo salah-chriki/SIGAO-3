@@ -5,7 +5,9 @@ import { ArrowDown, ArrowUp, ArrowUpDown } from 'lucide-react';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { cn } from '@/lib/utils';
 import { Pagination } from '@/components/shared/pagination';
-import { clampPage, pageCount, pageRange, paginate } from '@/lib/pagination';
+import { PAGE_SIZE_OPTIONS, clampPage, pageCount, pageRange, paginate } from '@/lib/pagination';
+import { useSearchParams } from 'next/navigation';
+import { writeUrlParams } from '@/hooks/use-url-param';
 
 export interface DataTableColumn<T> {
   id: string;
@@ -34,7 +36,7 @@ export interface DataTableProps<T> {
   showCaption?: boolean;
   /** The column whose cell names the row (rendered as a row header). Defaults to the first column. */
   rowHeaderColumnId?: string;
-  /** Initial sort. The table sorts itself; listen with `onSortChange` to keep it in the URL. */
+  /** Initial sort. The table sorts itself; `urlPrefix` keeps the sort in the URL. */
   defaultSort?: SortState;
   onSortChange?: (sort: SortState) => void;
   /** Shown in place of the rows when there are none. */
@@ -47,7 +49,12 @@ export interface DataTableProps<T> {
    * The initial page size; the user can change it. Omit to show every row.
    */
   pageSize?: number;
-  /** Notified when the page or page size changes, e.g. to keep them in the URL. */
+  /**
+   * Keeps the sort, page and page size in the URL (?tri=, ?page=, ?pageSize=), so a refresh, a shared link and Back show
+   * the same rows. The prefix ('' for the page's main table) tells apart the tables of one page.
+   */
+  urlPrefix?: string;
+  /** Notified when the page or page size changes. */
   onPageChange?: (page: number, pageSize: number) => void;
   /**
    * Below the `md` breakpoint, show each row as a card instead of a table that would scroll sideways. Same rows,
@@ -86,30 +93,49 @@ export function DataTable<T>({
   pageSize: initialPageSize,
   onPageChange,
   renderCard,
+  urlPrefix,
 }: DataTableProps<T>) {
-  const [sort, setSort] = React.useState<SortState | undefined>(defaultSort);
-  const [page, setPage] = React.useState(1);
-  const [pageSize, setPageSize] = React.useState(initialPageSize ?? 0);
+  const [localSort, setLocalSort] = React.useState<SortState | undefined>(defaultSort);
+  const [localPage, setLocalPage] = React.useState({ page: 1, pageSize: initialPageSize ?? 0 });
+  const params = useSearchParams();
+  const inUrl = urlPrefix !== undefined;
+  const named = (name: string) => `${urlPrefix ?? ''}${name}`;
+  let sort = localSort;
+  let { page, pageSize } = localPage;
+  if (inUrl) {
+    const raw = params?.get(named('tri')) ?? '';
+    const columnId = raw.replace(/^-/, '');
+    const known = columns.some(c => c.id === columnId && c.sortValue);
+    sort = known ? { columnId, direction: raw.startsWith('-') ? 'desc' : 'asc' } : defaultSort;
+    page = Math.max(1, Number.parseInt(params?.get(named('page')) ?? '', 10) || 1);
+    const size = Number.parseInt(params?.get(named('pageSize')) ?? '', 10);
+    pageSize = (PAGE_SIZE_OPTIONS as readonly number[]).includes(size) ? size : (initialPageSize ?? 0);
+  }
   const [announcement, setAnnouncement] = React.useState('');
   const regionRef = React.useRef<HTMLDivElement>(null);
   const paged = !!initialPageSize;
   const headerColumnId = rowHeaderColumnId ?? columns[0]?.id;
 
+  const sortedBy = sort?.columnId;
+  const descending = sort?.direction === 'desc';
   const sortedRows = React.useMemo(() => {
-    if (!sort) return rows;
-    const column = columns.find(c => c.id === sort.columnId);
+    const column = columns.find(c => c.id === sortedBy);
     if (!column?.sortValue) return rows;
-    const factor = sort.direction === 'asc' ? 1 : -1;
+    const factor = descending ? -1 : 1;
     return [...rows].sort((a, b) => factor * compare(column.sortValue!(a), column.sortValue!(b)));
-  }, [rows, columns, sort]);
+  }, [rows, columns, sortedBy, descending]);
 
   // A filter or a new list can leave the current page past the end: stay on the last page that exists
   const currentPage = paged ? clampPage(page, sortedRows.length, pageSize) : 1;
   const visibleRows = paged ? paginate(sortedRows, currentPage, pageSize) : sortedRows;
 
   const goTo = (nextPage: number, nextSize = pageSize) => {
-    setPage(nextPage);
-    setPageSize(nextSize);
+    if (inUrl)
+      writeUrlParams({
+        [named('page')]: nextPage > 1 ? String(nextPage) : null,
+        [named('pageSize')]: nextSize !== initialPageSize ? String(nextSize) : null,
+      });
+    else setLocalPage({ page: nextPage, pageSize: nextSize });
     onPageChange?.(nextPage, nextSize);
     const { from, to } = pageRange(nextPage, nextSize, sortedRows.length);
     setAnnouncement(
@@ -125,9 +151,15 @@ export function DataTable<T>({
       sort?.columnId === columnId
         ? { columnId, direction: sort.direction === 'asc' ? 'desc' : 'asc' }
         : { columnId, direction: 'asc' };
-    setSort(next);
+    // a new order starts from its first rows
+    if (inUrl)
+      writeUrlParams({
+        [named('tri')]: `${next.direction === 'desc' ? '-' : ''}${columnId}`,
+        [named('page')]: null,
+      });
+    else setLocalSort(next);
     onSortChange?.(next);
-    if (paged && page !== 1) goTo(1); // a new order starts from its first rows
+    if (!inUrl && paged && page !== 1) goTo(1);
   };
 
   return (

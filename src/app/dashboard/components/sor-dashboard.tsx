@@ -2,6 +2,8 @@
 
 import type { User } from '@/lib/types';
 import { useDashboardProjects } from '@/hooks/use-dashboard-projects';
+import { DashboardSectionSkeleton } from '@/components/ui/loading-skeletons';
+import { ShowMoreButton, useShowMore } from '@/components/shared/show-more';
 import { ProjectCard } from '@/components/shared/project-card';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { FileSearch } from 'lucide-react';
@@ -12,10 +14,15 @@ interface SorDashboardProps {
 }
 
 export default function SorDashboard({ user }: SorDashboardProps) {
-  const { projects: allProjects } = useDashboardProjects();
+  const { projects: allProjects, loaded, error } = useDashboardProjects();
   const projectsForReview = allProjects.filter(
     p => p.payment?.status === 'En examen SOR' && p.directionId === user.directionId
   );
+  const { visible, remaining, more } = useShowMore(projectsForReview, 8);
+
+  // The inbox above reports a failed load; until the list is in, « aucun dossier » would be wrong
+  if (error) return null;
+  if (!loaded) return <DashboardSectionSkeleton variant="cards" />;
 
   return (
     <section aria-labelledby="sor-payments" className="space-y-4">
@@ -38,10 +45,11 @@ export default function SorDashboard({ user }: SorDashboardProps) {
             </AlertDescription>
           </Alert>
           <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-            {projectsForReview.map(project => (
+            {visible.map(project => (
               <ProjectCard key={project.id} project={project} highlight />
             ))}
           </div>
+          <ShowMoreButton remaining={remaining} onClick={more} label="dossiers de paiement" />
         </>
       ) : (
         <EmptyState title="Il n’y a aucun dossier de paiement nécessitant un examen pour le moment." />

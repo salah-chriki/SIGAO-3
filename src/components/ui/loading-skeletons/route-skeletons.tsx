@@ -2,6 +2,8 @@ import { KeyRound, Mail } from 'lucide-react';
 import { DAO_PAGE_FRAME, NEW_DAO_PAGE_FRAME, PAGE_STACK } from '@/lib/page-frames';
 import { AUTH_TITLES } from '@/lib/auth-copy';
 import { cn } from '@/lib/utils';
+import { BOARD_ROLES } from '@/lib/alerts';
+import type { UserRole } from '@/lib/types';
 import { Skeleton } from '@/components/ui/skeleton';
 import { LoadingRegion } from './loading-region';
 import { CardTitleSkeleton, PageHeaderSkeleton, TableSkeleton } from './building-blocks';
@@ -10,6 +12,8 @@ import {
   AlertsPageSkeleton,
   AuditJournalPageSkeleton,
   AuthCardSkeleton,
+  ConsultationPageSkeleton,
+  ConsultationReviewPageSkeleton,
   DaoDetailSkeleton,
   DaosPageSkeleton,
   DashboardPageSkeleton,
@@ -26,6 +30,8 @@ import {
   ReportsPageSkeleton,
   SplashSkeleton,
   UsersPageSkeleton,
+  StageBoardPageSkeleton,
+  daoPanelFor,
   type DaoPanel,
 } from './page-skeletons';
 
@@ -156,10 +162,17 @@ export function AdminResetPasswordRouteSkeleton() {
  */
 export type RouteFrame = 'main' | 'page' | 'standalone';
 
+/** What the address and the last session say about the page: its parts depend on both */
+export interface RouteView {
+  role?: UserRole;
+  /** ?vue=etapes */
+  board?: boolean;
+}
+
 export interface RouteSkeletonEntry {
   match: RegExp;
   frame: RouteFrame;
-  render: () => React.ReactNode;
+  render: (view?: RouteView) => React.ReactNode;
   /**
    * What the route's segment layout draws around the page inside <main> (the reports' sub-navigation, the profile's
    * width), for the session restore, which draws the frame itself before any layout has mounted. withAuth and
@@ -191,11 +204,24 @@ const reportsLayout = (page: React.ReactNode) => (
 // The single map of route → loading skeleton, used by withAuth and the session restore (each loading.tsx renders
 // the same component directly). First match wins, so a child route comes before its parent.
 export const ROUTE_SKELETONS: RouteSkeletonEntry[] = [
-  { match: /^\/dashboard\/?$/, frame: 'main', render: () => <DashboardPageSkeleton /> },
-  { match: /^\/daos\/?$/, frame: 'main', render: () => <DaosPageSkeleton /> },
+  { match: /^\/dashboard\/?$/, frame: 'main', render: view => <DashboardPageSkeleton role={view?.role} /> },
+  {
+    match: /^\/daos\/?$/,
+    frame: 'main',
+    render: view =>
+      view?.board && view.role && BOARD_ROLES.includes(view.role) ? (
+        <StageBoardPageSkeleton />
+      ) : (
+        <DaosPageSkeleton st={view?.role === 'ST'} canCreate={view?.role === 'ST'} />
+      ),
+  },
   { match: /^\/dao\/new\/?$/, frame: 'page', render: () => <NewDaoRouteSkeleton /> },
   { match: /^\/dao\/[^/]+\/parcours\/?$/, frame: 'page', render: () => <JourneyPageSkeleton /> },
-  { match: /^\/dao\/[^/]+\/?$/, frame: 'page', render: () => <DaoRouteSkeleton /> },
+  {
+    match: /^\/dao\/[^/]+\/?$/,
+    frame: 'page',
+    render: view => <DaoRouteSkeleton panel={view?.role && daoPanelFor(view.role)} />,
+  },
   { match: /^\/projects-cadres\/[^/]+\/?$/, frame: 'main', render: () => <ProjectCadreDetailSkeleton /> },
   { match: /^\/projects-cadres\/?$/, frame: 'main', render: () => <ProjectsCadresPageSkeleton /> },
   { match: /^\/users\/manage\/?$/, frame: 'main', render: () => <UserFormRouteSkeleton /> },
@@ -212,6 +238,8 @@ export const ROUTE_SKELETONS: RouteSkeletonEntry[] = [
   },
   { match: /^\/alertes\/?$/, frame: 'main', render: () => <AlertsPageSkeleton /> },
   { match: /^\/admin\/journal\/?$/, frame: 'main', render: () => <AuditJournalPageSkeleton /> },
+  { match: /^\/admin\/consultation\/?$/, frame: 'main', render: () => <ConsultationReviewPageSkeleton /> },
+  { match: /^\/consultation\/?$/, frame: 'main', render: () => <ConsultationPageSkeleton /> },
   { match: /^\/admin\/organisation\/?$/, frame: 'main', render: () => <OrganisationPageSkeleton /> },
   { match: /^\/admin\/calendrier\/?$/, frame: 'main', render: () => <WorkCalendarPageSkeleton /> },
   { match: /^\/login\/?$/, frame: 'standalone', render: () => <LoginRouteSkeleton /> },

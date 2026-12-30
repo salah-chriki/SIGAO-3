@@ -11,6 +11,7 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
+import { BrandLogo } from '@/components/shared/brand-logo';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { FormFieldset } from '@/components/ui/form-field';
 import { checkboxBase } from '@/components/ui/field-styles';
@@ -116,7 +117,10 @@ export function BriefDialog({
     <Dialog open={open} onOpenChange={o => !o && onClose()}>
       <DialogContent className="sm:max-w-lg">
         <DialogHeader>
-          <DialogTitle>Brief pour Claude Code</DialogTitle>
+          <DialogTitle className="flex items-center gap-2">
+            <BrandLogo brand="claude" decorative className="size-5" />
+            Brief pour Claude Code
+          </DialogTitle>
           <DialogDescription>
             Un fichier Markdown à donner à Claude Code : les exigences à réaliser, dans l’ordre des priorités, avec les
             consignes du projet, les fichiers à examiner et des critères d’acceptation. Les noms et adresses des

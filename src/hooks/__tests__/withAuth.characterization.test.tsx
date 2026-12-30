@@ -128,9 +128,7 @@ describe('withAuth on a hard load', () => {
     useAuthStore.setState({ token: null });
     const Protected = withAuth(Page);
     render(<Protected />);
-    await waitFor(() =>
-      expect(router.replace).toHaveBeenCalledWith('/login?from=%2Fdaos%3Fphase%3Dpublication')
-    );
+    await waitFor(() => expect(router.replace).toHaveBeenCalledWith('/login?from=%2Fdaos%3Fphase%3Dpublication'));
     window.history.pushState({}, '', '/');
   });
 

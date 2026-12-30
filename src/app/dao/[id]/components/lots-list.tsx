@@ -10,6 +10,7 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table';
+import { ShowMoreButton, useShowMore } from '@/components/shared/show-more';
 import type { Lot } from '@/models/project';
 import { DossierSection } from './dossier-section';
 import { formatMAD, formatAmount } from '@/lib/format-amount';
@@ -25,6 +26,7 @@ interface LotsListProps {
  * Shows lot number, title, description, and budget in a table format
  */
 export function LotsList({ lots, title, defaultCollapsed = false }: LotsListProps) {
+  const { visible, remaining, more } = useShowMore(lots ?? [], 10);
   if (!lots || lots.length === 0) {
     return null;
   }
@@ -55,7 +57,7 @@ export function LotsList({ lots, title, defaultCollapsed = false }: LotsListProp
           </TableRow>
         </TableHeader>
         <TableBody>
-          {lots.map(lot => (
+          {visible.map(lot => (
             <TableRow key={lot.id || lot.lotNumber}>
               <TableCell className="font-medium tabular-nums">{lot.lotNumber}</TableCell>
               <TableCell className="min-w-40 font-medium">{lot.title}</TableCell>
@@ -91,6 +93,7 @@ export function LotsList({ lots, title, defaultCollapsed = false }: LotsListProp
           </TableFooter>
         )}
       </Table>
+      <ShowMoreButton remaining={remaining} onClick={more} label="lots" />
     </DossierSection>
   );
 }

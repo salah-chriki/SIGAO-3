@@ -3,6 +3,7 @@
 import { Suspense } from 'react';
 import { ProcessOverview } from '@/app/overview/components/process-overview';
 import { OverviewPageSkeleton } from '@/components/ui/loading-skeletons';
+import { LoadingGate } from '@/components/ui/loading-gate';
 import { withAuth } from '@/hooks/withAuth';
 import { useAuthStore } from '@/stores/auth-store';
 
@@ -24,4 +25,12 @@ function ProcessOverviewPage() {
   );
 }
 
-export default withAuth(ProcessOverviewPage, ['Admin', 'SM', 'Consultant']);
+const AuthedProcessOverviewPage = withAuth(ProcessOverviewPage, ['Admin', 'SM', 'Consultant']);
+
+export default function ProcessOverviewRoute() {
+  return (
+    <LoadingGate skeleton={<OverviewPageSkeleton />}>
+      <AuthedProcessOverviewPage />
+    </LoadingGate>
+  );
+}

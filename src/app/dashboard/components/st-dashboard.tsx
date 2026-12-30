@@ -1,7 +1,9 @@
 'use client';
 
 import { isContracted } from '@/lib/dao-follow-up';
-import { useMemo, useState } from 'react';
+import { useMemo } from 'react';
+import { useUrlParam } from '@/hooks/use-url-param';
+import { ShowMoreButton, useShowMore } from '@/components/shared/show-more';
 import type { User } from '@/lib/types';
 import { useDashboardProjects } from '@/hooks/use-dashboard-projects';
 import { ProjectCard } from '@/components/shared/project-card';
@@ -11,7 +13,6 @@ import { DashboardSectionSkeleton } from '@/components/ui/loading-skeletons';
 import { EmptyState } from '@/components/ui/empty-state';
 import { PROJECT_STAGES } from '@/lib/organization';
 import { rolesWaitedOn } from '@/lib/task-inbox';
-import { cn } from '@/lib/utils';
 
 interface StDashboardProps {
   user: User;
@@ -27,7 +28,8 @@ const AFTER_CONTRACTING: string[] = [
 
 const PAGE = 8;
 
-type View = 'others' | 'done';
+type View = 'suivi' | 'contractualises';
+const VIEWS: readonly View[] = ['suivi', 'contractualises'];
 
 /**
  * The ST's follow-up: the dossiers in another service's hands. What waits on the ST (corrections, drafts,
@@ -35,8 +37,7 @@ type View = 'others' | 'done';
  */
 export default function StDashboard({ user }: StDashboardProps) {
   const { projects, loaded, error } = useDashboardProjects();
-  const [view, setView] = useState<View>('others');
-  const [shown, setShown] = useState(PAGE);
+  const [view, setView] = useUrlParam<View>('vue', 'suivi', { allowed: VIEWS });
 
   const { withOthers, done } = useMemo(() => {
     const withOthers = [];
@@ -48,18 +49,18 @@ export default function StDashboard({ user }: StDashboardProps) {
     }
     return { withOthers, done };
   }, [projects]);
+  const list = view === 'suivi' ? withOthers : done;
+  const { visible, remaining, more } = useShowMore(list, PAGE, view);
 
   // The inbox above reports a failed load; this section stays out of the way
   if (error) return null;
   if (!loaded) return <DashboardSectionSkeleton variant="cards" />;
 
-  const list = view === 'others' ? withOthers : done;
-  const visible = list.slice(0, shown);
   const canCreate = !!user.projectAccesses && user.projectAccesses.length > 0;
 
   const tabs: { id: View; label: string; count: number }[] = [
-    { id: 'others', label: 'Chez d’autres services', count: withOthers.length },
-    { id: 'done', label: 'Contractualisés', count: done.length },
+    { id: 'suivi', label: 'Chez d’autres services', count: withOthers.length },
+    { id: 'contractualises', label: 'Contractualisés', count: done.length },
   ];
 
   return (
@@ -85,22 +86,12 @@ export default function StDashboard({ user }: StDashboardProps) {
                 key={tab.id}
                 type="button"
                 size="sm"
-                variant={view === tab.id ? 'default' : 'outline'}
+                variant={view === tab.id ? 'secondary' : 'outline'}
                 aria-pressed={view === tab.id}
-                onClick={() => {
-                  setView(tab.id);
-                  setShown(PAGE);
-                }}
+                onClick={() => setView(tab.id)}
               >
                 {tab.label}
-                <span
-                  className={cn(
-                    'text-xs tabular-nums',
-                    view === tab.id ? 'text-primary-foreground' : 'text-muted-foreground'
-                  )}
-                >
-                  {tab.count}
-                </span>
+                <span className="text-xs tabular-nums text-muted-foreground">{tab.count}</span>
               </Button>
             ))}
           </div>
@@ -108,9 +99,9 @@ export default function StDashboard({ user }: StDashboardProps) {
         <CardContent className="space-y-4">
           {list.length === 0 ? (
             <EmptyState
-              title={view === 'others' ? 'Aucun dossier chez d’autres services' : 'Aucun dossier contractualisé'}
+              title={view === 'suivi' ? 'Aucun dossier chez d’autres services' : 'Aucun dossier contractualisé'}
               description={
-                view === 'others'
+                view === 'suivi'
                   ? 'Vos dossiers soumis apparaîtront ici pendant leur validation, leur publication et leur attribution.'
                   : undefined
               }
@@ -122,13 +113,7 @@ export default function StDashboard({ user }: StDashboardProps) {
                   <ProjectCard key={project.id} project={project} viewerId={user.id} />
                 ))}
               </div>
-              {list.length > shown && (
-                <div className="flex justify-center">
-                  <Button type="button" variant="outline" onClick={() => setShown(n => n + PAGE)}>
-                    Afficher {Math.min(PAGE, list.length - shown)} de plus ({list.length - shown} restants)
-                  </Button>
-                </div>
-              )}
+              <ShowMoreButton remaining={remaining} onClick={more} label="appels d’offres" />
             </>
           )}
         </CardContent>

@@ -63,9 +63,18 @@ interface OsActionDialogProps {
   handleStartExecution: (osNotificationDate: Date, osEffectiveDate: Date, marketId: string) => unknown;
   lastActionDate: Date;
   isLoading: boolean;
+  /** Filled on the first market that waits for the SM */
+  variant: 'default' | 'outline';
 }
 
-function OsActionDialog({ marketReference, marketId, handleStartExecution, lastActionDate, isLoading }: OsActionDialogProps) {
+function OsActionDialog({
+  variant,
+  marketReference,
+  marketId,
+  handleStartExecution,
+  lastActionDate,
+  isLoading,
+}: OsActionDialogProps) {
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [osNotificationDate, setOsNotificationDate] = useState<Date | undefined>();
   const [osEffectiveDate, setOsEffectiveDate] = useState<Date | undefined>();
@@ -89,7 +98,11 @@ function OsActionDialog({ marketReference, marketId, handleStartExecution, lastA
   const handleConfirm = async () => {
     if (submitting) return;
     const next = {
-      notification: dateFieldError(osNotificationDate, { min: notificationMin, max: today, label: 'la date de notification' }),
+      notification: dateFieldError(osNotificationDate, {
+        min: notificationMin,
+        max: today,
+        label: 'la date de notification',
+      }),
       effective: dateFieldError(osEffectiveDate, { min: osNotificationDate, label: 'la date de commencement' }),
     };
     if (!next.effective && osNotificationDate && osEffectiveDate && osEffectiveDate < osNotificationDate)
@@ -111,7 +124,7 @@ function OsActionDialog({ marketReference, marketId, handleStartExecution, lastA
   return (
     <Dialog open={isDialogOpen} onOpenChange={handleDialogOpen}>
       <DialogTrigger asChild>
-        <Button size="sm" variant="success" disabled={isLoading}>
+        <Button size="sm" variant={variant} disabled={isLoading}>
           <CheckCheck aria-hidden="true" />
           Émettre l’ordre de service
         </Button>
@@ -120,8 +133,8 @@ function OsActionDialog({ marketReference, marketId, handleStartExecution, lastA
         <DialogHeader>
           <DialogTitle>Émettre l’ordre de service du marché {marketReference} ?</DialogTitle>
           <DialogDescription>
-            L’ordre de service lance l’exécution du marché. Indiquez sa date de notification et la date de
-            commencement des prestations.
+            L’ordre de service lance l’exécution du marché. Indiquez sa date de notification et la date de commencement
+            des prestations.
           </DialogDescription>
         </DialogHeader>
         <form
@@ -186,7 +199,6 @@ function OsActionDialog({ marketReference, marketId, handleStartExecution, lastA
   );
 }
 
-
 type ContractStep = {
   /** "Signature du titulaire" */
   name: string;
@@ -239,9 +251,7 @@ function ContractStepsList({ steps }: { steps: ContractStep[] }) {
               {formatDateTime(step.date, 'd MMMM yyyy')}
             </span>
           )}
-          {index === next && !step.rejected && (
-            <span className="text-xs font-semibold text-primary-text">À faire</span>
-          )}
+          {index === next && !step.rejected && <span className="text-xs font-semibold text-primary-text">À faire</span>}
         </li>
       ))}
     </ol>
@@ -529,6 +539,7 @@ export function ContractingActions({
 
   // The markets waiting for the SM come first, then those waiting for another service, then the finished ones
   const orderedViews = [...marketViews].sort((a, b) => TURN_ORDER[a.turn] - TURN_ORDER[b.turn] || a.index - b.index);
+  const nextView = orderedViews.find(view => view.turn === 'mine');
   const count = (turn: MarketTurn) => marketViews.filter(view => view.turn === turn).length;
   const plural = (n: number, one: string, many: string) => `${n} ${n > 1 ? many : one}`;
 
@@ -577,9 +588,7 @@ export function ContractingActions({
               )}
               {count('waiting') > 0 && (
                 <li>
-                  <StatusBadge tone="pending">
-                    {`${count('waiting')} en attente d’un autre service`}
-                  </StatusBadge>
+                  <StatusBadge tone="pending">{`${count('waiting')} en attente d’un autre service`}</StatusBadge>
                 </li>
               )}
               {count('done') > 0 && (
@@ -597,6 +606,8 @@ export function ContractingActions({
               const key = market.id || market.reference || String(view.index);
               const open = stepsOpen[key] ?? !severalMarkets;
               const stepsId = `${sectionId}-steps-${view.index}`;
+              // one filled button on the page: the first market waiting for the SM
+              const variant = view === nextView ? 'default' : 'outline';
               const triggerIcon = { 'aria-hidden': true } as const;
 
               return (
@@ -621,9 +632,7 @@ export function ContractingActions({
                           À vous
                         </StatusBadge>
                       ) : turn === 'waiting' && nextStep ? (
-                        <StatusBadge tone="pending">
-                          En attente : {getRoleFullName(nextStep.role)}
-                        </StatusBadge>
+                        <StatusBadge tone="pending">En attente : {getRoleFullName(nextStep.role)}</StatusBadge>
                       ) : (
                         <StatusBadge tone="success">Terminé</StatusBadge>
                       )}
@@ -679,6 +688,7 @@ export function ContractingActions({
                               triggerButton={
                                 <Button
                                   size="sm"
+                                  variant={variant}
                                   disabled={isLoading}
                                   onClick={() => {
                                     setHolderSignatureMarketId(marketId);
@@ -720,7 +730,7 @@ export function ContractingActions({
                           {view.needsApproval && (
                             <ActionDialogWithDate
                               triggerButton={
-                                <Button size="sm" disabled={isLoading}>
+                                <Button size="sm" variant={variant} disabled={isLoading}>
                                   <Check {...triggerIcon} />
                                   Approuver le marché
                                 </Button>
@@ -736,7 +746,7 @@ export function ContractingActions({
                           {view.needsVisa && (
                             <ActionDialogWithDate
                               triggerButton={
-                                <Button size="sm" disabled={isLoading}>
+                                <Button size="sm" variant={variant} disabled={isLoading}>
                                   <CheckSquare {...triggerIcon} />
                                   Viser le marché
                                 </Button>
@@ -752,7 +762,7 @@ export function ContractingActions({
                           {view.needsNotification && (
                             <ActionDialogWithDate
                               triggerButton={
-                                <Button size="sm" disabled={isLoading}>
+                                <Button size="sm" variant={variant} disabled={isLoading}>
                                   <Send {...triggerIcon} />
                                   Notifier l’approbation
                                 </Button>
@@ -768,7 +778,7 @@ export function ContractingActions({
                           {view.needsHandover && (
                             <ActionDialogWithDate
                               triggerButton={
-                                <Button size="sm" disabled={isLoading}>
+                                <Button size="sm" variant={variant} disabled={isLoading}>
                                   <FileSignature {...triggerIcon} />
                                   Confirmer la remise du marché
                                 </Button>
@@ -784,7 +794,7 @@ export function ContractingActions({
                           {view.needsGuarantee && (
                             <ActionDialogWithDate
                               triggerButton={
-                                <Button size="sm" disabled={isLoading}>
+                                <Button size="sm" variant={variant} disabled={isLoading}>
                                   <ShieldCheck {...triggerIcon} />
                                   Confirmer le dépôt de la caution
                                 </Button>
@@ -799,6 +809,7 @@ export function ContractingActions({
 
                           {view.needsServiceOrder && (
                             <OsActionDialog
+                              variant={variant}
                               marketReference={market.reference || ''}
                               marketId={marketId}
                               handleStartExecution={handleStartExecution}

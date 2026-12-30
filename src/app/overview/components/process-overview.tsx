@@ -1,6 +1,6 @@
 'use client';
 
-import { Fragment, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { Fragment, useEffect, useMemo, type ReactNode } from 'react';
 import { ArrowDown, ArrowUp, ArrowUpDown, Download } from 'lucide-react';
 import { useDirectionStore } from '@/stores/direction-store';
 import { useDivisionStore } from '@/stores/division-store';
@@ -22,6 +22,10 @@ import { ProcessTableSkeleton } from '@/components/ui/loading-skeletons';
 import { LoadError } from '@/components/shared/load-error';
 import { FilterBar, NoResults } from '@/components/shared/list-filters';
 import { TransitionLink } from '@/components/shared/transition-link';
+import { RowChevron } from '@/components/shared/row-link';
+import { LinkRow } from '@/components/shared/dao-table-cells';
+import { ShowMoreButton, useShowMore } from '@/components/shared/show-more';
+import { useUrlParam } from '@/hooks/use-url-param';
 import { PageHeader } from '@/components/ui/page-header';
 import { Table, TableBody, TableCell, TableFooter, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
@@ -40,6 +44,7 @@ import {
 import { cn } from '@/lib/utils';
 import { useToast } from '@/hooks/use-toast';
 import { exportToCSV, exportToExcel, type ExportRow } from '@/lib/export-utils';
+import { BrandLogo } from '@/components/shared/brand-logo';
 import { PAGE_STACK } from '@/lib/page-frames';
 
 type ProcessOverviewProps = {
@@ -64,6 +69,19 @@ const PIN_DIRECTION = 'md:sticky md:left-0 md:z-10 md:w-28 md:min-w-28';
 // Pinned cells need an opaque background (muted-subtle is translucent: the counts scrolling under would show through)
 const PIN_DIVISION =
   'md:sticky md:left-28 md:z-10 md:after:absolute md:after:inset-y-0 md:after:right-0 md:after:w-px md:after:bg-border';
+
+/** The table's order in the URL: ?tri=total, ?tri=-total */
+const SORT_KEYS: readonly SortKey[] = ['direction', 'division', 'total', ...OVERVIEW_PHASES.flatMap(p => p.stages)];
+function sortOf(value: string): SortConfig {
+  const key = SORT_KEYS.find(k => k === value.replace(/^-/, ''));
+  return key ? { key, direction: value.startsWith('-') ? 'desc' : 'asc' } : { key: 'direction', direction: 'asc' };
+}
+
+/** ?divisions=toutes: those without a dossier too */
+const DIVISION_VIEWS: readonly ('actives' | 'toutes')[] = ['actives', 'toutes'];
+
+/** Directions shown before « Afficher plus » */
+const DIRECTIONS_SHOWN = 6;
 
 const plural = (n: number, word: string) => `${n} ${word}${n > 1 ? 's' : ''}`;
 
@@ -149,12 +167,16 @@ export function ProcessOverview({ description, exportFileName }: ProcessOverview
   // The filters live in the URL, like /daos: a refresh, the back button or a shared link shows the same table
   const { applied, setFilter, setFilters, reset, activeCount, isFiltered } = useUrlFilters({
     params: OVERVIEW_FILTER_PARAMS,
+    local: true,
   });
   const filters: OverviewFilters = applied;
-  const [sortConfig, setSortConfig] = useState<SortConfig>({ key: 'direction', direction: 'asc' });
+  const [sortValue, setSortValue] = useUrlParam<string>('tri', 'direction');
+  const sortConfig = useMemo(() => sortOf(sortValue), [sortValue]);
   // Most divisions have no dossier at a given time: their rows of dashes buried the ones that matter. Hidden by
   // default; the switch brings them back, and the export always has every division of the filtered scope.
-  const [onlyActive, setOnlyActive] = useState(true);
+  const [divisionsShown, setDivisionsShown] = useUrlParam('divisions', 'actives', { allowed: DIVISION_VIEWS });
+  const onlyActive = divisionsShown === 'actives';
+  const setOnlyActive = (only: boolean) => setDivisionsShown(only ? 'actives' : 'toutes');
 
   useEffect(() => {
     if (!_summaryHydrated) fetchSummary();
@@ -218,6 +240,11 @@ export function ProcessOverview({ description, exportFileName }: ProcessOverview
     () => (onlyActive ? withoutEmptyDivisions(overview.groups) : overview.groups),
     [overview.groups, onlyActive]
   );
+  const {
+    visible: shownGroups,
+    remaining,
+    more,
+  } = useShowMore(visibleGroups, DIRECTIONS_SHOWN, JSON.stringify([filters, onlyActive]));
   const { stages } = overview;
   const allDivisionCount = overview.groups.reduce((sum, g) => sum + g.divisions.length, 0);
   const shownDivisionCount = visibleGroups.reduce((sum, g) => sum + g.divisions.length, 0);
@@ -228,11 +255,8 @@ export function ProcessOverview({ description, exportFileName }: ProcessOverview
   const requestSort = (key: SortKey) => {
     // a count reads best largest first; a name, A to Z
     const firstDirection = key === 'direction' || key === 'division' ? 'asc' : 'desc';
-    setSortConfig(current =>
-      current.key === key
-        ? { key, direction: current.direction === 'asc' ? 'desc' : 'asc' }
-        : { key, direction: firstDirection }
-    );
+    const next = sortConfig.key !== key ? firstDirection : sortConfig.direction === 'asc' ? 'desc' : 'asc';
+    setSortValue(`${next === 'desc' ? '-' : ''}${key}`);
   };
 
   const exportRows = (): ExportRow[] =>
@@ -282,7 +306,10 @@ export function ProcessOverview({ description, exportFileName }: ProcessOverview
                 {isFiltered ? 'Le périmètre filtré' : 'Tout le périmètre'} : {plural(allDivisionCount, 'division')},
                 sans dossier comprises
               </DropdownMenuLabel>
-              <DropdownMenuItem onSelect={() => void handleExport('excel')}>Excel (.xlsx)</DropdownMenuItem>
+              <DropdownMenuItem onSelect={() => void handleExport('excel')}>
+                <BrandLogo brand="excel" />
+                .xlsx
+              </DropdownMenuItem>
               <DropdownMenuItem onSelect={() => void handleExport('csv')}>CSV (.csv)</DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
@@ -432,149 +459,172 @@ export function ProcessOverview({ description, exportFileName }: ProcessOverview
                   />
                 )
               ) : (
-                <Table containerClassName="rounded-md border" scrollLabel="Dossiers par direction, division et étape">
-                  <TableHeader>
-                    <TableRow>
-                      <SortableHeader
-                        rowSpan={2}
-                        sortConfig={sortConfig}
-                        onSort={requestSort}
-                        sortKey="direction"
-                        className={cn(PIN_DIRECTION, 'bg-card')}
-                      >
-                        Direction
-                      </SortableHeader>
-                      <SortableHeader
-                        rowSpan={2}
-                        sortConfig={sortConfig}
-                        onSort={requestSort}
-                        sortKey="division"
-                        className={cn(PIN_DIVISION, 'bg-card')}
-                      >
-                        Division
-                      </SortableHeader>
-                      <SortableHeader
-                        rowSpan={2}
-                        sortConfig={sortConfig}
-                        onSort={requestSort}
-                        sortKey="total"
-                        className="border-r text-right"
-                      >
-                        Dossiers
-                      </SortableHeader>
-                      {phaseGroups.map(phase => (
-                        <TableHead
-                          key={phase.value}
-                          scope="colgroup"
-                          colSpan={phase.stages.filter(s => stages.includes(s)).length}
-                          className="h-9 border-b border-r text-center text-xs font-semibold text-muted-foreground last:border-r-0"
+                <>
+                  <Table containerClassName="rounded-md border" scrollLabel="Dossiers par direction, division et étape">
+                    <TableHeader>
+                      <TableRow>
+                        <SortableHeader
+                          rowSpan={2}
+                          sortConfig={sortConfig}
+                          onSort={requestSort}
+                          sortKey="direction"
+                          className={cn(PIN_DIRECTION, 'bg-card')}
                         >
-                          {phase.label}
-                        </TableHead>
-                      ))}
-                    </TableRow>
-                    <TableRow>
-                      {stages.map((stage, index) => {
-                        const lastOfPhase = phaseGroups.some(p => p.stages[p.stages.length - 1] === stage);
-                        return (
-                          <SortableHeader
-                            key={stage}
-                            sortConfig={sortConfig}
-                            onSort={requestSort}
-                            sortKey={stage}
-                            className={cn('text-right', lastOfPhase && index < stages.length - 1 && 'border-r')}
+                          Direction
+                        </SortableHeader>
+                        <SortableHeader
+                          rowSpan={2}
+                          sortConfig={sortConfig}
+                          onSort={requestSort}
+                          sortKey="division"
+                          className={cn(PIN_DIVISION, 'bg-card')}
+                        >
+                          Division
+                        </SortableHeader>
+                        <SortableHeader
+                          rowSpan={2}
+                          sortConfig={sortConfig}
+                          onSort={requestSort}
+                          sortKey="total"
+                          className="border-r text-right"
+                        >
+                          Dossiers
+                        </SortableHeader>
+                        {phaseGroups.map(phase => (
+                          <TableHead
+                            key={phase.value}
+                            scope="colgroup"
+                            colSpan={phase.stages.filter(s => stages.includes(s)).length}
+                            className="h-9 border-b border-r text-center text-xs font-semibold text-muted-foreground last:border-r-0"
                           >
-                            {STAGE_DISPLAY_NAMES[stage]}
-                          </SortableHeader>
-                        );
-                      })}
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {visibleGroups.map(group => (
-                      <Fragment key={group.id}>
-                        {group.divisions.map((division, divisionIndex) => (
-                          <TableRow key={division.id} className="group hover:bg-muted">
-                            {divisionIndex === 0 && (
+                            {phase.label}
+                          </TableHead>
+                        ))}
+                      </TableRow>
+                      <TableRow>
+                        {stages.map((stage, index) => {
+                          const lastOfPhase = phaseGroups.some(p => p.stages[p.stages.length - 1] === stage);
+                          return (
+                            <SortableHeader
+                              key={stage}
+                              sortConfig={sortConfig}
+                              onSort={requestSort}
+                              sortKey={stage}
+                              className={cn('text-right', lastOfPhase && index < stages.length - 1 && 'border-r')}
+                            >
+                              {STAGE_DISPLAY_NAMES[stage]}
+                            </SortableHeader>
+                          );
+                        })}
+                      </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                      {shownGroups.map(group => (
+                        <Fragment key={group.id}>
+                          {group.divisions.map((division, divisionIndex) => (
+                            <LinkRow
+                              key={division.id}
+                              href={
+                                division.total > 0
+                                  ? daosHref({ filters, directionId: group.id, divisionId: division.id })
+                                  : null
+                              }
+                              className="group hover:bg-muted"
+                            >
+                              {divisionIndex === 0 && (
+                                <TableHead
+                                  scope="rowgroup"
+                                  data-row-ignore
+                                  rowSpan={group.divisions.length}
+                                  className={cn(
+                                    PIN_DIRECTION,
+                                    'cursor-auto bg-muted align-top font-semibold text-foreground'
+                                  )}
+                                >
+                                  <abbr title={group.name} className="no-underline">
+                                    {group.abbreviation}
+                                  </abbr>
+                                  <span className="block text-xs font-normal text-muted-foreground">
+                                    {plural(group.total, 'dossier')}
+                                  </span>
+                                </TableHead>
+                              )}
                               <TableHead
-                                scope="rowgroup"
-                                rowSpan={group.divisions.length}
-                                className={cn(PIN_DIRECTION, 'bg-muted align-top font-semibold text-foreground')}
+                                scope="row"
+                                className={cn(PIN_DIVISION, 'bg-card font-normal text-foreground group-hover:bg-muted')}
                               >
-                                <abbr title={group.name} className="no-underline">
-                                  {group.abbreviation}
-                                </abbr>
-                                <span className="block text-xs font-normal text-muted-foreground">
-                                  {plural(group.total, 'dossier')}
+                                <span className="flex items-center justify-between gap-2">
+                                  <abbr title={division.name} className="no-underline">
+                                    {division.abbreviation}
+                                  </abbr>
+                                  {division.total > 0 && daosHref({ filters }) && <RowChevron />}
                                 </span>
                               </TableHead>
-                            )}
-                            <TableHead
-                              scope="row"
-                              className={cn(PIN_DIVISION, 'bg-card font-normal text-foreground group-hover:bg-muted')}
+                              <TableCell className="border-r text-right">
+                                <CountCell
+                                  strong
+                                  count={division.total}
+                                  label={`de la division ${division.abbreviation}`}
+                                  href={daosHref({ filters, directionId: group.id, divisionId: division.id })}
+                                />
+                              </TableCell>
+                              {stages.map((stage, index) => {
+                                const lastOfPhase = phaseGroups.some(p => p.stages[p.stages.length - 1] === stage);
+                                return (
+                                  <TableCell
+                                    key={stage}
+                                    className={cn('text-right', lastOfPhase && index < stages.length - 1 && 'border-r')}
+                                  >
+                                    <CountCell
+                                      count={division.counts[stage]}
+                                      label={`de la division ${division.abbreviation} à l’étape ${STAGE_DISPLAY_NAMES[stage]}`}
+                                      href={daosHref({
+                                        filters,
+                                        directionId: group.id,
+                                        divisionId: division.id,
+                                        stage,
+                                      })}
+                                    />
+                                  </TableCell>
+                                );
+                              })}
+                            </LinkRow>
+                          ))}
+                        </Fragment>
+                      ))}
+                    </TableBody>
+                    <TableFooter className="bg-muted">
+                      <TableRow>
+                        <TableHead
+                          scope="row"
+                          colSpan={2}
+                          className="bg-muted font-semibold text-foreground md:sticky md:left-0 md:z-10"
+                        >
+                          Total
+                        </TableHead>
+                        <TableCell className="border-r text-right">
+                          <CountCell strong count={overview.total} label="au total" href={daosHref({ filters })} />
+                        </TableCell>
+                        {stages.map((stage, index) => {
+                          const lastOfPhase = phaseGroups.some(p => p.stages[p.stages.length - 1] === stage);
+                          return (
+                            <TableCell
+                              key={stage}
+                              className={cn('text-right', lastOfPhase && index < stages.length - 1 && 'border-r')}
                             >
-                              <abbr title={division.name} className="no-underline">
-                                {division.abbreviation}
-                              </abbr>
-                            </TableHead>
-                            <TableCell className="border-r text-right">
                               <CountCell
-                                strong
-                                count={division.total}
-                                label={`de la division ${division.abbreviation}`}
-                                href={daosHref({ filters, directionId: group.id, divisionId: division.id })}
+                                count={overview.counts[stage]}
+                                label={`à l’étape ${STAGE_DISPLAY_NAMES[stage]}`}
+                                href={daosHref({ filters, stage })}
                               />
                             </TableCell>
-                            {stages.map((stage, index) => {
-                              const lastOfPhase = phaseGroups.some(p => p.stages[p.stages.length - 1] === stage);
-                              return (
-                                <TableCell
-                                  key={stage}
-                                  className={cn('text-right', lastOfPhase && index < stages.length - 1 && 'border-r')}
-                                >
-                                  <CountCell
-                                    count={division.counts[stage]}
-                                    label={`de la division ${division.abbreviation} à l’étape ${STAGE_DISPLAY_NAMES[stage]}`}
-                                    href={daosHref({ filters, directionId: group.id, divisionId: division.id, stage })}
-                                  />
-                                </TableCell>
-                              );
-                            })}
-                          </TableRow>
-                        ))}
-                      </Fragment>
-                    ))}
-                  </TableBody>
-                  <TableFooter className="bg-muted">
-                    <TableRow>
-                      <TableHead
-                        scope="row"
-                        colSpan={2}
-                        className="bg-muted font-semibold text-foreground md:sticky md:left-0 md:z-10"
-                      >
-                        Total
-                      </TableHead>
-                      <TableCell className="border-r text-right">
-                        <CountCell strong count={overview.total} label="au total" href={daosHref({ filters })} />
-                      </TableCell>
-                      {stages.map((stage, index) => {
-                        const lastOfPhase = phaseGroups.some(p => p.stages[p.stages.length - 1] === stage);
-                        return (
-                          <TableCell
-                            key={stage}
-                            className={cn('text-right', lastOfPhase && index < stages.length - 1 && 'border-r')}
-                          >
-                            <CountCell
-                              count={overview.counts[stage]}
-                              label={`à l’étape ${STAGE_DISPLAY_NAMES[stage]}`}
-                              href={daosHref({ filters, stage })}
-                            />
-                          </TableCell>
-                        );
-                      })}
-                    </TableRow>
-                  </TableFooter>
-                </Table>
+                          );
+                        })}
+                      </TableRow>
+                    </TableFooter>
+                  </Table>
+                  <ShowMoreButton remaining={remaining} onClick={more} feminine label="directions" />
+                </>
               )}
             </>
           )}

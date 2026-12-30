@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
-import { useParams } from 'next/navigation';
+import { useParams, useSearchParams } from 'next/navigation';
 import { Route } from 'lucide-react';
 import { daoHome } from '@/lib/dao-navigation';
 import { withAuth } from '@/hooks/withAuth';
@@ -29,6 +29,7 @@ import { cn } from '@/lib/utils';
  */
 function ParcoursPage() {
   const id = useParams().id as string;
+  const tab = useSearchParams()?.get('tab');
   const user = useAuthStore(state => state.user);
   const detail = useProjectStore(state => state.detail);
   const fetchProjectDetail = useProjectStore(state => state.fetchProjectDetail);
@@ -64,7 +65,8 @@ function ParcoursPage() {
   }, [allowed, fetchJourney]);
 
   const project = detail?.id === id ? detail.project : null;
-  const back = { href: `/dao/${id}?tab=historique`, label: 'Retour au dossier' };
+  // The tab the user left (?tab=, set by the links here); without it, or if unknown, the dossier opens on its first tab
+  const back = { href: `/dao/${id}${tab ? `?tab=${encodeURIComponent(tab)}` : ''}`, label: 'Retour au dossier' };
 
   if (user && !allowed)
     return (

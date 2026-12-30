@@ -4,9 +4,10 @@ import { useEffect, type PropsWithChildren, useState } from 'react';
 import Image from 'next/image';
 import { usePathname } from 'next/navigation';
 import { useAuthStore } from '@/stores/auth-store';
-import { LoadingRegionScope, skeletonForPath } from '@/components/ui/loading-skeletons';
+import { LoadingRegionScope, currentRouteView, skeletonForPath } from '@/components/ui/loading-skeletons';
 import { APP_MAIN_FRAME, PAGE_GUTTER, PAGE_WIDTH } from '@/lib/page-frames';
 import { cn } from '@/lib/utils';
+import { rememberRole } from '@/lib/last-role';
 
 // A quick restore (or no session at all, on /login) never shows the placeholder, so it doesn't flash
 const SHOW_PLACEHOLDER_AFTER_MS = 200;
@@ -37,8 +38,17 @@ function SessionRestorePlaceholder() {
 
   if (!visible) return null;
 
+  const page = render(currentRouteView());
   const notice = (
-    <div role="status" aria-live="polite" className={cn(PAGE_WIDTH, PAGE_GUTTER, slow && 'pt-4', 'text-sm text-muted-foreground')}>
+    // over the page, not above it: a line that appears after 5 s would push the skeleton down
+    <div
+      role="status"
+      aria-live="polite"
+      className={cn(
+        slow && 'fixed inset-x-4 bottom-4 z-50 mx-auto w-fit rounded-md border bg-card px-4 py-3 shadow-lg',
+        'text-sm text-muted-foreground'
+      )}
+    >
       {slow ? (
         'Le chargement prend plus de temps que prévu, merci de patienter…'
       ) : (
@@ -49,7 +59,7 @@ function SessionRestorePlaceholder() {
   // The notice announces the load, so the page skeleton under it stays silent
   const skeleton = (
     <LoadingRegionScope>
-      {frame === 'main' ? <div className={APP_MAIN_FRAME}>{layout ? layout(render()) : render()}</div> : render()}
+      {frame === 'main' ? <div className={APP_MAIN_FRAME}>{layout ? layout(page) : page}</div> : page}
     </LoadingRegionScope>
   );
 
@@ -78,6 +88,14 @@ function SessionRestorePlaceholder() {
 
 export function StoreProvider({ children }: PropsWithChildren) {
   const [isHydrated, setIsHydrated] = useState(false);
+
+  useEffect(
+    () =>
+      useAuthStore.subscribe((state, before) => {
+        if (state.user?.role !== before.user?.role) rememberRole(state.user?.role);
+      }),
+    []
+  );
 
   useEffect(() => {
     const initializeAuth = async () => {

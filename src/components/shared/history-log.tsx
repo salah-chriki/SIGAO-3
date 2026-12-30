@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useCallback, useId, useMemo, useState } from 'react';
+import React, { useId, useMemo } from 'react';
 import { useParams, useSearchParams } from 'next/navigation';
 import { ArrowDownUp, History, Package, Search, X } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
@@ -18,6 +18,9 @@ import { getRoleFullName } from '@/lib/role-labels';
 import { matchesSearch, searchWords } from '@/lib/search-text';
 import { marketLabel } from '@/lib/project-timeline';
 import { actionLabel } from '@/lib/history-labels';
+import { ShowMoreButton, useShowMore } from '@/components/shared/show-more';
+import { useUrlFilters } from '@/hooks/use-url-filters';
+import { useUrlParam, writeUrlParams } from '@/hooks/use-url-param';
 import { useJourney } from '@/components/shared/journey-context';
 import { JourneySummaryCard } from '@/components/shared/journey-swimlane';
 
@@ -32,6 +35,11 @@ const ALL = 'all';
  */
 export const HISTORY_STAGE_PARAM = 'etape';
 const AO = 'ao';
+
+/** The history's filters in the URL, like the stage above: a refresh, a shared link and Back keep them */
+const HISTORY_PARAMS = { scope: 'portee', actor: 'personne', query: 'q' } as const;
+const HISTORY_TEXT = ['query'] as const;
+const ORDERS: readonly ('recents' | 'anciens')[] = ['recents', 'anciens'];
 
 /** The day of a record time (a UTC instant) or of an action date (a calendar day, no time zone) */
 const dayKey = (value: Date | string, isUTC = true) => formatDateTime(value, 'yyyy-MM-dd', isUTC);
@@ -90,23 +98,16 @@ export const HistoryLog = React.memo(function HistoryLog({
   const canAccessHistory = hasUserPermission(user, 'AccessAOHistory');
   const searchId = useId();
 
-  const [scope, setScope] = useState<string>(ALL);
-  const [query, setQuery] = useState('');
-  const [actor, setActor] = useState(ALL);
-  const [newestFirst, setNewestFirst] = useState(true);
-  const [shown, setShown] = useState(PAGE);
+  const { values, setFilter } = useUrlFilters({ params: HISTORY_PARAMS, text: HISTORY_TEXT, local: true });
+  const { scope, actor, query } = values;
+  const [order, setOrder] = useUrlParam('ordre', 'recents', { allowed: ORDERS });
+  const newestFirst = order === 'recents';
 
   // The stage comes from the URL only, so a shared link or the tracker opens the same view
   const params = useSearchParams();
   const requested = params?.get(HISTORY_STAGE_PARAM);
   const stage = requested && STAGES.includes(requested as ProjectStage) ? (requested as ProjectStage) : null;
-  const clearStage = useCallback(() => {
-    const url = new URL(window.location.href);
-    url.searchParams.delete(HISTORY_STAGE_PARAM);
-    // `null`, not history.state: Next skips its useSearchParams sync when given its own internal state
-    window.history.replaceState(null, '', url);
-    setShown(PAGE);
-  }, []);
+  const clearStage = () => writeUrlParams({ [HISTORY_STAGE_PARAM]: null });
 
   const marketNames = useMemo(() => {
     const names = new Map<string, string>();
@@ -157,16 +158,21 @@ export const HistoryLog = React.memo(function HistoryLog({
     return [...byId].map(([id, label]) => ({ id, label })).sort((a, b) => a.label.localeCompare(b.label, 'fr'));
   }, [history]);
 
+  const { visible, remaining, more } = useShowMore(
+    events,
+    PAGE,
+    JSON.stringify([scope, actor, query, stage, newestFirst])
+  );
   const days = useMemo(() => {
     const groups: { key: string; date: Date | string; events: HistoryEvent[] }[] = [];
-    events.slice(0, shown).forEach(event => {
+    visible.forEach(event => {
       const key = dayKey(event.timestamp);
       const last = groups[groups.length - 1];
       if (last?.key === key) last.events.push(event);
       else groups.push({ key, date: event.timestamp, events: [event] });
     });
     return groups;
-  }, [events, shown]);
+  }, [visible]);
 
   const journey = useJourney();
   const projectId = useParams()?.id as string | undefined;
@@ -202,12 +208,9 @@ export const HistoryLog = React.memo(function HistoryLog({
                         key={item.value}
                         type="button"
                         size="sm"
-                        variant={scope === item.value ? 'default' : 'outline'}
+                        variant={scope === item.value ? 'secondary' : 'outline'}
                         aria-pressed={scope === item.value}
-                        onClick={() => {
-                          setScope(item.value);
-                          setShown(PAGE);
-                        }}
+                        onClick={() => setFilter('scope', item.value)}
                       >
                         {item.value !== ALL && item.value !== AO && <Package aria-hidden="true" />}
                         {item.label}
@@ -219,13 +222,7 @@ export const HistoryLog = React.memo(function HistoryLog({
                 <div className="flex flex-wrap gap-2 lg:ml-auto">
                   {actors.length > 1 && (
                     <div className="w-full sm:w-56">
-                      <Select
-                        value={actor}
-                        onValueChange={value => {
-                          setActor(value);
-                          setShown(PAGE);
-                        }}
-                      >
+                      <Select value={actor} onValueChange={value => setFilter('actor', value)}>
                         <SelectTrigger aria-label="Filtrer par personne">
                           <SelectValue />
                         </SelectTrigger>
@@ -252,10 +249,7 @@ export const HistoryLog = React.memo(function HistoryLog({
                       id={searchId}
                       type="search"
                       value={query}
-                      onChange={e => {
-                        setQuery(e.target.value);
-                        setShown(PAGE);
-                      }}
+                      onChange={e => setFilter('query', e.target.value)}
                       placeholder="Action, personne, commentaire…"
                       className="pl-9"
                     />
@@ -263,7 +257,7 @@ export const HistoryLog = React.memo(function HistoryLog({
                   <Button
                     type="button"
                     variant="outline"
-                    onClick={() => setNewestFirst(v => !v)}
+                    onClick={() => setOrder(newestFirst ? 'anciens' : 'recents')}
                     aria-label={
                       newestFirst ? 'Trier du plus ancien au plus récent' : 'Trier du plus récent au plus ancien'
                     }
@@ -301,12 +295,12 @@ export const HistoryLog = React.memo(function HistoryLog({
                     <Button
                       variant="outline"
                       size="sm"
-                      onClick={() => {
-                        setQuery('');
-                        setScope(ALL);
-                        setActor(ALL);
-                        if (stage) clearStage();
-                      }}
+                      onClick={() =>
+                        writeUrlParams({
+                          ...Object.fromEntries(Object.values(HISTORY_PARAMS).map(name => [name, null])),
+                          [HISTORY_STAGE_PARAM]: null,
+                        })
+                      }
                     >
                       <X aria-hidden="true" />
                       Effacer les filtres
@@ -381,13 +375,7 @@ export const HistoryLog = React.memo(function HistoryLog({
                       </ol>
                     </section>
                   ))}
-                  {events.length > shown && (
-                    <div className="flex justify-center">
-                      <Button variant="outline" onClick={() => setShown(n => n + PAGE)}>
-                        Afficher plus ({events.length - shown} restante{events.length - shown > 1 ? 's' : ''})
-                      </Button>
-                    </div>
-                  )}
+                  <ShowMoreButton remaining={remaining} onClick={more} feminine label="actions" />
                 </div>
               )}
             </>

@@ -1,6 +1,7 @@
 'use client';
 
 import { useMemo } from 'react';
+import { useSearchParams } from 'next/navigation';
 import { differenceInCalendarDays, format } from 'date-fns';
 import { fr } from 'date-fns/locale';
 import { Clock, Route } from 'lucide-react';
@@ -189,6 +190,8 @@ export function DaoStatusStrip({ project, user, now = new Date() }: { project: P
   const owners = useMemo(() => currentOwners(project), [project]);
   const since = useMemo(() => lastActivity(project), [project]);
   const journey = useJourney();
+  // the open tab goes along to the parcours page, whose « Retour au dossier » comes back to it
+  const tab = useSearchParams()?.get('tab');
   // `undefined` while the journey loads, `null` if it failed: the history fallback only for a failure, or the strip
   // would show one answer (inbox rules, last activity) and then swap it for another (holders, waits, last action)
   const loading = journey === undefined;
@@ -255,7 +258,7 @@ export function DaoStatusStrip({ project, user, now = new Date() }: { project: P
         )}
         {canSeeJourney && journey && journey.steps.length > 0 && (
           <TransitionLink
-            href={`/dao/${project.id}/parcours`}
+            href={`/dao/${project.id}/parcours${tab ? `?tab=${encodeURIComponent(tab)}` : ''}`}
             className="ml-auto inline-flex min-h-6 items-center gap-1 text-sm font-medium text-primary-text underline-offset-4 hover:underline"
           >
             <Route className="h-4 w-4" aria-hidden="true" />

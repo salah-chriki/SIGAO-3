@@ -6,6 +6,8 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Dialog } from '@/components/ui/dialog';
 import { StatusBadge } from '@/components/ui/status-badge';
+import { ROW_BUTTON, ROW_CONTROL, ROW_TARGET } from '@/components/shared/row-link';
+import { ShowMoreButton, useShowMore } from '@/components/shared/show-more';
 import { cn } from '@/lib/utils';
 import type { Document, ProjectStage } from '@/lib/types';
 import { useToast } from '@/hooks/use-toast';
@@ -89,6 +91,7 @@ export function ConsultationChecklist({
   );
   const absentCategories = categories.filter(category => !documents.some(doc => doc.category === category));
   const uploaders = useMemo(() => new Map(documents.map(d => [d.id || '', d.uploadedBy || ''])), [documents]);
+  const { visible, remaining, more } = useShowMore(scoped, 8, stage);
 
   if (!isConsultationRequiredForStage(stage)) return null;
 
@@ -106,7 +109,6 @@ export function ConsultationChecklist({
   const decided = !!reviews?.reviewStage && !!reviews.reviewsRequired;
   const ready = allRead && !forwardBlocked;
   const reviewOf = (doc: Document) => reviews?.documents.find(r => r.documentId === doc.id);
-  const nextKey = rows.find(row => !row.consulted && row.doc.id)?.key;
   const collapsed = ready && !engaged;
   const hasList = !loadFailed && !checking && (rows.length > 0 || absentCategories.length > 0);
 
@@ -191,10 +193,13 @@ export function ConsultationChecklist({
       {hasList && !collapsed && (
         <CardContent>
           <ul className="divide-y rounded-md border">
-            {rows.map(({ doc, key, consulted }) => {
+            {rows.slice(0, visible.length).map(({ doc, key, consulted }) => {
               const review = reviewOf(doc);
               return (
-                <li key={key} className="flex flex-wrap items-center gap-x-3 gap-y-2 px-3 py-2">
+                <li
+                  key={key}
+                  className={cn('flex flex-wrap items-center gap-x-3 gap-y-2 px-3 py-2', doc.id && ROW_TARGET)}
+                >
                   <div className="min-w-0 flex-1 basis-40">
                     {/* wraps rather than truncates: on a phone the name is what tells two pieces apart */}
                     <p className="break-words text-sm font-medium [overflow-wrap:anywhere]">{doc.name}</p>
@@ -211,7 +216,8 @@ export function ConsultationChecklist({
                   <div className="flex shrink-0 items-center gap-1">
                     <Button
                       size="sm"
-                      variant={key === nextKey ? 'default' : 'outline'}
+                      variant="outline"
+                      className={ROW_BUTTON}
                       disabled={!doc.id}
                       title={doc.id ? undefined : 'Aperçu indisponible : téléchargez le document'}
                       onClick={e => {
@@ -228,7 +234,7 @@ export function ConsultationChecklist({
                     <Button
                       size="icon"
                       variant="ghost"
-                      className="size-8"
+                      className={cn(ROW_CONTROL, 'size-8')}
                       onClick={() => handleDownload(doc, key)}
                       disabled={downloadingKey === key}
                       aria-label={`Télécharger : ${doc.name}`}
@@ -251,6 +257,7 @@ export function ConsultationChecklist({
               </li>
             ))}
           </ul>
+          <ShowMoreButton remaining={remaining} onClick={more} label="documents à consulter" />
         </CardContent>
       )}
 

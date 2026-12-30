@@ -19,6 +19,7 @@ import { type WorkCalendar } from '@/lib/follow-up';
 import { STAGE_DISPLAY_NAMES } from '@/lib/organization';
 import { HolidaysSection } from './holidays-section';
 import { PAGE_STACK } from '@/lib/page-frames';
+import { LoadingGate } from '@/components/ui/loading-gate';
 import { WorkCalendarPageSkeleton } from '@/components/ui/loading-skeletons';
 
 /**
@@ -133,7 +134,7 @@ function ThresholdEditor({ row, onSaved }: { row: ThresholdRow; onSaved: () => P
       </TableCell>
       <TableCell>
         <div className="flex items-center justify-end gap-2">
-          <Button onClick={save} disabled={saving || !changed} aria-busy={saving}>
+          <Button variant="outline" onClick={save} disabled={saving || !changed} aria-busy={saving}>
             Enregistrer
           </Button>
           {/* the slot stays when there is nothing to reset, so every « Enregistrer » is in one column */}
@@ -232,4 +233,13 @@ function WorkCalendarPage() {
   );
 }
 
-export default withAuth(WorkCalendarPage, ['Admin', 'FunctionalAdmin']);
+const AuthedWorkCalendarPage = withAuth(WorkCalendarPage, ['Admin', 'FunctionalAdmin']);
+
+/** The calendar, then the legal list's proposal: one placeholder until both are there */
+export default function WorkCalendarRoute() {
+  return (
+    <LoadingGate skeleton={<WorkCalendarPageSkeleton />}>
+      <AuthedWorkCalendarPage />
+    </LoadingGate>
+  );
+}

@@ -168,9 +168,29 @@ describe('the reception commission', () => {
     await clickTop(/Ajouter un membre/);
     await userEvent.type(top().getAllByLabelText('Prénom')[2], 'Sans nom');
     await clickTop('Enregistrer');
-    await clickTop('Désigner la commission');
+    await clickTop('Confirmer');
     await settle();
     expect(result(p)).toMatchSnapshot();
+  });
+
+  it('the summary is a step of the same window: Retour and Escape keep what was typed', async () => {
+    show(noCommission());
+    await click('Désigner la commission de réception');
+    await userEvent.type(top().getByLabelText('Prénom'), 'Karim');
+    await userEvent.type(top().getByLabelText('Nom'), 'Alaoui');
+    await clickTop(/Ajouter un membre/);
+    await userEvent.type(top().getAllByLabelText('Prénom')[1], 'Sans nom');
+    for (const leave of [() => clickTop('Retour'), () => userEvent.keyboard('{Escape}')]) {
+      await clickTop('Enregistrer');
+      expect(document.querySelectorAll('[role="dialog"], [role="alertdialog"]')).toHaveLength(1);
+      expect(top().getByRole('heading', { name: 'Désigner cette commission ?' })).toHaveFocus();
+      expect(top().getByText('Karim Alaoui')).toBeTruthy();
+      expect(top().getByText('1 ligne incomplète ne sera pas enregistrée.')).toBeTruthy();
+      await leave();
+      expect(top().getAllByLabelText<HTMLInputElement>('Prénom')[0].value).toBe('Karim');
+      expect(top().getByRole('button', { name: 'Enregistrer' })).toHaveFocus();
+    }
+    expect(backend.writes()).toEqual([]);
   });
 
   it('removing a member keeps the others, and the last one cannot be removed', async () => {
@@ -213,7 +233,7 @@ describe('validate or reject the reception', () => {
     await click('Valider ou rejeter la réception');
     await clickTop('Enregistrer');
     expect(top().getByText(/Le projet passera à l’étape de Liquidation/)).toBeTruthy();
-    await clickTop('Enregistrer');
+    await clickTop('Confirmer');
     await settle();
     expect(result(p)).toMatchSnapshot();
   });
@@ -229,7 +249,7 @@ describe('validate or reject the reception', () => {
     const after = save().disabled;
     await userEvent.click(save());
     expect(top().getByText(/Des réserves seront notifiées au prestataire/)).toBeTruthy();
-    await clickTop('Enregistrer');
+    await clickTop('Confirmer');
     await settle();
     expect({ saveDisabledWithoutRemarks: before, saveDisabledWithRemarks: after, ...result(p) }).toMatchSnapshot();
   });

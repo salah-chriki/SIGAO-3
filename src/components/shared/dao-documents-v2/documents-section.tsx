@@ -66,6 +66,7 @@ import {
 import { STAGE_DISPLAY_NAMES } from '@/lib/organization';
 import type { DocumentCategory, ProjectStage } from '@/lib/types';
 import type { EditableDaoDocumentsProps } from '../document-management/types';
+import { ROW_BUTTON, ROW_CONTROL, ROW_TARGET } from '@/components/shared/row-link';
 import { cn } from '@/lib/utils';
 import { matchesSearch, searchWords } from '@/lib/search-text';
 import { useDaoDocuments, type DossierDocument, type PendingUpload } from './use-dao-documents';
@@ -808,7 +809,8 @@ export function DocumentsSection({
         mime={doc.type}
         prefix={doc.description}
         error={busy?.error}
-        className={busy?.error ? undefined : FLAT_ROW}
+        // the whole row opens the preview, like its button
+        className={cn(!busy?.error && FLAT_ROW, ROW_TARGET)}
         progress={busy && !busy.error ? busy.progress : undefined}
         progressLabel="Remplacement…"
         meta={
@@ -834,7 +836,8 @@ export function DocumentsSection({
             {mustRead && !read ? (
               <Button
                 size="sm"
-                className="h-8 px-3"
+                variant="outline"
+                className={cn(ROW_BUTTON, 'h-8 px-3')}
                 onClick={open}
                 aria-label={`Lire ${doc.name}`}
                 data-preview-for={doc.id}
@@ -845,7 +848,7 @@ export function DocumentsSection({
               <Button
                 size="sm"
                 variant="outline"
-                className="h-8 px-3"
+                className={cn(ROW_BUTTON, 'h-8 px-3')}
                 onClick={open}
                 aria-label={`Aperçu : ${doc.name}`}
                 data-preview-for={doc.id}
@@ -856,8 +859,8 @@ export function DocumentsSection({
             {canDecide && (
               <Button
                 size="sm"
-                variant={review?.state === 'pending' ? 'default' : 'outline'}
-                className="h-8 px-3"
+                variant="outline"
+                className={cn(ROW_CONTROL, 'h-8 px-3')}
                 onClick={e => {
                   returnFocus.current = e.currentTarget;
                   setReviewing(doc);
@@ -870,7 +873,7 @@ export function DocumentsSection({
             <Button
               size="icon"
               variant="ghost"
-              className="h-8 w-8"
+              className={cn(ROW_CONTROL, 'h-8 w-8')}
               title="Historique des versions"
               aria-label={`Historique de ${doc.name}`}
               onClick={e => {
@@ -883,7 +886,7 @@ export function DocumentsSection({
             <Button
               size="icon"
               variant="ghost"
-              className="h-8 w-8"
+              className={cn(ROW_CONTROL, 'h-8 w-8')}
               title="Télécharger"
               aria-label={`Télécharger ${doc.name}`}
               disabled={downloading[doc.id]}
@@ -907,7 +910,7 @@ export function DocumentsSection({
                   <Button
                     size="icon"
                     variant="ghost"
-                    className="h-8 w-8"
+                    className={cn(ROW_CONTROL, 'h-8 w-8')}
                     title="Autres actions"
                     aria-label={`Autres actions : ${doc.name}`}
                   >
@@ -958,26 +961,28 @@ export function DocumentsSection({
             <ReviewBadge state={review.lastDecision.decision} />
           </p>
         )}
-        <FindingsList
-          findings={points}
-          answerable={f => editable && (doc.fileVersion ?? 1) > (f.version ?? 0)}
-          // the server lets only the uploader (or an administrator, or the SM for a deactivated account) replace a file
-          waitingFor={() =>
-            !editable
-              ? null
-              : manage
-                ? 'Déposez une nouvelle version de la pièce, puis répondez.'
-                : `Seul ${doc.uploaderName ?? 'l’auteur du fichier'}, qui a déposé ce fichier, peut en déposer une nouvelle version.`
-          }
-          actionFor={() =>
-            manage && !busy ? (
-              <Button size="sm" variant="outline" className="h-8" onClick={() => pick({ replace: doc })}>
-                <Upload /> Déposer une nouvelle version
-              </Button>
-            ) : null
-          }
-          onAnswer={onAnswer}
-        />
+        <div className={cn(ROW_CONTROL, 'cursor-auto')}>
+          <FindingsList
+            findings={points}
+            answerable={f => editable && (doc.fileVersion ?? 1) > (f.version ?? 0)}
+            // the server lets only the uploader (or an administrator, or the SM for a deactivated account) replace a file
+            waitingFor={() =>
+              !editable
+                ? null
+                : manage
+                  ? 'Déposez une nouvelle version de la pièce, puis répondez.'
+                  : `Seul ${doc.uploaderName ?? 'l’auteur du fichier'}, qui a déposé ce fichier, peut en déposer une nouvelle version.`
+            }
+            actionFor={() =>
+              manage && !busy ? (
+                <Button size="sm" variant="outline" className="h-8" onClick={() => pick({ replace: doc })}>
+                  <Upload /> Déposer une nouvelle version
+                </Button>
+              ) : null
+            }
+            onAnswer={onAnswer}
+          />
+        </div>
         {mustRead && !read && (doc.fileVersion ?? 1) > 1 && (
           <p className="mt-1 text-xs font-medium text-warning-text">Nouvelle version du fichier : à lire.</p>
         )}

@@ -23,28 +23,28 @@ const backend = vi.hoisted(() => ({
 
 vi.mock('@/lib/api', async () =>
   (await import('@/test/characterization/with-mutate-api')).withMutateApi({
-  fetchFromApi: vi.fn(async (path: string, options: RequestInit = {}) => {
-    const [p, qs] = path.split('?');
-    if (p === 'users/page') {
-      const q = Object.fromEntries(new URLSearchParams(qs));
-      backend.pageQueries.push(q);
-      const matching = backend.users.filter(
-        u =>
-          (!q.search || u.fullName.toLowerCase().includes(q.search.toLowerCase())) &&
-          (!q.role || u.role === q.role) &&
-          (!q.status || (u as { accountStatus?: string }).accountStatus === q.status)
-      );
-      const size = Number(q.pageSize ?? 20);
-      const page = Number(q.page ?? 1);
-      return { items: matching.slice((page - 1) * size, page * size), total: matching.length };
-    }
-    if (p === 'users' && (options.method ?? 'GET') === 'GET') return backend.users;
-    if (p.startsWith('users/') && options.method === 'DELETE') {
-      backend.users = backend.users.filter(u => u.id !== p.slice('users/'.length));
-      return {};
-    }
-    throw new Error(`Resource not found: ${path} (404)`);
-  }),
+    fetchFromApi: vi.fn(async (path: string, options: RequestInit = {}) => {
+      const [p, qs] = path.split('?');
+      if (p === 'users/page') {
+        const q = Object.fromEntries(new URLSearchParams(qs));
+        backend.pageQueries.push(q);
+        const matching = backend.users.filter(
+          u =>
+            (!q.search || u.fullName.toLowerCase().includes(q.search.toLowerCase())) &&
+            (!q.role || u.role === q.role) &&
+            (!q.status || (u as { accountStatus?: string }).accountStatus === q.status)
+        );
+        const size = Number(q.pageSize ?? 20);
+        const page = Number(q.page ?? 1);
+        return { items: matching.slice((page - 1) * size, page * size), total: matching.length };
+      }
+      if (p === 'users' && (options.method ?? 'GET') === 'GET') return backend.users;
+      if (p.startsWith('users/') && options.method === 'DELETE') {
+        backend.users = backend.users.filter(u => u.id !== p.slice('users/'.length));
+        return {};
+      }
+      throw new Error(`Resource not found: ${path} (404)`);
+    }),
   })
 );
 vi.mock('@/hooks/withAuth', () => ({ withAuth: (Component: unknown) => Component }));
@@ -87,7 +87,11 @@ const names = () =>
   within(screen.getByRole('table'))
     .getAllByRole('row')
     .slice(1)
-    .map(r => within(r).getAllByRole('cell')[0].textContent);
+    .map(r =>
+      within(r)
+        .getAllByRole('cell')[0]
+        .textContent?.replace(/^(Modifier |Voir votre profil : )/, '')
+    );
 // rows of the table (each account is also a card, shown instead of the table on phones)
 const realRows = () =>
   screen.queryAllByRole('table').reduce((n, t) => n + within(t).queryAllByText(/^Utilisateur \d\d$/).length, 0);

@@ -193,15 +193,12 @@ describe('ConsultationChecklist', () => {
     expect(screen.queryByRole('status')).not.toBeInTheDocument();
   });
 
-  it('only the next document to read gets the primary preview button', async () => {
+  it('no preview button is the filled one: that is the decision’s', async () => {
     await mount(<ConsultationChecklist projectId="p1" stage="EXAMEN_SM" decisions={SM} documents={docs} />);
     const isPrimary = (name: string) =>
       !screen.getByRole('button', { name: `Aperçu : ${name}` }).className.includes('border-input');
-    expect(isPrimary('CPS.pdf')).toBe(true);
-    expect(isPrimary('RC.pdf')).toBe(false);
-    await userEvent.click(screen.getByRole('button', { name: 'Télécharger : CPS.pdf' }));
-    await waitFor(() => expect(isPrimary('RC.pdf')).toBe(true));
     expect(isPrimary('CPS.pdf')).toBe(false);
+    expect(isPrimary('RC.pdf')).toBe(false);
   });
 
   it('names the decisions it unlocks (SB)', async () => {

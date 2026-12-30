@@ -11,6 +11,8 @@ import { StageBadge, StatusBadge } from '@/components/ui/status-badge';
 import { EmptyState } from '@/components/ui/empty-state';
 import { DashboardSectionSkeleton } from '@/components/ui/loading-skeletons';
 import { Reference } from '@/components/shared/dao-table-cells';
+import { ROW_CHEVRON_COLUMN, ROW_LINK, ROW_LINK_TEXT, ROW_TARGET, RowChevron } from '@/components/shared/row-link';
+import { cn } from '@/lib/utils';
 import { TransitionLink } from '@/components/shared/transition-link';
 import { HISTORY_ACTIONS } from '@/lib/organization';
 
@@ -65,11 +67,10 @@ export default function CeDashboard(_props: CeDashboardProps) {
         sortValue: d => d.project.dao?.reference ?? d.project.name,
         cell: d => (
           <div className="min-w-56 space-y-1">
-            <TransitionLink
-              href={`/dao/${d.project.id}`}
-              className="inline-flex min-h-6 items-center font-medium text-primary-text underline-offset-4 hover:underline"
-            >
-              {d.project.dao?.reference ? <Reference value={d.project.dao.reference} /> : d.project.name}
+            <TransitionLink href={`/dao/${d.project.id}`} data-row-link className={ROW_LINK}>
+              <span className={ROW_LINK_TEXT}>
+                {d.project.dao?.reference ? <Reference value={d.project.dao.reference} /> : d.project.name}
+              </span>
             </TransitionLink>
             {d.project.dao?.reference && (
               <p className="line-clamp-2 text-muted-foreground" title={d.project.name}>
@@ -103,6 +104,13 @@ export default function CeDashboard(_props: CeDashboardProps) {
         sortValue: d => d.project.stage,
         cell: d => <StageBadge stage={d.project.stage} />,
       },
+      {
+        id: 'open',
+        header: <span className="sr-only">Ouvrir</span>,
+        headerLabel: 'Ouvrir',
+        className: cn(ROW_CHEVRON_COLUMN, 'pointer-events-none'),
+        cell: () => <RowChevron />,
+      },
     ],
     [abbr]
   );
@@ -128,16 +136,20 @@ export default function CeDashboard(_props: CeDashboardProps) {
             getRowId={d => d.id}
             caption="Mes derniers avis"
             pageSize={10}
+            urlPrefix="avis_"
+            rowClassName={() => ROW_TARGET}
             renderCard={d => (
               <div className="space-y-2">
                 <div className="flex flex-wrap items-start justify-between gap-2">
-                  <TransitionLink
-                    href={`/dao/${d.project.id}`}
-                    className="inline-flex min-h-6 items-center font-medium text-primary-text underline-offset-4 hover:underline"
-                  >
-                    {d.project.dao?.reference ? <Reference value={d.project.dao.reference} /> : d.project.name}
+                  <TransitionLink href={`/dao/${d.project.id}`} data-row-link className={ROW_LINK}>
+                    <span className={ROW_LINK_TEXT}>
+                      {d.project.dao?.reference ? <Reference value={d.project.dao.reference} /> : d.project.name}
+                    </span>
                   </TransitionLink>
-                  <StageBadge stage={d.project.stage} />
+                  <span className="flex items-center gap-2">
+                    <StageBadge stage={d.project.stage} />
+                    <RowChevron />
+                  </span>
                 </div>
                 {d.project.dao?.reference && <p className="text-muted-foreground">{d.project.name}</p>}
                 <p className="flex flex-wrap items-center gap-2 text-muted-foreground">

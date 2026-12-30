@@ -2,6 +2,8 @@
 
 import type { User } from '@/lib/types';
 import { useDashboardProjects } from '@/hooks/use-dashboard-projects';
+import { DashboardSectionSkeleton } from '@/components/ui/loading-skeletons';
+import { ShowMoreButton, useShowMore } from '@/components/shared/show-more';
 import { ProjectCard } from '@/components/shared/project-card';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Landmark } from 'lucide-react';
@@ -12,10 +14,15 @@ interface TpDashboardProps {
 }
 
 export default function TpDashboard({ user }: TpDashboardProps) {
-  const { projects: allProjects } = useDashboardProjects();
+  const { projects: allProjects, loaded, error } = useDashboardProjects();
   const projectsForPayment = allProjects.filter(
     p => p.payment?.status === 'En examen TP' && p.directionId === user.directionId
   );
+  const { visible, remaining, more } = useShowMore(projectsForPayment, 8);
+
+  // The inbox above reports a failed load; until the list is in, « aucun dossier » would be wrong
+  if (error) return null;
+  if (!loaded) return <DashboardSectionSkeleton variant="cards" />;
 
   return (
     <section aria-labelledby="tp-payments" className="space-y-4">
@@ -36,10 +43,11 @@ export default function TpDashboard({ user }: TpDashboardProps) {
             </AlertDescription>
           </Alert>
           <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-            {projectsForPayment.map(project => (
+            {visible.map(project => (
               <ProjectCard key={project.id} project={project} highlight />
             ))}
           </div>
+          <ShowMoreButton remaining={remaining} onClick={more} label="dossiers de paiement" />
         </>
       ) : (
         <EmptyState title="Aucun dossier de paiement ne nécessite votre intervention pour le moment." />

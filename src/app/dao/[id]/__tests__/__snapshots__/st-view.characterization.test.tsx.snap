@@ -1058,12 +1058,12 @@ exports[`StDaoView: every button (crawler) > a market waiting for the ST signatu
 [button: Documents du dossier]
 ### Signer 2 marchés (signature technique)
 Vérifiez pour chaque marché les lots, les attributaires et le montant, puis signez-le.
-M-001/2026
+M- 001/ 2026
 Lots : Chambres froides A
 Attributaires : Lot 1 : Alpha 1 (180 000,00 MAD)
 Montant attribué : 180 000,00 MAD
 [button: Signer]
-M-002/2026
+M- 002/ 2026
 Lots : Chambres froides B
 Attributaires : Lot 2 : Beta 2 (95 000,00 MAD)
 Montant attribué : 95 000,00 MAD
@@ -1164,12 +1164,12 @@ Entre le 03/02/2026 et aujourd’hui.
 [button: Documents du dossier]
 ### Signer 2 marchés (signature technique)
 Vérifiez pour chaque marché les lots, les attributaires et le montant, puis signez-le.
-M-001/2026
+M- 001/ 2026
 Lots : Chambres froides A
 Attributaires : Lot 1 : Alpha 1 (180 000,00 MAD)
 Montant attribué : 180 000,00 MAD
 [button: Signer]
-M-002/2026
+M- 002/ 2026
 Lots : Chambres froides B
 Attributaires : Lot 2 : Beta 2 (95 000,00 MAD)
 Montant attribué : 95 000,00 MAD
@@ -1427,13 +1427,13 @@ exports[`StDaoView: outline per stage > at CONTRACTING 1`] = `
 [button: Documents du dossier]
 ### Signer 2 marchés (signature technique)
 Vérifiez pour chaque marché les lots, les attributaires et le montant, puis signez-le.
-M-001/2026
+M- 001/ 2026
 Lots : Chambres froides A
 Attributaires : Lot 1 : Alpha 1 (180 000,00 MAD)
 Montant attribué : 180 000,00 MAD
 La signature du titulaire n’est pas encore enregistrée par le Service Marché.
 [button: Signer]
-M-002/2026
+M- 002/ 2026
 Lots : Chambres froides B
 Attributaires : Lot 2 : Beta 2 (95 000,00 MAD)
 Montant attribué : 95 000,00 MAD

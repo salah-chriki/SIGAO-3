@@ -605,11 +605,16 @@ export function NewAwardActions({ project }: NewAwardActionsProps) {
                         </div>
                       ) : (
                         <div className="flex justify-end gap-2 whitespace-nowrap">
-                          <Button size="sm" onClick={() => handleAwardDialogOpen(true, lot, 'add')}>
+                          <Button size="sm" variant="outline" onClick={() => handleAwardDialogOpen(true, lot, 'add')}>
                             <Trophy className="h-4 w-4" aria-hidden="true" />
                             Ajouter l’attributaire
                           </Button>
-                          <Button size="sm" variant="destructive" onClick={() => openLotInfructueuxDialog(true, lot)}>
+                          <Button
+                            size="sm"
+                            variant="ghost"
+                            className="text-destructive"
+                            onClick={() => openLotInfructueuxDialog(true, lot)}
+                          >
                             <XCircle className="h-4 w-4" aria-hidden="true" />
                             Infructueux
                           </Button>
@@ -751,7 +756,7 @@ export function NewAwardActions({ project }: NewAwardActionsProps) {
                           variant={
                             selectedBidFromSuggestion?.taxId === bid.taxId &&
                             selectedBidFromSuggestion?.companyName === bid.companyName
-                              ? 'default'
+                              ? 'secondary'
                               : 'outline'
                           }
                           size="sm"
@@ -944,7 +949,7 @@ export function NewAwardActions({ project }: NewAwardActionsProps) {
         </DecisionDialog>
         <ActionDialogWithDate
           triggerButton={
-            <Button size="lg" variant="destructive" className="w-full sm:w-auto">
+            <Button size="lg" variant="outline" className="w-full text-destructive sm:w-auto">
               <OctagonX className="h-4 w-4" />
               Marquer l’appel d’offres comme infructueux
             </Button>

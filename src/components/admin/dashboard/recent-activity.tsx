@@ -8,6 +8,8 @@ import { formatDistanceToNow } from 'date-fns';
 import { fr } from 'date-fns/locale';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import { TransitionLink } from '@/components/shared/transition-link';
+import { ROW_LINK, ROW_LINK_TEXT, ROW_TARGET, RowChevron } from '@/components/shared/row-link';
+import { cn } from '@/lib/utils';
 import { EmptyState } from '@/components/ui/empty-state';
 import { HISTORY_ACTIONS, HISTORY_ACTION_DISPLAY_NAMES } from '@/lib/organization';
 import { getRoleLabel } from '@/lib/role-labels';
@@ -53,20 +55,17 @@ export function RecentActivity({ history, onShowMore, loadingMore, filtered }: R
       <CardContent className="space-y-4">
         {events.length > 0 ? (
           <>
-            <ol className="space-y-4">
+            <ol className="-mx-2 space-y-1">
               {events.map(event => (
-                <li key={event.id} className="flex items-start gap-4">
+                <li key={event.id} className={cn(ROW_TARGET, 'flex items-start gap-4 rounded-md p-2')}>
                   <Avatar className="h-9 w-9" aria-hidden="true">
                     <AvatarFallback>{event.userName?.charAt(0) || '?'}</AvatarFallback>
                   </Avatar>
-                  <div className="grid min-w-0 gap-1 text-sm">
+                  <div className="grid min-w-0 flex-1 gap-1 text-sm">
                     <p className="font-medium">{activityLabel(event.action)}</p>
                     <p className="text-muted-foreground">
-                      <TransitionLink
-                        href={`/dao/${event.projectId}`}
-                        className="text-primary-text underline underline-offset-4"
-                      >
-                        {event.projectName || 'Ouvrir le dossier'}
+                      <TransitionLink href={`/dao/${event.projectId}`} className={cn(ROW_LINK, 'inline')}>
+                        <span className={ROW_LINK_TEXT}>{event.projectName || 'Ouvrir le dossier'}</span>
                       </TransitionLink>
                       {' · '}
                       {event.userName}
@@ -77,6 +76,7 @@ export function RecentActivity({ history, onShowMore, loadingMore, filtered }: R
                       </time>
                     </p>
                   </div>
+                  <RowChevron className="mt-1" />
                 </li>
               ))}
             </ol>

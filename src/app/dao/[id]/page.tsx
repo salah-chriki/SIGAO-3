@@ -7,7 +7,7 @@ import { DaoStatusStrip } from '@/app/dao/[id]/components/dao-status-strip';
 import { JourneyProvider } from '@/components/shared/journey-context';
 import { openHistoryAtStage } from '@/app/dao/[id]/components/dao-tabs';
 import { hasUserPermission } from '@/lib/user-permissions';
-import { DaoRouteSkeleton, DaoViewSkeleton, type DaoPanel } from '@/components/ui/loading-skeletons';
+import { DaoRouteSkeleton, DaoViewSkeleton, daoPanelFor } from '@/components/ui/loading-skeletons';
 import { DAO_PAGE_FRAME } from '@/lib/page-frames';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { AlertTriangle, ArrowLeft } from 'lucide-react';
@@ -21,6 +21,8 @@ import Link from 'next/link';
 import { useEffect, useState, type ComponentType, type ReactNode } from 'react';
 import { useAuthStore } from '@/stores/auth-store';
 import { daoHome } from '@/lib/dao-navigation';
+import { LoadingGate } from '@/components/ui/loading-gate';
+import { viewDepth } from '@/hooks/use-url-param';
 import { withAuth } from '@/hooks/withAuth';
 import { PROJECT_STAGES } from '@/lib/types';
 import type { Project, ProjectStage } from '@/lib/types';
@@ -86,8 +88,6 @@ function useRoleView(role: string | undefined): RoleView | null | undefined {
 }
 
 /** The panel a role's view opens on, for the placeholders drawn before the view */
-const panelFor = (role?: string): DaoPanel => (role === 'Admin' || role === 'Consultant' ? 'dossier' : 'action');
-
 /** The not-found, access-denied and failed states: a message, and a way back to the list */
 function PageAlert({ title, children }: { title: string; children: ReactNode }) {
   // The list is closed to some roles (CE, SB…): the button used to send them to "Accès non autorisé"
@@ -140,7 +140,7 @@ function DaoDetailsPage() {
   const current = detail?.id === id ? detail : null;
   // The route's loading.tsx placeholder, with the panel this user's view opens on
   if (!user || !current) {
-    return <DaoRouteSkeleton panel={panelFor(user?.role)} />;
+    return <DaoRouteSkeleton panel={daoPanelFor(user?.role)} />;
   }
   if (current.project) {
     return <DaoDetailsContent project={current.project} user={user} />;
@@ -175,7 +175,9 @@ function DaoDetailsContent({ project: displayProject, user }: { project: Project
   // page (history.back() would leave the app or do nothing), so go to the list instead
   const goBack = () => {
     const cameFromApp = document.referrer.startsWith(`${window.location.origin}/`);
-    if (cameFromApp && window.history.length > 1) router.back();
+    // over the tabs and filters opened on this page: they are history entries too
+    const steps = viewDepth() + 1;
+    if (cameFromApp && window.history.length > steps) window.history.go(-steps);
     else router.push(home.href);
   };
   const home = daoHome(user?.role);
@@ -264,11 +266,7 @@ function DaoDetailsContent({ project: displayProject, user }: { project: Project
             actions={
               process.env.NODE_ENV === 'development' ? (
                 // Dev only: never rendered in a production build
-                <Button
-                  variant="destructive"
-                  onClick={handleDevGoBack}
-                  title="Mode dev : retourner à l’étape précédente"
-                >
+                <Button variant="outline" onClick={handleDevGoBack} title="Mode dev : retourner à l’étape précédente">
                   <RefreshCw aria-hidden="true" />
                   Dev : étape précédente
                 </Button>
@@ -306,4 +304,14 @@ function DaoDetailsContent({ project: displayProject, user }: { project: Project
   );
 }
 
-export default withAuth(DaoDetailsPage);
+const AuthedDaoDetailsPage = withAuth(DaoDetailsPage);
+
+/** The dossier, its role view and its documents arrive separately: one placeholder until all are there */
+export default function DaoDetailsRoute() {
+  const role = useAuthStore(state => state.user?.role);
+  return (
+    <LoadingGate skeleton={<DaoRouteSkeleton panel={daoPanelFor(role)} />}>
+      <AuthedDaoDetailsPage />
+    </LoadingGate>
+  );
+}

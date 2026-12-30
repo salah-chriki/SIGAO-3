@@ -1,11 +1,18 @@
 'use client';
 
-import { createContext, useContext, type PropsWithChildren } from 'react';
+import { createContext, useContext, useLayoutEffect, useState, type PropsWithChildren } from 'react';
 import { cn } from '@/lib/utils';
 
 // True inside a region that already announces the load, so nested skeletons (a lazy view's placeholder inside a
 // page skeleton, a page skeleton inside the session placeholder) neither announce it again nor wait a second time
 const InsideLoadingRegion = createContext(false);
+
+// A page goes through several placeholders of the same shape (session restore, route, session check, first fetch): each
+// takes over from the one before without fading in again, which would blank the screen between two of them
+let onScreen = 0;
+let lastGoneAt = -Infinity;
+const TAKE_OVER_MS = 150;
+const takesOver = () => onScreen > 0 || performance.now() - lastGoneAt < TAKE_OVER_MS;
 
 interface LoadingRegionProps extends PropsWithChildren {
   /** What is loading, read to screen readers once, e.g. "Chargement des utilisateurs" */
@@ -24,6 +31,14 @@ interface LoadingRegionProps extends PropsWithChildren {
  */
 export function LoadingRegion({ label, className, immediate = false, children }: LoadingRegionProps) {
   const nested = useContext(InsideLoadingRegion);
+  const [instant] = useState(() => immediate || (typeof window !== 'undefined' && takesOver()));
+  useLayoutEffect(() => {
+    onScreen += 1;
+    return () => {
+      onScreen -= 1;
+      lastGoneAt = performance.now();
+    };
+  }, []);
 
   if (nested) return <div className={className}>{children}</div>;
 
@@ -33,10 +48,11 @@ export function LoadingRegion({ label, className, immediate = false, children }:
         role="status"
         aria-live="polite"
         aria-busy="true"
-        className={cn(!immediate && 'animate-skeleton-reveal motion-reduce:animate-none', className)}
+        className={cn(!instant && 'animate-skeleton-reveal motion-reduce:animate-none', className)}
       >
-        <span className="sr-only">{label}</span>
         {children}
+        {/* last: before the first block, the stack's spacing (space-y) counted it and pushed the skeleton 24 px down */}
+        <span className="sr-only">{label}</span>
       </div>
     </InsideLoadingRegion.Provider>
   );

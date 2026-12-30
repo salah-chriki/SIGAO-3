@@ -3,6 +3,8 @@ import { AuthBrand, AuthCard, AuthShell } from '@/components/auth/auth-shell';
 import { Fragment, type ReactNode } from 'react';
 import { cn } from '@/lib/utils';
 import { STAGES } from '@/lib/organization';
+import { hasAlertCentre, SUPERVISION_ROLES } from '@/lib/alerts';
+import type { UserRole } from '@/lib/types';
 import { Card, CardContent, CardHeader } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
 import { LoadingRegion } from './loading-region';
@@ -125,7 +127,7 @@ export function TaskInboxSkeleton({ supervision = false }: { supervision?: boole
       <Card>
         <SectionHeaderSkeleton pills={3} search />
         <CardContent>
-          <TableSkeleton columns={supervision ? 6 : 4} rows={5} badgeColumns={[2]} header="muted" mobileCards />
+          <TableSkeleton columns={supervision ? 7 : 5} rows={5} badgeColumns={[2]} header="muted" mobileCards />
         </CardContent>
       </Card>
     </LoadingRegion>
@@ -177,16 +179,27 @@ export function AlertsDigestSkeleton() {
   );
 }
 
+/** What each role has under its inbox; the others get a link, drawn as one line */
+const ROLE_SECTIONS: Partial<Record<UserRole, DashboardSection>> = {
+  ST: 'cards',
+  CE: 'table',
+  SB: 'table',
+  SOR: 'cards',
+  TP: 'cards',
+};
+
 /**
- * The whole role home: header, the priority alerts, then the task inbox (the role's own section below it loads on its
- * own). The route doesn't know the role: it draws the alerts every role but the payment ones has.
+ * The whole role home: header, the priority alerts, the task inbox, then the role's own section. The route doesn't know
+ * the role: it draws what nearly every role has (the alerts and the inbox); the page passes the user's.
  */
-export function DashboardPageSkeleton() {
+export function DashboardPageSkeleton({ role }: { role?: UserRole }) {
+  const section = role && ROLE_SECTIONS[role];
   return (
     <LoadingRegion label="Chargement du tableau de bord" className={PAGE_STACK}>
-      <PageHeaderSkeleton />
-      <AlertsDigestSkeleton />
-      <TaskInboxSkeleton />
+      <PageHeaderSkeleton description={false} />
+      {(!role || hasAlertCentre(role)) && <AlertsDigestSkeleton />}
+      <TaskInboxSkeleton supervision={!!role && SUPERVISION_ROLES.includes(role)} />
+      {section && <DashboardSectionSkeleton variant={section} />}
     </LoadingRegion>
   );
 }
@@ -253,7 +266,7 @@ export function DashboardSectionSkeleton({ variant }: { variant: DashboardSectio
           <>
             <SectionHeaderSkeleton />
             <CardContent>
-              <TableSkeleton columns={5} rows={5} badgeColumns={[4]} header="muted" mobileCards />
+              <TableSkeleton columns={6} rows={5} badgeColumns={[4]} header="muted" mobileCards />
             </CardContent>
           </>
         )}
@@ -291,6 +304,8 @@ export function DashboardSectionSkeleton({ variant }: { variant: DashboardSectio
 // ---------------------------------------------------------------------------------------------------------------
 
 interface ListPageSkeletonProps {
+  /** The page has a line under its title */
+  description?: boolean;
   label: string;
   /** Select filters after the search field */
   filters: number;
@@ -318,6 +333,7 @@ function ListPageSkeleton({
   header,
   more,
   filterColumns,
+  description,
 }: ListPageSkeletonProps) {
   if (header) {
     return (
@@ -336,7 +352,7 @@ function ListPageSkeleton({
   }
   return (
     <LoadingRegion label={label} className={PAGE_STACK}>
-      <PageHeaderSkeleton back={back} actions={actions} />
+      <PageHeaderSkeleton back={back} actions={actions} description={description} />
       <Card>
         <CardContent>
           <FilterSkeleton filters={filters} more={more} className={filterColumns} />
@@ -355,15 +371,15 @@ const HIDDEN_BELOW_2XL = 'hidden 2xl:table-cell';
 const DAO_COLUMNS: SkeletonColumn[] = [
   {}, // Référence
   {}, // Titre
-  { className: HIDDEN_BELOW_2XL }, // Projet
   {}, // Direction / Division
   { badge: true }, // Étape
   { twoLines: true }, // En attente de
+  { className: HIDDEN_BELOW_XL }, // Arrivée
+  { className: HIDDEN_BELOW_XL }, // Dernière action
   { className: HIDDEN_BELOW_LG }, // Lancement prévu
-  { className: HIDDEN_BELOW_2XL, align: 'right' }, // Lots
-  { className: HIDDEN_BELOW_2XL, align: 'right' }, // Documents
   { align: 'right' }, // Budget
-  { className: HIDDEN_BELOW_2XL }, // Créé le
+  { className: 'hidden 3xl:table-cell' }, // Traitement
+  { className: 'w-10 px-2' }, // Ouvrir
 ];
 
 const PROJECT_COLUMNS: SkeletonColumn[] = [
@@ -376,9 +392,17 @@ const PROJECT_COLUMNS: SkeletonColumn[] = [
   { className: HIDDEN_BELOW_XL }, // Mode de passation
   { badge: true }, // Inscrit au PPM
   { className: HIDDEN_BELOW_2XL }, // Créé le
+  { className: 'w-10 px-2' }, // Ouvrir
 ];
 
-const USER_COLUMNS: SkeletonColumn[] = [{}, { badge: true }, {}, {}, { align: 'right' }];
+const USER_COLUMNS: SkeletonColumn[] = [
+  {},
+  { badge: true },
+  {},
+  {},
+  { align: 'right' },
+  { className: 'w-10 px-2' }, // Ouvrir
+];
 
 /**
  * /daos. Supervisors (Admin, SM, Consultant) filter by direction, division, stage and project; the ST has no
@@ -403,9 +427,20 @@ export function DaosPageSkeleton({
       more
       filterColumns="lg:grid-cols-4 xl:grid-cols-4"
       columns={DAO_COLUMNS}
+      description={st}
       actions={canCreate ? ['w-28', 'w-36'] : ['w-28']}
       header={header}
     />
+  );
+}
+
+/** /daos?vue=etapes: header with the « Liste » / « Par étape » switch, then the board */
+export function StageBoardPageSkeleton({ header }: { header?: ReactNode }) {
+  return (
+    <LoadingRegion label="Chargement du tableau par étape" className={PAGE_STACK}>
+      {header ?? <PageHeaderSkeleton actions={['w-52']} />}
+      <DashboardSectionSkeleton variant="board" />
+    </LoadingRegion>
   );
 }
 
@@ -430,6 +465,7 @@ export function UsersPageSkeleton({ canManage = true }: { canManage?: boolean })
       label="Chargement des utilisateurs"
       filters={4}
       columns={USER_COLUMNS}
+      description={false}
       actions={canManage ? ['w-64', 'w-48'] : []}
     />
   );
@@ -544,6 +580,9 @@ export function ReportsOverviewSkeleton() {
 
 /** Which panel a DAO page opens on: the Action panel for the roles that act on it, the Dossier for Admin / Consultant */
 export type DaoPanel = 'action' | 'dossier';
+
+export const daoPanelFor = (role?: string): DaoPanel =>
+  role === 'Admin' || role === 'Consultant' ? 'dossier' : 'action';
 
 /** The DAO tab bar (DaoTabsList): the muted strip, one cell per tab, the first one selected */
 function DaoTabsSkeleton({ tabs }: { tabs: number }) {
@@ -790,6 +829,7 @@ export function AssociatedDaosTableSkeleton() {
         { className: HIDDEN_BELOW_LG },
         { className: 'hidden sm:table-cell' },
         { align: 'right' },
+        { className: 'w-10 px-2' },
       ]}
       rows={4}
       header="card"
@@ -800,7 +840,8 @@ export function AssociatedDaosTableSkeleton() {
 export function ProjectCadreDetailSkeleton() {
   return (
     <LoadingRegion label="Chargement du projet" className={PAGE_STACK}>
-      <PageHeaderSkeleton back description={false} actions={['w-60']} />
+      {/* the line under the title: the project's reference */}
+      <PageHeaderSkeleton back actions={['w-60']} />
       <Card>
         <CardTitleSkeleton title="w-48" description={false} />
         <CardContent className="space-y-4">
@@ -975,6 +1016,61 @@ export function AuditJournalPageSkeleton() {
   );
 }
 
+/** /admin/consultation: header with its three actions, the figures, the two tabs, then the filtered table */
+export function ConsultationReviewPageSkeleton() {
+  return (
+    <LoadingRegion label="Chargement des contributions" className={PAGE_STACK}>
+      <PageHeaderSkeleton breadcrumbs actions={['w-64', 'w-32', 'w-52']} />
+      <div className="space-y-2">
+        <Skeleton className="h-36 rounded-lg lg:h-18" />
+        <Skeleton className="h-5 w-96 max-w-full rounded-full" />
+      </div>
+      <Skeleton className="h-10 w-80 max-w-full" />
+      <Card>
+        <CardContent>
+          <FilterSkeleton filters={8} />
+          <TableSkeleton
+            columns={[
+              { twoLines: true },
+              { twoLines: true },
+              {},
+              {},
+              { badge: true },
+              { badge: true },
+              { className: 'w-10 px-2' },
+            ]}
+            rows={8}
+          />
+        </CardContent>
+      </Card>
+    </LoadingRegion>
+  );
+}
+
+/** /consultation: header, the progress line, then a step's card with its questions */
+export function ConsultationPageSkeleton() {
+  return (
+    <LoadingRegion label="Chargement du questionnaire" className={PAGE_STACK}>
+      <PageHeaderSkeleton />
+      <div className="space-y-6">
+        <div className="space-y-3">
+          <Skeleton className="h-4 w-48 rounded-full" />
+          <Skeleton className="h-2 w-full rounded-full" />
+          <Skeleton className="h-4 w-40 rounded-full" />
+        </div>
+        <Card>
+          <CardHeader>
+            <Skeleton className="h-6 w-56 rounded-full" />
+          </CardHeader>
+          <CardContent>
+            <FormSkeleton fields={4} />
+          </CardContent>
+        </Card>
+      </div>
+    </LoadingRegion>
+  );
+}
+
 /** The direction cards, each with its divisions and the "Ajouter une division" button */
 export function DirectionCardsSkeleton({ count = 4 }: { count?: number }) {
   return (
@@ -1026,7 +1122,19 @@ export function WorkCalendarPageSkeleton() {
   return (
     <LoadingRegion label="Chargement du calendrier" className={PAGE_STACK}>
       <PageHeaderSkeleton />
-      <DirectionCardsSkeleton count={2} />
+      <Card>
+        <CardTitleSkeleton title="w-56" />
+        <CardContent>
+          <TableSkeleton columns={[{}, {}, {}, { align: 'right' }]} rows={8} />
+        </CardContent>
+      </Card>
+      <Card>
+        <CardTitleSkeleton title="w-40" />
+        <CardContent className="space-y-6">
+          <Skeleton className="h-18 w-full" />
+          <TableSkeleton columns={4} rows={5} />
+        </CardContent>
+      </Card>
     </LoadingRegion>
   );
 }

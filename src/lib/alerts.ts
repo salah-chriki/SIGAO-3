@@ -90,6 +90,9 @@ export const CATEGORY_DESCRIPTIONS: Record<AlertCategory, string> = {
   deadline: 'Lancement ou jalon dans les 7 prochains jours',
 };
 
+/** Roles that get the « Par étape » board of /daos besides the list */
+export const BOARD_ROLES: UserRole[] = ['SM'];
+
 /** Roles whose alerts are about every service, not their own turn */
 export const SUPERVISION_ROLES: UserRole[] = ['Admin', 'Consultant'];
 

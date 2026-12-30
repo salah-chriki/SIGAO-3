@@ -48,8 +48,15 @@ export function PageHeaderSkeleton({
       <div className="flex min-w-0 flex-1 items-start gap-3 max-md:flex-none md:min-w-80 md:gap-4">
         {back && <Skeleton className="size-10 shrink-0" />}
         <div className="min-w-0 flex-1 space-y-1">
-          <Skeleton className="my-0.5 h-7 w-full max-w-md md:my-1" />
-          {description && <Skeleton className="my-1 h-4 w-full max-w-xl rounded-full" />}
+          {/* the lines' own heights (32 / 36 px, then 24 px): what comes under the header stays where it is */}
+          <div className="flex h-8 items-center md:h-9">
+            <Skeleton className="h-7 w-full max-w-md" />
+          </div>
+          {description && (
+            <div className="flex h-6 items-center">
+              <Skeleton className="h-4 w-full max-w-xl rounded-full" />
+            </div>
+          )}
         </div>
       </div>
       {actions.length > 0 && (

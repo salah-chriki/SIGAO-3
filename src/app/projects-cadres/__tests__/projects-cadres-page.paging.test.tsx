@@ -16,22 +16,22 @@ const backend = vi.hoisted(() => ({
 
 vi.mock('@/lib/api', async () =>
   (await import('@/test/characterization/with-mutate-api')).withMutateApi({
-  fetchFromApi: vi.fn(async (path: string) => {
-    const [p, qs] = path.split('?');
-    if (p === 'projectMasters/page') {
-      const q = Object.fromEntries(new URLSearchParams(qs));
-      backend.pageQueries.push(q);
-      const matching = backend.masters.filter(
-        m =>
-          (!q.search || m.title.toLowerCase().includes(q.search.toLowerCase())) &&
-          (!q.priority || m.priority === q.priority)
-      );
-      const size = Number(q.pageSize ?? 20);
-      const page = Number(q.page ?? 1);
-      return { items: matching.slice((page - 1) * size, page * size), total: matching.length };
-    }
-    throw new Error(`Resource not found: ${path} (404)`);
-  }),
+    fetchFromApi: vi.fn(async (path: string) => {
+      const [p, qs] = path.split('?');
+      if (p === 'projectMasters/page') {
+        const q = Object.fromEntries(new URLSearchParams(qs));
+        backend.pageQueries.push(q);
+        const matching = backend.masters.filter(
+          m =>
+            (!q.search || m.title.toLowerCase().includes(q.search.toLowerCase())) &&
+            (!q.priority || m.priority === q.priority)
+        );
+        const size = Number(q.pageSize ?? 20);
+        const page = Number(q.page ?? 1);
+        return { items: matching.slice((page - 1) * size, page * size), total: matching.length };
+      }
+      throw new Error(`Resource not found: ${path} (404)`);
+    }),
   })
 );
 vi.mock('@/hooks/withAuth', () => ({ withAuth: (Component: unknown) => Component }));
@@ -76,12 +76,13 @@ const identifiers = () =>
     .slice(1)
     .map(r => within(r).getAllByRole('cell')[0].textContent);
 // the identifier is split in two spans (a line break may fall after the hyphen): read its title; the loading skeleton is a table too
-const realRows = () => screen.queryAllByTitle(/^PM-\d{3}$/).length
+const realRows = () => screen.queryAllByTitle(/^PM-\d{3}$/).length;
 const next = () => screen.getByRole('button', { name: 'Suivant' });
 
 async function renderPage() {
   render(<ProjectsCadresRoute />);
   await waitFor(() => expect(realRows()).toBeGreaterThan(0));
+  await screen.findByRole('table'); // the page shows once every part of it is there
 }
 
 beforeEach(() => {

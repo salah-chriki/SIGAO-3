@@ -2,6 +2,7 @@
 
 import React, { useEffect, useState } from 'react';
 import type { Project, User } from '@/lib/types';
+import { ShowMoreButton, useShowMore } from '@/components/shared/show-more';
 import { useProjectStore } from '@/stores/project-store';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { EMPTY_CELL, Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
@@ -59,6 +60,7 @@ ${attempt}`;
   const failed = current?.failed ?? false;
   // the previous actors stay while another load runs (only the skeleton shows meanwhile)
   const actors = loaded?.actors ?? [];
+  const { visible, remaining, more } = useShowMore(actors, 10, project.id);
 
   return (
     <Card>
@@ -83,47 +85,50 @@ ${attempt}`;
         ) : failed ? (
           <LoadError title="Les acteurs n’ont pas pu être chargés" onRetry={() => setAttempt(n => n + 1)} />
         ) : actors && actors.length > 0 ? (
-          <Table containerClassName="rounded-md border" scrollLabel="Les acteurs">
-            <TableHeader>
-              <TableRow>
-                <TableHead>Acteur</TableHead>
-                <TableHead>Rôle</TableHead>
-                <TableHead className="hidden whitespace-nowrap sm:table-cell">Direction / Division</TableHead>
-                <TableHead className="hidden md:table-cell">E-mail</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {actors.map(u => (
-                <TableRow key={u.id}>
-                  <TableCell className="font-medium">{u.fullName}</TableCell>
-                  <TableCell>
-                    {/* The role code alone (« SB ») meant nothing to most readers: full name on hover, like /daos */}
-                    {u.role ? (
-                      <RoleBadge>
-                        <abbr title={getRoleFullName(u.role)} className="no-underline">
-                          {getRoleLabel(u.role)}
-                        </abbr>
-                      </RoleBadge>
-                    ) : (
-                      EMPTY_CELL
-                    )}
-                  </TableCell>
-                  <TableCell className="hidden sm:table-cell">
-                    <OrgUnit direction={u.directionAbbreviation} division={u.divisionAbbreviation} />
-                  </TableCell>
-                  <TableCell className="hidden break-all md:table-cell">
-                    {u.email ? (
-                      <a href={`mailto:${u.email}`} className="text-primary-text hover:underline">
-                        {u.email}
-                      </a>
-                    ) : (
-                      EMPTY_CELL
-                    )}
-                  </TableCell>
+          <>
+            <Table containerClassName="rounded-md border" scrollLabel="Les acteurs">
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Acteur</TableHead>
+                  <TableHead>Rôle</TableHead>
+                  <TableHead className="hidden whitespace-nowrap sm:table-cell">Direction / Division</TableHead>
+                  <TableHead className="hidden md:table-cell">E-mail</TableHead>
                 </TableRow>
-              ))}
-            </TableBody>
-          </Table>
+              </TableHeader>
+              <TableBody>
+                {visible.map(u => (
+                  <TableRow key={u.id}>
+                    <TableCell className="font-medium">{u.fullName}</TableCell>
+                    <TableCell>
+                      {/* The role code alone (« SB ») meant nothing to most readers: full name on hover, like /daos */}
+                      {u.role ? (
+                        <RoleBadge>
+                          <abbr title={getRoleFullName(u.role)} className="no-underline">
+                            {getRoleLabel(u.role)}
+                          </abbr>
+                        </RoleBadge>
+                      ) : (
+                        EMPTY_CELL
+                      )}
+                    </TableCell>
+                    <TableCell className="hidden sm:table-cell">
+                      <OrgUnit direction={u.directionAbbreviation} division={u.divisionAbbreviation} />
+                    </TableCell>
+                    <TableCell className="hidden break-all md:table-cell">
+                      {u.email ? (
+                        <a href={`mailto:${u.email}`} className="text-primary-text hover:underline">
+                          {u.email}
+                        </a>
+                      ) : (
+                        EMPTY_CELL
+                      )}
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+            <ShowMoreButton remaining={remaining} onClick={more} label="acteurs" />
+          </>
         ) : (
           <EmptyState compact icon={Users} title="Aucun acteur identifié pour cet appel d’offres" />
         )}

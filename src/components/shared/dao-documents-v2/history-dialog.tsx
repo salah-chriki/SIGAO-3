@@ -7,6 +7,7 @@
 
 import * as React from 'react';
 import { AlertCircle, Download, Loader2, RefreshCw } from 'lucide-react';
+import { ShowMoreButton, useShowMore } from '@/components/shared/show-more';
 import { Button } from '@/components/ui/button';
 import { DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -119,6 +120,7 @@ export function HistoryDialog({
       list.unshift({ kind: 'upload', at: doc.createdAt, userName: doc.uploaderName });
     return list.reverse(); // latest first
   }, [events, doc]);
+  const { visible, remaining, more } = useShowMore(rows, 10, doc.id);
 
   return (
     <DialogContent onCloseAutoFocus={onCloseAutoFocus} className="max-h-[85vh] overflow-y-auto">
@@ -155,7 +157,7 @@ export function HistoryDialog({
       )}
       {rows.length > 0 && (
         <ol className="divide-y rounded-md border">
-          {rows.map((event, i) => {
+          {visible.map((event, i) => {
             const { title, detail } = describeEvent(event, currentVersion);
             return (
               <li key={`${event.at}-${i}`} className="px-3 py-2 text-sm leading-5">
@@ -172,6 +174,7 @@ export function HistoryDialog({
           })}
         </ol>
       )}
+      <ShowMoreButton remaining={remaining} onClick={more} label="événements" />
     </DialogContent>
   );
 }

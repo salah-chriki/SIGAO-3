@@ -7,6 +7,8 @@ export const WCAG_TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'];
 const preview: Preview = {
   parameters: {
     layout: 'padded',
+    // the components that keep their view in the URL use next/navigation
+    nextjs: { appDirectory: true },
     controls: { expanded: true },
     a11y: {
       // The Accessibility panel runs axe on every story with the same rules as CI

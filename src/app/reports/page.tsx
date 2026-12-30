@@ -1,6 +1,8 @@
 'use client';
 
 import { PageHeader } from '@/components/ui/page-header';
+import { LoadingGate } from '@/components/ui/loading-gate';
+import { ReportsOverviewSkeleton } from '@/components/ui/loading-skeletons';
 import { withAuth } from '@/hooks/withAuth';
 import { AdminOverview } from '@/components/admin/dashboard/overview';
 import { DirectionFilter, SupervisionProvider } from '@/components/admin/dashboard/supervision-context';
@@ -22,4 +24,12 @@ function OverviewReportPage() {
   );
 }
 
-export default withAuth(OverviewReportPage, ['Admin', 'Consultant']);
+const AuthedOverviewReportPage = withAuth(OverviewReportPage, ['Admin', 'Consultant']);
+
+export default function OverviewReportRoute() {
+  return (
+    <LoadingGate skeleton={<ReportsOverviewSkeleton />}>
+      <AuthedOverviewReportPage />
+    </LoadingGate>
+  );
+}

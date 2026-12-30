@@ -4,6 +4,7 @@ import { AlertTriangle } from 'lucide-react';
 import { Card, CardContent, CardDescription, CardHeader } from '@/components/ui/card';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { ShowMoreButton, useShowMore } from '@/components/shared/show-more';
 import type { RuleQuestionResult } from '@/lib/consultation';
 import { labelOf, type Questionnaire } from '@/lib/consultation-rules';
 
@@ -12,6 +13,32 @@ const median = (values: number[]) => {
   const mid = Math.floor(sorted.length / 2);
   return sorted.length % 2 ? sorted[mid] : (sorted[mid - 1] + sorted[mid]) / 2;
 };
+
+/** What participants added in their own words, the first ones until « Afficher plus » */
+function RuleTexts({
+  texts,
+  label,
+  serviceLabel,
+}: {
+  texts: RuleQuestionResult['texts'];
+  label: string;
+  serviceLabel: (service: string) => string;
+}) {
+  const { visible, remaining, more } = useShowMore(texts, 5);
+  return (
+    <>
+      <ul className="space-y-1 text-sm">
+        {visible.map((t, i) => (
+          <li key={i} className="break-words">
+            <span className="font-mono text-xs text-muted-foreground">{t.submissionReference}</span> ·{' '}
+            {serviceLabel(t.service)} · <span className="text-muted-foreground">{t.label} :</span> {t.value}
+          </li>
+        ))}
+      </ul>
+      <ShowMoreButton remaining={remaining} onClick={more} feminine label={`précisions, ${label}`} />
+    </>
+  );
+}
 
 /**
  * « Règles à confirmer »: how each service answered the questions that set a business rule (thresholds, visa
@@ -106,15 +133,7 @@ export function RulesResults({ rules, questionnaire }: { rules: RuleQuestionResu
                 {rule.texts.length > 0 && (
                   <div className="space-y-2">
                     <p className="text-sm font-medium">Précisions données</p>
-                    <ul className="space-y-1 text-sm">
-                      {rule.texts.map((t, i) => (
-                        <li key={i} className="break-words">
-                          <span className="font-mono text-xs text-muted-foreground">{t.submissionReference}</span> ·{' '}
-                          {serviceLabel(t.service)} · <span className="text-muted-foreground">{t.label} :</span>{' '}
-                          {t.value}
-                        </li>
-                      ))}
-                    </ul>
+                    <RuleTexts texts={rule.texts} label={rule.label} serviceLabel={serviceLabel} />
                   </div>
                 )}
               </CardContent>

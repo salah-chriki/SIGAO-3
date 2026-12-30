@@ -190,6 +190,36 @@
 
 @layer components {
   /*
+   * A row or card that opens something: its tint (hover, warning, critical) is laid over an opaque card colour, so the
+   * chevron's cell, which stays in place while a wide table scrolls under it, can take the same background
+   * (row-surface-cell) without letting the other cells show through or tinting twice.
+   */
+  .row-surface {
+    --row-tint: transparent;
+    background-color: hsl(var(--card));
+    background-image: linear-gradient(var(--row-tint), var(--row-tint));
+  }
+  .row-surface:hover,
+  tr.row-surface:focus-within {
+    --row-tint: hsl(var(--muted) / 0.5);
+  }
+  .row-surface.row-surface-warning,
+  tr.row-surface.row-surface-warning:focus-within {
+    --row-tint: hsl(var(--warning) / 0.12);
+  }
+  .row-surface.row-surface-warning:hover {
+    --row-tint: hsl(var(--warning) / 0.2);
+  }
+  .row-surface.row-surface-critical,
+  .row-surface.row-surface-critical:hover,
+  tr.row-surface.row-surface-critical:focus-within {
+    --row-tint: hsl(var(--destructive) / 0.08);
+  }
+  .row-surface-cell {
+    background: inherit;
+  }
+
+  /*
    * A list table that fills the screen: it grows down to just above the pagination bar instead of stopping at a
    * fixed height, and scrolls inside only when the rows don't fit. --table-offset is the height taken above and
    * below it (app header, page title, filters, pagination); pages with more filters set a larger one.

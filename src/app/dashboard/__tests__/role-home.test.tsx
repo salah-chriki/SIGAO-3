@@ -13,7 +13,13 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const backend = vi.hoisted(() => ({ requested: [] as string[], fail: false }));
 const HISTORY = [
-  { timestamp: '2026-03-02T08:00:00', action: 'DAO_CREATED', stage: 'ELABORATION', actionDate: '2026-03-01T00:00:00', endDate: null },
+  {
+    timestamp: '2026-03-02T08:00:00',
+    action: 'DAO_CREATED',
+    stage: 'ELABORATION',
+    actionDate: '2026-03-01T00:00:00',
+    endDate: null,
+  },
 ];
 const contract = (signedByST: boolean, rest: Record<string, boolean | null> = {}) => ({
   signedByST,
@@ -22,7 +28,12 @@ const contract = (signedByST: boolean, rest: Record<string, boolean | null> = {}
   budgetApproved: null,
   ...rest,
 });
-const project = (id: string, stage: string, extra: Record<string, unknown> = {}, dao: Record<string, unknown> = {}) => ({
+const project = (
+  id: string,
+  stage: string,
+  extra: Record<string, unknown> = {},
+  dao: Record<string, unknown> = {}
+) => ({
   id,
   name: `Projet ${id}`,
   stage,
@@ -51,13 +62,25 @@ FIXTURES.projects = [
   project('ce', 'VALIDATION_CE'),
   project('sb', 'VALIDATION_ESTIMATION_SB', {
     history: [
-      { timestamp: '2026-03-04T08:00:00', action: 'DAO_VALIDATED_CE', stage: 'VALIDATION_CE', actionDate: '2026-03-04T00:00:00', endDate: null },
+      {
+        timestamp: '2026-03-04T08:00:00',
+        action: 'DAO_VALIDATED_CE',
+        stage: 'VALIDATION_CE',
+        actionDate: '2026-03-04T00:00:00',
+        endDate: null,
+      },
       ...HISTORY,
     ],
   }),
   project('pub', 'READY_FOR_PUBLICATION', {
     history: [
-      { timestamp: '2026-03-05T08:00:00', action: 'DAO_ESTIMATION_REJECTED_SB', stage: 'VALIDATION_ESTIMATION_SB', actionDate: '2026-03-05T00:00:00', endDate: null },
+      {
+        timestamp: '2026-03-05T08:00:00',
+        action: 'DAO_ESTIMATION_REJECTED_SB',
+        stage: 'VALIDATION_ESTIMATION_SB',
+        actionDate: '2026-03-05T00:00:00',
+        endDate: null,
+      },
       ...HISTORY,
     ],
   }),
@@ -65,11 +88,23 @@ FIXTURES.projects = [
   project('contract', 'CONTRACTING', {
     markets: [
       { id: 'm1', reference: 'M-1/2026', awardedAmount: 0, stage: 'CONTRACTING', contract: contract(false) },
-      { id: 'm2', reference: 'M-2/2026', awardedAmount: 450000, stage: 'CONTRACTING', contract: contract(true, { signedByHolder: true, marketApproved: true, budgetApproved: false }) },
+      {
+        id: 'm2',
+        reference: 'M-2/2026',
+        awardedAmount: 450000,
+        stage: 'CONTRACTING',
+        contract: contract(true, { signedByHolder: true, marketApproved: true, budgetApproved: false }),
+      },
     ],
   }),
   project('signed', 'CONTRACTING', {
-    markets: [{ id: 'm3', stage: 'CONTRACTING', contract: contract(true, { signedByHolder: true, marketApproved: true, budgetApproved: true }) }],
+    markets: [
+      {
+        id: 'm3',
+        stage: 'CONTRACTING',
+        contract: contract(true, { signedByHolder: true, marketApproved: true, budgetApproved: true }),
+      },
+    ],
   }),
   project('closed', 'CLOSED'),
   project('other-dir', 'VALIDATION_CE', { directionId: 'dir-2' }),
@@ -85,10 +120,11 @@ vi.mock('@/lib/api', () => ({
     throw new Error(`Resource not found: ${path} (404)`);
   }),
 }));
-vi.mock('next/navigation', () => ({
+vi.mock('next/navigation', async () => ({
   redirect: vi.fn(),
-  useRouter: () => ({ push: vi.fn(), replace: vi.fn(), prefetch: vi.fn() }),
-  usePathname: () => '/dashboard',
+  useRouter: (await import('@/test/url-search-params')).useRouter,
+  usePathname: (await import('@/test/url-search-params')).usePathname,
+  useSearchParams: (await import('@/test/url-search-params')).useSearchParams,
 }));
 
 import DashboardPage from '../page';
@@ -117,7 +153,10 @@ beforeEach(() => {
   useProjectStore.getState().reset();
   useAlertStore.getState().reset();
   useDirectionStore.getState().reset();
-  useDirectionStore.setState({ directions: [{ id: 'dir-1', name: 'Direction 1', abbreviation: 'D1' }] as never, _hydrated: true });
+  useDirectionStore.setState({
+    directions: [{ id: 'dir-1', name: 'Direction 1', abbreviation: 'D1' }] as never,
+    _hydrated: true,
+  });
 });
 afterEach(() => {
   cleanup();
@@ -125,7 +164,14 @@ afterEach(() => {
 
 function signIn(role: string) {
   useAuthStore.setState({
-    user: { id: `u-${role}`, fullName: `${role} User`, email: 'x@x', role, directionId: 'dir-1', projectAccesses: [] } as never,
+    user: {
+      id: `u-${role}`,
+      fullName: `${role} User`,
+      email: 'x@x',
+      role,
+      directionId: 'dir-1',
+      projectAccesses: [],
+    } as never,
   });
 }
 
@@ -152,12 +198,42 @@ describe('role home pages from /projects/dashboard-projects', () => {
 
   it.each([
     // ST: the inbox has the correction, the signature and the drafts; the follow-up has what other services hold
-    ['ST', ['Corriger le DAO retourné', 'Signer le contrat', 'Compléter et soumettre le brouillon', 'Suivi de mes appels d’offres', 'Chez d’autres services7', 'Contractualisés1']],
+    [
+      'ST',
+      [
+        'Corriger le DAO retourné',
+        'Signer le contrat',
+        'Compléter et soumettre le brouillon',
+        'Suivi de mes appels d’offres',
+        'Chez d’autres services7',
+        'Contractualisés1',
+      ],
+    ],
     // SM: tender and contracting steps are tasks now; the board is a view of /daos, linked from here
-    ['SM', ['Examiner le DAO', 'Réserve du SB sur l’estimation', 'Clôturer l’appel d’offres et passer à l’attribution', 'Enregistrer la signature du titulaire', 'Notifier l’approbation au titulaire', 'Appels d’offres par étape', 'dans Appels d’offres']],
+    [
+      'SM',
+      [
+        'Examiner le DAO',
+        'Réserve du SB sur l’estimation',
+        'Clôturer l’appel d’offres et passer à l’attribution',
+        'Enregistrer la signature du titulaire',
+        'Notifier l’approbation au titulaire',
+        'Appels d’offres par étape',
+        'dans Appels d’offres',
+      ],
+    ],
     ['CE', ['Examiner et valider le DAO', 'Mes derniers avis 1', 'Validé']],
-    ['SB', ['Valider l’estimation', 'Approuver l’engagement budgétaire', 'Marchés en attente d’engagement budgétaire 1', 'M-2/2026', 'Total à engager']],
-    ['SOR', ["Il n’y a aucun dossier de paiement nécessitant un examen"]],
+    [
+      'SB',
+      [
+        'Valider l’estimation',
+        'Approuver l’engagement budgétaire',
+        'Marchés en attente d’engagement budgétaire 1',
+        'M-2/2026',
+        'Total à engager',
+      ],
+    ],
+    ['SOR', ['Il n’y a aucun dossier de paiement nécessitant un examen']],
     ['TP', ['Aucun dossier de paiement ne nécessite votre intervention']],
   ])('the %s page shows its cases', async (role, expected) => {
     const text = await renderedHome(role as string);
@@ -176,7 +252,14 @@ describe('role home pages from /projects/dashboard-projects', () => {
 
   it('one page title, "Tableau de bord", and the ST’s "Créer un DAO" in the header', async () => {
     useAuthStore.setState({
-      user: { id: 'u-ST', fullName: 'ST User', email: 'x@x', role: 'ST', directionId: 'dir-1', projectAccesses: [{ projectId: 'p' }] } as never,
+      user: {
+        id: 'u-ST',
+        fullName: 'ST User',
+        email: 'x@x',
+        role: 'ST',
+        directionId: 'dir-1',
+        projectAccesses: [{ projectId: 'p' }],
+      } as never,
     });
     render(<DashboardPage />);
     await screen.findAllByText(/Dossiers en attente de votre action/);

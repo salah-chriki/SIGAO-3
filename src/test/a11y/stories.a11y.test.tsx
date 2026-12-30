@@ -5,12 +5,18 @@
  */
 /// <reference types="vite/client" />
 import type { ComponentType } from 'react';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { render, screen, fireEvent, cleanup } from '@testing-library/react';
 import { composeStories, setProjectAnnotations } from '@storybook/react';
 import axe from 'axe-core';
 import * as previewAnnotations from '../../../.storybook/preview';
 import { WCAG_TAGS } from '../../../.storybook/preview';
+
+// the stories whose component keeps its view in the URL (Storybook gives them Next's router)
+vi.mock('next/navigation', async importOriginal => ({
+  ...(await importOriginal<object>()),
+  ...(await import('@/test/url-search-params')),
+}));
 
 setProjectAnnotations(previewAnnotations);
 

@@ -4,6 +4,7 @@ import { AlertTriangle, ArrowRight, Info, OctagonAlert, type LucideIcon } from '
 import { format, parseISO } from 'date-fns';
 import { Button } from '@/components/ui/button';
 import { TransitionLink } from '@/components/shared/transition-link';
+import { ROW_BUTTON, ROW_TARGET, RowChevron } from '@/components/shared/row-link';
 import { cn } from '@/lib/utils';
 import { getRoleLabel } from '@/lib/role-labels';
 import { CATEGORY_LABELS, SEVERITY_LABELS, waitingText, type Alert, type AlertSeverity } from '@/lib/alerts';
@@ -82,10 +83,11 @@ export function AlertItem({ alert, compact = false, stacked = false, showActors 
       <TransitionLink
         href={alert.href}
         onClick={onNavigate}
-        className="flex gap-3 border-b p-3 hover:bg-muted-subtle focus-visible:bg-muted-subtle"
+        className="group flex gap-3 border-b p-3 hover:bg-muted-subtle focus-visible:bg-muted-subtle"
       >
         <Icon className={cn('mt-1 size-4 shrink-0', style.iconClass)} aria-hidden="true" />
         {body}
+        <RowChevron className="mt-1" />
       </TransitionLink>
     );
   }
@@ -93,6 +95,7 @@ export function AlertItem({ alert, compact = false, stacked = false, showActors 
   return (
     <div
       className={cn(
+        ROW_TARGET,
         'flex flex-col gap-3 rounded-md border bg-card p-4',
         stacked ? 'h-full' : 'sm:flex-row sm:items-start'
       )}
@@ -105,7 +108,7 @@ export function AlertItem({ alert, compact = false, stacked = false, showActors 
         asChild
         variant="outline"
         size="sm"
-        className={cn('shrink-0 self-start', stacked ? 'ml-8' : 'sm:ml-auto')}
+        className={cn(ROW_BUTTON, 'shrink-0 self-start', stacked ? 'ml-8' : 'sm:ml-auto')}
       >
         <TransitionLink href={alert.href} onClick={onNavigate}>
           {alert.actionLabel}
