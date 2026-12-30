@@ -49,7 +49,6 @@ test('/daos: sorting by budget orders the rows, both ways, then back to the defa
   await header.getByRole('button').click();
   await expect(page).not.toHaveURL(/tri=/);
   await expect(header).not.toHaveAttribute('aria-sort', /.+/);
-  const reset = await stable();
-  console.log(JSON.stringify({ defaultOrder, ascending, descending, reset }));
-  expect(reset).toEqual(defaultOrder);
+  // polled like the others: until the answer comes, the table still shows the descending rows
+  await expect.poll(budgets, { timeout: 15000 }).toEqual(defaultOrder);
 });
