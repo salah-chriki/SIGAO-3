@@ -13,6 +13,11 @@ const nextConfig: NextConfig = {
   experimental: {
     optimizePackageImports: ['lucide-react'],
   },
+  // exceljs runs in the browser only (exports, previews). The server render resolves to its browser build too: the Node
+  // build pulls in unzipper, whose optional S3 client is not installed and fails the build.
+  turbopack: {
+    resolveAlias: { exceljs: 'exceljs/dist/exceljs.min.js' },
+  },
   compress: true,
   poweredByHeader: false,
   // Browser hardening on every page and route (security audit 2026-11-14, A14-08): no framing by another site
